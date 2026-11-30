@@ -214,6 +214,53 @@ PHP);
 		);
 	}
 
+	// A handler reading a name its form lacks before handing the form to a helper: the helper's parameter is still the
+	// form the handler was registered on, so its read of a name the form lacks is certain too.
+	public function testAHandlersFailedReadDoesNotHideTheHelpersRead(): void
+	{
+		$this->project->write('src/HelperControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Form;
+
+final class HelperControl extends Nette\Application\UI\Control
+{
+
+	protected function createComponentForm(): Form
+	{
+		$form = new Form();
+		$form->addText('a');
+		$form->onSuccess[] = [$this, 'succeeded'];
+
+		return $form;
+	}
+
+	public function succeeded(Form $form): void
+	{
+		$form['direct']->getValue();
+		$this->store($form);
+	}
+
+	private function store(Form $form): void
+	{
+		$form['helper']->getValue();
+	}
+
+}
+
+PHP);
+		self::assertSame(
+			[
+				"HelperControl.php:19 Form component 'direct' does not exist. | ",
+				"HelperControl.php:25 Form component 'helper' does not exist. | ",
+			],
+			array_values(array_filter(
+				$this->findings([]),
+				static fn (string $finding): bool => strpos($finding, 'HelperControl.php:') === 0,
+			)),
+		);
+	}
+
 	// A method a DI configuration may call is called (refinement of R2, 2026-11-26): without a container loader every
 	// identifier a first-party `.neon` file spells counts.
 	public function testAMethodANeonFileNamesIsCalled(): void

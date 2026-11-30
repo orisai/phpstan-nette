@@ -891,9 +891,11 @@ constructor runs, the traced object starts so before its constructor and is open
 handed to code the trace does not read is opened (`ESCAPED`), and a lazy read runs, on each path, nothing for a held
 child, the factory named for the child (entered for `$this`, followed for an allocation; what it returns becomes the
 child), the overriding `createComponent()` as any body (a body returning nothing known opens the container,
-`OVERRIDE`), or, with no factory, ends the path with a throw where the child is not held (or gives null with
-`$throw = false`); `offsetUnset()` reads lazily, then removes. The per-class answer reads its path with
-`$throw = false`, so a name held on some paths only is `maybe` rather than the presence of the paths the read survives.
+`OVERRIDE`), or, with no factory, throws where the child is not held (or gives null with `$throw = false`). A read
+no path holds certainly throws, yet the path goes on past it with a value the trace does not know: the read is reported
+where it stands, and the code after it is analysed as if it had succeeded, as PHPStan goes on after an error (a handler
+handing its form on after a read of a missing name still binds the helper's parameter, `HandlerHelperVariations`); `offsetUnset()` reads lazily, then removes. The per-class answer
+reads its path with `$throw = false`, so a name held on some paths only is `maybe` rather than the presence of the paths the read survives.
 A `foreach` over `getComponents()` (no arguments, or `false`) of a container the tree follows yields each child it may
 hold, and a child of an unknown name where it is open (`ComponentTreeModel::iteratedChildren()`); a deep or filtered
 iteration yields nothing known. A factory reading another child runs that one's factory

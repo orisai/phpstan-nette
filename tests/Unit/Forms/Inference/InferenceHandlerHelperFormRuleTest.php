@@ -50,6 +50,29 @@ final class InferenceHandlerHelperFormRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAReadTheHandlerMakesBeforeHandingTheFormOnDoesNotHideTheHelpersReads(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/HandlerHelperVariations.php'],
+			[
+				["Form component 'direct' does not exist.", 24],
+				["Form component 'helper' does not exist.", 30],
+				["Form component 'helper' does not exist.", 55],
+				["Form component 'helper' does not exist.", 81],
+				["Form component 'direct' does not exist.", 102],
+				["Form component 'helper' does not exist.", 107],
+				["Form component 'direct' does not exist.", 127],
+				["Form component 'helper' does not exist.", 133],
+				["Form component 'direct' does not exist.", 153],
+				["Form component 'helper' does not exist.", 159],
+				["Form component 'direct' does not exist.", 184],
+				["Form component 'helper' does not exist.", 190],
+				["Form component 'direct' does not exist.", 210],
+				["Form component 'helper' does not exist.", 216],
+			],
+		);
+	}
+
 	public function testTheArgumentAnEventPassesItsObjectAtIsTheSender(): void
 	{
 		$this->analyse(

@@ -184,15 +184,18 @@ final class RegisteringMethodOnTracked
 			OUTPUT);
 	}
 
-	// Reading an absent child throws, so nothing after the read runs and the form there is none.
-	public function aReadOfAnAbsentChildIsNotFollowed(): void
+	// A read of an absent child is reported where it stands; the code after it is analysed as if the read had succeeded,
+	// so what was added before it is still there.
+	public function aReadOfAnAbsentChildDoesNotEndThePath(): void
 	{
 		$form = new RegisteringMethodForm();
 		$form->addText('gamma');
 		$form->getComponent('nope');
 
 		assertComponent($form, <<<'OUTPUT'
-			Tests\OriPhpstan\Nette\Doubles\Forms\MatrixAssert\RegisteringMethodForm
+			Tests\OriPhpstan\Nette\Doubles\Forms\MatrixAssert\RegisteringMethodForm{
+			  gamma: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			}
 			OUTPUT);
 	}
 
