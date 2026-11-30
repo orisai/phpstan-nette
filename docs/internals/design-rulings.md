@@ -1117,6 +1117,11 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   `instanceof Container` is the union of the containers, each with its shape, and its own `getComponents()` yields the
   children of each ([forms.md](forms.md), "The rule (2026-11-29)"). Before, the first shape absorbed the second and the
   children of one were lost.
+- **A typed template class's properties are the template's variables** (owner, 2026-11-30: "Yup, do that please"). For a
+  template paired with a typed template class, every declared public property of the class is a variable of the
+  template with the property's type, as Latte's `{templateType}` gives it, whether or not the render path assigns it:
+  whether it is assigned is the template properties' finding at the renderer, not an "undefined variable" in the
+  template. A variable that is neither a property nor assigned stays undefined.
 
 ## The tracing core's public API, 2026-11-29
 

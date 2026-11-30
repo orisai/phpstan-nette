@@ -90,6 +90,8 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 					'checkUninitializedProperties' => true,
 					'orisai.trace.packageType' => 'project',
 					'featureToggles.reuseCollectedDataRuleErrors' => true,
+					'bootstrapFiles' => [dirname(__DIR__, 4) . '/tests/autoload.php', $paths[0] . '/autoload.php'],
+					'excludePaths' => [$paths[0] . '/autoload.php'],
 				],
 			)->getConfigPath(),
 		);
@@ -98,6 +100,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 		}
 
 		try {
+			$scenario->write('autoload.php', self::autoload());
 			$scenario->write('a/FirstControl.php', self::peer('First', 'Second'));
 			$scenario->write('a/First.latte', "{\$count}\n");
 			$scenario->write('a/SecondControl.php', self::peer('Second', 'First'));
@@ -266,6 +269,21 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 		}
 
 		return $classes;
+	}
+
+	// The template class is read at runtime, as {templateType}'s is.
+	private static function autoload(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/a/' . $class . '.php')) {
+		require_once __DIR__ . '/a/' . $class . '.php';
+	}
+});
+
+PHP;
 	}
 
 	private static function peer(string $own, string $other): string

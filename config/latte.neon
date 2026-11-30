@@ -805,6 +805,7 @@ services:
 			index: @latteTemplateEdgeIndex
 			includeIsolation: @orisai.nette.configuration::get(latte.includeIsolation)
 			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
+			factoryProvidedVars: @latteFactoryProvidedVars
 		autowired: false
 
 	latteContextResolver:

@@ -1197,8 +1197,12 @@ public function actionDetail(int $id): void
   inherited from a parent is typed in the parent: `static::` and `$this->` calls there are the parent's methods, not a
   subclass's override.
 - A template declaring `{templateType}` or `{parameters}` keeps its declared variables only, and a renderer whose
-  template class is your own class (not Nette's `DefaultTemplate` or `Template`) declares its variables there: what it assigns is not
-  traced.
+  template class is your own class (not Nette's `DefaultTemplate` or `Template`) declares its variables there: what it
+  assigns is not traced, and every public property of the class is a variable of the template with the property's type,
+  as `{templateType}` gives it, whether or not the render assigns it — a property no render assigns is reported at the
+  renderer ([typed template properties](#latte-typed-template-properties)), not as an undefined variable. The class is
+  read the way `{templateType}` reads it, so it has to be autoloadable (or loaded by `bootstrapFiles`); a class PHP
+  cannot load makes the template's variables possibly undefined.
 - A template rendered in several ways — a layout every view extends, a partial some templates include and a control
   renders — has a variable defined only when every one of those ways assigns it; otherwise it might not be defined,
   naming a way lacking it.
