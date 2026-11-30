@@ -1109,6 +1109,15 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
 - **Loaded extensions are no salt input of `ComponentAddIndex`** (owner, 2026-11-28: "ok"): what can change its facts
   (PHP's functions writing by reference) is covered by `PhpstanConfigSalt`'s runtime-only-symbols rule.
 
+## Owner's rulings of 2026-11-30
+
+- **Two shapes of one container class are distinct types** (owner, 2026-11-30: "New behavior is correct"). A
+  `FormShapeType` of a class is no supertype of another shape of the same class: `isSuperTypeOf()` answers maybe, as
+  for a validated form, so a union of two containers of one class keeps both shapes, a value narrowed from it by
+  `instanceof Container` is the union of the containers, each with its shape, and its own `getComponents()` yields the
+  children of each ([forms.md](forms.md), "The rule (2026-11-29)"). Before, the first shape absorbed the second and the
+  children of one were lost.
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

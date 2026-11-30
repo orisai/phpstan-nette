@@ -399,7 +399,8 @@ type: the union of the children joined with the declared `IComponent` is `ICompo
 
 The rule (2026-11-29): `getComponents()` of **any** traced container yields the union of its children, a container as
 its shape. Two containers of one class are two shapes in the union (`FormShapeType::isSuperTypeOf()` answers maybe for
-another shape of its class, as it does for a validated form), so a value narrowed from it by `instanceof Container` is
+another shape of its class, as it does for a validated form; the owner's ruling of 2026-11-30, [design
+rulings](design-rulings.md#owners-rulings-of-2026-11-30)), so a value narrowed from it by `instanceof Container` is
 the union of the containers, each with its shape, and its own `getComponents()` yields the children of each
 (`ContainerModel::shapesForIterator()` reads a union of shapes). A local's trace never types such a value: an element
 of `getComponents()` may be a control as well as a container, which the trace does not tell apart and PHPStan's
