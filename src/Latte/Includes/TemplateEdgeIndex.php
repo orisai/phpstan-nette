@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
+use OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use function array_keys;
 use function array_map;
@@ -28,6 +29,8 @@ final class TemplateEdgeIndex
 {
 
 	private const LAYOUT_CHAIN_TAGS = ['import', 'layout', 'extends', 'includeblock'];
+
+	private TemplateClassProperties $templateClassProperties;
 
 	private LatteUniverse $universe;
 
@@ -65,14 +68,22 @@ final class TemplateEdgeIndex
 		LatteVersionAdapterAccessor $adapterAccessor,
 		?LatteAnalysisCache $cache = null,
 		?DiscoveryStore $discoveryStore = null,
-		bool $discoveryStoreEnabled = false
+		bool $discoveryStoreEnabled = false,
+		?TemplateClassProperties $templateClassProperties = null
 	)
 	{
+		$this->templateClassProperties = $templateClassProperties ?? TemplateClassProperties::runtime();
 		$this->universe = $universe;
 		$this->adapterAccessor = $adapterAccessor;
 		$this->cache = $cache;
 		$this->discoveryStore = $discoveryStore;
 		$this->discoveryStoreEnabled = $discoveryStoreEnabled;
+	}
+
+	// What a {templateType} class or a typed template class declares (TemplateClassProperties).
+	public function getTemplateClassProperties(): TemplateClassProperties
+	{
+		return $this->templateClassProperties;
 	}
 
 	public function getAdapterAccessor(): LatteVersionAdapterAccessor

@@ -699,7 +699,14 @@ services:
 			cache: @latteAnalysisCache
 			discoveryStore: @latteDiscoveryStore
 			discoveryStoreEnabled: @orisai.nette.configuration::get(latte.discovery.enabled)
+			templateClassProperties: @latteTemplateClassProperties
 		autowired: false
+
+	# What a template class declares, read through PHPStan's reflection (TemplateClassProperties); the container is
+	# autowired by type and asked for the reflection provider lazily, whose source locators parse through the routing
+	# parser.
+	latteTemplateClassProperties:
+		class: OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties
 
 	latteResultCacheMeta:
 		class: OriPhpstan\Nette\Latte\Cache\LatteResultCacheMeta

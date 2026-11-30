@@ -2,10 +2,6 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
-use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
-use OriPhpstan\Trace\Support\RuntimeClasses;
-use ReflectionException;
-
 final class DeclaredVarsResolver
 {
 
@@ -75,19 +71,14 @@ final class DeclaredVarsResolver
 		$provenance = [];
 
 		$templateTypeClass = $declarations->getTemplateTypeClass();
-		if ($templateTypeClass !== null && RuntimeClasses::isClass($templateTypeClass)) {
-			try {
-				foreach (PropertyTypeResolver::resolveAllPublic($templateTypeClass) as $name => $type) {
-					$vars[$name] = $type;
-					$provenance[$name] = 'declared:templateType';
-				}
-			} catch (ReflectionException $e) {
-				// orisai.nette.latte.unknownType is reported once, by DeclarationInjector, for the file that
-				// DECLARES the bad templateType. This resolver runs for OTHER files consuming that
-				// declaration (ContextResolver/IncludeContractChecker); re-reporting here would
-				// duplicate the diagnostic once per consumer, so a reflection failure silently
-				// degrades to no declared vars instead.
-			}
+		// orisai.nette.latte.unknownType is reported once, by DeclarationInjector, for the file that DECLARES an unknown
+		// class; this resolver runs for the files consuming the declaration, so it degrades to no declared vars.
+		$properties = $templateTypeClass === null
+			? null
+			: $this->edgeIndex->getTemplateClassProperties()->of($templateTypeClass);
+		foreach ($properties ?? [] as $name => $type) {
+			$vars[$name] = $type;
+			$provenance[$name] = 'declared:templateType';
 		}
 
 		$headerVarTypeLines = $declarations->getHeaderVarTypeLines();

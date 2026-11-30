@@ -1,0 +1,99 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Latte\Declarations;
+
+use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
+use OriPhpstan\Trace\Support\RuntimeClasses;
+use PHPStan\DependencyInjection\Container;
+use PHPStan\Reflection\ReflectionProvider;
+use ReflectionException;
+use ReflectionProperty;
+use function array_key_exists;
+use function assert;
+
+// The variables a template class declares, as a template rendered with it has them (Template::getParameters(): every
+// public property, static, inherited and trait ones included, no @property tag), read through PHPStan's reflection
+// (owner's ruling of 2026-11-30), so a class only the analysed paths declare is read without an autoloader, and typed
+// as PHPStan resolves the property (native and PHPDoc types, the class's own type aliases, generics bound by
+// @extends), described as a PHPDoc type of the template's global namespace. Without a container (a unit test building
+// a consumer by hand) the class is read the way PHP loads it.
+final class TemplateClassProperties
+{
+
+	private ?Container $container;
+
+	private ?ReflectionProvider $reflectionProvider = null;
+
+	/** @var array<string, array<string, string>|null> */
+	private array $read = [];
+
+	public function __construct(?Container $container)
+	{
+		$this->container = $container;
+	}
+
+	public static function runtime(): self
+	{
+		return new self(null);
+	}
+
+	public function isClass(string $class): bool
+	{
+		if ($this->container === null) {
+			return RuntimeClasses::isClass($class);
+		}
+
+		$reflectionProvider = $this->reflectionProvider();
+
+		return $reflectionProvider->hasClass($class) && $reflectionProvider->getClass($class)->isClass();
+	}
+
+	/**
+	 * @return array<string, string>|null
+	 */
+	public function of(string $class): ?array
+	{
+		if (array_key_exists($class, $this->read)) {
+			return $this->read[$class];
+		}
+
+		if (!$this->isClass($class)) {
+			return $this->read[$class] = null;
+		}
+
+		if ($this->container === null) {
+			try {
+				/** @var class-string $class */
+				return $this->read[$class] = PropertyTypeResolver::resolveAllPublic($class);
+			} catch (ReflectionException $e) {
+				return $this->read[$class] = null;
+			}
+		}
+
+		$reflection = $this->reflectionProvider()->getClass($class);
+		$types = [];
+		foreach ($reflection->getNativeReflection()->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
+			$name = $property->getName();
+			$types[$name] = $reflection->hasNativeProperty($name)
+				? PhpDocTypeQualifier::qualify(
+					ScopeValueTyper::describe($reflection->getNativeProperty($name)->getReadableType()),
+					ClassNameScope::global(),
+				)
+				: 'mixed';
+		}
+
+		return $this->read[$class] = $types;
+	}
+
+	private function reflectionProvider(): ReflectionProvider
+	{
+		if ($this->reflectionProvider === null) {
+			$container = $this->container;
+			assert($container !== null);
+			$this->reflectionProvider = $container->getByType(ReflectionProvider::class);
+		}
+
+		return $this->reflectionProvider;
+	}
+
+}

@@ -227,26 +227,16 @@ in PHP (*Template variables assigned in PHP* below) and the factory's (*Template
 variables*); every other variable is undefined — the intended, fully-strict default, not a bug.
 
 - **`{templateType C}`** (head-only) — the declared parameter set becomes `C`'s public properties,
-  inherited ones included. Unknown class → `orisai.nette.latte.unknownType`. A property's type comes from its
-  native type hint or its own `@var` docblock, whichever it has
-  (`PropertyTypeResolver::resolve()`). The compiled template class lives in the global namespace,
-  so a `@var` type is qualified first (`PhpDocTypeQualifier`): phpdoc-parser parses it, and every
-  class name in it — generic arguments, shape values, `Foo::CONST_*` class parts, `self`/`static`/
-  `parent` — is resolved against the namespace and `use` statements of the file which declares the
-  property (`ClassNameScope`: the parent class's file for an inherited property, the trait's file for
-  a trait's). Only the class names are rewritten, the rest of the text is kept token by token;
-  keywords, shape keys and `int<min, max>` bounds stay as written. The name scope is read with
-  php-parser from the file native reflection names, never through PHPStan's `FileTypeMapper` or
-  reflection provider, because this runs at parse time (see *Bootstrap files and the parse-time
-  `{templateType}` lookup*); a text which phpdoc-parser cannot parse is passed through unchanged. A
-  bare `@template` parameter of the declaring class, anywhere in the type, resolves to what the
-  `@extends` chain from the `{templateType}` class binds it to (`@extends UITemplate<FooControl>` makes
-  `/** @var C */ public Control $control` a `FooControl`), read off the classes' `@extends`/
-  `@phpstan-extends`/`@template-extends` tags with phpdoc-parser and qualified in each class's own name
-  scope; a parameter nothing binds is its plain class bound (`@template C of Control` → `Control`), or
-  `mixed` without one. Local and imported type aliases
-  (`@phpstan-type`, `@phpstan-import-type`) are not resolved: an alias name is qualified like a
-  class name, and only the first line of a `@var` is read. The surface is
+  inherited, static and trait ones included. Unknown class → `orisai.nette.latte.unknownType`. Since 2026-11-30 the
+  set and the types are read through PHPStan's reflection (`TemplateClassProperties`, *Bootstrap files and the
+  parse-time `{templateType}` lookup*): a property's type is its readable type as PHPStan resolves it — native type,
+  `@var`, the class's own and imported type aliases, `@template` parameters bound by the `@extends` chain from `C`
+  (`@extends UITemplate<FooControl>` makes `/** @var C */ public Control $control` a `FooControl`), a parameter
+  nothing binds its bound — described by `ScopeValueTyper::describe()` and qualified for the compiled template's
+  global namespace (`PhpDocTypeQualifier` with `ClassNameScope::global()`); a type the description cannot spell back
+  is `mixed`. Before, the class was read with native reflection at parse time and each `@var` text was qualified
+  against the declaring file's `use` statements (`PropertyTypeResolver`, still what a unit test without a container
+  reads), with an alias name qualified like a class name. The surface is
   native reflection, so a purely virtual class-level `@property` tag with no backing property
   statement contributes **nothing** — see *Known limitations*.
 
@@ -2647,7 +2637,9 @@ members stay for a consumer that turns the `@api` provider off.
   class the factory really creates); whether a render assigns it is the template properties' question
   (`TemplatePropertyJudge`), never an undefined variable (rule of 2026-11-30, `TemplateClassVariablesSpawnTest`). A
   template shared with a `DefaultTemplate` renderer reports a variable one side lacks as possibly undefined, naming the
-  other renderer `(whose template class declares its variables)`. A class PHP cannot load at analysis time (it is read
+  other renderer `(whose template class declares its variables)`. Since 2026-11-30 the class is read through PHPStan's
+  reflection (`TemplateClassProperties`, below), so only a class the analysis does not know at all opens the variables;
+  before, a class PHP cannot load at analysis time (it is read
   at runtime, like `{templateType}`'s) opens the variables (`CallableFact::OPEN_UNLOADABLE_TEMPLATE_CLASS`): possibly
   undefined, never undefined. Before, the interface context defined nothing, so a template of a typed template class
   without `{templateType}` reported every variable of the class as undefined, the one `render()` assigned included.
@@ -3267,7 +3259,24 @@ And the implementation-ledgered additions:
 
 ## Bootstrap files and the parse-time `{templateType}` lookup
 
-`{templateType X}` is resolved with a runtime `class_exists()` while the template is *parsed*
+**The properties of a `{templateType}` class and of a typed template class** (owner's ruling of 2026-11-30, "Agreed")
+are read through PHPStan's reflection by one service, `Declarations\TemplateClassProperties` (reached through
+`TemplateEdgeIndex::getTemplateClassProperties()` by `DeclaredVarsResolver`, `DeclarationInjector`,
+`DeclarationConsistencyChecker`, `LatteRoutingParser::templateTypeVars()` and `DependencyEdgeEmitter`, and by
+`FactoryProvidedVars::declaredVariablesOf()`): the set is the native reflection's public properties — what
+`Template::getParameters()` exports at runtime: static, inherited and trait properties included, a class-level
+`@property` tag not (Latte 3's `{templateType}` compiles to nothing; Latte 2's to the same set) — and each type is the
+property's readable type as PHPStan resolves it, described by `ScopeValueTyper::describe()`. Differences from the
+runtime reading before: a class only the analysed paths declare is read without an autoloader; a PHPDoc type is
+PHPStan's (a class-local `@phpstan-type` alias resolves instead of being qualified as a class name, `@extends`
+generics bind as PHPStan binds them, a type `describe()` cannot spell back is `mixed`); the class's own methods as
+`{templateType}` customs (`TemplateTypeCustoms`) and the factory's variables' runtime gates
+(`FactoryProvidedVars::readTemplateClass()`: defaults, native types) still need PHP to load the class. A unit test
+building these classes by hand without a container reads the class at runtime (`TemplateClassProperties::runtime()`).
+Pinned by `TemplateClassVariablesSpawnTest` (a class the autoloader refuses: alias, PHPDoc-only, static, trait,
+`@property`, an unknown class).
+
+The remaining parse-time lookups (`TemplateTypeCustoms`) still use a runtime `class_exists()`: `{templateType X}` was resolved with a runtime `class_exists()` while the template is *parsed*
 (`DeclarationInjector`, `DeclaredVarsResolver`, `LatteRoutingParser::templateTypeVars()`). PHPStan
 2.2 defers `bootstrapFiles` to right before the analysis, but `ResultCacheManager::restore()` parses
 every changed file first to diff exported nodes — for a changed `.latte` that is the whole pipeline,
@@ -3284,7 +3293,8 @@ reflection — the resources a bootstrap file opens (database connections, socke
 the forked workers again, which is what PHPStan's deferral was avoiding. Without the runner's
 publishing hook the loader does nothing and leaves the files to PHPStan. Long-term direction:
 resolve `{templateType}` class existence at analysis time (through the reflection provider) rather
-than at parse time, which makes the early load unnecessary.
+than at parse time, which makes the early load unnecessary; since 2026-11-30 the properties are read through the
+reflection provider (above), so the early load matters only for `TemplateTypeCustoms` and the container loaders.
 
 The readers of the container loaders run the same loader before their first `require` of a loader
 file: `TemplateFactoryDefaultResolver` (the factory default and wiring), `DiscoveryResolver` (the

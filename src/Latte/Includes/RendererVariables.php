@@ -375,7 +375,7 @@ final class RendererVariables
 					&& $opening['reason'] === CallableFact::OPEN_UNLOADABLE_TEMPLATE_CLASS
 				) {
 					$resolved['open'] = sprintf(
-						'its renderer %s declares the variables in %s, which PHP cannot load while the template is'
+						'its renderer %s declares the variables in %s, a class the analysis does not know while the template is'
 							. ' analysed, so the variables of this template are not known completely',
 						$className,
 						$opening['method'],

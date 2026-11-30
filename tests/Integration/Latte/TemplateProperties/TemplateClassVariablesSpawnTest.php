@@ -11,10 +11,12 @@ use function implode;
 // A template paired with a typed template class has every public property of the class as a variable with the
 // property's type, as {templateType} gives it, the template factory's ($presenter, $control) included, whether or not
 // the render path assigns it: the class is a contract the template trusts, and whether it is fulfilled is the template
-// properties' finding at the render call (a control rendered outside a presenter: $presenter). A property assigned in render() before $this->template->render($file),
-// before setFile() and render(), and one no path assigns, on a control a presenter creates and on one rendered
-// standalone; a variable that is no property and nothing assigns stays undefined. A template class PHP cannot load
-// (the class is read at runtime, as {templateType} is) leaves the variables open: possibly undefined, never undefined.
+// properties' finding at the render call (a control rendered outside a presenter: $presenter). A property assigned in
+// render() before $this->template->render($file), before setFile() and render(), and one no path assigns, on a control
+// a presenter creates and on one rendered standalone; a variable that is no property and nothing assigns stays undefined. The class is read through PHPStan's
+// reflection, so one PHP cannot load during the analysis is read too, with the set of variables a render has (static,
+// trait and inherited properties, no @property tag) and the types PHPStan resolves (a class-local alias, a PHPDoc-only
+// type); an unknown {templateType} class stays reported.
 final class TemplateClassVariablesSpawnTest extends BaseTestCase
 {
 
@@ -64,14 +66,12 @@ final class TemplateClassVariablesSpawnTest extends BaseTestCase
 				'file.latte:4 :: variable.undefined :: Undefined variable: $nope',
 				'standalone.latte:4 :: variable.undefined :: Undefined variable: $nope',
 				'typed.latte:3 :: variable.undefined :: Undefined variable: $nope',
-				'unloadable.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $heading might not be'
-					. ' defined. | Its renderer UnloadableControl declares the variables in UnloadableTemplate, which PHP'
-					. ' cannot load while the template is analysed, so the variables of this template are not known'
-					. ' completely.',
-				'unloadable.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $nope might not be'
-					. ' defined. | Its renderer UnloadableControl declares the variables in UnloadableTemplate, which PHP'
-					. ' cannot load while the template is analysed, so the variables of this template are not known'
-					. ' completely.',
+				'unknown.latte:1 :: orisai.nette.latte.unknownType :: Unknown template type class NoSuchTemplate.',
+				'unknown.latte:2 :: variable.undefined :: Undefined variable: $heading',
+				'unloadable-typed.latte:2 :: variable.undefined :: Undefined variable: $virtual',
+				'unloadable.latte:2 :: variable.undefined :: Undefined variable: $nope',
+				"unloadable.latte:3 :: offsetAccess.notFound :: Offset 'nope' does not exist on array{title: string}.",
+				'unloadable.latte:5 :: variable.undefined :: Undefined variable: $virtual',
 			];
 
 			$run = $scenario->settle();
@@ -202,7 +202,38 @@ PHP,
 			$corpus[$class . '.php'] = self::HEAD . $body . "\n";
 		}
 
-		foreach (['Direct', 'File', 'Standalone', 'Unloadable'] as $prefix) {
+		$corpus['UnloadableTemplate.php'] = self::HEAD . <<<'PHP'
+/**
+ * @phpstan-type Rows list<array{title: string}>
+ * @property string $virtual
+ */
+final class UnloadableTemplate extends Template
+{
+
+	use UnloadableExtras;
+
+	public string $heading;
+
+	public ?int $subtitle;
+
+	public Presenter $presenter;
+
+	public Control $control;
+
+	/** @var Rows */
+	public array $rows = [];
+
+	/** @var non-empty-string */
+	public $docOnly = 'x';
+
+	public static int $counter = 0;
+
+}
+
+PHP;
+		$corpus['UnloadableExtras.php'] = self::HEAD . "trait UnloadableExtras\n{\n\n\tpublic bool \$fromTrait = false;\n\n}\n";
+
+		foreach (['Direct', 'File', 'Standalone'] as $prefix) {
 			$corpus[$prefix . 'Template.php'] = self::HEAD . <<<PHP
 final class {$prefix}Template extends Template
 {
@@ -230,7 +261,10 @@ PHP;
 			$corpus[$name . '.latte'] .= "{\$presenter->getName()}{\$control->getName()}\n";
 		}
 
-		$corpus['unloadable.latte'] = "{\$heading}\n{\$nope}\n";
+		$corpus['unloadable.latte'] = "{\$heading}\n{\$nope}\n{\$rows[0]['title']|upper}{\$rows[0]['nope']}\n"
+			. "{\$docOnly|upper}{\$counter}{\$fromTrait}\n{\$virtual}\n";
+		$corpus['unloadable-typed.latte'] = "{templateType UnloadableTemplate}\n{\$rows[0]['title']}{\$fromTrait}{\$virtual}\n";
+		$corpus['unknown.latte'] = "{templateType NoSuchTemplate}\n{\$heading}\n";
 		$corpus['typed.latte'] = "{templateType StandaloneTemplate}\n{\$presenter->getName()}{\$control->getName()}{\$heading}\n"
 			. "{\$nope}\n";
 

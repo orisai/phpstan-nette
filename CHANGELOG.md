@@ -257,8 +257,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`'$onStartup[]' = [@handler, method]`, also in a generated factory) run where the created object fires the event
 - Latte: a typed template class is a contract: its properties, the template factory's (`$presenter`, `$control`,
   `$user`, …) included, are variables of the templates their class is paired with, typed as `{templateType}` types
-  them, whether or not a render assigns them (a class PHP cannot load leaves the variables possibly undefined), and
-  they are judged by the render paths of their renderers (with `checkUninitializedProperties: true`): a property every
+  them, whether or not a render assigns them (read, like a `{templateType}` class, through PHPStan's reflection: a
+  class no autoloader loads is read too, with PHPStan's types), and they are judged by the render paths of their renderers (with `checkUninitializedProperties: true`): a property every
   render assigns is initialised for PHPStan, and one a render does not assign is reported where the template is
   rendered — the `->render()`/`->renderToString()` call, a presenter's `render<View>()` or `action<View>()` method, else
   the class — as
