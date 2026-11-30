@@ -41,20 +41,74 @@ phpstan-spaghetti keeps its own inventory. Moved verbatim from the local-shapes 
 | `compact`/`extract`/`$$n`/`eval` | every local's objects exposed (opened), **not rebound** | `ScopeAccess::of`, `Composer::exposedScope` |
 | include/require | the locals `IncludeAnswer::getVariables()` names (null = all and `$this`) exposed, not rebound; the included file's writes are not traced into the scope | `IncludeReach`, `Composer::includeReach` |
 
-### Forms rule side (syntactic, flow-insensitive; `SyntaxMemo` walks into closures)
+### Forms rule side: a consumer of the core's facts (since 2026-11-30)
 
-| Construct | `ReadPoint::writesOf()` | `ReadPoint::changedBetween()` |
+`ReadPoint`, `EventContextLocator` and `VisibleAdds::innermostClosure()` walk no syntax of their own: they ask
+`Forms\Rule\Effects\Selection` over the tracing core's `VariableEffects` of the body (`Effects\Bodies`: a
+function-like's, or statements no function-like holds as a `{main}` function kept on the list's first node).
+`SyntaxMemo` is deleted. What each question asks now:
+
+| Question | Facts | Domain kept here |
 |---|---|---|
-| `=`, `.=`, `??=`, `=&` | write | change |
-| `$a['k'] =` | no | no |
-| `$o->p =` | **write of `$o`** (and of every variable in the target) | no |
-| destructuring, foreach key/value, `use (&$x)` | write | **no** |
-| catch, static, global, `++`, by-ref args, compact/extract/`$$`, include | blind | blind |
-| `unset(…)`, `removeComponent()` | no | change of everything |
+| writes of a variable (`aliasOf()`, `holders()`, `seenThrough()`, the callee's parameter) | write effects at assignments, destructurings, `foreach`, `use (&$x)`; a property or offset target writes no variable | — |
+| changed between an add and the read | assignments, `unset($v)` and the other writes (`foreach`, list, `catch`, `++`, include, `extract()`, `=&`) between, of the body holding the read or of a closure enclosing it; a variable bound by reference anywhere in the body is always changed | `unset()` of an offset or property, `removeComponent()`: a removal, every name |
+| the closure between and the call it is handed to | `declarations()`, `calls()` (method calls) | — |
+| statements holding a `return` (callee adds) | `flow()->stoppingPoints()` of the body and its function-likes | — |
+| event handlers, rule callbacks | closures of every body, the assignment whose value one is (its effect's point), method calls taking one first | `on*` property, `addRule`/`addFilter`/`addCondition` |
 
-`ReadPoint::aliasOf()` needs exactly one plain `Assign` of a never-written root, no closure between; `addedBefore()`
-uses `holders()` (the last `$c = $p->addContainer('c')`) and `changedBetween()`. `VisibleAdds` has no identity: adds
-are keyed on the printed receiver text over the whole function.
+What is still read off the syntax: the statement lists enclosing a read and the index of the statement holding it
+(`ReadPoint::point()`/`spanning()`, a binary search over list positions kept on the list's first statement; request 1
+below), and an add's or removal's own syntax (`addText('x')`, `$form['x'] = …`).
+
+### Steps 2 and 3 for the rule side (2026-11-30)
+
+**Stage 1, byte-identical.** The old answers were reproduced as named selections first, quirks included (a property
+target as a write of every variable it names, by-reference arguments ignored, `unset()` of anything changing every
+variable, a write in a closure body as an outer change; a closure in a written place counted its parameters), and a
+differential test ran the old walks (kept in `tests/` for it) beside them over every PHP file of the tests, `src` and
+the installed vendor directory, comparing the read point's location of every read (the enclosing lists, the scope, the
+closures and the calls they are handed to, the class), `addedBefore()`, `readBefore()`, `aliasOf()`, the event
+locator's five answers, the innermost closure, and per body the write sets of every name, the changes, the removals
+and the returns: PHP 8.4, 6,149 files (9 unparsed), 44,468 bodies, 170,375 reads, 976,019 decisions; PHP 7.4
+(`vendor-php74`), 5,933 files, 42,816 bodies, 163,437 reads, 938,800 decisions; **0 differences** (commit 8e674501;
+the test and the old walks were deleted with Stage 3). Node visits of `ReadPointCostTest`'s builder (reads of every
+control and a handler reading every fourth): 100 controls 6,345 → 1,463 (the core's effects pass plus the statement
+lists scanned), 200 controls 12,670 → 2,913. The profiling application (`generate.php … 30 50 15 30 300`): first and
+cold run output md5 `9b77d799673633b3032cbd5408ac7059`, prime and warm `07a2842759bc083de9ac91f2052c26a7`, before and
+after.
+
+**Stage 2, the corrections** (each its own commit; design-rulings.md, "Coordinator's defaults of 2026-11-30"):
+
+| Class | Fixture failing before | Answers changed (the tests' corpus) | Moved expectations |
+|---|---|---|---|
+| (a) bound by reference | `ReadPointEffects::createComponentByReference()`: `use (&$form)` replacing the form, called between add and read | 5 `addedBefore()` | `'a' does not exist` (34) appears: corrected (the add was on the replaced form) |
+| (b) ignored writes | `createComponentIgnoredWrites()`: `[$form] = [new Form()]` | 4 more | `'list' does not exist` (54): corrected; the `foreach` read moves to "not proven" with no finding (the trace's shape decides) |
+| (d) closure bodies | `Type/ReadPointEffects::closureBody()`: `$form = null` in a handler body | 3 more | the read is `TextInput`, was `IComponent`: more precise |
+| (e) property stores | `ReadPointEffects::succeeded()`: `$form->action = …` before an alias guarded by `isset()` | 4 `aliasOf()` | `'submit' may not exist` (130) disappears: more precise |
+| (f) `unset($other)` | `Type/ReadPointEffects::unsetOther()` | 2 more | `TextInput`, was `IComponent`: more precise |
+
+The profiling application's output is unchanged after every class (md5 above): its generated code has none of these
+constructs between an add and a read. No answer is stored (FORMAT_VERSION unchanged).
+
+**Remaining.** (c) by-reference arguments: still ignored (a call between an add and the read never changes the
+receiver's variable), since the syntax tier makes every variable argument a possible write (1,271 differences in the
+core's validation, 1,000 of them by-value at the scope tier) and the read point has no scope tier yet: the rule would
+have to feed `ScopeFeed::feed()` every call of the body before the read, which needs node types the rule does not visit
+today (an always-rerun path) and makes an answer depend on what was fed when it is asked. The switch of
+`changedBetween()` from positions to `ControlFlow::changedBetween()` (a write after the read in a loop reaching it on
+the next iteration) waits for it. Beyond the rule side: `VisibleAdds::addsIn()`/`root()` still find adds by walking the
+syntax (domain code over syntax the core's `calls()` could give), and the trace's own locals in the core's
+`Composer`/`Values` and the component tree's identities (`ComponentAddExtractor`, `TracedFormShapes::reads()`) are later
+steps of the migration.
+
+**Requests to the core.**
+
+1. The statements enclosing a node: the statement list and index of each statement on the way from the body to the
+   node (`foreach ($xs as $x) { if ($c) { $form['a']; } }` → body index 0, foreach list index 0, if list index 0), and
+   whether a statement is an earlier sibling of one of them. The read point keeps `point()`/`spanning()` and its
+   structural `ranBefore()` (an expression statement of an enclosing list before the read's) for it.
+2. Closures in constant expressions (PHP 8.5: `public $h = static function () {};`, a parameter default): not a
+   declaration of any body, so neither the old walk's answer nor the facts' match for a read inside one.
 
 ### Component-tree identities
 
