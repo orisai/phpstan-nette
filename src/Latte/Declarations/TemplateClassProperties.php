@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Declarations;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Trace\Support\RuntimeClasses;
 use PHPStan\DependencyInjection\Container;
+use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionException;
 use ReflectionProperty;
@@ -23,6 +24,8 @@ final class TemplateClassProperties
 	private ?Container $container;
 
 	private ?ReflectionProvider $reflectionProvider = null;
+
+	private ?TypeStringResolver $typeStringResolver = null;
 
 	/** @var array<string, array<string, string>|null> */
 	private array $read = [];
@@ -76,13 +79,24 @@ final class TemplateClassProperties
 			$name = $property->getName();
 			$types[$name] = $reflection->hasNativeProperty($name)
 				? PhpDocTypeQualifier::qualify(
-					ScopeValueTyper::describe($reflection->getNativeProperty($name)->getReadableType()),
+					ScopeValueTyper::describe(
+						$reflection->getNativeProperty($name)->getReadableType(),
+						$this->typeStringResolver(),
+					),
 					ClassNameScope::global(),
 				)
 				: 'mixed';
 		}
 
 		return $this->read[$class] = $types;
+	}
+
+	private function typeStringResolver(): TypeStringResolver
+	{
+		$container = $this->container;
+		assert($container !== null);
+
+		return $this->typeStringResolver ??= $container->getByType(TypeStringResolver::class);
 	}
 
 	private function reflectionProvider(): ReflectionProvider
