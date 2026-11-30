@@ -27,6 +27,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -56,6 +57,8 @@ final class FormReadJudge
 
 	private FormShapes $shapes;
 
+	private ExistenceCheckHop $hop;
+
 	public function __construct(
 		ContainerModel $model,
 		ReflectionProvider $reflectionProvider,
@@ -67,6 +70,17 @@ final class FormReadJudge
 		$this->reflectionProvider = $reflectionProvider;
 		$this->existence = $existence;
 		$this->shapes = $shapes;
+		$this->hop = new ExistenceCheckHop($reflectionProvider);
+	}
+
+	// A hop of an existence check FormExistenceCheckConstantRule reports as never held.
+
+	/**
+	 * @param Scope&DependencyTracker $scope
+	 */
+	public function judgeCheckedHop(ArrayDimFetch $node, Scope $scope): bool
+	{
+		return $this->hop->neverHeld($node, $scope);
 	}
 
 	public function judge(Expr $node, Scope $scope): FormReadVerdict
@@ -90,13 +104,21 @@ final class FormReadJudge
 		return FormReadVerdict::none();
 	}
 
+	// `getComponent($name, false)` of a name the throwing read of which is certainly missing: it returns null.
+	public function judgeLookup(MethodCall $node, Scope $scope): FormReadVerdict
+	{
+		return $node->getAttribute(ExistenceCheckMarkingNodeVisitor::ATTRIBUTE) === true
+			? FormReadVerdict::none()
+			: $this->processMethodCall($node, $scope, true);
+	}
+
 	/**
 	 * getComponent($name) and offsetGet($name) are the throwing access — equivalent to
 	 * $form[$name] (Nette\ComponentModel\ArrayAccess::offsetGet delegates to getComponent),
 	 * so a statically-absent name is reported the same way. getComponent($name, false) is the
 	 * no-throw existence check (returns null) and is left alone, like isset($form[$name]).
 	 */
-	private function processMethodCall(MethodCall $node, Scope $scope): FormReadVerdict
+	private function processMethodCall(MethodCall $node, Scope $scope, bool $lookup = false): FormReadVerdict
 	{
 		if (!$node->name instanceof Identifier) {
 			return FormReadVerdict::none();
@@ -118,15 +140,21 @@ final class FormReadJudge
 
 		if ($method === 'getComponent') {
 			$throwArg = $args[1]->value ?? null;
-			if ($throwArg !== null && !$scope->getType($throwArg)->isTrue()->yes()) {
+			if (
+				$lookup
+					? $throwArg === null || !$scope->getType($throwArg)->isFalse()->yes()
+					: $throwArg !== null && !$scope->getType($throwArg)->isTrue()->yes()
+			) {
 				return FormReadVerdict::none();
 			}
+		} elseif ($lookup) {
+			return FormReadVerdict::none();
 		}
 
 		$base = $scope->getType($node->var);
 
 		$strings = $scope->getType($args[0]->value)->getConstantStrings();
-		if (count($strings) !== 1 || $this->guarded($node->var, $args[0]->value, $node, $scope)) {
+		if (count($strings) !== 1 || (!$lookup && $this->guarded($node->var, $args[0]->value, $node, $scope))) {
 			return FormReadVerdict::none();
 		}
 

@@ -118,11 +118,13 @@ $form['email']; // => Nette\Forms\Controls\TextInput
 
 `getComponent()` resolves the same way for any component the engine has a shape for (the usual case — built in a
 `createComponentX`, returned by a factory, reached through `$this[...]`, or received as a callback parameter). The
-no-throw overload adds `null`:
+no-throw overload adds `null` where the name may be missing, and is exactly `null` where the throwing read would be
+reported as certainly missing (`FormReadJudge::judgeLookup()`, the same decision):
 
 ```php
 $form->getComponent('email');        // => Nette\Forms\Controls\TextInput
-$form->getComponent('email', false); // => Nette\Forms\Controls\TextInput|null
+$form->getComponent('email', false); // => Nette\Forms\Controls\TextInput (|null where it is added on some paths only)
+$form->getComponent('absent', false); // => null (a closed shape), Nette\ComponentModel\IComponent|null (an open one)
 ```
 
 (On a freshly-built local form variable, prefer array access — it always resolves; `getComponent()` specialises only for
@@ -131,7 +133,10 @@ components already in the shape store.)
 These mirror `Nette\ComponentModel\ArrayAccess`, so the method and offset forms are interchangeable: `$form['x']`,
 `$form->getComponent('x')` and `$form->offsetGet('x')` are the **throwing** access — each is reported when `x`
 provably does not exist. `isset($form['x'])`, `$form->offsetExists('x')` and `$form->getComponent('x', false)` are the
-**no-throw existence checks** — never reported, the no-throw `getComponent` resolving to `…|null`.
+**no-throw existence checks** — never reported as a read, the no-throw `getComponent` resolving to `…|null`. A hop of
+an existence check `orisai.nette.component.constantExistenceCheck` reports as never existing (`isset($form['nosuch']['inner'])`)
+is PHPStan's error type, decided by the rule's own `ExistenceCheckHop`, so PHPStan adds no
+`offsetAccess.nonOffsetAccessible` beside it (`ReadTypeAgreementSpawnTest`).
 
 A name two branches fill with two *different* controls resolves to the union of both classes, because either one can be
 the component attached at runtime:

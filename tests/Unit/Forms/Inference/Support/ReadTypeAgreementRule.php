@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Support;
 
 use Nette\ComponentModel\IContainer;
+use OriPhpstan\Nette\Forms\Rule\ExistenceCheckHop;
 use OriPhpstan\Nette\Forms\Rule\FormShapeUnknownAccessRule;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -10,6 +11,7 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ErrorType;
@@ -19,8 +21,9 @@ use function in_array;
 use function sprintf;
 use function strtolower;
 
-// Reports each read of a child of a container FormShapeUnknownAccessRule reports as certainly missing at the read, and
-// each such read whose certain finding and error type disagree: one without the other.
+// Reports each read of a child of a container FormShapeUnknownAccessRule reports as certainly missing at the read (or
+// FormExistenceCheckConstantRule as a hop of an existence check never held), and each such read whose certain finding
+// and error type disagree: one without the other.
 
 /**
  * @implements MultipleNodeTypesRule<Expr>
@@ -35,9 +38,12 @@ final class ReadTypeAgreementRule implements MultipleNodeTypesRule
 
 	private FormShapeUnknownAccessRule $rule;
 
-	public function __construct(FormShapeUnknownAccessRule $rule)
+	private ExistenceCheckHop $hop;
+
+	public function __construct(FormShapeUnknownAccessRule $rule, ReflectionProvider $reflectionProvider)
 	{
 		$this->rule = $rule;
+		$this->hop = new ExistenceCheckHop($reflectionProvider);
 	}
 
 	public function getNodeType(): string
@@ -67,7 +73,7 @@ final class ReadTypeAgreementRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		$certain = false;
+		$certain = $node instanceof ArrayDimFetch && $this->hop->neverHeld($node, $scope);
 		foreach ($this->rule->processNode($node, $scope) as $error) {
 			$certain = $certain || in_array($error->getIdentifier(), self::CERTAIN, true);
 		}

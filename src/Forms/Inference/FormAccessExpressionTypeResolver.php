@@ -38,6 +38,7 @@ use PHPStan\Type\ErrorType;
 use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
+use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
@@ -46,6 +47,7 @@ use function in_array;
 use function is_string;
 use function ltrim;
 use function spl_object_id;
+use function strtolower;
 
 final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverExtension
 {
@@ -128,6 +130,16 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return new ErrorType();
 		}
 
+		if (
+			$expr instanceof MethodCall
+			&& $expr->name instanceof Identifier
+			&& strtolower($expr->name->toString()) === 'getcomponent'
+			&& count($expr->getArgs()) === 2
+			&& $this->certainlyMissing($expr, $scope, true)
+		) {
+			return new NullType();
+		}
+
 		if ($expr instanceof ArrayDimFetch) {
 			return $this->offsetType($expr, $scope);
 		}
@@ -163,16 +175,18 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	}
 
 	// A read FormShapeUnknownAccessRule reports as certainly missing at the read is PHPStan's error type, decided by the
-	// rule's own judge, so PHPStan adds nothing on what follows the read. A read decided at the end of the run stays the
+	// rule's own judge, so PHPStan adds nothing on what follows the read; the same name read by `getComponent($name,
+	// false)` is null, and a hop of an existence check FormExistenceCheckConstantRule reports as never held is an error
+	// too. A read decided at the end of the run stays the
 	// component model's type.
 
 	/**
 	 * @param ArrayDimFetch|MethodCall $expr
 	 * @param Scope&DependencyTracker $scope
 	 */
-	private function certainlyMissing(Expr $expr, Scope $scope): bool
+	private function certainlyMissing(Expr $expr, Scope $scope, bool $lookup = false): bool
 	{
-		$key = 'judged|' . $scope->getFile() . '|' . spl_object_id($expr);
+		$key = 'judged|' . ($lookup ? 'lookup|' : '') . $scope->getFile() . '|' . spl_object_id($expr);
 		if (isset($this->resolving[$key])) {
 			return false;
 		}
@@ -181,7 +195,10 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		try {
 			return $this->cache->trackDependencies(
 				$scope,
-				fn (): bool => $this->judge->judge($expr, $scope)->isCertain(),
+				fn (): bool => ($lookup && $expr instanceof MethodCall
+					? $this->judge->judgeLookup($expr, $scope)
+					: $this->judge->judge($expr, $scope))->isCertain()
+					|| (!$lookup && $expr instanceof ArrayDimFetch && $this->judge->judgeCheckedHop($expr, $scope)),
 			);
 		} finally {
 			unset($this->resolving[$key]);
