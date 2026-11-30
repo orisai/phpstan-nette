@@ -85,39 +85,30 @@ of first-run wall):
 
 ## Forms
 
-- **One finding for a certainly missing component** (coordinator, 2026-11-30). Built for templates: a field macro
-  (`{input}`, `{label}`, `n:name`) whose name every paired form holds as a container is typed `ErrorType`
-  (`FormMacroTypeResolver::isContainerAt()`, the same identities `LatteFormsRule::mismatchAcross()` reports
-  `containerAsControl` from; no outside adds involved), so PHPStan adds nothing on the compiled `->getControl()`. Not
-  built in PHP, analysed 2026-11-30:
-  - the doubled PHP findings are pending reads (`BodyLevelInvalidationTest` c2-field-removed,
-    `PropertyFormInvalidationTest` p2-builder-removal: `noSuchComponent` beside `method.notFound` on `IComponent`). A
-    pending read's shape is never closed (`FormShapeUnknownAccessRule::openOnlyOutside()`), so "type by the traced shape
-    when closed" never applies; the useful rule is "the index-only `ComponentAdds` gives no reason for every instance".
-    That is sound only if the syntactic index's reasons are a superset of the end-of-run ones, which holds by design but
-    not by construction: `TypedAddSites::COMPONENT_MIXED` (a receiver PHPStan types `mixed`, as this library's own
-    `createComponentFallback()` types a UI `offsetGet`) and the typed-method-summary branch for an interface receiver can
-    give a reason the index does not. Typing by it also needs a value key per (class, name) whose warm evaluation runs
-    `ComponentAdds::collect()` with reflection (a warm-run cost `WarmRunCostSpawnTest` forbids today), and it stays
-    one-sided: reads `Instances` pruning makes certain at the end stay doubled. Option (b), an ignore extension, has the
-    same timing problem: PHPStan asks it in the workers, before the end-of-run verdict;
-  - cheaper and independent: a closed shape read on a parameter or property receiver (not a `FormShapeType`) is reported
-    certain at type time (`noSuchComponent`) but typed `IComponent` by `ContainerModel`; typing it `ErrorType` needs the
-    type extension to read the rule's own shape (`resolvedShape()`), not `walk()`'s;
-  - or the owner rules that a pending read is typed by its shape alone (disagrees with the end verdict whenever a reason
-    exists).
-
-  Built 2026-11-30 instead (coordinator's default): the pair is explained, not removed. A pending read decided certain
-  at the end of the run whose read is directly the receiver of a method IComponent does not declare, an offset access
-  or an undeclared property (`ReadFollowUpNodeVisitor`, a rich-parser visitor marking the `var` of each such node, and
-  the read's type exactly `IComponent`) gets the tip sentence "PHPStan's own error on this line, the call of the
-  undefined method Nette\ComponentModel\IComponent::setRequired(), follows from this one …", in the forms judgement
-  and in the component one. Measured on the fixtures: 2 such pairs are asserted (`BodyLevelInvalidationTest`
-  c2-field-removed and `PropertyFormInvalidationTest` p2-builder-removal, both `setRequired()`), plus the two added to
-  `FormInstanceExistenceSpawnTest` (`gone`, a method and an offset); every other certain pending read in the fixtures
-  calls `getName()`, which IComponent declares. No sound type-time `ErrorType` subset was built: the index-only
-  `ComponentAdds` answer is not a superset of the end-of-run reasons by construction (above), so a type-time answer
-  could disagree with the verdict on the same inputs.
+- **One finding for a certainly missing component** (coordinator, 2026-11-30). Built in PHP for the reads decided at
+  the read: `Forms\Rule\FormReadJudge` decides a read once, `FormShapeUnknownAccessRule` reports its verdict and
+  `FormAccessExpressionTypeResolver` types a certain one as `ErrorType` (`ReadTypeAgreementSpawnTest`: every certain read
+  of the fixtures is `ErrorType`, no other read is; the projector's and `ContainerModel`'s own `ErrorType`s are gone). A
+  read decided at the end of the run keeps `IComponent` and the follow-up tip, which the component rule now attaches on
+  its direct path too. Left:
+  - the pending reads stay doubled by design (coordinator's default of 2026-11-30: an index-time answer could disagree
+    with the end verdict and would make a warm run compute);
+  - a helper a handler hands its form to is judged against the form's class, not the instance: a component of the same
+    name another class adds to (`$control['form']->addHidden('late')` anywhere) opens the helper's read to
+    `possiblyNoSuchComponent` (`external_mutation_unmodelled`) while the handler's own read of the same form goes to the
+    instance judgement and stays certain (`WarmRunCostSpawnTest`'s `HelperControl` with its factory named `form`
+    instead of `entry`). The ruling of 2026-11-28 asks for the handler's tier; it needs the component paths
+    `TracedFormShapes::handedByCall()` finds the handed forms held at (`withOutsideAdds()` loop) in the persisted
+    handler answer, so `FormReadJudge::instances()` can pend the helper's read on them;
+  - the field macros' `ErrorType` (`FormMacroTypeResolver::isContainerAt()`) shares `ComponentIdentity` with
+    `LatteFormsRule::mismatchAcross()` but not its verdict (`ControlSuitability::mismatch()`, the rows proof): one decision
+    as on the PHP side would need the rule's per-reference verdict at the macro's line; offset reads in templates already
+    go through `FormReadJudge`;
+  - `isset($form['nosuch']['inner'])` (`ConstantExistenceCheck` ce18): the hop under the check is no throwing read, so it
+    is `IComponent` now and PHPStan's `offsetAccess.nonOffsetAccessible` stands beside `constantExistenceCheck`, which
+    the `ErrorType` the projector gave it hid before;
+  - `getComponent('absent', false)` of a closed shape is `IComponent|null` (was `ErrorType` with no finding), where
+    `null` would be exact.
 - **A replicator held in a local the body creates with `new` and no container holds** (`$rows = new Replicator($f);
   $rows[0]`) is PHPStan's plain object type: phpstan/phpstan-nette's `Container.stub` (`ArrayAccess<string, …>`) reports
   an integer offset as `offsetAccess.notFound`, whatever the row factory. Rows are projected under the parent holding the

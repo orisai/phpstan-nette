@@ -190,7 +190,16 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		$error = ExistenceVerdict::read($name, $owner, $judged[0], $judged[1], $caught);
+		$error = ExistenceVerdict::read(
+			$name,
+			$owner,
+			$judged[0],
+			$judged[1],
+			$caught,
+			null,
+			0,
+			ReadFollowUpNodeVisitor::followUp($node, $scope),
+		);
 
 		return $error === null ? [] : [$error];
 	}

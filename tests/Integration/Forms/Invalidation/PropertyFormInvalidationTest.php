@@ -60,7 +60,7 @@ final class PropertyFormInvalidationTest extends FormsInvalidationMatrixCase
 
 	/**
 	 * The stale NEGATIVE in the other direction: when the builder stops adding the field, the
-	 * consumer's `$this->heldForm['builtField']->setRequired()` becomes a real method.notFound that a
+	 * consumer's `$this->heldForm['builtField']->setRequired()` becomes a real noSuchComponent that a
 	 * warm run must not go on swallowing.
 	 */
 	public function testControlRemovedFromTheBuilderBody(): void
@@ -73,8 +73,12 @@ final class PropertyFormInvalidationTest extends FormsInvalidationMatrixCase
 				),
 				'expect' => [
 					$this->heldDump('ctorField: string'),
-					$this->undefinedSetRequiredOnHeldForm(),
-					$this->missingComponent('builtField', true, 'ScratchPropertyHolder.php', 15),
+					$this->missingComponent(
+						'builtField',
+						true,
+						'ScratchPropertyHolder.php',
+						self::HOLDER_SET_REQUIRED_LINE,
+					),
 				],
 			],
 			[
@@ -187,13 +191,6 @@ final class PropertyFormInvalidationTest extends FormsInvalidationMatrixCase
 	private function heldDump(string $shape): string
 	{
 		return $this->valuesDump(self::HOLDER_DUMP_LINE, $shape, 'ScratchPropertyHolder.php');
-	}
-
-	private function undefinedSetRequiredOnHeldForm(): string
-	{
-		return 'ScratchPropertyHolder.php:' . self::HOLDER_SET_REQUIRED_LINE
-			. ' :: method.notFound :: Call to an undefined method '
-			. 'Nette\ComponentModel\IComponent::setRequired().';
 	}
 
 	private function heldFormSource(string $body = "\t\t\$this->addText('ctorField');\n"): string
