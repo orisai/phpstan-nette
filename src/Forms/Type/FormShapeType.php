@@ -117,8 +117,8 @@ final class FormShapeType extends ObjectType
 	private function sameShape(self $type): bool
 	{
 		return $this->shape === $type->shape
-			|| $this->shape->describe(VerbosityLevel::precise(), true) === $type->shape->describe(
-				VerbosityLevel::precise(),
+			|| $this->shape->describe(VerbosityLevel::cache(), true) === $type->shape->describe(
+				VerbosityLevel::cache(),
 				true,
 			);
 	}
@@ -131,7 +131,7 @@ final class FormShapeType extends ObjectType
 
 		return $this->validated === $type->validated
 			&& parent::equals($type)
-			&& $this->describe(VerbosityLevel::precise()) === $type->describe(VerbosityLevel::precise());
+			&& $this->describe(VerbosityLevel::cache()) === $type->describe(VerbosityLevel::cache());
 	}
 
 	// PHPStan keys its isSuperTypeOf() and union caches by the cache description, so it carries the class, the shape
@@ -140,7 +140,7 @@ final class FormShapeType extends ObjectType
 	{
 		if ($level->isCache()) {
 			return $this->cacheDescription ??= parent::describe($level) . '{' . sha1(
-				$this->shape->describe(VerbosityLevel::precise(), true),
+				$this->shape->describe(VerbosityLevel::cache(), true),
 			) . ($this->validated ? ',validated' : '') . '}';
 		}
 

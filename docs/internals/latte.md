@@ -2821,6 +2821,44 @@ the template's class is unknown (a renderer with the floor or a dynamic pairing,
 read of a variable the template itself assigned first (`{var $title = …}{$title}`) still counts, and so does a variable
 an include passes explicitly while the includer's template class also declares it.
 
+## Recursive types (phpstan-src#7257)
+
+The library adopts no recursive type; it only stays correct when PHPStan ships them
+(`../../phpstan-trace/docs/internals/recursive-types-study.md`, "Must do"), on today's PHPStan too:
+
+- **Read-back guard.** A type printed for a template (`ScopeValueTyper::describe()` with the analysis's
+  `TypeStringResolver`: the scope pass's value types, the render facts' variable types, `TemplateClassProperties`;
+  `TypeDescriptionUnion::of()` for a joined union) is kept only when the description reads back in the template's
+  global namespace as a supertype of the described type (`ScopeValueTyper::readsBack()`); otherwise it is `mixed`
+  (a union: the descriptions joined as written). A recursive alias is printed by its name, which reads back as a class
+  of that name (`ObjectType('Item')`), or as a class nobody declares. `LatteEdgeScopeCollector::describeCapped()` (the
+  opt-in narrowing) drops a description with `*` or `@` or one phpdoc-parser cannot parse. `ScopeValueTyper`'s cache
+  format 5. Pinned by `ScopeValueTyperTest::testADescriptionReadingBackAsAnotherTypeIsMixed` and
+  `RecursiveTypesSpawnTest` (on PHPStan 2.3.6 a class-local recursive alias is circular, an error type, so mixed).
+- **Depth cap.** `VarTypeExpressionChecker::isValidSuperType()` (only without `reportAnyTypeWideningInVarType`)
+  descends into iterable value types; past depth 8 it compares the types whole
+  (`VarTypeExpressionCheckerDepthTest`: two array types each other's value type, which ran 8 million levels deep
+  before the cap).
+- **The other hand-written descents over value or offset types**, audited 2026-11-30, are single steps or capped:
+  `ComponentAdds::resolve()` (the 'dims' fixpoint, 8 rounds), `ContainerModel::walk()` (`RecursionCtx::DEPTH_CAP`
+  8), `FormShapeProjection::container()` (depth 8), `TemplateEffects::carriers()` (depth 8, over expressions); one
+  step each: `DynamicChildRead::type()`, `GetParametersReturnTypeExtension`, `ComponentAccessTypeResolver::lookupChild()`,
+  `ComponentModelAccessDynamicReturnTypeExtension::replicatorComponents()`, `FormAccessExpressionTypeResolver::offsetType()`,
+  `ChoicePartKeyRule::itemKeys()`, `FormWriteAccessRule::writeErrors()`, `FieldValues::enum()`,
+  `FormValuesObjectShapeType`'s offset and iterable methods, `AssignedValueTyper::resolve()`/`assignedType()`/
+  `withElements()`, `FormMacroTypeResolver::offsetType()`, `Lifecycle::requiredActions()`; every `TypeTraverser::map`
+  stops at a reference.
+- **Identities.** `FormShapeType` (`sameShape()`, `equals()`, the cache description's hash), `FormReplicatorType`
+  (`equals()`, the cache description) and `FormMappedValuesType::equals()` compare and hash by
+  `VerbosityLevel::cache()` descriptions, as `ContainerValueExtension::type()` keys a value: two differently bound
+  recursive types printing alike at the precise level stay apart.
+- **Classes of a parameter.** `ClassProfiles::atoms()` answers "no class" for a member that is no object
+  (`isObject()->no()`) before giving up on a compound type, so an accessory array or a recursive array alias is no
+  possible container (`ClassProfilesAtomsTest`).
+- **Smoke.** `RecursiveTypesSpawnTest::testARecursiveAliasThroughEveryEntryPointEnds` passes a global recursive alias
+  through a form's default values (`setDefaults()`, `setDefaultValue()`), a `{varType}` and a `@form-read-type`
+  tag; skipped unless `PHPStan\Type\RecursiveType` exists.
+
 ## Known limitations
 
 - **A view built from parts (`setView($view . '-' . $lang)`) opens the view set; it does not become a pattern.**

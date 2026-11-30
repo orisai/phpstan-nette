@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 use Nette\IOException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
 use PhpParser\Node;
@@ -25,6 +26,7 @@ use function is_string;
 use function sha1;
 use function strlen;
 use function strncmp;
+use function strpos;
 
 /**
  * @implements Collector<StaticCall, array{key: string, sha: string, vars: array<string, string>, args: array<string, string>}>
@@ -193,11 +195,18 @@ final class LatteEdgeScopeCollector implements Collector
 		return $captured;
 	}
 
+	// A description that is no PHPDoc type of the template's global namespace (`*RECURSION*`, an internal marker) is not
+	// captured.
 	private function describeCapped(Type $type): ?string
 	{
 		$described = $type->describe(VerbosityLevel::precise());
 
-		return strlen($described) <= self::MAX_TYPE_LENGTH ? $described : null;
+		return strlen($described) <= self::MAX_TYPE_LENGTH
+			&& strpos($described, '*') === false
+			&& strpos($described, '@') === false
+			&& PhpDocTypeQualifier::parse($described) !== null
+			? $described
+			: null;
 	}
 
 	private function isSkippedName(string $name): bool
