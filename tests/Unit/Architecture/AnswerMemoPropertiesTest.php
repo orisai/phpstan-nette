@@ -4,7 +4,6 @@ namespace Tests\OriPhpstan\Nette\Unit\Architecture;
 
 use Nette\Utils\FileSystem;
 use Nette\Utils\Finder;
-use OriPhpstan\Trace\Support\SourceTreeDigest;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function array_fill_keys;
 use function dirname;
@@ -14,15 +13,15 @@ use function str_replace;
 use function strlen;
 use function substr;
 
-// Every in-process memo of a value derived from an answer goes through Tracing\Support\QuestionMemo (forms.md, "No
-// answer depends on which ran first"). Which array property is such a memo is no static fact, so every empty-initialised
-// private array property of the tracing, forms, component-tree and Latte bridge namespaces is listed here with why it is
-// none or how it keeps the questions' rules: a new one, or one removed, fails until it is decided.
+// Every in-process memo of a value derived from an answer goes through the core's QuestionMemo (forms.md, "No answer
+// depends on which ran first"). Which array property is such a memo is no static fact, so every empty-initialised private
+// array property of the forms, component-tree and Latte bridge namespaces is listed here with why it is none or how it
+// keeps the questions' rules: a new one, or one removed, fails until it is decided. The core lists its own in its
+// repository.
 final class AnswerMemoPropertiesTest extends BaseTestCase
 {
 
 	private const DIRECTORIES = [
-		'Tracing',
 		'Forms/Tracing',
 		'Forms/Component',
 		'Component/Tracing',
@@ -33,8 +32,6 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 	];
 
 	private const PER_TRACE = 'per trace: the object lives for one trace, fire or file walk and is dropped with it';
-
-	private const BOOKKEEPING = "the open questions' own bookkeeping";
 
 	private const ANSWERS = 'answers of the open questions, kept by their rules (OpenQuestions: provisional, cuts, cycles)';
 
@@ -49,7 +46,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 		$src = dirname(__DIR__, 3) . '/src/';
 		$found = [];
 		foreach (self::DIRECTORIES as $directory) {
-			$root = $directory === 'Tracing' ? SourceTreeDigest::traceSources() : $src . $directory;
+			$root = $src . $directory;
 			foreach (Finder::findFiles('*.php')->from($root) as $file) {
 				$path = $directory . '/' . str_replace('\\', '/', substr((string) $file, strlen($root) + 1));
 				preg_match_all(
@@ -221,89 +218,6 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::INPUT_ONLY,
 			),
 			'NetteTracing/SmartObjectEvents.php' => array_fill_keys(['handlers', 'files', 'values'], self::PER_TRACE),
-			'Tracing/Compose/CallableComposition.php' => array_fill_keys(
-				['callables', 'createdByCall', 'synthesized', 'assignedOnce', 'storeSites'],
-				self::PER_TRACE,
-			),
-			'Tracing/Compose/Composer.php' => array_fill_keys(
-				[
-					'stack',
-					'vendorStack',
-					'entered',
-					'called',
-					'readFiles',
-					'never',
-					'live',
-					'callbacks',
-					'callbackCalls',
-					'neverReturning',
-					'environments',
-					'tries',
-					'hookCalls',
-					'iterated',
-					'scopeAccess',
-					'includeReaches',
-					'magicAccesses',
-					'hookMethods',
-				],
-				self::PER_TRACE,
-			),
-			'Tracing/Compose/Flow.php' => array_fill_keys(['buckets', 'partitions'], self::PER_TRACE),
-			'Tracing/Compose/Frame.php' => ['boundLocals' => self::PER_TRACE],
-			'Tracing/Compose/PathState.php' => ['localsKeys' => self::PER_TRACE],
-			'Tracing/Debug/TraceRecording.php' => array_fill_keys(
-				['events', 'origins', 'resolutions', 'targetMethods', 'entered', 'isTarget', 'dumps'],
-				self::PER_TRACE,
-			),
-			'Tracing/Dispatch/DeclarationMemo.php' => ['entries' => self::INPUT_ONLY],
-			'Tracing/Dispatch/DeclaredClasses.php' => array_fill_keys(
-				['readFiles', 'assigned', 'recordings'],
-				self::PER_TRACE,
-			),
-			'Tracing/Includes/IncludeResolvers.php' => ['answers' => self::INPUT_ONLY],
-			'Tracing/Parse/SharedRichParser.php' => array_fill_keys(
-				['retained', 'recent', 'sourceBytes', 'owners'],
-				self::INPUT_ONLY,
-			),
-			'Tracing/Summary/MethodSummaries.php' => array_fill_keys(
-				[
-					'analysedPaths',
-					'parsed',
-					'methodNodesByFile',
-					'methodNodesByLineAndName',
-					'functionNodesByFile',
-					'scriptNodes',
-					'summaries',
-					'collected',
-					'modelOf',
-				],
-				self::INPUT_ONLY,
-			),
-			'Tracing/Support/FileHashes.php' => ['hashes' => self::INPUT_ONLY],
-			'Tracing/Support/ForkedRunner.php' => ['workerFailures' => 'the failures of the parallel workers of one build'],
-			'Tracing/Support/OpenQuestions.php' => array_fill_keys(
-				[
-					'keys',
-					'questions',
-					'guards',
-					'guardOpen',
-					'tainted',
-					'lastTaint',
-					'consulted',
-					'open',
-					'cycleOf',
-					'cycles',
-					'cutBeneath',
-					'lastCut',
-					'lastRaised',
-				],
-				self::BOOKKEEPING,
-			) + ['computations' => 'how many values each store computed, a debug count'],
-			'Tracing/Support/ProjectInstalledVersions.php' => ['instances' => self::INPUT_ONLY],
-			'Tracing/Support/QuestionMemo.php' => ['entries' => self::BOOKKEEPING],
-			'Tracing/Support/TestCode.php' => array_fill_keys(['paths', 'tests'], self::INPUT_ONLY),
-			'Tracing/Support/TokenFactsStore.php' => array_fill_keys(['computed', 'memo'], self::INPUT_ONLY),
-			'Tracing/VendorBoundary.php' => array_fill_keys(['firstParty', 'readable'], self::INPUT_ONLY),
 		];
 	}
 
