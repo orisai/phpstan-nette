@@ -763,6 +763,7 @@ final class ContainerModel
 		}
 
 		$current = $shape;
+		$row = false;
 		$i = 1;
 		while ($i <= $count - 2) {
 			$replicators = $current->getReplicators();
@@ -778,6 +779,7 @@ final class ContainerModel
 
 					$ctx = $ctx->descend(self::replicatorIdentity($current->getClassName(), $chain[$i]));
 					$current = $inner;
+					$row = true;
 					$i += 2;
 
 					continue;
@@ -811,6 +813,7 @@ final class ContainerModel
 			}
 
 			$current = $containers[$chain[$i]];
+			$row = false;
 			$i++;
 		}
 
@@ -819,7 +822,8 @@ final class ContainerModel
 				return null;
 			}
 
-			return FormShapeProjector::isUsableInnerShape($current)
+			// The open row of a replicator whose row factory is unresolved is still the row (isRowShape()).
+			return FormShapeProjector::isUsableInnerShape($current) || $row && FormShapeProjector::isRowShape($current)
 			? new FormShapeType($current->getClassName(), $current)
 			: new ObjectType($current->getClassName());
 		}
@@ -922,14 +926,14 @@ final class ContainerModel
 		if (isset($componentTypes[$leaf])) {
 			if (isset($replicatorsAtLeaf[$leaf])) {
 				$inner = $replicatorsAtLeaf[$leaf]->getInner();
-				if (FormShapeProjector::isUsableInnerShape($inner)) {
+				if (FormShapeProjector::isRowShape($inner)) {
 					// The leaf IS the replicator, not one of its rows. FormShapeType would pair the
 					// replicator's own class with the INNER ROW's shape, losing getContainers()/
 					// createOne() - ReplicatorMethodReturnTypeExtension matches on the replicator's OWN
 					// class, not the row's. FormReplicatorType wraps that own class instead - built by
 					// FormShapeProjector::replicatorType(), the one place that recipe lives, so this arm
-					// decides only WHETHER a replicator type is warranted here (a usable inner shape and
-					// a known component class) and never HOW one is put together - so those
+					// decides only WHETHER a replicator type is warranted here (a usable or an open row
+					// shape, isRowShape(), and a known component class) and never HOW one is put together - so those
 					// methods resolve; hasOffsetValueType() answers Yes for an integer offset (closing
 					// the int-offset offsetAccess.notFound gap for THIS shape) and for a constant STRING
 					// offset matching one of the replicator's OWN children (e.g. an "addNode" submit
@@ -946,7 +950,7 @@ final class ContainerModel
 					//
 					// The projector declines a replicator whose own or ROW class it cannot name, rather
 					// than wrapping a placeholder class - a stricter cut of the same call this gate
-					// already makes, so it cannot fire behind isUsableInnerShape(). Falling through to
+					// already makes, so it cannot fire behind isRowShape(). Falling through to
 					// the componentTypes answer below is the degrade either way.
 					$replicatorType = FormShapeProjector::replicatorType($current, $leaf, $replicatorsAtLeaf[$leaf]);
 					if ($replicatorType !== null) {
@@ -1026,6 +1030,7 @@ final class ContainerModel
 			&& $inner->getSlots() === []
 			&& $inner->getReplicators() === []
 			&& $inner->getComponentTypes() === []
+			&& !$inner->getUnknown()->hasUnknown()
 		) {
 			return null;
 		}

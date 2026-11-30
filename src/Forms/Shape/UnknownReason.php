@@ -11,6 +11,10 @@ final class UnknownReason
 
 	public const NON_ENUMERABLE_CLOSURE = 'non_enumerable_closure';
 
+	// The row factory of a replicator is a value the trace cannot resolve to a body (a property, a parameter, a
+	// non-constant callable, a method it cannot read): its rows exist, but what they hold is not known.
+	public const UNRESOLVED_ROW_FACTORY = 'unresolved_row_factory';
+
 	public const UNRESOLVED_ORIGIN = 'unresolved_origin';
 
 	public const EXTENSION_METHOD = 'extension_method';

@@ -75,7 +75,8 @@ final class Nested
 	 * positive claim that the replicator's items have no fields, and $form['d'][0]['anything'] then
 	 * read as a non-existent component on correct code (InferenceExistenceCheckRuleTest's EC-30
 	 * pins the false positive itself). That this fixture's own factory happens to add nothing is
-	 * something only a reader of the fixture knows; the analyzer never opens the variable.
+	 * something only a reader of the fixture knows; the analyzer never opens the variable. The open row is of
+	 * the class the replicator's createContainer() declares, as Kdyby creates every row.
 	 */
 	public function x05(): void
 	{
@@ -85,7 +86,7 @@ final class Nested
 		$form->addDynamic('d', $factory);
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{
-			  d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int|string, Kdyby\Replicator\Container{
+			  d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer<array<int|string, Nette\Forms\Container{
 			    ...<IComponent>,
 			  }>>,
 			}

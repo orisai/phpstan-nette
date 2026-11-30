@@ -11,6 +11,7 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use function array_key_first;
 use function count;
 use function ltrim;
 
@@ -198,11 +199,8 @@ final class FormShapeProjector
 		$replicators = $shape->getReplicators();
 		if (isset($replicators[$name])) {
 			$replicator = $replicators[$name];
-			$wrapped = self::isUsableInnerShape($replicator->getInner())
-				? self::replicatorType($shape, $name, $replicator)
-				: null;
 
-			return $wrapped ?? self::classlessChild($shape, $name);
+			return self::replicatorType($shape, $name, $replicator) ?? self::classlessChild($shape, $name);
 		}
 
 		return self::unknownLeaf($shape);
@@ -379,11 +377,52 @@ final class FormShapeProjector
 		$inner = $replicator->getInner();
 		$rowClass = $inner->getClassName();
 		$replicatorClass = $shape->getComponentTypes()[$name] ?? $rowClass;
-		if ($replicatorClass === null || $rowClass === null) {
+		if ($replicatorClass === null || !self::isRowShape($inner)) {
 			return null;
 		}
 
-		return new FormReplicatorType($replicatorClass, $rowClass, $inner, $replicator->getOwn());
+		return new FormReplicatorType($replicatorClass, (string) $rowClass, $inner, $replicator->getOwn());
+	}
+
+	/**
+	 * Whether a replicator's row shape can be the row of a FormReplicatorType: a usable shape, or the OPEN row of a
+	 * replicator whose row factory the trace could not resolve. The rows of such a replicator still exist for every
+	 * name (the replicator row rule of 2026-11-27), they are only not enumerable, so they are the open shape of the
+	 * class the replicator creates them of (rowClassOf()) - never a missing offset of the replicator's own class.
+	 */
+	public static function isRowShape(FormShape $inner): bool
+	{
+		if (self::isUsableInnerShape($inner)) {
+			return true;
+		}
+
+		$className = $inner->getClassName();
+
+		return $className !== null
+			&& $inner->getUnknown()->hasUnknown()
+			&& (new ObjectType(NetteContainer::class))->isSuperTypeOf(new ObjectType(ltrim($className, '\\')))->yes();
+	}
+
+	/**
+	 * The class a replicator creates its rows of, as its createContainer() declares it (Kdyby's, 2.0 and 3.0:
+	 * `Nette\Forms\Container`, of which the overridable `$containerClass` is a `class-string`), so a row is an object
+	 * of that class or a subclass; null where the replicator declares no such method.
+	 */
+	public static function rowClassOf(string $replicatorClass): ?string
+	{
+		$reflection = (new ObjectType($replicatorClass))->getClassReflection();
+		if ($reflection === null || !$reflection->hasNativeMethod('createContainer')) {
+			return null;
+		}
+
+		$classes = [];
+		foreach ($reflection->getNativeMethod('createContainer')->getVariants() as $variant) {
+			foreach ($variant->getReturnType()->getObjectClassNames() as $class) {
+				$classes[$class] = true;
+			}
+		}
+
+		return count($classes) === 1 ? array_key_first($classes) : null;
 	}
 
 }

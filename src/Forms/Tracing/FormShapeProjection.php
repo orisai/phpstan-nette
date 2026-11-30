@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
+use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Trace\Compose\ValueId;
 use PHPStan\Reflection\ReflectionProvider;
@@ -162,8 +163,8 @@ final class FormShapeProjection
 					$holders++;
 					foreach (self::rowFactories($state->record($id)) as $replaced) {
 						$one = (($this->rows)($id, (string) $key, $parent, $replaced))[0]
-							?? FormShape::empty($replicator->getContainerClass())
-								->withUnknownReason(UnknownReason::NON_ENUMERABLE_CLOSURE);
+							?? FormShape::empty(FormShapeProjector::rowClassOf((string) $this->classOf($id)))
+								->withUnknownReason(UnknownReason::UNRESOLVED_ROW_FACTORY);
 						$row = $row === null ? $one : $row->joinBranch($one);
 					}
 				}
@@ -413,8 +414,8 @@ final class FormShapeProjection
 							}
 
 							$one = $traced[0]
-								?? FormShape::empty($replicator->getContainerClass())
-									->withUnknownReason(UnknownReason::NON_ENUMERABLE_CLOSURE);
+								?? FormShape::empty(FormShapeProjector::rowClassOf($childClass))
+									->withUnknownReason(UnknownReason::UNRESOLVED_ROW_FACTORY);
 							$row = $row === null ? $one : $row->joinBranch($one);
 						}
 

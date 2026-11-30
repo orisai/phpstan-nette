@@ -11,7 +11,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 - A replicator's rows are keyed `int|string`, and an offset or `getComponent()` with any non-constant name of that type
   is the row: `$form['rows'][$id]['name']` with `$id` from `getContainers()` is the row's control; iterating a replicator's
-  `getComponents()` (without the deep flag) yields its rows and its own children the class filter admits.
+  `getComponents()` (without the deep flag) yields its rows and its own children the class filter admits. A replicator
+  whose row factory the analysis cannot resolve (a property, a parameter, a non-constant callable, a method it cannot
+  read) has open rows of the class its `createContainer()` declares, never missing ones: `$form['rows'][0]` is no
+  `offsetAccess.notFound`, a name read in such a row is only possibly missing and its tip names
+  `unresolved_row_factory`.
 
 - Support for PHP 7.4 – 8.6 and PHPStan 2.3.6+, with Latte 2.11, 3.0 (from 3.0.26) and 3.1 (from 3.1.4), nette/application and nette/forms
   3.1 – 3.3, nette/di 3.1 and 3.2, nette/component-model 3 and 4 and kdyby/forms-replicator 2 and 3; the installed

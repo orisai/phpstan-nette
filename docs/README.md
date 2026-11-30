@@ -1749,7 +1749,11 @@ The shape of a form — its children, their classes and values — is inferred w
   keyed `int|string`, as Kdyby creates a row under any name its defaults, a read or the submitted data give: compare a
   row key with a string where rows are named (defaults, `$replicator['red']`); iterating a replicator's
   `getComponents()` without the deep flag yields its rows and its own children the class filter admits
-  (`getComponents(false, Container::class)` the rows only)
+  (`getComponents(false, Container::class)` the rows only); a replicator whose row factory cannot be resolved (held in
+  a property or a parameter, a non-constant callable, a method of an interface) has open rows of the class its
+  `createContainer()` declares (`Nette\Forms\Container` for Kdyby, whose `$containerClass` must extend it): every
+  offset is a row, a name read in a row may not exist (`possiblyNoSuchComponent`, shape opened by
+  `unresolved_row_factory`), and a method of a custom `$containerClass` needs an `instanceof`
 - locals holding a container, control or replicator of a form the same method creates
   (`$c = $form->addContainer('a')`, `$input = $form->addText('a')`, `$rows = $form->addDynamic('rows', …)`) – they
   carry what the form holds there, and they are the same object as `$form['name']`: anything added or switched
