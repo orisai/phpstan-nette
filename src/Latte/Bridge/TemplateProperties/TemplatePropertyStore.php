@@ -33,6 +33,8 @@ final class TemplatePropertyStore
 
 	public const KIND_TYPE_ERROR = 'typeError';
 
+	public const KIND_NOT_FOLLOWED = 'notFollowed';
+
 	private const FILE_NAME = 'template-properties.ser';
 
 	private string $directory;

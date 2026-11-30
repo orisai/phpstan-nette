@@ -641,9 +641,11 @@ Next, in order:
   - a template created at a site and stored in a property (`$this->stored = $template`, rendered in another method)
     is an end context: its class is left to PHPStan. Tracing the property within the class (the core's allocations)
     would let the render in the other method count;
-  - the reason a template class is left to PHPStan (a non-constant class at a site, an escaped template, a parameter)
-    is not visible on PHPStan's `property.uninitialized`: no extension point changes another rule's error. A library
-    note at the site (an identifier of its own, ignorable) would make it visible; owner to decide.
+  - the reason a template class is left to PHPStan is visible as the note `templatePropertiesNotFollowed` at the site
+    for a non-constant class, a stored or escaped template and a per-action presenter (2026-11-30); not for factory
+    state (`$presenter` not proven attached, `$user` without the loader), a lifecycle without a traced path or a
+    template class another file creates or hands on (the note would stand in another file than the cause the user
+    can fix; the user guide lists them);
 
 - **Narrowing store passes** (measured 2026-11-30, [latte.md](latte.md#one-run-capture-lag-and-convergence)): a change
   travels one include per run; the writer now bounds the runs left in its tip. Fewer runs need captures that name what

@@ -1298,7 +1298,18 @@ from the render paths it traces (needs `orisai.nette.latte.enabled` and template
   another template object of the renderer may not assign, and `$presenter` of a control's template unless every
   creation of the control is a `createComponent<Name>()` of a presenter or of an attached control, `$user`,
   `$baseUrl`, `$basePath` without the container loader. Such a class's reason is not on PHPStan's finding, which an
-  extension cannot change; it is one of the cases listed here.
+  extension cannot change, so where the cause is a construct of your code the library adds a note of its own at that
+  site, once per site (`orisai.nette.latte.templatePropertiesNotFollowed`, ignorable like any identifier):
+
+  ```
+  Template properties of a template StoredControl::prepare() hands on are not checked: the analysis does not follow
+  it where it is stored or passed.
+  (orisai.nette.latte.templatePropertiesNotFollowed)
+  ```
+
+  at the method storing or passing the template, at a `createTemplate()` whose class is no constant, and at a presenter
+  with per-action template classes; the tip says what would make it followable (a constant class, rendering where the
+  template is created or a method declaring the template class as its parameter type).
 - A template handed in as a parameter (`public function send(ArticleTemplate $template)` rendering it) is not judged
   there: the parameter type is itself a contract the callers answer for, so a class rendered that way keeps PHPStan's
   `property.uninitialized`.
@@ -1966,6 +1977,7 @@ PHPDoc of anonymous classes from a later full run.
 | [Typed template property](#latte-typed-template-properties) no render path of a renderer assigns (PHP side) | `orisai.nette.latte.templatePropertyUninitialized` | at the renderer; needs discovery and `checkUninitializedProperties` |
 | Typed template property a render path of a renderer does not always assign (PHP side) | `orisai.nette.latte.templatePropertyPossiblyUninitialized` | names the render path; needs discovery and `checkUninitializedProperties` |
 | Typed template property rejecting what the template factory assigns, before nette/application 3.2.7 (PHP side) | `orisai.nette.latte.templatePropertyFactoryTypeError` | at the renderer; needs discovery and `checkUninitializedProperties` |
+| Template object whose properties are not checked because the analysis cannot follow it (PHP side) | `orisai.nette.latte.templatePropertiesNotFollowed` | a note at the site: a creation with a non-constant class, a template stored or passed to code the analysis does not read, a presenter's per-action template classes; the template class keeps PHPStan's `property.uninitialized`; needs discovery and `checkUninitializedProperties` |
 | Unknown class in `{templateType}` or `{varType}`                         | `orisai.nette.latte.unknownType`                 |                                                    |
 | Include target not statically known                                      | `orisai.nette.latte.dynamicInclude`              |                                                    |
 | Extends or layout target not statically known                            | `orisai.nette.latte.dynamicExtends`              |                                                    |

@@ -42,6 +42,10 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 					. ' assign it.',
 				'LooseRenderTemplate.php:10 :: property.uninitialized :: Class LooseRenderTemplate has an uninitialized'
 					. ' property $presenter. Give it default value or assign it in the constructor.',
+				'ShopDetailTemplate.php:10 :: property.uninitialized :: Class ShopDetailTemplate has an uninitialized property'
+					. ' $item. Give it default value or assign it in the constructor.',
+				'ShopPresenter.php:7 :: orisai.nette.latte.templatePropertiesNotFollowed :: Template properties of the'
+					. ' per-action template classes of ShopPresenter are not checked.',
 				'StandaloneControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 					. ' StandaloneTemplate::$presenter might not be assigned: render path StandaloneControl::render() does'
 					. ' not always assign it.',
@@ -86,6 +90,7 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 				. ' of type OtherControl.';
 		}
 
+		$tips[] = 'ShopPresenter::$perAction ';
 		$tips[] = 'StandaloneControl::$presenter LegacyRunner.php:13 renders StandaloneControl outside a presenter, where'
 			. ' the template factory assigns no $presenter.';
 
@@ -600,6 +605,24 @@ final class AccountTemplate extends Template
 
 }
 PHP,
+				'ShopPresenter' => <<<'PHP'
+final class ShopPresenter extends Presenter
+{
+
+	public function actionDetail(): void
+	{
+	}
+
+}
+PHP,
+				'ShopDetailTemplate' => <<<'PHP'
+final class ShopDetailTemplate extends Template
+{
+
+	public string $item;
+
+}
+PHP,
 				'MismatchTemplate' => <<<'PHP'
 final class MismatchTemplate extends Template
 {
@@ -645,6 +668,7 @@ final class ChatControlTest
 PHP);
 
 		$corpus['templates/Account/default.latte'] = "ok\n";
+		$corpus['templates/Shop/detail.latte'] = "ok\n";
 		foreach (['chat', 'fragment', 'attached', 'nested', 'standalone', 'loose-render', 'mounted', 'early-render', 'headline', 'hinted', 'mismatch'] as $template) {
 			$corpus[$template . '.latte'] = "ok\n";
 		}

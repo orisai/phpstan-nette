@@ -1060,7 +1060,8 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   does not.
 - **Silence keeps a visible reason**: what the judge cannot follow keeps PHPStan's `property.uninitialized`; a template
   class chosen dynamically is already `orisai.nette.latte.pairingOpaque` at the class; nothing else the judge declines is
-  a construct of the user's code it could name as not analysable (see follow-ups.md, Latte).
+  a construct of the user's code it could name as not analysable (see follow-ups.md, Latte). Refined on 2026-11-30: the
+  constructs the judge cannot follow get a note of their own at their site (`templatePropertiesNotFollowed`, below).
 - **One finding replaces PHPStan's**: a property the library reports is also initialised for PHPStan
   (`TemplatePropertiesExtension`), so the user sees the precise finding only.
 - **Certain means no render path of that renderer assigns it** and no first-party file outside the render paths may write
@@ -1160,7 +1161,8 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   `send(LooseTemplate $template)` the parameter type is itself a contract the callers answer for, so the class keeps
   PHPStan's `property.uninitialized`. Likewise a site whose class is no constant, or a template stored in a property or
   handed to code the trace does not read before its render, leaves its class to PHPStan; the reason cannot be attached
-  to PHPStan's finding (no extension point changes another rule's error), so the cases are listed in the user guide.
+  to PHPStan's finding (no extension point changes another rule's error), so the cases are listed in the user guide;
+  since 2026-11-30 the site gets a note of its own (`templatePropertiesNotFollowed`).
 - **A template class is read through PHPStan's reflection** (owner, 2026-11-30: "Agreed", to: a template class PHP
   cannot load during analysis is read through PHPStan's reflection instead of leaving the variables open). The
   `{templateType}` class and the typed template class have the set of variables Latte's runtime gives (every public
@@ -1191,6 +1193,14 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   PHPStan because one control's attachment is not proven, and one template class the analysis cannot follow keeps
   PHPStan's report on the base class. A value typed as an ancestor that a file may create or hand on blocks the classes
   below it.
+- **A template object the analysis cannot follow gets a note of its own at the site** (applying "silence keeps a
+  visible reason"; the coordinator's default for its wording and identifier). Where a template class keeps PHPStan's
+  `property.uninitialized` because of a construct of the user's code, `orisai.nette.latte.templatePropertiesNotFollowed`
+  stands at that construct, once per site, ignorable like any identifier: a `createTemplate()` whose class is no
+  constant, a template object stored in a property or passed to code the trace does not read (at the method doing
+  it), a presenter's per-action template classes (at the class). The message says what is not checked, the tip what
+  would make it followable. A template handed in as a typed parameter gets none (the parameter type is the contract),
+  nor a dynamic template class (`pairingOpaque` already) or factory state.
 - **Selecting children by class creates no control** (coordinator's default): `X::class` as an argument of
   `getComponents()`, `lookup()`, `lookupPath()`, `monitor()` or `unmonitor()` is no creation of `X` in the attachment
   of a control's `$presenter` (the consumer's `getComponents(false, ChatWindowControl::class)` in a presenter's

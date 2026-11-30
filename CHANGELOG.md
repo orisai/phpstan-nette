@@ -277,7 +277,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   of one, a `render()` after it in the same body included; selecting children by class, `getComponents(false,
   X::class)`, creates none), and possibly uninitialised where first-party code renders the control outside one; a
   property a shared base template class declares is judged for each concrete template class extending it, and PHPStan's
-  report on the base class is replaced only when every concrete class is answered; a value the template factory assigns that the property's type rejects is reported as
+  report on the base class is replaced only when every concrete class is answered; where a template class stays with
+  PHPStan's `property.uninitialized` because the analysis cannot follow a template object (a creation with a
+  non-constant class, a template stored or passed to code it does not read, a presenter's per-action template
+  classes), a note `orisai.nette.latte.templatePropertiesNotFollowed` stands at that site; a value the template factory assigns that the property's type rejects is reported as
   `orisai.nette.latte.templatePropertyFactoryTypeError` on nette/application before 3.2.7 (it throws a `TypeError`) and
   is skipped since (the property must then be assigned like any other)
 - Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services telling the tracer which template a library call
@@ -596,7 +599,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Latte: the template property judge scans the first-party files outside the render paths that mention a template
   or control class (`FileUses`, parsed through the shared rich parser only when the store key changes; the key holds
   each file's test-code exclusion and the installed nette/application version; `TemplatePropertyJudge::FORMAT_VERSION`
-  5, classes judged per concrete class and answered per declaring class, a finding's `kind`, its location class, `line` and `renderer`); a render context carries its render statement
+  6, classes judged per concrete class and answered per declaring class, notes, a finding's `kind`, its location class, `line` and `renderer`); a render context carries its render statement
   and the creations of the template object it renders, a presenter's own its entry action (`RenderContextFact::getSite()`,
   `getCreations()`, `getAction()`, `PhpFactsCache::FORMAT_VERSION` 73), `new` of a template class is a template origin of the trace, and
   `TemplatePropertyRule` tracks the answers of every class

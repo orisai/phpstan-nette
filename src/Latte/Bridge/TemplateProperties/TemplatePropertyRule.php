@@ -23,6 +23,28 @@ final class TemplatePropertyRule implements Rule
 
 	public const FACTORY_TYPE_ERROR_IDENTIFIER = 'orisai.nette.latte.templatePropertyFactoryTypeError';
 
+	public const NOT_FOLLOWED_IDENTIFIER = 'orisai.nette.latte.templatePropertiesNotFollowed';
+
+	private const NOTES = [
+		TemplatePropertyJudge::NOTE_DYNAMIC_CLASS => [
+			'Template properties of the template %s creates here are not checked: its class is not a constant.',
+			'Pass a constant class (Foo::class) where the template is created, so the properties its class declares are'
+			. ' judged; until then PHPStan\'s property.uninitialized stays on the template class.',
+		],
+		TemplatePropertyJudge::NOTE_HANDED_ON => [
+			'Template properties of a template %s hands on are not checked: the analysis does not follow it where it is'
+			. ' stored or passed.',
+			'Render the template where it is created, or pass it to a method declaring its template class as the parameter'
+			. ' type (the parameter type is then the contract its callers answer for); until then PHPStan\'s'
+			. ' property.uninitialized stays on the template class.',
+		],
+		TemplatePropertyJudge::NOTE_PER_ACTION => [
+			'Template properties of the per-action template classes of %s are not checked.',
+			'The template class of each action is not judged against that action\'s render paths; one template class for the'
+			. ' presenter is, and until then PHPStan\'s property.uninitialized stays on the per-action classes.',
+		],
+	];
+
 	private TemplatePropertyStore $store;
 
 	public function __construct(TemplatePropertyStore $store)
@@ -56,6 +78,19 @@ final class TemplatePropertyRule implements Rule
 		foreach ($this->store->findingsAt($name) as $finding) {
 			$line = $finding['line'] ?? $node->getStartLine();
 			$renderer = $finding['renderer'];
+			if ($finding['kind'] === TemplatePropertyStore::KIND_NOT_FOLLOWED) {
+				/** @var TemplatePropertyJudge::NOTE_* $reason */
+				$reason = $finding['property'];
+				[$message, $tip] = self::NOTES[$reason];
+				$errors[] = RuleErrorBuilder::message(sprintf($message, $finding['template']))
+					->identifier(self::NOT_FOLLOWED_IDENTIFIER)
+					->line($line)
+					->tip($finding['tip'] === null ? $tip : $tip . ' ' . $finding['tip'])
+					->build();
+
+				continue;
+			}
+
 			if ($finding['kind'] === TemplatePropertyStore::KIND_TYPE_ERROR) {
 				$errors[] = RuleErrorBuilder::message(sprintf(
 					'Template property %s::$%s does not accept what the template factory assigns: creating the template of %s throws a TypeError.',
