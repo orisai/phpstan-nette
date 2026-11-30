@@ -93,13 +93,9 @@ of first-run wall):
   its direct path too. Left:
   - the pending reads stay doubled by design (coordinator's default of 2026-11-30: an index-time answer could disagree
     with the end verdict and would make a warm run compute);
-  - a helper a handler hands its form to is judged against the form's class, not the instance: a component of the same
-    name another class adds to (`$control['form']->addHidden('late')` anywhere) opens the helper's read to
-    `possiblyNoSuchComponent` (`external_mutation_unmodelled`) while the handler's own read of the same form goes to the
-    instance judgement and stays certain (`WarmRunCostSpawnTest`'s `HelperControl` with its factory named `form`
-    instead of `entry`). The ruling of 2026-11-28 asks for the handler's tier; it needs the component paths
-    `TracedFormShapes::handedByCall()` finds the handed forms held at (`withOutsideAdds()` loop) in the persisted
-    handler answer, so `FormReadJudge::instances()` can pend the helper's read on them;
+  - a read pended on the instance to the end of the run (a handler's or a helper's, where another class adds to a
+    component of the same name) keeps the component model's type, so PHPStan's follow-up (`method.notFound` on
+    `IComponent`) stands beside the certain `noSuchComponent` (`WarmRunCostSpawnTest`'s `HelperFormControl`);
   - the field macros' `ErrorType` (`FormMacroTypeResolver::isContainerAt()`) shares `ComponentIdentity` with
     `LatteFormsRule::mismatchAcross()` but not its verdict (`ControlSuitability::mismatch()`, the rows proof): one decision
     as on the PHP side would need the rule's per-reference verdict at the macro's line; offset reads in templates already

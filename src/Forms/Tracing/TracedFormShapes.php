@@ -84,6 +84,7 @@ use function array_intersect;
 use function array_intersect_key;
 use function array_key_exists;
 use function array_key_first;
+use function array_keys;
 use function array_merge;
 use function array_pop;
 use function array_slice;
@@ -114,7 +115,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 32;
+	private const FORMAT_VERSION = 33;
 
 	private const QUESTION = "forms\0";
 
@@ -1105,7 +1106,7 @@ final class TracedFormShapes implements FormShapes
 	 * found absent is still absent. A question re-entering itself has no answer, and an answer computed while one was cut
 	 * short is not stored, since it depends on what asked first.
 	 *
-	 * @param callable(): array{FormShape|null, list<string>, list<string>} $compute
+	 * @param callable(): array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>} $compute
 	 */
 	private function answer(string $key, callable $compute): ShapeAnswer
 	{
@@ -1113,7 +1114,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @param callable(): array{FormShape|null, list<string>, list<string>} $compute
+	 * @param callable(): array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>} $compute
 	 * @return array{ShapeAnswer, bool}
 	 */
 	private function answerOnce(string $key, callable $compute): array
@@ -1149,8 +1150,14 @@ final class TracedFormShapes implements FormShapes
 				function () use ($compute, &$validation): array {
 					$this->computed++;
 					$this->questions->computing('forms answer');
-					[[$shape, $files, $absent], $recorded] = $this->cache->recorder()->capture($compute);
-					[$answer, $validation] = $this->kept($shape, $files, $absent, $recorded);
+					[$computed, $recorded] = $this->cache->recorder()->capture($compute);
+					[$answer, $validation] = $this->kept(
+						$computed[0],
+						$computed[1],
+						$computed[2],
+						$recorded,
+						$computed[3] ?? [],
+					);
 
 					return [$answer, null];
 				},
@@ -1308,6 +1315,7 @@ final class TracedFormShapes implements FormShapes
 					$value->getShape(),
 					$value->getReadFiles(),
 					$dependencies,
+					$value->getHandedPaths(),
 				);
 			} else {
 				$value['dependencies'] = $dependencies;
@@ -1324,9 +1332,16 @@ final class TracedFormShapes implements FormShapes
 	 * @param list<string> $files
 	 * @param list<string> $absent
 	 * @param array<string, string> $recorded
+	 * @param list<string> $handedPaths
 	 * @return array{ShapeAnswer, array<string, string>}
 	 */
-	private function kept(?FormShape $shape, array $files, array $absent, array $recorded): array
+	private function kept(
+		?FormShape $shape,
+		array $files,
+		array $absent,
+		array $recorded,
+		array $handedPaths = []
+	): array
 	{
 		$recorder = $this->cache->recorder();
 		$firstParty = $this->firstParty($files);
@@ -1364,6 +1379,7 @@ final class TracedFormShapes implements FormShapes
 				$shape === null ? null : TypeCanonicalizer::canonicalizeShape($shape),
 				$firstParty,
 				$dependencies,
+				$handedPaths,
 			),
 			$validation,
 		];
@@ -1412,7 +1428,7 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * @return array{FormShape|null, list<string>, list<string>}
+	 * @return array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>}
 	 */
 	private function computeHandler(string $class, string $method, int $index): array
 	{
@@ -1467,8 +1483,9 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		if ($shape === null) {
-			[$shape, $read] = $this->handedByCall($reflection, $method, $index);
-			$files = array_merge($files, $read);
+			[$shape, $read, $paths] = $this->handedByCall($reflection, $method, $index);
+
+			return [$shape, array_merge($files, $read), [], $paths];
 		}
 
 		return [$shape, $files, []];
@@ -1628,18 +1645,18 @@ final class TracedFormShapes implements FormShapes
 	// reached only through one has no answer.
 
 	/**
-	 * @return array{FormShape|null, list<string>}
+	 * @return array{FormShape|null, list<string>, list<string>}
 	 */
 	private function handedByCall(ClassReflection $class, string $method, int $index): array
 	{
 		[$callers, $named, $private] = $this->callGraph($class);
 		$target = strtolower($method);
 		if (!isset($private[$target])) {
-			return [null, []];
+			return [null, [], []];
 		}
 
 		if (isset($named[$target])) {
-			return [null, []];
+			return [null, [], []];
 		}
 
 		$exposed = !$private[$target];
@@ -1675,7 +1692,7 @@ final class TracedFormShapes implements FormShapes
 				}
 
 				if (isset($named[$caller])) {
-					return [null, []];
+					return [null, [], []];
 				}
 
 				$queue[] = $caller;
@@ -1685,6 +1702,8 @@ final class TracedFormShapes implements FormShapes
 		$shape = null;
 		$files = [];
 		$probes = [];
+		$paths = [];
+		$everyHeld = true;
 		foreach ($roots as [$root, $seeds, $unbound]) {
 			$reflection = $class->getNativeReflection()->getMethod($root);
 			if ($unbound) {
@@ -1713,8 +1732,10 @@ final class TracedFormShapes implements FormShapes
 				}
 
 				if ($forms === []) {
+					$everyHeld = false;
 					$form = FormShape::empty(null)->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN);
 				} else {
+					$placed = [];
 					$form = $this->projection($hooks)->project($state, $forms, $class->getName());
 					foreach ($ends as $end) {
 						if ($this->tracksAll($end, $forms)) {
@@ -1731,8 +1752,12 @@ final class TracedFormShapes implements FormShapes
 						) {
 							[$form, $outside] = $this->withOutsideAdds($class, (string) $name, $form);
 							$files = array_merge($files, $outside);
+							$paths[(string) $name] = true;
+							$placed += array_intersect_key($forms, $held);
 						}
 					}
+
+					$everyHeld = $everyHeld && !$unknown && count($placed) === count($forms);
 				}
 
 				if ($unknown && $forms !== []) {
@@ -1751,9 +1776,11 @@ final class TracedFormShapes implements FormShapes
 
 		$files = array_merge($files, $this->takeRowFiles());
 
-		return [$exposed && $shape !== null ? $shape->withUnknownReason(
-			UnknownReason::UNRESOLVED_ORIGIN,
-		) : $shape, $files];
+		return [
+			$exposed && $shape !== null ? $shape->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN) : $shape,
+			$files,
+			$everyHeld && $shape !== null ? array_keys($paths) : [],
+		];
 	}
 
 	/**

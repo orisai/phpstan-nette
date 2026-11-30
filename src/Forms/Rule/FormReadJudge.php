@@ -534,8 +534,9 @@ final class FormReadJudge
 	}
 
 	// The form instances a read may be on, where the analysis knows them: the path of literal names the class reads it
-	// at from `$this`, or the forms the createComponent<Name>() factories of the class append a handler to, read on the
-	// handler's first parameter unwritten before the read; each the class, the path and the classes of the form.
+	// at from `$this`, or the forms the createComponent<Name>() factories of the class append a handler to, or the
+	// components the forms a helper is handed are held at (the handler's tier), read on the first parameter unwritten
+	// before the read; each the class, the path and the classes of the form.
 
 	/**
 	 * @return non-empty-list<array{string, string, non-empty-list<string>, bool}>|null
@@ -567,8 +568,9 @@ final class FormReadJudge
 			return null;
 		}
 
-		$factories = $this->shapes->handlerFactories($owner, $function->getName());
-		if ($factories === null) {
+		$factories = $this->shapes->handlerFactories($owner, $function->getName())
+			?? $this->shapes->handlerParam($owner, $function->getName(), 0)->getHandedPaths();
+		if ($factories === []) {
 			return null;
 		}
 

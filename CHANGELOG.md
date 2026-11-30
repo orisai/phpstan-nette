@@ -70,7 +70,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   local, are answered from shapes traced on the tracing core where they are more precise than the indexed ones (a
   local as it is at the read: a name the body adds later is not there yet; the class of a component read, of a
   handler's form parameter and of `$button->getForm()` in a button's handler too; a handler receives the object it was
-  registered on, also in the helpers it hands it to (after a read of a name the form lacks too), at any position the event passes it at — `onRender`, `onAnchor`,
+  registered on, also in the helpers it hands it to (after a read of a name the form lacks too, and judged on the same
+  instance as the handler's own reads), at any position the event passes it at — `onRender`, `onAnchor`,
   a container's `onValidate`, a button's `onClick`, a first-party event fired as `$this->onSelect($this, …)`, and a
   component's or presenter's handler parameter read as the path of the object it was appended to, a public handler of
   a class that is not final included (a subclass appending it elsewhere is not read); what a handler adds
