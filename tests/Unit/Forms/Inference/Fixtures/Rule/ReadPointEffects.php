@@ -112,8 +112,9 @@ final class ReadPointEffects extends Control
 	protected function createComponentProperty(): Form
 	{
 		$form = new Form();
+		$inline = $form->addContainer('inline');
 		if ($this->flag) {
-			$form->addContainer('inline')->addSubmit('submit');
+			$inline->addSubmit('submit');
 		}
 
 		$form->onSuccess[] = [$this, 'succeeded'];

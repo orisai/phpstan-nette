@@ -211,7 +211,7 @@ final class ReadPoint
 				|| $param->variadic
 				|| !$param->var instanceof Variable
 				|| !is_string($param->var->name)
-				|| (Selection::writesAsReadPoint($facts)[$param->var->name] ?? []) !== []
+				|| (Selection::writesOfReadPoint($facts)[$param->var->name] ?? []) !== []
 				|| Selection::removesAsReadPoint($facts)
 			) {
 				continue;
@@ -820,7 +820,7 @@ final class ReadPoint
 	 */
 	private static function writesOf(?VariableEffects $scope, string $name): array
 	{
-		return $scope === null ? [] : Selection::writesAsReadPoint($scope)[$name] ?? [];
+		return $scope === null ? [] : Selection::writesOfReadPoint($scope)[$name] ?? [];
 	}
 
 	// The variable a component read by literal names is rooted at (`$form['a']['b']`, `$this->getComponent('a')`).
