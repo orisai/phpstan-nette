@@ -40,10 +40,9 @@ use function usort;
 use const PHP_INT_MAX;
 
 /**
- * The read point's historical answers about a body's variables, reproduced as named selections over the tracing core's
- * variable effects (the old syntax walks run beside them in Unit\Forms\Rule\Effects). A body here is its own
- * statements and, at any depth, every function-like declared in them (closures, arrow functions, functions, methods),
- * as the old walk descended into all of them.
+ * What the read point, the event locator and the visible adds ask about a body, as selections over the tracing core's
+ * variable effects: the general semantics are the core's, the domain's (adds, removals, event registrations, rule
+ * callbacks) are named here. A body is its own statements and, at any depth, every function-like declared in them.
  */
 final class Selection
 {
@@ -51,34 +50,22 @@ final class Selection
 	private const MEMO = 'orisaiNetteReadPointSelection';
 
 	/**
-	 * The writes of each variable in walk order, as `ReadPoint::writesOf()` collected them. Quirks: a property or
-	 * static property target is a write of every variable it names (`$form->foo = 1` writes `$form`, `$o->{$n} = 1`
-	 * writes `$n` too), a destructuring of every variable its targets and keys name, an offset target (`$a['k'] = 1`)
-	 * of none; a closure's `use (&$x)` is a write of `$x`; ignored: `catch`, `static`, `global`, `++`/`--`,
-	 * by-reference arguments, `unset()`, `extract()`/`compact()`/variable variables, `include`, `eval`.
+	 * The writes of each variable in walk order: an assignment (`=`, `=&`, `.=`, `??=`) to it, a destructuring of every
+	 * variable its targets and keys name, a `foreach` key or value, a closure's `use (&$x)`; an offset target
+	 * (`$a['k'] = 1`) writes none, nor does a property's or static property's (`$form->foo = 1` modifies the object, the
+	 * variable still holds the same form, ruling 2026-11-30).
 	 *
 	 * @return array<string, list<Node>>
 	 */
-	public static function writesAsReadPoint(VariableEffects $facts): array
+	public static function writesOf(VariableEffects $facts): array
 	{
-		return self::memo($facts, 'writes', static fn (): array => self::writes($facts, true));
-	}
-
-	/**
-	 * The writes of each variable as `writesAsReadPoint()`, but a property's or static property's target (`$form->foo =
-	 * 1`) modifies the object and writes no variable (ruling 2026-11-30): the variable still holds the same form.
-	 *
-	 * @return array<string, list<Node>>
-	 */
-	public static function writesOfReadPoint(VariableEffects $facts): array
-	{
-		return self::memo($facts, 'writesOf', static fn (): array => self::writes($facts, false));
+		return self::memo($facts, 'writesOf', static fn (): array => self::writes($facts));
 	}
 
 	/**
 	 * @return array<string, list<Node>>
 	 */
-	private static function writes(VariableEffects $facts, bool $propertyTargets): array
+	private static function writes(VariableEffects $facts): array
 	{
 		$entries = [];
 		foreach (self::region($facts) as [$body, $effects]) {
@@ -125,14 +112,9 @@ final class Selection
 
 					if (
 						$target instanceof ArrayDimFetch
-						|| (
-							!$propertyTargets
-							&& (
-								$target instanceof PropertyFetch
-								|| $target instanceof NullsafePropertyFetch
-								|| $target instanceof StaticPropertyFetch
-							)
-						)
+						|| $target instanceof PropertyFetch
+						|| $target instanceof NullsafePropertyFetch
+						|| $target instanceof StaticPropertyFetch
 					) {
 						continue;
 					}
@@ -163,58 +145,11 @@ final class Selection
 	}
 
 	/**
-	 * The spans that change a variable or the component tree, as `ReadPoint::changedBetween()` collected them: an
-	 * assignment of any kind to a variable (`=`, `=&`, `.=`, `??=`) changes it; `unset()` of anything and the DOMAIN
-	 * event `removeComponent()` (a method call by that name on any receiver) change every variable (null). Quirks: a
-	 * destructuring, a foreach, a closure's `use (&$x)`, `catch`, `++`, by-reference arguments, `include` and
-	 * `extract()` change nothing; a write inside a nested closure's body counts as a change where it is written.
-	 *
-	 * @return list<array{int, int, string|null}>
-	 */
-	public static function changesAsReadPoint(VariableEffects $facts): array
-	{
-		return self::memo($facts, 'changes', static function () use ($facts): array {
-			$changes = [];
-			foreach (self::region($facts) as [$body, $effects]) {
-				$seen = [];
-				foreach ($effects as $effect) {
-					$at = $effect->getPoint()->getNode();
-					$id = spl_object_id($at);
-					if (isset($seen[$id])) {
-						continue;
-					}
-
-					if ($at instanceof Unset_) {
-						$seen[$id] = true;
-						$changes[] = [$at->getStartFilePos(), $at->getEndFilePos(), null];
-					} elseif (
-						($at instanceof Assign || $at instanceof AssignRef || $at instanceof AssignOp)
-						&& $at->var instanceof Variable
-						&& is_string($at->var->name)
-					) {
-						$seen[$id] = true;
-						$changes[] = [$at->getStartFilePos(), $at->getEndFilePos(), $at->var->name];
-					}
-				}
-
-				foreach ($body->calls() as $call) {
-					if (self::removesComponent($call)) {
-						$node = $call->getNode();
-						$changes[] = [$node->getStartFilePos(), $node->getEndFilePos(), null];
-					}
-				}
-			}
-
-			return $changes;
-		});
-	}
-
-	/**
-	 * The variables an expression of the body names, as `ReadPoint::changedBetween()` collected them from a receiver.
+	 * The variables an expression of the body names (a receiver's).
 	 *
 	 * @return list<string>
 	 */
-	public static function variablesInAsReadPoint(VariableEffects $facts, Expr $expr): array
+	public static function variablesIn(VariableEffects $facts, Expr $expr): array
 	{
 		return self::namedWithin(
 			self::memo($facts, 'variables', static function () use ($facts): array {
@@ -269,14 +204,14 @@ final class Selection
 	}
 
 	/**
-	 * The writes `ReadPoint::changedBetween()` ignored (ruling 2026-11-30): a `foreach` key or value, a destructuring,
+	 * The writes besides assignments (ruling 2026-11-30): a `foreach` key or value, a destructuring,
 	 * `catch`, `++`/`--`, a reference rebinding (`$f = &$other`), and `include`, `eval`, `extract()` and the other
 	 * functions writing variables by name (every variable); each at the variable written, else at the construct, with
 	 * the span of the body writing it (the whole file for the body asked about).
 	 *
 	 * @return list<array{int, int, string|null, int, int}>
 	 */
-	public static function ignoredWritesOfReadPoint(VariableEffects $facts): array
+	public static function otherWrites(VariableEffects $facts): array
 	{
 		return self::memo($facts, 'ignoredWrites', static function () use ($facts): array {
 			$changes = [];
@@ -318,7 +253,7 @@ final class Selection
 	 *
 	 * @return array{list<array{int, int, string, int, int}>, list<array{int, int}>}
 	 */
-	public static function changesOfReadPoint(VariableEffects $facts): array
+	public static function changes(VariableEffects $facts): array
 	{
 		return self::memo($facts, 'changesOfReadPoint', static function () use ($facts): array {
 			$assigns = [];
@@ -378,16 +313,10 @@ final class Selection
 		return $index === 0 ? [-1, PHP_INT_MAX] : [$node->getStartFilePos(), $node->getEndFilePos()];
 	}
 
-	// Whether the body removes a child anywhere (`unset()` of anything, `removeComponent()`).
-	public static function removesAsReadPoint(VariableEffects $facts): bool
+	// Whether the body removes a child anywhere (`unset()` of an offset or a property, `removeComponent()`).
+	public static function removesChild(VariableEffects $facts): bool
 	{
-		foreach (self::changesAsReadPoint($facts) as [, , $name]) {
-			if ($name === null) {
-				return true;
-			}
-		}
-
-		return false;
+		return self::changes($facts)[1] !== [];
 	}
 
 	/**
@@ -397,7 +326,7 @@ final class Selection
 	 * @param list<Stmt> $stmts
 	 * @return array<int, true>
 	 */
-	public static function returnsAsReadPoint(VariableEffects $facts, array $stmts): array
+	public static function returnsIn(VariableEffects $facts, array $stmts): array
 	{
 		$positions = self::memo($facts, 'returns', static function () use ($facts): array {
 			$positions = [];
@@ -427,12 +356,12 @@ final class Selection
 
 	/**
 	 * The outermost closure or arrow function in the statement spanning the position, and the method call it is an
-	 * argument of, as `ReadPoint::closureAt()`/`callHandedTo()` found them; a function-like that is neither (a method of
+	 * argument of; a function-like that is neither (a method of
 	 * an anonymous class) is looked through.
 	 *
 	 * @return array{Closure|ArrowFunction, MethodCall|null}|null
 	 */
-	public static function closureAsReadPoint(VariableEffects $facts, Stmt $stmt, int $position): ?array
+	public static function closureAt(VariableEffects $facts, Stmt $stmt, int $position): ?array
 	{
 		$body = $facts;
 		while (true) {
@@ -481,10 +410,10 @@ final class Selection
 	}
 
 	/**
-	 * The innermost closure (not an arrow function) spanning the position, as `VisibleAdds::innermostClosure()` found
-	 * it, through every function-like declared in the body.
+	 * The innermost closure (not an arrow function) spanning the position, through every function-like declared in the
+	 * body.
 	 */
-	public static function innermostClosureAsVisibleAdds(VariableEffects $facts, int $position): ?Closure
+	public static function innermostClosure(VariableEffects $facts, int $position): ?Closure
 	{
 		$innermost = null;
 		foreach (self::declared($facts) as $declaration) {
@@ -508,12 +437,12 @@ final class Selection
 
 	/**
 	 * The closures and arrow functions of a file and, per closure, the assignments whose value it is and the method
-	 * calls taking it as their first argument, as `EventContextLocator::index()` collected them; what they mean
+	 * calls taking it as their first argument; what they mean
 	 * (an event registration, a rule callback) is the domain's.
 	 *
 	 * @return array{list<Closure|ArrowFunction>, array<int, list<Assign>>, array<int, list<MethodCall>>}
 	 */
-	public static function handlersAsEventContextLocator(VariableEffects $facts): array
+	public static function handlers(VariableEffects $facts): array
 	{
 		return self::memo($facts, 'handlers', static function () use ($facts): array {
 			$closures = [];

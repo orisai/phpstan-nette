@@ -211,13 +211,13 @@ final class ReadPoint
 				|| $param->variadic
 				|| !$param->var instanceof Variable
 				|| !is_string($param->var->name)
-				|| (Selection::writesOfReadPoint($facts)[$param->var->name] ?? []) !== []
-				|| Selection::removesAsReadPoint($facts)
+				|| (Selection::writesOf($facts)[$param->var->name] ?? []) !== []
+				|| Selection::removesChild($facts)
 			) {
 				continue;
 			}
 
-			$returns = Selection::returnsAsReadPoint($facts, array_values($method->stmts));
+			$returns = Selection::returnsIn($facts, array_values($method->stmts));
 			foreach (array_values($method->stmts) as $index => $inner) {
 				$adds = self::certainAdds($inner, $name, $class, $depth + 1);
 				if ($adds !== null && self::printed($adds[0]) === self::printed($param->var)) {
@@ -440,7 +440,7 @@ final class ReadPoint
 			}
 
 			$facts = self::facts($owner);
-			$closure = $facts === null ? null : Selection::closureAsReadPoint($facts, $stmt, $position);
+			$closure = $facts === null ? null : Selection::closureAt($facts, $stmt, $position);
 			if ($closure === null) {
 				return [array_reverse($chain), self::facts($scope), $closures, $handedTo, $class];
 			}
@@ -775,7 +775,7 @@ final class ReadPoint
 
 		$names = [];
 		foreach ($receivers as $receiver) {
-			foreach (Selection::variablesInAsReadPoint($scope, $receiver) as $name) {
+			foreach (Selection::variablesIn($scope, $receiver) as $name) {
 				if ($name !== 'this') {
 					$names[$name] = true;
 				}
@@ -789,7 +789,7 @@ final class ReadPoint
 			}
 		}
 
-		[$assigns, $removals] = Selection::changesOfReadPoint($scope);
+		[$assigns, $removals] = Selection::changes($scope);
 		foreach ($removals as [$start, $end]) {
 			if ($start >= $from && $end <= $to) {
 				return true;
@@ -798,7 +798,7 @@ final class ReadPoint
 
 		// A write in the body of a closure the read is not in is no change of the variable: the closure has its own
 		// (captured by reference, the variable is bound and any call may change it).
-		foreach ([$assigns, Selection::ignoredWritesOfReadPoint($scope)] as $changes) {
+		foreach ([$assigns, Selection::otherWrites($scope)] as $changes) {
 			foreach ($changes as [$start, $end, $variable, $bodyStart, $bodyEnd]) {
 				if (
 					$start >= $from
@@ -820,7 +820,7 @@ final class ReadPoint
 	 */
 	private static function writesOf(?VariableEffects $scope, string $name): array
 	{
-		return $scope === null ? [] : Selection::writesOfReadPoint($scope)[$name] ?? [];
+		return $scope === null ? [] : Selection::writesOf($scope)[$name] ?? [];
 	}
 
 	// The variable a component read by literal names is rooted at (`$form['a']['b']`, `$this->getComponent('a')`).
