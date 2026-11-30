@@ -239,11 +239,8 @@ final class ComponentTreeModel
 		}
 
 		$changed = self::withTree($state, $tree);
-		if ($throwing && $throws) {
-			return [Flow::THROW, $changed];
-		}
 
-		return $throwing && $mayThrow ? [Flow::THROW, $changed, $changed] : [Flow::NEXT, $changed];
+		return $throwing && ($throws || $mayThrow) ? [Flow::THROW, $changed, $changed] : [Flow::NEXT, $changed];
 	}
 
 	// A method returning an ancestor of its receiver (getParent(), lookup() of a class, a forms getForm()) returns the
@@ -788,6 +785,8 @@ final class ComponentTreeModel
 
 			if ($name !== null) {
 				if ($tree->presence($parent, $name) === Certainty::NEVER) {
+					$ids[ValueId::UNKNOWN] = true;
+
 					continue;
 				}
 

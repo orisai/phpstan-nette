@@ -68,7 +68,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   local, are answered from shapes traced on the tracing core where they are more precise than the indexed ones (a
   local as it is at the read: a name the body adds later is not there yet; the class of a component read, of a
   handler's form parameter and of `$button->getForm()` in a button's handler too; a handler receives the object it was
-  registered on, also in the helpers it hands it to, at any position the event passes it at — `onRender`, `onAnchor`,
+  registered on, also in the helpers it hands it to (after a read of a name the form lacks too), at any position the event passes it at — `onRender`, `onAnchor`,
   a container's `onValidate`, a button's `onClick`, a first-party event fired as `$this->onSelect($this, …)`, and a
   component's or presenter's handler parameter read as the path of the object it was appended to, a public handler of
   a class that is not final included (a subclass appending it elsewhere is not read); what a handler adds
@@ -488,7 +488,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   and attachment domains run on the tree their states carry (`ComponentTreeHolder`); the Latte salt covers
   `src/Component/Model`; a `foreach` over an expression other than a property or an array literal asks the domain what
   it yields (`TraceHooks::iterated()`), and the per-class tree answer reads the path without throwing, so a name held
-  on some paths only is `maybe`; the attachment trace records what each read of a named child finds and runs the
+  on some paths only is `maybe`; a read no path holds goes on past its throw with a value the trace does not know, so
+  the code after a reported read is traced as if it had succeeded; the attachment trace records what each read of a named child finds and runs the
   component model's operations as its model, a joined name held hop by hop included, and traces the method a scope
   is in (`AttachmentTracer::traceAt()`); `ExistenceCheckMarkingNodeVisitor`
   moved to `Component\Shape`; a tree answer reads the files of the class's ancestors and traits and those declaring a
