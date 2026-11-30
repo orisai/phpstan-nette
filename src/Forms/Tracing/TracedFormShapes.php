@@ -3093,16 +3093,29 @@ final class TracedFormShapes implements FormShapes
 	private function oneRow(Expr $expr, ClassReflection $lexical, string $file, ClassReflection $entry): ?array
 	{
 		$memo = $file . ':' . $expr->getStartFilePos() . ':' . $lexical->getName() . ':' . $entry->getName();
-		$before = count($this->rowFiles);
-		[$row, $files] = $this->memo->remember(
-			"\0row\0" . $memo,
-			function () use ($expr, $lexical, $file, $entry): array {
-				$before = count($this->rowFiles);
-				$row = $this->tracedRow($expr, $lexical, $file, $entry);
+		// A row factory registering a replicator whose rows it builds itself (a comment tree, two factories building
+		// each other's rows): the row asked for again while it is traced is open, for the cycle.
+		$guard = "\0guard\0row\0" . $memo;
+		if ($this->questions->guard($guard)) {
+			return [FormShape::empty(null)->withUnknownReason(UnknownReason::CYCLE), []];
+		}
 
-				return [$row, array_slice($this->rowFiles, $before)];
-			},
-		);
+		$before = count($this->rowFiles);
+		$this->questions->enterGuard($guard);
+		try {
+			[$row, $files] = $this->memo->remember(
+				"\0row\0" . $memo,
+				function () use ($expr, $lexical, $file, $entry): array {
+					$before = count($this->rowFiles);
+					$row = $this->tracedRow($expr, $lexical, $file, $entry);
+
+					return [$row, array_slice($this->rowFiles, $before)];
+				},
+			);
+		} finally {
+			$this->questions->leave();
+		}
+
 		if (count($this->rowFiles) === $before) {
 			foreach ($files as $read) {
 				$this->rowFiles[] = $read;
