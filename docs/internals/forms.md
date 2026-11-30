@@ -2587,7 +2587,19 @@ no container holds; a holder that is no allocation (the traced object `@this`, a
 makes the answer not the body's. Before, only an identity no container held counted, so a container of a created form
 was never typed from the trace. Clone: the core (`Values::cloneOf()`) gives a `clone` an allocation of its own at the
 clone site, which the tree does not track: an add through the clone does not reach the original, nor one through the
-original the clone, and the clone's projection is an unresolved-origin empty shape. Pinned by `MLocalAliasesShareTheObject` (container, alias, nested,
+original the clone, and the clone's projection is an unresolved-origin empty shape. No tree of the copy is built, as
+`Nette\Forms\Container::__clone()` throws `NotImplementedException` ("Form cloning is not supported yet.") on every
+supported nette/forms line (3.1.15, 3.2.10, 3.3.1): a clone of a form, of a container of one, of a Kdyby replicator or
+of a component-model container holding any of them never completes, so nothing after it runs and every answer there is
+vacuous (`FormCloneVendorTest` pins the vendor; `MCloneOfAFormNeverCompletes` the answers: an add to the copy or the
+original, a loop, a control handle read before, `clone $form['c']`, a replicator, a prototype cloned in a factory). The
+composer runs no clone as a call (a clone is no `CallSite`, `__clone()` bodies are not entered, `CallEffect::cloned()`
+and its termination reach only the identity facts), so the path cannot be ended there; the copy stays open. A control's
+clone completes: `Component::__clone()` detaches it (`getParent()` and `getForm(false)` null), it keeps its value and
+shares its `Rules` object with the original; the core gives a clone of a tree child no allocation, so the copy is
+PHPStan's type of the control. A component-model container (a `Control` without forms) deep-clones: each child cloned
+and attached to the copy, the copy leaving its parent; no domain reads a cloned control's children, so that model is not
+built (follow-ups.md). Pinned by `MLocalAliasesShareTheObject` (container, alias, nested,
 reassigned, closure by value and by reference, helper handed, control switches through a local and an alias, clone),
 `ReplicatorLocalRows` (Kdyby 3), `ReplicatorGetComponentsRows`/`32`/`4` (the local spelling), `AddIndexSaltTest`. The
 definitions of variable writes, reads and aliases each part uses are inventoried in

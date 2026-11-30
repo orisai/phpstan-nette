@@ -1779,6 +1779,7 @@ The shape of a form — its children, their classes and values — is inferred w
   reading the object from that point on. A replicator held in a variable reads its rows as `$form['name']` does
   (`getContainers()`, `createOne()`, `$rows[$i]`, `getComponents()`), in the method and in a closure capturing it. A
   `clone` of a form is another object: names added through either do not reach the other, and the clone reads as open
+  (nette/forms throws on cloning a form or a container, so code after such a clone never runs)
 - `setMappedType(Dto::class)` and `getValues(Dto::class)` – the DTO, also from `getUntrustedValues()` on nette/forms 3.2+
 - `addProtection()` – the `_token_` control
 - `getPresenter()`, `getForm()`, `lookupPath()` – not nullable when called with the default `$throw`

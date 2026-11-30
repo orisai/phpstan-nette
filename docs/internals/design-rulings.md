@@ -1211,6 +1211,12 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   it), a presenter's per-action template classes (at the class). The message says what is not checked, the tip what
   would make it followable. A template handed in as a typed parameter gets none (the parameter type is the contract),
   nor a dynamic template class (`pairingOpaque` already) or factory state.
+- **A cloned form is not modelled as a copy of its children** (the owner's cloning requirement of 2026-11-30 and the
+  coordinator's default "yes, model the copied children", revised on reading the vendor): `Nette\Forms\Container::__clone()`
+  throws `NotImplementedException` on nette/forms 3.1, 3.2 and 3.3, so a clone of a form, a container, a replicator or
+  a control holding one never yields a copy; the trace leaves the copy open and the original untouched (the core's
+  clone), every answer after the clone being vacuous. A control's clone is a detached control of the same class.
+  Whether to report such a clone is the owner's question (follow-ups.md).
 - **Selecting children by class creates no control** (coordinator's default): `X::class` as an argument of
   `getComponents()`, `lookup()`, `lookupPath()`, `monitor()` or `unmonitor()` is no creation of `X` in the attachment
   of a control's `$presenter` (the consumer's `getComponents(false, ChatWindowControl::class)` in a presenter's
