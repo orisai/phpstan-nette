@@ -64,11 +64,13 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 
 	private const RENDERERS = [
 		'AssignControl',
+		'BannerControl',
 		'FirstControl',
 		'PickControl',
 		'RowsControl',
 		'SecondControl',
 		'RowsTemplate',
+		'BannerTemplate',
 	];
 
 	/**
@@ -120,6 +122,9 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/RowsPresenter.php', self::rowsPresenter());
 			$scenario->write('a/templates/Rows/default.latte', "{control rows}\n");
 			$scenario->write('a/RowsRunner.php', self::rowsRunner());
+			$scenario->write('a/BannerControl.php', self::banner());
+			$scenario->write('a/BannerTemplate.php', self::bannerTemplate());
+			$scenario->write('a/banner.latte', "{\$title}\n");
 
 			$runs = [
 				'first' => $scenario->pristine(),
@@ -147,6 +152,12 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => 0], $report['again'], $dump);
 			self::assertSame(self::COLD_RUN + self::EVERY_RUN + ['re-analysed' => null], $report['cold'], $dump);
 			self::assertSame(array_fill_keys(array_keys($runs), $findings['first']), $findings);
+			self::assertContains(
+				'a/BannerControl.php:14 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+				. ' BannerTemplate::$subtitle is not assigned on any render path of BannerControl.',
+				$findings['first'],
+				$dump,
+			);
 
 			self::assertSame(
 				[LatteFormsRule::class, LatteTemplateGraphRule::class],
@@ -574,6 +585,51 @@ final class RowsRunner
 		$control = new RowsControl();
 		$control->render();
 	}
+
+}
+
+PHP;
+	}
+
+
+	// A template property no render assigns, reported at the render call (TemplatePropertyJudge).
+	private static function banner(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+
+/**
+ * @property-read BannerTemplate $template
+ */
+final class BannerControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->title = 'Banner';
+		$this->template->render(__DIR__ . '/banner.latte');
+	}
+
+}
+
+PHP;
+	}
+
+	private static function bannerTemplate(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Bridges\ApplicationLatte\Template;
+
+final class BannerTemplate extends Template
+{
+
+	public string $title;
+
+	public ?string $subtitle;
 
 }
 

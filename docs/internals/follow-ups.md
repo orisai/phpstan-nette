@@ -611,7 +611,15 @@ Next, in order:
     after it, is not told apart;
   - a template class configured as the factory's `templateClass` without a container loader (scan of `.neon` files);
   - map a non-own render context to the class it renders (the trace knows the creation site), so a renderer rendering
-    templates of several classes does not leave them all to PHPStan when one fails.
+    templates of several classes does not leave them all to PHPStan when one fails;
+  - the contract ruling of 2026-11-30 for templates that are no renderer's own: one created at a site
+    (`$this->templateFactory->createTemplate($this, FooTemplate::class)`, `createTemplate()` of another object) and one
+    constructed with `new FooTemplate($latte)` (no template origin of the trace today: `TemplateRecognizer` knows
+    `->template`, `getTemplate()` and trusted `createTemplate()` calls only) are still left to PHPStan when a render of
+    them fails. Needs the template class on the non-own observation (the `::class` argument or the `new` class, read
+    where `TemplateEffects::originIdentity()` creates the fresh identity), the factory's writes only for a factory
+    creation (none for `new`), and the `FileUses` `new` creation no longer blocking the class when the creating file is
+    a traced renderer; then the finding lands on the render call like the own template's.
 
 ## Upstream
 

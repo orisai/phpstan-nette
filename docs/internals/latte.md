@@ -2642,8 +2642,8 @@ members stay for a consumer that turns the `@api` provider off.
   (`RendererVariablesSpawnTest::testEveryWayReachingATemplateDecidesItsDefinedness`).
 - A renderer whose template class declares the variables (anything but `DefaultTemplate`, the bridge's `Template` and the
   floor) assigns nothing the trace follows: its way is the interface context, which defines every public property of
-  the class but the factory's (`FactoryProvidedVars::VARIABLES`, decided by the factory's rules) with the property's
-  type, read as `{templateType}` reads it (`FactoryProvidedVars::declaredVariablesOf()`, `PropertyTypeResolver`, the
+  the class, the factory's (`FactoryProvidedVars::VARIABLES`) included since the contract ruling of 2026-11-30, with
+  the property's type, read as `{templateType}` reads it (`FactoryProvidedVars::declaredVariablesOf()`, `PropertyTypeResolver`, the
   class the factory really creates); whether a render assigns it is the template properties' question
   (`TemplatePropertyJudge`), never an undefined variable (rule of 2026-11-30, `TemplateClassVariablesSpawnTest`). A
   template shared with a `DefaultTemplate` renderer reports a variable one side lacks as possibly undefined, naming the
@@ -2677,7 +2677,18 @@ the user guide: [README](../README.md#latte-typed-template-properties).
 - Per property: assigned (`always` in the context's variables, or written by the factory per
   `factoryAssigns()`), maybe (assigned on some ways, or a variable opening), missing, unknown (factory state the
   analysis cannot see). Unknown, or a failing non-own context, leaves the property to PHPStan; all assigned is
-  `initialised`; otherwise `reported` with one finding per failing renderer. The factory's value is checked against the
+  `initialised`; otherwise `reported` with one finding per place the contract is called (`locate()`): the render
+  statement of the context (`RenderContextFact::getSite()`, recorded by `LatteTraceHooks` on the observation: file,
+  statement line and the class whose code holds it) where that class is first-party and the line is in its own file;
+  for a presenter, whose contexts have no site (Nette sends the template), the `render<View>()` method of the context's
+  view, else its `action<View>()` method (the view, not the entry action: `actionEdit()` calling `setView('preview')`
+  is located by `renderPreview()`/`actionPreview()`), declared in the presenter's own first-party file or an
+  ancestor's; otherwise the renderer's class line, with a tip naming the site (a trait, vendor code, a function) or
+  the missing method. Failing contexts of one renderer at one location make one finding (`path` the first label,
+  `others` the count of the other labels); findings at one line, property and kind from several renderers (a base
+  class's `render()`) are merged into the first renderer's, the tip naming the rest. Certainty stays per renderer: a
+  property no context of the renderer touches is certain at every location. Findings are stored keyed by the class
+  whose code holds their line (`line` null for the class's own line). The factory's value is checked against the
   property's native type (`fits()`): accepted is assigned, rejected is a mismatch (before nette/application 3.2.7 a
   `typeError` finding, since then nothing assigned), maybe is unknown. `$presenter` of a control: `attachment()` — every
   use of the control (and of the classes whose non-component-factory methods return it, one hop per factory) in
@@ -2687,11 +2698,18 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   unknown; creators must be presenters or attached controls (recursive, a cycle is unknown).
 - The parse of outside files happens only when the store key changes (`build()`), through the shared rich parser; the
   key also holds each file's test-code exclusion and the installed nette/application version.
-  `TemplatePropertyJudge::FORMAT_VERSION` 2 (finding `kind`).
-- `TemplatePropertyRule` (InClassNode) reports the findings at the renderer and tracks
-  `TemplatePropertiesValueExtension` (keyed by the class) on every template class, control, presenter and renderer
-  with findings, so an answer changing in another file re-analyses the template class (PHPStan's own
-  `property.uninitialized` there) and the renderer. `TemplatePropertiesExtension::isInitialized()` answers PHPStan.
+  `TemplatePropertyJudge::FORMAT_VERSION` 3 (findings keyed by location, `renderer` and `line`; `PhpFactsCache` 71
+  for the contexts' `site`).
+- `TemplatePropertyRule` (InClassNode) reports the findings stored at the class at their line and tracks
+  `TemplatePropertiesValueExtension` (keyed by the class) on every class, so an answer changing in another file
+  re-analyses the template class (PHPStan's own `property.uninitialized` there) and the class whose code holds a new or
+  gone render call finding. A line shift is a change of the file's token digest, so the build recomputes and the
+  stored lines never go stale. `TemplatePropertiesExtension::isInitialized()` answers PHPStan.
+- The consumer side (`FactoryProvidedVars::contractOf()`): a renderer whose template class is the project's own
+  (`declaresVariables()`, the same test as `RendererVariables::tracesVariables()`) gives the template every factory
+  variable its class declares as certain, with the declared type, unless the factory's own rules give it certainly
+  (then their narrower type); `declaredVariablesOf()` no longer leaves the factory's out. `{templateType}` already
+  declared them (the declared layer wins over the factory overlay in `ContextResolver`).
 - Gated on `orisai.nette.latte.enabled`, `orisai.nette.latte.discovery.enabled` and `checkUninitializedProperties`.
 
 ## Provider-availability guard (`orisai.nette.latte.providerUnavailable`)

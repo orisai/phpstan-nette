@@ -3,6 +3,8 @@
 namespace OriPhpstan\Nette\Latte\Bridge;
 
 use function array_map;
+use function is_int;
+use function is_string;
 use function ksort;
 use function sort;
 use const SORT_STRING;
@@ -13,9 +15,10 @@ use const SORT_STRING;
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
  * @phpstan-type Assignment array{always: bool, type: string, reason: string|null}
  * @phpstan-type FileAlternative array{kind: 'literal'|'pattern'|'unknown', path: string}
+ * @phpstan-type RenderSite array{file: string, line: int, class: string|null}
  * @phpstan-type Opening array{type: 'filter'|'function'|'tag'|'variable', reason: CallableFact::OPEN_*, method: string}
  * @phpstan-type RegistrationShape array{always: bool, fact: CallableShape, reason: string|null}
- * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool, tags: array<string, RegistrationShape>, lateTags: list<string>, own: bool}
+ * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool, tags: array<string, RegistrationShape>, lateTags: list<string>, own: bool, site: array<string, int|string|null>|null}
  * @phpstan-import-type CallableShape from CallableFact
  */
 final class RenderContextFact
@@ -63,6 +66,9 @@ final class RenderContextFact
 
 	private bool $own;
 
+	/** @var RenderSite|null */
+	private ?array $site;
+
 	/**
 	 * @param array<string, Registration> $filters
 	 * @param array<string, Registration> $functions
@@ -74,6 +80,7 @@ final class RenderContextFact
 	 * @param list<FileAlternative> $alternatives
 	 * @param array<string, Registration> $tags
 	 * @param list<string> $lateTags
+	 * @param RenderSite|null $site
 	 */
 	public function __construct(
 		string $label,
@@ -91,10 +98,12 @@ final class RenderContextFact
 		bool $engine = false,
 		array $tags = [],
 		array $lateTags = [],
-		bool $own = false
+		bool $own = false,
+		?array $site = null
 	)
 	{
 		$this->own = $own;
+		$this->site = $site;
 		ksort($tags, SORT_STRING);
 		sort($lateTags, SORT_STRING);
 		$this->tags = $tags;
@@ -142,7 +151,26 @@ final class RenderContextFact
 			self::registrationsFromArray($data['tags']),
 			$data['lateTags'],
 			$data['own'],
+			self::siteFromArray($data['site']),
 		);
+	}
+
+	// The shape keeps the site a plain array: one more nested shape in ContextShape makes PHPStan give up on the facts'
+	// whole array shape.
+
+	/**
+	 * @param array<string, int|string|null>|null $site
+	 * @return RenderSite|null
+	 */
+	private static function siteFromArray(?array $site): ?array
+	{
+		if ($site === null || !is_string($site['file'] ?? null) || !is_int($site['line'] ?? null)) {
+			return null;
+		}
+
+		$class = $site['class'] ?? null;
+
+		return ['file' => $site['file'], 'line' => $site['line'], 'class' => is_string($class) ? $class : null];
 	}
 
 	public function getLabel(): string
@@ -231,6 +259,17 @@ final class RenderContextFact
 		return $this->own;
 	}
 
+	// The statement rendering the template, in the code of the class it names (null in a function or a script); null
+	// for a presenter's template Nette sends.
+
+	/**
+	 * @return RenderSite|null
+	 */
+	public function getSite(): ?array
+	{
+		return $this->site;
+	}
+
 	/**
 	 * @return list<string>
 	 */
@@ -261,6 +300,7 @@ final class RenderContextFact
 			'tags' => self::registrationsToArray($this->tags),
 			'lateTags' => $this->lateTags,
 			'own' => $this->own,
+			'site' => $this->site,
 		];
 	}
 

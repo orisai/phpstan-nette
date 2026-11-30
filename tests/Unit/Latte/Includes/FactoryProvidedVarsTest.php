@@ -49,6 +49,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsFlashless
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsFloorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsFullPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsMistypedUserPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsMistypedUserTemplateReplica;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsNarrowedPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsNarrowedTemplateReplica;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsNarrowedUserReplica;
@@ -234,17 +235,15 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertArrayNotHasKey('control', $vars);
 	}
 
-	// The isInitialized gate on the control axis: a NATIVELY TYPED property with no default is never
-	// exported until something writes it, and a factory that got no control never does - so it is
-	// ABSENT rather than null. Same discipline the dependency axis applies to $user, and it holds
-	// for both keys: the MAYBE that a NONE argument produces is precisely what the gate turns into
-	// absence.
-	public function testTypedControlAxisPropertiesAreAbsentWhenNoControlIsPassed(): void
+	// The template class is a contract (owner's ruling of 2026-11-30): a NATIVELY TYPED property with no default the
+	// factory does not write, because it got no control, is still a variable the template trusts, with the declared
+	// type; the render not fulfilling it is the template properties' finding at the render call.
+	public function testTypedControlAxisPropertiesAreTheContractWhenNoControlIsPassed(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsTypedControlStandalone::class]);
 
-		self::assertArrayNotHasKey('presenter', $vars);
-		self::assertArrayNotHasKey('control', $vars);
+		self::assertSame(Certainty::HAPPENS, $vars['presenter']['certainty']);
+		self::assertSame(Certainty::HAPPENS, $vars['control']['certainty']);
 	}
 
 	// ... and the same typed properties ARE provided once a control really is passed, because then
@@ -277,13 +276,14 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	}
 
 	// THE property_exists GATE: the resolved template class declares no $user, so $user is not a
-	// variable of that template however unconditionally the factory would have set it.
+	// variable of that template however unconditionally the factory would have set it; what it declares is the
+	// contract, with the declared types.
 	public function testTemplateClassNotDeclaringAPropertyNeverProvidesThatVariable(): void
 	{
 		self::assertSame(
 			[
-				'baseUrl' => 'string|null',
-				'basePath' => 'string|null',
+				'baseUrl' => 'string',
+				'basePath' => 'string',
 				'flashes' => 'array<\\stdClass>',
 			],
 			$this->typesFor([FactoryVarsNoUserPresenter::class]),
@@ -325,7 +325,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	public function testDeclaredTypeComesFromTheResolvedTemplateClass(): void
 	{
 		self::assertSame(
-			['user' => '\\' . FactoryVarsNarrowedUserReplica::class . '|null'],
+			['user' => '\\' . FactoryVarsNarrowedUserReplica::class],
 			$this->typesFor([FactoryVarsNarrowedPresenter::class]),
 		);
 	}
@@ -335,26 +335,24 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	public function testShortDocblockNameIsQualified(): void
 	{
 		self::assertSame(
-			['user' => '\\' . FactoryVarsUserReplica::class . '|null'],
+			['user' => '\\' . FactoryVarsUserReplica::class],
 			$this->typesFor([FactoryVarsShortNamePresenter::class]),
 		);
 	}
 
-	// Certainty, both directions of the one variable the factory never leaves null: $flashes is
-	// definitely present only when the property's own default is non-null too, because a template
-	// built outside the factory keeps that default and nothing else.
-	public function testFlashesIsDefiniteOnlyWithANonNullPropertyDefault(): void
+	// $flashes of a typed template class is the contract whether or not the property has a default.
+	public function testFlashesOfATypedTemplateClassIsTheContract(): void
 	{
 		self::assertSame(
 			Certainty::HAPPENS,
 			$this->resolveFor([FactoryVarsFullPresenter::class])['flashes']['certainty'],
 		);
 		self::assertSame(
-			Certainty::MAYBE,
+			Certainty::HAPPENS,
 			$this->resolveFor([FactoryVarsFlashlessPresenter::class])['flashes']['certainty'],
 		);
 		self::assertSame(
-			['flashes' => 'array<\\stdClass>|null'],
+			['flashes' => 'array<\\stdClass>'],
 			$this->typesFor([FactoryVarsFlashlessPresenter::class]),
 		);
 	}
@@ -413,15 +411,16 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame(Certainty::MAYBE, $vars['basePath']['certainty']);
 	}
 
-	// A NATIVELY TYPED property with no default - how newer nette/application versions spell these -
-	// is never isInitialized(), so getParameters() does not export it and the variable is ABSENT
-	// rather than null when the dependency is unwired. Providing a nullable something here would
-	// claim a variable the runtime never hands the body.
-	public function testTypedPropertyWithNoDefaultIsAbsentRatherThanNullWhenUnwired(): void
+	// A NATIVELY TYPED property with no default the factory does not write (the dependency is unwired) is still the
+	// contract of a typed template class: defined, with the declared type.
+	public function testTypedPropertyWithNoDefaultIsTheContractWhenUnwired(): void
 	{
-		self::assertArrayNotHasKey(
-			'user',
-			$this->resolveFor([FactoryVarsTypedUserPresenter::class], self::FactoryDefaultLoaderFile),
+		self::assertSame(
+			Certainty::HAPPENS,
+			$this->resolveFor(
+				[FactoryVarsTypedUserPresenter::class],
+				self::FactoryDefaultLoaderFile,
+			)['user']['certainty'],
 		);
 	}
 
@@ -436,13 +435,15 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame(Certainty::HAPPENS, $vars['user']['certainty']);
 	}
 
-	// The write's type clause: a wired value the typed property cannot hold never initializes it.
-	public function testTypedPropertyTheWiredValueDoesNotFitIsAbsent(): void
+	// The write's type clause: a wired value the typed property cannot hold never initializes it, so the declared type
+	// of the contract stands (a render must assign it).
+	public function testTypedPropertyTheWiredValueDoesNotFitKeepsTheDeclaredType(): void
 	{
-		self::assertArrayNotHasKey(
-			'user',
-			$this->resolveFor([FactoryVarsMistypedUserPresenter::class], self::WiredLoaderFile),
-		);
+		$vars = $this->resolveFor([FactoryVarsMistypedUserPresenter::class], self::WiredLoaderFile);
+
+		self::assertSame(Certainty::HAPPENS, $vars['user']['certainty']);
+		self::assertSame(FactoryVarsMistypedUserTemplateReplica::class, $vars['user']['class']);
+		self::assertSame(FactoryVarsUserReplica::class, $vars['user']['type']);
 	}
 
 	// The other half of that gate, and a genuinely different verdict: the container IS there and

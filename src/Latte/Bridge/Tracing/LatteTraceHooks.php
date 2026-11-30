@@ -179,6 +179,7 @@ final class LatteTraceHooks implements TraceHooks
 		$domain = $state->getDomain();
 		assert($domain instanceof TemplateTraceState);
 		$site = ['file' => $frame->getFile(), 'line' => $stmt->getStartLine()];
+		$renderSite = self::renderSite($frame, $stmt->getStartLine());
 		foreach ($effects as $effect) {
 			if (
 				array_key_exists('argument', $effect)
@@ -245,7 +246,12 @@ final class LatteTraceHooks implements TraceHooks
 				);
 			}
 
-			$domain = $this->anywhere($this->apply($domain, $effect, $frame, $state), $effect, $frame, $site);
+			$domain = $this->anywhere(
+				$this->apply($domain, $effect, $frame, $state, $renderSite),
+				$effect,
+				$frame,
+				$site,
+			);
 		}
 
 		return $state->withDomain($domain);
@@ -315,14 +321,30 @@ final class LatteTraceHooks implements TraceHooks
 		return $file === self::FILE_OPAQUE ? TemplateRegistry::FILE_OPAQUE : $file;
 	}
 
+	// The statement rendering a template, with the class whose code holds it (null in a function or a script).
+
+	/**
+	 * @return array{file: string, line: int, class: string|null}
+	 */
+	private static function renderSite(Frame $frame, int $line): array
+	{
+		return [
+			'file' => $frame->getFile(),
+			'line' => $line,
+			'class' => $frame->isFree() ? null : $frame->getLexicalClass()->getName(),
+		];
+	}
+
 	/**
 	 * @param array<string, mixed> $effect
+	 * @param array{file: string, line: int, class: string|null}|null $renderSite
 	 */
 	private function apply(
 		TemplateTraceState $domain,
 		array $effect,
 		Frame $frame,
-		PathState $state
+		PathState $state,
+		?array $renderSite = null
 	): TemplateTraceState
 	{
 		$identity = $effect['identity'];
@@ -416,6 +438,7 @@ final class LatteTraceHooks implements TraceHooks
 					is_string($file) ? $file : null,
 					false,
 					$effect['hasFile'] === true,
+					$renderSite,
 				);
 		}
 	}
@@ -471,13 +494,17 @@ final class LatteTraceHooks implements TraceHooks
 		);
 	}
 
+	/**
+	 * @param array{file: string, line: int, class: string|null}|null $renderSite
+	 */
 	private function observed(
 		TemplateTraceState $domain,
 		string $identity,
 		PathState $state,
 		?string $file,
 		bool $conventional,
-		bool $explicit = false
+		bool $explicit = false,
+		?array $renderSite = null
 	): TemplateTraceState
 	{
 		$view = $state->hasVar(NetteModel::VAR_SENT) && $state->getVar(NetteModel::VAR_SENT) !== null
@@ -495,6 +522,7 @@ final class LatteTraceHooks implements TraceHooks
 			$identity !== TemplateTraceState::OWN
 				? null
 				: ($explicit ? self::FILE_SITE_EXPLICIT : $state->getVar(self::VAR_FILE_SITE)),
+			$renderSite,
 		));
 	}
 
@@ -821,7 +849,12 @@ final class LatteTraceHooks implements TraceHooks
 		assert($domain instanceof TemplateTraceState);
 		$site = ['file' => $frame->getFile(), 'line' => $call->getStartLine()];
 		foreach ($effects as $effect) {
-			$domain = $this->anywhere($this->apply($domain, $effect, $frame, $ended), $effect, $frame, $site);
+			$domain = $this->anywhere(
+				$this->apply($domain, $effect, $frame, $ended),
+				$effect,
+				$frame,
+				$site,
+			);
 		}
 
 		return isset($result[2])

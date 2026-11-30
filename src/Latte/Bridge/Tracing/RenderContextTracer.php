@@ -275,7 +275,7 @@ final class RenderContextTracer
 
 		$this->located = $effects->getLocated();
 
-		return $this->facts($contexts, TemplateRegistry::empty(), $relativize);
+		return $this->facts($contexts, TemplateRegistry::empty(), $relativize, false);
 	}
 
 	/**
@@ -542,7 +542,7 @@ final class RenderContextTracer
 		$this->classWide = self::classWide($anywhere, $creation, $hooks);
 		$this->endContexts = $this->endContexts($class, $presenter, $anywhere, $relativize);
 
-		return $this->facts($contexts, $external, $relativize);
+		return $this->facts($contexts, $external, $relativize, $presenter);
 	}
 
 	/**
@@ -979,7 +979,7 @@ final class RenderContextTracer
 	 * @param PhpClosure(string): string $relativize
 	 * @return list<RenderContextFact>
 	 */
-	private function facts(array $contexts, TemplateRegistry $external, PhpClosure $relativize): array
+	private function facts(array $contexts, TemplateRegistry $external, PhpClosure $relativize, bool $presenter): array
 	{
 		$facts = [];
 		foreach ($contexts as [$observation, $label]) {
@@ -1025,6 +1025,8 @@ final class RenderContextTracer
 				$registry->getCallables(TemplateRegistry::TAG),
 				$observation->getLate(TemplateRegistry::TAG),
 				$observation->getIdentity() === TemplateTraceState::OWN,
+				// A presenter's template is rendered by Nette: its contexts have no render statement of their own.
+				$presenter ? null : $observation->getSite(),
 			);
 			$facts[serialize(self::withoutSites($fact->toArray())) . "\0" . serialize($fact->toArray())] = $fact;
 		}
