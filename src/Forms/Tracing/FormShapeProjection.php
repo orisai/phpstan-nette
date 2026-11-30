@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Tracing;
 
+use Kdyby\Replicator\Container as KdybyReplicatorContainer;
 use Nette\Forms\Container;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Analyzer\HandlerEnds;
@@ -24,6 +25,7 @@ use function array_key_exists;
 use function array_pop;
 use function count;
 use function in_array;
+use function strpos;
 
 /**
  * A traced form as the Forms shape (FormShape): the children the tree holds under the container's identity - their
@@ -318,7 +320,39 @@ final class FormShapeProjection
 		return [null, ...$some];
 	}
 
-	private function container(FormsTraceState $state, string $id, ?string $class, int $depth): FormShape
+	/**
+	 * @param array<string, true> $held
+	 */
+	private function kdybyRows(array $held): bool
+	{
+		if ($held === [] || !$this->reflectionProvider->hasClass(KdybyReplicatorContainer::class)) {
+			return false;
+		}
+
+		$file = $this->reflectionProvider->getClass(KdybyReplicatorContainer::class)->getFileName();
+		if ($file === null) {
+			return false;
+		}
+
+		foreach ($held as $child => $_) {
+			if (!ValueId::isAllocation($child) || strpos($child, '@' . $file . ':') === false) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	// The own children of a replicator leave out the rows Kdyby's own code created (a row read by a name its own children
+	// lack, a default row): Kdyby's replicator code adds rows only (KdybyReplicatorModelTest), which the replicator's
+	// row shape stands for.
+	private function container(
+		FormsTraceState $state,
+		string $id,
+		?string $class,
+		int $depth,
+		bool $replicatorOwn = false
+	): FormShape
 	{
 		$tree = $state->getComponentTree();
 		if (!$tree->tracks($id)) {
@@ -344,7 +378,7 @@ final class FormShapeProjection
 		$typePresence = [];
 		foreach ($tree->children($id) as $key => [$presence, $held]) {
 			$name = (string) $key;
-			if ($presence === Certainty::NEVER) {
+			if ($presence === Certainty::NEVER || ($replicatorOwn && $this->kdybyRows($held))) {
 				continue;
 			}
 
@@ -369,7 +403,7 @@ final class FormShapeProjection
 					&& $depth < 8
 				) {
 					$replicator = $this->catalog->replicatorMetaForContainerType(new ObjectType($childClass));
-					$own = $this->container($state, $child, $childClass, $depth + 1);
+					$own = $this->container($state, $child, $childClass, $depth + 1, $replicator !== null);
 					if ($replicator !== null) {
 						$row = null;
 						foreach (self::rowFactories($record) as $replaced) {

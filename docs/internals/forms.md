@@ -408,6 +408,19 @@ narrowing does, so a local that may hold a component other than a container on s
 (`TracedFormShapes::held()`). Typing it as the join of every child the loop may yield lost the controls of the nested
 loop (`$cmp` became `IComponent`, 213a9953). Pinned by `CmGetComponentsContainers{Iterator,Iterable,Array}`.
 
+Of a replicator, `getComponents(false, …)` on nette/component-model 3 yields the rows (the row shape) and the own children
+(`ComponentModelAccessDynamicReturnTypeExtension::replicatorComponents()`). A closed own shape with no children has none
+(`ContainerModel::immediateChildrenOf()` answers `never`), not "any component", which joined with the class filter
+`Container` used to swallow the rows into `Nette\Forms\Container`. A row Kdyby's own code creates — a read by a name
+the own children lack (`$form['rows'][0]` runs Kdyby's `createComponent()`, which adds a `containerClass` object under
+the name), a default row — is a child of the replicator in the component tree, and the projection leaves it out of the
+own children (`FormShapeProjection::kdybyRows()`: every object the name holds was created in Kdyby's replicator file),
+by "Kdyby's replicator code changes rows only" ([design rulings](design-rulings.md), D3); before, such a read added an
+own child `0` of class `Nette\Forms\Container`, which swallowed the rows the same way. Found on the latte2 profile as an
+"order-dependent" read (follow-ups of the local-shapes round); it was not one: before the fix a run of the file alone
+and one with the method holding the call placed before the builder gave the same wrong answer, and so did a replicator
+without own children and without the read (`ReplicatorGetComponentsAfterRowRead`, Kdyby 2).
+
 The narrowed type keeps the collection type the installed method declares, with the children as its value type:
 `ComponentModelAccessDynamicReturnTypeExtension` reads the native return type of the called `getComponents()` or
 `getControls()`. `array` gives `array<int|string, …>`, `iterable` gives `iterable<int|string, …>` and `\Iterator` gives
