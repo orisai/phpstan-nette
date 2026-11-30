@@ -91,7 +91,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `getComponent($name, false) !== null` of the same read or of the read a variable is an alias of proves it there; writing
   a child and `unset()` read nothing; and
   a variable holding a container keeps what was added through it when it is rebound; a replicator's row is traced
-  with its owner, so a row factory calling a method of the owner (`$this->addLanguageInputs($row)`), a callable array,
+  with its owner (a row factory building rows of itself, a comment tree, is followed until it repeats, the repeated
+  row open), so a row factory calling a method of the owner (`$this->addLanguageInputs($row)`), a callable array,
   a first-class callable, `Closure::fromCallable()`, an invokable, the factory of a `new` replicator and of a
   third-party add method fill it; what the owner's other methods (a signal handler, a render method) and other classes
   add to the component directly is possibly there, each site an arm of its own; and a callback stored on an event of a

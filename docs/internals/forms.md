@@ -2375,7 +2375,10 @@ package by `KdybyReplicatorModelTest`): what it hands to code the trace does not
 replicator whose `attached()` is Kdyby's keeps its own children.
 
 The trace's answer of a component (`TracedFormShapes`) holds, beyond the builder: the rows of its replicators traced
-with the owner as `$this` (`row()`, every spelling of the row factory); the adds the registration index records outside
+with the owner as `$this` (`row()`, every spelling of the row factory; a row asked for again while it is traced — a
+row factory registering a replicator whose rows it builds itself, a comment tree, or two factories building each
+other's rows — is cut by an `OpenQuestions` guard and is open for `CYCLE`, the rows read before the cut keeping their
+shape: `ReplicatorRowFactoryRecursion`, which ran out of memory before); the adds the registration index records outside
 the builder spelled on the component itself, each site traced on its own and joined as possibly present, the other
 sites opening it for `EXTERNAL_MUTATION_UNMODELLED`, whose reads the instance judgement decides
 (`withOutsideAdds()`); and the callbacks stored on the events of its forms and
