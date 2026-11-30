@@ -54,7 +54,7 @@ final class GetComponentPresence extends Control
 		dumpType($this->getComponent('unknown', false)); // => Nette\ComponentModel\IComponent|null
 		dumpType($this['form']->getComponent('certain', false)); // => Nette\Forms\Controls\TextInput
 		dumpType($this['form']->getComponent('conditional', false)); // => Nette\Forms\Controls\TextInput|null
-		dumpType($this['form']->getComponent('absent', false)); // => Nette\ComponentModel\IComponent|null
+		dumpType($this['form']->getComponent('absent', false)); // => null
 		dumpType($this['form']->getComponent('certain')); // => Nette\Forms\Controls\TextInput
 	}
 

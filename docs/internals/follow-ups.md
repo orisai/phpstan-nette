@@ -100,11 +100,6 @@ of first-run wall):
     `LatteFormsRule::mismatchAcross()` but not its verdict (`ControlSuitability::mismatch()`, the rows proof): one decision
     as on the PHP side would need the rule's per-reference verdict at the macro's line; offset reads in templates already
     go through `FormReadJudge`;
-  - `isset($form['nosuch']['inner'])` (`ConstantExistenceCheck` ce18): the hop under the check is no throwing read, so it
-    is `IComponent` now and PHPStan's `offsetAccess.nonOffsetAccessible` stands beside `constantExistenceCheck`, which
-    the `ErrorType` the projector gave it hid before;
-  - `getComponent('absent', false)` of a closed shape is `IComponent|null` (was `ErrorType` with no finding), where
-    `null` would be exact.
 - **A replicator held in a local the body creates with `new` and no container holds** (`$rows = new Replicator($f);
   $rows[0]`) is PHPStan's plain object type: phpstan/phpstan-nette's `Container.stub` (`ArrayAccess<string, …>`) reports
   an integer offset as `offsetAccess.notFound`, whatever the row factory. Rows are projected under the parent holding the

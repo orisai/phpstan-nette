@@ -53,7 +53,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: rules for missing and possibly missing components (possibly wherever a literal name is read on a shape the
   analysis cannot close — names from data, a dynamic method name, lost fields — in the builder, handlers and other
   methods, guarded by `isset()`, a checked `getComponent('x', false)`, an early return and `??`; a read reported as
-  certainly missing where it stands is typed as PHPStan's error type, so PHPStan reports nothing more on what follows it,
+  certainly missing where it stands is typed as PHPStan's error type, so PHPStan reports nothing more on what follows it
+  (`getComponent('x', false)` of such a name is `null`, and a hop of an `isset()` reported as never existing is an error
+  type too),
   and a certain read decided at the end of the run names PHPStan's error on it in its tip; certain in a handler
   only of a `createComponent*()` factory returning the form; a form read through `$this['form']`, a handler such a
   factory registers or `{input x}` in `{form form}` whose shape is open only because code outside its builder mutates
