@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Includes;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
 use PHPStan\PhpDoc\TypeStringResolver;
+use PHPStan\Type\VerbosityLevel;
 use Throwable;
 use function array_key_exists;
 use function array_merge;
@@ -188,7 +189,7 @@ final class DeclarationConsistencyChecker
 						"Variable \$%s in '%s' is narrowed via {varType} from its native type %s to %s.",
 						$name,
 						$targetLabel,
-						$nativeType,
+						$native->describe(VerbosityLevel::precise()),
 						$overrideType,
 					),
 					$line,
@@ -204,7 +205,7 @@ final class DeclarationConsistencyChecker
 					$name,
 					$targetLabel,
 					$overrideType,
-					$nativeType,
+					$native->describe(VerbosityLevel::precise()),
 				),
 				$line,
 			),
