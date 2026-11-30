@@ -311,9 +311,10 @@ final class Selection
 	}
 
 	/**
-	 * The assignments to a variable (`=`, `=&`, `.=`, `??=`) with the span of the body making them (the whole file for
-	 * the body asked about), and the DOMAIN's removals of a child: `unset()` of anything and `removeComponent()` on any
-	 * receiver (null), wherever they are.
+	 * The assignments to a variable (`=`, `=&`, `.=`, `??=`) and `unset()` of a variable, which changes that variable
+	 * only (ruling 2026-11-30), with the span of the body making them (the whole file for the body asked about), and
+	 * the DOMAIN's removals of a child: `unset()` of an offset or a property (`unset($form['x'])`) and
+	 * `removeComponent()` on any receiver, wherever they are.
 	 *
 	 * @return array{list<array{int, int, string, int, int}>, list<array{int, int}>}
 	 */
@@ -325,18 +326,28 @@ final class Selection
 			foreach (self::region($facts) as $index => [$body, $effects]) {
 				[$bodyStart, $bodyEnd] = self::span($index, $body);
 				$seen = [];
+				$removed = [];
 				foreach ($effects as $effect) {
 					$at = $effect->getPoint()->getNode();
 					$id = spl_object_id($at);
-					if (isset($seen[$id])) {
-						continue;
-					}
-
 					if ($at instanceof Unset_) {
-						$seen[$id] = true;
-						$removals[] = [$at->getStartFilePos(), $at->getEndFilePos()];
+						$variable = $effect->getVariable();
+						$name = $effect->getName();
+						if ($effect->getKind() === VariableEffect::UNSET && $variable !== null && $name !== null) {
+							$assigns[] = [
+								$variable->getStartFilePos(),
+								$variable->getEndFilePos(),
+								$name,
+								$bodyStart,
+								$bodyEnd,
+							];
+						} elseif (!isset($removed[$id])) {
+							$removed[$id] = true;
+							$removals[] = [$at->getStartFilePos(), $at->getEndFilePos()];
+						}
 					} elseif (
-						($at instanceof Assign || $at instanceof AssignRef || $at instanceof AssignOp)
+						!isset($seen[$id])
+						&& ($at instanceof Assign || $at instanceof AssignRef || $at instanceof AssignOp)
 						&& $at->var instanceof Variable
 						&& is_string($at->var->name)
 					) {
