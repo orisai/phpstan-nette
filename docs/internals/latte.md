@@ -795,7 +795,17 @@ direction.
 A capture is born during analysis (a PHPStan Collector records the type proven at the edge) and
 can only feed the *next* run's parse — nothing engine-level removes this lag. Editing a template
 needs one further warm run to pick up its own new captures. For an include chain of
-depth D, propagation is bounded by D+1 runs — an upper bound, and in practice often fewer:
+depth D, propagation is bounded by D+1 runs. Why more than one extra run (measured 2026-11-30,
+`NarrowingConvergenceTest::testAnArgumentChainSettlesOneIncludePerRun`): the writer writes the store from the
+captures of a run that parsed every template with the store as that run found it, so an includer whose own narrowing
+the run changed captured its includes with its old types; its new captures come one run later, theirs another run
+later. A chain A -> B -> C -> D handing on `$e->getMessage()`, `strlen($m)` changes the store on runs 1, 2 and 3 (3, 2
+and 1 slices) and writes nothing on run 4. A fixpoint inside one run would need the writer (in the coordinator, after
+the workers) to analyse the changed includers again with the new store, which PHPStan's finalizer cannot do; so the
+writer states the bound instead: the tip of `narrowingStoreChanged` names at most `h + 1` more runs, `h` the longest
+chain of file includes below a changed template (`TemplateEdgeIndex::outgoingSites()`, computed only on a run that
+wrote), and says the number is not known where that chain passes a block include (its steps stay inside one file) or a
+cycle — an upper bound, and in practice often fewer:
 context resolution re-walks the whole include graph fresh each run, so narrowing that doesn't
 depend on a previous hop's *captures* (only on its declarations) can travel several hops at
 once; `NarrowingConvergenceTest` pins the bound on the fixture corpus. Runs stay

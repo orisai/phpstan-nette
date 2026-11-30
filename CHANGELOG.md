@@ -229,7 +229,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   against what the target declares; missing files and blocks, cycles and dynamic targets reported
   (`latte.includeIsolation`)
 - Latte: call-site narrowing of included templates with a committed store (`latte.narrowing.*`); a run rewriting
-  the store reports `orisai.nette.latte.narrowingStoreChanged`
+  the store reports `orisai.nette.latte.narrowingStoreChanged`, its tip bounding the runs left by the longest include
+  chain below a changed template
 - Latte: filters, functions, tags and providers checked against their real signatures, read from your engine
   (`latte.engineLoader`, Latte 3 extensions harvested, filter loaders asked), from `{templateType}` customs and from
   render-time registrations; names spelled in another case and names only possibly defined have their own

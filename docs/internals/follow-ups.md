@@ -632,6 +632,12 @@ Next, in order:
     is not visible on PHPStan's `property.uninitialized`: no extension point changes another rule's error. A library
     note at the site (an identifier of its own, ignorable) would make it visible; owner to decide.
 
+- **Narrowing store passes** (measured 2026-11-30, [latte.md](latte.md#one-run-capture-lag-and-convergence)): a change
+  travels one include per run; the writer now bounds the runs left in its tip. Fewer runs need captures that name what
+  they depend on: an argument recorded as "the includer's captured `$e`" (a pass-through) could be resolved by the
+  writer itself in one run; a computed one (`$e->getMessage()`) needs the template analysed again, which the finalizer
+  cannot do. A block include or a cycle below a changed template leaves the bound unknown.
+
 ## Upstream
 
 - The runtime-polyfill ordering fix ([runtime polyfills on PHP 7.4](phpstan-workarounds.md#runtime-polyfills-on-php-74))
