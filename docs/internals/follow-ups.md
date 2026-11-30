@@ -278,8 +278,18 @@ of first-run wall):
 
 - **Local shapes** (the local-shapes merge, 2026-11-29):
   - a clone is an object of its own (the core, since orisai/phpstan-trace 0a37355) that the tree does not follow: the
-    clone is open, a read of a name the original held before the clone is `possiblyNoSuchComponent` through it (the
-    copied children, as Nette's `__clone` makes them, are a model of the forms domain still to build);
+    copy is open. For a forms container that is final: `Nette\Forms\Container::__clone()` throws on every supported
+    line ([forms.md](forms.md), `FormCloneVendorTest`), so the code after `clone $form` never runs. Open: (1) a finding
+    for the clone itself (`clone $form` / `clone($form, [...])` of an object whose every class resolves `__clone()` to
+    `Nette\Forms\Container`'s, certain from PHPStan's type alone: "Cloning Nette\Forms\Form throws
+    Nette\NotImplementedException."), the owner's decision; (2) ending the trace's path at such a clone needs the
+    composer to consult a clone's `CallEffect` (its `terminates`), a request to orisai/phpstan-trace; (3) the deep clone
+    of a component-model container (children cloned into the copy) once a domain reads a cloned control's children;
+    (4) identity models of nette/http's `UrlImmutable::with*()` / `Request::withUrl()` (copies), `Url` (mutable,
+    fluent), `Nette\Utils\Html` (fluent `static` setters returning `$this`, `__clone()` deep-cloning its child
+    elements) and `Nette\Utils\DateTime` (mutable `modify()`/`set*()` returning `$this`, `modifyClone()` a copy):
+    no domain of this library traces such objects (Html appears only as a data getter in `NetteDataGetters`,
+    `DateTimeImmutable` only as a control's value type), so none is built;
   - a value read after an explicit `$form->fireEvents()`/`validate()` in the same body is typed as unvalidated: with
     `addFilter(fn (): int => 7)` `$form['x']->getValue()` is `string` while runtime gives `7`. Pre-existing for
     `$form['x']`; a control local now reads the same (`ControlClassValuesRuntimeParityTest`, ignored in
