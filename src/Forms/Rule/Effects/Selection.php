@@ -6,6 +6,7 @@ use OriPhpstan\Trace\Facts\Call;
 use OriPhpstan\Trace\Facts\Declaration;
 use OriPhpstan\Trace\Facts\Reason;
 use OriPhpstan\Trace\Facts\StoppingPoint;
+use OriPhpstan\Trace\Facts\Tier;
 use OriPhpstan\Trace\Facts\VariableEffect;
 use OriPhpstan\Trace\Facts\VariableEffects;
 use PhpParser\Node;
@@ -26,6 +27,7 @@ use function array_keys;
 use function array_pop;
 use function array_values;
 use function count;
+use function in_array;
 use function is_array;
 use function is_string;
 use function ksort;
@@ -232,6 +234,46 @@ final class Selection
 			}
 
 			return $bound;
+		});
+	}
+
+	/**
+	 * The writes `ReadPoint::changedBetween()` ignored (ruling 2026-11-30): a `foreach` key or value, a destructuring,
+	 * `catch`, `++`/`--`, a reference rebinding (`$f = &$other`), and `include`, `eval`, `extract()` and the other
+	 * functions writing variables by name (every variable); each at the variable written, else at the construct.
+	 *
+	 * @return list<array{int, int, string|null}>
+	 */
+	public static function ignoredWritesOfReadPoint(VariableEffects $facts): array
+	{
+		return self::memo($facts, 'ignoredWrites', static function () use ($facts): array {
+			$changes = [];
+			foreach (self::region($facts) as [, $effects]) {
+				foreach ($effects as $effect) {
+					$kind = $effect->getKind();
+					$reason = $effect->getReason();
+					if (
+						$effect->getTier() === Tier::NEVER
+						|| !in_array($kind, [
+							VariableEffect::WRITE,
+							VariableEffect::UPDATE,
+							VariableEffect::BIND,
+							VariableEffect::MAY_WRITE,
+						], true)
+						|| $reason->is(Reason::ASSIGN)
+						|| $reason->is(Reason::ASSIGN_OPERATOR)
+						|| $reason->is(Reason::BY_REFERENCE)
+						|| $reason->is(Reason::REFERENCED)
+					) {
+						continue;
+					}
+
+					$at = $effect->getVariable() ?? $effect->getPoint()->getNode();
+					$changes[] = [$at->getStartFilePos(), $at->getEndFilePos(), $effect->getName()];
+				}
+			}
+
+			return $changes;
 		});
 	}
 
