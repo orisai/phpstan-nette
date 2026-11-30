@@ -6,6 +6,7 @@ use Nette\Application\Attributes\TemplateVariable;
 use Nette\Application\UI\Control as UiControl;
 use Nette\Application\UI\Presenter as UiPresenter;
 use Nette\Application\UI\Template as UiTemplate;
+use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
@@ -75,7 +76,7 @@ use const SORT_STRING;
 final class TemplatePropertyJudge
 {
 
-	public const FORMAT_VERSION = 5;
+	public const FORMAT_VERSION = 6;
 
 	// nette/application assigns the factory's variables without catching a TypeError before this version.
 	private const SKIPPING_MISMATCH_SINCE = '3.2.7';
@@ -93,6 +94,12 @@ final class TemplatePropertyJudge
 	private const ATTACHED = 'attached';
 
 	private const OUTSIDE = 'outside';
+
+	public const NOTE_DYNAMIC_CLASS = 'dynamicClass';
+
+	public const NOTE_HANDED_ON = 'handedOn';
+
+	public const NOTE_PER_ACTION = 'perAction';
 
 	private TemplatePropertyStore $store;
 
@@ -210,6 +217,7 @@ final class TemplatePropertyJudge
 		$blocked = [];
 		/** @var array<string, list<string>> $ownClasses */
 		$ownClasses = [];
+		$findings = [];
 		foreach ($renderers as $name => $facts) {
 			if (ScriptUnit::is($name) || !$this->reflectionProvider->hasClass($name)) {
 				continue;
@@ -226,6 +234,10 @@ final class TemplatePropertyJudge
 				foreach ($context->isOwn() ? [] : $this->createdClasses($context, $own) ?? [] as $created) {
 					$atSites[] = $created;
 				}
+			}
+
+			foreach ($this->notFollowed($renderer, $facts, [...$own, ...$atSites]) as [$at, $finding]) {
+				$findings[$at][] = $finding;
 			}
 
 			foreach ([[$atSites, false], [$own, true]] as [$creates, $isOwn]) {
@@ -248,7 +260,6 @@ final class TemplatePropertyJudge
 		$judged = [];
 		/** @var array<string, array<string, true>> $declared */
 		$declared = [];
-		$findings = [];
 		foreach ($renderersOf as $templateClass => $names) {
 			$properties = $this->judgedProperties($templateClass);
 			foreach ($properties as $property => $declaring) {
@@ -307,6 +318,136 @@ final class TemplatePropertyJudge
 		}
 
 		return ['classes' => $classes, 'findings' => $findings];
+	}
+
+	// The sites of a renderer the judge cannot follow a template object through, which leave a template class to PHPStan's
+	// property.uninitialized (design rulings, "silence always has a visible reason"): a creation whose class is no
+	// constant, a template object handed on to be rendered where the trace does not read it (stored in a property, passed
+	// to code it does not read), a presenter's per-action template classes. A template handed in as a typed parameter is
+	// a contract and gets none, nor does what another rule reports already (a dynamic template class, pairingOpaque).
+
+	/**
+	 * @param list<string> $creates
+	 * @return list<array{string, Finding}>
+	 */
+	private function notFollowed(ClassReflection $renderer, PhpRenderFacts $facts, array $creates): array
+	{
+		$name = $renderer->getName();
+		$notes = [];
+		foreach ([...$facts->getRenderContexts(), ...$facts->getEndContexts()] as $context) {
+			foreach ($context->getCreations() as $creation) {
+				if ($creation['kind'] !== RenderContextFact::CREATED_UNKNOWN) {
+					continue;
+				}
+
+				[$class, $line, $where] = $this->locateSite($renderer, $creation['file'], $creation['line']);
+				$notes[] = [$class, self::note(self::NOTE_DYNAMIC_CLASS, $context->getLabel(), $name, $line, $where)];
+			}
+		}
+
+		$judged = false;
+		foreach ($creates as $created) {
+			$templateClass = $this->firstPartyClass($created);
+			$judged = $judged || ($templateClass !== null && $this->judgedProperties($templateClass) !== []);
+		}
+
+		if (!$judged || $facts->getDiscovery() === null) {
+			return $notes;
+		}
+
+		foreach ($facts->getEndContexts() as $context) {
+			$method = null;
+			foreach ($context->getOpenings() as $opening) {
+				if (in_array(
+					$opening['reason'],
+					[CallableFact::OPEN_STORED, CallableFact::OPEN_UNREAD_CALL, CallableFact::OPEN_INCLUDE],
+					true,
+				)) {
+					$method = $opening['method'];
+
+					break;
+				}
+			}
+
+			[$class, $line, $where] = $this->locateMethod($renderer, $method ?? $context->getLabel());
+			$notes[] = [$class, self::note(self::NOTE_HANDED_ON, $context->getLabel(), $name, $line, $where)];
+		}
+
+		if ($renderer->is(UiPresenter::class)) {
+			$base = (string) preg_replace('#Presenter$#', '', $name);
+			foreach (array_keys($facts->getViews()) as $view) {
+				if ($this->isTemplateClass($base . ucfirst($view) . 'Template')) {
+					$notes[] = [$name, self::note(self::NOTE_PER_ACTION, $name, $name, null, null)];
+
+					break;
+				}
+			}
+		}
+
+		return $notes;
+	}
+
+	/**
+	 * @return Finding
+	 */
+	private static function note(string $reason, string $subject, string $renderer, ?int $line, ?string $tip): array
+	{
+		return [
+			'kind' => TemplatePropertyStore::KIND_NOT_FOLLOWED,
+			'template' => $subject,
+			'property' => $reason,
+			'renderer' => $renderer,
+			'line' => $line,
+			'certain' => false,
+			'path' => '',
+			'others' => 0,
+			'tip' => $tip,
+		];
+	}
+
+	// A site in the code of the renderer or of an ancestor, else the renderer's class with the site in the tip.
+
+	/**
+	 * @return array{string, int|null, string|null}
+	 */
+	private function locateSite(ClassReflection $renderer, string $file, int $line): array
+	{
+		foreach ([$renderer, ...$renderer->getParents()] as $member) {
+			$located = $this->ownedLine($member->getName(), $file, $line);
+			if ($located !== null) {
+				return [$located[0], $located[1], null];
+			}
+		}
+
+		return [$renderer->getName(), null, sprintf('The site is %s:%d.', basename($file), $line)];
+	}
+
+	// The method a label or an opening names (`Class::method()`), where its class declares it in its own file.
+
+	/**
+	 * @return array{string, int|null, string|null}
+	 */
+	private function locateMethod(ClassReflection $renderer, string $label): array
+	{
+		if (
+			preg_match('~^([^:]+)::(\w+)\(\)$~', $label, $match) === 1
+			&& $this->reflectionProvider->hasClass($match[1])
+		) {
+			$native = $this->reflectionProvider->getClass($match[1])->getNativeReflection();
+			if ($native->hasMethod($match[2])) {
+				$method = $native->getMethod($match[2]);
+				$located = $this->ownedLine(
+					$method->getDeclaringClass()->getName(),
+					(string) $method->getFileName(),
+					(int) $method->getStartLine(),
+				);
+				if ($located !== null) {
+					return [$located[0], $located[1], null];
+				}
+			}
+		}
+
+		return [$renderer->getName(), null, null];
 	}
 
 	// The answer for a property where its class declares it, which is what PHPStan asks: every concrete first-party class
@@ -415,7 +556,9 @@ final class TemplatePropertyJudge
 		foreach ($findings as $finding) {
 			$key = serialize([$finding['line'], $finding['template'], $finding['property'], $finding['kind']]);
 			if (isset($byKey[$key])) {
-				$byKey[$key][1][] = $finding['renderer'];
+				if ($finding['kind'] !== TemplatePropertyStore::KIND_NOT_FOLLOWED) {
+					$byKey[$key][1][] = $finding['renderer'];
+				}
 
 				continue;
 			}

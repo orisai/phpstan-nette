@@ -2729,9 +2729,18 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   creation (`FileUses::CLASS_FILTERS`); a PHPDoc `X::CONST*` names no class.
 - The parse of outside files happens only when the store key changes (`build()`), through the shared rich parser; the
   key also holds each file's test-code exclusion and the installed nette/application version.
-  `TemplatePropertyJudge::FORMAT_VERSION` 5 (findings keyed by location, `renderer` and `line`; contexts judged by
+  `TemplatePropertyJudge::FORMAT_VERSION` 6 (notes; findings keyed by location, `renderer` and `line`; contexts judged by
   their creations; classes judged per concrete class, answers per declaring class; `PhpFactsCache` 73 for the
   contexts' `site`, `creations` and `action`).
+- Notes (`notFollowed()`, the owner's principle that silence has a visible reason, 2026-11-30): per renderer, a creation
+  of kind `unknown` in any of its contexts (at the creation's site in the renderer's or an ancestor's own file, else the
+  class with the site in the tip), and where the renderer creates a first-party template class with judged properties
+  and has discovery, each end context (at the method the first `stored`/`unread call`/`include` opening names, else its
+  label's method) and a presenter's per-action template classes (at the class): `TemplatePropertyStore::KIND_NOT_FOLLOWED`
+  findings, `template` the subject, `property` the reason (`TemplatePropertyJudge::NOTE_*`), deduplicated per line and
+  reason without the "other renderers" tip; `TemplatePropertyRule` reports them as
+  `orisai.nette.latte.templatePropertiesNotFollowed`. A template handed in as a typed parameter, a dynamic template class
+  (`pairingOpaque`), a lifecycle the trace has no path for and factory state get none.
 - `TemplatePropertyRule` (InClassNode) reports the findings stored at the class at their line and tracks
   `TemplatePropertiesValueExtension` (keyed by the class) on every class, so an answer changing in another file
   re-analyses the template class (PHPStan's own `property.uninitialized` there) and the class whose code holds a new or
