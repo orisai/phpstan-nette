@@ -26,7 +26,7 @@ final class TemplatePropertiesAtSiteSpawnTest extends BaseTestCase
 		'HandedTemplate.php:11 :: property.uninitialized :: Class HandedTemplate has an uninitialized property'
 			. ' $handed. Give it default value or assign it in the constructor.',
 		'LooseSiteControl.php:21 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
-			. ' SiteBaseTemplate::$presenter might not be assigned: render path LooseSiteControl::render() does not'
+			. ' LooseSiteTemplate::$presenter might not be assigned: render path LooseSiteControl::render() does not'
 			. ' always assign it.',
 		'MailPresenter.php:23 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 			. ' MailTemplate::$body is not assigned on any render path of MailPresenter.',

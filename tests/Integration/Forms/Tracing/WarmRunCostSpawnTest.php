@@ -72,6 +72,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 		'SecondControl',
 		'RowsTemplate',
 		'BannerTemplate',
+		'BannerBaseTemplate',
 		'BellTemplate',
 	];
 
@@ -126,6 +127,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/RowsRunner.php', self::rowsRunner());
 			$scenario->write('a/BannerControl.php', self::banner());
 			$scenario->write('a/BannerTemplate.php', self::bannerTemplate());
+			$scenario->write('a/BannerBaseTemplate.php', self::bannerBaseTemplate());
 			$scenario->write('a/banner.latte', "{\$title}\n");
 			$scenario->write('a/BellControl.php', self::bell());
 			$scenario->write('a/BellTemplate.php', self::bellTemplate());
@@ -633,14 +635,28 @@ PHP;
 		return <<<'PHP'
 <?php declare(strict_types = 1);
 
+final class BannerTemplate extends BannerBaseTemplate
+{
+
+	public ?string $subtitle;
+
+}
+
+PHP;
+	}
+
+	// A property of a base template class, judged for the concrete class extending it.
+	private static function bannerBaseTemplate(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
 use Nette\Bridges\ApplicationLatte\Template;
 
-final class BannerTemplate extends Template
+abstract class BannerBaseTemplate extends Template
 {
 
 	public string $title;
-
-	public ?string $subtitle;
 
 }
 

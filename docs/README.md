@@ -1275,7 +1275,14 @@ from the render paths it traces (needs `orisai.nette.latte.enabled` and template
   handler).
 - A control rendered by first-party code outside a presenter (`(new FooControl)->render()` in a script) has no
   `$presenter`; its template's `$presenter` is reported as possibly uninitialised at the control's render call, naming
-  the outside call. Test code counts with `component.adds.fromTests`.
+  the outside call. Test code counts with `component.adds.fromTests`. Selecting existing children by class
+  (`getComponents(false, FooControl::class)`, `lookup()`, `monitor()`) creates no control.
+- A property a shared base template class declares (`$presenter` of a `BaseTemplate` every control's template extends)
+  is judged for each concrete template class on its own, by the renderers creating that class, and the finding names
+  the concrete class (`Template property BellTemplate::$presenter might not be assigned`). PHPStan's report on the base
+  class is replaced only when every concrete class extending it is judged or nothing may create it, so one template
+  class the analysis cannot follow keeps PHPStan's `property.uninitialized` on the base without hiding the answers for
+  the others.
 - Before nette/application 3.2.7 the template factory assigns `$user`, `$baseUrl`, `$basePath`, `$flashes`,
   `$control` and `$presenter` whatever the property's type, so a type that does not accept the value throws a
   `TypeError` when the template is created: `orisai.nette.latte.templatePropertyFactoryTypeError`. Since 3.2.7 such a

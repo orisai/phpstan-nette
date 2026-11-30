@@ -37,6 +37,10 @@ final class FileUses
 
 	private const TEMPLATE_GETTERS = ['template', 'gettemplate', 'createtemplate'];
 
+	// Methods of the component model taking a class name to select among components that exist already: the class names
+	// no object they create.
+	private const CLASS_FILTERS = ['getcomponents', 'lookup', 'lookuppath', 'monitor', 'unmonitor'];
+
 	/** @var array<string, true> */
 	private array $named = [];
 
@@ -68,6 +72,9 @@ final class FileUses
 
 	/** @var array<int, list<string>> */
 	private array $attachedTo = [];
+
+	/** @var array<int, true> */
+	private array $classFilters = [];
 
 	/**
 	 * @param array<Node> $ast
@@ -311,6 +318,18 @@ final class FileUses
 				: $this->classesOf($node->var, $variables);
 		}
 
+		if (
+			($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall)
+			&& $node->name instanceof Identifier
+			&& in_array($node->name->toLowerString(), self::CLASS_FILTERS, true)
+		) {
+			foreach ($node->args as $arg) {
+				if ($arg instanceof Node\Arg) {
+					$this->classFilters[spl_object_id($arg->value)] = true;
+				}
+			}
+		}
+
 		if ($node instanceof Expr\Instanceof_ && $node->class instanceof Name) {
 			$this->typeNames[strtolower($node->class->toString())] = true;
 		}
@@ -322,6 +341,7 @@ final class FileUses
 			&& $node->class instanceof Name
 			&& $node->name instanceof Identifier
 			&& $node->name->toLowerString() === 'class'
+			&& !isset($this->classFilters[spl_object_id($node)])
 		) {
 			$this->creations[] = [
 				'kind' => $node instanceof Expr\New_ ? 'new' : ($node instanceof Expr\StaticCall ? 'static' : 'class'),
@@ -537,7 +557,7 @@ final class FileUses
 		);
 		foreach ($matches as $match) {
 			$classes = [];
-			preg_match_all('~\\\\?[A-Za-z_][\w\\\\]*~', $match[1], $words);
+			preg_match_all('~(?<![\w\\\\:])\\\\?[A-Za-z_][\w\\\\]*+(?!::)~', $match[1], $words);
 			foreach ($words[0] as $word) {
 				$class = $this->resolve($word);
 				$classes[$class] = true;

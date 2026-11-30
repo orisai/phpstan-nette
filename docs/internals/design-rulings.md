@@ -1183,6 +1183,19 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   `offsetAccess.notFound`. The reason carries no site: a reason is part of the persisted shape, and a line in it would
   change the shape with every edit above it.
 
+- **A property of a base template class is judged per concrete template class** (the owner's question of 2026-11-30,
+  built as the brief asked). Each first-party template class a renderer creates is judged with the properties its
+  first-party ancestors declare, by the renderers creating that class; its findings name it. PHPStan asks about the
+  class declaring the property, so the library answers there only when every concrete first-party class extending it is
+  answered or nothing may create it: a `UITemplate::$presenter` shared by nine controls' templates is no longer left to
+  PHPStan because one control's attachment is not proven, and one template class the analysis cannot follow keeps
+  PHPStan's report on the base class. A value typed as an ancestor that a file may create or hand on blocks the classes
+  below it.
+- **Selecting children by class creates no control** (coordinator's default): `X::class` as an argument of
+  `getComponents()`, `lookup()`, `lookupPath()`, `monitor()` or `unmonitor()` is no creation of `X` in the attachment
+  of a control's `$presenter` (the consumer's `getComponents(false, ChatWindowControl::class)` in a presenter's
+  `canonicalize()`).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction
