@@ -1193,6 +1193,12 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   PHPStan because one control's attachment is not proven, and one template class the analysis cannot follow keeps
   PHPStan's report on the base class. A value typed as an ancestor that a file may create or hand on blocks the classes
   below it.
+- **The doubled finding of a certainly missing component is explained, not removed** (coordinator's default). A read
+  of a child the analysis decides at the end of the run is typed `IComponent` while the workers analyse, since the
+  verdict needs every file's facts; typing it by the traced shape could disagree with the verdict, and an index-time
+  answer would make a warm run compute. Where such a read is certain and PHPStan reports a method `IComponent` does not
+  declare, an offset or a property on it on the same line, the library's `noSuchComponent` says in its tip that
+  PHPStan's error follows from it.
 - **A template object the analysis cannot follow gets a note of its own at the site** (applying "silence keeps a
   visible reason"; the coordinator's default for its wording and identifier). Where a template class keeps PHPStan's
   `property.uninitialized` because of a construct of the user's code, `orisai.nette.latte.templatePropertiesNotFollowed`

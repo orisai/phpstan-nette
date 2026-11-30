@@ -42,6 +42,12 @@ services:
 		tags:
 			- phpstan.parser.richParserNodeVisitor
 
+	# Marks what is done directly with an expression's value, named in the tip of a missing child's read.
+	-
+		class: OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor
+		tags:
+			- phpstan.parser.richParserNodeVisitor
+
 	# Marks the child reads inside a try with the classes its catches catch, which guard a possibly missing child.
 	-
 		class: OriPhpstan\Nette\Component\Shape\CaughtReadNodeVisitor

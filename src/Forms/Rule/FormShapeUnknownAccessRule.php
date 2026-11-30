@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Component\Shape\ChildRead;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
+use OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
@@ -684,6 +685,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			$name,
 			$node->getStartLine(),
 			$partials,
+			ReadFollowUpNodeVisitor::followUp($node, $scope),
 		]);
 	}
 

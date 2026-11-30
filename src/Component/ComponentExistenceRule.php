@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\Shape\ChildRead;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
+use OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
@@ -183,6 +184,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 				$node->getStartLine(),
 				$judged['pending'],
 				$scope,
+				ReadFollowUpNodeVisitor::followUp($node, $scope),
 			);
 
 			return [];
@@ -318,11 +320,15 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		string $owner,
 		int $line,
 		array $partials,
-		Scope $scope
+		Scope $scope,
+		?string $followUp = null
 	): void
 	{
 		if ($scope instanceof CollectedDataEmitter) {
-			$scope->emitCollectedData(PendingExistenceCollector::class, [$kind, $name, $owner, $line, $partials]);
+			$scope->emitCollectedData(
+				PendingExistenceCollector::class,
+				[$kind, $name, $owner, $line, $partials, $followUp],
+			);
 		}
 	}
 

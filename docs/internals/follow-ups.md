@@ -106,6 +106,18 @@ of first-run wall):
     type extension to read the rule's own shape (`resolvedShape()`), not `walk()`'s;
   - or the owner rules that a pending read is typed by its shape alone (disagrees with the end verdict whenever a reason
     exists).
+
+  Built 2026-11-30 instead (coordinator's default): the pair is explained, not removed. A pending read decided certain
+  at the end of the run whose read is directly the receiver of a method IComponent does not declare, an offset access
+  or an undeclared property (`ReadFollowUpNodeVisitor`, a rich-parser visitor marking the `var` of each such node, and
+  the read's type exactly `IComponent`) gets the tip sentence "PHPStan's own error on this line, the call of the
+  undefined method Nette\ComponentModel\IComponent::setRequired(), follows from this one …", in the forms judgement
+  and in the component one. Measured on the fixtures: 2 such pairs are asserted (`BodyLevelInvalidationTest`
+  c2-field-removed and `PropertyFormInvalidationTest` p2-builder-removal, both `setRequired()`), plus the two added to
+  `FormInstanceExistenceSpawnTest` (`gone`, a method and an offset); every other certain pending read in the fixtures
+  calls `getName()`, which IComponent declares. No sound type-time `ErrorType` subset was built: the index-only
+  `ComponentAdds` answer is not a superset of the end-of-run reasons by construction (above), so a type-time answer
+  could disagree with the verdict on the same inputs.
 - **A replicator held in a local the body creates with `new` and no container holds** (`$rows = new Replicator($f);
   $rows[0]`) is PHPStan's plain object type: phpstan/phpstan-nette's `Container.stub` (`ArrayAccess<string, …>`) reports
   an integer offset as `offsetAccess.notFound`, whatever the row factory. Rows are projected under the parent holding the

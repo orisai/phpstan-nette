@@ -98,7 +98,7 @@ final class ComponentAddsDumpRule implements Rule
 		$this->existence->profile($class, $scope);
 		$scope->emitCollectedData(
 			PendingExistenceCollector::class,
-			[ExistencePendingJudgement::DUMP, $names[0]->getValue(), $classes[0]->getValue(), $node->getStartLine(), []],
+			[ExistencePendingJudgement::DUMP, $names[0]->getValue(), $classes[0]->getValue(), $node->getStartLine(), [], null],
 		);
 
 		return [];
