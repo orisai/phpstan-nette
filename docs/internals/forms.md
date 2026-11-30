@@ -2585,10 +2585,9 @@ container's projection and the name. The body answer stores `rows[var][at]` (an 
 `createdHere()` (`LocalAnswer::isCreated()`): every identity the local holds walks up the tree's holders to a container
 no container holds; a holder that is no allocation (the traced object `@this`, an unknown child) or a replicator (a row)
 makes the answer not the body's. Before, only an identity no container held counted, so a container of a created form
-was never typed from the trace. Clone: `ComponentTreeTraceHooks::cloned()` gives a `clone` of a tracked container a
-fresh allocation id the tree does not track; the core (`Values::of()`) keeps the original's ids beside it, so an add
-through the clone has two receivers and is MAYBE on the original (`ComponentTreeModel`'s `$exact`), and the clone's
-projection joins an unresolved-origin empty shape. Pinned by `MLocalAliasesShareTheObject` (container, alias, nested,
+was never typed from the trace. Clone: the core (`Values::cloneOf()`) gives a `clone` an allocation of its own at the
+clone site, which the tree does not track: an add through the clone does not reach the original, nor one through the
+original the clone, and the clone's projection is an unresolved-origin empty shape. Pinned by `MLocalAliasesShareTheObject` (container, alias, nested,
 reassigned, closure by value and by reference, helper handed, control switches through a local and an alias, clone),
 `ReplicatorLocalRows` (Kdyby 3), `ReplicatorGetComponentsRows`/`32`/`4` (the local spelling), `AddIndexSaltTest`. The
 definitions of variable writes, reads and aliases each part uses are inventoried in

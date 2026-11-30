@@ -277,10 +277,9 @@ of first-run wall):
     not stubbed, `ChoiceControl::setValue()`'s PHPDoc names `BackedEnum`, absent on PHP 7.4).
 
 - **Local shapes** (the local-shapes merge, 2026-11-29):
-  - a clone is followed as "possibly the original": exact identity (a new container with copies of the children, as
-    Nette's `__clone` makes) needs the core to stop giving a clone the original's ids (`Values::of()` clone arm, a hook
-    of orisai/phpstan-trace). Until then a read of a name the original held before the clone is
-    `possiblyNoSuchComponent` through the clone;
+  - a clone is an object of its own (the core, since orisai/phpstan-trace 0a37355) that the tree does not follow: the
+    clone is open, a read of a name the original held before the clone is `possiblyNoSuchComponent` through it (the
+    copied children, as Nette's `__clone` makes them, are a model of the forms domain still to build);
   - a value read after an explicit `$form->fireEvents()`/`validate()` in the same body is typed as unvalidated: with
     `addFilter(fn (): int => 7)` `$form['x']->getValue()` is `string` while runtime gives `7`. Pre-existing for
     `$form['x']`; a control local now reads the same (`ControlClassValuesRuntimeParityTest`, ignored in

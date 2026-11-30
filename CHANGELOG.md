@@ -129,8 +129,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   without a class filter, yields the union of its children (a container as its shape, two containers of one class as
   two shapes; of a replicator its rows and its own children, none where it has none, a row Kdyby's code created for a
   read such as `$form['rows'][0]` being a row and not an own child), and of a container narrowed from such a union by `instanceof` the children of each container it may be;
-  a `clone` of a traced container is another object, so what is added through the clone is
-  possibly present on the original only and the clone's shape is open; the trace reads only the configured `paths`, so
+  a `clone` of a traced container is another object, so what is added through either does not
+  reach the other and the clone's shape is open; the trace reads only the configured `paths`, so
   a form built outside them keeps its declared types
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it
