@@ -789,9 +789,11 @@ final class ReadPoint
 			}
 		}
 
-		foreach (Selection::changesAsReadPoint($scope) as [$start, $end, $variable]) {
-			if ($start >= $from && $end <= $to && ($variable === null || isset($names[$variable]))) {
-				return true;
+		foreach ([Selection::changesAsReadPoint($scope), Selection::ignoredWritesOfReadPoint($scope)] as $changes) {
+			foreach ($changes as [$start, $end, $variable]) {
+				if ($start >= $from && $end <= $to && ($variable === null || isset($names[$variable]))) {
+					return true;
+				}
 			}
 		}
 

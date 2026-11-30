@@ -50,6 +50,7 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 			[__DIR__ . '/Fixtures/Rule/ReadPointEffects.php'],
 			[
 				["Form component 'a' does not exist.", 34],
+				["Form component 'list' does not exist.", 54],
 				["Form component 'reference' does not exist.", 67],
 			],
 		);
