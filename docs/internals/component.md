@@ -324,7 +324,8 @@ the end of the run.
 #### Judged at the end of the run
 
 Such a read depends on every file, so it is not judged in the analysis of the file holding it (ruling 2026-11-24). The
-existence rules (`ComponentExistenceRule`, `TemplateComponentExistenceRule`, and `dumpComponentAdds()`) emit it as a
+existence rules (`ComponentExistenceRule`, `TemplateComponentExistenceRule`, the forms' unknown access rule, the
+template's form macros (`PendingFormMacroRule`), and `dumpComponentAdds()`) emit it as a
 pending entry (`PendingExistenceCollector`, `PendingTemplateExistenceCollector`: what is read or checked, the name, the
 class or type named in the message, the line, the tree's partial answer of each class or renderer, `ChildExistence::partial()`,
 and for a template the provenance tip of the line); a finding that does not depend on the adds stays in the analysis.

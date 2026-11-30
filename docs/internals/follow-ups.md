@@ -45,11 +45,18 @@ of first-run wall):
     `RerunValueExtension` still gets every found symbol's value computed after it ran, which nothing reads back
     (`WarmRunCostSpawnTest` bounds the set: the paired form classes for `LatteFormsRule`, the renderers and their
     template classes for `LatteTemplateGraphRule`, with their ancestors);
-  - `LatteFormsRule` judges the first-party adds of a literal name absent from a form open only to them
-    (`ComponentAdds` over the collected data) on every run, in the main process: reflection of the project's classes
-    and the compilation of templates they document. Bounded by the absent names of such forms, none on a clean
-    project; a store keyed by the add facts' collected-data hash, or the judgement moved into a reusable rule, would
-    leave the join a read;
+  - the rules PHPStan runs on every run in the main process (2026-11-30, counted on `WarmRunCostSpawnTest`'s project,
+    warm run): `LatteFormsRule` (`RerunValueExtension`) joins the macro sites, the discovery links and the stored
+    shapes (3 pairings, no forms answer, no macro scan) and reflects the paired form classes (14 with ancestors, was
+    26 while it judged adds); `LatteTemplateGraphRule` (`RerunValueExtension`) joins the discovery store with the
+    collected data and reflects the renderers and their template classes (19 with ancestors); PHPStan parses 17
+    files for the values of both (was 26). `LatteSiteScopeWriterRule` (`RerunValueExtension`, narrowing only, off in
+    that project) writes the committed store from the collected data. Reused while their collected data and values
+    are unchanged, so nothing on a warm run there: `ComponentAddsJudgementRule` (the pending reads of every area, the
+    form macros included since 2026-11-30, computed again only where a judgement reflects or reads the index) and
+    `InjectNotConfiguredRule` (collected data only). Left: the class values PHPStan computes after the rerun rules
+    (the first item above) and the reflection those two rules do, which a stored copy of the renderer and template
+    class facts they read would remove;
   - the same files are hashed up to five times per run by separate memos: `RegistrationIndex::contentHash()` (twice
     per file, prime and build), `DependencyRecorder::hash()`, `ComponentAddIndex::entryOf()`, `SubclassUniverse` and
     `FileHashes`, ≈0.10–0.15 s of `sha1_file`/`is_file` per warm run; handing them the shared `orisai.trace.fileHashes`

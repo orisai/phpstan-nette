@@ -42,10 +42,11 @@ use const PREG_OFFSET_CAPTURE;
 // rendering templates typed by it, with a handler handing the form to a helper; a builder whose onSuccess closure reads
 // the form's values (the re-entry guard of the closure's form) and fires an event of the control another closure is
 // appended to; a template rendering that form; a form built with a replicator, mutated by another class's method, whose
-// template reaches its rows by dynamic names and its controls by values, typed by a template class and rendered
-// standalone too. Each run is counted in its main process: on a warm run every value comes from a store - no template
-// is compiled or scanned for its form macros, no first-party add is judged - and two warm runs in a row re-analyse no
-// file. The rules PHPStan runs on every run (RerunValueExtension) reflect only the classes they pair: the form classes
+// template reaches its rows by dynamic names and its controls by values and names a control only the outside adds may
+// give the form (`{input ghost}`), typed by a template class and rendered standalone too. Each run is counted in its
+// main process: on a warm run every value comes from a store - no template is compiled or scanned for its form macros,
+// no first-party add is judged - and two warm runs in a row re-analyse no file. A cold run judges the adds once: the
+// judgement is a result of PHPStan's reused collected-data rule, which a run without the result cache does not have. The rules PHPStan runs on every run (RerunValueExtension) reflect only the classes they pair: the form classes
 // for LatteFormsRule, the renderers and their template class for LatteTemplateGraphRule, with their ancestors; PHPStan
 // parses the file of each of them for the values it keeps of the rule, and nothing else.
 final class WarmRunCostSpawnTest extends BaseTestCase
@@ -56,6 +57,10 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 	// What every run computes from the stored answers: the form a `{form}` of each template pairs (LatteFormsRule, a
 	// CollectedDataNode rule, runs on every run).
 	private const EVERY_RUN = ['memo pairing' => 3];
+
+	// What a run without the result cache computes beyond that: the outside adds of `{input ghost}`
+	// (ComponentAddsJudgementRule).
+	private const COLD_RUN = ['adds collect' => 1];
 
 	private const RENDERERS = [
 		'AssignControl',
@@ -134,10 +139,10 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$dump = print_r($report, true) . print_r($parsed, true) . print_r($tracked, true);
 			self::assertGreaterThan(0, $report['first']['forms answer'] ?? 0, $dump);
 			self::assertSame(1, $report['first']['template properties'] ?? 0, $dump);
-			self::assertSame(3, $report['first']['macro sites'] ?? 0, $dump);
+			self::assertSame(1, $report['first']['adds collect'] ?? 0, $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => 0], $report['warm'], $dump);
 			self::assertSame(self::EVERY_RUN + ['re-analysed' => 0], $report['again'], $dump);
-			self::assertSame(self::EVERY_RUN + ['re-analysed' => null], $report['cold'], $dump);
+			self::assertSame(self::COLD_RUN + self::EVERY_RUN + ['re-analysed' => null], $report['cold'], $dump);
 			self::assertSame(array_fill_keys(array_keys($runs), $findings['first']), $findings);
 
 			self::assertSame(
@@ -494,6 +499,7 @@ PHP;
 <h1>{$heading}</h1>
 {form form}
 	{input title}
+	{input ghost}
 	{input $form['title']}
 	{label $form['title'] /}
 	{foreach $form['rows']->getContainers() as $id => $row}

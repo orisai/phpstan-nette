@@ -567,7 +567,9 @@ first-party judgement a hook makes of the frame (the forms domain types a writte
 a model of a first-party method is first-party code and a model of a vendor method vendor code. The add index reads it
 the same way (`Component\Adds\ReplacedBodies`, implemented by `Component\Tracing\ModelledMembers`): the bodies a
 model replaces are not read (`ComponentAddExtractor`'s replaced methods), and the model file of a first-party class is
-read as that class's code (its class named as the modelled one), so an object of the class read where no trace reaches
+read as that class's code (its class named as the modelled one, spelled as the model's source spells it: a
+lower-cased name is located only once the class was loaded under its own, so a lookup by it would answer by what the
+process reflected first), so an object of the class read where no trace reaches
 it may hold what the model adds (`ModelMaker::create() adds it`) and not what the replaced body adds.
 
 A model states what is uncertain with a small vocabulary (`Tracing\Model\ModelVocabulary`, declared in

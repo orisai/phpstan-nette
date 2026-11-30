@@ -5,8 +5,6 @@ namespace Tests\OriPhpstan\Nette\Unit\LatteForms;
 use Nette\Forms\Controls\SubmitButton;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Shape\Certainty;
-use OriPhpstan\Nette\Component\Tree\ChildAdds;
-use OriPhpstan\Nette\Component\Tree\CollectedChildAdds;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
@@ -712,26 +710,6 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 			new FormPairing($this->storeWith($rendererClassesByTemplate), ...$this->traced()),
 			new MacroSuitability(self::createReflectionProvider()),
 			$universe,
-			new class implements CollectedChildAdds {
-
-				public function of(CollectedDataNode $node): ChildAdds
-				{
-					return new class implements ChildAdds {
-
-						public function reasons(
-							string $className,
-							string $name,
-							array $instanceClasses = [],
-							bool $created = false
-						): array
-						{
-							return ['the test does not judge outside adds'];
-						}
-
-					};
-				}
-
-			},
 		);
 
 		return $rule->processNode($this->collectedDataNode($analysedTemplates), $this->scope());

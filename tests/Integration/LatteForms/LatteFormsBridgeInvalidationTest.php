@@ -249,6 +249,49 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
+	// Scenario 32 - an outside add in ANOTHER file. The form is open only for what first-party code outside its builder
+	// adds (a constructor elsewhere adds `late`), so whether `ghost` exists is a judgement of the adds of every file at the
+	// end of the run, not of the template's own analysis: a file appearing with an add of `ghost` to any object of the
+	// form's class, and its removal, change the finding on the next warm run with only that file analysed again.
+	public function testAnOutsideAddInAnotherFileReachesTheTemplateWarm(): void
+	{
+		$this->assertScenario(
+			'lf-outside-add',
+			[
+				[
+					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchBridgeGhostAdder.php',
+						$this->formAdderSource(),
+					),
+					'expect' => [self::unusedAdder('ScratchBridgeGhostAdder'), self::unusedAdder(
+						'ScratchBridgeLateAdder',
+					)],
+					'reanalysed' => ['ScratchBridgeGhostAdder.php'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete(
+						'ScratchBridgeGhostAdder.php',
+					),
+					'expect' => [self::unusedAdder('ScratchBridgeLateAdder'), $this->unknownControl(3, 'ghost')],
+					'reanalysed' => [],
+				],
+			],
+			function (InvalidationScenario $scenario): void {
+				$scenario->write(
+					'ScratchBridgeLateAdder.php',
+					$this->outsideAdderSource('ScratchBridgeLateAdder', 'late'),
+				);
+				$scenario->write(self::TEMPLATE, $this->templateSourceFor('ghost'));
+			},
+			[self::unusedAdder('ScratchBridgeLateAdder'), $this->unknownControl(3, 'ghost')],
+		);
+	}
+
+	private static function unusedAdder(string $className): string
+	{
+		return $className . '.php:6 :: shipmonk.deadMethod :: Unused ' . $className . '::__construct';
+	}
+
 	protected function newScenario(string $name): InvalidationScenario
 	{
 		$projectRoot = dirname(__DIR__, 3);
@@ -366,6 +409,42 @@ $formFields
 		\$grid = new ScratchBridgeGrid();
 
 		return \$grid;
+	}
+
+}
+
+PHP;
+	}
+
+	private function formAdderSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchBridgeGhostAdder
+{
+
+	public function __construct(ScratchBridgeForm $form)
+	{
+		$form->addText('ghost');
+	}
+
+}
+
+PHP;
+	}
+
+	private function outsideAdderSource(string $className, string $name): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+final class $className
+{
+
+	public function __construct(ScratchBridgeControl \$control)
+	{
+		\$control['simpleForm']->addText('$name');
 	}
 
 }
