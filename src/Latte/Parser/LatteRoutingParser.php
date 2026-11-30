@@ -9,7 +9,6 @@ use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
 use OriPhpstan\Nette\Latte\Compile\TemplateClassName;
 use OriPhpstan\Nette\Latte\Customs\HarvestProblemReporter;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
-use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
 use OriPhpstan\Nette\Latte\Includes\ContextResolver;
 use OriPhpstan\Nette\Latte\Includes\DeclarationConsistencyChecker;
 use OriPhpstan\Nette\Latte\Includes\EdgeFingerprint;
@@ -29,13 +28,11 @@ use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
 use OriPhpstan\Trace\Support\OpenQuestions;
-use OriPhpstan\Trace\Support\RuntimeClasses;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
-use ReflectionException;
 use function array_key_exists;
 use function array_keys;
 use function array_merge;
@@ -330,7 +327,11 @@ final class LatteRoutingParser implements Parser
 			$emitted,
 			$this->narrowingEnabled ? $this->incomingIncluderRelsWithSlice($relativePath) : [],
 		);
-		$emitted = $emitter->emitTemplateTypeRef($emitted, $scopeClasses);
+		$emitted = $emitter->emitTemplateTypeRef(
+			$emitted,
+			$scopeClasses,
+			$this->edgeIndex->getTemplateClassProperties(),
+		);
 		// Discovery-store edges (single-hop, DIRECT): the template's own store class plus every
 		// record's renderer + read-set classes - the resolver's own enabled flag gates this to [].
 		if ($this->discoveryRefResolver !== null) {
@@ -359,16 +360,8 @@ final class LatteRoutingParser implements Parser
 	{
 		$vars = [];
 		foreach ($templateTypeClasses as $templateTypeClass) {
-			if (!RuntimeClasses::isClass($templateTypeClass)) {
-				continue;
-			}
-
-			try {
-				foreach (PropertyTypeResolver::resolveAllPublic($templateTypeClass) as $name => $type) {
-					$vars[$name] = $type;
-				}
-			} catch (ReflectionException $e) {
-				continue;
+			foreach ($this->edgeIndex->getTemplateClassProperties()->of($templateTypeClass) ?? [] as $name => $type) {
+				$vars[$name] = $type;
 			}
 		}
 

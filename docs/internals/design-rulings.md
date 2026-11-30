@@ -1147,6 +1147,11 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   Not built in the round of 2026-11-30: templates the trace does not follow as renderers' own — one created at a site
   (`$templateFactory->createTemplate($this, X::class)`, `new X($latte)`) or handed in as a parameter — keep PHPStan's
   `property.uninitialized` as before (follow-ups.md, Latte).
+- **A template class is read through PHPStan's reflection** (owner, 2026-11-30: "Agreed", to: a template class PHP
+  cannot load during analysis is read through PHPStan's reflection instead of leaving the variables open). The
+  `{templateType}` class and the typed template class have the set of variables Latte's runtime gives (every public
+  property: static, inherited and trait ones included, no `@property` tag) with PHPStan's (richer) types; an unknown
+  class stays `orisai.nette.latte.unknownType` ([latte.md](latte.md#bootstrap-files-and-the-parse-time-templatetype-lookup)).
 
 ## The tracing core's public API, 2026-11-29
 

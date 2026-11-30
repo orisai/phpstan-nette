@@ -443,7 +443,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 
 		self::assertSame(Certainty::HAPPENS, $vars['user']['certainty']);
 		self::assertSame(FactoryVarsMistypedUserTemplateReplica::class, $vars['user']['class']);
-		self::assertSame(FactoryVarsUserReplica::class, $vars['user']['type']);
+		self::assertSame('\\' . FactoryVarsUserReplica::class, $vars['user']['type']);
 	}
 
 	// The other half of that gate, and a genuinely different verdict: the container IS there and

@@ -4,8 +4,8 @@ namespace OriPhpstan\Nette\Latte\Postprocess;
 
 use OriPhpstan\Nette\Latte\Compile\SliceClassName;
 use OriPhpstan\Nette\Latte\Compile\TemplateClassName;
+use OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
-use OriPhpstan\Trace\Support\RuntimeClasses;
 use PhpParser\Modifiers;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Const_;
@@ -122,11 +122,15 @@ final class DependencyEdgeEmitter
 	 * @param list<string> $templateTypeClasses
 	 * @return array<Stmt>
 	 */
-	public function emitTemplateTypeRef(array $stmts, array $templateTypeClasses): array
+	public function emitTemplateTypeRef(
+		array $stmts,
+		array $templateTypeClasses,
+		TemplateClassProperties $templateClassProperties
+	): array
 	{
 		$existing = [];
 		foreach ($templateTypeClasses as $templateTypeClass) {
-			if (RuntimeClasses::isClass($templateTypeClass)) {
+			if ($templateClassProperties->isClass($templateTypeClass)) {
 				$existing[] = $templateTypeClass;
 			}
 		}

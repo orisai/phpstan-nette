@@ -6,7 +6,6 @@ use OriPhpstan\Nette\Latte\Compile\BlockMethodName;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
-use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
 use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use OriPhpstan\Nette\Latte\Includes\ArgTyper;
 use OriPhpstan\Nette\Latte\Includes\CapturedOverlay;
@@ -17,7 +16,6 @@ use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Runtime\PathVariables;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
-use OriPhpstan\Trace\Support\RuntimeClasses;
 use PhpParser\Comment\Doc;
 use PhpParser\Modifiers;
 use PhpParser\Node;
@@ -61,8 +59,6 @@ use PHPStan\PhpDocParser\Ast\Type\NullableTypeNode;
 use PHPStan\PhpDocParser\Ast\Type\ObjectShapeNode;
 use PHPStan\PhpDocParser\Ast\Type\TypeNode;
 use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
-use ReflectionClass;
-use ReflectionProperty;
 use function array_filter;
 use function array_intersect_key;
 use function array_map;
@@ -708,12 +704,11 @@ final class DeclarationInjector
 
 		$templateTypeClass = $declarations->getTemplateTypeClass();
 		if ($templateTypeClass !== null) {
-			if (RuntimeClasses::isClass($templateTypeClass)) {
-				$reflection = new ReflectionClass($templateTypeClass);
-				foreach ($reflection->getProperties(ReflectionProperty::IS_PUBLIC) as $property) {
-					$name = $property->getName();
+			$properties = $this->edgeIndex->getTemplateClassProperties()->of($templateTypeClass);
+			if ($properties !== null) {
+				foreach ($properties as $name => $type) {
 					$names[] = $name;
-					$types[$name] = PropertyTypeResolver::resolve($property, $reflection);
+					$types[$name] = $type;
 				}
 			} else {
 				$diagnostics[] = new Diagnostic(

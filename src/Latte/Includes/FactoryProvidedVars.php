@@ -20,6 +20,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Declarations\CommonClassAncestor;
 use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
+use OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties;
 use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use OriPhpstan\Trace\Support\RuntimeClasses;
 use PHPStan\DependencyInjection\Container;
@@ -533,8 +534,8 @@ final class FactoryProvidedVars
 
 	// The renderer's template class and the variables it declares, as {templateType} gives them: every public property,
 	// the factory's included, whether or not a render assigns it - that is the template properties' question
-	// (TemplatePropertyJudge). The variables are null where PHP cannot load the class (read at runtime, as
-	// {templateType} is); the answer is null where the renderer has no template class whose properties may be read.
+	// (TemplatePropertyJudge), read through PHPStan's reflection (TemplateClassProperties). The variables are null where
+	// the class is not known; the answer is null where the renderer has no template class whose properties may be read.
 
 	/**
 	 * @return array{string, array<string, string>|null}|null
@@ -550,17 +551,10 @@ final class FactoryProvidedVars
 			return $this->declared[$rendererClass] = null;
 		}
 
-		if (!RuntimeClasses::isClass($templateClass)) {
-			return $this->declared[$rendererClass] = [$templateClass, null];
-		}
-
-		try {
-			$properties = PropertyTypeResolver::resolveAllPublic($templateClass);
-		} catch (ReflectionException $e) {
-			return $this->declared[$rendererClass] = [$templateClass, null];
-		}
-
-		return $this->declared[$rendererClass] = [$templateClass, $properties];
+		return $this->declared[$rendererClass] = [
+			$templateClass,
+			$this->container->getByType(TemplateClassProperties::class)->of($templateClass),
+		];
 	}
 
 	private function templateClassFor(string $rendererClassName): ?string

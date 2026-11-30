@@ -4,10 +4,7 @@ namespace OriPhpstan\Nette\Latte\Includes;
 
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
-use OriPhpstan\Nette\Latte\Declarations\PropertyTypeResolver;
-use OriPhpstan\Trace\Support\RuntimeClasses;
 use PHPStan\PhpDoc\TypeStringResolver;
-use ReflectionException;
 use Throwable;
 use function array_key_exists;
 use function array_merge;
@@ -61,16 +58,12 @@ final class DeclarationConsistencyChecker
 	private function checkFile(Declarations $declarations, string $projectRelativePath): array
 	{
 		$templateTypeClass = $declarations->getTemplateTypeClass();
-		if ($templateTypeClass === null || !RuntimeClasses::isClass($templateTypeClass)) {
-			return [];
-		}
-
-		try {
-			$nativeTypes = PropertyTypeResolver::resolveAllPublic($templateTypeClass);
-		} catch (ReflectionException $e) {
-			// orisai.nette.latte.unknownType already covers a genuinely bad {templateType} class, reported once
-			// by DeclarationInjector for the declaring file - degrading silently here avoids a
-			// duplicate report from this unrelated checker.
+		// orisai.nette.latte.unknownType already covers an unknown {templateType} class, reported once by
+		// DeclarationInjector for the declaring file.
+		$nativeTypes = $templateTypeClass === null
+			? null
+			: $this->index->getTemplateClassProperties()->of($templateTypeClass);
+		if ($nativeTypes === null) {
 			return [];
 		}
 

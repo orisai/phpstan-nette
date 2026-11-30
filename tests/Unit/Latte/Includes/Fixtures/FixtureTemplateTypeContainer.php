@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures;
 
 use LogicException;
+use OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\DependencyInjection\ExtensionsCollection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -22,6 +23,8 @@ final class FixtureTemplateTypeContainer implements Container
 	private PairingJudge $judge;
 
 	private ReflectionProvider $reflectionProvider;
+
+	private ?TemplateClassProperties $templateClassProperties = null;
 
 	public function __construct(
 		DiscoveryRecordSource $recordSource,
@@ -60,6 +63,14 @@ final class FixtureTemplateTypeContainer implements Container
 
 	public function getByType(string $className)
 	{
+		if ($className === ReflectionProvider::class) {
+			return $this->reflectionProvider;
+		}
+
+		if ($className === TemplateClassProperties::class) {
+			return $this->templateClassProperties ??= new TemplateClassProperties($this);
+		}
+
 		throw new LogicException('Not implemented.');
 	}
 

@@ -97,6 +97,12 @@ final class ClassNameScope
 		$this->templateTypes = $templateTypes;
 	}
 
+	// The template's global namespace, for a type PHPStan described with fully qualified names.
+	public static function global(): self
+	{
+		return new self('', [], '', null, []);
+	}
+
 	/**
 	 * @param ReflectionClass<object>|null $leaf
 	 */

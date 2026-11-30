@@ -1203,8 +1203,10 @@ public function actionDetail(int $id): void
   as `{templateType}` gives it, whether or not the render assigns it: the class is a contract the template trusts, and a
   property no render assigns is reported at the render ([typed template properties](#latte-typed-template-properties)),
   not as an undefined variable. The class is
-  read the way `{templateType}` reads it, so it has to be autoloadable (or loaded by `bootstrapFiles`); a class PHP
-  cannot load makes the template's variables possibly undefined.
+  read the way `{templateType}` reads it, through PHPStan's reflection: a class only your analysed paths declare needs
+  no autoloader. The variables are the ones a render has — every public property, static, inherited and trait ones
+  included, no `@property` tag — typed as PHPStan types the property (its PHPDoc type, a type alias of the class, a
+  generic bound by `@extends`); an unknown class is `orisai.nette.latte.unknownType` at the `{templateType}`.
 - A template rendered in several ways — a layout every view extends, a partial some templates include and a control
   renders — has a variable defined only when every one of those ways assigns it; otherwise it might not be defined,
   naming a way lacking it.
