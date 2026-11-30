@@ -281,7 +281,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Latte: fixes of any rule aimed at template code are dropped (`FixSupport::supportsFixes()` for your own rules), and
   variables Latte binds by itself are hidden from PHPStan's unused-variable rules
 - Bridges: `{form}` types `$form` with its shape and `{input}`, `{label}`, `n:name` and `{formContainer}` their
-  control; unknown controls and forms, containers used as controls and the reverse, and labels of label-less controls
+  control; unknown controls and forms, containers used as controls (typed as an error, so PHPStan adds nothing
+  beside the finding) and the reverse, and labels of label-less controls
   reported, also inside a replicator row (`{formContainer rows-{$id}}` … `{input name}`, `{input rows-{$id}-name}`,
   `{input "rows-{$id}-name"}`, `n:name="rows-{$id}-name"`, `{formContainer rows}{formContainer $id}`, nested
   replicators and, on Latte 2, `rows-$id`) and for the literal part of a dynamic name (`{formContainer rowsX-{$id}}`:

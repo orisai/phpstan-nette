@@ -19,6 +19,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
+use PHPStan\Type\ErrorType;
 use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
@@ -126,6 +127,50 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 
 	public function controlClassAt(string $templateRelPath, int $line, string $name, Scope $scope): ?string
 	{
+		$identities = $this->identitiesAt($templateRelPath, $line, $name);
+		if ($identities === null) {
+			return null;
+		}
+
+		$classes = [];
+		foreach ($identities as $identity) {
+			$candidates = $identity === null ? null : $identity->getClasses();
+			if ($candidates === null || count($candidates) !== 1) {
+				return null;
+			}
+
+			$classes[] = ltrim($candidates[0], '\\');
+		}
+
+		return count(array_unique($classes)) === 1 ? $classes[0] : null;
+	}
+
+	// A container on every form the macro may read is no control: the field macro fails at runtime and LatteFormsRule
+	// reports it certainly (containerAsControl), so its value is typed as an error and PHPStan adds nothing on it.
+	public function isContainerAt(string $templateRelPath, int $line, string $name): bool
+	{
+		$identities = $this->identitiesAt($templateRelPath, $line, $name);
+		if ($identities === null) {
+			return false;
+		}
+
+		foreach ($identities as $identity) {
+			if ($identity === null || $identity->getKind() !== ComponentIdentity::KIND_CONTAINER) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	// What the name of a macro at the line is on each form the template's renderers pair it with; null where the line
+	// names it on several forms or container paths, a renderer is unresolved or no form pairs.
+
+	/**
+	 * @return non-empty-list<ComponentIdentity|null>|null
+	 */
+	private function identitiesAt(string $templateRelPath, int $line, string $name): ?array
+	{
 		$formName = null;
 		$containerPath = null;
 		foreach ($this->collector->sitesFor($templateRelPath) as $site) {
@@ -162,18 +207,12 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 			return null;
 		}
 
-		$classes = [];
+		$identities = [];
 		foreach ($forms as $form) {
-			$identity = $form->identify($containerPath, $name);
-			$candidates = $identity === null ? null : $identity->getClasses();
-			if ($candidates === null || count($candidates) !== 1) {
-				return null;
-			}
-
-			$classes[] = ltrim($candidates[0], '\\');
+			$identities[] = $form->identify($containerPath, $name);
 		}
 
-		return count(array_unique($classes)) === 1 ? $classes[0] : null;
+		return $identities;
 	}
 
 	private function helperCallType(StaticCall $call, Scope $scope): ?Type
@@ -207,7 +246,12 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 			return $this->formShapeFor($relPath, $name, $scope);
 		}
 
-		$class = $this->controlClassAt($relPath, self::lineOf($call), $name, $scope);
+		$line = self::lineOf($call);
+		if ($method !== self::METHOD_CONTAINER && $this->isContainerAt($relPath, $line, $name)) {
+			return new ErrorType();
+		}
+
+		$class = $this->controlClassAt($relPath, $line, $name, $scope);
 
 		return $class === null ? null : new ObjectType($class);
 	}
