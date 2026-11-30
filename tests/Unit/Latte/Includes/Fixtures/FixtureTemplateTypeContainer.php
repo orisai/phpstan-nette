@@ -3,6 +3,8 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures;
 
 use LogicException;
+use PHPStan\PhpDoc\TypeStringResolver;
+use PHPStan\Testing\PHPStanTestCase;
 use OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\DependencyInjection\ExtensionsCollection;
@@ -65,6 +67,10 @@ final class FixtureTemplateTypeContainer implements Container
 	{
 		if ($className === ReflectionProvider::class) {
 			return $this->reflectionProvider;
+		}
+
+		if ($className === TypeStringResolver::class) {
+			return PHPStanTestCase::getContainer()->getByType(TypeStringResolver::class);
 		}
 
 		if ($className === TemplateClassProperties::class) {
