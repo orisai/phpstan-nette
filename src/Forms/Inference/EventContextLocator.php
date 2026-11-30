@@ -158,7 +158,7 @@ final class EventContextLocator
 	{
 		$facts = Bodies::ofStatements($ast);
 
-		return $facts === null ? [[], [], []] : Selection::handlersAsEventContextLocator($facts);
+		return $facts === null ? [[], [], []] : Selection::handlers($facts);
 	}
 
 }

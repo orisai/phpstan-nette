@@ -97,7 +97,7 @@ final class VisibleAdds
 			? Bodies::ofFunction($body)
 			: Bodies::ofStatements($root);
 
-		return $facts === null ? null : Selection::innermostClosureAsVisibleAdds($facts, $position);
+		return $facts === null ? null : Selection::innermostClosure($facts, $position);
 	}
 
 	private static function printed(Expr $expr): string
