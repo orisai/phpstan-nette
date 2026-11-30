@@ -789,9 +789,24 @@ final class ReadPoint
 			}
 		}
 
-		foreach ([Selection::changesAsReadPoint($scope), Selection::ignoredWritesOfReadPoint($scope)] as $changes) {
-			foreach ($changes as [$start, $end, $variable]) {
-				if ($start >= $from && $end <= $to && ($variable === null || isset($names[$variable]))) {
+		[$assigns, $removals] = Selection::changesOfReadPoint($scope);
+		foreach ($removals as [$start, $end]) {
+			if ($start >= $from && $end <= $to) {
+				return true;
+			}
+		}
+
+		// A write in the body of a closure the read is not in is no change of the variable: the closure has its own
+		// (captured by reference, the variable is bound and any call may change it).
+		foreach ([$assigns, Selection::ignoredWritesOfReadPoint($scope)] as $changes) {
+			foreach ($changes as [$start, $end, $variable, $bodyStart, $bodyEnd]) {
+				if (
+					$start >= $from
+					&& $end <= $to
+					&& $bodyStart <= $to
+					&& $to <= $bodyEnd
+					&& ($variable === null || isset($names[$variable]))
+				) {
 					return true;
 				}
 			}

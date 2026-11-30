@@ -34,6 +34,7 @@ use function ksort;
 use function spl_object_id;
 use function strtolower;
 use function usort;
+use const PHP_INT_MAX;
 
 /**
  * The read point's historical answers about a body's variables, reproduced as named selections over the tracing core's
@@ -240,15 +241,17 @@ final class Selection
 	/**
 	 * The writes `ReadPoint::changedBetween()` ignored (ruling 2026-11-30): a `foreach` key or value, a destructuring,
 	 * `catch`, `++`/`--`, a reference rebinding (`$f = &$other`), and `include`, `eval`, `extract()` and the other
-	 * functions writing variables by name (every variable); each at the variable written, else at the construct.
+	 * functions writing variables by name (every variable); each at the variable written, else at the construct, with
+	 * the span of the body writing it (the whole file for the body asked about).
 	 *
-	 * @return list<array{int, int, string|null}>
+	 * @return list<array{int, int, string|null, int, int}>
 	 */
 	public static function ignoredWritesOfReadPoint(VariableEffects $facts): array
 	{
 		return self::memo($facts, 'ignoredWrites', static function () use ($facts): array {
 			$changes = [];
-			foreach (self::region($facts) as [, $effects]) {
+			foreach (self::region($facts) as $index => [$body, $effects]) {
+				[$bodyStart, $bodyEnd] = self::span($index, $body);
 				foreach ($effects as $effect) {
 					$kind = $effect->getKind();
 					$reason = $effect->getReason();
@@ -269,12 +272,69 @@ final class Selection
 					}
 
 					$at = $effect->getVariable() ?? $effect->getPoint()->getNode();
-					$changes[] = [$at->getStartFilePos(), $at->getEndFilePos(), $effect->getName()];
+					$changes[] = [$at->getStartFilePos(), $at->getEndFilePos(), $effect->getName(), $bodyStart, $bodyEnd];
 				}
 			}
 
 			return $changes;
 		});
+	}
+
+	/**
+	 * The assignments to a variable (`=`, `=&`, `.=`, `??=`) with the span of the body making them (the whole file for
+	 * the body asked about), and the DOMAIN's removals of a child: `unset()` of anything and `removeComponent()` on any
+	 * receiver (null), wherever they are.
+	 *
+	 * @return array{list<array{int, int, string, int, int}>, list<array{int, int}>}
+	 */
+	public static function changesOfReadPoint(VariableEffects $facts): array
+	{
+		return self::memo($facts, 'changesOfReadPoint', static function () use ($facts): array {
+			$assigns = [];
+			$removals = [];
+			foreach (self::region($facts) as $index => [$body, $effects]) {
+				[$bodyStart, $bodyEnd] = self::span($index, $body);
+				$seen = [];
+				foreach ($effects as $effect) {
+					$at = $effect->getPoint()->getNode();
+					$id = spl_object_id($at);
+					if (isset($seen[$id])) {
+						continue;
+					}
+
+					if ($at instanceof Unset_) {
+						$seen[$id] = true;
+						$removals[] = [$at->getStartFilePos(), $at->getEndFilePos()];
+					} elseif (
+						($at instanceof Assign || $at instanceof AssignRef || $at instanceof AssignOp)
+						&& $at->var instanceof Variable
+						&& is_string($at->var->name)
+					) {
+						$seen[$id] = true;
+						$assigns[] = [$at->getStartFilePos(), $at->getEndFilePos(), $at->var->name, $bodyStart, $bodyEnd];
+					}
+				}
+
+				foreach ($body->calls() as $call) {
+					if (self::removesComponent($call)) {
+						$node = $call->getNode();
+						$removals[] = [$node->getStartFilePos(), $node->getEndFilePos()];
+					}
+				}
+			}
+
+			return [$assigns, $removals];
+		});
+	}
+
+	/**
+	 * @return array{int, int}
+	 */
+	private static function span(int $index, VariableEffects $body): array
+	{
+		$node = $body->getNode();
+
+		return $index === 0 ? [-1, PHP_INT_MAX] : [$node->getStartFilePos(), $node->getEndFilePos()];
 	}
 
 	// Whether the body removes a child anywhere (`unset()` of anything, `removeComponent()`).
