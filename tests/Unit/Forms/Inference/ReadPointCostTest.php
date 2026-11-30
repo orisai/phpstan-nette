@@ -3,8 +3,10 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
 use OriPhpstan\Nette\Forms\Inference\EventContextLocator;
-use OriPhpstan\Nette\Forms\Inference\SyntaxMemo;
+use OriPhpstan\Nette\Forms\Rule\Effects\Bodies;
+use OriPhpstan\Nette\Forms\Rule\Effects\Selection;
 use OriPhpstan\Nette\Forms\Rule\ReadPoint;
+use OriPhpstan\Trace\Facts\VariableEffectsBuilder;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Variable;
@@ -19,9 +21,9 @@ use function array_filter;
 use function array_values;
 use function file_get_contents;
 
-// The syntax a read point consults is walked once per function, statement list and statement, never once per read: a
-// builder of n controls each reading the one before, and a handler reading every control, cost the walks of a file
-// that grows with n.
+// The syntax a read point consults is walked once per body (the tracing core's variable effects) and statement list,
+// never once per read: a builder of n controls each reading the one before, and a handler reading every control, cost
+// the walks of a file that grows with n.
 final class ReadPointCostTest extends BaseTestCase
 {
 
@@ -37,10 +39,10 @@ final class ReadPointCostTest extends BaseTestCase
 		self::assertLessThanOrEqual(2 * $small + self::NODES_PER_CONTROL, $large);
 	}
 
-	// The count above sees only the walks SyntaxMemo makes.
+	// The count above sees only the core's effects pass and the statement lists the read point scans.
 	public function testEveryWalkOfAReadPointIsCounted(): void
 	{
-		foreach ([ReadPoint::class, EventContextLocator::class] as $class) {
+		foreach ([ReadPoint::class, EventContextLocator::class, Bodies::class, Selection::class] as $class) {
 			$file = (new ReflectionClass($class))->getFileName();
 			self::assertIsString($file);
 			self::assertStringNotContainsString('NodeFinder', (string) file_get_contents($file), $class);
@@ -60,10 +62,10 @@ final class ReadPointCostTest extends BaseTestCase
 	private static function visitedFor(int $controls): int
 	{
 		[$ast, $reads] = self::builder($controls);
-		$before = SyntaxMemo::visited();
+		$before = VariableEffectsBuilder::visits() + ReadPoint::scanned(); // @phpstan-ignore staticMethod.internalClass
 		self::answers($ast, $reads);
 
-		return SyntaxMemo::visited() - $before;
+		return VariableEffectsBuilder::visits() + ReadPoint::scanned() - $before; // @phpstan-ignore staticMethod.internalClass
 	}
 
 	/**

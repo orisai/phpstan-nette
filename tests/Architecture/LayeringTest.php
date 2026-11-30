@@ -154,10 +154,14 @@ final class LayeringTest
 					'NetteTracing',
 				),
 			)
-			->excluding(Selector::inNamespace(self::TRACE . '\Support'))
+			->excluding(
+				Selector::inNamespace(self::TRACE . '\Support'),
+				Selector::inNamespace(self::TRACE . '\Facts'),
+			)
 			->because(
-				'forms build on components and are independent of Latte; the bridge builds on both, and every store '
-					. 'shares the bookkeeping of the open questions',
+				'forms build on components and are independent of Latte; the bridge builds on both, every store '
+					. 'shares the bookkeeping of the open questions, and the read point asks the general semantics of '
+					. 'variables of the tracing core\'s facts',
 			);
 	}
 

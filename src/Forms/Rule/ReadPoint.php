@@ -2,15 +2,15 @@
 
 namespace OriPhpstan\Nette\Forms\Rule;
 
-use OriPhpstan\Nette\Forms\Inference\SyntaxMemo;
+use OriPhpstan\Nette\Forms\Rule\Effects\Bodies;
+use OriPhpstan\Nette\Forms\Rule\Effects\Selection;
+use OriPhpstan\Trace\Facts\VariableEffects;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
-use PhpParser\Node\Expr\AssignOp;
-use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
@@ -29,12 +29,14 @@ use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\Node\Stmt\Switch_;
 use PhpParser\Node\Stmt\TryCatch;
-use PhpParser\Node\Stmt\Unset_;
 use PhpParser\Node\Stmt\While_;
 use PhpParser\PrettyPrinter\Standard;
+use function array_key_first;
+use function array_key_last;
 use function array_reverse;
 use function array_values;
 use function count;
+use function is_array;
 use function is_string;
 use function spl_object_id;
 use function strncmp;
@@ -49,6 +51,10 @@ use function strtolower;
  */
 final class ReadPoint
 {
+
+	private const POSITIONS = 'orisaiNetteReadPointPositions';
+
+	private static int $scanned = 0;
 
 	/**
 	 * Whether a statement that certainly ran before the read added the name on the read's receiver
@@ -66,7 +72,7 @@ final class ReadPoint
 			return false;
 		}
 
-		[$chain, $scopeStmts, $closures, $handedTo, $class] = $point;
+		[$chain, $scope, $closures, $handedTo, $class] = $point;
 		if (!self::seenThrough($closures, $receiver)) {
 			return false;
 		}
@@ -79,7 +85,7 @@ final class ReadPoint
 				$add !== null
 				&& isset(self::holders(
 					$add->var,
-					$scopeStmts,
+					$scope,
 					$chain,
 					$add->getStartFilePos(),
 				)[$readReceiver])
@@ -96,13 +102,13 @@ final class ReadPoint
 				}
 
 				foreach ($adds as $add) {
-					if (!isset(self::holders($add, $scopeStmts, $chain, $add->getStartFilePos())[$readReceiver])) {
+					if (!isset(self::holders($add, $scope, $chain, $add->getStartFilePos())[$readReceiver])) {
 						continue 2;
 					}
 				}
 
 				return !self::changedBetween(
-					$scopeStmts,
+					$scope,
 					$list[$i] instanceof Expression ? $list[$i]->getEndFilePos() : $list[$i]->getStartFilePos(),
 					$read->getStartFilePos(),
 					$receiver,
@@ -194,6 +200,7 @@ final class ReadPoint
 			return null;
 		}
 
+		$facts = Bodies::ofFunction($method);
 		foreach ($expr->getArgs() as $position => $arg) {
 			$param = $method->params[$position] ?? null;
 			if (
@@ -204,13 +211,13 @@ final class ReadPoint
 				|| $param->variadic
 				|| !$param->var instanceof Variable
 				|| !is_string($param->var->name)
-				|| self::writesOf($method->stmts, $param->var->name) !== []
-				|| self::subtree($method->stmts)[1]
+				|| (Selection::writesAsReadPoint($facts)[$param->var->name] ?? []) !== []
+				|| Selection::removesAsReadPoint($facts)
 			) {
 				continue;
 			}
 
-			$returns = self::subtree($method->stmts)[3];
+			$returns = Selection::returnsAsReadPoint($facts, array_values($method->stmts));
 			foreach (array_values($method->stmts) as $index => $inner) {
 				$adds = self::certainAdds($inner, $name, $class, $depth + 1);
 				if ($adds !== null && self::printed($adds[0]) === self::printed($param->var)) {
@@ -354,12 +361,12 @@ final class ReadPoint
 			return null;
 		}
 
-		[$chain, $scopeStmts, $closures] = $point;
+		[$chain, $scope, $closures] = $point;
 		if ($closures !== []) {
 			return null;
 		}
 
-		$writes = self::writesOf($scopeStmts, $variable->name);
+		$writes = self::writesOf($scope, $variable->name);
 		if (count($writes) !== 1 || !$writes[0] instanceof Assign) {
 			return null;
 		}
@@ -367,7 +374,7 @@ final class ReadPoint
 		$assign = $writes[0];
 		$aliased = $assign->expr;
 		$root = self::readRoot($aliased);
-		if ($root === null || ($root !== 'this' && self::writesOf($scopeStmts, $root) !== [])) {
+		if ($root === null || ($root !== 'this' && self::writesOf($scope, $root) !== [])) {
 			return null;
 		}
 
@@ -376,10 +383,10 @@ final class ReadPoint
 
 	/**
 	 * @param array<Stmt> $stmts
-	 * @return array{list<array{array<Stmt>, int}>, array<Stmt>, list<Closure|ArrowFunction>, list<array{MethodCall, Closure|ArrowFunction}>, ClassLike|null}|null
-	 * the enclosing statement lists innermost first, the statements of the function-like (or the file) holding the
-	 * read, the closures between them and the read, the calls each of those closures is an argument of, and the class
-	 * declaring the function
+	 * @return array{list<array{array<Stmt>, int}>, VariableEffects|null, list<Closure|ArrowFunction>, list<array{MethodCall, Closure|ArrowFunction}>, ClassLike|null}|null
+	 * the enclosing statement lists innermost first, the variable effects of the function-like (or the statements no
+	 * function-like holds) holding the read, the closures between them and the read, the calls each of those closures
+	 * is an argument of, and the class declaring the function
 	 */
 	private static function point(array $stmts, Expr $read): ?array
 	{
@@ -387,7 +394,8 @@ final class ReadPoint
 		$chain = [];
 		$closures = [];
 		$handedTo = [];
-		$scopeStmts = $stmts;
+		$scope = $stmts;
+		$owner = $stmts;
 		$list = $stmts;
 		$class = null;
 		while (true) {
@@ -406,7 +414,8 @@ final class ReadPoint
 				$handedTo = [];
 				$inner = $stmt instanceof ClassLike ? $stmt->stmts : ($stmt->getStmts() ?? []);
 				if ($stmt instanceof FunctionLike) {
-					$scopeStmts = $inner;
+					$scope = $stmt;
+					$owner = $stmt;
 				}
 
 				$list = $inner;
@@ -416,7 +425,8 @@ final class ReadPoint
 
 			if ($stmt instanceof Namespace_) {
 				$list = $stmt->stmts;
-				$scopeStmts = $list;
+				$scope = $list;
+				$owner = $list;
 
 				continue;
 			}
@@ -429,70 +439,42 @@ final class ReadPoint
 				continue;
 			}
 
-			$closure = self::closureAt($stmt, $position);
+			$facts = self::facts($owner);
+			$closure = $facts === null ? null : Selection::closureAsReadPoint($facts, $stmt, $position);
 			if ($closure === null) {
-				return [array_reverse($chain), $scopeStmts, $closures, $handedTo, $class];
+				return [array_reverse($chain), self::facts($scope), $closures, $handedTo, $class];
 			}
 
+			[$closure, $call] = $closure;
 			$closures[] = $closure;
-			$call = self::callHandedTo($stmt, $closure);
 			if ($call !== null) {
 				$handedTo[] = [$call, $closure];
 			}
 
 			if (!$closure instanceof Closure) {
-				return [array_reverse($chain), $scopeStmts, $closures, $handedTo, $class];
+				return [array_reverse($chain), self::facts($scope), $closures, $handedTo, $class];
 			}
 
+			$owner = $closure;
 			$list = $closure->stmts;
 		}
 	}
 
 	/**
-	 * @return Closure|ArrowFunction|null
+	 * @param FunctionLike|array<Stmt> $body
 	 */
-	private static function closureAt(Stmt $stmt, int $position): ?Node
+	private static function facts($body): ?VariableEffects
 	{
-		foreach (self::closuresIn($stmt)[0] as $closure) {
-			if ($closure->getStartFilePos() <= $position && $position <= $closure->getEndFilePos()) {
-				return $closure;
-			}
+		if (is_array($body)) {
+			return Bodies::ofStatements($body);
 		}
 
-		return null;
-	}
-
-	/**
-	 * @return array{list<Closure|ArrowFunction>, array<int, MethodCall>}
-	 * the closures in the statement in walk order, and per closure the first call it is an argument of
-	 */
-	private static function closuresIn(Stmt $stmt): array
-	{
-		return SyntaxMemo::of([$stmt], self::class . '.closures', static function () use ($stmt): array {
-			$closures = [];
-			$calls = [];
-			SyntaxMemo::walk($stmt, static function (Node $node) use (&$closures, &$calls): void {
-				if ($node instanceof Closure || $node instanceof ArrowFunction) {
-					$closures[] = $node;
-				} elseif ($node instanceof MethodCall) {
-					foreach ($node->getRawArgs() as $arg) {
-						if ($arg instanceof Arg) {
-							$calls[spl_object_id($arg->value)] ??= $node;
-						}
-					}
-				}
-			});
-
-			return [$closures, $calls];
-		});
-	}
-
-	/**
-	 * @param Closure|ArrowFunction $closure
-	 */
-	private static function callHandedTo(Stmt $stmt, Node $closure): ?MethodCall
-	{
-		return self::closuresIn($stmt)[1][spl_object_id($closure)] ?? null;
+		return $body instanceof Stmt\ClassMethod
+			|| $body instanceof Stmt\Function_
+			|| $body instanceof Closure
+			|| $body instanceof ArrowFunction
+			? Bodies::ofFunction($body)
+			: null;
 	}
 
 	// A closure between a variable and a read of it sees the variable only as a by-value capture it does not write, or
@@ -538,7 +520,7 @@ final class ReadPoint
 				}
 			}
 
-			if (!$captured || self::writesOf($closure->stmts, $root->name) !== []) {
+			if (!$captured || self::writesOf(Bodies::ofFunction($closure), $root->name) !== []) {
 				return false;
 			}
 		}
@@ -604,7 +586,7 @@ final class ReadPoint
 	{
 		$positions = self::positions($list);
 		if ($positions === null) {
-			SyntaxMemo::scanned(count($list));
+			self::$scanned += count($list);
 			$found = null;
 			foreach ($list as $index => $stmt) {
 				if ($stmt->getStartFilePos() <= $position && $position <= $stmt->getEndFilePos()) {
@@ -633,6 +615,9 @@ final class ReadPoint
 	}
 
 	/**
+	 * The positions of a statement list, kept on its first statement so they live as long as the parsed file; the
+	 * tracing core does not say which statement list holds a node (a request to it).
+	 *
 	 * @param list<Stmt> $list
 	 * @return array{list<int>, list<int>, array<int, int>}|null
 	 * the starts and ends of the statements, and the index of each statement's expression; null where the statements
@@ -640,25 +625,45 @@ final class ReadPoint
 	 */
 	private static function positions(array $list): ?array
 	{
-		return SyntaxMemo::of($list, self::class . '.positions', static function () use ($list): ?array {
-			SyntaxMemo::scanned(count($list));
-			$starts = [];
-			$ends = [];
-			$expressions = [];
-			foreach ($list as $index => $stmt) {
-				$starts[] = $stmt->getStartFilePos();
-				$ends[] = $stmt->getEndFilePos();
-				if ($stmt instanceof Expression) {
-					$expressions[spl_object_id($stmt->expr)] ??= $index;
-				}
+		if ($list === []) {
+			return [[], [], []];
+		}
 
-				if ($index > 0 && ($starts[$index] < $starts[$index - 1] || $ends[$index] < $ends[$index - 1])) {
-					return null;
-				}
+		$first = $list[array_key_first($list)];
+		$last = $list[array_key_last($list)];
+		$memo = $first->getAttribute(self::POSITIONS);
+		if (is_array($memo) && $memo[0] === $last && $memo[1] === count($list)) {
+			return $memo[2];
+		}
+
+		self::$scanned += count($list);
+		$starts = [];
+		$ends = [];
+		$expressions = [];
+		foreach ($list as $index => $stmt) {
+			$starts[] = $stmt->getStartFilePos();
+			$ends[] = $stmt->getEndFilePos();
+			if ($stmt instanceof Expression) {
+				$expressions[spl_object_id($stmt->expr)] ??= $index;
 			}
 
-			return [$starts, $ends, $expressions];
-		});
+			if ($index > 0 && ($starts[$index] < $starts[$index - 1] || $ends[$index] < $ends[$index - 1])) {
+				$first->setAttribute(self::POSITIONS, [$last, count($list), null]);
+
+				return null;
+			}
+		}
+
+		$positions = [$starts, $ends, $expressions];
+		$first->setAttribute(self::POSITIONS, [$last, count($list), $positions]);
+
+		return $positions;
+	}
+
+	// The statements of statement lists the read point scanned for positions (test counter).
+	public static function scanned(): int
+	{
+		return self::$scanned;
 	}
 
 	// The add call of a statement `$r->add…('name', …)…;` or `$x = $r->add…('name', …)…;`, its chain's root call.
@@ -692,11 +697,10 @@ final class ReadPoint
 	 * The spellings of the object an add's receiver is: itself, and for a variable whose last write before the add is
 	 * `$c = $p->addContainer('c');`, a statement that certainly ran before it, also `$p['c']`.
 	 *
-	 * @param array<Stmt> $scopeStmts
 	 * @param list<array{array<Stmt>, int}> $chain
 	 * @return array<string, true>
 	 */
-	private static function holders(Expr $receiver, array $scopeStmts, array $chain, int $before): array
+	private static function holders(Expr $receiver, ?VariableEffects $scope, array $chain, int $before): array
 	{
 		$holders = [self::printed($receiver) => true];
 		if (!$receiver instanceof Variable || !is_string($receiver->name) || $receiver->name === 'this') {
@@ -704,7 +708,7 @@ final class ReadPoint
 		}
 
 		$last = null;
-		foreach (self::writesOf($scopeStmts, $receiver->name) as $write) {
+		foreach (self::writesOf($scope, $receiver->name) as $write) {
 			if (
 				$write->getEndFilePos() < $before
 				&& (
@@ -736,6 +740,9 @@ final class ReadPoint
 	}
 
 	/**
+	 * Whether the expression is a statement of one of the enclosing statement lists before the one holding the read
+	 * (a statement nested in an earlier statement is not).
+	 *
 	 * @param list<array{array<Stmt>, int}> $chain
 	 */
 	private static function ranBefore(array $chain, Expr $expr): bool
@@ -760,21 +767,22 @@ final class ReadPoint
 		return false;
 	}
 
-	/**
-	 * @param array<Stmt> $scopeStmts
-	 */
-	private static function changedBetween(array $scopeStmts, int $from, int $to, Expr ...$receivers): bool
+	private static function changedBetween(?VariableEffects $scope, int $from, int $to, Expr ...$receivers): bool
 	{
-		$names = [];
-		foreach ($receivers as $receiver) {
-			SyntaxMemo::walk($receiver, static function (Node $node) use (&$names): void {
-				if ($node instanceof Variable && is_string($node->name) && $node->name !== 'this') {
-					$names[$node->name] = true;
-				}
-			});
+		if ($scope === null) {
+			return false;
 		}
 
-		foreach (self::subtree($scopeStmts)[2] as [$start, $end, $variable]) {
+		$names = [];
+		foreach ($receivers as $receiver) {
+			foreach (Selection::variablesInAsReadPoint($scope, $receiver) as $name) {
+				if ($name !== 'this') {
+					$names[$name] = true;
+				}
+			}
+		}
+
+		foreach (Selection::changesAsReadPoint($scope) as [$start, $end, $variable]) {
 			if ($start >= $from && $end <= $to && ($variable === null || isset($names[$variable]))) {
 				return true;
 			}
@@ -784,97 +792,11 @@ final class ReadPoint
 	}
 
 	/**
-	 * Every write of the variable in the function-like's own statements: an assignment, a reference, a destructuring,
-	 * a foreach binding, a closure's by-reference use.
-	 *
-	 * @param array<Stmt> $scopeStmts
 	 * @return list<Node>
 	 */
-	private static function writesOf(array $scopeStmts, string $name): array
+	private static function writesOf(?VariableEffects $scope, string $name): array
 	{
-		return self::subtree($scopeStmts)[0][$name] ?? [];
-	}
-
-	/**
-	 * @param array<Stmt> $stmts
-	 * @return array{array<string, list<Node>>, bool, list<array{int, int, string|null}>, array<int, true>}
-	 * the writes of each variable in walk order, whether a child is removed, the nodes that remove a child or assign a
-	 * variable with their positions and the variable, and the statements holding a return
-	 */
-	private static function subtree(array $stmts): array
-	{
-		return SyntaxMemo::of($stmts, self::class . '.subtree', static function () use ($stmts): array {
-			$writes = [];
-			$removes = false;
-			$changes = [];
-			$returns = [];
-			foreach (array_values($stmts) as $index => $stmt) {
-				SyntaxMemo::walk(
-					$stmt,
-					static function (Node $node) use (&$writes, &$removes, &$changes, &$returns, $index): void {
-						if ($node instanceof Stmt\Return_) {
-							$returns[$index] = true;
-						} elseif (
-							$node instanceof Unset_
-							|| (
-								$node instanceof MethodCall
-								&& $node->name instanceof Identifier
-								&& strtolower($node->name->toString()) === 'removecomponent'
-							)
-						) {
-							$removes = true;
-							$changes[] = [$node->getStartFilePos(), $node->getEndFilePos(), null];
-						} elseif ($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp) {
-							foreach (self::boundNames($node->var) as $name) {
-								$writes[$name][] = $node;
-							}
-
-							if ($node->var instanceof Variable && is_string($node->var->name)) {
-								$changes[] = [$node->getStartFilePos(), $node->getEndFilePos(), $node->var->name];
-							}
-						} elseif ($node instanceof Foreach_) {
-							$names = self::boundNames($node->valueVar);
-							if ($node->keyVar !== null) {
-								$names += self::boundNames($node->keyVar);
-							}
-
-							foreach ($names as $name) {
-								$writes[$name][] = $node;
-							}
-						} elseif ($node instanceof Closure) {
-							foreach ($node->uses as $use) {
-								if ($use->byRef && is_string($use->var->name)) {
-									$writes[$use->var->name][] = $node;
-								}
-							}
-						}
-					},
-				);
-			}
-
-			return [$writes, $removes, $changes, $returns];
-		});
-	}
-
-	/**
-	 * @return array<string, string>
-	 */
-	private static function boundNames(Expr $target): array
-	{
-		if ($target instanceof Variable) {
-			return is_string($target->name) ? [$target->name => $target->name] : [];
-		}
-
-		$names = [];
-		if (!$target instanceof ArrayDimFetch) {
-			SyntaxMemo::walk($target, static function (Node $node) use (&$names): void {
-				if ($node instanceof Variable && is_string($node->name)) {
-					$names[$node->name] = $node->name;
-				}
-			});
-		}
-
-		return $names;
+		return $scope === null ? [] : Selection::writesAsReadPoint($scope)[$name] ?? [];
 	}
 
 	// The variable a component read by literal names is rooted at (`$form['a']['b']`, `$this->getComponent('a')`).

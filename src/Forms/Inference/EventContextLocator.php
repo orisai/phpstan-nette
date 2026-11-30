@@ -2,8 +2,9 @@
 
 namespace OriPhpstan\Nette\Forms\Inference;
 
+use OriPhpstan\Nette\Forms\Rule\Effects\Bodies;
+use OriPhpstan\Nette\Forms\Rule\Effects\Selection;
 use PhpParser\Node;
-use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
@@ -151,35 +152,13 @@ final class EventContextLocator
 	/**
 	 * @param array<Node> $ast
 	 * @return array{list<Closure|ArrowFunction>, array<int, list<Assign>>, array<int, list<MethodCall>>}
-	 * the closures in walk order, and per closure the assignments and the calls taking it as their first argument
+	 * the closures, and per closure the assignments and the calls taking it as their first argument
 	 */
 	private static function index(array $ast): array
 	{
-		return SyntaxMemo::of($ast, self::class, static function () use ($ast): array {
-			$closures = [];
-			$assigns = [];
-			$calls = [];
-			SyntaxMemo::walk($ast, static function (Node $node) use (&$closures, &$assigns, &$calls): void {
-				if ($node instanceof Closure || $node instanceof ArrowFunction) {
-					$closures[] = $node;
-				} elseif (
-					$node instanceof Assign
-					&& ($node->expr instanceof Closure || $node->expr instanceof ArrowFunction)
-				) {
-					$assigns[spl_object_id($node->expr)][] = $node;
-				} elseif ($node instanceof MethodCall) {
-					$first = $node->getRawArgs()[0] ?? null;
-					if (
-						$first instanceof Arg
-						&& ($first->value instanceof Closure || $first->value instanceof ArrowFunction)
-					) {
-						$calls[spl_object_id($first->value)][] = $node;
-					}
-				}
-			});
+		$facts = Bodies::ofStatements($ast);
 
-			return [$closures, $assigns, $calls];
-		});
+		return $facts === null ? [[], [], []] : Selection::handlersAsEventContextLocator($facts);
 	}
 
 }
