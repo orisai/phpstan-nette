@@ -28,9 +28,11 @@ final class TemplatePropertiesSpawnTest extends BaseTestCase
 			. " BareTemplate::\$bare might not be assigned: render path action 'edit' of BarePresenter (view 'preview') does"
 			. ' not always assign it.',
 		'ChildBControl.php:16 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
-			. ' BaseTpl::$common might not be assigned: render path ChildBControl::render() does not always assign it.',
+			. ' ChildBTemplate::$common might not be assigned: render path ChildBControl::render() does not always'
+			. ' assign it.',
 		'ChildBControl.php:26 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
-			. ' BaseTpl::$common might not be assigned: render path ChildBControl::renderWide() does not always assign it.',
+			. ' ChildBTemplate::$common might not be assigned: render path ChildBControl::renderWide() does not always'
+			. ' assign it.',
 		'LooseTemplate.php:10 :: property.uninitialized :: Class LooseTemplate has an uninitialized property $loose.'
 			. ' Give it default value or assign it in the constructor.',
 		'MissPresenter.php:18 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'

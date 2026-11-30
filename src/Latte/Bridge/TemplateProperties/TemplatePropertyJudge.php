@@ -17,6 +17,7 @@ use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\Support\TokenFactsStore;
+use PHPStan\BetterReflection\Reflection\Adapter\ReflectionMethod;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ClassReflection;
@@ -40,6 +41,7 @@ use function file;
 use function implode;
 use function in_array;
 use function ksort;
+use function ltrim;
 use function min;
 use function preg_match;
 use function preg_quote;
@@ -59,11 +61,13 @@ use function version_compare;
 use const SORT_STRING;
 
 // Which typed properties of a first-party template class are assigned on every way it is rendered (design rulings,
-// "Template properties"). A template class is judged when every class that may create it is a renderer the trace
-// follows (its render contexts) and no other first-party file names it; a property is then initialised when every
-// render of an object of the class assigns it before the render - the renderer's own template and one it creates at a
-// site, by the class that creation names - and reported at the render call that does not. Everything else is left to
-// PHPStan's own property.uninitialized.
+// "Template properties"). Each template class a renderer creates is judged on its own, with the properties its
+// first-party ancestors declare, when every class that may create it is a renderer the trace follows (its render
+// contexts) and no other first-party file may create it or hand on a value of it or of an ancestor; a property is then
+// initialised when every render of an object of the class assigns it before the render - the renderer's own template
+// and one it creates at a site, by the class that creation names - and reported at the render call that does not. A
+// property is answered for the class declaring it, which PHPStan asks, when every concrete first-party class extending
+// it is answered or nothing may create it. Everything else is left to PHPStan's own property.uninitialized.
 /**
  * @phpstan-import-type Answers from TemplatePropertyStore
  * @phpstan-import-type Finding from TemplatePropertyStore
@@ -71,7 +75,7 @@ use const SORT_STRING;
 final class TemplatePropertyJudge
 {
 
-	public const FORMAT_VERSION = 4;
+	public const FORMAT_VERSION = 5;
 
 	// nette/application assigns the factory's variables without catching a TypeError before this version.
 	private const SKIPPING_MISMATCH_SINCE = '3.2.7';
@@ -116,6 +120,9 @@ final class TemplatePropertyJudge
 
 	/** @var array<string, array{self::ATTACHED|self::OUTSIDE|self::UNKNOWN, string|null, list<string>}> */
 	private array $attachments = [];
+
+	/** @var array<string, list<string>> */
+	private array $subclasses = [];
 
 	/**
 	 * @param list<string> $firstPartyPaths
@@ -186,6 +193,7 @@ final class TemplatePropertyJudge
 			$this->files = [];
 			$this->fileUses = [];
 			$this->attachments = [];
+			$this->subclasses = [];
 		}
 	}
 
@@ -222,50 +230,73 @@ final class TemplatePropertyJudge
 
 			foreach ([[$atSites, false], [$own, true]] as [$creates, $isOwn]) {
 				foreach ($creates as $created) {
-					foreach ($this->lineage($created) as $templateClass) {
-						$renderersOf[$templateClass][$name] = ($renderersOf[$templateClass][$name] ?? false) || $isOwn;
-						if (!$followed) {
-							$blocked[$templateClass] = true;
-						}
+					$templateClass = $this->firstPartyClass($created);
+					if ($templateClass === null) {
+						continue;
+					}
+
+					$renderersOf[$templateClass][$name] = ($renderersOf[$templateClass][$name] ?? false) || $isOwn;
+					if (!$followed) {
+						$blocked[$templateClass] = true;
 					}
 				}
 			}
 		}
 
 		ksort($renderersOf, SORT_STRING);
-		$classes = [];
+		/** @var array<string, array<string, TemplatePropertyStore::INITIALISED|TemplatePropertyStore::REPORTED>> $judged */
+		$judged = [];
+		/** @var array<string, array<string, true>> $declared */
+		$declared = [];
 		$findings = [];
 		foreach ($renderersOf as $templateClass => $names) {
+			$properties = $this->judgedProperties($templateClass);
+			foreach ($properties as $property => $declaring) {
+				$declared[$declaring][$property] = true;
+			}
+
 			if (isset($blocked[$templateClass])) {
 				continue;
 			}
 
 			ksort($names, SORT_STRING);
-			$judged = [];
+			$judgedRenderers = [];
 			foreach ($names as $name => $own) {
-				$judged[$name] = [$renderers[$name], $own, $ownClasses[$name]];
+				$judgedRenderers[$name] = [$renderers[$name], $own, $ownClasses[$name]];
 			}
 
-			$allowed = $this->allowedFiles($templateClass, $judged, $files);
+			$allowed = $this->allowedFiles($templateClass, $judgedRenderers, $files);
 			if ($allowed === null) {
 				continue;
 			}
 
-			foreach ($this->judgedProperties($templateClass) as $property) {
-				$verdict = $this->judgeProperty($templateClass, $property, $judged, $allowed, $files);
+			foreach (array_keys($properties) as $property) {
+				$verdict = $this->judgeProperty($templateClass, $property, $judgedRenderers, $allowed, $files);
 				if ($verdict === null) {
 					continue;
 				}
 
 				if ($verdict === []) {
-					$classes[$templateClass][$property] = TemplatePropertyStore::INITIALISED;
+					$judged[$templateClass][$property] = TemplatePropertyStore::INITIALISED;
 
 					continue;
 				}
 
-				$classes[$templateClass][$property] = TemplatePropertyStore::REPORTED;
+				$judged[$templateClass][$property] = TemplatePropertyStore::REPORTED;
 				foreach ($verdict as [$at, $finding]) {
 					$findings[$at][] = $finding;
+				}
+			}
+		}
+
+		ksort($declared, SORT_STRING);
+		$classes = [];
+		foreach ($declared as $declaring => $properties) {
+			ksort($properties, SORT_STRING);
+			foreach (array_keys($properties) as $property) {
+				$state = $this->declaredState($declaring, $property, $judged, $renderersOf, $files);
+				if ($state !== null) {
+					$classes[$declaring][$property] = $state;
 				}
 			}
 		}
@@ -276,6 +307,98 @@ final class TemplatePropertyJudge
 		}
 
 		return ['classes' => $classes, 'findings' => $findings];
+	}
+
+	// The answer for a property where its class declares it, which is what PHPStan asks: every concrete first-party class
+	// extending the declaring class (itself included) is judged, or is created by no renderer and nothing may create it;
+	// reported when any of them is. Null leaves it to PHPStan.
+
+	/**
+	 * @param array<string, array<string, TemplatePropertyStore::INITIALISED|TemplatePropertyStore::REPORTED>> $judged
+	 * @param array<string, array<string, bool>> $renderersOf
+	 * @param list<string> $files
+	 * @return TemplatePropertyStore::INITIALISED|TemplatePropertyStore::REPORTED|null
+	 */
+	private function declaredState(
+		string $declaring,
+		string $property,
+		array $judged,
+		array $renderersOf,
+		array $files
+	): ?string
+	{
+		$state = null;
+		foreach ($this->concreteSubclasses($declaring) as $class) {
+			if (isset($judged[$class][$property])) {
+				$state = $state === TemplatePropertyStore::REPORTED ? $state : $judged[$class][$property];
+
+				continue;
+			}
+
+			if (isset($renderersOf[$class]) || $this->allowedFiles($class, [], $files) === null) {
+				return null;
+			}
+		}
+
+		return $state;
+	}
+
+	// The first-party classes that are the class or extend it and can be instantiated, found through the files naming each
+	// one's short name.
+
+	/**
+	 * @return list<string>
+	 */
+	private function concreteSubclasses(string $class): array
+	{
+		if (isset($this->subclasses[$class])) {
+			return $this->subclasses[$class];
+		}
+
+		$found = [$class => true];
+		$queue = [$class];
+		while ($queue !== []) {
+			$parent = array_shift($queue);
+			foreach ($this->filesMentioning(self::shortName($parent)) as $file) {
+				foreach ($this->tokenFacts->declarationsIn($file) as [$declared]) {
+					$child = $this->firstPartyClass($declared);
+					if (
+						$child === null
+						|| isset($found[$child])
+						|| $this->reflectionProvider->getClass($child)->getParentClass() === null
+						|| $this->reflectionProvider->getClass($child)->getParentClass()->getName() !== $parent
+					) {
+						continue;
+					}
+
+					$found[$child] = true;
+					$queue[] = $child;
+				}
+			}
+		}
+
+		$concrete = [];
+		foreach (array_keys($found) as $member) {
+			$reflection = $this->reflectionProvider->getClass($member);
+			if ($reflection->isClass() && !$reflection->isAbstract()) {
+				$concrete[] = $member;
+			}
+		}
+
+		sort($concrete, SORT_STRING);
+
+		return $this->subclasses[$class] = $concrete;
+	}
+
+	// The class's name as declared when it is a first-party template class.
+	private function firstPartyClass(string $class): ?string
+	{
+		$lineage = $this->lineage($class);
+		if ($lineage === [] || strtolower($lineage[0]) !== strtolower(ltrim($class, '\\'))) {
+			return null;
+		}
+
+		return $lineage[0];
 	}
 
 	// One finding per line, template property and kind: renderers sharing a render call (a base class's render())
@@ -470,7 +593,7 @@ final class TemplatePropertyJudge
 		}
 
 		foreach ($created as $class) {
-			if (in_array($templateClass, $this->lineage($class), true)) {
+			if ($this->firstPartyClass($class) === $templateClass) {
 				return true;
 			}
 		}
@@ -531,20 +654,20 @@ final class TemplatePropertyJudge
 			}
 		}
 
-		$name = self::shortName($templateClass);
-		foreach ($files as $file) {
-			if (isset($allowed[$file]) || !$this->tokenFacts->mentions($file, $name)) {
-				continue;
-			}
+		foreach ($this->lineage($templateClass) as $class) {
+			$name = self::shortName($class);
+			foreach ($files as $file) {
+				if (isset($allowed[$file]) || !$this->tokenFacts->mentions($file, $name)) {
+					continue;
+				}
 
-			if ($this->declaresSubclass($file, $templateClass)) {
-				$allowed[$file] = true;
+				if ($this->declaresSubclass($file, $class)) {
+					continue;
+				}
 
-				continue;
-			}
-
-			if (!$this->testCode->isExcluded($file) && $this->mayCreateOrHandOn($this->usesOf($file), $templateClass)) {
-				return null;
+				if (!$this->testCode->isExcluded($file) && $this->mayCreateOrHandOn($this->usesOf($file), $class)) {
+					return null;
+				}
 			}
 		}
 
@@ -654,51 +777,65 @@ final class TemplatePropertyJudge
 		return $this->fileUses[$file];
 	}
 
-	// The properties PHPStan reports as uninitialized unless something assigns them: natively typed, without a default,
-	// not static, not promoted or readonly, and not written by a constructor of the class itself.
+	// The properties PHPStan reports as uninitialized unless something assigns them, declared by the class or a
+	// first-party ancestor, each with the class declaring it: natively typed, without a default, not static, not
+	// promoted or readonly, and not written by a constructor of the declaring class or the one the class runs.
 
 	/**
-	 * @return list<string>
+	 * @return array<string, string>
 	 */
 	private function judgedProperties(string $templateClass): array
 	{
-		$native = $this->reflectionProvider->getClass($templateClass)->getNativeReflection();
-		$constructor = $native->getConstructor();
-		$constructorSource = '';
-		if ($constructor !== null && $constructor->getDeclaringClass()->getName() === $templateClass) {
-			$file = $constructor->getFileName();
-			$start = $constructor->getStartLine();
-			$end = $constructor->getEndLine();
-			$lines = $file === false || $start === false || $end === false ? false : @file($file);
-			$constructorSource = $lines === false
-				? ''
-				: implode(
-					'',
-					array_slice($lines, $start - 1, $end - $start + 1),
-				);
-		}
+		$effective = $this->reflectionProvider->getClass($templateClass)->getNativeReflection()->getConstructor();
+		$effectiveSource = $effective === null || !in_array(
+			$effective->getDeclaringClass()->getName(),
+			$this->lineage($templateClass),
+			true,
+		)
+			? ''
+			: self::sourceOf($effective);
 
 		$properties = [];
-		foreach ($native->getProperties() as $property) {
-			$name = $property->getName();
-			if (
-				$property->getDeclaringClass()->getName() !== $templateClass
-				|| $property->isStatic()
-				|| !$property->hasType()
-				|| $property->hasDefaultValue()
-				|| $property->isPromoted()
-				|| $property->isReadOnly()
-				|| preg_match('~\$this\s*->\s*' . preg_quote($name, '~') . '\b~', $constructorSource) === 1
-			) {
-				continue;
+		foreach ($this->lineage($templateClass) as $declaring) {
+			$native = $this->reflectionProvider->getClass($declaring)->getNativeReflection();
+			$constructor = $native->getConstructor();
+			$constructorSource = $effectiveSource;
+			if ($constructor !== null && $constructor->getDeclaringClass()->getName() === $declaring) {
+				$constructorSource .= self::sourceOf($constructor);
 			}
 
-			$properties[] = $name;
+			foreach ($native->getProperties() as $property) {
+				$name = $property->getName();
+				if (
+					isset($properties[$name])
+					|| $property->getDeclaringClass()->getName() !== $declaring
+					|| $property->isStatic()
+					|| !$property->hasType()
+					|| $property->hasDefaultValue()
+					|| $property->isPromoted()
+					|| $property->isReadOnly()
+					|| preg_match('~\$this\s*->\s*' . preg_quote($name, '~') . '\b~', $constructorSource) === 1
+				) {
+					continue;
+				}
+
+				$properties[$name] = $declaring;
+			}
 		}
 
-		sort($properties, SORT_STRING);
+		ksort($properties, SORT_STRING);
 
 		return $properties;
+	}
+
+	private static function sourceOf(ReflectionMethod $method): string
+	{
+		$file = $method->getFileName();
+		$start = $method->getStartLine();
+		$end = $method->getEndLine();
+		$lines = $file === false || $start === false || $end === false ? false : @file($file);
+
+		return $lines === false ? '' : implode('', array_slice($lines, $start - 1, $end - $start + 1));
 	}
 
 	// Null leaves the property to PHPStan, an empty list says it is initialised, otherwise the findings where the

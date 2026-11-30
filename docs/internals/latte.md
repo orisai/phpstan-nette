@@ -2693,6 +2693,15 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   resolved by reflection); it blocks the class when it may create it (`new`, `::class`, static call), expose it
   (non-private return type), call a method on or hand on a value of it, or names it where the scan cannot place it.
   Test code is skipped unless `component.adds.fromTests` counts it (`orisai.nette.component.testCode`).
+- Per template class (owner's request of 2026-11-30, the property of a shared base template class): every first-party
+  template class a renderer creates is judged on its own (`firstPartyClass()`: the exact class, never its ancestors),
+  with the properties of its first-party lineage (`judgedProperties()`: property => declaring class; a constructor of
+  the declaring class or the one the class runs that writes it excludes it), over the renderers creating exactly that
+  class; `allowedFiles()` scans the files naming the class or any first-party ancestor, since a value typed as the
+  ancestor may be an object of the class. The answer stored is the declaring class's, which PHPStan asks
+  (`declaredState()`): every concrete first-party class extending it (`concreteSubclasses()`, found through the files
+  naming each parent's short name; the declaring class too where it is concrete) is judged, or no renderer creates it
+  and no file may (`allowedFiles($class, [])`); reported when one of them is. Findings name the judged class.
 - Per property: assigned (`always` in the context's variables, or written by the factory per
   `factoryAssigns()`), maybe (assigned on some ways, or a variable opening), missing, unknown (factory state the
   analysis cannot see). Unknown, or a failing non-own context, leaves the property to PHPStan; all assigned is
@@ -2715,11 +2724,14 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   first-party non-test files: `render*()` called on it is `outside` (the site), unless the same method or function
   attached the same variable by `addComponent()` on an earlier line (`FileUses` kind `attach`, the receiver a creator);
   a return in `createComponent*()` names a creator, a pass to a call, a return elsewhere, `::class` or a static call is
-  unknown; creators must be presenters or attached controls (recursive, a cycle is unknown).
+  unknown; creators must be presenters or attached controls (recursive, a cycle is unknown). A `::class` argument of
+  `getComponents()`, `lookup()`, `lookupPath()`, `monitor()` or `unmonitor()` selects existing components and is no
+  creation (`FileUses::CLASS_FILTERS`); a PHPDoc `X::CONST*` names no class.
 - The parse of outside files happens only when the store key changes (`build()`), through the shared rich parser; the
   key also holds each file's test-code exclusion and the installed nette/application version.
-  `TemplatePropertyJudge::FORMAT_VERSION` 4 (findings keyed by location, `renderer` and `line`; contexts judged by
-  their creations; `PhpFactsCache` 73 for the contexts' `site`, `creations` and `action`).
+  `TemplatePropertyJudge::FORMAT_VERSION` 5 (findings keyed by location, `renderer` and `line`; contexts judged by
+  their creations; classes judged per concrete class, answers per declaring class; `PhpFactsCache` 73 for the
+  contexts' `site`, `creations` and `action`).
 - `TemplatePropertyRule` (InClassNode) reports the findings stored at the class at their line and tracks
   `TemplatePropertiesValueExtension` (keyed by the class) on every class, so an answer changing in another file
   re-analyses the template class (PHPStan's own `property.uninitialized` there) and the class whose code holds a new or
