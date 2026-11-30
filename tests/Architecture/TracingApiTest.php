@@ -23,6 +23,12 @@ use OriPhpstan\Trace\Debug\TraceLabeller;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Dispatch\DeclarationMemo;
 use OriPhpstan\Trace\Dispatch\DeclaredClasses;
+use OriPhpstan\Trace\Facts\Call;
+use OriPhpstan\Trace\Facts\Declaration;
+use OriPhpstan\Trace\Facts\Reason;
+use OriPhpstan\Trace\Facts\StoppingPoint;
+use OriPhpstan\Trace\Facts\VariableEffect;
+use OriPhpstan\Trace\Facts\VariableEffects;
 use OriPhpstan\Trace\Includes\IncludeAnswer;
 use OriPhpstan\Trace\Includes\IncludeReach;
 use OriPhpstan\Trace\Includes\IncludeResolver;
@@ -128,6 +134,12 @@ final class TracingApiTest
 				Selector::classname(TestCode::class),
 				Selector::classname(TokenFactsStore::class),
 				Selector::classname(VendorBoundary::class),
+				Selector::classname(Call::class),
+				Selector::classname(Declaration::class),
+				Selector::classname(Reason::class),
+				Selector::classname(StoppingPoint::class),
+				Selector::classname(VariableEffect::class),
+				Selector::classname(VariableEffects::class),
 			)
 			->because(
 				'the tracing core keeps its internals to itself; a new reach is a deliberate widening of its API',

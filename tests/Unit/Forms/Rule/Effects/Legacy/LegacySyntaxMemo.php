@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace OriPhpstan\Nette\Forms\Inference;
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Rule\Effects\Legacy;
 
 use PhpParser\Node;
 use PhpParser\NodeFinder;
@@ -11,10 +11,8 @@ use function is_array;
 
 // Syntax facts of a node list kept on the list's first node, so they live as long as the parsed file: a list is the
 // same while its first and last nodes and its length are.
-final class SyntaxMemo
+final class LegacySyntaxMemo
 {
-
-	private static int $visited = 0;
 
 	/**
 	 * @template T
@@ -48,21 +46,10 @@ final class SyntaxMemo
 	public static function walk($nodes, callable $visit): void
 	{
 		(new NodeFinder())->find($nodes, static function (Node $node) use ($visit): bool {
-			self::$visited++;
 			$visit($node);
 
 			return false;
 		});
-	}
-
-	public static function scanned(int $nodes): void
-	{
-		self::$visited += $nodes;
-	}
-
-	public static function visited(): int
-	{
-		return self::$visited;
 	}
 
 }

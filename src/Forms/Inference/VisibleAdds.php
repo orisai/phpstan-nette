@@ -4,6 +4,8 @@ namespace OriPhpstan\Nette\Forms\Inference;
 
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container as NetteContainer;
+use OriPhpstan\Nette\Forms\Rule\Effects\Bodies;
+use OriPhpstan\Nette\Forms\Rule\Effects\Selection;
 use OriPhpstan\Nette\Forms\Rule\ReadPoint;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -28,6 +30,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use Throwable;
+use function array_key_first;
 use function count;
 use function strncmp;
 use function strtolower;
@@ -89,24 +92,12 @@ final class VisibleAdds
 	 */
 	private static function innermostClosure(array $root, int $position): ?Closure
 	{
-		$closures = SyntaxMemo::of($root, self::class, static function () use ($root): array {
-			$closures = [];
-			SyntaxMemo::walk($root, static function (Node $node) use (&$closures): void {
-				if ($node instanceof Closure) {
-					$closures[] = $node;
-				}
-			});
+		$body = count($root) === 1 ? $root[array_key_first($root)] : null;
+		$facts = $body instanceof ClassMethod || $body instanceof Function_
+			? Bodies::ofFunction($body)
+			: Bodies::ofStatements($root);
 
-			return $closures;
-		});
-		$innermost = null;
-		foreach ($closures as $closure) {
-			if ($closure->getStartFilePos() <= $position && $closure->getEndFilePos() >= $position) {
-				$innermost = $closure;
-			}
-		}
-
-		return $innermost;
+		return $facts === null ? null : Selection::innermostClosureAsVisibleAdds($facts, $position);
 	}
 
 	private static function printed(Expr $expr): string
