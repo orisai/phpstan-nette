@@ -1,0 +1,225 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Latte\TemplateProperties;
+
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use function dirname;
+use function implode;
+
+// A template paired with a typed template class has every public property of the class as a variable with the
+// property's type, as {templateType} gives it, whether or not the render path assigns it: whether it is assigned is the
+// template properties' finding at the renderer. A property assigned in render() before $this->template->render($file),
+// before setFile() and render(), and one no path assigns, on a control a presenter creates and on one rendered
+// standalone; a variable that is no property and nothing assigns stays undefined. A template class PHP cannot load
+// (the class is read at runtime, as {templateType} is) leaves the variables open: possibly undefined, never undefined.
+final class TemplateClassVariablesSpawnTest extends BaseTestCase
+{
+
+	private const CONFIG = __DIR__ . '/template-properties.neon';
+
+	private const HEAD = "<?php declare(strict_types = 1);\n\nuse Nette\\Application\\UI\\Control;\n"
+		. "use Nette\\Application\\UI\\Presenter;\nuse Nette\\Bridges\\ApplicationLatte\\Template;\n\n";
+
+	public function testTheDeclaredPropertiesOfThePairedTemplateClassAreVariables(): void
+	{
+		$scenario = InvalidationScenario::create(
+			dirname(__DIR__, 4),
+			'template-class-variables',
+			static fn (array $paths, string $tmpDir): string => IsolatedPhpstanConfig::create(
+				self::CONFIG,
+				$paths,
+				$tmpDir,
+				[
+					'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
+					'orisai.trace.packageType' => 'project',
+					'fileExtensions' => ['php', 'latte'],
+					'bootstrapFiles' => [dirname(__DIR__, 4) . '/tests/autoload.php', $paths[0] . '/autoload.php'],
+					'excludePaths' => [$paths[0] . '/autoload.php'],
+				],
+			)->getConfigPath(),
+		);
+		try {
+			$scenario->write('autoload.php', self::autoload());
+			foreach (self::corpus() as $file => $contents) {
+				$scenario->write($file, $contents);
+			}
+
+			$expected = [
+				'DirectControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' DirectTemplate::$subtitle is not assigned on any render path of DirectControl.',
+				'FileControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' FileTemplate::$subtitle is not assigned on any render path of FileControl.',
+				'StandaloneControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' StandaloneTemplate::$subtitle is not assigned on any render path of StandaloneControl.',
+				'UnloadableControl.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' UnloadableTemplate::$subtitle is not assigned on any render path of UnloadableControl.',
+				'direct.latte:4 :: variable.undefined :: Undefined variable: $nope',
+				'direct.latte:5 :: property.nonObject :: Cannot access property $size on string.',
+				'file.latte:4 :: variable.undefined :: Undefined variable: $nope',
+				'standalone.latte:4 :: variable.undefined :: Undefined variable: $nope',
+				'unloadable.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $heading might not be'
+					. ' defined. | Its renderer UnloadableControl declares the variables in UnloadableTemplate, which PHP'
+					. ' cannot load while the template is analysed, so the variables of this template are not known'
+					. ' completely.',
+				'unloadable.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $nope might not be'
+					. ' defined. | Its renderer UnloadableControl declares the variables in UnloadableTemplate, which PHP'
+					. ' cannot load while the template is analysed, so the variables of this template are not known'
+					. ' completely.',
+			];
+
+			$run = $scenario->settle();
+			self::assertSame(implode("\n", $expected), $run->getErrorText());
+			self::assertSame($run->getErrorText(), $scenario->cold()->getErrorText());
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
+	private static function autoload(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (strncmp($class, 'Unloadable', 10) !== 0 && is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP;
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	private static function corpus(): array
+	{
+		$corpus = [];
+		foreach (
+			[
+				'DirectControl' => <<<'PHP'
+/**
+ * @property-read DirectTemplate $template
+ */
+final class DirectControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->heading = 'Rows';
+		$this->template->render(__DIR__ . '/direct.latte');
+	}
+
+}
+PHP,
+				'FileControl' => <<<'PHP'
+/**
+ * @property-read FileTemplate $template
+ */
+final class FileControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->heading = 'Rows';
+		$this->template->setFile(__DIR__ . '/file.latte');
+		$this->template->render();
+	}
+
+}
+PHP,
+				'StandaloneControl' => <<<'PHP'
+/**
+ * @property-read StandaloneTemplate $template
+ */
+final class StandaloneControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->heading = 'Rows';
+		$this->template->render(__DIR__ . '/standalone.latte');
+	}
+
+}
+PHP,
+				'UnloadableControl' => <<<'PHP'
+/**
+ * @property-read UnloadableTemplate $template
+ */
+final class UnloadableControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->heading = 'Rows';
+		$this->template->render(__DIR__ . '/unloadable.latte');
+	}
+
+}
+PHP,
+				'HostPresenter' => <<<'PHP'
+final class HostPresenter extends Presenter
+{
+
+	protected function createComponentDirect(): DirectControl
+	{
+		return new DirectControl();
+	}
+
+	protected function createComponentFile(): FileControl
+	{
+		return new FileControl();
+	}
+
+	protected function createComponentUnloadable(): UnloadableControl
+	{
+		return new UnloadableControl();
+	}
+
+}
+PHP,
+				'Runner' => <<<'PHP'
+final class Runner
+{
+
+	public function run(): void
+	{
+		(new StandaloneControl())->render();
+	}
+
+}
+PHP,
+			] as $class => $body
+		) {
+			$corpus[$class . '.php'] = self::HEAD . $body . "\n";
+		}
+
+		foreach (['Direct', 'File', 'Standalone', 'Unloadable'] as $prefix) {
+			$corpus[$prefix . 'Template.php'] = self::HEAD . <<<PHP
+final class {$prefix}Template extends Template
+{
+
+	public string \$heading;
+
+	public ?int \$subtitle;
+
+}
+
+PHP;
+		}
+
+		foreach (['direct', 'file', 'standalone'] as $name) {
+			$corpus[$name . '.latte'] = "<h1>{\$heading}</h1>\n{if \$subtitle !== null}{\$subtitle}{/if}\n"
+				. "{\$heading|upper}\n{\$nope}\n";
+		}
+
+		$corpus['direct.latte'] .= "{\$heading->size}\n";
+		$corpus['unloadable.latte'] = "{\$heading}\n{\$nope}\n";
+
+		return $corpus;
+	}
+
+}

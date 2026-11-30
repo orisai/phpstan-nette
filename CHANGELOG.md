@@ -254,7 +254,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   grid's `onReload[]` in its factory) is a maybe in the signal, and runs where the object fires the event when the
   trace sees both, with the fired arguments; event handlers a DI container setup appends
   (`'$onStartup[]' = [@handler, method]`, also in a generated factory) run where the created object fires the event
-- Latte: typed template class properties are judged by the render paths of their renderers (with
+- Latte: typed template class properties are variables of the templates their class is paired with, typed as
+  `{templateType}` types them, whether or not a render assigns them (a class PHP cannot load leaves the variables
+  possibly undefined), and they are judged by the render paths of their renderers (with
   `checkUninitializedProperties: true`): a property every render assigns is initialised for PHPStan, and one a render
   of its renderer does not assign is reported at the presenter or control as
   `orisai.nette.latte.templatePropertyUninitialized` / `orisai.nette.latte.templatePropertyPossiblyUninitialized`

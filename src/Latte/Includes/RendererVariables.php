@@ -68,6 +68,8 @@ final class RendererVariables
 
 	private ?PairingJudge $judge = null;
 
+	private FactoryProvidedVars $factoryProvidedVars;
+
 	/** @var array<string, Resolved> */
 	private array $memo = [];
 
@@ -76,9 +78,11 @@ final class RendererVariables
 		DiscoveryStore $store,
 		TemplateEdgeIndex $index,
 		bool $includeIsolation,
-		bool $enabled
+		bool $enabled,
+		FactoryProvidedVars $factoryProvidedVars
 	)
 	{
+		$this->factoryProvidedVars = $factoryProvidedVars;
 		$this->container = $container;
 		$this->store = $store;
 		$this->index = $index;
@@ -113,6 +117,7 @@ final class RendererVariables
 		/** @var array<string, array{string, RenderContextFact}> $unrendered */
 		$unrendered = [];
 		$traced = false;
+		$declares = false;
 		$byPattern = [];
 		$visited = [$projectRelativePath => true];
 		$queue = [$projectRelativePath];
@@ -151,7 +156,7 @@ final class RendererVariables
 
 				$contexts = $this->tracesVariables($facts)
 					? self::contextsReaching($className, $facts, $record['kind'], $record['view'], $template)
-					: self::engineContextsReaching($className, $facts, $record['kind'], $record['view'], $template);
+					: $this->engineContextsReaching($className, $facts, $record['kind'], $record['view'], $template);
 
 				// A template above that no path of its renderer renders is a way down to this one only when no
 				// known one is.
@@ -167,7 +172,10 @@ final class RendererVariables
 						continue;
 					}
 
-					$traced = $traced || $context->getLabel() !== self::interfaceLabel($className);
+					$interface = $context->getLabel() === self::interfaceLabel($className);
+					$traced = $traced || !$interface;
+					$declares = $declares
+						|| ($interface && ($context->getVariables() !== [] || $context->getOpenings() !== []));
 					$selected[$key] = [$className, $context];
 					if (RenderContextSelection::reachesOnlyByPattern($context, $template)) {
 						$byPattern[$key] = $context->getLabel();
@@ -181,7 +189,7 @@ final class RendererVariables
 			$traced = true;
 		}
 
-		if (!$traced) {
+		if (!$traced && !$declares) {
 			return $resolved;
 		}
 
@@ -253,12 +261,12 @@ final class RendererVariables
 	}
 
 	// A renderer whose template class declares its variables: its renders through an engine of its own still pass what
-	// they pass, every other way is the interface.
+	// they pass, every other way is the interface, which defines every variable the class declares.
 
 	/**
 	 * @return list<RenderContextFact>
 	 */
-	private static function engineContextsReaching(
+	private function engineContextsReaching(
 		string $className,
 		PhpRenderFacts $facts,
 		string $kind,
@@ -277,7 +285,7 @@ final class RendererVariables
 		}
 
 		if ($other || $engine === []) {
-			$engine[] = self::interfaceContext($className);
+			$engine[] = self::interfaceContext($className, $this->factoryProvidedVars->declaredVariablesOf($className));
 		}
 
 		return $engine;
@@ -310,10 +318,36 @@ final class RendererVariables
 		return new RenderContextFact($label, null, null, false, [], [], [], [], [], [], []);
 	}
 
-	// A renderer whose template class is the interface: the render assigns nothing the trace follows.
-	private static function interfaceContext(string $className): RenderContextFact
+	// A renderer whose template class is the interface: the render assigns nothing the trace follows, the class declares
+	// what the template has; a class PHP cannot load leaves the variables open.
+
+	/**
+	 * @param array{string, array<string, string>|null}|null $declared
+	 */
+	private static function interfaceContext(string $className, ?array $declared): RenderContextFact
 	{
-		return new RenderContextFact(self::interfaceLabel($className), null, null, false, [], [], [], [], [], [], []);
+		$variables = [];
+		foreach ($declared[1] ?? [] as $name => $type) {
+			$variables[$name] = ['always' => true, 'type' => $type, 'reason' => null];
+		}
+
+		$openings = $declared !== null && $declared[1] === null
+			? [['type' => 'variable', 'reason' => CallableFact::OPEN_UNLOADABLE_TEMPLATE_CLASS, 'method' => $declared[0]]]
+			: [];
+
+		return new RenderContextFact(
+			self::interfaceLabel($className),
+			null,
+			null,
+			false,
+			[],
+			[],
+			$openings,
+			[],
+			[],
+			$variables,
+			[],
+		);
 	}
 
 	private static function interfaceLabel(string $className): string
@@ -335,7 +369,18 @@ final class RendererVariables
 			}
 
 			foreach ($context->getOpenings() as $opening) {
-				if ($opening['type'] === 'variable' && $resolved['open'] === null) {
+				if (
+					$opening['type'] === 'variable'
+					&& $resolved['open'] === null
+					&& $opening['reason'] === CallableFact::OPEN_UNLOADABLE_TEMPLATE_CLASS
+				) {
+					$resolved['open'] = sprintf(
+						'its renderer %s declares the variables in %s, which PHP cannot load while the template is'
+							. ' analysed, so the variables of this template are not known completely',
+						$className,
+						$opening['method'],
+					);
+				} elseif ($opening['type'] === 'variable' && $resolved['open'] === null) {
 					$resolved['open'] = sprintf(
 						'its renderer %s %s in %s, so the variables of this template are not known completely',
 						$className,

@@ -19,8 +19,8 @@ use function ucfirst;
 
 // Template variables PHP code assigns before rendering type the template along the lifecycle paths rendering it: a
 // variable every path assigns is defined, one some paths assign is possibly undefined and still typed, one assigned
-// only after the render is undefined; a template class other than Nette's DefaultTemplate is the interface and stops
-// the trace.
+// only after the render is undefined; a template class other than Nette's DefaultTemplate is the interface: it stops
+// the trace and defines the properties it declares.
 final class RendererVariablesSpawnTest extends BaseTestCase
 {
 
@@ -297,6 +297,11 @@ final class CardControl extends Nette\Application\UI\Control
 
 PHP);
 		$this->project->write('src/card.latte', "{\$declared}\n{\$assigned}\n");
+		// The template class is read at runtime, as {templateType}'s is.
+		$this->project->write(
+			'card-autoload.php',
+			"<?php declare(strict_types = 1);\n\nrequire_once __DIR__ . '/src/CardTemplate.php';\n",
+		);
 
 		$this->project->write('src/PageControl.php', <<<'PHP'
 <?php declare(strict_types = 1);
@@ -336,7 +341,6 @@ PHP);
 
 		self::assertSame(
 			[
-				'card.latte:1 variable.undefined Undefined variable: $declared',
 				'card.latte:2 variable.undefined Undefined variable: $assigned',
 				"page.latte:2 orisai.nette.latte.includePossiblyMissingVariable Include target 'src/needs.latte' requires variable"
 					. ' $heading (string) that might not be provided. | This include passes it only when it is defined - PageControl::render() assigns it only conditionally, and it has no default.',
@@ -344,7 +348,12 @@ PHP);
 				'templates/File/default.latte:2 variable.undefined Undefined variable: $special',
 				'typed.latte:3 variable.undefined Undefined variable: $body',
 			],
-			$this->analyse(),
+			$this->analyse([
+				'bootstrapFiles' => [
+					dirname(__DIR__, 4) . '/tests/autoload.php',
+					$this->project->path('card-autoload.php'),
+				],
+			]),
 		);
 	}
 

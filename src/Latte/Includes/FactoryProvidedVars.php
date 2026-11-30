@@ -28,6 +28,8 @@ use ReflectionNamedType;
 use ReflectionProperty;
 use ReflectionType;
 use ReflectionUnionType;
+use function array_diff_key;
+use function array_flip;
 use function array_key_exists;
 use function array_keys;
 use function class_exists;
@@ -188,6 +190,9 @@ final class FactoryProvidedVars
 
 	/** @var array<string, array<string, array{certainty: Certainty::*, type: string, class: string}>> */
 	private array $templateVariables = [];
+
+	/** @var array<string, array{string, array<string, string>|null}|null> */
+	private array $declared = [];
 
 	public function __construct(
 		Container $container,
@@ -477,6 +482,42 @@ final class FactoryProvidedVars
 		}
 
 		return false;
+	}
+
+	// The renderer's template class and the variables it declares, as {templateType} gives them: every public property
+	// but the factory's (whose presence the factory's own rules above decide), whether or not a render assigns it - that
+	// is the template properties' question (TemplatePropertyJudge). The variables are null where PHP cannot load the
+	// class (read at runtime, as {templateType} is); the answer is null where the renderer has no template class whose
+	// properties may be read.
+
+	/**
+	 * @return array{string, array<string, string>|null}|null
+	 */
+	public function declaredVariablesOf(string $rendererClass): ?array
+	{
+		if (array_key_exists($rendererClass, $this->declared)) {
+			return $this->declared[$rendererClass];
+		}
+
+		$templateClass = $this->templateClassFor($rendererClass);
+		if ($templateClass === null) {
+			return $this->declared[$rendererClass] = null;
+		}
+
+		if (!RuntimeClasses::isClass($templateClass)) {
+			return $this->declared[$rendererClass] = [$templateClass, null];
+		}
+
+		try {
+			$properties = PropertyTypeResolver::resolveAllPublic($templateClass);
+		} catch (ReflectionException $e) {
+			return $this->declared[$rendererClass] = [$templateClass, null];
+		}
+
+		return $this->declared[$rendererClass] = [
+			$templateClass,
+			array_diff_key($properties, array_flip(self::VARIABLES)),
+		];
 	}
 
 	private function templateClassFor(string $rendererClassName): ?string

@@ -2640,9 +2640,17 @@ members stay for a consumer that turns the `@api` provider off.
 - Joining over every way reaching a template loses per-way precision: a variable one extending view's presenter always
   assigns is possibly undefined in the shared layout as soon as another extender's presenter does not
   (`RendererVariablesSpawnTest::testEveryWayReachingATemplateDecidesItsDefinedness`).
-- A renderer whose template class declares the variables (anything but `DefaultTemplate`, the bridge's `Template` and the floor) assigns
-  nothing the trace follows; a template shared with a `DefaultTemplate` renderer then reports that renderer's
-  variables as possibly undefined, naming the other renderer `(whose template class declares its variables)`.
+- A renderer whose template class declares the variables (anything but `DefaultTemplate`, the bridge's `Template` and the
+  floor) assigns nothing the trace follows: its way is the interface context, which defines every public property of
+  the class but the factory's (`FactoryProvidedVars::VARIABLES`, decided by the factory's rules) with the property's
+  type, read as `{templateType}` reads it (`FactoryProvidedVars::declaredVariablesOf()`, `PropertyTypeResolver`, the
+  class the factory really creates); whether a render assigns it is the template properties' question
+  (`TemplatePropertyJudge`), never an undefined variable (rule of 2026-11-30, `TemplateClassVariablesSpawnTest`). A
+  template shared with a `DefaultTemplate` renderer reports a variable one side lacks as possibly undefined, naming the
+  other renderer `(whose template class declares its variables)`. A class PHP cannot load at analysis time (it is read
+  at runtime, like `{templateType}`'s) opens the variables (`CallableFact::OPEN_UNLOADABLE_TEMPLATE_CLASS`): possibly
+  undefined, never undefined. Before, the interface context defined nothing, so a template of a typed template class
+  without `{templateType}` reported every variable of the class as undefined, the one `render()` assigned included.
 
 ## Template properties
 
