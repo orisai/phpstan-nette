@@ -271,6 +271,12 @@ no children *and* no way to learn any, and neither channel wraps that: the answe
 only a **closed** shape has earned — `$form->addContainer('sub');` as a whole statement really does own nothing, keeps
 its `FormContainer{}`, and is what lets `$form['sub']['nope']` be reported.
 
+A replicator is the exception since 2026-11-30: its rows exist for every name whatever its row factory is (the
+replicator row rule), so a row the trace cannot enumerate is still the row — the open shape of the class the
+replicator's `createContainer()` declares (`FormShapeProjector::isRowShape()`, `rowClassOf()`), with the reason
+`unresolved_row_factory` (`FormShapeProjection`) — and the replicator is a `FormReplicatorType` over it, not the bare
+replicator class whose `ArrayAccess<string, IComponent>` stub would answer an integer offset "does not exist".
+
 ### Component paths (`a-b`)
 
 Nette's `Container::getComponent()` splits a name on `IComponent::NameSeparator` (`-`) and descends
