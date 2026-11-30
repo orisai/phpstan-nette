@@ -23,7 +23,7 @@ final class ReadPointEffects
 	{
 		$form->addText('f');
 		unset($tmp);
-		assertType('Nette\ComponentModel\IComponent', $form['f']);
+		assertType('Nette\Forms\Controls\TextInput', $form['f']);
 	}
 
 	public function byReference(Form $form): void
