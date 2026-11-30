@@ -106,6 +106,17 @@ of first-run wall):
     type extension to read the rule's own shape (`resolvedShape()`), not `walk()`'s;
   - or the owner rules that a pending read is typed by its shape alone (disagrees with the end verdict whenever a reason
     exists).
+- **A row of a Kdyby replicator whose row factory the trace cannot resolve is reported missing** (checked 2026-11-30 with
+  the real `Kdyby\Replicator\Container`, kdyby/forms-replicator 3.0.1 and 2.0.0, not only the test double): `$form['rows']
+  = new Replicator($this->rowFactory, 1)` with the factory in a property, then `$form['rows'][0]['name']` reports
+  `offsetAccess.notFound :: Offset 0 does not exist on Kdyby\Replicator\Container` (and `nonOffsetAccessible` on the
+  `IComponent` row). Cause: `FormShapeProjector::replicatorType()` / `ContainerModel`'s leaf arm decline a replicator
+  whose inner row shape is not usable and degrade to a plain `ObjectType` of the replicator class, and
+  phpstan/phpstan-nette's `Forms/Container.stub` declares `ArrayAccess<string, IComponent>`, so PHPStan answers "no"
+  for an int offset. Against the ruling of 2026-11-27 (an unknown row is open, never missing). Fix: keep a replicator
+  type for an unresolved factory — int offsets answered maybe/yes with an open row (Kdyby creates every row with
+  `createContainer()`, `Nette\Forms\Container` unless `$containerClass` is set) — instead of the plain object type.
+  Not built in the round of 2026-11-30.
 - **Shapes still closing empty.** Each was left for its own reason, and no test pins any of them
   ([why it matters](forms.md#a-closed-empty-shape-is-a-defect-until-proven)):
   - a site in `ContainerModel` that never fires, and so cannot be pinned.

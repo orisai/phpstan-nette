@@ -84,6 +84,8 @@ final class RenderContextFact
 	/** @var list<ContextCreation> */
 	private array $creations;
 
+	private ?string $action;
+
 	/**
 	 * @param array<string, Registration> $filters
 	 * @param array<string, Registration> $functions
@@ -116,9 +118,11 @@ final class RenderContextFact
 		array $lateTags = [],
 		bool $own = false,
 		?array $site = null,
-		array $creations = []
+		array $creations = [],
+		?string $action = null
 	)
 	{
+		$this->action = $action;
 		$this->own = $own;
 		$this->site = $site;
 		$this->creations = $creations;
@@ -171,6 +175,7 @@ final class RenderContextFact
 			$data['own'],
 			self::siteFromArray($data['site']),
 			self::creationsFromArray($data['creations']),
+			is_string($data['site']['action'] ?? null) ? $data['site']['action'] : null,
 		);
 	}
 
@@ -205,7 +210,7 @@ final class RenderContextFact
 	}
 
 	// The shape keeps the site a plain array: one more nested shape in ContextShape makes PHPStan give up on the facts'
-	// whole array shape.
+	// whole array shape. A presenter's own context has no site; the slot keeps its entry action instead.
 
 	/**
 	 * @param array<string, int|string|null>|null $site
@@ -319,6 +324,12 @@ final class RenderContextFact
 		return $this->site;
 	}
 
+	// The action a presenter's request entered by, for its own template (the view may be another, set by setView()).
+	public function getAction(): ?string
+	{
+		return $this->action;
+	}
+
 	// Where the template object rendered was created and of which class (TemplateRegistry::CREATED_*), one per creation
 	// the render may render; none for the renderer's own template and an object whose creation the trace did not see.
 
@@ -360,7 +371,7 @@ final class RenderContextFact
 			'tags' => self::registrationsToArray($this->tags),
 			'lateTags' => $this->lateTags,
 			'own' => $this->own,
-			'site' => $this->site,
+			'site' => $this->site ?? ($this->action === null ? null : ['action' => $this->action]),
 			'creations' => $this->creations,
 		];
 	}

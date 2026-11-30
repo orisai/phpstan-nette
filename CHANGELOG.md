@@ -591,6 +591,6 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   or control class (`FileUses`, parsed through the shared rich parser only when the store key changes; the key holds
   each file's test-code exclusion and the installed nette/application version; `TemplatePropertyJudge::FORMAT_VERSION`
   4, a finding's `kind`, its location class, `line` and `renderer`); a render context carries its render statement
-  and the creations of the template object it renders (`RenderContextFact::getSite()`, `getCreations()`,
-  `PhpFactsCache::FORMAT_VERSION` 72), `new` of a template class is a template origin of the trace, and
+  and the creations of the template object it renders, a presenter's own its entry action (`RenderContextFact::getSite()`,
+  `getCreations()`, `getAction()`, `PhpFactsCache::FORMAT_VERSION` 73), `new` of a template class is a template origin of the trace, and
   `TemplatePropertyRule` tracks the answers of every class

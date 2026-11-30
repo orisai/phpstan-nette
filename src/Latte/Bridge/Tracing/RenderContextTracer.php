@@ -1028,6 +1028,10 @@ final class RenderContextTracer
 				// A presenter's template is rendered by Nette: its contexts have no render statement of their own.
 				$presenter && $observation->getIdentity() === TemplateTraceState::OWN ? null : $observation->getSite(),
 				$registry->getCreations(),
+				$presenter && $observation->getIdentity() === TemplateTraceState::OWN
+					&& $observation->getEntry() !== null && $observation->getEntry() !== Lifecycle::UNKNOWN_ACTION
+					? $observation->getEntry()
+					: null,
 			);
 			$facts[serialize(self::withoutSites($fact->toArray())) . "\0" . serialize($fact->toArray())] = $fact;
 		}
