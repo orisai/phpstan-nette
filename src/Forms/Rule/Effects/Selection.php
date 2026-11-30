@@ -18,6 +18,9 @@ use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Foreach_;
@@ -58,78 +61,105 @@ final class Selection
 	 */
 	public static function writesAsReadPoint(VariableEffects $facts): array
 	{
-		return self::memo($facts, 'writes', static function () use ($facts): array {
-			$entries = [];
-			foreach (self::region($facts) as [$body, $effects]) {
-				$variables = null;
-				$seen = [];
-				foreach ($effects as $effect) {
-					$at = $effect->getPoint()->getNode();
-					$id = spl_object_id($at);
-					if ($at instanceof Closure) {
-						$name = $effect->getName();
-						if (
-							$effect->getKind() === VariableEffect::EXPOSED
-							&& $effect->getReason()->is(Reason::CLOSURE_USE, 'byReference')
-							&& $name !== null
-						) {
-							$entries[] = [$at, $name];
-						}
+		return self::memo($facts, 'writes', static fn (): array => self::writes($facts, true));
+	}
 
-						continue;
-					}
+	/**
+	 * The writes of each variable as `writesAsReadPoint()`, but a property's or static property's target (`$form->foo =
+	 * 1`) modifies the object and writes no variable (ruling 2026-11-30): the variable still holds the same form.
+	 *
+	 * @return array<string, list<Node>>
+	 */
+	public static function writesOfReadPoint(VariableEffects $facts): array
+	{
+		return self::memo($facts, 'writesOf', static fn (): array => self::writes($facts, false));
+	}
 
-					if (isset($seen[$id])) {
-						continue;
-					}
-
-					if ($at instanceof Assign || $at instanceof AssignRef || $at instanceof AssignOp) {
-						$targets = [$at->var];
-					} elseif ($at instanceof Foreach_) {
-						$targets = $at->keyVar === null ? [$at->valueVar] : [$at->valueVar, $at->keyVar];
-					} else {
-						continue;
-					}
-
-					$seen[$id] = true;
-					$names = [];
-					foreach ($targets as $target) {
-						if ($target instanceof Variable) {
-							if (is_string($target->name)) {
-								$names[$target->name] = true;
-							}
-
-							continue;
-						}
-
-						if ($target instanceof ArrayDimFetch) {
-							continue;
-						}
-
-						$variables ??= self::variables($effects);
-						foreach (self::namedWithin($variables, $target) as $name) {
-							$names[$name] = true;
-						}
-
-						foreach (self::declaredWithin($body, $target) as $name) {
-							$names[$name] = true;
-						}
-					}
-
-					foreach ($names as $name => $_) {
+	/**
+	 * @return array<string, list<Node>>
+	 */
+	private static function writes(VariableEffects $facts, bool $propertyTargets): array
+	{
+		$entries = [];
+		foreach (self::region($facts) as [$body, $effects]) {
+			$variables = null;
+			$seen = [];
+			foreach ($effects as $effect) {
+				$at = $effect->getPoint()->getNode();
+				$id = spl_object_id($at);
+				if ($at instanceof Closure) {
+					$name = $effect->getName();
+					if (
+						$effect->getKind() === VariableEffect::EXPOSED
+						&& $effect->getReason()->is(Reason::CLOSURE_USE, 'byReference')
+						&& $name !== null
+					) {
 						$entries[] = [$at, $name];
 					}
+
+					continue;
+				}
+
+				if (isset($seen[$id])) {
+					continue;
+				}
+
+				if ($at instanceof Assign || $at instanceof AssignRef || $at instanceof AssignOp) {
+					$targets = [$at->var];
+				} elseif ($at instanceof Foreach_) {
+					$targets = $at->keyVar === null ? [$at->valueVar] : [$at->valueVar, $at->keyVar];
+				} else {
+					continue;
+				}
+
+				$seen[$id] = true;
+				$names = [];
+				foreach ($targets as $target) {
+					if ($target instanceof Variable) {
+						if (is_string($target->name)) {
+							$names[$target->name] = true;
+						}
+
+						continue;
+					}
+
+					if (
+						$target instanceof ArrayDimFetch
+						|| (
+							!$propertyTargets
+							&& (
+								$target instanceof PropertyFetch
+								|| $target instanceof NullsafePropertyFetch
+								|| $target instanceof StaticPropertyFetch
+							)
+						)
+					) {
+						continue;
+					}
+
+					$variables ??= self::variables($effects);
+					foreach (self::namedWithin($variables, $target) as $name) {
+						$names[$name] = true;
+					}
+
+					foreach (self::declaredWithin($body, $target) as $name) {
+						$names[$name] = true;
+					}
+				}
+
+				foreach ($names as $name => $_) {
+					$entries[] = [$at, $name];
 				}
 			}
+		}
 
-			self::inWalkOrder($entries);
-			$writes = [];
-			foreach ($entries as [$node, $name]) {
-				$writes[$name][] = $node;
-			}
+		self::inWalkOrder($entries);
+		$writes = [];
+		foreach ($entries as [$node, $name]) {
+			$writes[$name][] = $node;
+		}
 
-			return $writes;
-		});
+		return $writes;
 	}
 
 	/**
