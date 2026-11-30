@@ -227,6 +227,29 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		]);
 	}
 
+	public function testACertainReadNamesWhatPHPStanReportsNextOnIt(): void
+	{
+		$container = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\FollowUpContainer';
+		$never = "No path holds it here, and $container declares no createComponentNope().";
+		$this->analyse([self::Fixtures . '/FollowUpContainer.php'], [
+			[
+				"Component 'nope' does not exist on $container.",
+				27,
+				$never . ' PHPStan\'s own error on this line, the call of the undefined method'
+					. ' Nette\\ComponentModel\\IComponent::foo(), follows from this one: a read of a child no path holds is typed'
+					. ' IComponent.',
+			],
+			[
+				"Component 'nope' does not exist on $container.",
+				28,
+				$never . ' PHPStan\'s own error on this line, the access to the undefined property'
+					. ' Nette\\ComponentModel\\IComponent::$name, follows from this one: a read of a child no path holds is typed'
+					. ' IComponent.',
+			],
+			["Component 'nope' does not exist on $container.", 29, $never],
+		]);
+	}
+
 	private static function check(string $name): string
 	{
 		return ". Check isset(\$container['$name']) before reading it.";

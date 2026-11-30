@@ -1199,6 +1199,9 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   answer would make a warm run compute. Where such a read is certain and PHPStan reports a method `IComponent` does not
   declare, an offset or a property on it on the same line, the library's `noSuchComponent` says in its tip that
   PHPStan's error follows from it.
+  A read the rule decides certain at the read is typed as PHPStan's error type instead, from the rule's own verdict
+  (`FormReadJudge`, one decision for the finding and the type), so nothing is doubled there; an error type never stands
+  where no certain finding does (coordinator's default of 2026-11-30, second round).
 - **A template object the analysis cannot follow gets a note of its own at the site** (applying "silence keeps a
   visible reason"; the coordinator's default for its wording and identifier). Where a template class keeps PHPStan's
   `property.uninitialized` because of a construct of the user's code, `orisai.nette.latte.templatePropertiesNotFollowed`

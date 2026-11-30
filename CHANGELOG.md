@@ -52,7 +52,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`forms.enabled`, `forms.defaultContainerClass`)
 - Forms: rules for missing and possibly missing components (possibly wherever a literal name is read on a shape the
   analysis cannot close — names from data, a dynamic method name, lost fields — in the builder, handlers and other
-  methods, guarded by `isset()`, a checked `getComponent('x', false)`, an early return and `??`; certain in a handler
+  methods, guarded by `isset()`, a checked `getComponent('x', false)`, an early return and `??`; a read reported as
+  certainly missing where it stands is typed as PHPStan's error type, so PHPStan reports nothing more on what follows it,
+  and a certain read decided at the end of the run names PHPStan's error on it in its tip; certain in a handler
   only of a `createComponent*()` factory returning the form; a form read through `$this['form']`, a handler such a
   factory registers or `{input x}` in `{form form}` whose shape is open only because code outside its builder mutates
   it is judged by what first-party code may add to that instance, `add*()` calls included, certain where nothing can
@@ -328,7 +330,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   proof, a property store, a write in another closure's body and `unset()` of another variable do not.
 - Component and forms: a pending read carries what PHPStan reports next on its `IComponent` type
   (`ReadFollowUpNodeVisitor`, a rich-parser visitor; the pending entries of `PendingExistenceCollector` and
-  `FormPendingExistenceCollector` gain the follow-up), named in the tip of a certain `noSuchComponent`
+  `FormPendingExistenceCollector` gain the follow-up), named in the tip of a certain `noSuchComponent`; the component
+  rule's certain read names it too; `Forms\Rule\FormReadJudge` decides a read of a form child once, for
+  `FormShapeUnknownAccessRule`'s findings and for `FormAccessExpressionTypeResolver`'s `ErrorType` of a certain read
+  (`ContainerModel::provenAbsent()` and the projector's `ErrorType` of an offset read are gone)
 - Robustness against PHPStan's recursive types (phpstan-src#7257, adopted nowhere): the `{varType}` widening check
   without `reportAnyTypeWideningInVarType` stops descending into iterable values at depth 8; a type description a
   template, an include or the edge scope captures is kept only where it reads back as a supertype of the described

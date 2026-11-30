@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Component\SubmitterContext;
+use OriPhpstan\Nette\Forms\Rule\FormReadJudge;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
@@ -72,6 +73,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	private VisibleAdds $visible;
 
+	private FormReadJudge $judge;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		bool $enabled,
@@ -80,9 +83,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		ControlAnnotationValueTypeReader $catalogReader,
 		ContainerModel $model,
 		FormShapes $shapes,
-		VisibleAdds $visible
+		VisibleAdds $visible,
+		FormReadJudge $judge
 	)
 	{
+		$this->judge = $judge;
 		$this->catalog = $catalogReader;
 		$this->shapes = $shapes;
 		$this->submitters = new SubmitterContext($model);
@@ -119,6 +124,10 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return $this->variableType($expr, $scope);
 		}
 
+		if (($expr instanceof ArrayDimFetch || $expr instanceof MethodCall) && $this->certainlyMissing($expr, $scope)) {
+			return new ErrorType();
+		}
+
 		if ($expr instanceof ArrayDimFetch) {
 			return $this->offsetType($expr, $scope);
 		}
@@ -151,6 +160,32 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		}
 
 		return null;
+	}
+
+	// A read FormShapeUnknownAccessRule reports as certainly missing at the read is PHPStan's error type, decided by the
+	// rule's own judge, so PHPStan adds nothing on what follows the read. A read decided at the end of the run stays the
+	// component model's type.
+
+	/**
+	 * @param ArrayDimFetch|MethodCall $expr
+	 * @param Scope&DependencyTracker $scope
+	 */
+	private function certainlyMissing(Expr $expr, Scope $scope): bool
+	{
+		$key = 'judged|' . $scope->getFile() . '|' . spl_object_id($expr);
+		if (isset($this->resolving[$key])) {
+			return false;
+		}
+
+		$this->resolving[$key] = true;
+		try {
+			return $this->cache->trackDependencies(
+				$scope,
+				fn (): bool => $this->judge->judge($expr, $scope)->isCertain(),
+			);
+		} finally {
+			unset($this->resolving[$key]);
+		}
 	}
 
 	// PHPStan asks the extension before the type a condition specified for the expression, so a read under
@@ -361,7 +396,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 				$open = $shape->getUnknown()->hasUnknown() || $shape->getUnknown()->hasNameUnknown();
 
-				return $type instanceof MixedType && !$known && $open
+				return ($type instanceof MixedType && !$known && $open) || $type instanceof ErrorType
 					? $this->visible->typeOf($expr, $expr->var, $name, $baseType, $scope)
 						?? new ObjectType(IComponent::class)
 					: $type;

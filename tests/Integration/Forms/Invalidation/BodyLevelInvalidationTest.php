@@ -36,7 +36,7 @@ final class BodyLevelInvalidationTest extends FormsInvalidationMatrixCase
 	/**
 	 * The production reproduction in miniature, and the only scenario that runs its own revert:
 	 * step 0 pins the stale NEGATIVE (a warm run that keeps a shape whose field is gone, and with
-	 * it swallows a real method.notFound), step 1 pins the stale POSITIVE in the other direction.
+	 * it swallows a real noSuchComponent), step 1 pins the stale POSITIVE in the other direction.
 	 */
 	public function testFieldRemovedFromAFormSubclassConstructorBodyAndPutBack(): void
 	{
@@ -54,7 +54,7 @@ final class BodyLevelInvalidationTest extends FormsInvalidationMatrixCase
 						'traitField: string',
 						'factoryField: string',
 					),
-					[$this->undefinedSetRequired(), $this->missingComponent('ctorField', true)],
+					[$this->missingComponent('ctorField', true)],
 				),
 			],
 			[

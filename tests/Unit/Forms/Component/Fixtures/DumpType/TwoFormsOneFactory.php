@@ -28,7 +28,7 @@ final class TwoFormsOneFactory extends Control
 
 	public function filterSubmitted(ApplicationForm $f): void
 	{
-		dumpType($f['mainField']); // => Nette\ComponentModel\IComponent
+		dumpType($f['mainField']); // => *ERROR*
 		dumpType($f['filterField']); // => Nette\Forms\Controls\TextInput
 	}
 

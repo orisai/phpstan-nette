@@ -1,0 +1,16 @@
+includes:
+	- ../Component/component-real.neon
+
+services:
+	-
+		class: Tests\OriPhpstan\Nette\Unit\Forms\Inference\Support\ReadTypeAgreementRule
+		arguments:
+			rule: OriPhpstan\Nette\Forms\Rule\FormShapeUnknownAccessRule(
+				guard: @orisai.nette.configurationGuard
+				enabled: true
+				model: @containerModel
+				existence: @orisai.nette.component.childExistence
+				shapes: @orisai.nette.forms.tracedShapes
+			)
+		tags:
+			- phpstan.rules.rule

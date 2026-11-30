@@ -39,7 +39,8 @@ use const PREG_OFFSET_CAPTURE;
 
 // A warm run computes nothing and a cold run with the stores kept computes no stored answer (design rulings, "Caching"),
 // also for a project whose answers are computed with questions cut: two controls reading each other's form (a cycle),
-// rendering templates typed by it, with a handler handing the form to a helper; a builder whose onSuccess closure reads
+// rendering templates typed by it, with a handler handing the form to a helper; a handler reading a name its
+// form lacks before handing it to a helper reading another one (both certain, typed as PHPStan's error type); a builder whose onSuccess closure reads
 // the form's values (the re-entry guard of the closure's form) and fires an event of the control another closure is
 // appended to; a template rendering that form; a form built with a replicator, mutated by another class's method, whose
 // template reaches its rows by dynamic names and its controls by values and names a control only the outside adds may
@@ -132,6 +133,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/BellControl.php', self::bell());
 			$scenario->write('a/BellTemplate.php', self::bellTemplate());
 			$scenario->write('a/bell.latte', "{\$count}\n");
+			$scenario->write('a/HelperControl.php', self::helper());
 
 			$runs = [
 				'first' => $scenario->pristine(),
@@ -171,6 +173,22 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 				$findings['first'],
 				$dump,
 			);
+
+			self::assertContains(
+				'a/HelperControl.php:19 :: orisai.nette.component.noSuchComponent :: Form component \'direct\' does not'
+				. ' exist.',
+				$findings['first'],
+				$dump,
+			);
+			self::assertContains(
+				'a/HelperControl.php:25 :: orisai.nette.component.noSuchComponent :: Form component \'helper\' does not'
+				. ' exist.',
+				$findings['first'],
+				$dump,
+			);
+			foreach ($findings['first'] as $finding) {
+				self::assertStringNotContainsString('Nette\ComponentModel\IComponent::getValue()', $finding, $dump);
+			}
 
 			self::assertSame(
 				[LatteFormsRule::class, LatteTemplateGraphRule::class],
@@ -306,6 +324,43 @@ spl_autoload_register(static function (string $class): void {
 		require_once __DIR__ . '/a/' . $class . '.php';
 	}
 });
+
+PHP;
+	}
+
+	// A handler reading a name its form lacks, then handing the form to a helper reading another one: both certain, each
+	// read typed as PHPStan's error type.
+	private static function helper(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Form;
+
+final class HelperControl extends Nette\Application\UI\Control
+{
+
+	protected function createComponentEntry(): Form
+	{
+		$form = new Form();
+		$form->addText('a');
+		$form->onSuccess[] = [$this, 'succeeded'];
+
+		return $form;
+	}
+
+	public function succeeded(Form $form): void
+	{
+		$form['direct']->getValue();
+		$this->store($form);
+	}
+
+	private function store(Form $form): void
+	{
+		$form['helper']->getValue();
+	}
+
+}
 
 PHP;
 	}

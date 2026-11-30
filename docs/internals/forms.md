@@ -219,14 +219,18 @@ expression:
 - **the component-access walk**, for everything else — every `.latte`, every presenter or control that only consumes a
   form, and any `$this['xxxForm'][…]` access even inside a builder.
 
-They agree on everything you are likely to write, including a name a **closed** shape proves absent: both resolve it to
-`*ERROR*`, and `Form component 'nope' does not exist.` is the one and only report you get for it. The `*ERROR*` is what
-keeps it one report — an `IComponent` in its place makes core report the same mistake a second time as a `Call to an
-undefined method Nette\ComponentModel\IComponent::getValue()`, an undefined property, or a `Cannot access offset`, on top
-of ours.
-
-On the walk this needs the accessed expression's own **receiver** to carry the shape, which is what makes the absence a
-proof rather than a guess:
+A name the rule reports as certainly missing **at the read** — `Form component 'nope' does not exist.`, or an invalid
+path segment — is `*ERROR*` whichever machinery would answer it, and `noSuchComponent` is the one and only report you get
+for it: an `IComponent` in its place makes core report the same mistake a second time as a `Call to an undefined method
+Nette\ComponentModel\IComponent::getValue()`, an undefined property, or a `Cannot access offset`, on top of ours. The
+`*ERROR*` is not a second computation of the absence: `Forms\Rule\FormReadJudge` decides the read once, for
+`FormShapeUnknownAccessRule`'s findings and for `FormAccessExpressionTypeResolver`'s type, which asks it before any other
+answer for an offset, `getComponent()` or `offsetGet()` read; neither the projector nor the walk mints an `*ERROR*` for a
+read of their own (an absence the judge does not report, a read in a closure say, is `IComponent`, so PHPStan's own error
+on what follows it stands). `ReadTypeAgreementSpawnTest` walks every read of the fixtures and finds no certain read typed
+otherwise and no `*ERROR*` without a certain finding. A read decided at the end of the run (a handler's read of a form
+whose names other code may add) stays `IComponent` while the workers analyse, and its certain `noSuchComponent` names
+PHPStan's error in its tip (`ReadFollowUpNodeVisitor`), as does the component rule's certain read on any path.
 
 ```php
 $control['form'];                     // => ApplicationForm{name: string, sub: FormContainer{inner: string}}
@@ -1172,7 +1176,7 @@ protected function createComponentMain(): ApplicationForm
 
 public function filterSubmitted(ApplicationForm $f): void
 {
-    $f['mainField']; // => Nette\ComponentModel\IComponent — $main's shape does not leak here
+    $f['mainField']; // => *ERROR* — $main's shape does not leak here: 'mainField' does not exist on $filter
 }
 ```
 

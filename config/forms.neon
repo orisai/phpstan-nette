@@ -102,8 +102,19 @@ services:
 			model: @containerModel
 			shapes: @orisai.nette.forms.tracedShapes
 			visible: @orisai.nette.forms.visibleAdds
+			judge: @orisai.nette.forms.readJudge
 		tags:
 			- phpstan.broker.expressionTypeResolverExtension
+
+	# The decision on a read of a form child by name: FormShapeUnknownAccessRule's findings, and the error type of a read
+	# it reports as certainly missing.
+	orisai.nette.forms.readJudge:
+		class: OriPhpstan\Nette\Forms\Rule\FormReadJudge
+		arguments:
+			model: @containerModel
+			existence: @orisai.nette.component.childExistence
+			shapes: @orisai.nette.forms.tracedShapes
+		autowired: false
 
 	-
 		class: OriPhpstan\Nette\Forms\Inference\FormExistenceCheckTypeResolver

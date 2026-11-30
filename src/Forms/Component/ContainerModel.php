@@ -181,9 +181,7 @@ final class ContainerModel
 			$segments = ComponentPath::split($consts[0]->getValue());
 			$chain = array_merge([''], $segments);
 
-			$type = $this->walk($formShape, $chain, $scope);
-
-			return $type ?? $this->provenAbsent($formShape, $segments);
+			return $this->walk($formShape, $chain, $scope);
 		}
 
 		if ($consts !== []) {
@@ -196,41 +194,6 @@ final class ContainerModel
 		// A name that is not a constant is the component model's IComponent, answered before this model is asked
 		// (ComponentModelAccessDynamicReturnTypeExtension::dynamicRead()).
 		return null;
-	}
-
-	/**
-	 * The one place this walk answers a name it can PROVE is not there, and it answers it by asking
-	 * the projector rather than by re-deciding it: FormShapeProjector::offsetPath() mints an ErrorType
-	 * exactly when its unknownLeaf() is reached on a CLOSED shape, which is exactly when
-	 * FormShapeUnknownAccessRule reports orisai.nette.component.noSuchComponent for the same expression - same walk,
-	 * same three channels, same closedness. Every other answer it can give is dropped here, because
-	 * every other answer is one this walk already has its own better one for.
-	 *
-	 * PROVEN ABSENT is not UNRESOLVABLE, and the RECEIVER is what separates them. This runs only where
-	 * the accessed expression's own type is already a FormShapeType, so the shape asked is a shape the
-	 * analysis produced by watching a construction and the rule can read it off the very same node -
-	 * one mistake, one report, and the ErrorType is what stops the second one, PHPStan's own carrier
-	 * for a verdict already delivered. Everything that merely runs out of road keeps degrading to the
-	 * wrapped class's own ArrayAccess and its IComponent: an open shape, an unusable inner shape, a
-	 * factory the walk cannot follow, a classHop() that finds nothing.
-	 *
-	 * Deciding this down in walk()'s leaf arm instead - where it would also cover a bare receiver -
-	 * was measured and is wrong. classComponentShape() answers with an EMPTY, CLOSED shape for any
-	 * class that registers no createComponent factory, and that shape is a statement about the CLASS,
-	 * never about the fields of a form instance; all 19 corpus sites that reached the leaf arm with a
-	 * closed shape were of exactly that kind (a bare Nette\Application\UI\Form or ApplicationForm
-	 * parameter, no channel populated). An ErrorType there is a confidently-wrong answer nothing
-	 * reports beside it, since walk()'s single-segment arm hands back the bare class and leaves the
-	 * rule no shape to read - it silently deleted 17 findings across 6 files, 12 of them on 5 files of
-	 * the real app. The gate above admits none of them.
-	 *
-	 * @param non-empty-list<string> $segments
-	 */
-	private function provenAbsent(FormShape $formShape, array $segments): ?Type
-	{
-		$projected = FormShapeProjector::offsetPath($formShape, $segments);
-
-		return $projected instanceof ErrorType ? $projected : null;
 	}
 
 	/**
@@ -838,12 +801,9 @@ final class ContainerModel
 		// attached rather than returning anything (which is also why createComponentFallback() strips
 		// NullType off this channel). So no name this arm may refuse - whatever it cannot resolve
 		// degrades, through classHop() below and then to null and the wrapped class's own
-		// ArrayAccess<string, IComponent>, and this arm still never yields an ErrorType itself. What it
-		// no longer means is that the CHANNEL never answers an absence: when the accessed expression's
-		// own receiver is a FormShapeType, resolveFromFormShapeReceiver() takes this arm's null and asks
-		// provenAbsent() - the projector's own ErrorType, for the shape the rule reads off that same
-		// node, so one mistake gets one report either way. Its docblock has the reason that gate is on
-		// the receiver and not down here.
+		// ArrayAccess<string, IComponent>, and this arm never yields an ErrorType: a read the rule reports
+		// as certainly missing is typed so by FormAccessExpressionTypeResolver from the rule's own verdict
+		// (FormReadJudge), before any extension is asked.
 		//
 		// WHICH answer an expression gets is not a property of the expression. The projector is gated on
 		// the FILE: FormAccessExpressionTypeResolver::getType() bails on

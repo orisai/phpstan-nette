@@ -189,13 +189,6 @@ abstract class FormsInvalidationMatrixCase extends BaseTestCase
 			. " :: Form component '" . $name . "' " . ($certain ? 'does not exist.' : 'may not exist.');
 	}
 
-	protected function undefinedSetRequired(): string
-	{
-		return 'ScratchChildControl.php:' . self::SET_REQUIRED_LINE
-			. ' :: method.notFound :: Call to an undefined method '
-			. 'Nette\ComponentModel\IComponent::setRequired().';
-	}
-
 	/**
 	 * @param bool|int|string|list<string> $value
 	 */
