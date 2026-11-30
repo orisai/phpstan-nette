@@ -85,6 +85,20 @@ of first-run wall):
 
 ## Forms
 
+- **One finding for a certainly missing component** (coordinator, 2026-11-30; not built). Proposed rule: where the
+  library reports a certain absence or kind mismatch of a read, the read is typed `ErrorType` (as PHPStan types an
+  offset it reported missing), so no `method.notFound` follows on the same expression; where its finding is only
+  possible, the declared or joined type stays (PHPStan's own possibly-missing offsets keep the offset's value type,
+  and a follow-up on it is about the value when it is there). Today only a read on a receiver typed `FormShapeType`
+  gets the `ErrorType` (`ContainerModel::provenAbsent()`, `FormShapeProjector::offsetPath()`). A read on a form handed
+  to a helper or a handler parameter is certain only at the end of the run (`FormExistencePendingJudgement`, the
+  instance rules over the outside adds of every file), after its type was computed as the ArrayAccess's
+  `IComponent`, which is why the class-method path doubles while the script's local, typed by its traced shape, does
+  not. Typing it needs the outside adds before the analysis (the pre-analysis `ComponentAddIndex`) or an owner
+  ruling that a pending read is typed by its shape alone. The template doubling (`{input rows-ad}` with
+  `AppContainer::getControl()`) does not reproduce on the library's fixtures (`TemplateRowsSpawnTest`, both Latte
+  lines: no `method.notFound` beside `containerAsControl`); the place to apply the rule is
+  `FormMacroTypeResolver::helperCallType()` (a field macro whose every identity is a container → `ErrorType`).
 - **Shapes still closing empty.** Each was left for its own reason, and no test pins any of them
   ([why it matters](forms.md#a-closed-empty-shape-is-a-defect-until-proven)):
   - a site in `ContainerModel` that never fires, and so cannot be pinned.
