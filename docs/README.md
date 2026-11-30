@@ -1229,6 +1229,20 @@ from the render paths it traces (needs `orisai.nette.latte.enabled` and template
   template for itself, `$flashes`, and with `orisai.nette.latte.templateFactoryContainerLoader` set `$user`,
   `$baseUrl`, `$basePath` when the container wires them), each only where the property's native type accepts the
   value.
+- A template created at a call site is judged the same way, by what happens to that object between its creation and
+  each render of it: `$templateFactory->createTemplate($this, FooTemplate::class)` with the class as a constant (no
+  class argument: the factory's own class), `$this->createTemplate(FooTemplate::class)` of a control or presenter, and
+  `new FooTemplate($latte)`. Assignments count through locals, helper methods receiving the object,
+  `setParameters()`/`add()` and render parameters; the factory's variables count for the control that creation
+  passes (`$this`: `$control` and the attached `$presenter`; `null`: neither; `$user`, `$baseUrl`, `$basePath` and
+  `$flashes` whatever it passes), and nothing for `new`, which no factory creates. A finding stands at the render call
+  of that object, and its tip names where the template is created:
+
+  ```php
+  $template = $this->templateFactory->createTemplate($this, BellTemplate::class);
+  $template->count = 1;
+  $template->render(__DIR__ . '/bell.latte'); // BellTemplate::$unread is not assigned on any render path of BellControl.
+  ```
 - The template class is a contract: the template trusts every property it declares (see
   [template variables](#latte-template-variables-assigned-in-php)), and whoever renders the template has to fulfil it.
   A property a render does not assign is reported where the template is rendered — at the `->render()`,
@@ -1260,15 +1274,20 @@ from the render paths it traces (needs `orisai.nette.latte.enabled` and template
   `TypeError` when the template is created: `orisai.nette.latte.templatePropertyFactoryTypeError`. Since 3.2.7 such a
   value is skipped, and the property counts as initialised only where the render paths assign it (`public UserEntity
   $user;` assigned in `beforeRender()`).
-- Everything the analysis cannot follow keeps PHPStan's own `property.uninitialized`: a template class another
-  first-party file may create, render or hand on (`new ArticleTemplate(…)`, a parameter typed with it in a mail
-  service rendering it; reading its properties and test code, unless `component.adds.fromTests` counts it, are no
-  reason), a renderer whose
+- Everything the analysis cannot follow keeps PHPStan's own `property.uninitialized`: a template class code the
+  analysis does not trace as a renderer may create, render or hand on (`new ArticleTemplate(…)` in a service,
+  `ArticleTemplate::class` handed around; reading its properties and test code, unless `component.adds.fromTests` counts
+  it, are no reason), a template created at a site whose class is no constant (`createTemplate($this, $class)`), that
+  is stored in a property or handed to code the trace does not read before it is rendered, a renderer whose
   template class is dynamic, whose templates are handed to code the trace does not read, a presenter with a
   per-action template class (`ArticleEditTemplate`) or whose lifecycle has no traced path, a property only a render of
   another template object of the renderer may not assign, and `$presenter` of a control's template unless every
   creation of the control is a `createComponent<Name>()` of a presenter or of an attached control, `$user`,
-  `$baseUrl`, `$basePath` without the container loader.
+  `$baseUrl`, `$basePath` without the container loader. Such a class's reason is not on PHPStan's finding, which an
+  extension cannot change; it is one of the cases listed here.
+- A template handed in as a parameter (`public function send(ArticleTemplate $template)` rendering it) is not judged
+  there: the parameter type is itself a contract the callers answer for, so a class rendered that way keeps PHPStan's
+  `property.uninitialized`.
 
 A property with a default, a static, promoted or readonly one, and one the template class's own constructor writes is
 never judged.

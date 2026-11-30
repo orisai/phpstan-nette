@@ -65,12 +65,14 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 	private const RENDERERS = [
 		'AssignControl',
 		'BannerControl',
+		'BellControl',
 		'FirstControl',
 		'PickControl',
 		'RowsControl',
 		'SecondControl',
 		'RowsTemplate',
 		'BannerTemplate',
+		'BellTemplate',
 	];
 
 	/**
@@ -125,6 +127,9 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/BannerControl.php', self::banner());
 			$scenario->write('a/BannerTemplate.php', self::bannerTemplate());
 			$scenario->write('a/banner.latte', "{\$title}\n");
+			$scenario->write('a/BellControl.php', self::bell());
+			$scenario->write('a/BellTemplate.php', self::bellTemplate());
+			$scenario->write('a/bell.latte', "{\$count}\n");
 
 			$runs = [
 				'first' => $scenario->pristine(),
@@ -155,6 +160,12 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			self::assertContains(
 				'a/BannerControl.php:14 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 				. ' BannerTemplate::$subtitle is not assigned on any render path of BannerControl.',
+				$findings['first'],
+				$dump,
+			);
+			self::assertContains(
+				'a/BellControl.php:21 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+				. ' BellTemplate::$unread is not assigned on any render path of BellControl.',
 				$findings['first'],
 				$dump,
 			);
@@ -630,6 +641,57 @@ final class BannerTemplate extends Template
 	public string $title;
 
 	public ?string $subtitle;
+
+}
+
+PHP;
+	}
+
+	// A template created at a site through the template factory, rendered without one of its properties.
+	private static function bell(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+use Nette\Bridges\ApplicationLatte\TemplateFactory;
+
+final class BellControl extends Control
+{
+
+	private TemplateFactory $factory;
+
+	public function __construct(TemplateFactory $factory)
+	{
+		$this->factory = $factory;
+	}
+
+	public function render(): void
+	{
+		/** @var BellTemplate $template */
+		$template = $this->factory->createTemplate($this, BellTemplate::class);
+		$template->count = 1;
+		$template->render(__DIR__ . '/bell.latte');
+	}
+
+}
+
+PHP;
+	}
+
+	private static function bellTemplate(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Bridges\ApplicationLatte\Template;
+
+final class BellTemplate extends Template
+{
+
+	public int $count;
+
+	public int $unread;
 
 }
 

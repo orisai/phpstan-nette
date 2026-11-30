@@ -4,8 +4,14 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use function array_values;
+use function ksort;
+use function serialize;
+use const SORT_STRING;
 
 // registers it (and, when not, why a path lacks it), each variable assigned with the union of its assigned types, the
 // registrations opening a set, and its file.
@@ -13,6 +19,7 @@ use PHPStan\Type\TypeCombinator;
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
  * @phpstan-type Assignment array{always: bool, type: Type, reason: string|null}
  * @phpstan-type Opening array{type: self::FILTER|self::FUNCTION|self::TAG|self::VARIABLE, reason: CallableFact::OPEN_*, method: string}
+ * @phpstan-type Creation array{kind: RenderContextFact::CREATED_*, class: string|null, control: PhpRenderFacts::CONTROL_*|null, file: string, line: int}
  */
 final class TemplateRegistry
 {
@@ -39,23 +46,56 @@ final class TemplateRegistry
 	/** @var string|false|null */
 	private $file;
 
+	/** @var array<string, Creation> */
+	private array $creations;
+
 	/**
 	 * @param array<self::FILTER|self::FUNCTION|self::TAG, array<string, Registration>> $callables
 	 * @param array<string, Assignment> $variables
 	 * @param array<string, Opening> $openings
 	 * @param string|false|null $file
+	 * @param array<string, Creation> $creations
 	 */
-	private function __construct(array $callables, array $variables, array $openings, $file)
+	private function __construct(array $callables, array $variables, array $openings, $file, array $creations = [])
 	{
 		$this->callables = $callables;
 		$this->variables = $variables;
 		$this->openings = $openings;
 		$this->file = $file;
+		$this->creations = $creations;
 	}
 
 	public static function empty(): self
 	{
 		return new self([self::FILTER => [], self::FUNCTION => [], self::TAG => []], [], [], null);
+	}
+
+	// Where the template object was created and of which class, one per creation the paths joined here took; none for
+	// the renderer's own template and an object the trace did not see created.
+
+	/**
+	 * @return list<Creation>
+	 */
+	public function getCreations(): array
+	{
+		$creations = $this->creations;
+		ksort($creations, SORT_STRING);
+
+		return array_values($creations);
+	}
+
+	/**
+	 * @param Creation $creation
+	 */
+	public function withCreation(array $creation): self
+	{
+		return new self(
+			$this->callables,
+			$this->variables,
+			$this->openings,
+			$this->file,
+			[serialize($creation) => $creation],
+		);
 	}
 
 	/**
@@ -99,7 +139,7 @@ final class TemplateRegistry
 		$callables = $this->callables;
 		$callables[$type][$name] = ['always' => true, 'fact' => $fact, 'reason' => null];
 
-		return new self($callables, $this->variables, $this->openings, $this->file);
+		return new self($callables, $this->variables, $this->openings, $this->file, $this->creations);
 	}
 
 	/**
@@ -111,7 +151,7 @@ final class TemplateRegistry
 		$callables = $this->callables;
 		$callables[$type][$name] = $registration;
 
-		return new self($callables, $this->variables, $this->openings, $this->file);
+		return new self($callables, $this->variables, $this->openings, $this->file, $this->creations);
 	}
 
 	// An assignment replaces what the path had: the variable is defined from here on, with the assigned type.
@@ -120,7 +160,7 @@ final class TemplateRegistry
 		$variables = $this->variables;
 		$variables[$name] = ['always' => true, 'type' => $type, 'reason' => null];
 
-		return new self($this->callables, $variables, $this->openings, $this->file);
+		return new self($this->callables, $variables, $this->openings, $this->file, $this->creations);
 	}
 
 	/**
@@ -131,7 +171,7 @@ final class TemplateRegistry
 		$variables = $this->variables;
 		$variables[$name] = $assignment;
 
-		return new self($this->callables, $variables, $this->openings, $this->file);
+		return new self($this->callables, $variables, $this->openings, $this->file, $this->creations);
 	}
 
 	/**
@@ -148,7 +188,7 @@ final class TemplateRegistry
 		$openings = $this->openings;
 		$openings[$key] = ['type' => $type, 'reason' => $reason, 'method' => $method];
 
-		return new self($this->callables, $this->variables, $openings, $this->file);
+		return new self($this->callables, $this->variables, $openings, $this->file, $this->creations);
 	}
 
 	/**
@@ -156,7 +196,7 @@ final class TemplateRegistry
 	 */
 	public function withFile($file): self
 	{
-		return new self($this->callables, $this->variables, $this->openings, $file);
+		return new self($this->callables, $this->variables, $this->openings, $file, $this->creations);
 	}
 
 	// A path without this template object at all joins as one that registered nothing on it. Different files join as
@@ -180,6 +220,7 @@ final class TemplateRegistry
 			$this->file === $other->file
 				? $this->file
 				: ($apart ? self::FILE_OPAQUE : TemplateFiles::either($this->file, $other->file)),
+			$this->creations + $other->creations,
 		);
 	}
 

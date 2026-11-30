@@ -610,8 +610,9 @@ Next, in order:
     code the trace does not read, `$this->vendorHelper->fill($this->template)`; legitimate, listed, no finding); a
     presenter with a per-action template class (above); a presenter whose lifecycle has no traced path (a `run()`
     override, library limit); a renderer rendering no template of its own or without discovery facts; a template class
-    another first-party file creates, renders or hands on (`Mailer::send(LooseTemplate $t)` rendering it; a later step
-    could trace such a file as a renderer of its own); a failing render that is not the renderer's own template;
+    another first-party file creates, renders or hands on (`Mailer::send(LooseTemplate $t)` rendering it is the
+    parameter contract, owner 2026-11-30); a failing render of a template whose creation the trace did not see or
+    whose class is no constant;
     factory state the analysis cannot see (`$user`/`$baseUrl`/`$basePath` without `templateFactoryContainerLoader`, a
     control's `$presenter` not proven attached, a declared type that only maybe accepts the value: `ArticlePresenter
     $presenter` while the creator is a base presenter); `setFile($var)` and `{include $var}` do not stop the judge
@@ -624,16 +625,12 @@ Next, in order:
     by line order: a reassignment between the attach and the render, or a closure defined before the attach and run
     after it, is not told apart;
   - a template class configured as the factory's `templateClass` without a container loader (scan of `.neon` files);
-  - map a non-own render context to the class it renders (the trace knows the creation site), so a renderer rendering
-    templates of several classes does not leave them all to PHPStan when one fails;
-  - the contract ruling of 2026-11-30 for templates that are no renderer's own: one created at a site
-    (`$this->templateFactory->createTemplate($this, FooTemplate::class)`, `createTemplate()` of another object) and one
-    constructed with `new FooTemplate($latte)` (no template origin of the trace today: `TemplateRecognizer` knows
-    `->template`, `getTemplate()` and trusted `createTemplate()` calls only) are still left to PHPStan when a render of
-    them fails. Needs the template class on the non-own observation (the `::class` argument or the `new` class, read
-    where `TemplateEffects::originIdentity()` creates the fresh identity), the factory's writes only for a factory
-    creation (none for `new`), and the `FileUses` `new` creation no longer blocking the class when the creating file is
-    a traced renderer; then the finding lands on the render call like the own template's.
+  - a template created at a site and stored in a property (`$this->stored = $template`, rendered in another method)
+    is an end context: its class is left to PHPStan. Tracing the property within the class (the core's allocations)
+    would let the render in the other method count;
+  - the reason a template class is left to PHPStan (a non-constant class at a site, an escaped template, a parameter)
+    is not visible on PHPStan's `property.uninitialized`: no extension point changes another rule's error. A library
+    note at the site (an identifier of its own, ignorable) would make it visible; owner to decide.
 
 ## Upstream
 

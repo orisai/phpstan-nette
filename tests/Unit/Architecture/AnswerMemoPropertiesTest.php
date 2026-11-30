@@ -188,7 +188,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'scope passes kept by the open questions\' rules (consulted questions, cuts, taint)',
 			),
 			'Latte/Bridge/Tracing/TemplateEffects.php' => array_fill_keys(
-				['engineValues', 'origins', 'located'],
+				['engineValues', 'origins', 'located', 'freshCreations'],
 				self::PER_TRACE,
 			),
 			'Latte/Bridge/Tracing/TemplatePathResolver.php' => ['readSet' => self::PER_TRACE],

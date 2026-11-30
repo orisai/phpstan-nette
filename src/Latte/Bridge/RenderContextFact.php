@@ -16,13 +16,25 @@ use const SORT_STRING;
  * @phpstan-type Assignment array{always: bool, type: string, reason: string|null}
  * @phpstan-type FileAlternative array{kind: 'literal'|'pattern'|'unknown', path: string}
  * @phpstan-type RenderSite array{file: string, line: int, class: string|null}
+ * @phpstan-type ContextCreation array{kind: string, class: string|null, control: string|null, file: string, line: int}
  * @phpstan-type Opening array{type: 'filter'|'function'|'tag'|'variable', reason: CallableFact::OPEN_*, method: string}
  * @phpstan-type RegistrationShape array{always: bool, fact: CallableShape, reason: string|null}
- * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool, tags: array<string, RegistrationShape>, lateTags: list<string>, own: bool, site: array<string, int|string|null>|null}
+ * @phpstan-type ContextShape array{label: string, view: string|null, file: string|null, conventional: bool, filters: array<string, RegistrationShape>, functions: array<string, RegistrationShape>, openings: list<Opening>, lateFilters: list<string>, lateFunctions: list<string>, variables: array<string, Assignment>, lateVariables: list<string>, alternatives: list<FileAlternative>, engine: bool, tags: array<string, RegistrationShape>, lateTags: list<string>, own: bool, site: array<string, int|string|null>|null, creations: list<array<string, int|string|null>>}
  * @phpstan-import-type CallableShape from CallableFact
  */
 final class RenderContextFact
 {
+
+	// TemplateFactory::createTemplate(): the class argument, null for the factory's own class.
+	public const CREATED_BY_FACTORY = 'factory';
+
+	// A control's own createTemplate(): the class argument, null for the control's own template class.
+	public const CREATED_BY_CONTROL = 'control';
+
+	public const CREATED_BY_NEW = 'new';
+
+	// A creation whose class the trace cannot name.
+	public const CREATED_UNKNOWN = 'unknown';
 
 	private string $label;
 
@@ -69,6 +81,9 @@ final class RenderContextFact
 	/** @var RenderSite|null */
 	private ?array $site;
 
+	/** @var list<ContextCreation> */
+	private array $creations;
+
 	/**
 	 * @param array<string, Registration> $filters
 	 * @param array<string, Registration> $functions
@@ -81,6 +96,7 @@ final class RenderContextFact
 	 * @param array<string, Registration> $tags
 	 * @param list<string> $lateTags
 	 * @param RenderSite|null $site
+	 * @param list<ContextCreation> $creations
 	 */
 	public function __construct(
 		string $label,
@@ -99,11 +115,13 @@ final class RenderContextFact
 		array $tags = [],
 		array $lateTags = [],
 		bool $own = false,
-		?array $site = null
+		?array $site = null,
+		array $creations = []
 	)
 	{
 		$this->own = $own;
 		$this->site = $site;
+		$this->creations = $creations;
 		ksort($tags, SORT_STRING);
 		sort($lateTags, SORT_STRING);
 		$this->tags = $tags;
@@ -152,7 +170,38 @@ final class RenderContextFact
 			$data['lateTags'],
 			$data['own'],
 			self::siteFromArray($data['site']),
+			self::creationsFromArray($data['creations']),
 		);
+	}
+
+	/**
+	 * @param list<array<string, int|string|null>> $creations
+	 * @return list<ContextCreation>
+	 */
+	private static function creationsFromArray(array $creations): array
+	{
+		$read = [];
+		foreach ($creations as $creation) {
+			$class = $creation['class'] ?? null;
+			$control = $creation['control'] ?? null;
+			if (
+				!is_string($creation['kind'] ?? null)
+				|| !is_string($creation['file'] ?? null)
+				|| !is_int($creation['line'] ?? null)
+			) {
+				continue;
+			}
+
+			$read[] = [
+				'kind' => $creation['kind'],
+				'class' => is_string($class) ? $class : null,
+				'control' => is_string($control) ? $control : null,
+				'file' => $creation['file'],
+				'line' => $creation['line'],
+			];
+		}
+
+		return $read;
 	}
 
 	// The shape keeps the site a plain array: one more nested shape in ContextShape makes PHPStan give up on the facts'
@@ -270,6 +319,17 @@ final class RenderContextFact
 		return $this->site;
 	}
 
+	// Where the template object rendered was created and of which class (TemplateRegistry::CREATED_*), one per creation
+	// the render may render; none for the renderer's own template and an object whose creation the trace did not see.
+
+	/**
+	 * @return list<ContextCreation>
+	 */
+	public function getCreations(): array
+	{
+		return $this->creations;
+	}
+
 	/**
 	 * @return list<string>
 	 */
@@ -301,6 +361,7 @@ final class RenderContextFact
 			'lateTags' => $this->lateTags,
 			'own' => $this->own,
 			'site' => $this->site,
+			'creations' => $this->creations,
 		];
 	}
 

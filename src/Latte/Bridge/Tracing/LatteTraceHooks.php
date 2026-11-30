@@ -48,6 +48,9 @@ use function strtolower;
 
 // The Latte domain on top of the Nette model: statements register filters and functions on template objects and
 // render them; calls change the action and view or end the request.
+/**
+ * @phpstan-import-type Creation from TemplateRegistry
+ */
 final class LatteTraceHooks implements TraceHooks
 {
 
@@ -353,10 +356,14 @@ final class LatteTraceHooks implements TraceHooks
 
 		switch ($effect['kind']) {
 			case 'init':
-				return $domain->withRegistry(
-					$identity,
-					$effect['fromCreate'] === true ? $domain->getCreation() : TemplateRegistry::empty(),
-				);
+				$registry = $effect['fromCreate'] === true ? $domain->getCreation() : TemplateRegistry::empty();
+				$creation = $effect['creation'] ?? null;
+				if (is_array($creation)) {
+					/** @phpstan-var Creation $creation */
+					$registry = $registry->withCreation($creation);
+				}
+
+				return $domain->withRegistry($identity, $registry);
 			case 'callable':
 				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG $type */
 				$type = $effect['type'];
@@ -511,6 +518,12 @@ final class LatteTraceHooks implements TraceHooks
 			? $state->getVar(NetteModel::VAR_SENT)
 			: $state->getVar(NetteModel::VAR_VIEW);
 
+		$registry = $domain->registry($identity);
+		$creation = $registry->getCreations() === [] ? $this->effects->creationOf($identity) : null;
+		if ($creation !== null) {
+			$registry = $registry->withCreation($creation);
+		}
+
 		return $domain->withObservation(new TemplateObservation(
 			$this->nextObservation++,
 			$identity,
@@ -518,7 +531,7 @@ final class LatteTraceHooks implements TraceHooks
 			$view === '' || $view === Lifecycle::UNKNOWN_ACTION ? null : $view,
 			$file,
 			$conventional,
-			$domain->registry($identity),
+			$registry,
 			$identity !== TemplateTraceState::OWN
 				? null
 				: ($explicit ? self::FILE_SITE_EXPLICIT : $state->getVar(self::VAR_FILE_SITE)),
@@ -850,7 +863,7 @@ final class LatteTraceHooks implements TraceHooks
 		$site = ['file' => $frame->getFile(), 'line' => $call->getStartLine()];
 		foreach ($effects as $effect) {
 			$domain = $this->anywhere(
-				$this->apply($domain, $effect, $frame, $ended),
+				$this->apply($domain, $effect, $frame, $ended, self::renderSite($frame, $call->getStartLine())),
 				$effect,
 				$frame,
 				$site,

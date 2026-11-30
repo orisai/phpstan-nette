@@ -5,9 +5,12 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 use Latte\Engine as LatteEngine;
 use Nette\Application\Responses\TextResponse;
 use Nette\Application\UI\Presenter as UiPresenter;
+use Nette\Application\UI\Template as UiTemplate;
 use Nette\Application\UI\TemplateFactory as UiTemplateFactory;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
@@ -29,6 +32,7 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignOp\Coalesce;
 use PhpParser\Node\Expr\BinaryOp;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\Include_;
@@ -89,7 +93,8 @@ use function substr;
 // A template object is named by where it comes from: the renderer's own template, the one createTemplate() builds
 // (inside an override), one a local holds, or one created in place.
 /**
- * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
+ * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
+ * @phpstan-import-type Creation from TemplateRegistry
  */
 final class TemplateEffects
 {
@@ -137,6 +142,9 @@ final class TemplateEffects
 
 	/** @var array<string, array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, inputs: list<string>}> */
 	private array $located = [];
+
+	/** @var array<string, Creation> */
+	private array $freshCreations = [];
 
 	public function __construct(
 		TemplateRecognizer $recognizer,
@@ -1563,7 +1571,7 @@ final class TemplateEffects
 	}
 
 	/**
-	 * @return array{kind: 'init', identity: string, fromCreate: bool}|null
+	 * @return array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|null
 	 */
 	private function init(Assign $assign, Frame $frame, PathState $state): ?array
 	{
@@ -1573,39 +1581,178 @@ final class TemplateEffects
 
 		$local = self::ENGINE_PREFIX . self::local($frame, $assign->var->name);
 		if (isset($this->value($assign->expr, $frame, $state, $assign->var->name)[$local])) {
-			return ['kind' => 'init', 'identity' => $local, 'fromCreate' => false];
+			return ['kind' => 'init', 'identity' => $local, 'fromCreate' => false, 'creation' => null];
 		}
 
-		if (
-			!$this->recognizer->isTrustedCreateTemplateCall(
-				$assign->expr,
-				$frame->getEntryClass(),
-				$frame->getLexicalClass(),
-			)
-			|| self::isCreateTemplateFrame($frame)
-		) {
+		if (self::isCreateTemplateFrame($frame)) {
+			return null;
+		}
+
+		if ($assign->expr instanceof New_ && $this->newTemplateClass($assign->expr, $frame) !== null) {
+			return [
+				'kind' => 'init',
+				'identity' => self::local($frame, $assign->var->name),
+				'fromCreate' => false,
+				'creation' => $this->creation($assign->expr, $frame),
+			];
+		}
+
+		if (!$this->recognizer->isTrustedCreateTemplateCall(
+			$assign->expr,
+			$frame->getEntryClass(),
+			$frame->getLexicalClass(),
+		)) {
 			return null;
 		}
 
 		$call = $assign->expr;
-		$fromCreate = true;
+		$receiver = null;
 		if ($call instanceof MethodCall) {
 			$receiver = $this->recognizer->classOfReceiverExpr(
 				$call->var,
 				$frame->getEntryClass(),
 				$frame->getLexicalClass(),
 			);
-			$fromCreate = $receiver === null || !$receiver->is(UiTemplateFactory::class);
 		} elseif ($call instanceof StaticCall) {
 			$receiver = $this->recognizer->staticCallReceiverClass(
 				$call,
 				$frame->getEntryClass(),
 				$frame->getLexicalClass(),
 			);
-			$fromCreate = $receiver === null || !$receiver->is(UiTemplateFactory::class);
 		}
 
-		return ['kind' => 'init', 'identity' => self::local($frame, $assign->var->name), 'fromCreate' => $fromCreate];
+		return [
+			'kind' => 'init',
+			'identity' => self::local($frame, $assign->var->name),
+			'fromCreate' => $receiver === null || !$receiver->is(UiTemplateFactory::class),
+			'creation' => $this->creation($call, $frame),
+		];
+	}
+
+	// Where a template object is created and of which class: TemplateFactory::createTemplate() with its control and
+	// class arguments, a control's createTemplate() on itself with its class argument, `new` of a template class; a
+	// class argument that is no constant, a spread argument or another object's createTemplate() is a creation of a
+	// class the trace cannot name.
+
+	/**
+	 * @return Creation|null
+	 */
+	private function creation(Expr $expr, Frame $frame): ?array
+	{
+		$site = ['file' => $frame->getFile(), 'line' => $expr->getStartLine()];
+		if ($expr instanceof New_) {
+			$class = $this->newTemplateClass($expr, $frame);
+
+			return $class === null
+				? null
+				: ['kind' => RenderContextFact::CREATED_BY_NEW, 'class' => $class, 'control' => null] + $site;
+		}
+
+		if (!$expr instanceof MethodCall && !$expr instanceof StaticCall) {
+			return null;
+		}
+
+		$unknown = ['kind' => RenderContextFact::CREATED_UNKNOWN, 'class' => null, 'control' => null] + $site;
+		foreach ($expr->args as $arg) {
+			if (!$arg instanceof Node\Arg || $arg->unpack) {
+				return $unknown;
+			}
+		}
+
+		$entry = $frame->getEntryClass();
+		$lexical = $frame->getLexicalClass();
+		$receiver = $expr instanceof MethodCall
+			? $this->recognizer->classOfReceiverExpr($expr->var, $entry, $lexical)
+			: $this->recognizer->staticCallReceiverClass($expr, $entry, $lexical);
+		if ($receiver !== null && $receiver->is(UiTemplateFactory::class)) {
+			$class = $this->createdClass(TemplateRecognizer::argValue($expr->args, 1, 'class'), $frame);
+			if ($class === false) {
+				return $unknown;
+			}
+
+			$control = TemplateRecognizer::argValue($expr->args, 0, 'control');
+			$literal = $control === null ? null : $this->recognizer->literalType($control);
+			if ($control === null || ($literal !== null && $literal->isNull()->yes())) {
+				$kind = PhpRenderFacts::CONTROL_NONE;
+			} elseif ($control instanceof Variable && $control->name === 'this') {
+				$kind = PhpRenderFacts::CONTROL_SELF;
+			} else {
+				$kind = PhpRenderFacts::CONTROL_OTHER;
+			}
+
+			return ['kind' => RenderContextFact::CREATED_BY_FACTORY, 'class' => $class, 'control' => $kind] + $site;
+		}
+
+		$own = $expr instanceof MethodCall
+			? $expr->var instanceof Variable && $expr->var->name === 'this'
+			: $expr->class instanceof Name && in_array(
+				strtolower($expr->class->toString()),
+				['self', 'parent', 'static'],
+				true,
+			);
+		$class = $own ? $this->createdClass(TemplateRecognizer::argValue($expr->args, 0, 'class'), $frame) : false;
+
+		return $class === false
+			? $unknown
+			: ['kind' => RenderContextFact::CREATED_BY_CONTROL, 'class' => $class, 'control' => null] + $site;
+	}
+
+	// The class a creation's class argument names: null for none (or null), false for one the trace cannot name.
+
+	/**
+	 * @return string|false|null
+	 */
+	private function createdClass(?Expr $argument, Frame $frame)
+	{
+		if ($argument === null) {
+			return null;
+		}
+
+		$literal = $this->recognizer->literalType($argument);
+		if ($literal !== null && $literal->isNull()->yes()) {
+			return null;
+		}
+
+		if (!$argument instanceof ClassConstFetch && !$argument instanceof String_) {
+			return false;
+		}
+
+		$class = $this->recognizer->callableClassName($argument, $frame->getEntryClass(), $frame->getLexicalClass());
+
+		return $class === null ? false : $this->reflectionProvider->getClass($class)->getName();
+	}
+
+	// The template class `new` creates: a class of the bridge's template, never an engine or another object.
+	private function newTemplateClass(New_ $new, Frame $frame): ?string
+	{
+		if (!$new->class instanceof Name) {
+			return null;
+		}
+
+		$class = $this->recognizer->callableClassName(
+			new ClassConstFetch($new->class, 'class'),
+			$frame->getEntryClass(),
+			$frame->getLexicalClass(),
+		);
+		if ($class === null) {
+			return null;
+		}
+
+		$reflection = $this->reflectionProvider->getClass($class);
+
+		return $reflection->isClass() && !$reflection->isAbstract() && $reflection->is(UiTemplate::class)
+			? $reflection->getName()
+			: null;
+	}
+
+	// The creation of a template object created in place, which no local holds.
+
+	/**
+	 * @return Creation|null
+	 */
+	public function creationOf(string $identity): ?array
+	{
+		return $this->freshCreations[$identity] ?? null;
 	}
 
 	/**
@@ -1801,6 +1948,14 @@ final class TemplateEffects
 			}
 		}
 
+		if ($expr instanceof New_ && $this->newTemplateClass($expr, $frame) !== null) {
+			if (self::isCreateTemplateFrame($frame)) {
+				return TemplateTraceState::CREATED;
+			}
+
+			return $assignedTo === null ? $this->fresh($expr, $frame) : self::local($frame, $assignedTo);
+		}
+
 		[$origin, $created] = $this->origins[spl_object_id(
 			$expr,
 		) . "\0" . $entry->getName() . "\0" . $lexical->getName()]
@@ -1817,7 +1972,7 @@ final class TemplateEffects
 				return TemplateTraceState::CREATED;
 			}
 
-			return $assignedTo === null ? 'fresh:' . spl_object_id($expr) : self::local($frame, $assignedTo);
+			return $assignedTo === null ? $this->fresh($expr, $frame) : self::local($frame, $assignedTo);
 		}
 
 		if ($expr instanceof PropertyFetch) {
@@ -1828,6 +1983,19 @@ final class TemplateEffects
 			|| $expr instanceof StaticCall
 			? TemplateTraceState::OWN
 			: null;
+	}
+
+	private function fresh(Expr $expr, Frame $frame): string
+	{
+		$identity = 'fresh:' . spl_object_id($expr);
+		if (!isset($this->freshCreations[$identity])) {
+			$creation = $this->creation($expr, $frame);
+			if ($creation !== null) {
+				$this->freshCreations[$identity] = $creation;
+			}
+		}
+
+		return $identity;
 	}
 
 	// The traced renderer itself: $this of a body the trace runs on it, or a value holding it.
