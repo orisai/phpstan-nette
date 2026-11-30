@@ -47,8 +47,25 @@ services:
 			pairing: @latteFormsPairing
 			suitability: @latteFormsMacroSuitability
 			universe: @latteUniverse
-			adds: @orisai.nette.component.collectedAdds
 		tags: [phpstan.rules.rule]
+
+	# The references whose absence only the adds of every file decide, sent per template to the end of the run and
+	# judged there with the other reads pending on the adds (ComponentAddsJudgementRule).
+	-
+		class: OriPhpstan\Nette\LatteForms\PendingFormMacroRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			collector: @latteFormsMacroCollector
+			pairing: @latteFormsPairing
+			universe: @latteUniverse
+			existence: @orisai.nette.component.childExistence
+		tags: [phpstan.rules.rule]
+
+	-
+		class: OriPhpstan\Nette\LatteForms\FormMacroPendingJudgement
+		tags:
+			- orisai.nette.component.pendingJudgement
+		autowired: false
 
 	# Analysis-time typing over the same join: {form x} becomes the paired FormShapeType, control
 	# references the builder's class. Active under the same switches as the rule, and silent on

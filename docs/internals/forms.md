@@ -2629,9 +2629,10 @@ outside the builder mutates the form in a way the shape's fold cannot read): the
 pending entry (`FormPendingExistenceCollector`) instead of `possiblyNoSuchComponent`, and the end of the run judges it
 through `ChildExistence` with the instance rules R1–R3 ([component.md](component.md#outside-adds-by-instance),
 `FormExistencePendingJudgement`): no fact reaching the instance — `Form component 'x' does not exist.`, certain; one —
-`may not exist`, the tip naming what may add it. `LatteFormsRule` asks the same adds for a renderer's form
-(`ResolvedForm::unresolvedOnlyOutside()`, `Component\Tree\CollectedChildAdds`), reporting `unknownControl` where
-nothing reaches it and staying silent otherwise. One read gives one finding: the component rule still skips form
+`may not exist`, the tip naming what may add it. `{input x}` of a renderer's form asks the same adds
+(`ResolvedForm::unresolvedOnlyOutside()`): the template's analysis emits it pending (`PendingFormMacroRule`) and the
+same end-of-run rule judges it (`FormMacroPendingJudgement`), reporting `unknownControl` where nothing reaches it and
+staying silent otherwise. One read gives one finding: the component rule still skips form
 containers; the identifiers and messages are the forms ones.
 
 The presence stays the shape's (the selected one, traced or indexed): the component tree alone is less precise on

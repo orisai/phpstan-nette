@@ -335,8 +335,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   instance the trace created with `new` is judged without the reasons of subclasses (`ChildAnswer::isCreated()`); the
   facts and the packed worker data of a name that is not valid UTF-8 travel base64-encoded
 - Forms: the reads of a form instance open only for outside mutations are pending entries judged at the end of the
-  run (`Forms\Rule\FormExistencePendingJudgement`), the Latte forms bridge asks the same adds
-  (`Component\Tree\CollectedChildAdds`); the forms stores are salted by the component adds and tree areas
+  run (`Forms\Rule\FormExistencePendingJudgement`), and so is a template's form macro naming a control absent from such
+  a form (`LatteForms\PendingFormMacroRule`, `FormMacroPendingJudgement`), so the Latte forms rule PHPStan runs on
+  every run judges no adds; the forms stores are salted by the component adds and tree areas; the add index names a
+  modelled class as the model's source spells it, not by a lower-cased lookup whose answer depended on what the
+  process had reflected before (which made the first warm run judge the outside adds again)
 - Tracing: a `foreach` over a few literal items is unrolled (`Ir\Loop::getUnrolled()`, the items bound to the loop's
   variables in the body's frame, `Frame::withBoundLocals()`)
 - Tests: the render context tracer's work is pinned by the paths entering a body instead of CPU seconds

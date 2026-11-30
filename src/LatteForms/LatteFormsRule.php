@@ -3,7 +3,6 @@
 namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
-use OriPhpstan\Nette\Component\Tree\CollectedChildAdds;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
@@ -80,15 +79,12 @@ final class LatteFormsRule implements Rule
 
 	private bool $enabled;
 
-	private CollectedChildAdds $adds;
-
 	public function __construct(
 		ConfigurationGuard $guard,
 		FormMacroCollector $collector,
 		FormPairing $pairing,
 		MacroSuitability $suitability,
-		LatteUniverse $universe,
-		CollectedChildAdds $adds
+		LatteUniverse $universe
 	)
 	{
 		$guard->validate();
@@ -96,7 +92,6 @@ final class LatteFormsRule implements Rule
 		$this->pairing = $pairing;
 		$this->suitability = $suitability;
 		$this->universe = $universe;
-		$this->adds = $adds;
 		$this->enabled = $guard->isBridgeEnabled() && $guard->isLatteDiscoveryEnabled();
 	}
 
@@ -118,18 +113,6 @@ final class LatteFormsRule implements Rule
 		}
 
 		$scope->trackValueDependency(RerunValueExtension::class, self::class);
-
-		$adds = null;
-		$outside = function (ResolvedForm $form, string $name) use (&$adds, $node): bool {
-			$adds ??= $this->adds->of($node);
-			$class = $form->getShape()->getClassName();
-
-			return $class === null || $adds->reasons(
-				$form->getRendererClass(),
-				$form->getFormName() . '-' . $name,
-				[$class],
-			) !== [];
-		};
 
 		$rowKeys = self::rowKeyLines($node);
 
@@ -182,18 +165,19 @@ final class LatteFormsRule implements Rule
 					$containerPath = $reference->getContainerPath();
 					$rowsProven = self::rowsProven($rowKeys[$relPath] ?? [], $reference);
 
-					$absentFrom = $this->absentFrom($forms, $containerPath, $name, $outside, $rowsProven);
-					if ($absentFrom !== []) {
-						$errors[] = RuleErrorBuilder::message(sprintf(
-							"Control '%s' does not exist on form '%s' (%s).",
-							self::dottedPath($containerPath, $name),
-							$formName,
-							self::renderers($absentFrom),
-						))
-							->identifier(self::UNKNOWN_CONTROL_IDENTIFIER)
-							->file($file)
-							->line($reference->getLine())
-							->build();
+					// A name absent from forms open only for outside adds is judged by the adds of every file at the end of
+					// the run (PendingFormMacroRule), so this rule, run on every run, judges none.
+					$absence = AbsenceJoin::of($forms, $containerPath, $name, $rowsProven);
+					if ($absence !== null) {
+						if ($absence[1] === []) {
+							$errors[] = self::unknownControl(
+								self::dottedPath($containerPath, $name),
+								$formName,
+								$absence[0],
+								$file,
+								$reference->getLine(),
+							);
+						}
 
 						continue;
 					}
@@ -223,44 +207,27 @@ final class LatteFormsRule implements Rule
 		return $errors;
 	}
 
-	// The multi-renderer join. Empty means silent, and the two ways of getting there are kept apart
-	// on purpose: PRESENT anywhere is the shared-partial pattern (design §2's owner decision), while
-	// UNRESOLVED anywhere is the certainty gate refusing to answer - a renderer whose name set the
-	// analyser could not enumerate may well declare this very name.
-
 	/**
-	 * @param list<ResolvedForm> $forms
-	 * @param list<string> $containerPath
-	 * @param callable(ResolvedForm, string): bool $outside whether first-party code may add the name to the form
-	 * @return list<string>
+	 * @param list<string> $renderers
 	 */
-	private function absentFrom(
-		array $forms,
-		array $containerPath,
-		string $name,
-		callable $outside,
-		bool $rowsProven
-	): array
+	public static function unknownControl(
+		string $path,
+		string $formName,
+		array $renderers,
+		string $file,
+		int $line
+	): IdentifierRuleError
 	{
-		$renderers = [];
-		foreach ($forms as $form) {
-			$verdict = $form->lookup($containerPath, $name, $rowsProven);
-
-			if ($verdict === ResolvedForm::LOOKUP_PRESENT) {
-				return [];
-			}
-
-			if (
-				$verdict === ResolvedForm::LOOKUP_UNRESOLVED
-				&& ($containerPath !== [] || !$form->unresolvedOnlyOutside($name) || $outside($form, $name))
-			) {
-				return [];
-			}
-
-			$renderers[] = $form->getRendererClass();
-		}
-
-		return $renderers;
+		return RuleErrorBuilder::message(sprintf(
+			"Control '%s' does not exist on form '%s' (%s).",
+			$path,
+			$formName,
+			self::renderers($renderers),
+		))
+			->identifier(self::UNKNOWN_CONTROL_IDENTIFIER)
+			->file($file)
+			->line($line)
+			->build();
 	}
 
 	// The same multi-renderer join one question further in, and it declines for one more reason than
@@ -426,7 +393,7 @@ final class LatteFormsRule implements Rule
 	/**
 	 * @param list<string> $containerPath
 	 */
-	private static function dottedPath(array $containerPath, string $name): string
+	public static function dottedPath(array $containerPath, string $name): string
 	{
 		return implode('.', [
 			...$containerPath,

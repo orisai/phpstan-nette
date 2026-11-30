@@ -124,6 +124,7 @@ services:
 		arguments:
 			models: @orisai.trace.bodyModels
 			parser: @orisai.trace.sharedRichParser
+			sources: tagged(orisai.trace.bodyModels)
 		autowired: false
 
 	# The facts of each analysed file, read by its worker from the file's own syntax tree, and the types PHPStan gives the
@@ -153,14 +154,6 @@ services:
 			enabled: @orisai.nette.configuration::get(component.enabled)
 		tags:
 			- phpstan.collector
-
-	orisai.nette.component.collectedAdds:
-		class: OriPhpstan\Nette\Component\Adds\CollectedComponentAdds
-		arguments:
-			adds: @orisai.nette.component.adds
-			index: @orisai.nette.component.addIndex
-			configured: @orisai.nette.configuredCalls
-		autowired: false
 
 	orisai.nette.component.adds:
 		class: OriPhpstan\Nette\Component\Adds\ComponentAdds

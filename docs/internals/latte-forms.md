@@ -447,15 +447,21 @@ also under `reuseCollectedDataRuleErrors` (it tracks `RerunValueExtension`). `Fo
 second template answered from the memo depends on the same files.
 
 **What the rerun costs.** The rule joins stored facts: the macro sites come from the content-addressed
-Latte analysis cache, the shapes from the shape store, the links from the discovery store. The one
-judgement it computes itself is the outside-adds question of a name absent from a form open only to
-first-party adds (`ResolvedForm::unresolvedOnlyOutside()`, `CollectedChildAdds`), which reflects the
-classes of the project and may compile their templates; it is asked for a literal name only. A value in
-the name (`{input $row['name']}`, the segment `*`) is never absent, so it never asks: when it did, every
-run paid a full adds judgement per form reached by a value (found on a consumer's warm run, 2026-11-29).
-`WarmRunCostSpawnTest` pins it in the main process: on a warm run no template is compiled or
-scanned for its macros, no add is judged, and the classes the rule reflects — and PHPStan parses for the
-values it keeps of a rerun rule — are the paired form classes and their ancestors.
+Latte analysis cache, the shapes from the shape store, the links from the discovery store. It judges no
+adds. A literal name absent from a form open only to first-party adds (`ResolvedForm::unresolvedOnlyOutside()`)
+depends on the adds of every file, so `AbsenceJoin` hands it on: the template's own analysis
+(`PendingFormMacroRule`, its pairing reads tracked as dependencies of the template, as for the macro typing)
+emits the reference with the question for each such form (`PendingFormMacroCollector`: the renderer, the
+path of the name on it, the form's class) and the profiles of those classes, and
+`ComponentAddsJudgementRule` judges it at the end of the run with the other reads pending on the adds
+(`FormMacroPendingJudgement`): `unknownControl` where nothing may add the name to any of the forms. That
+rule's errors are replayed by PHPStan while the collected data it reads (the pending entries, the typed adds
+of every file) and the values it recorded are unchanged, so a warm run judges nothing, and an add appearing
+in another file changes the typed adds and so the judgement on the next run without analysing the template
+again (`LatteFormsBridgeInvalidationTest`, scenario 32). A value in the name (`{input $row['name']}`, the
+segment `*`) is never absent and asks nothing. `WarmRunCostSpawnTest` pins it in the main process: on a warm
+run no template is compiled or scanned for its macros, no add is judged, and the classes the rule reflects —
+and PHPStan parses for the values it keeps of a rerun rule — are the paired form classes and their ancestors.
 
 A **discovery-link change** — a `setFile()`/formula edit that re-points a renderer — moves the records
 of both templates, so both are re-analysed on the same warm run through their tracked neighbourhood
