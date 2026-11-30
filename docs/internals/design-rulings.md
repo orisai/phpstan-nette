@@ -1146,9 +1146,19 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
     vendor class or a function is reported at the renderer's class with a tip naming the site. A `$presenter` of a
     control rendered outside a presenter is reported at the control's render call, naming the outside site;
   - PHPStan's own `property.uninitialized` stays suppressed exactly where the library answers.
-  Not built in the round of 2026-11-30: templates the trace does not follow as renderers' own — one created at a site
-  (`$templateFactory->createTemplate($this, X::class)`, `new X($latte)`) or handed in as a parameter — keep PHPStan's
-  `property.uninitialized` as before (follow-ups.md, Latte).
+  The caller side for a template created at a site (built 2026-11-30, second round): one the trace sees created —
+  `TemplateFactory::createTemplate($control, X::class)` with a constant class, a control's `createTemplate(X::class)`
+  on itself, `new X($latte)` — is judged by what that object gets between its creation and each render of it, and an
+  unfulfilled property is reported at that render call, the tip naming the creation site. The factory's variables
+  count per creation: by the control the factory call passes, as for the own template for the control's
+  `createTemplate()`, none for `new`.
+- **A template created with `new` gets nothing from the factory** (coordinator's default, approved by the owner
+  2026-11-30): its every property must be assigned by the code between `new` and the render.
+- **A template handed in as a parameter is not judged** (coordinator's default, approved by the owner 2026-11-30): in
+  `send(LooseTemplate $template)` the parameter type is itself a contract the callers answer for, so the class keeps
+  PHPStan's `property.uninitialized`. Likewise a site whose class is no constant, or a template stored in a property or
+  handed to code the trace does not read before its render, leaves its class to PHPStan; the reason cannot be attached
+  to PHPStan's finding (no extension point changes another rule's error), so the cases are listed in the user guide.
 - **A template class is read through PHPStan's reflection** (owner, 2026-11-30: "Agreed", to: a template class PHP
   cannot load during analysis is read through PHPStan's reflection instead of leaving the variables open). The
   `{templateType}` class and the typed template class have the set of variables Latte's runtime gives (every public

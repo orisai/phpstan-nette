@@ -61,8 +61,9 @@ use const SORT_STRING;
 // Which typed properties of a first-party template class are assigned on every way it is rendered (design rulings,
 // "Template properties"). A template class is judged when every class that may create it is a renderer the trace
 // follows (its render contexts) and no other first-party file names it; a property is then initialised when every
-// render of every such renderer assigns it before the render, and reported at the renderer where one of its own renders
-// does not. Everything else is left to PHPStan's own property.uninitialized.
+// render of an object of the class assigns it before the render - the renderer's own template and one it creates at a
+// site, by the class that creation names - and reported at the render call that does not. Everything else is left to
+// PHPStan's own property.uninitialized.
 /**
  * @phpstan-import-type Answers from TemplatePropertyStore
  * @phpstan-import-type Finding from TemplatePropertyStore
@@ -70,7 +71,7 @@ use const SORT_STRING;
 final class TemplatePropertyJudge
 {
 
-	public const FORMAT_VERSION = 3;
+	public const FORMAT_VERSION = 4;
 
 	// nette/application assigns the factory's variables without catching a TypeError before this version.
 	private const SKIPPING_MISMATCH_SINCE = '3.2.7';
@@ -199,6 +200,8 @@ final class TemplatePropertyJudge
 		$renderersOf = [];
 		/** @var array<string, true> $blocked */
 		$blocked = [];
+		/** @var array<string, list<string>> $ownClasses */
+		$ownClasses = [];
 		foreach ($renderers as $name => $facts) {
 			if (ScriptUnit::is($name) || !$this->reflectionProvider->hasClass($name)) {
 				continue;
@@ -210,6 +213,13 @@ final class TemplatePropertyJudge
 			}
 
 			[$own, $atSites, $followed] = $this->creations($renderer, $facts);
+			$ownClasses[$name] = $own;
+			foreach ($facts->getRenderContexts() as $context) {
+				foreach ($context->isOwn() ? [] : $this->createdClasses($context, $own) ?? [] as $created) {
+					$atSites[] = $created;
+				}
+			}
+
 			foreach ([[$atSites, false], [$own, true]] as [$creates, $isOwn]) {
 				foreach ($creates as $created) {
 					foreach ($this->lineage($created) as $templateClass) {
@@ -233,7 +243,7 @@ final class TemplatePropertyJudge
 			ksort($names, SORT_STRING);
 			$judged = [];
 			foreach ($names as $name => $own) {
-				$judged[$name] = [$renderers[$name], $own];
+				$judged[$name] = [$renderers[$name], $own, $ownClasses[$name]];
 			}
 
 			$allowed = $this->allowedFiles($templateClass, $judged, $files);
@@ -399,6 +409,75 @@ final class TemplatePropertyJudge
 		return false;
 	}
 
+	// The classes the template object a context renders may be, by its creation (RenderContextFact::CREATED_*): the class
+	// argument or the class `new` names, the factory's own class for TemplateFactory::createTemplate() without one, the
+	// renderer's own template classes for its createTemplate() without one; null where a creation names no class the
+	// trace knows, or the trace did not see the object created.
+
+	/**
+	 * @param list<string> $own
+	 * @return list<string>|null
+	 */
+	private function createdClasses(RenderContextFact $context, array $own): ?array
+	{
+		$creations = $context->getCreations();
+		if ($creations === []) {
+			return null;
+		}
+
+		$classes = [];
+		foreach ($creations as $creation) {
+			if ($creation['kind'] === RenderContextFact::CREATED_UNKNOWN) {
+				return null;
+			}
+
+			if ($creation['class'] !== null) {
+				$classes[] = $creation['class'];
+			} elseif ($creation['kind'] === RenderContextFact::CREATED_BY_CONTROL) {
+				foreach ($own as $class) {
+					$classes[] = $class;
+				}
+			} else {
+				$default = $this->templateFactoryDefault->resolve();
+				if ($default !== null) {
+					$classes[] = $default;
+				}
+			}
+		}
+
+		return array_values(array_unique($classes));
+	}
+
+	// Whether a render context of the renderer may render an object of the template class: its own contexts when the
+	// class is one of its own, another context when its creation may create the class or is unknown.
+
+	/**
+	 * @param list<string> $ownClasses
+	 */
+	private function rendersClass(RenderContextFact $context, string $templateClass, bool $own, array $ownClasses): bool
+	{
+		if ($context->isEngine()) {
+			return false;
+		}
+
+		if ($context->isOwn()) {
+			return $own;
+		}
+
+		$created = $this->createdClasses($context, $ownClasses);
+		if ($created === null) {
+			return true;
+		}
+
+		foreach ($created as $class) {
+			if (in_array($templateClass, $this->lineage($class), true)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	// The first-party template classes an object of the class is: the class and its ancestors.
 
 	/**
@@ -439,7 +518,7 @@ final class TemplatePropertyJudge
 	// counts (component.adds.fromTests).
 
 	/**
-	 * @param array<string, array{PhpRenderFacts, bool}> $renderers
+	 * @param array<string, array{PhpRenderFacts, bool, list<string>}> $renderers
 	 * @param list<string> $files
 	 * @return array<string, true>|null
 	 */
@@ -627,7 +706,7 @@ final class TemplatePropertyJudge
 	// whose renders do not all assign it, or whose template factory cannot assign it.
 
 	/**
-	 * @param array<string, array{PhpRenderFacts, bool}> $renderers
+	 * @param array<string, array{PhpRenderFacts, bool, list<string>}> $renderers
 	 * @param array<string, true> $allowed
 	 * @param list<string> $files
 	 * @return list<array{string, Finding}>|null
@@ -642,17 +721,17 @@ final class TemplatePropertyJudge
 	{
 		$findings = [];
 		$outside = null;
-		foreach ($renderers as $renderer => [$facts, $own]) {
-			/** @var array<string, array{location: array{string, int|null, string|null}, failing: list<string>, tip: string|null}> $locations */
+		foreach ($renderers as $renderer => [$facts, $own, $ownClasses]) {
+			/** @var array<string, array{location: array{string, int|null, string|null}, failing: list<string>, tip: string|null, created: string|null}> $locations */
 			$locations = [];
 			$touched = false;
 			$mismatch = null;
 			foreach ($facts->getRenderContexts() as $context) {
-				if ($context->isEngine() || ($context->isOwn() && !$own)) {
+				if (!$this->rendersClass($context, $templateClass, $own, $ownClasses)) {
 					continue;
 				}
 
-				[$state, $reason] = $this->stateOf($templateClass, $property, $renderer, $facts, $context);
+				[$state, $reason] = $this->stateOf($templateClass, $property, $renderer, $facts, $context, $ownClasses);
 				if ($state === self::ASSIGNED) {
 					$touched = true;
 
@@ -660,18 +739,29 @@ final class TemplatePropertyJudge
 				}
 
 				if ($state === self::MISMATCH) {
-					$mismatch = [$reason, $this->locate($renderer, $context)];
+					$mismatch = [self::joinedTip($reason, self::createdAt($context)), $this->locate(
+						$renderer,
+						$context,
+					)];
 
 					break;
 				}
 
-				if ($state === self::UNKNOWN || !$context->isOwn()) {
+				if (
+					$state === self::UNKNOWN
+					|| (!$context->isOwn() && $this->createdClasses($context, $ownClasses) === null)
+				) {
 					return null;
 				}
 
 				$location = $this->locate($renderer, $context);
 				$key = $location[0] . "\0" . ($location[1] ?? 0);
-				$locations[$key] ??= ['location' => $location, 'failing' => [], 'tip' => null];
+				$locations[$key] ??= [
+					'location' => $location,
+					'failing' => [],
+					'tip' => null,
+					'created' => self::createdAt($context),
+				];
 				if ($state === self::MAYBE) {
 					$touched = true;
 					$locations[$key]['tip'] ??= $reason;
@@ -712,7 +802,7 @@ final class TemplatePropertyJudge
 			}
 
 			ksort($locations, SORT_STRING);
-			foreach ($locations as ['location' => [$class, $line, $where], 'failing' => $failing, 'tip' => $tip]) {
+			foreach ($locations as ['location' => [$class, $line, $where], 'failing' => $failing, 'tip' => $tip, 'created' => $created]) {
 				sort($failing, SORT_STRING);
 				$failing = array_values(array_unique($failing));
 				$findings[] = [$class, [
@@ -724,12 +814,30 @@ final class TemplatePropertyJudge
 					'certain' => $certain,
 					'path' => $failing[0],
 					'others' => count($failing) - 1,
-					'tip' => self::joinedTip($outsideTip ?? $tip, $where),
+					'tip' => self::joinedTip(self::joinedTip($outsideTip ?? $tip, $created), $where),
 				]];
 			}
 		}
 
 		return $findings;
+	}
+
+	// Where the template object a context renders is created, for a template created at a site.
+	private static function createdAt(RenderContextFact $context): ?string
+	{
+		if ($context->isOwn()) {
+			return null;
+		}
+
+		$sites = [];
+		foreach ($context->getCreations() as $creation) {
+			$sites[] = sprintf('%s:%d', basename($creation['file']), $creation['line']);
+		}
+
+		$sites = array_values(array_unique($sites));
+		sort($sites, SORT_STRING);
+
+		return $sites === [] ? null : sprintf('The template is created in %s.', implode(', ', $sites));
 	}
 
 	private static function joinedTip(?string $tip, ?string $where): ?string
@@ -751,7 +859,7 @@ final class TemplatePropertyJudge
 	private function locate(string $renderer, RenderContextFact $context): array
 	{
 		$reflection = $this->reflectionProvider->getClass($renderer);
-		if ($reflection->is(UiPresenter::class)) {
+		if ($context->isOwn() && $reflection->is(UiPresenter::class)) {
 			$view = $context->getView();
 			if ($view === null) {
 				return [$renderer, null, null];
@@ -831,6 +939,7 @@ final class TemplatePropertyJudge
 	}
 
 	/**
+	 * @param list<string> $ownClasses
 	 * @return array{self::*, string|null}
 	 */
 	private function stateOf(
@@ -838,12 +947,11 @@ final class TemplatePropertyJudge
 		string $property,
 		string $renderer,
 		PhpRenderFacts $facts,
-		RenderContextFact $context
+		RenderContextFact $context,
+		array $ownClasses
 	): array
 	{
-		$factory = $context->isOwn() || self::createsOthersThroughTheFactory($facts)
-			? $this->factoryAssigns($templateClass, $property, $renderer, $facts)
-			: null;
+		$factory = $this->contextFactoryAssigns($templateClass, $property, $renderer, $facts, $context, $ownClasses);
 		if ($factory !== null && $factory[0] === self::MISMATCH) {
 			if ($this->assignsUnconditionally()) {
 				return $factory;
@@ -886,6 +994,65 @@ final class TemplatePropertyJudge
 			&& version_compare($this->applicationVersion, self::SKIPPING_MISMATCH_SINCE, '<');
 	}
 
+	// What the template factory writes for the template object a context renders: for the renderer's own template and
+	// one its own createTemplate() creates, as for its own; for TemplateFactory::createTemplate() by the control it is
+	// given; nothing for `new`; for an object whose creation the trace did not see, as for its own unless a template comes
+	// from a static create(). Creations that disagree leave it unknown.
+
+	/**
+	 * @param list<string> $ownClasses
+	 * @return array{self::ASSIGNED|self::UNKNOWN|self::MAYBE|self::MISMATCH, string|null}|null
+	 */
+	private function contextFactoryAssigns(
+		string $templateClass,
+		string $property,
+		string $renderer,
+		PhpRenderFacts $facts,
+		RenderContextFact $context,
+		array $ownClasses
+	): ?array
+	{
+		if ($context->isOwn() || $this->createdClasses($context, $ownClasses) === null) {
+			return $context->isOwn() || self::createsOthersThroughTheFactory($facts)
+				? $this->factoryAssigns(
+					$templateClass,
+					$property,
+					$renderer,
+					$facts->getCreateTemplateControl(),
+					$context->isOwn(),
+				)
+				: null;
+		}
+
+		$answers = [];
+		foreach ($context->getCreations() as $creation) {
+			if ($creation['kind'] === RenderContextFact::CREATED_BY_NEW) {
+				$answers[serialize(null)] = null;
+			} elseif ($creation['kind'] === RenderContextFact::CREATED_BY_CONTROL) {
+				$answer = $this->factoryAssigns(
+					$templateClass,
+					$property,
+					$renderer,
+					$facts->getCreateTemplateControl(),
+					false,
+				);
+				$answers[serialize($answer)] = $answer;
+			} else {
+				$answer = $this->factoryAssigns(
+					$templateClass,
+					$property,
+					$renderer,
+					$creation['control'],
+					false,
+					true,
+				);
+				$answers[serialize($answer)] = $answer;
+			}
+		}
+
+		return count($answers) === 1 ? array_values($answers)[0] : [self::UNKNOWN, null];
+	}
+
 	// The templates a renderer creates besides its own come from the template factory, unless one comes from a static
 	// create().
 	private static function createsOthersThroughTheFactory(PhpRenderFacts $facts): bool
@@ -906,19 +1073,23 @@ final class TemplatePropertyJudge
 	// see, null where it writes nothing.
 
 	/**
+	 * @param PhpRenderFacts::CONTROL_*|string|null $control
 	 * @return array{self::ASSIGNED|self::UNKNOWN|self::MAYBE|self::MISMATCH, string|null}|null
 	 */
 	private function factoryAssigns(
 		string $templateClass,
 		string $property,
 		string $renderer,
-		PhpRenderFacts $facts
+		?string $control,
+		bool $sent,
+		bool $atSite = false
 	): ?array
 	{
 		$rendererReflection = $this->reflectionProvider->getClass($renderer);
 		$presenter = $rendererReflection->is(UiPresenter::class);
 		if (
-			$presenter
+			$sent
+			&& $presenter
 			&& class_exists(TemplateVariable::class)
 			&& $rendererReflection->hasNativeProperty($property)
 			&& $rendererReflection->getNativeReflection()->getProperty($property)->getAttributes(
@@ -928,9 +1099,15 @@ final class TemplatePropertyJudge
 			return [self::ASSIGNED, null];
 		}
 
-		$control = $facts->getCreateTemplateControl();
-		if (!in_array($control, [PhpRenderFacts::CONTROL_SELF, PhpRenderFacts::CONTROL_NONE], true)) {
+		if (
+			!in_array($control, [PhpRenderFacts::CONTROL_SELF, PhpRenderFacts::CONTROL_NONE], true)
+			&& !($atSite && $control === PhpRenderFacts::CONTROL_OTHER)
+		) {
 			return null;
+		}
+
+		if ($control === PhpRenderFacts::CONTROL_OTHER && in_array($property, ['control', 'presenter'], true)) {
+			return [self::UNKNOWN, null];
 		}
 
 		$type = $this->reflectionProvider->getClass($templateClass)->getNativeProperty($property)->getNativeType();

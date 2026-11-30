@@ -2656,9 +2656,26 @@ the user guide: [README](../README.md#latte-typed-template-properties).
 
 - Renderers: non-abstract classes; per renderer the classes it may create its own template of (class-level channels,
   the factory default when none names one, Nette's `<Name>Template` convention for a control and `<Base>Template` for a
-  presenter) and those it creates at a site (`createTemplate`, `factoryStatic`). Its own render contexts
-  (`RenderContextFact::isOwn()`, the `own` identity of the trace) count for the first, every other non-engine context
-  for both. A renderer is not followed when its class is dynamic, it hands templates on (end contexts), it renders no
+  presenter) and those it creates at a site (`createTemplate`, `factoryStatic`, and the classes of its contexts'
+  creations). Its own render contexts (`RenderContextFact::isOwn()`, the `own` identity of the trace) count for the
+  first; another non-engine context counts for the classes its creations name (`RenderContextFact::getCreations()`,
+  `createdClasses()`), or for every class of the renderer where a creation names no class the trace knows or the trace
+  did not see the object created (a failing such context leaves the class to PHPStan, as before).
+- Creations (contract ruling of 2026-11-30 for templates created at a site): `TemplateEffects::creation()` reads where a
+  template object other than the renderer's own is created — `TemplateFactory::createTemplate($control, $class)` (kind
+  `factory`, the class constant or null for the factory's own class, the control `self`/`none`/`other`), a control's
+  `createTemplate($class)` on itself (kind `control`, null for the control's own template classes), `new X($latte)` of
+  a non-abstract template class (kind `new`; a `new` template is a template origin of the trace since then, in a
+  `createTemplate()` override the `created` identity) — and anything else (a non-constant class, a spread argument,
+  another object's `createTemplate()`) as `unknown`. A local's registry keeps it from its `init` effect
+  (`TemplateRegistry::getCreations()`, a set joined over paths), an object created in place from
+  `TemplateEffects::creationOf()`; the observation carries it into the context. The factory's writes follow the
+  creation: as for the own template for kind `control`, by the creation's control for kind `factory`
+  (`other`: `$control`/`$presenter` unknown, the rest as always), none for `new`; creations disagreeing leave the
+  property unknown. A presenter's non-own context keeps its render statement (`site`), so its finding stands at the
+  call, not at the view's method; a render inside a call that ends the request (`sendJson(['html' =>
+  $template->renderToString()])`) has its statement too. The tip of such a finding ends with `The template is created
+  in File.php:N.` A renderer is not followed when its class is dynamic, it hands templates on (end contexts), it renders no
   template, a presenter has a per-action template class or no traced lifecycle; a template class with such a renderer
   gets no answer.
 - A first-party file outside the render paths mentioning the template class's short name is scanned (`FileUses`: the
@@ -2690,8 +2707,8 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   unknown; creators must be presenters or attached controls (recursive, a cycle is unknown).
 - The parse of outside files happens only when the store key changes (`build()`), through the shared rich parser; the
   key also holds each file's test-code exclusion and the installed nette/application version.
-  `TemplatePropertyJudge::FORMAT_VERSION` 3 (findings keyed by location, `renderer` and `line`; `PhpFactsCache` 71
-  for the contexts' `site`).
+  `TemplatePropertyJudge::FORMAT_VERSION` 4 (findings keyed by location, `renderer` and `line`; contexts judged by
+  their creations; `PhpFactsCache` 72 for the contexts' `site` and `creations`).
 - `TemplatePropertyRule` (InClassNode) reports the findings stored at the class at their line and tracks
   `TemplatePropertiesValueExtension` (keyed by the class) on every class, so an answer changing in another file
   re-analyses the template class (PHPStan's own `property.uninitialized` there) and the class whose code holds a new or

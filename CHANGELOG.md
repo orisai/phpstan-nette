@@ -262,7 +262,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   class no autoloader loads is read too, with PHPStan's types), and they are judged by the render paths of their renderers (with `checkUninitializedProperties: true`): a property every
   render assigns is initialised for PHPStan, and one a render does not assign is reported where the template is
   rendered — the `->render()`/`->renderToString()` call, a presenter's `render<View>()` or `action<View>()` method, else
-  the class — as
+  the class — also for a template created at a call site (`$templateFactory->createTemplate($this, X::class)`,
+  `$this->createTemplate(X::class)`, `new X($latte)`, which gets nothing from the factory), judged at the render call
+  of that object, as
   `orisai.nette.latte.templatePropertyUninitialized` / `orisai.nette.latte.templatePropertyPossiblyUninitialized`
   instead of PHPStan's `property.uninitialized`; test code (unless `component.adds.fromTests` counts it) and files only
   reading a template's properties leave no template class to PHPStan; a control's `$presenter` is initialised where
@@ -586,6 +588,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Latte: the template property judge scans the first-party files outside the render paths that mention a template
   or control class (`FileUses`, parsed through the shared rich parser only when the store key changes; the key holds
   each file's test-code exclusion and the installed nette/application version; `TemplatePropertyJudge::FORMAT_VERSION`
-  3, a finding's `kind`, its location class, `line` and `renderer`); a render context carries its render statement
-  (`RenderContextFact::getSite()`, `PhpFactsCache::FORMAT_VERSION` 71), and `TemplatePropertyRule` tracks the answers
-  of every class
+  4, a finding's `kind`, its location class, `line` and `renderer`); a render context carries its render statement
+  and the creations of the template object it renders (`RenderContextFact::getSite()`, `getCreations()`,
+  `PhpFactsCache::FORMAT_VERSION` 72), `new` of a template class is a template origin of the trace, and
+  `TemplatePropertyRule` tracks the answers of every class
