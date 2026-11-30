@@ -32,7 +32,7 @@ phpstan-spaghetti keeps its own inventory. Moved verbatim from the local-shapes 
 | `use ($x)` | copy of the outer ids when the closure runs (an all-assigns approximation where the frame is gone) | `Composer::captured`, `Composer::environment` |
 | `use (&$x)` | in, and written back from the closure's final value | `Composer::capturedBack` |
 | arrow function | copy of every outer non-parameter local | `Composer::captured` |
-| `clone $x` | x's allocations ∪ the hooks' value (forms: a fresh untracked copy id, this branch) | `Values::of`, `ComponentTreeTraceHooks::cloned` |
+| `clone $x` | an allocation of its own per original (the core since orisai/phpstan-trace 0a37355; before: x's allocations ∪ the forms domain's untracked copy id) | `Values::of`, `Values::cloneOf` |
 | method call on the object | a read; the domain hook models the mutation | hooks |
 | passing to an unread call | handed: `opaqueCall` (if `handsOver`) or escaped | `Composer` |
 | return | the caller's result id; escapes where the caller is unread | `Values::assigned`, `Composer::returnedOutside` |
@@ -152,8 +152,9 @@ ids (this branch: plus rows / control), taken where `createdHere()` holds.
 11. `++`/`--`: ignored everywhere except `SummaryBuilder::writesAny` (blocks unrolling).
 12. `$a = &$this->p`: core untracks and escapes, extractor marks the variable unknown, `ReadPoint` a plain write.
 13. Field stores never replace (`PathState::withField` unites): `$o->f = $a; $o->f = $b; $o->f` is {a, b}.
-14. `clone`: the core follows the clone as the original (generic decision); the forms domain adds an untracked copy id
-    (this branch), the extractor takes the original's origin.
+14. `clone`: the core followed the clone as the original, the forms domain adding an untracked copy id; since
+    orisai/phpstan-trace 0a37355 the core makes it an allocation of its own and the forms hook is gone. The extractor
+    takes the original's origin.
 
 This branch builds only on the existing notions: identities are the core's held ids and the tree's held sets
 (`createdHere()` walks the tree's holders, `FormShapeProjection::rows()` reads the tree's holder of a replicator); the

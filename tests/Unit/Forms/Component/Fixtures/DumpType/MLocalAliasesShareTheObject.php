@@ -64,18 +64,18 @@ final class MLocalAliasesShareTheObject extends Control
 		return $form;
 	}
 
-	// A clone is another object, holding copies of the children, that the trace does not follow: an add through the clone
-	// is possible on the original only, and the clone is open.
+	// A clone is an object of its own: an add through either does not reach the other. The trace keeps no tree of the
+	// clone, so it is open.
 	public function cloned(): ApplicationForm
 	{
 		$form = new ApplicationForm();
 		$form->addText('kept');
 		$clone = clone $form;
 		$clone->addText('copy');
-		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{kept: string, copy?: string}
-		dumpType($clone); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{kept?: string, copy?: string, …+unknown(unresolved_origin)}
+		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{kept: string}
+		dumpType($clone); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{…+unknown(unresolved_origin)}
 		$form->addText('after');
-		dumpType($clone); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{kept?: string, copy?: string, after?: string, …+unknown(unresolved_origin)}
+		dumpType($clone); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{…+unknown(unresolved_origin)}
 
 		return $form;
 	}

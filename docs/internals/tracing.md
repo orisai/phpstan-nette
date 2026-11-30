@@ -413,9 +413,9 @@ code in the including frame, which needs the targets only and so no change of th
 included file's own reads from the traces of its includers would come through a separate contract (the bodies
 running a file), not through this one.
 
-A clone (`clone $holder`, `clone($holder, [...])` with properties in PHP 8.5) of an object whose fields the trace keeps
-is followed as that object, as a clone shares what its fields hold; properties a clone with is given are stored into
-those fields, or let out of sight when the object is not kept. A clone of any other object is the domain's to name.
+A clone (`clone $holder`, `clone($holder, [...])` with properties in PHP 8.5) is an object of its own, an allocation at
+the clone site whose fields are copied from the original's where the clone is assigned or returned (a clone shares what
+its fields hold); properties a clone with is given are stored into the copy's fields, the original keeping its own.
 A `foreach` over an array literal starts each variable it assigns, a destructured one included, holding any object
 the items hold. An argument no parameter binds (one past the parameters, read by `func_get_args()`) is handed to the
 hooks as unbound.

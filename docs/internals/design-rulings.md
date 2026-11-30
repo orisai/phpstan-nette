@@ -1108,7 +1108,8 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   modifications of it, for referenced objects that are mutable and not clonned)"). Implemented as: a local's answer is
   the projection of the object identities the local holds at the read (the trace's held sets), not a copy; taken only
   where every identity is rooted in a container the body created (no component of the traced object, no row of a
-  replicator — a row's children are its factory's, not the body's); a clone is a new identity the trace does not follow.
+  replicator — a row's children are its factory's, not the body's); a clone is a new identity (the core's, since orisai/phpstan-trace 0a37355: an add through either object does not
+  reach the other), which the trace does not follow.
 - **Loaded extensions are no salt input of `ComponentAddIndex`** (owner, 2026-11-28: "ok"): what can change its facts
   (PHP's functions writing by reference) is covered by `PhpstanConfigSalt`'s runtime-only-symbols rule.
 
