@@ -54,6 +54,7 @@ use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
@@ -297,9 +298,19 @@ final class ContainerModel
 	}
 
 	// The union of the immediate children of a closed shape, null where one cannot be typed or the shape is open.
+	// The immediate children of a closed shape, never where it has none.
 	public function immediateChildrenOf(FormShape $shape): ?Type
 	{
-		return $shape->getUnknown()->getReasons() === [] ? $this->immediateChildrenUnion($shape) : null;
+		if ($shape->getUnknown()->getReasons() !== []) {
+			return null;
+		}
+
+		return $shape->getSlots() === []
+			&& $shape->getContainers() === []
+			&& $shape->getReplicators() === []
+			&& $shape->getComponentTypes() === []
+			? new NeverType()
+			: $this->immediateChildrenUnion($shape);
 	}
 
 	/**

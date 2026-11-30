@@ -261,12 +261,6 @@ of first-run wall):
     answered by the local rule (the property answer is a form's);
   - a local holding a row (`$row = $form['rows'][0]`) keeps PHPStan's offset type (the row shape); the trace's own view
     of a row is not the body's;
-  - pre-existing, order-dependent (found on the latte2 profile: nette/component-model 3.0, Kdyby 2): a read
-    `$form['rep'][0]['x']` (or `$rows[0]['x']`) in `createComponentForm()`'s closure makes the later
-    `$this['form']['rep']->getComponents(false, Container::class)` in another method of the file `Iterator<int|string,
-    Nette\Forms\Container>` instead of the rows, although `replicatorComponents()` computes the row
-    (`FormContainer{x: string}`) for that call. Reproduces through `$form['rep']` alone; the Kdyby 2 fixture leaves
-    that read out. Needs its own investigation (a type cache keyed by a description?);
   - the variable writes, reads and aliases of the core, the forms rules and the component tree disagree in 14 places
     ([variable-effects-inventory.md](variable-effects-inventory.md)), input for one shared definition in the core.
 

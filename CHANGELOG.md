@@ -120,7 +120,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   through `$form['rows']`), a local that may hold a control too (an element of `getComponents()`) keeping the type
   PHPStan narrows it to by `instanceof`; `getComponents()` without the deep flag of any traced container, with or
   without a class filter, yields the union of its children (a container as its shape, two containers of one class as
-  two shapes), and of a container narrowed from such a union by `instanceof` the children of each container it may be;
+  two shapes; of a replicator its rows and its own children, none where it has none, a row Kdyby's code created for a
+  read such as `$form['rows'][0]` being a row and not an own child), and of a container narrowed from such a union by `instanceof` the children of each container it may be;
   a `clone` of a traced container is another object, so what is added through the clone is
   possibly present on the original only and the clone's shape is open; the trace reads only the configured `paths`, so
   a form built outside them keeps its declared types

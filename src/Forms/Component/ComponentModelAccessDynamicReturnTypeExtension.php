@@ -27,6 +27,7 @@ use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\IterableType;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
@@ -240,6 +241,10 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 	{
 		$members = [];
 		foreach ($candidates as $member) {
+			if ($member instanceof NeverType) {
+				continue;
+			}
+
 			if ($filter === null) {
 				$members[] = $member;
 
