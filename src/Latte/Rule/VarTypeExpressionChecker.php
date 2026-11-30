@@ -37,6 +37,8 @@ use function sprintf;
 final class VarTypeExpressionChecker
 {
 
+	private const MAX_DEPTH = 8;
+
 	public const NATIVE_TYPE_IDENTIFIER = 'orisai.nette.latte.varTypeNativeType';
 
 	public const TYPE_IDENTIFIER = 'orisai.nette.latte.varTypeType';
@@ -141,7 +143,8 @@ final class VarTypeExpressionChecker
 
 	private function isValidSuperType(Scope $scope, Type $type, Type $varTypeType, int $depth = 0): IsSuperTypeOfResult
 	{
-		if ($this->strictWideningCheck) {
+		// A type whose values nest without end (a recursive alias, `R = list<list<R>>`) is compared whole past the cap.
+		if ($this->strictWideningCheck || $depth >= self::MAX_DEPTH) {
 			return $this->isSuperTypeOfVarType($scope, $type, $varTypeType);
 		}
 

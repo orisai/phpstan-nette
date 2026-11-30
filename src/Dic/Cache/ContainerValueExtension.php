@@ -163,7 +163,7 @@ final class ContainerValueExtension implements ResultCacheValueExtension
 
 	private static function type(?Type $type): ?string
 	{
-		return $type === null ? null : $type->describe(VerbosityLevel::precise());
+		return $type === null ? null : $type->describe(VerbosityLevel::cache());
 	}
 
 	/**

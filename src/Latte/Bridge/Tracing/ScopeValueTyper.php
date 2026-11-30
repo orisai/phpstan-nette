@@ -79,7 +79,7 @@ use const SORT_STRING;
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 4;
+	private const FORMAT_VERSION = 5;
 
 	private const NODE_PREFIX = 'scope-values|';
 
@@ -211,7 +211,7 @@ final class ScopeValueTyper implements ExpressionTypes
 	// missing type in the template's own declarations), an array of unknown items as `array<mixed>`, and anything the
 	// template's PHPDoc cannot spell back (a subtracted type, an internal marker) as mixed. The explicit never sealing
 	// an array shape stays, or the shape would come back unsealed.
-	public static function describe(Type $type): string
+	public static function describe(Type $type, ?TypeStringResolver $readBack = null): string
 	{
 		if ($type instanceof NeverType) {
 			return 'mixed';
@@ -257,11 +257,31 @@ final class ScopeValueTyper implements ExpressionTypes
 			strpos($description, '*') !== false
 			|| strpos($description, '@') !== false
 			|| PhpDocTypeQualifier::parse($description) === null
+			|| ($readBack !== null && !self::readsBack($description, $plain, $readBack))
 		) {
 			return 'mixed';
 		}
 
 		return $description;
+	}
+
+	// A description is kept only when it reads back as a supertype of the type it describes: a name in it may be a type
+	// alias of the class it came from (a recursive one PHPStan prints by name), which the template's global namespace
+	// reads as a class.
+	public static function readsBack(string $description, Type $type, TypeStringResolver $resolver): bool
+	{
+		try {
+			$read = $resolver->resolve($description);
+		} catch (Throwable $e) {
+			return false;
+		}
+
+		return $read->isSuperTypeOf($type)->yes();
+	}
+
+	public function describeReadable(Type $type): string
+	{
+		return self::describe($type, $this->typeStringResolver);
 	}
 
 	private static function key(string $class, int $start, int $end): string
@@ -693,6 +713,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			$parts = self::splitKey($key);
 			$types[self::key($parts[0], $parts[1] - $topStart, $parts[2] - $topStart)] = self::describe(
 				TypeCombinator::union(...$list),
+				$this->typeStringResolver,
 			);
 		}
 

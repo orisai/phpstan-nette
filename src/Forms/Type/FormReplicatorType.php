@@ -218,10 +218,8 @@ final class FormReplicatorType extends ObjectType
 	{
 		return $type instanceof self
 			&& parent::equals($type)
-			&& $this->innerRow->describe(VerbosityLevel::precise()) === $type->innerRow->describe(
-				VerbosityLevel::precise(),
-			)
-			&& $this->own->describe(VerbosityLevel::precise()) === $type->own->describe(VerbosityLevel::precise());
+			&& $this->innerRow->describe(VerbosityLevel::cache()) === $type->innerRow->describe(VerbosityLevel::cache())
+			&& $this->own->describe(VerbosityLevel::cache()) === $type->own->describe(VerbosityLevel::cache());
 	}
 
 	// The cache description carries the replicator's class, its row and its own children (FormShapeType::describe()).
@@ -229,7 +227,7 @@ final class FormReplicatorType extends ObjectType
 	{
 		if ($level->isCache()) {
 			return $this->cacheDescription ??= parent::describe($level) . '<' . $this->innerRow->describe($level) . ', '
-				. sha1($this->own->describe(VerbosityLevel::precise(), true)) . '>';
+				. sha1($this->own->describe(VerbosityLevel::cache(), true)) . '>';
 		}
 
 		return 'array<int|string, ' . $this->innerRow->describe($level) . '>';

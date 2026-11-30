@@ -29,8 +29,8 @@ final class FormMappedValuesType extends ObjectType
 	{
 		return $type instanceof self
 			&& parent::equals($type)
-			&& $this->shape->describe(VerbosityLevel::precise(), true) === $type->shape->describe(
-				VerbosityLevel::precise(),
+			&& $this->shape->describe(VerbosityLevel::cache(), true) === $type->shape->describe(
+				VerbosityLevel::cache(),
 				true,
 			);
 	}

@@ -25,6 +25,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\StaticType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\UnionType;
+use PHPStan\Type\VerbosityLevel;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function class_exists;
@@ -129,6 +130,39 @@ final class ScopeValueTyperTest extends PHPStanTestCase
 
 			self::assertTrue($resolver->resolve("array{ArrayObject, 'count'}")->isCallable()->yes());
 		});
+	}
+
+
+	// A description is kept only when it reads back as a supertype of what it describes: a name in it may be a type
+	// alias of the class the value came from (PHPStan prints a recursive alias by its name), which the template's global
+	// namespace reads as a class - one colliding with nothing and one naming a real class both become mixed; the
+	// descriptions above read back and stay.
+	public function testADescriptionReadingBackAsAnotherTypeIsMixed(): void
+	{
+		$resolver = self::getContainer()->getByType(TypeStringResolver::class);
+		foreach (['ItemAliasNamingNoClass', stdClass::class, 'list<ItemAliasNamingNoClass>'] as $printed) {
+			$type = new class ($printed) extends StringType {
+
+				private string $printed;
+
+				public function __construct(string $printed)
+				{
+					parent::__construct();
+					$this->printed = $printed;
+				}
+
+				public function describe(VerbosityLevel $level): string
+				{
+					return $this->printed;
+				}
+
+			};
+			self::assertSame($printed, ScopeValueTyper::describe($type), $printed);
+			self::assertSame('mixed', ScopeValueTyper::describe($type, $resolver), $printed);
+		}
+
+		$listOfInts = $resolver->resolve('list<int>');
+		self::assertSame('list<int>', ScopeValueTyper::describe($listOfInts, $resolver));
 	}
 
 }

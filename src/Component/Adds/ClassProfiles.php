@@ -170,6 +170,11 @@ final class ClassProfiles
 				continue;
 			}
 
+			// No object at all (an array, a recursive array alias): no class, whatever compound type spells it.
+			if ($member->isObject()->no()) {
+				continue;
+			}
+
 			$object = new ObjectWithoutClassType();
 			if (
 				$member instanceof CompoundType

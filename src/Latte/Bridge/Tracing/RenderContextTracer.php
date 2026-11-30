@@ -539,7 +539,7 @@ final class RenderContextTracer
 		$this->located = $effects->getLocated();
 		$this->lifecycleSites = $hooks->getSites();
 		$this->bodies = $hooks->getBodies();
-		$this->classWide = self::classWide($anywhere, $creation, $hooks);
+		$this->classWide = $this->classWide($anywhere, $creation, $hooks);
 		$this->endContexts = $this->endContexts($class, $presenter, $anywhere, $relativize);
 
 		return $this->facts($contexts, $external, $relativize, $presenter);
@@ -777,7 +777,7 @@ final class RenderContextTracer
 				array_values($registry->getOpenings()),
 				[],
 				[],
-				self::describedVariables($registry),
+				$this->describedVariables($registry),
 				[],
 				$alternatives,
 				false,
@@ -844,7 +844,7 @@ final class RenderContextTracer
 	 * @param list<PathState> $states
 	 * @return ClassWide
 	 */
-	private static function classWide(array $states, TemplateRegistry $creation, LatteTraceHooks $hooks): array
+	private function classWide(array $states, TemplateRegistry $creation, LatteTraceHooks $hooks): array
 	{
 		$byEntry = [];
 		foreach ($states as $state) {
@@ -871,7 +871,7 @@ final class RenderContextTracer
 		$assignments = [];
 		foreach ($joined->getVariables() as $name => $assignment) {
 			$assignments[$name] = new AssignmentFact(
-				ScopeValueTyper::describe($assignment['type']),
+				$this->valueTyper->describeReadable($assignment['type']),
 				$assignment['always'] ? Certainty::HAPPENS : Certainty::MAYBE,
 				self::sortedSites($sites[LatteTraceHooks::anywhereKey(TemplateRegistry::VARIABLE, $name)] ?? []),
 			);
@@ -1018,7 +1018,7 @@ final class RenderContextTracer
 				array_values($registry->getOpenings()),
 				$observation->getLate(TemplateRegistry::FILTER),
 				$observation->getLate(TemplateRegistry::FUNCTION),
-				self::describedVariables($registry),
+				$this->describedVariables($registry),
 				$observation->getLate(TemplateRegistry::VARIABLE),
 				$alternatives,
 				TemplateEffects::isEngine($observation->getIdentity()),
@@ -1363,13 +1363,13 @@ final class RenderContextTracer
 	/**
 	 * @return array<string, array{always: bool, type: string, reason: string|null}>
 	 */
-	private static function describedVariables(TemplateRegistry $registry): array
+	private function describedVariables(TemplateRegistry $registry): array
 	{
 		$variables = [];
 		foreach ($registry->getVariables() as $name => $assignment) {
 			$variables[$name] = [
 				'always' => $assignment['always'],
-				'type' => ScopeValueTyper::describe($assignment['type']),
+				'type' => $this->valueTyper->describeReadable($assignment['type']),
 				'reason' => $assignment['reason'],
 			];
 		}

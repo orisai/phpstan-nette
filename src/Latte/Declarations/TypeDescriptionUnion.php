@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
+use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Type\Type;
@@ -65,11 +66,13 @@ final class TypeDescriptionUnion
 			$types[] = $type;
 		}
 
-		$union = TypeCombinator::union(...$types)->describe(VerbosityLevel::precise());
+		$joined = TypeCombinator::union(...$types);
+		$union = $joined->describe(VerbosityLevel::precise());
 
-		return strpos($union, '*') === false && strpos($union, '@') === false && PhpDocTypeQualifier::parse(
-			$union,
-		) !== null
+		return strpos($union, '*') === false
+			&& strpos($union, '@') === false
+			&& PhpDocTypeQualifier::parse($union) !== null
+			&& ScopeValueTyper::readsBack($union, $joined, $this->resolver)
 			? $union
 			: DeclarationInjector::flatUnion($descriptions);
 	}

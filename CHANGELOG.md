@@ -308,6 +308,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
+- Robustness against PHPStan's recursive types (phpstan-src#7257, adopted nowhere): the `{varType}` widening check
+  without `reportAnyTypeWideningInVarType` stops descending into iterable values at depth 8; a type description a
+  template, an include or the edge scope captures is kept only where it reads back as a supertype of the described
+  type (`ScopeValueTyper::describe()`/`readsBack()`, `TypeDescriptionUnion`; `LatteEdgeScopeCollector` drops a
+  description with an internal marker; `ScopeValueTyper` cache format 5); the form types and the container value
+  extension compare and hash by the cache description; a compound type of no object has no class for the component
+  adds; a smoke test of recursive aliases through every entry point runs once PHPStan ships the feature
 - Components: `Component\Model\EventSenders` answers at which argument positions an event passes the object it is
   fired on, read from the firing code (`$this->onFoo(…)`, `Arrays::invoke($this->onFoo, …)`) and a table of the events
   nette/forms dispatches by parameter types; `Component\Tree\HandlerSenders` maps a handler's parameter to a path from
