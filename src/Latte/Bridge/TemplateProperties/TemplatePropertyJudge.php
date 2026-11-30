@@ -883,6 +883,25 @@ final class TemplatePropertyJudge
 				}
 			}
 
+			$action = $context->getAction();
+			if ($action !== null && $action !== $view && $native->hasMethod('action' . ucfirst($action))) {
+				$method = $native->getMethod('action' . ucfirst($action));
+				$located = $this->ownedLine(
+					$method->getDeclaringClass()->getName(),
+					(string) $method->getFileName(),
+					(int) $method->getStartLine(),
+				);
+				if ($located !== null) {
+					return [$located[0], $located[1], sprintf(
+						'No render%1$s() or action%1$s() method of %2$s in its own code handles the view, so this is'
+						. ' reported at action%3$s(), which the request enters by.',
+						ucfirst($view),
+						$renderer,
+						ucfirst($action),
+					)];
+				}
+			}
+
 			return [$renderer, null, sprintf(
 				'No render%1$s() or action%1$s() method of %2$s in its own code handles the view, so this is reported'
 				. ' at the class.',

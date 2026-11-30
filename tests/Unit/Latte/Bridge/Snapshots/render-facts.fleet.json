@@ -667,7 +667,9 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "default"
+                },
                 "creations": []
             },
             {
@@ -687,7 +689,9 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "extra"
+                },
                 "creations": []
             }
         ],
@@ -864,7 +868,9 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "default"
+                },
                 "creations": []
             },
             {
@@ -884,7 +890,9 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "extra"
+                },
                 "creations": []
             }
         ],
@@ -1061,7 +1069,9 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "default"
+                },
                 "creations": []
             },
             {
@@ -1081,7 +1091,9 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "extra"
+                },
                 "creations": []
             }
         ],
@@ -1258,7 +1270,9 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "default"
+                },
                 "creations": []
             },
             {
@@ -1278,7 +1292,9 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "extra"
+                },
                 "creations": []
             }
         ],
@@ -1455,7 +1471,9 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "default"
+                },
                 "creations": []
             },
             {
@@ -1475,7 +1493,9 @@
                 "tags": [],
                 "lateTags": [],
                 "own": true,
-                "site": null,
+                "site": {
+                    "action": "extra"
+                },
                 "creations": []
             }
         ],

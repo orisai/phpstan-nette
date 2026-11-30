@@ -1142,7 +1142,9 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
     line, template property and kind (renderers sharing a render call, a base class's `render()`, get one finding whose
     tip names the others); for a presenter, whose template Nette sends, at the `render<View>()` method of the view the
     failing path renders, else its `action<View>()` method, else the class (a view reached only through `setView()` or
-    with only `beforeRender()`/`startup()` code, the tip says no such method handles it); a render in a trait, a
+    with only `beforeRender()`/`startup()` code, the tip says no such method handles it); since 2026-11-30 a view reached
+    through `setView()` falls back to the entry action's method (`actionEdit()`) before the class (coordinator's
+    default, reported to the owner 2026-11-30), the tip saying the view has no method of its own; a render in a trait, a
     vendor class or a function is reported at the renderer's class with a tip naming the site. A `$presenter` of a
     control rendered outside a presenter is reported at the control's render call, naming the outside site;
   - PHPStan's own `property.uninitialized` stays suppressed exactly where the library answers.

@@ -1254,7 +1254,8 @@ from the render paths it traces (needs `orisai.nette.latte.enabled` and template
   A property a render does not assign is reported where the template is rendered — at the `->render()`,
   `->renderToString()` or `->renderToFile()` call of a control or another class, once per call and property; for a
   presenter, whose template Nette sends, at its `render<View>()` method of the view, else its `action<View>()` method,
-  else at the class (a view only `setView()` reaches, or with only `beforeRender()` code); a render inside a trait or
+  else at the `action<Action>()` method the request entered by (`actionEdit()` calling `setView('preview')`), else at
+  the class (only `beforeRender()` code); a render inside a trait or
   vendor code at the renderer's class, with a tip naming the call:
 
   ```

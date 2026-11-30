@@ -2702,7 +2702,8 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   for a presenter, whose contexts have no site (Nette sends the template), the `render<View>()` method of the context's
   view, else its `action<View>()` method (the view, not the entry action: `actionEdit()` calling `setView('preview')`
   is located by `renderPreview()`/`actionPreview()`), declared in the presenter's own first-party file or an
-  ancestor's; otherwise the renderer's class line, with a tip naming the site (a trait, vendor code, a function) or
+  ancestor's, else the entry action's `action<Action>()` method (`RenderContextFact::getAction()`, coordinator's
+  default of 2026-11-30); otherwise the renderer's class line, with a tip naming the site (a trait, vendor code, a function) or
   the missing method. Failing contexts of one renderer at one location make one finding (`path` the first label,
   `others` the count of the other labels); findings at one line, property and kind from several renderers (a base
   class's `render()`) are merged into the first renderer's, the tip naming the rest. Certainty stays per renderer: a
@@ -2718,7 +2719,7 @@ the user guide: [README](../README.md#latte-typed-template-properties).
 - The parse of outside files happens only when the store key changes (`build()`), through the shared rich parser; the
   key also holds each file's test-code exclusion and the installed nette/application version.
   `TemplatePropertyJudge::FORMAT_VERSION` 4 (findings keyed by location, `renderer` and `line`; contexts judged by
-  their creations; `PhpFactsCache` 72 for the contexts' `site` and `creations`).
+  their creations; `PhpFactsCache` 73 for the contexts' `site`, `creations` and `action`).
 - `TemplatePropertyRule` (InClassNode) reports the findings stored at the class at their line and tracks
   `TemplatePropertiesValueExtension` (keyed by the class) on every class, so an answer changing in another file
   re-analyses the template class (PHPStan's own `property.uninitialized` there) and the class whose code holds a new or

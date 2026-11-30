@@ -24,7 +24,7 @@ final class TemplatePropertiesSpawnTest extends BaseTestCase
 	private const EXPECTED = [
 		'AllTemplate.php:16 :: property.uninitialized :: Class AllTemplate has an uninitialized property $user. Give it'
 			. ' default value or assign it in the constructor.',
-		'BarePresenter.php:10 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+		'BarePresenter.php:13 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 			. " BareTemplate::\$bare might not be assigned: render path action 'edit' of BarePresenter (view 'preview') does"
 			. ' not always assign it.',
 		'ChildBControl.php:16 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
@@ -48,11 +48,11 @@ final class TemplatePropertiesSpawnTest extends BaseTestCase
 			. ' TraitedTemplate::$traited is not assigned on any render path of TraitedControl.',
 	];
 
-	// Where a finding has no render call of its own to stand at, the class says why.
+	// Where a finding has no render call of its own to stand at, its tip says why it stands where it does.
 	private const CLASS_LINE_TIPS = [
 		'BarePresenter' => 'It is assigned conditionally in BarePresenter::beforeRender().'
 			. ' No renderPreview() or actionPreview() method of BarePresenter in its own code handles the view,'
-			. ' so this is reported at the class.',
+			. ' so this is reported at actionEdit(), which the request enters by.',
 		'TraitedControl' => 'TraitedControl::render() renders the template in RendersTemplate.php:12, code of no class of'
 			. ' its own, so this is reported at the class.',
 	];
