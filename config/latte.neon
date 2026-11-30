@@ -644,6 +644,7 @@ services:
 		arguments:
 			guard: @orisai.nette.configurationGuard
 			store: @latteSiteScopeStore
+			edgeIndex: @latteTemplateEdgeIndex
 			projectRoot: %currentWorkingDirectory%
 			analysedPaths: %analysedPaths%
 			analysedPathsFromConfig: %analysedPathsFromConfig%

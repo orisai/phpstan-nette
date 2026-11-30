@@ -5,7 +5,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 use Nette\IOException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Compile\SliceClassName;
+use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteEdgeScopeCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteSiteScopeWriterRule;
@@ -17,7 +19,9 @@ use PHPStan\Rules\FileRuleError;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\LineRuleError;
 use PHPStan\Rules\NonIgnorableRuleError;
+use PHPStan\Rules\TipRuleError;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 use function chmod;
@@ -89,6 +93,77 @@ final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 		}
 	}
 
+	// A changed template passes its narrowing on one include per run: the tip bounds the runs left by the longest chain of
+	// includes below a changed template, and says it cannot where that chain passes a block include.
+
+	/**
+	 * @param array<string, string> $templates
+	 *
+	 * @dataProvider provideRunsLeft
+	 */
+	public function testTheTipBoundsTheRunsLeftByTheIncludeChain(array $templates, string $tip): void
+	{
+		$dir = $this->scratchDir();
+
+		try {
+			foreach ($templates as $rel => $source) {
+				FileSystem::write($dir . '/project/' . $rel, $source);
+			}
+
+			$errors = $this->writer($dir)->processNode($this->collectedDataNode([
+				$this->entry('a.latte#1#b.latte#ctx', 'sha-a', ['x' => 'string'], []),
+			]), $this->scope());
+
+			self::assertCount(1, $errors);
+			self::assertInstanceOf(TipRuleError::class, $errors[0]);
+			self::assertSame($tip, $errors[0]->getTip());
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
+	/**
+	 * @return iterable<string, array{array<string, string>, string}>
+	 */
+	public static function provideRunsLeft(): iterable
+	{
+		$prefix = 'A template whose narrowing changed passes it on to the templates it includes on the next run, one include'
+			. ' step per run';
+
+		yield 'chain' => [
+			[
+				'a.latte' => "{include 'b.latte', x: 1}\n",
+				'b.latte' => "{include 'c.latte', x: \$x}\n",
+				'c.latte' => "{include 'd.latte', x: \$x}\n",
+				'd.latte' => "{\$x}\n",
+			],
+			$prefix . ': at most 3 more runs, by the longest chain of includes below a changed template.',
+		];
+
+		yield 'leaf' => [
+			['a.latte' => "{include 'b.latte', x: 1}\n", 'b.latte' => "{\$x}\n"],
+			$prefix . ': at most 1 more run, by the longest chain of includes below a changed template.',
+		];
+
+		yield 'block' => [
+			[
+				'a.latte' => "{include 'b.latte', x: 1}\n",
+				'b.latte' => "{include #row, x: \$x}\n{define row}{\$x}{/define}\n",
+			],
+			$prefix . '; the includes below a changed template include blocks or form a cycle, so how many runs remain is'
+				. ' not known.',
+		];
+
+		yield 'cycle' => [
+			[
+				'a.latte' => "{include 'b.latte', x: 1}\n",
+				'b.latte' => "{if \$x}{include 'a.latte'}{/if}\n",
+			],
+			$prefix . '; the includes below a changed template include blocks or form a cycle, so how many runs remain is'
+				. ' not known.',
+		];
+	}
+
 	// The writer's errors and its writes depend on the store on disk, never on the collected data
 	// alone, so reuseCollectedDataRuleErrors must never skip it: it declares a value no two runs share.
 	public function testTheWriterIsNeverReplayedFromAPreviousRun(): void
@@ -100,6 +175,7 @@ final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 			$rule = new LatteSiteScopeWriterRule(
 				TestGuard::latte(true, true),
 				new SiteScopeStore($storeDir),
+				new TemplateEdgeIndex(new LatteUniverse([$dir], $dir), TestAdapter::accessor()),
 				$dir,
 				[],
 				[],
@@ -500,6 +576,7 @@ final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 		return new LatteSiteScopeWriterRule(
 			TestGuard::latte(true, $enabled),
 			new SiteScopeStore($dir . '/store'),
+			new TemplateEdgeIndex(new LatteUniverse([$dir . '/project'], $dir . '/project'), TestAdapter::accessor()),
 			$dir . '/project',
 			$analysedPaths,
 			$analysedPathsFromConfig,

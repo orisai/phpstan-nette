@@ -431,7 +431,10 @@ The narrowing store holds the types proven at each `{include}`, one file per inc
 a baseline: written by ordinary runs, committed with the change that moved it, conflicts resolved by regenerating it.
 
 A type proven during one run can only feed the next run's analysis, so a store which moves needs another run — an
-include chain of depth D settles within D + 1 runs. Every run which rewrites the store reports it as one error,
+include chain of depth D settles within D + 1 runs: a template whose narrowing changed captures what it passes on to
+its own includes only on the next run, so a change travels one include per run (an argument computed from a
+narrowed variable, a guard on one; a variable handed on unchanged travels further in one run). Every run which
+rewrites the store reports it as one error,
 `narrowingStoreChanged` (see [Latte features](#latte-features)), naming the including templates whose captures moved
 and the store files it removed:
 
@@ -439,6 +442,9 @@ and the store files it removed:
 The Latte narrowing store changed for 2 including templates: app/a.latte, app/b.latte. Run PHPStan again until this
 error is gone, then commit the regenerated store files.
 ```
+
+Its tip says how many runs are left at most — the longest chain of includes below a changed template, plus the run
+that writes nothing — or that the number is not known, where that chain passes a block include or a cycle.
 
 The error cannot be ignored or baselined: a hidden entry would let an outdated store pass forever. A missing or outdated
 entry otherwise falls back to the template's own declarations.

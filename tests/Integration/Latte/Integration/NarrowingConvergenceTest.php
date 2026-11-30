@@ -153,6 +153,55 @@ final class NarrowingConvergenceTest extends BaseTestCase
 		}
 	}
 
+	// Narrowing that depends on what the previous hop captured travels one include per run: A -> B -> C -> D, each hop
+	// handing on an argument computed from the variable its includer captured for it. The store is written from the
+	// captures of a run that parsed every template with the store as it found it, so B captures `$e->getMessage()` with
+	// the narrowed $e only on the run after A's capture was written, C on the run after that. Three edges, three runs
+	// changing the store, the fourth writing nothing (the bound the writer's tip states, LatteSiteScopeWriterRuleTest).
+	public function testAnArgumentChainSettlesOneIncludePerRun(): void
+	{
+		$projectRoot = dirname(__DIR__, 4);
+		$scratch = $this->createScratchDir($projectRoot);
+		$srcDir = $scratch . '/src';
+		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
+		$storeDir = $srcDir . '/sitescope';
+		$tmpDir = $scratch . '/pstmp';
+
+		try {
+			FileSystem::write(
+				$srcDir . '/A.latte',
+				"{varType Exception|null \$x}\n{if \$x !== null}\n\t{include 'B.latte', e: \$x}\n{/if}\n",
+			);
+			FileSystem::write($srcDir . '/B.latte', "{include 'C.latte', m: \$e->getMessage()}\n");
+			FileSystem::write($srcDir . '/C.latte', "{include 'D.latte', n: strlen(\$m)}\n");
+			FileSystem::write($srcDir . '/D.latte', "{\$n + 1}\n");
+			SiteScopeStore::bootstrap(
+				$storeDir,
+				["$relSrc/A.latte", "$relSrc/B.latte", "$relSrc/C.latte", "$relSrc/D.latte"],
+			);
+
+			$changes = [];
+			$previous = $this->snapshotStore($storeDir);
+			for ($run = 1; $run <= 6; $run++) {
+				$result = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir);
+				$snapshot = $this->snapshotStore($storeDir);
+				preg_match('~changed for (\d+) including~', $result['output'], $match);
+				$changes[] = $snapshot === $previous ? 'none' : ($match[1] ?? '?');
+				if ($snapshot === $previous) {
+					self::assertSame("(no errors)\n", $result['output']);
+
+					break;
+				}
+
+				$previous = $snapshot;
+			}
+
+			self::assertSame(['3', '2', '1', 'none'], $changes);
+		} finally {
+			FileSystem::delete($scratch);
+		}
+	}
+
 	// A depth-3 chain (2 edges), narrowing $x: Exception|null down to non-null Exception across
 	// both hops. A declares $x and narrows it locally before its own {include}; B does NOT
 	// declare $x (ambient/provided, forwarded on unguarded) and includes C the same way; C does

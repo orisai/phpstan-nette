@@ -4,7 +4,9 @@ namespace OriPhpstan\Nette\Latte\Rule;
 
 use Nette\Utils\Strings;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Trace\Support\RerunValueExtension;
 use PhpParser\Node;
 use PHPStan\Analyser\DependencyTracker;
@@ -13,12 +15,14 @@ use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_key_exists;
 use function array_keys;
 use function array_slice;
 use function array_unique;
 use function array_values;
 use function count;
 use function implode;
+use function max;
 use function realpath;
 use function rtrim;
 use function sort;
@@ -38,6 +42,8 @@ final class LatteSiteScopeWriterRule implements Rule
 
 	private SiteScopeStore $store;
 
+	private TemplateEdgeIndex $edgeIndex;
+
 	private string $projectRoot;
 
 	private bool $enabled;
@@ -51,6 +57,7 @@ final class LatteSiteScopeWriterRule implements Rule
 	public function __construct(
 		ConfigurationGuard $guard,
 		SiteScopeStore $store,
+		TemplateEdgeIndex $edgeIndex,
 		string $projectRoot,
 		array $analysedPaths,
 		array $analysedPathsFromConfig
@@ -58,6 +65,7 @@ final class LatteSiteScopeWriterRule implements Rule
 	{
 		$guard->validate();
 		$this->store = $store;
+		$this->edgeIndex = $edgeIndex;
 		$this->projectRoot = $projectRoot;
 		$this->enabled = $guard->isLatteNarrowingEnabled();
 		$this->analysesConfiguredPaths = self::normalisePaths($analysedPaths)
@@ -106,6 +114,7 @@ final class LatteSiteScopeWriterRule implements Rule
 		$builder = RuleErrorBuilder::message($this->changedMessage($changed, $pruned))
 			->identifier(self::IDENTIFIER)
 			->line(1)
+			->tip($this->runsTip($changed))
 			->nonIgnorable();
 
 		$anchor = $changed[0] ?? $analysed[0] ?? null;
@@ -198,6 +207,81 @@ final class LatteSiteScopeWriterRule implements Rule
 		$parts[] = 'Run PHPStan again until this error is gone, then commit the regenerated store files.';
 
 		return implode(' ', $parts);
+	}
+
+	// A template whose narrowing changed captures what it hands its own includes with it only on the next run, so a change
+	// travels one include step per run: at most the longest chain of includes below a changed template, and one run
+	// writing nothing. Unknown where that chain passes a block include (its steps stay inside one file) or a cycle.
+
+	/**
+	 * @param list<string> $changed
+	 */
+	private function runsTip(array $changed): string
+	{
+		$tip = 'A template whose narrowing changed passes it on to the templates it includes on the next run, one include'
+			. ' step per run';
+		$heights = [];
+		$longest = 0;
+		foreach ($changed as $includer) {
+			foreach ($this->edgeIndex->outgoingSites($includer) as $site) {
+				$height = $this->height($site, $heights, []);
+				if ($height === null) {
+					return $tip . '; the includes below a changed template include blocks or form a cycle, so how many runs'
+						. ' remain is not known.';
+				}
+
+				$longest = max($longest, $height);
+			}
+		}
+
+		$runs = $longest + 1;
+
+		return sprintf(
+			'%s: at most %d more %s, by the longest chain of includes below a changed template.',
+			$tip,
+			$runs,
+			$runs === 1 ? 'run' : 'runs',
+		);
+	}
+
+	// The runs the target of an include may still change what it captures: none for a template including nothing, one
+	// more than its own targets otherwise; null for a block include or a cycle.
+
+	/**
+	 * @param array<string, int|null> $heights
+	 * @param array<string, true> $visiting
+	 */
+	private function height(IncludeTarget $site, array &$heights, array $visiting): ?int
+	{
+		if ($site->getKind() === IncludeTarget::KIND_STATIC_BLOCK) {
+			return null;
+		}
+
+		$target = $site->getResolvedPath();
+		if ($target === null) {
+			return 0;
+		}
+
+		if (isset($visiting[$target])) {
+			return null;
+		}
+
+		if (array_key_exists($target, $heights)) {
+			return $heights[$target];
+		}
+
+		$visiting[$target] = true;
+		$height = 0;
+		foreach ($this->edgeIndex->outgoingSites($target) as $next) {
+			$below = $this->height($next, $heights, $visiting);
+			if ($below === null) {
+				return $heights[$target] = null;
+			}
+
+			$height = max($height, $below + 1);
+		}
+
+		return $heights[$target] = $height;
 	}
 
 	/**
