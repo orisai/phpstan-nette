@@ -44,6 +44,17 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAnAddProvesTheNameOnlyWhileTheVariableHoldsTheSameForm(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/ReadPointEffects.php'],
+			[
+				["Form component 'a' does not exist.", 34],
+				["Form component 'reference' does not exist.", 67],
+			],
+		);
+	}
+
 	public function testFirstClassCallablesOfAddsBeforeTheRead(): void
 	{
 		$this->analyse(

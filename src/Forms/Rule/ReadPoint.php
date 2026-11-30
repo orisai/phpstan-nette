@@ -782,6 +782,13 @@ final class ReadPoint
 			}
 		}
 
+		$bound = Selection::boundByReference($scope);
+		foreach ($names as $name => $_) {
+			if (isset($bound[$name])) {
+				return true;
+			}
+		}
+
 		foreach (Selection::changesAsReadPoint($scope) as [$start, $end, $variable]) {
 			if ($start >= $from && $end <= $to && ($variable === null || isset($names[$variable]))) {
 				return true;

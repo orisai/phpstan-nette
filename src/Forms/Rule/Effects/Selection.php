@@ -198,6 +198,43 @@ final class Selection
 		);
 	}
 
+	/**
+	 * The variables the body binds by reference (`=&` either side, `global`, `static`, a by-reference parameter, a
+	 * `foreach` or destructuring by reference, a closure's `use (&$x)` in the body or in a function-like it declares):
+	 * any call may change them, so an add made on one proves nothing at a later read (ruling 2026-11-30).
+	 *
+	 * @return array<string, true>
+	 */
+	public static function boundByReference(VariableEffects $facts): array
+	{
+		return self::memo($facts, 'boundByReference', static function () use ($facts): array {
+			$bound = [];
+			foreach (self::region($facts) as $index => [$body, $effects]) {
+				foreach ($index === 0 ? $body->effects() : $effects as $effect) {
+					$name = $effect->getName();
+					$reason = $effect->getReason();
+					if (
+						$name !== null
+						&& (
+							($index === 0 && $effect->getKind() === VariableEffect::BIND)
+							|| (
+								$effect->getKind() === VariableEffect::EXPOSED
+								&& (
+									$reason->is(Reason::CLOSURE_USE, 'byReference')
+									|| ($index === 0 && ($reason->is(Reason::GLOBAL) || $reason->is(Reason::STATIC)))
+								)
+							)
+						)
+					) {
+						$bound[$name] = true;
+					}
+				}
+			}
+
+			return $bound;
+		});
+	}
+
 	// Whether the body removes a child anywhere (`unset()` of anything, `removeComponent()`).
 	public static function removesAsReadPoint(VariableEffects $facts): bool
 	{
