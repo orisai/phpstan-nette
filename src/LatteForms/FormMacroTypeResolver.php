@@ -53,6 +53,8 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 
 	private FormPairing $pairing;
 
+	private MacroVerdict $verdict;
+
 	private LatteUniverse $universe;
 
 	private ConfigurationGuard $guard;
@@ -66,7 +68,8 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 		ConfigurationGuard $guard,
 		FormMacroCollector $collector,
 		FormPairing $pairing,
-		LatteUniverse $universe
+		LatteUniverse $universe,
+		MacroSuitability $suitability
 	)
 	{
 		// Type extensions are built before the reflection provider knows the analysed paths (and in
@@ -75,6 +78,7 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 		$this->collector = $collector;
 		$this->pairing = $pairing;
 		$this->universe = $universe;
+		$this->verdict = new MacroVerdict($suitability);
 		$this->enabled = $guard->isBridgeEnabled() && $guard->isLatteDiscoveryEnabled();
 	}
 
@@ -145,22 +149,45 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 		return count(array_unique($classes)) === 1 ? $classes[0] : null;
 	}
 
-	// A container on every form the macro may read is no control: the field macro fails at runtime and LatteFormsRule
-	// reports it certainly (containerAsControl), so its value is typed as an error and PHPStan adds nothing on it.
-	public function isContainerAt(string $templateRelPath, int $line, string $name): bool
+	// The macro LatteFormsRule certainly reports as unfit on every reference at the line, by its own verdict (MacroVerdict):
+	// a container a field macro names (containerAsControl), a control {formContainer} names (controlAsContainer). The
+	// macro fails at runtime, so its value is typed as an error and PHPStan adds nothing on it. A reference under a
+	// container of a dynamic name gets none: the rows proof of such a name is the end of the run's (LatteFormsRule).
+	public function isUnfitAt(string $templateRelPath, int $line, string $name, bool $container): bool
 	{
-		$identities = $this->identitiesAt($templateRelPath, $line, $name);
-		if ($identities === null) {
-			return false;
-		}
+		$found = false;
+		foreach ($this->collector->sitesFor($templateRelPath) as $site) {
+			foreach ($site->getReferences() as $reference) {
+				if ($reference->getLine() !== $line || $reference->getName() !== $name) {
+					continue;
+				}
 
-		foreach ($identities as $identity) {
-			if ($identity === null || $identity->getKind() !== ComponentIdentity::KIND_CONTAINER) {
-				return false;
+				$formName = $site->getFormName();
+				if ($formName === null || $reference->getDynamicNames() !== []) {
+					return false;
+				}
+
+				$forms = $this->pairing->formsFor($templateRelPath, $formName);
+				if ($forms === [] || $this->pairing->hasUnresolvedRenderer($templateRelPath, $formName)) {
+					return false;
+				}
+
+				$verdict = $this->verdict->of($forms, $reference, true);
+				if (
+					$verdict === null
+					|| $verdict[0] !== MacroVerdict::MISMATCH
+					|| $verdict[1]['kind'] !== ($container
+						? MacroSuitability::MISMATCH_CONTROL_AS_CONTAINER
+						: MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL)
+				) {
+					return false;
+				}
+
+				$found = true;
 			}
 		}
 
-		return true;
+		return $found;
 	}
 
 	// What the name of a macro at the line is on each form the template's renderers pair it with; null where the line
@@ -247,7 +274,7 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		$line = self::lineOf($call);
-		if ($method !== self::METHOD_CONTAINER && $this->isContainerAt($relPath, $line, $name)) {
+		if ($this->isUnfitAt($relPath, $line, $name, $method === self::METHOD_CONTAINER)) {
 			return new ErrorType();
 		}
 

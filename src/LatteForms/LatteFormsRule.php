@@ -14,9 +14,8 @@ use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
-use function array_key_first;
 use function array_keys;
-use function count;
+use function assert;
 use function implode;
 use function ksort;
 use function sort;
@@ -73,7 +72,7 @@ final class LatteFormsRule implements Rule
 
 	private FormPairing $pairing;
 
-	private MacroSuitability $suitability;
+	private MacroVerdict $verdict;
 
 	private LatteUniverse $universe;
 
@@ -90,7 +89,7 @@ final class LatteFormsRule implements Rule
 		$guard->validate();
 		$this->collector = $collector;
 		$this->pairing = $pairing;
-		$this->suitability = $suitability;
+		$this->verdict = new MacroVerdict($suitability);
 		$this->universe = $universe;
 		$this->enabled = $guard->isBridgeEnabled() && $guard->isLatteDiscoveryEnabled();
 	}
@@ -152,45 +151,31 @@ final class LatteFormsRule implements Rule
 				}
 
 				foreach ($site->getReferences() as $reference) {
+					$verdict = $this->verdict->of(
+						$forms,
+						$reference,
+						self::rowsProven($rowKeys[$relPath] ?? [], $reference),
+					);
+					if ($verdict === null) {
+						continue;
+					}
+
 					$name = $reference->getName();
-
-					// An argument that is no name pattern names nothing, and an existence-checked reference is
-					// the author's own declaration that presence is conditional (offsetExists throws
-					// for nobody) - the same exemption the Forms extension's own does-not-exist rule
-					// makes for isset() in PHP.
-					if ($name === null || $reference->isGuarded()) {
-						continue;
-					}
-
+					assert($name !== null);
 					$containerPath = $reference->getContainerPath();
-					$rowsProven = self::rowsProven($rowKeys[$relPath] ?? [], $reference);
-
-					// A name absent from forms open only for outside adds is judged by the adds of every file at the end of
-					// the run (PendingFormMacroRule), so this rule, run on every run, judges none.
-					$absence = AbsenceJoin::of($forms, $containerPath, $name, $rowsProven);
-					if ($absence !== null) {
-						if ($absence[1] === []) {
-							$errors[] = self::unknownControl(
-								self::dottedPath($containerPath, $name),
-								$formName,
-								$absence[0],
-								$file,
-								$reference->getLine(),
-							);
-						}
+					if ($verdict[0] === MacroVerdict::ABSENT) {
+						$errors[] = self::unknownControl(
+							self::dottedPath($containerPath, $name),
+							$formName,
+							$verdict[1],
+							$file,
+							$reference->getLine(),
+						);
 
 						continue;
 					}
 
-					// The name exists; the remaining question is whether the macro naming it is one
-					// that component can answer. Absence and mismatch are mutually exclusive by
-					// construction - a name reported absent resolves to no component on any form -
-					// so the two never double-report the same line.
-					$mismatch = $this->mismatchAcross($forms, $reference, $name, $rowsProven);
-					if ($mismatch === null) {
-						continue;
-					}
-
+					$mismatch = $verdict[1];
 					$errors[] = RuleErrorBuilder::message(self::mismatchMessage(
 						$mismatch,
 						self::dottedPath($containerPath, $name),
@@ -228,59 +213,6 @@ final class LatteFormsRule implements Rule
 			->file($file)
 			->line($line)
 			->build();
-	}
-
-	// The same multi-renderer join one question further in, and it declines for one more reason than
-	// absence does: a mismatch must be the SAME mismatch on every linked renderer's form. A name that
-	// is a container on one and a control on another is a shared partial whose two paths disagree,
-	// which is the analysis being unable to tell a bug from a legitimate pattern - exactly what a
-	// single PRESENT means for absence.
-
-	/**
-	 * @param list<ResolvedForm> $forms
-	 * @return array{kind: MacroSuitability::MISMATCH_*, classes: list<string>, renderers: list<string>, similarOwnChild: string|null}|null
-	 */
-	private function mismatchAcross(array $forms, ControlReference $reference, string $name, bool $rowsProven): ?array
-	{
-		$kind = null;
-		$classes = [];
-		$renderers = [];
-		$similar = [];
-
-		foreach ($forms as $form) {
-			$identity = $form->identify($reference->getContainerPath(), $name, $rowsProven);
-			if ($identity === null) {
-				return null;
-			}
-
-			$verdict = $this->suitability->mismatch($reference->getKind(), $identity);
-			if ($verdict === null || ($kind !== null && $kind !== $verdict)) {
-				return null;
-			}
-
-			$kind = $verdict;
-			$similar[(string) $identity->getSimilarOwnChild()] = true;
-			foreach ($identity->getClasses() ?? [] as $class) {
-				$classes[$class] = true;
-			}
-
-			$renderers[] = $form->getRendererClass();
-		}
-
-		if ($kind === null) {
-			return null;
-		}
-
-		// A decimal name is an int key.
-		// @phpstan-ignore cast.useless
-		$similarOwnChild = count($similar) === 1 ? (string) array_key_first($similar) : '';
-
-		return [
-			'kind' => $kind,
-			'classes' => array_keys($classes),
-			'renderers' => $renderers,
-			'similarOwnChild' => $similarOwnChild === '' ? null : $similarOwnChild,
-		];
 	}
 
 	/**

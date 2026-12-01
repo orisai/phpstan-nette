@@ -65,7 +65,10 @@ any of the three off is byte-identical to the bridge being absent.
 | `orisai.nette.latteForms.labellessControl` | `{label}` / `n:label` names a control whose `getLabel()` is vendor's label-bypassing one | the reference's line | `Control 'save' on form 'userForm' is a Nette\Forms\Controls\SubmitButton, which renders no label (X).` |
 
 All five are ordinary, ignorable and baselinable, and all are reported on the `.latte` file and line —
-never on the PHP builder. `X` is the linked renderer class list, sorted and comma-separated; a
+never on the PHP builder. The macro a `containerAsControl` or `controlAsContainer` finding names is typed as PHPStan's error type
+(`FormMacroTypeResolver::isUnfitAt()`), from the rule's own per-reference verdict (`MacroVerdict::of()`: a guarded or
+nameless reference and a pending absence have none), so PHPStan adds nothing on it and an error type never stands
+without the finding (`LatteFormsRuleTest::testAnUnfitMacrosErrorTypeAgreesWithTheRulesFinding`, Latte 2 and 3). `X` is the linked renderer class list, sorted and comma-separated; a
 template rendered by three classes names all three.
 
 The last three are the **type-aware** half, and they check a different property under a different
