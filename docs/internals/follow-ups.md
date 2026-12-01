@@ -96,10 +96,9 @@ of first-run wall):
   - a read pended on the instance to the end of the run (a handler's or a helper's, where another class adds to a
     component of the same name) keeps the component model's type, so PHPStan's follow-up (`method.notFound` on
     `IComponent`) stands beside the certain `noSuchComponent` (`WarmRunCostSpawnTest`'s `HelperFormControl`);
-  - the field macros' `ErrorType` (`FormMacroTypeResolver::isContainerAt()`) shares `ComponentIdentity` with
-    `LatteFormsRule::mismatchAcross()` but not its verdict (`ControlSuitability::mismatch()`, the rows proof): one decision
-    as on the PHP side would need the rule's per-reference verdict at the macro's line; offset reads in templates already
-    go through `FormReadJudge`;
+  - a field macro under a container of a dynamic name (`{formContainer "rows-$i"}{input x}`) gets no error type where
+    `LatteFormsRule` reports it unfit: the rows proof of the dynamic name is collected data of the end of the run
+    (`FormMacroNameCollector`), which `FormMacroTypeResolver::isUnfitAt()` cannot read while the template is analysed;
 - **A replicator held in a local the body creates with `new` and no container holds** (`$rows = new Replicator($f);
   $rows[0]`) is PHPStan's plain object type: phpstan/phpstan-nette's `Container.stub` (`ArrayAccess<string, …>`) reports
   an integer offset as `offsetAccess.notFound`, whatever the row factory. Rows are projected under the parent holding the

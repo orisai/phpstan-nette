@@ -10,9 +10,11 @@ use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Tracing\TracedFormShapes;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
+use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Nette\LatteForms\FormMacroCollector;
+use OriPhpstan\Nette\LatteForms\FormMacroTypeResolver;
 use OriPhpstan\Nette\LatteForms\FormPairing;
 use OriPhpstan\Nette\LatteForms\LatteFormsRule;
 use OriPhpstan\Nette\LatteForms\MacroSuitability;
@@ -44,10 +46,16 @@ use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\SharedPartialRender
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\TypeAgreeingRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\TypeDivergentRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\TypeMutatedRenderer;
+use function array_fill_keys;
 use function array_keys;
 use function array_map;
+use function array_unique;
+use function array_values;
+use function basename;
 use function dirname;
+use function in_array;
 use function is_dir;
+use function sort;
 use function sys_get_temp_dir;
 use function uniqid;
 
@@ -690,6 +698,66 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 			self::assertNotInstanceOf(FixableNodeRuleError::class, $error);
 			self::assertNotInstanceOf(NonIgnorableRuleError::class, $error);
 		}
+	}
+
+	// The field macros' error type and the rule's certain unfit finding come from one verdict (MacroVerdict): on every
+	// reference of the templates, no error type without the finding and no finding without the error type.
+	public function testAnUnfitMacrosErrorTypeAgreesWithTheRulesFinding(): void
+	{
+		$templates = [
+			self::ABSENT,
+			self::CONTAINER,
+			self::DYNAMIC,
+			self::DYNAMIC_FORM,
+			self::GUARDED,
+			self::OTHER,
+			self::TYPES,
+			self::TYPES_NLABEL,
+		];
+		$renderers = array_fill_keys($templates, [ClosedRenderer::class]);
+		$found = [];
+		foreach ($this->reported($renderers, $templates) as $error) {
+			if (in_array(
+				$error->getIdentifier(),
+				[LatteFormsRule::CONTAINER_AS_CONTROL_IDENTIFIER, LatteFormsRule::CONTROL_AS_CONTAINER_IDENTIFIER],
+				true,
+			)) {
+				self::assertInstanceOf(FileRuleError::class, $error);
+				self::assertInstanceOf(LineRuleError::class, $error);
+				$found[] = basename($error->getFile()) . ':' . $error->getLine();
+			}
+		}
+
+		$universe = new LatteUniverse([self::TEMPLATES], self::TEMPLATES);
+		$collector = new FormMacroCollector($universe, TestAdapter::accessor());
+		$resolver = new FormMacroTypeResolver(
+			TestGuard::bridge(),
+			$collector,
+			new FormPairing($this->storeWith($renderers), ...$this->traced()),
+			$universe,
+			new MacroSuitability(self::createReflectionProvider()),
+		);
+		$typed = [];
+		foreach ($templates as $template) {
+			foreach ($collector->sitesFor($template) as $site) {
+				foreach ($site->getReferences() as $reference) {
+					$name = $reference->getName();
+					if ($name !== null && $resolver->isUnfitAt(
+						$template,
+						$reference->getLine(),
+						$name,
+						$reference->getKind() === ControlReference::KIND_CONTAINER,
+					)) {
+						$typed[] = $template . ':' . $reference->getLine();
+					}
+				}
+			}
+		}
+
+		sort($found);
+		sort($typed);
+		self::assertNotSame([], $found);
+		self::assertSame($found, array_values(array_unique($typed)));
 	}
 
 	/**

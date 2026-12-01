@@ -18,6 +18,7 @@ use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\LatteForms\FormMacroCollector;
 use OriPhpstan\Nette\LatteForms\FormMacroTypeResolver;
 use OriPhpstan\Nette\LatteForms\FormPairing;
+use OriPhpstan\Nette\LatteForms\MacroSuitability;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -56,6 +57,8 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 	private const TYPING = 'typing.latte';
 
 	private const CONTAINERS = 'typing-containers.latte';
+
+	private const TYPES = 'types.latte';
 
 	private const INCOMPLETE = 'typing-incomplete.latte';
 
@@ -157,16 +160,24 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		self::assertNull($resolver->controlClassAt(self::CONTAINERS, 4, 'street', $this->scope()));
 	}
 
-	// A name every paired form holds as a container: a field macro on it is a certain containerAsControl, typed as an
-	// error so that PHPStan adds no finding on the same expression.
-	public function testAContainerOnEveryFormIsKnownAtTheMacro(): void
+	// A field macro naming a container on every form, or {formContainer} naming a control, is LatteFormsRule's certain
+	// containerAsControl / controlAsContainer by the rule's own verdict (MacroVerdict), typed as an error so that PHPStan
+	// adds no finding on the same expression; a labelless control, a fit macro and a guarded one are not.
+	public function testAnUnfitMacroIsTheRulesVerdict(): void
 	{
-		$resolver = $this->resolver([self::CONTAINERS => [ClosedRenderer::class]]);
+		$resolver = $this->resolver([self::TYPES => [ClosedRenderer::class]]);
 
-		self::assertTrue($resolver->isContainerAt(self::CONTAINERS, 2, 'address'));
-		self::assertFalse($resolver->isContainerAt(self::CONTAINERS, 3, 'address-street'));
-		self::assertFalse($resolver->isContainerAt(self::CONTAINERS, 4, 'street'));
-		self::assertFalse($resolver->isContainerAt('nope.latte', 2, 'address'));
+		self::assertTrue($resolver->isUnfitAt(self::TYPES, 2, 'address', false));
+		self::assertTrue($resolver->isUnfitAt(self::TYPES, 3, 'address', false));
+		self::assertTrue($resolver->isUnfitAt(self::TYPES, 4, 'address', false));
+		self::assertFalse($resolver->isUnfitAt(self::TYPES, 5, 'send', false));
+		self::assertTrue($resolver->isUnfitAt(self::TYPES, 6, 'email', true));
+		self::assertTrue($resolver->isUnfitAt(self::TYPES, 8, 'send', true));
+		self::assertFalse($resolver->isUnfitAt(self::TYPES, 9, 'name', false));
+		self::assertFalse($resolver->isUnfitAt(self::TYPES, 13, 'address', true));
+		self::assertFalse($resolver->isUnfitAt(self::TYPES, 14, 'address', false));
+		self::assertFalse($resolver->isUnfitAt(self::CONTAINERS, 2, 'address', true));
+		self::assertFalse($resolver->isUnfitAt('nope.latte', 2, 'address', false));
 	}
 
 	public function testNonComponentValueWrittenUnderAComponentNameIsNoMutation(): void
@@ -278,6 +289,7 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 			new FormMacroCollector($universe, TestAdapter::accessor()),
 			new FormPairing($this->storeWith($rendererClassesByTemplate), ...$this->traced()),
 			$universe,
+			new MacroSuitability(self::createReflectionProvider()),
 		);
 	}
 
