@@ -1202,6 +1202,11 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   A read the rule decides certain at the read is typed as PHPStan's error type instead, from the rule's own verdict
   (`FormReadJudge`, one decision for the finding and the type), so nothing is doubled there; an error type never stands
   where no certain finding does (coordinator's default of 2026-11-30, second round; OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations").
+- **A read decided only at the end of the run keeps PHPStan's follow-up beside the library's finding** (owner,
+  2026-12-04: agree, accepting the follow-up as is). A read pended to the end of the run (a handler's or a helper's,
+  where another class adds to a component of the same name) keeps the component model's type while the workers
+  analyse, so PHPStan's follow-up (`method.notFound` on `IComponent`) stands beside the certain `noSuchComponent`,
+  whose tip says it follows (`WarmRunCostSpawnTest`'s `HelperFormControl`).
 - **A template object the analysis cannot follow gets a note of its own at the site** (applying "silence keeps a
   visible reason"; the coordinator's default for its wording and identifier; OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"). Where a template class keeps PHPStan's
   `property.uninitialized` because of a construct of the user's code, `orisai.nette.latte.templatePropertiesNotFollowed`
