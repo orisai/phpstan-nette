@@ -133,6 +133,17 @@ services:
 			- phpstan.rules.rule
 
 	-
+		class: OriPhpstan\Nette\Forms\Rule\FormCloneRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+			model: @containerModel
+			parser: @formShapeRecordingParser
+			cache: @formShapeCache
+		tags:
+			- phpstan.rules.rule
+
+	-
 		class: OriPhpstan\Nette\Forms\Rule\ChoicePartKeyRule
 		arguments:
 			guard: @orisai.nette.configurationGuard

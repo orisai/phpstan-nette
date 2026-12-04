@@ -1,0 +1,98 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
+
+use Kdyby\Replicator\Container as Replicator;
+use Nette\Application\UI\Form as UiForm;
+use Nette\ComponentModel\IComponent;
+use Nette\Forms\Container;
+use Nette\Forms\Form;
+use Nette\NotImplementedException;
+use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
+use OriPhpstan\Nette\Forms\Component\ContainerModel;
+use OriPhpstan\Nette\Forms\Rule\FormCloneRule;
+use PHPStan\Parser\Parser;
+use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Rules\Rule;
+use stdClass;
+use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneHolding;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneParentForm;
+use function assert;
+use function sprintf;
+use const PHP_VERSION_ID;
+
+/**
+ * @extends InferenceRuleTest<FormCloneRule>
+ */
+final class InferenceFormCloneRuleTest extends InferenceRuleTest
+{
+
+	/** @return FormCloneRule */
+	protected function getRule(): Rule
+	{
+		$parser = self::getContainer()->getService('formShapeRecordingParser');
+		assert($parser instanceof Parser);
+
+		return new FormCloneRule(
+			TestGuard::of(self::getContainer()),
+			true,
+			self::getContainer()->getByType(ContainerModel::class),
+			$parser,
+			self::getContainer()->getByType(FormShapeCache::class),
+			self::getContainer()->getByType(ReflectionProvider::class),
+		);
+	}
+
+	public function testACloneOfAFormsContainerThrows(): void
+	{
+		$certain = static fn (string $class): string => sprintf(
+			'Cloning %s throws %s: nette/forms does not support cloning a form or container.',
+			$class,
+			NotImplementedException::class,
+		);
+		$possible = static fn (string $class): string => sprintf(
+			'Cloning %s may throw %s: nette/forms does not support cloning a form or container.',
+			$class,
+			NotImplementedException::class,
+		);
+		$mayBeForm = 'The object may be a form or a container of one.';
+
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneSubject.php'], [
+			[$certain(Form::class), 28],
+			[$certain(UiForm::class), 29],
+			[$certain(Container::class), 30],
+			[$possible(IComponent::class), 31, $mayBeForm],
+			[$certain(Replicator::class), 32],
+			[$possible(Form::class . '|' . stdClass::class), 33, $mayBeForm],
+			[$possible(IComponent::class), 39, $mayBeForm],
+			[
+				$possible(FormCloneHolding::class),
+				40,
+				'A component-model container clones its attached children, and a form may be one of them.',
+			],
+			[$certain(FormCloneParentForm::class), 47],
+			[$certain(Form::class), 64],
+			[$certain(Form::class), 69],
+			[$certain(Form::class), 75],
+		]);
+	}
+
+	public function testACloneWithOfAFormThrows(): void
+	{
+		if (PHP_VERSION_ID < 80_500) {
+			self::markTestSkipped('clone() with properties needs PHP 8.5.');
+		}
+
+		$message = sprintf(
+			'Cloning %s throws %s: nette/forms does not support cloning a form or container.',
+			Form::class,
+			NotImplementedException::class,
+		);
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneWithSubject.php'], [
+			[$message, 12],
+			[$message, 13],
+		]);
+	}
+
+}
