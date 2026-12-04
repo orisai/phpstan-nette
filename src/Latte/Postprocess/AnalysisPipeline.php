@@ -257,38 +257,39 @@ final class AnalysisPipeline
 	 */
 	private function renderTimeSets(string $relativePath): array
 	{
-		if ($this->renderTimeCustoms === null || $relativePath === '') {
+		$customs = $this->renderTimeCustoms;
+		if ($customs === null || $relativePath === '') {
 			return [RenderTimeCallableSet::none(), RenderTimeCallableSet::none()];
 		}
 
 		$caseSensitive = $this->adapterAccessor->get()->family()->latteLine !== ShapeFamily::LATTE_2;
 		$bare = $this->adapterAccessor->get()->bareEngineCallables();
-		$filters = $this->renderTimeCustoms->filtersFor($relativePath);
-		$functions = $this->renderTimeCustoms->functionsFor($relativePath);
+		$filters = $customs->filtersFor($relativePath);
+		$functions = $customs->functionsFor($relativePath);
 
 		return [
 			new RenderTimeCallableSet(
 				$this->renderTimeEntries($filters),
-				$this->renderTimeCustoms->openFilterSitesFor($relativePath),
+				$customs->openFilterSitesFor($relativePath),
 				$caseSensitive,
 				null,
-				$this->renderTimeCustoms->witnessesFor('filter', $relativePath),
-				$this->renderTimeCustoms->lateFor('filter', $relativePath),
-				fn (string $name): ?array => isset($bare['filter'][strtolower($name)])
+				$customs->witnessesFor('filter', $relativePath),
+				$customs->lateFor('filter', $relativePath),
+				static fn (string $name): ?array => isset($bare['filter'][strtolower($name)])
 					? null
-					: $this->renderTimeCustoms->availability('filter', $relativePath, $name, true),
+					: $customs->availability('filter', $relativePath, $name, true),
 				$this->renderTimeVariants($filters),
 			),
 			new RenderTimeCallableSet(
 				$this->renderTimeEntries($functions),
-				$this->renderTimeCustoms->openFunctionSitesFor($relativePath),
+				$customs->openFunctionSitesFor($relativePath),
 				$caseSensitive,
-				Closure::fromCallable([$this->renderTimeCustoms, 'functionExists']),
-				$this->renderTimeCustoms->witnessesFor('function', $relativePath),
-				$this->renderTimeCustoms->lateFor('function', $relativePath),
-				fn (string $name): ?array => isset($bare['function'][strtolower($name)])
+				Closure::fromCallable([$customs, 'functionExists']),
+				$customs->witnessesFor('function', $relativePath),
+				$customs->lateFor('function', $relativePath),
+				static fn (string $name): ?array => isset($bare['function'][strtolower($name)])
 					? null
-					: $this->renderTimeCustoms->availability('function', $relativePath, $name, true),
+					: $customs->availability('function', $relativePath, $name, true),
 				$this->renderTimeVariants($functions),
 			),
 		];

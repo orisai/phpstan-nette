@@ -412,7 +412,7 @@ final class RenderTimeCustoms
 				}
 			}
 
-			if ($fact === null || $defining === null) {
+			if ($fact === null) {
 				continue;
 			}
 

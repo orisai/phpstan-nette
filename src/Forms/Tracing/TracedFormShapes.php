@@ -992,7 +992,7 @@ final class TracedFormShapes implements FormShapes
 			$joined = $next instanceof FormsTraceState ? $next : null;
 		}
 
-		if ($joined === null || $forms === []) {
+		if ($joined === null) {
 			return [null, null, null];
 		}
 

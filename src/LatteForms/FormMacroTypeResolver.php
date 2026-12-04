@@ -221,7 +221,7 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 			}
 		}
 
-		if ($formName === null || $containerPath === null) {
+		if ($formName === null) {
 			return null;
 		}
 
