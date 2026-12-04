@@ -41,7 +41,7 @@ final class TestCodeTest extends BaseTestCase
 
 	public function testAutoloadDevPathsOfAProject(): void
 	{
-		$code = $this->testCode('project', null, null, [
+		$code = $this->testCode('closed', null, null, [
 			'psr-4' => ['Tests\\' => 'tests/', 'Probes\\' => ['probes']],
 			'classmap' => ['fixtures'],
 			'files' => ['bootstrap.php'],
@@ -63,23 +63,22 @@ final class TestCodeTest extends BaseTestCase
 	{
 		$autoload = ['psr-4' => ['Tests\\' => 'tests/']];
 		self::assertFalse(
-			$this->testCode('library', null, null, $autoload)->isExcluded($this->dir . '/tests/Unit/A.php'),
+			$this->testCode('open', null, null, $autoload)->isExcluded($this->dir . '/tests/Unit/A.php'),
 		);
-		self::assertFalse($this->testCode(null, null, null, $autoload)->isExcluded($this->dir . '/tests/Unit/A.php'));
 		self::assertFalse(
-			$this->testCode('project', true, null, $autoload)->isExcluded($this->dir . '/tests/Unit/A.php'),
+			$this->testCode('closed', true, null, $autoload)->isExcluded($this->dir . '/tests/Unit/A.php'),
 		);
 		self::assertTrue(
-			$this->testCode('library', false, null, $autoload)->isExcluded($this->dir . '/tests/Unit/A.php'),
+			$this->testCode('open', false, null, $autoload)->isExcluded($this->dir . '/tests/Unit/A.php'),
 		);
 
-		$configured = $this->testCode('project', null, [$this->dir . '/other'], $autoload);
+		$configured = $this->testCode('closed', null, [$this->dir . '/other'], $autoload);
 		self::assertFalse($configured->isExcluded($this->dir . '/tests/Unit/A.php'));
 		self::assertTrue($configured->isExcluded($this->dir . '/other/D.php'));
 	}
 
-	// A composer.json change of the type or of autoload-dev changes the value the file's facts depend on.
-	public function testTheValueFollowsComposerJson(): void
+	// A change of the project type or of autoload-dev changes the value the file's facts depend on.
+	public function testTheValueFollowsTheProjectTypeAndComposerJson(): void
 	{
 		$file = $this->dir . '/tests/Unit/A.php';
 		$packages = ComponentModelPackages::fromInstalledJson($this->dir . '/none.json');
@@ -92,14 +91,14 @@ final class TestCodeTest extends BaseTestCase
 			->getValue($file);
 
 		$autoload = ['psr-4' => ['Tests\\' => 'tests/']];
-		self::assertSame('test', $value($this->testCode('project', null, null, $autoload)));
-		self::assertSame('', $value($this->testCode('library', null, null, $autoload)));
-		self::assertSame('', $value($this->testCode('project', null, null, ['psr-4' => ['Tests\\' => 'probes/']])));
+		self::assertSame('test', $value($this->testCode('closed', null, null, $autoload)));
+		self::assertSame('', $value($this->testCode('open', null, null, $autoload)));
+		self::assertSame('', $value($this->testCode('closed', null, null, ['psr-4' => ['Tests\\' => 'probes/']])));
 		self::assertSame(
 			'tests/Unit/A.php',
 			(new ComponentAddsValueExtension(
 				$packages,
-				$this->testCode('project', null, null, []),
+				$this->testCode('closed', null, null, []),
 				$this->dir,
 				new NoConfiguredCalls(),
 			))
@@ -108,10 +107,11 @@ final class TestCodeTest extends BaseTestCase
 	}
 
 	/**
-	 * @param array<string, mixed> $autoloadDev
+	 * @param 'open'|'closed' $projectType
 	 * @param list<string>|null $testPaths
+	 * @param array<string, mixed> $autoloadDev
 	 */
-	private function testCode(?string $type, ?bool $fromTests, ?array $testPaths, array $autoloadDev): TestCode
+	private function testCode(string $projectType, ?bool $fromTests, ?array $testPaths, array $autoloadDev): TestCode
 	{
 		FileSystem::write(
 			$this->dir . '/composer.json',
@@ -119,12 +119,12 @@ final class TestCodeTest extends BaseTestCase
 		);
 		$installed = ProjectInstalledVersions::fromRawData([
 			[
-				'root' => ['name' => 'acme/app', 'type' => $type, 'install_path' => $this->dir],
+				'root' => ['name' => 'acme/app', 'install_path' => $this->dir],
 				'versions' => [self::PACKAGE => []],
 			],
 		], self::PACKAGE);
 
-		return new TestCode($fromTests, $testPaths, new PackageType(null, $installed), $installed, $this->dir);
+		return new TestCode($fromTests, $testPaths, new PackageType($projectType), $installed, $this->dir);
 	}
 
 	/**

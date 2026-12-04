@@ -156,7 +156,7 @@ final class ComponentModelPackagesTest extends BaseTestCase
 
 		return new ComponentAddsValueExtension(
 			$packages,
-			new TestCode(true, null, new PackageType(null, $installed), $installed, '/'),
+			new TestCode(true, null, new PackageType('open'), $installed, '/'),
 			'/',
 			new NoConfiguredCalls(),
 		);

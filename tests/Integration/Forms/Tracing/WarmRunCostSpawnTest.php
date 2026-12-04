@@ -97,7 +97,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 					'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
 					'fileExtensions' => ['php', 'latte'],
 					'checkUninitializedProperties' => true,
-					'orisai.trace.packageType' => 'project',
+					'projectType' => 'closed',
 					'featureToggles.reuseCollectedDataRuleErrors' => true,
 					'bootstrapFiles' => [dirname(__DIR__, 4) . '/tests/autoload.php', $paths[0] . '/autoload.php'],
 					'excludePaths' => [$paths[0] . '/autoload.php'],

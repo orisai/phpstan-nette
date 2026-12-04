@@ -151,7 +151,7 @@ final class InjectNotConfiguredSpawnTest extends BaseTestCase
 				. ' injected, but Probed is created where nothing may inject it.',
 		];
 		$unused = ['Probed.php:11 :: shipmonk.deadMethod :: Unused Probed::injectProbed'];
-		foreach (['project' => $unused, 'library' => $probed] as $type => $expected) {
+		foreach (['closed' => $unused, 'open' => $probed] as $type => $expected) {
 			$scenario = $this->newScenario('inject-test-code-' . $type, true, $type);
 			try {
 				$this->seed($scenario);
@@ -189,12 +189,12 @@ PHP);
 		}
 	}
 
-	private function newScenario(string $name, bool $loader, ?string $packageType = null): InvalidationScenario
+	private function newScenario(string $name, bool $loader, ?string $projectType = null): InvalidationScenario
 	{
 		return InvalidationScenario::create(
 			dirname(__DIR__, 4),
 			$name,
-			static function (array $paths, string $tmpDir) use ($loader, $packageType): string {
+			static function (array $paths, string $tmpDir) use ($loader, $projectType): string {
 				$scratchDir = dirname($tmpDir);
 				FileSystem::createDir($tmpDir);
 				$sourceDir = $paths[0];
@@ -222,8 +222,8 @@ PHP);
 					$parameters['orisai']['nette'] = ['dic' => ['containerLoader' => $scratchDir . '/dic/loader.php']];
 				}
 
-				if ($packageType !== null) {
-					$parameters['orisai']['trace']['packageType'] = $packageType;
+				if ($projectType !== null) {
+					$parameters['projectType'] = $projectType;
 					$parameters['orisai']['trace']['testPaths'] = [$paths[0] . '/tests'];
 				}
 

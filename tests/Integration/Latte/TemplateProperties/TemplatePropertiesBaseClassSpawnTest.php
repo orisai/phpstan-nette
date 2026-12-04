@@ -32,7 +32,7 @@ final class TemplatePropertiesBaseClassSpawnTest extends BaseTestCase
 				$tmpDir,
 				[
 					'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
-					'orisai.trace.packageType' => 'project',
+					'projectType' => 'closed',
 					'fileExtensions' => ['php', 'latte'],
 				],
 			)->getConfigPath(),

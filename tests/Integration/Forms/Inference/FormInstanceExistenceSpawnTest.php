@@ -414,8 +414,8 @@ PHP);
 					$this->project->path('src/autoload.php'),
 				],
 				'excludePaths' => [$this->project->path('src/autoload.php')],
+				'projectType' => 'closed',
 				'orisai' => [
-					'trace' => ['packageType' => 'project'],
 					'nette' => ($latte ? ['latte' => $latteParameters] : [])
 						+ ($loader === null ? [] : ['dic' => ['containerLoader' => $loader]]),
 				],

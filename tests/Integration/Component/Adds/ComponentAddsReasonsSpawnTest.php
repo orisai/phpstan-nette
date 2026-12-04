@@ -164,7 +164,7 @@ PHP);
 					$this->project->path('src/autoload.php'),
 				],
 				'excludePaths' => [$this->project->path('src/autoload.php')],
-				'orisai' => ['trace' => ['packageType' => 'project']],
+				'projectType' => 'closed',
 			],
 			['src'],
 		);
@@ -988,7 +988,7 @@ PHP;
 					$this->project->path('src/autoload.php'),
 				],
 				'excludePaths' => [$this->project->path('src/autoload.php')],
-				'orisai' => ['trace' => ['packageType' => 'project']],
+				'projectType' => 'closed',
 			],
 			['src'],
 			[],

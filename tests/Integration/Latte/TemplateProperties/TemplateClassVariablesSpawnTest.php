@@ -36,7 +36,7 @@ final class TemplateClassVariablesSpawnTest extends BaseTestCase
 				$tmpDir,
 				[
 					'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
-					'orisai.trace.packageType' => 'project',
+					'projectType' => 'closed',
 					'fileExtensions' => ['php', 'latte'],
 					'bootstrapFiles' => [dirname(__DIR__, 4) . '/tests/autoload.php', $paths[0] . '/autoload.php'],
 					'excludePaths' => [$paths[0] . '/autoload.php'],
