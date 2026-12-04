@@ -138,6 +138,8 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/bell.latte', "{\$count}\n");
 			$scenario->write('a/HelperControl.php', self::helper());
 			$scenario->write('a/HelperFormControl.php', self::helper('HelperFormControl', 'Form'));
+			$scenario->write('a/CloneBaseControl.php', self::cloneBase());
+			$scenario->write('a/CloneControl.php', self::cloneControl());
 
 			$runs = [
 				'first' => $scenario->pristine(),
@@ -187,6 +189,12 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			self::assertContains(
 				'a/HelperControl.php:25 :: orisai.nette.component.noSuchComponent :: Form component \'helper\' does not'
 				. ' exist.',
+				$findings['first'],
+				$dump,
+			);
+			self::assertContains(
+				'a/CloneControl.php:10 :: orisai.nette.forms.cloneNotSupported :: Cloning CloneControl throws'
+				. ' Nette\NotImplementedException: nette/forms does not support cloning a form or container.',
 				$findings['first'],
 				$dump,
 			);
@@ -337,6 +345,49 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 	}
 
 	// The template class is read at runtime, as {templateType}'s is.
+	private static function cloneBase(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Form;
+
+abstract class CloneBaseControl extends Control
+{
+
+	protected function createComponentForm(): Form
+	{
+		return new Form();
+	}
+
+}
+
+PHP;
+	}
+
+	// A clone after the form of the factory in another file was created: certain through the component trace, whose read
+	// of the factory's file is a dependency of the clone's file.
+	private static function cloneControl(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class CloneControl extends CloneBaseControl
+{
+
+	public function copy(): self
+	{
+		$this['form'];
+
+		return clone $this;
+	}
+
+}
+
+PHP;
+	}
+
 	private static function autoload(): string
 	{
 		return <<<'PHP'

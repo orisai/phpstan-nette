@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Tracing;
 use Nette\ComponentModel\Container as ModelContainer;
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
+use OriPhpstan\Nette\Component\ComponentExistenceRule;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\Component\Shape\Certainty;
@@ -16,6 +17,7 @@ use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\OpaqueCall;
 use OriPhpstan\Trace\Compose\PathState;
+use OriPhpstan\Trace\Compose\TerminatingOperations;
 use OriPhpstan\Trace\Compose\TraceHooks;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Compose\Values;
@@ -36,6 +38,7 @@ use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotEqual;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\List_;
@@ -49,6 +52,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\NullableType;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Unset_;
@@ -56,7 +60,10 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
 use ReflectionNamedType;
+use function array_key_exists;
 use function array_key_first;
+use function array_unique;
+use function array_values;
 use function assert;
 use function count;
 use function in_array;
@@ -67,7 +74,7 @@ use function strtolower;
 // The component attachment domain on the Nette model: a `new` of a component creates a detached object, the
 // component model's calls attach and detach it (`AttachmentTransitions`), a value the trace loses sight of may be
 // attached by anyone, and each parent accessor called in the traced body records what its receiver may be there.
-final class AttachmentTraceHooks implements TraceHooks
+final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 {
 
 	private const CALL_RESULT = "\0call:";
@@ -123,6 +130,9 @@ final class AttachmentTraceHooks implements TraceHooks
 	/** @var array<string, array{Certainty::*, list<string>, bool}> */
 	private array $reads = [];
 
+	/** @var array<string, non-empty-list<string>|null> */
+	private array $clones = [];
+
 	private ComponentTreeModel $tree;
 
 	/** @param array<int, Stmt> $callStatements */
@@ -162,6 +172,152 @@ final class AttachmentTraceHooks implements TraceHooks
 	public function getReads(): array
 	{
 		return $this->reads;
+	}
+
+	/**
+	 * @return array<string, non-empty-list<string>|null>
+	 */
+	public function getClones(): array
+	{
+		return $this->clones;
+	}
+
+	// A clone in the traced body itself, before its statement runs: the classes of the forms containers every object the
+	// copied value may be holds as a child on the path, which the component model's Container::__clone() clones and
+	// nette/forms' Container::__clone() refuses (FormCloneVendorTest), joined over the paths reaching it. The path goes
+	// on: the rule reports the clone.
+	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?string
+	{
+		if (
+			$frame->getCallSite() !== ''
+			|| $frame->getFile() !== $this->entryFile
+			|| $frame->getNode()->getStartFilePos() !== $this->entryPosition
+		) {
+			return null;
+		}
+
+		$cloned = self::clonedBy($operation);
+		if ($cloned === null) {
+			return null;
+		}
+
+		$key = AttachmentTrace::cloneKey($operation);
+		$found = self::readsHeld($cloned) ? $this->formsChildren($cloned, $frame, $state) : null;
+		if (array_key_exists($key, $this->clones)) {
+			$known = $this->clones[$key];
+			$found = $known === null || $found === null ? null : array_values(array_unique([...$known, ...$found]));
+		}
+
+		$this->clones[$key] = $found;
+
+		return null;
+	}
+
+	private static function clonedBy(Expr $operation): ?Expr
+	{
+		if ($operation instanceof Clone_) {
+			return $operation->expr;
+		}
+
+		if (
+			$operation instanceof FuncCall
+			&& $operation->name instanceof Name
+			&& $operation->name->toLowerString() === 'clone'
+			&& !$operation->isFirstClassCallable()
+			&& !$operation->isPartialFunctionApplication()
+			&& isset($operation->getArgs()[0])
+			&& !$operation->getArgs()[0]->unpack
+		) {
+			return $operation->getArgs()[0]->value;
+		}
+
+		return null;
+	}
+
+	// A local, `$this`, a property of `$this` or a child of either read by literal names: what the path holds there, with
+	// no call evaluated again.
+	private static function readsHeld(Expr $expr): bool
+	{
+		while ($expr instanceof ArrayDimFetch) {
+			if (!$expr->dim instanceof String_) {
+				return false;
+			}
+
+			$expr = $expr->var;
+		}
+
+		if ($expr instanceof PropertyFetch) {
+			return $expr->var instanceof Variable && $expr->var->name === 'this' && $expr->name instanceof Identifier;
+		}
+
+		return $expr instanceof Variable && is_string($expr->name);
+	}
+
+	/**
+	 * @return non-empty-list<string>|null
+	 */
+	private function formsChildren(Expr $cloned, Frame $frame, PathState $state): ?array
+	{
+		$ids = Values::of($cloned, $frame, $state, $this);
+		if ($ids === []) {
+			return null;
+		}
+
+		$tree = ComponentTreeModel::tree($state);
+		$classes = [];
+		foreach ($ids as $id => $_) {
+			if (!$tree->tracks($id)) {
+				return null;
+			}
+
+			$found = [];
+			foreach ($tree->children($id) as [$presence, $held]) {
+				$forms = $presence === Certainty::HAPPENS ? $this->formsClasses($held) : null;
+				if ($forms !== null) {
+					$found = [...$found, ...$forms];
+				}
+			}
+
+			if ($found === []) {
+				return null;
+			}
+
+			$classes = [...$classes, ...$found];
+		}
+
+		return array_values(array_unique($classes));
+	}
+
+	// The classes of the objects a child may be where each is a forms container the trace created whose class keeps
+	// nette/forms' __clone().
+
+	/**
+	 * @param array<string, true> $held
+	 * @return non-empty-list<string>|null
+	 */
+	private function formsClasses(array $held): ?array
+	{
+		$classes = [];
+		foreach ($held as $object => $_) {
+			$class = ValueId::isAllocation($object) ? ValueId::allocatedClass($object) : null;
+			if ($class === null || !$this->reflectionProvider->hasClass($class)) {
+				return null;
+			}
+
+			$reflection = $this->reflectionProvider->getClass($class);
+			if (
+				!$reflection->is(ComponentExistenceRule::FORMS_CONTAINER)
+				|| !$reflection->hasNativeMethod('__clone')
+				|| $reflection->getNativeMethod('__clone')->getDeclaringClass()->getName()
+					!== ComponentExistenceRule::FORMS_CONTAINER
+			) {
+				return null;
+			}
+
+			$classes[] = $class;
+		}
+
+		return $classes === [] ? null : $classes;
 	}
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState

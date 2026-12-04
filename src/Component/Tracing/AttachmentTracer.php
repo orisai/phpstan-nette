@@ -196,6 +196,7 @@ final class AttachmentTracer
 			$hooks->getVerdicts(),
 			$composer->getReadFiles(),
 			$hooks->getReads(),
+			$hooks->getClones(),
 		);
 	}
 
