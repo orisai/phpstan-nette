@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: a clone of a form, a container of one or a Kdyby replicator (`clone $form`, PHP 8.5's `clone($form, [...])`) is
   reported, as nette/forms throws `Nette\NotImplementedException` from `Container::__clone()`
   (`orisai.nette.forms.cloneNotSupported`); a value that may be one, or a control whose factories may attach a form,
-  possibly (`orisai.nette.forms.possiblyCloneNotSupported`). An override of `__clone()` not calling its parent's, and a
+  possibly (`orisai.nette.forms.possiblyCloneNotSupported`), and such a control certainly where the method holding the
+  clone added, assigned or created through its factory a form on it before the clone on every path. An override of `__clone()` not calling its parent's, and a
   `try` catching the exception (in a method, a function, a closure or a file's top level), are respected. The forms trace ends its path at a clone of a local, a property of
   `$this` or a child of either holding a form it created, so nothing after it is answered from the trace. A control of
   a form, which nette's `Component::__clone()` clones detached, is not reported.

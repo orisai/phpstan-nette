@@ -140,6 +140,7 @@ services:
 			model: @containerModel
 			parser: @formShapeRecordingParser
 			cache: @formShapeCache
+			clonedChildren: @orisai.nette.component.clonedChildren
 		tags:
 			- phpstan.rules.rule
 

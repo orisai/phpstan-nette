@@ -2613,7 +2613,20 @@ clone completes: `Component::__clone()` detaches it (`getParent()` and `getForm(
 shares its `Rules` object with the original; the core gives a clone of a tree child no allocation, so the copy is
 PHPStan's type of the control. A component-model container (a `Control` without forms) deep-clones: each child cloned
 and attached to the copy, the copy leaving its parent; no domain reads a cloned control's children, so that model is not
-built (follow-ups.md). The clone itself is reported (`FormCloneRule`, ruling 2026-12-04). Pinned by `MLocalAliasesShareTheObject` (container, alias, nested,
+built (follow-ups.md). The clone itself is reported (`FormCloneRule`, ruling 2026-12-04): a control whose factories may
+attach a form possibly, and certainly where the attachment is provable at the clone (ruling 2026-12-04, "Keep it as
+possible unless attachment is provable"). The proof is the component trace's (`AttachmentTraceHooks::throwsAt()`, the
+attachment domain implementing the core's `TerminatingOperations` without ending a path): before the clone's statement
+runs, every object the cloned local, `$this`, property of `$this` or literal child of either may be is followed by the
+component tree and holds, on that path, a child present for certain whose objects are all forms containers the trace
+created and whose class keeps `Container::__clone()`; joined over every path reaching the clone
+(`AttachmentTrace::formsClonedAt()`, answered to forms by `Component\Tree\ClonedChildren`, which declares the files the
+trace read as value dependencies). The rule takes it where the clone is its statement's whole expression, an assigned
+value or a returned value (nothing of the statement runs before it) and every class of the value reaches the component
+model's `__clone()`; the tip names the attached classes. Pinned by `FormCloneAttached` (`addComponent()`, `$c['x'] = `,
+`$c['form']` and `getComponent()` through the factory, a local control; possible: not fetched yet, fetched on some paths,
+removed again, inside another expression, inside a closure, a parameter, a `monitor()` callback),
+`FormCloneVendorTest::testAControlThrowsOnlyWhileAFormIsAttachedToIt()` and the warm-run project's `CloneControl`. Pinned by `MLocalAliasesShareTheObject` (container, alias, nested,
 reassigned, closure by value and by reference, helper handed, control switches through a local and an alias, clone),
 `ReplicatorLocalRows` (Kdyby 3), `ReplicatorGetComponentsRows`/`32`/`4` (the local spelling), `AddIndexSaltTest`. The
 definitions of variable writes, reads and aliases each part uses are inventoried in

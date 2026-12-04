@@ -6,18 +6,24 @@ use Nette\ComponentModel\Container as ComponentContainer;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container;
 use Nette\NotImplementedException;
+use OriPhpstan\Nette\Component\Tree\ClonedChildren;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
@@ -31,13 +37,15 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use function count;
 use function implode;
+use function is_string;
 use function sprintf;
 use function strncmp;
 use function strtolower;
 
 // nette/forms' Container::__clone() throws on every supported line (FormCloneVendorTest): a clone of a form, a container
 // or a replicator always throws, unless a __clone() on the way does not call its parent's; a component-model container
-// clones its attached children, so a control that may hold a form may throw.
+// clones its attached children, so a control that may hold a form may throw, and throws where the component trace proves
+// a form attached to it at the clone.
 
 /**
  * @implements MultipleNodeTypesRule<Expr>
@@ -61,13 +69,16 @@ final class FormCloneRule implements MultipleNodeTypesRule
 
 	private ReflectionProvider $reflectionProvider;
 
+	private ClonedChildren $clonedChildren;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		bool $enabled,
 		ContainerModel $model,
 		Parser $parser,
 		FormShapeCache $cache,
-		ReflectionProvider $reflectionProvider
+		ReflectionProvider $reflectionProvider,
+		ClonedChildren $clonedChildren
 	)
 	{
 		$guard->validate();
@@ -75,6 +86,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		$this->model = $model;
 		$this->methods = new CalleeShapeResolver($parser, $reflectionProvider, $cache);
 		$this->reflectionProvider = $reflectionProvider;
+		$this->clonedChildren = $clonedChildren;
 	}
 
 	public function getNodeType(): string
@@ -113,6 +125,23 @@ final class FormCloneRule implements MultipleNodeTypesRule
 
 		$classes = $type->getObjectClassNames();
 		$described = $classes === [] ? IComponent::class : implode('|', $classes);
+		$attached = $controls ? $this->attachedForms($node, $classes, $scope) : null;
+		if ($attached !== null) {
+			return [
+				RuleErrorBuilder::message(sprintf(
+					'Cloning %s throws %s: nette/forms does not support cloning a form or container.',
+					$described,
+					NotImplementedException::class,
+				))
+					->identifier(self::IDENTIFIER)
+					->tip(sprintf(
+						'A component-model container clones its attached children, and %s is attached to it here on every path.',
+						implode(' or ', $attached),
+					))
+					->build(),
+			];
+		}
+
 		if ($verdict === self::CERTAIN) {
 			return [
 				RuleErrorBuilder::message(sprintf(
@@ -228,6 +257,91 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		}
 
 		return [$certain > 0 || $possible ? self::POSSIBLE : null, $controls];
+	}
+
+	// The classes of the forms containers the component trace proves attached at the clone to every object it copies, on
+	// every path reaching it (added or created through a factory before it), where the clone is the whole expression, the
+	// assigned value or the returned value of its statement and every class the value may be reaches the component model's
+	// __clone(); null otherwise.
+
+	/**
+	 * @param list<string> $classes
+	 * @return non-empty-list<string>|null
+	 */
+	private function attachedForms(Expr $node, array $classes, Scope $scope): ?array
+	{
+		if ($classes === []) {
+			return null;
+		}
+
+		foreach ($classes as $class) {
+			if (!$this->reflectionProvider->hasClass($class)) {
+				return null;
+			}
+
+			$reflection = $this->reflectionProvider->getClass($class);
+			$target = $reflection->is(Container::class) ? Container::class : ComponentContainer::class;
+			if (!$reflection->is(ComponentContainer::class) || $this->reaches($reflection, $target) !== true) {
+				return null;
+			}
+		}
+
+		if (!$this->isWholeOperation($node, $scope)) {
+			return null;
+		}
+
+		$forms = $this->clonedChildren->formsAt($node, $scope);
+		if ($forms === null) {
+			return null;
+		}
+
+		foreach ($forms as $form) {
+			if (
+				!$this->reflectionProvider->hasClass($form)
+				|| $this->reaches($this->reflectionProvider->getClass($form), Container::class) !== true
+			) {
+				return null;
+			}
+		}
+
+		return $forms;
+	}
+
+	// Nothing of the statement runs before the clone: the trace answers for the state before the statement.
+	private function isWholeOperation(Expr $node, Scope $scope): bool
+	{
+		$structure = ReadPoint::structureAround($this->model->fileStatements($scope), $node);
+		if ($structure === null) {
+			return false;
+		}
+
+		$chain = $structure->chainOf($node);
+		$statement = $chain === [] ? null : $chain[count($chain) - 1]->getStatement();
+		if ($statement instanceof Return_) {
+			return $statement->expr === $node;
+		}
+
+		if (!$statement instanceof Expression) {
+			return false;
+		}
+
+		$expr = $statement->expr;
+		if (
+			$expr instanceof Assign
+			&& (
+				($expr->var instanceof Variable && is_string($expr->var->name))
+				|| (
+					$expr->var instanceof PropertyFetch
+					&& $expr->var->var instanceof Variable
+					&& $expr->var->var->name === 'this'
+					&& $expr->var->name instanceof Identifier
+				)
+			)
+		) {
+			$expr = $expr->expr;
+		}
+
+		return $expr === $node;
 	}
 
 	// Whether the class's __clone() reaches the one the target class declares: true where every override on the way

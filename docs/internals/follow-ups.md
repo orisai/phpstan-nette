@@ -278,9 +278,8 @@ of first-run wall):
   - a clone is an object of its own (the core, since orisai/phpstan-trace 0a37355) that the tree does not follow: the
     copy is open. For a forms container that is final: `Nette\Forms\Container::__clone()` throws on every supported
     line ([forms.md](forms.md), `FormCloneVendorTest`), so the code after `clone $form` never runs. The clone itself is
-    reported (`FormCloneRule`, 2026-12-04); a control's clone is only possibly reported, as certainty needs the trace
-    to prove a form child attached at the clone (the component tree answers reads of names, not what is attached at a
-    point). A clone of a local, a property of `$this` or a child of either holding a form the trace created ends the
+    reported (`FormCloneRule`, 2026-12-04); a control's clone is certain where the method's component trace proves a
+    form child attached at the clone, possible otherwise (the proofs left are listed below). A clone of a local, a property of `$this` or a child of either holding a form the trace created ends the
     trace's path (`FormsTraceHooks::throwsAt()`; properties and children since 2026-12-04). A control of a form is
     cloned detached and never reported (coordinator's default 2026-12-04, design-rulings.md). Open: (2) the facts' side
     (`Assumptions::withCall($clone, CallEffect::terminating(NotImplementedException::class))` where the forms rules read
@@ -670,6 +669,25 @@ Next, in order:
   cannot do. A block include or a cycle below a changed template leaves the bound unknown.
 
 ## Upstream
+
+- A control's clone is certain only where the method's own component trace proves a form attached
+  (design-rulings.md, 2026-12-04); proofs the trace has no facts for yet stay possible:
+  - a form under a child: `$this['grid']['form']; clone $this;` (the tree knows the grid's child, but the intermediate
+    control's `__clone()` is not checked to reach the component model's; a recursion over tracked children with that
+    check);
+  - a callback the tree guarantees: `$form->monitor(Presenter::class, function () { clone $this->getPresenter(); })` or
+    an `attached()` override for that ancestor (the trace does not run closures handed to `monitor()` with the form
+    attached, nor bodies run by the component model's `attached()`);
+  - a guard: `if ($this->getComponent('form', false) !== null) { clone $this; }`, `if ($form->isAttached())` /
+    `$form->lookup(Control::class, false) === $this` (conditions the tree does not read as presence);
+  - the life cycle: a signal handler of the form's own child, or a presenter's `render*()` after `{control form}` (no
+    order of creation the trace knows);
+  - a form attached by its constructor (`new UiForm($this, 'form')`) where the tree does not model the constructor's
+    attachment, and a clone inside another expression (`[clone $this]`: the trace answers before the statement);
+  - a parameter or property the method holds no creation in (`function (Holding $c) { $c['form']; clone $c; }`): the
+    tree follows only objects the trace created and `$this`.
+  The component trace does not end a path at a clone it proves (`throwsAt()` returns null): statements after it keep
+  their answers; ending them would change the attachment and existence answers after an unreachable point.
 
 - PHPStan reports `catch.neverThrown` on `try { clone $form; } catch (Nette\NotImplementedException $e)`: nothing
   public lets the library say that a clone of a forms container throws (2.4.0's `CloneHandler` keeps only the cloned

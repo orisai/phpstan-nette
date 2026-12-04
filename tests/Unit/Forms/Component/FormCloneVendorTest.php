@@ -159,4 +159,67 @@ final class FormCloneVendorTest extends BaseTestCase
 		self::assertSame($control, $child->getParent());
 	}
 
+	// A control throws only while a forms container is attached to it, directly or under a child: before its factory
+	// ran, and once the form is removed, its clone completes (FormCloneRule's proofs, design-rulings.md).
+	public function testAControlThrowsOnlyWhileAFormIsAttachedToIt(): void
+	{
+		$create = static fn (): Control => new class extends Control {
+
+			protected function createComponentForm(): UiForm
+			{
+				return new UiForm();
+			}
+
+		};
+
+		$control = $create();
+		// @phpstan-ignore orisai.nette.forms.possiblyCloneNotSupported (the factory has not run, the clone completes)
+		$copy = clone $control;
+		self::assertCount(0, self::children($copy));
+
+		$form = $control['form'];
+		self::assertSame($form, $control->getComponent('form'));
+		self::assertCloneThrows($control);
+
+		$fetched = $create();
+		$fetched->getComponent('form');
+		self::assertCloneThrows($fetched);
+
+		$assigned = $create();
+		$assigned['other'] = new UiForm();
+		self::assertCloneThrows($assigned);
+
+		$control->removeComponent($control->getComponent('form'));
+		// @phpstan-ignore orisai.nette.forms.possiblyCloneNotSupported (the form is removed, the clone completes)
+		self::assertCount(0, self::children(clone $control));
+
+		$parent = $create();
+		$parent->addComponent($assigned, 'child');
+		self::assertCloneThrows($parent);
+	}
+
+	private static function assertCloneThrows(Control $control): void
+	{
+		try {
+			// @phpstan-ignore expr.resultUnused (what the test pins)
+			clone $control;
+			self::fail('The clone completed.');
+		} catch (NotImplementedException $e) { // @phpstan-ignore catch.neverThrown (PHPStan does not know a clone of a form throws, follow-ups.md)
+			self::assertSame('Form cloning is not supported yet.', $e->getMessage());
+		}
+	}
+
+	/**
+	 * @return list<object>
+	 */
+	private static function children(Control $control): array
+	{
+		$children = [];
+		foreach ($control->getComponents() as $component) {
+			$children[] = $component;
+		}
+
+		return $children;
+	}
+
 }

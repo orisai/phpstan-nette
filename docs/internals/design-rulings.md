@@ -1281,6 +1281,22 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   closure created in the `try` still runs outside it. PHPStan's own `catch.neverThrown` on such a catch stays (no
   public extension point, follow-ups.md).
 
+## A clone of a control is certain where attachment is provable, 2026-12-04
+
+- **A control's clone is possible unless the attachment of a form at the clone is provable** (owner, 2026-12-04: "Keep
+  it as possible unless attachment is provable - monitor, isAttached, etc"). A component-model container's
+  `__clone()` clones the children attached at that moment and nette/forms' `Container::__clone()` throws, so a control
+  throws only while a forms container is attached to it (`FormCloneVendorTest::testAControlThrowsOnlyWhileAFormIsAttachedToIt`:
+  completes before the factory ran and after a removal; throws after `$c['form']`, `getComponent('form')`,
+  `$c['x'] = new Form`, `addComponent()`, and with the form under a child). `orisai.nette.forms.cloneNotSupported` where
+  the component trace of the method proves it on every path reaching the clone: a child added, assigned or created
+  through its factory before it, on the same object, every object it may be a forms container the trace created with
+  nette's `__clone()`; the clone the whole expression, the assigned or the returned value of its statement; the tip
+  names the attached classes ("… and Nette\Application\UI\Form is attached to it here on every path."). Everything
+  else stays `possiblyCloneNotSupported`: a form attached on some paths or removed again, a parameter, inside a closure
+  (a `monitor()` callback among them), a form under a child, a guard such as `isAttached()` or `lookup(…, false)`, the
+  life cycle (follow-ups.md).
+
 ## A project or a library is PHPStan's `projectType`, 2026-12-04
 
 - **`orisai.trace.packageType` and the root `composer.json` `type` are replaced by PHPStan's `projectType`** (owner,

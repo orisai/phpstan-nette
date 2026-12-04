@@ -8,6 +8,7 @@ use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container;
 use Nette\Forms\Form;
 use Nette\NotImplementedException;
+use OriPhpstan\Nette\Component\Tree\ClonedChildren;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormCloneRule;
@@ -16,6 +17,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneAttached;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneHolding;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneParentForm;
 use function assert;
@@ -33,6 +35,8 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 	{
 		$parser = self::getContainer()->getService('formShapeRecordingParser');
 		assert($parser instanceof Parser);
+		$clonedChildren = self::getContainer()->getService('orisai.nette.component.clonedChildren');
+		assert($clonedChildren instanceof ClonedChildren);
 
 		return new FormCloneRule(
 			TestGuard::of(self::getContainer()),
@@ -41,6 +45,7 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			$parser,
 			self::getContainer()->getByType(FormShapeCache::class),
 			self::getContainer()->getByType(ReflectionProvider::class),
+			$clonedChildren,
 		);
 	}
 
@@ -75,6 +80,40 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[$certain(Form::class), 64],
 			[$certain(Form::class), 69],
 			[$certain(Form::class), 75],
+		]);
+	}
+
+	public function testAControlIsCertainWhereTheTraceProvesAFormAttachedAtTheClone(): void
+	{
+		$certain = static fn (string $class): string => sprintf(
+			'Cloning %s throws %s: nette/forms does not support cloning a form or container.',
+			$class,
+			NotImplementedException::class,
+		);
+		$possible = static fn (string $class): string => sprintf(
+			'Cloning %s may throw %s: nette/forms does not support cloning a form or container.',
+			$class,
+			NotImplementedException::class,
+		);
+		$attached = sprintf(
+			'A component-model container clones its attached children, and %s is attached to it here on every path.',
+			UiForm::class,
+		);
+		$mayHold = 'A component-model container clones its attached children, and a form may be one of them.';
+
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneAttached.php'], [
+			[$certain(FormCloneAttached::class), 15, $attached],
+			[$certain(FormCloneAttached::class), 21, $attached],
+			[$certain(FormCloneAttached::class), 28, $attached],
+			[$certain(FormCloneAttached::class), 34, $attached],
+			[$certain(FormCloneHolding::class), 41, $attached],
+			[$possible(FormCloneAttached::class), 46, $mayHold],
+			[$possible(FormCloneAttached::class), 55, $mayHold],
+			[$possible(FormCloneAttached::class), 62, $mayHold],
+			[$possible(FormCloneAttached::class), 68, $mayHold],
+			[$possible(FormCloneAttached::class), 74, $mayHold],
+			[$possible(FormCloneHolding::class), 80, $mayHold],
+			[$possible(FormCloneAttached::class), 86, $mayHold],
 		]);
 	}
 

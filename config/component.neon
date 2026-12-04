@@ -267,6 +267,13 @@ services:
 		tags:
 			- phpstan.rules.rule
 
+	# What a clone copies of the children attached to the object it clones, from the attachment domain's trace.
+	orisai.nette.component.clonedChildren:
+		class: OriPhpstan\Nette\Component\Tree\ClonedChildren
+		arguments:
+			tracer: @orisai.nette.component.attachmentTracer
+		autowired: false
+
 	# Whether a read of a child finds it on an object of a class: the tree and the outside adds, for the existence rule and
 	# the template reads of the component–Latte bridge.
 	orisai.nette.component.childExistence:

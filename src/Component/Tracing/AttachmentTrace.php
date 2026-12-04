@@ -5,8 +5,8 @@ namespace OriPhpstan\Nette\Component\Tracing;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use PhpParser\Node\Expr;
 
-// The parent accessor calls of one traced body, by position, what each read of a named child in it finds, and the files
-// the trace read.
+// The parent accessor calls of one traced body, by position, what each read of a named child in it finds, what each
+// clone in it copies, and the files the trace read.
 final class AttachmentTrace
 {
 
@@ -19,16 +19,26 @@ final class AttachmentTrace
 	/** @var array<string, array{Certainty::*, list<string>, bool}> */
 	private array $reads;
 
+	/** @var array<string, non-empty-list<string>|null> */
+	private array $clones;
+
 	/**
 	 * @param array<int, AttachmentVerdict> $verdicts
 	 * @param list<string> $readFiles
 	 * @param array<string, array{Certainty::*, list<string>, bool}> $reads
+	 * @param array<string, non-empty-list<string>|null> $clones
 	 */
-	public function __construct(array $verdicts, array $readFiles, array $reads = [])
+	public function __construct(array $verdicts, array $readFiles, array $reads = [], array $clones = [])
 	{
 		$this->verdicts = $verdicts;
 		$this->readFiles = $readFiles;
 		$this->reads = $reads;
+		$this->clones = $clones;
+	}
+
+	public static function cloneKey(Expr $operation): string
+	{
+		return $operation->getStartFilePos() . ':' . $operation->getEndFilePos();
 	}
 
 	public static function readKey(Expr $receiver, string $name): string
@@ -45,6 +55,17 @@ final class AttachmentTrace
 	public function readAt(Expr $receiver, string $name): ?array
 	{
 		return $this->reads[self::readKey($receiver, $name)] ?? null;
+	}
+
+	// The classes of the forms containers attached to every object a clone copies, on every path reaching it; null where
+	// a path may copy none.
+
+	/**
+	 * @return non-empty-list<string>|null
+	 */
+	public function formsClonedAt(Expr $operation): ?array
+	{
+		return $this->clones[self::cloneKey($operation)] ?? null;
 	}
 
 	public function verdictAt(int $position): ?AttachmentVerdict
