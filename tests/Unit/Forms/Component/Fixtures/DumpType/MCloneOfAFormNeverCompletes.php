@@ -8,9 +8,10 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
 use function PHPStan\dumpType;
 
 // nette/forms' Container::__clone() throws NotImplementedException on every supported line, so a clone of a form, of a
-// container of one or of a replicator never completes and nothing after it runs. The composer runs no clone as a call
-// and cannot end the path there: the copy is an object of its own the tree does not follow (open), the original keeps
-// what is added to it. A control's clone completes, detached from its form.
+// container of one or of a replicator never completes and nothing after it runs. A clone of a local holding a form the
+// trace created ends the path there (FormsTraceHooks::throwsAt()): what follows it has no traced answer, PHPStan's type
+// stands. A clone of another expression (`clone $form['c']`, a property) is not stated as terminating: its copy is an
+// object of its own the tree does not follow (open). A control's clone completes, detached from its form.
 final class MCloneOfAFormNeverCompletes extends Control
 {
 
@@ -28,8 +29,8 @@ final class MCloneOfAFormNeverCompletes extends Control
 		$form->addText('kept');
 		$copy = clone $form;
 		$copy->addText('copy');
-		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{kept: string}
-		dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{…+unknown(unresolved_origin)}
+		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
+		dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
 	}
 
 	public function addToTheOriginal(): void
@@ -38,8 +39,8 @@ final class MCloneOfAFormNeverCompletes extends Control
 		$form->addText('kept');
 		$copy = clone $form;
 		$form->addText('after');
-		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{kept: string, after: string}
-		dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{…+unknown(unresolved_origin)}
+		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
+		dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
 	}
 
 	public function inALoop(): void
@@ -49,10 +50,10 @@ final class MCloneOfAFormNeverCompletes extends Control
 		foreach (['a', 'b'] as $name) {
 			$copy = clone $form;
 			$copy->addText($name);
-			dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{…+unknown(unresolved_origin)}
+			dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
 		}
 
-		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{kept: string}
+		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
 	}
 
 	public function handleReadBefore(): void
@@ -63,7 +64,7 @@ final class MCloneOfAFormNeverCompletes extends Control
 		$a->setRequired();
 		dumpType($a); // => Nette\Forms\Controls\TextInput
 		dumpType($form['a']); // => Nette\Forms\Controls\TextInput
-		dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{…+unknown(unresolved_origin)}
+		dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
 	}
 
 	public function containerCopy(): void
@@ -94,9 +95,9 @@ final class MCloneOfAFormNeverCompletes extends Control
 		});
 		$copy = clone $form;
 		$rows = clone $form['rows'];
-		dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{…+unknown(unresolved_origin)}
-		dumpType($rows); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
-		dumpType($form['rows']); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
+		dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
+		dumpType($rows); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer
+		dumpType($form['rows']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomReplicatorContainer
 	}
 
 	protected function createComponentCopied(): ApplicationForm

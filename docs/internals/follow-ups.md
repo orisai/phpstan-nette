@@ -277,8 +277,11 @@ of first-run wall):
     line ([forms.md](forms.md), `FormCloneVendorTest`), so the code after `clone $form` never runs. The clone itself is
     reported (`FormCloneRule`, 2026-12-04); a control's clone is only possibly reported, as certainty needs the trace
     to prove a form child attached at the clone (the component tree answers reads of names, not what is attached at a
-    point). Open: (2) ending the trace's path at such a clone needs the
-    composer to consult a clone's `CallEffect` (its `terminates`), a request to orisai/phpstan-trace; (3) the deep clone
+    point). A clone of a local holding a form the trace created ends the trace's path (`FormsTraceHooks::throwsAt()`).
+    Open: (2) the clone of any other expression (`clone $form['c']`, `clone $this->prototype`) still completes as an
+    open copy in the trace: stating it needs the held set of an offset or property read at the clone; the facts' side
+    (`Assumptions::withCall($clone, CallEffect::terminating(NotImplementedException::class))` where the forms rules read
+    `flow()`) is not stated yet, so `ReadPoint` still counts statements after such a clone; (3) the deep clone
     of a component-model container (children cloned into the copy) once a domain reads a cloned control's children;
     (4) identity models of nette/http's `UrlImmutable::with*()` / `Request::withUrl()` (copies), `Url` (mutable,
     fluent), `Nette\Utils\Html` (fluent `static` setters returning `$this`, `__clone()` deep-cloning its child

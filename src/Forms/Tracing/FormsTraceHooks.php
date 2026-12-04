@@ -8,6 +8,7 @@ use Nette\Forms\Container;
 use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\CsrfProtection;
 use Nette\Forms\Controls\MultiChoiceControl;
+use Nette\NotImplementedException;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
@@ -22,6 +23,7 @@ use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\OpaqueCall;
 use OriPhpstan\Trace\Compose\PathState;
+use OriPhpstan\Trace\Compose\TerminatingOperations;
 use OriPhpstan\Trace\Compose\TraceHooks;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Compose\Values;
@@ -33,8 +35,10 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
@@ -74,7 +78,7 @@ use function substr;
  * a container (the writes the trace sees, a literal array key by key), and the handlers appended to a form's events.
  * A replicator's row factory is kept by its container and name, to be run with a row.
  */
-final class FormsTraceHooks implements TraceHooks, BudgetListener
+final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOperations
 {
 
 	public const RULES_PREFIX = 'rules:';
@@ -823,6 +827,53 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener
 	public function terminates(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		return $this->tree->terminates($target, $receiver, $frame);
+	}
+
+	// A clone of a local holding only forms containers the trace created, whose class keeps nette/forms' __clone(), which
+	// throws (FormCloneVendorTest); anything else may complete.
+	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?string
+	{
+		$cloned = null;
+		if ($operation instanceof Clone_) {
+			$cloned = $operation->expr;
+		} elseif (
+			$operation instanceof FuncCall
+			&& $operation->name instanceof Name
+			&& $operation->name->toLowerString() === 'clone'
+			&& !$operation->isFirstClassCallable()
+			&& !$operation->isPartialFunctionApplication()
+			&& isset($operation->getArgs()[0])
+			&& !$operation->getArgs()[0]->unpack
+		) {
+			$cloned = $operation->getArgs()[0]->value;
+		}
+
+		if (!$cloned instanceof Variable || !is_string($cloned->name) || $cloned->name === 'this') {
+			return null;
+		}
+
+		$ids = $state->local($frame->activation(), $cloned->name);
+		if ($ids === []) {
+			return null;
+		}
+
+		foreach ($ids as $id => $_) {
+			$class = ValueId::isAllocation($id) ? ValueId::allocatedClass($id) : null;
+			if ($class === null || !$this->reflectionProvider->hasClass($class)) {
+				return null;
+			}
+
+			$reflection = $this->reflectionProvider->getClass($class);
+			if (
+				!$reflection->is(Container::class)
+				|| !$reflection->hasNativeMethod('__clone')
+				|| $reflection->getNativeMethod('__clone')->getDeclaringClass()->getName() !== Container::class
+			) {
+				return null;
+			}
+		}
+
+		return NotImplementedException::class;
 	}
 
 	public function mayTerminate(string $methodName): bool

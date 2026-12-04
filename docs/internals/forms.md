@@ -2601,9 +2601,12 @@ original the clone, and the clone's projection is an unresolved-origin empty sha
 supported nette/forms line (3.1.15, 3.2.10, 3.3.1): a clone of a form, of a container of one, of a Kdyby replicator or
 of a component-model container holding any of them never completes, so nothing after it runs and every answer there is
 vacuous (`FormCloneVendorTest` pins the vendor; `MCloneOfAFormNeverCompletes` the answers: an add to the copy or the
-original, a loop, a control handle read before, `clone $form['c']`, a replicator, a prototype cloned in a factory). The
-composer runs no clone as a call (a clone is no `CallSite`, `__clone()` bodies are not entered, `CallEffect::cloned()`
-and its termination reach only the identity facts), so the path cannot be ended there; the copy stays open. A control's
+original, a loop, a control handle read before, `clone $form['c']`, a replicator, a prototype cloned in a factory). A
+clone of a local holding only forms containers the trace created, whose class keeps `Container::__clone()`, ends the path
+there (`FormsTraceHooks::throwsAt()`, the core's `TerminatingOperations`, orisai/phpstan-trace 454d476): it leaves by a
+throw of `NotImplementedException`, a catch taking it continues, and what follows has no traced answer (PHPStan's type
+stands). Any other clone (`clone $form['c']`, a property, a parameter, a class overriding `__clone()`) completes as a
+copy that stays open. A control's
 clone completes: `Component::__clone()` detaches it (`getParent()` and `getForm(false)` null), it keeps its value and
 shares its `Rules` object with the original; the core gives a clone of a tree child no allocation, so the copy is
 PHPStan's type of the control. A component-model container (a `Control` without forms) deep-clones: each child cloned
