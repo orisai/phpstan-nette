@@ -665,6 +665,10 @@ Next, in order:
 
 ## Upstream
 
+- PHPStan reports `catch.neverThrown` on `try { clone $form; } catch (Nette\NotImplementedException $e)`: nothing
+  public lets the library say that a clone of a forms container throws (2.4.0's `CloneHandler` keeps only the cloned
+  expression's throw points; `DynamicFunctionThrowTypeExtension` is asked for function calls, which covers PHP 8.5's
+  `clone($form, [...])` only and is not built). Upstream wishlist #13 ([phpstan-workarounds.md](phpstan-workarounds.md#upstream-wishlist)).
 - The runtime-polyfill ordering fix ([runtime polyfills on PHP 7.4](phpstan-workarounds.md#runtime-polyfills-on-php-74))
   is on the fork branch `result-cache-meta-after-bootstrap`; it is not filed upstream yet.
 - The other upstream drafts (`docs/superpowers/prototypes/`, not committed) wait for the owner's decision on filing.

@@ -1275,6 +1275,11 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   object the path holds there is a forms container the trace created whose class keeps `Container::__clone()`
   (`FormsTraceHooks::throwsAt()` reading `Values::of()`, no call evaluated again). The facts' side
   (`Assumptions::withCall()`) is not stated: the read point reads no flow it would change (follow-ups.md).
+- **A catch outside a method is respected too** (applying [Cloning a form is reported](#cloning-a-form-is-reported-2026-12-04)
+  to every body): a `try` whose catch takes `NotImplementedException` silences the finding in a function, a closure and
+  a file's top level as in a method (it held in methods only, `FormCloneCaughtOutsideMethods`); an arrow function or a
+  closure created in the `try` still runs outside it. PHPStan's own `catch.neverThrown` on such a catch stays (no
+  public extension point, follow-ups.md).
 
 ## The tracing core's public API, 2026-11-29
 
