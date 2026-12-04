@@ -10,18 +10,14 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
-use OriPhpstan\Nette\Forms\Rule\Effects\Bodies;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Clone_;
-use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\ClassMethod;
-use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
@@ -301,21 +297,12 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return false;
 	}
 
-	// Inside a try whose catch takes the exception (directly, not from a closure the try creates).
+	// Inside a try whose catch takes the exception, in a method, a function, a closure or a file's top level (directly,
+	// not from a closure the try creates).
 	private function caught(Expr $node, Scope $scope): bool
 	{
-		$function = $this->model->enclosingFunctionAt($node, $scope);
-		if (
-			!$function instanceof ClassMethod
-			&& !$function instanceof Function_
-			&& !$function instanceof Closure
-			&& !$function instanceof ArrowFunction
-		) {
-			return false;
-		}
-
-		$structure = Bodies::ofFunction($function)->structure();
-		if (!$structure->knows($node)) {
+		$structure = ReadPoint::structureAround($this->model->fileStatements($scope), $node);
+		if ($structure === null) {
 			return false;
 		}
 

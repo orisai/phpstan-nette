@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   reported, as nette/forms throws `Nette\NotImplementedException` from `Container::__clone()`
   (`orisai.nette.forms.cloneNotSupported`); a value that may be one, or a control whose factories may attach a form,
   possibly (`orisai.nette.forms.possiblyCloneNotSupported`). An override of `__clone()` not calling its parent's, and a
-  `try` catching the exception, are respected. The forms trace ends its path at a clone of a local, a property of
+  `try` catching the exception (in a method, a function, a closure or a file's top level), are respected. The forms trace ends its path at a clone of a local, a property of
   `$this` or a child of either holding a form it created, so nothing after it is answered from the trace. A control of
   a form, which nette's `Component::__clone()` clones detached, is not reported.
 

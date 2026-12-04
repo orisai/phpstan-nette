@@ -78,6 +78,19 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
+	public function testACatchOutsideAMethodTakesTheException(): void
+	{
+		$message = sprintf(
+			'Cloning %s throws %s: nette/forms does not support cloning a form or container.',
+			Form::class,
+			NotImplementedException::class,
+		);
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneCaughtOutsideMethods.php'], [
+			[$message, 25],
+			[$message, 43],
+		]);
+	}
+
 	public function testAControlOfAFormIsClonedDetachedAndNotReported(): void
 	{
 		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneControls.php'], [

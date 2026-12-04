@@ -442,6 +442,32 @@ final class ReadPoint
 	}
 
 	/**
+	 * The statements of the innermost body evaluating the node: a function-like's (a closure's own, as it runs where it is
+	 * called), else those handed in.
+	 *
+	 * @param array<Stmt> $stmts
+	 */
+	public static function structureAround(array $stmts, Node $node): ?Structure
+	{
+		$body = Bodies::ofStatements($stmts);
+		while ($body !== null) {
+			$structure = $body->structure();
+			if ($structure->knows($node)) {
+				return $structure;
+			}
+
+			$declaration = $structure->closureAround($node) ?? self::declarationAround($body, $node);
+			if ($declaration === null) {
+				return null;
+			}
+
+			$body = $declaration->effects();
+		}
+
+		return null;
+	}
+
+	/**
 	 * @param list<array{Structure, Node}> $levels
 	 * @return list<StatementPosition>
 	 */
@@ -457,9 +483,9 @@ final class ReadPoint
 		return $chain;
 	}
 
-	// The function, method or property hook the body declares whose span holds the read (a method of an anonymous class
+	// The function, method or property hook the body declares whose span holds the node (a method of an anonymous class
 	// included: its statements are its own).
-	private static function declarationAround(VariableEffects $body, Expr $read): ?Declaration
+	private static function declarationAround(VariableEffects $body, Node $read): ?Declaration
 	{
 		$start = $read->getStartFilePos();
 		$end = $read->getEndFilePos();
