@@ -112,7 +112,7 @@ discovery formulas). The guard is also the one place services ask whether an are
 ### Result-cache dependency tracking
 
 No area discards PHPStan's whole result cache. Each consumer declares what the analysed file read besides its own code
-through PHPStan 2.3's `DependencyTracker` (the scope rules, collectors and type extensions receive), and a
+through PHPStan's `DependencyTracker` (the scope rules, collectors and type extensions receive), and a
 `ResultCacheValueExtension` (tag `phpstan.resultCacheValueExtension`) values each key so that only the files whose
 recorded value moved are analysed again:
 
@@ -134,7 +134,7 @@ recorded value moved are analysed again:
 
 `LatteResultCacheMeta` is still a `ResultCacheMetaExtension`, deprecated: `ResultCacheManager::restore()` calls it in the
 coordinator before any file is parsed, the one moment the discovery store can be built (`PreAnalysisIndexBuilder`), and
-PHPStan 2.3 has no other pre-analysis hook. Its hash is a constant, so it never discards the cache.
+PHPStan (2.4 too) has no other pre-analysis hook. Its hash is a constant, so it never discards the cache.
 
 Every `Rule<CollectedDataNode>` of the library (`LatteTemplateGraphRule`, `LatteFormsRule`, `LatteSiteScopeWriterRule`)
 reads stores, indexes or files besides its collected data, and the writer writes the narrowing
@@ -268,11 +268,10 @@ component-model majors reads the installed declaration (`ComponentModelAccessDyn
 [forms.md](forms.md#iterating-children)); `DicUsageProvider` uses only API both detector majors share.
 
 Latte 3.0 with nette/application and nette/forms 3.1 is allowed by the guard but not covered by CI. `lowest` resolves
-the floors `composer.json` declares — Latte 2.11.7, nette/application and nette/forms 3.1.15, phpstan/phpstan 2.3.6 on
+the floors `composer.json` declares — Latte 2.11.7, nette/application and nette/forms 3.1.15, phpstan/phpstan 2.4.0 on
 PHP 7.4 — which are the lowest versions the suite passes on: raise a floor rather than let the `lowest` suite fail. A
-test whose expectation needs a newer PHPStan than the floor skips by capability (e.g.
-`BootstrapFilesRunner::mergeNewAutoloadFunctions()`, `decimal-int-string` typing) or branches on
-`InstalledVersionsGuard::satisfies('phpstan/phpstan', …)`.
+test whose expectation needs a newer PHPStan than the floor branches on
+`InstalledVersionsGuard::satisfies('phpstan/phpstan', …)`; none does on the 2.4.0 floor.
 The `nikic/php-parser` floor (require-dev) follows the php-parser the lowest PHPStan phar bundles, as PHPUnit loads the
 vendor copy first.
 

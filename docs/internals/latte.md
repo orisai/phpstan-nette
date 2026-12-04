@@ -2872,8 +2872,8 @@ an include passes explicitly while the includer's template class also declares i
 
 ## Recursive types (phpstan-src#7257)
 
-The library adopts no recursive type; it only stays correct when PHPStan ships them
-(`../../phpstan-trace/docs/internals/recursive-types-study.md`, "Must do"), on today's PHPStan too:
+PHPStan 2.4.0 ships recursive types and type aliases referring to themselves. The library adopts no recursive type
+of its own; it stays correct with them (`../../phpstan-trace/docs/internals/recursive-types-study.md`, "Must do"):
 
 - **Read-back guard.** A type printed for a template (`ScopeValueTyper::describe()` with the analysis's
   `TypeStringResolver`: the scope pass's value types, the render facts' variable types, `TemplateClassProperties`;
@@ -2883,7 +2883,8 @@ The library adopts no recursive type; it only stays correct when PHPStan ships t
   of that name (`ObjectType('Item')`), or as a class nobody declares. `LatteEdgeScopeCollector::describeCapped()` (the
   opt-in narrowing) drops a description with `*` or `@` or one phpdoc-parser cannot parse. `ScopeValueTyper`'s cache
   format 5. Pinned by `ScopeValueTyperTest::testADescriptionReadingBackAsAnotherTypeIsMixed` and
-  `RecursiveTypesSpawnTest` (on PHPStan 2.3.6 a class-local recursive alias is circular, an error type, so mixed).
+  `RecursiveTypesSpawnTest` (a class-local recursive alias reaches the template by its name, which reads back as a
+  class there, so mixed).
 - **Depth cap.** `VarTypeExpressionChecker::isValidSuperType()` (only without `reportAnyTypeWideningInVarType`)
   descends into iterable value types; past depth 8 it compares the types whole
   (`VarTypeExpressionCheckerDepthTest`: two array types each other's value type, which ran 8 million levels deep
@@ -2906,7 +2907,8 @@ The library adopts no recursive type; it only stays correct when PHPStan ships t
   possible container (`ClassProfilesAtomsTest`).
 - **Smoke.** `RecursiveTypesSpawnTest::testARecursiveAliasThroughEveryEntryPointEnds` passes a global recursive alias
   through a form's default values (`setDefaults()`, `setDefaultValue()`), a `{varType}` and a `@form-read-type`
-  tag; skipped unless `PHPStan\Type\RecursiveType` exists.
+  tag. On 2.4.0 the alias resolves everywhere (`array{title: string, children: list<Tree>}` in the form's shape and
+  values, `string` for `$tree['title']`), no recursion marker, no internal error, the same warm and cold.
 
 ## Known limitations
 

@@ -26,9 +26,8 @@ profile installs and nobody reviewed: installing it fails the guard.
 | `php` | 8.4 | 8.4.0 | 8.4 | 2026-11-19 |
 | `php` | 8.5 | 8.5.0 | 8.5 | 2026-11-19 |
 | `php` | 8.6 | 8.6.0 | 8.6 | 2026-11-19 |
-| `phpstan/phpstan` | 2.3 | 2.3.6 | 2.3.7 | 2026-11-19 |
+| `phpstan/phpstan` | 2.4 | 2.4.0 | 2.4.0 | 2026-12-04 |
 | `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.15 | 2026-11-18 |
-| `nikic/php-parser` | 5.9 | 5.9.0 | 5.9.0 | 2026-11-18 |
 | `nikic/php-parser` | 5.10 | 5.10.0 | 5.10.0 | 2026-11-29 |
 | `latte/latte` | 2.11 | 2.11.7 | 2.11.7 | 2026-11-17 |
 | `latte/latte` | 3.0 | 3.0.26 | 3.0.28 | 2026-11-26 |
@@ -301,6 +300,25 @@ To review a release:
 5. Support what was added or changed, or record it under [findings](#findings) when it needs a decision; then raise
    the newest checked release and the date in the table, in the same commit as the support.
 
+## PHPStan 2.4.0
+
+Reviewed 2026-12-04 against 2.3.7 (the phars' `src/` and `conf/` diffed, the release notes read; the shared study of the
+three packages is the core's `docs/internals/phpstan-2.4.md`). The phar bundles nikic/php-parser 5.10.0, reviewed on
+2026-11-29, so the require-dev floor is 5.10.0.
+
+| Change in 2.4.0 | Effect on the library | Action |
+|---|---|---|
+| Recursive types and self-referencing aliases (phpstan-src#7257), generic aliases (#7287), `@phpstan-type` above functions and methods (#7295) | `RecursiveTypesSpawnTest`'s smoke test runs for real: a global recursive alias passes through `setDefaults()`, `setDefaultValue()`, `{varType}` and `@form-read-type` and resolves (`array{title: string, children: list<Tree>}` in the form's shape, `string` for `$tree['title']`); no recursion marker or internal error, warm equals cold. A class-local recursive alias reaches a template by its name, which the read-back guard turns into `mixed` | the class-existence skip deleted; [latte.md](latte.md#recursive-types-phpstan-src7257) updated |
+| `Type` gains `toExactNumberSet()`, `getKindMask()`, `getStringRefinement()`, `tryUnion()`, `tryIntersect()`, `hasUnresolvedTemplateArgumentType()` | the own types (`FormShapeType`, `FormReplicatorType`, `FormControlType`, `FormMappedValuesType`, `ContainerMissingServicesType` extend `ObjectType`, `FormValuesObjectShapeType` extends `ObjectShapeType`) inherit them | none |
+| `TypeCombinator::union()` normalised through the `Type` methods (#7195) | of two answers each the other's supertype the other one is kept: `FormShapeType` and the plain `ObjectType` of its class are such a pair, so where phpstan-nette's component-model extension is left on (against the user guide) the form's shape now wins over its plain class at `$this['form']` | `DynamicForm.expected` and `DynamicForm.forms31.expected` (whose snapshot configuration leaves phpstan-nette's extension on): `handleSubmitted()`'s values are the open shape, and its `setMappedType()` reports the two containers the DTO lacks |
+| Conditional expressions kept through loop joins (#7182), variables destructured from a union of shapes tied (#7260), narrowed mutable properties forgotten in closures that may run later (#7263), `@phpstan-assert-if-true` on a non-`bool` method reported (`assert.nonBool`) | seven new findings of the library's own code: four always-false halves of a null or empty check after a loop or a destructuring, a property read in an arrow function, an assert tag on `?String_` | fixed in the code (`ContainerModel`, `TracedFormShapes`, `RenderTimeCustoms`, `FormMacroTypeResolver`, `AnalysisPipeline`, `ControlExistence`) |
+| `ResultCacheManager`: a value dependency's key is always read back; collected data spooled to a file (#6976); `AnalyserResultFinalizer` builds fixes of `CollectedDataNode` rules only with `--fix` (#7310) | `ResultCacheValueExtension` and `ResultCacheMetaExtension` unchanged; the library's `CollectedDataNode` rules are never reused (`RerunValueExtension`); `WarmRunCostSpawnTest`'s counts are the same on 2.4.0 (`memo pairing` 3 per run, cold `adds collect` 3, nothing re-analysed warm) | none |
+| `FileTypeMapper`: function-level aliases in the name scope, cache key `v11` with the root directory | `SimplifiedAstNameScopeCache` keys on `ftm-[simplified-]<path>` and the entry shape, both unchanged; the `PathRoutingParser` check is the same | none |
+| Parsers, `conf/parsers.neon`, `conf/services.neon`, `ValueDependencyCollector`, `CollectedDataNode`, `Collector`, `BootstrapFilesRunner`, `TypeStringResolver`, `TraitUseHandler`, `DependencyResolver`, `Registry`, `LazyRegistry`, `InClassNode`, `PropertyAssignNode`, `ExprHandlerRegistry`, `VarTagTypeRuleHelper`, the expression type resolver loop | unchanged | none |
+| `MethodReturnStatementsNode` yields carry their scopes, `FileExcluder` excludes the files under a matched directory, `NodeScopeResolver`/`MutatingScope` internals | the scope pass's entry points exist (`ScopeValueTyperTest`) | none |
+| The isset-chain (`FormExistenceCheckTypeResolver`) and offset-narrowing (`ComponentAccessTypeResolver::offsetGetType()`) workarounds | both still needed on 2.4.0 ([phpstan-workarounds.md](phpstan-workarounds.md#type-inference)) | kept |
+| Bleeding edge: witnessed mixed (#7278), general-array unions kept apart (#7211), `fixMissingReturnTypes`, `checkAssertTagsCompatibility` | not enabled by the library's configuration | none |
+
 ## Findings
 
 The review of 2026-11-18 compared the library with the installed releases of every row above (all profiles) and
@@ -313,6 +331,7 @@ their release notes. The newer upstream releases found since were reviewed on 20
 | `latte/latte` | 3.1.10, 3.0.28 | reviewed 2026-11-26 (installed in the primary set and `latte30`): the generated code of a template outside sandbox mode is unchanged; the configuration signature (the compiled class name) gains the version, which the analysis salts anyway; a positional argument after an unpacked one no longer warns; sandbox mode forbids the superglobals as variables and compiles the PHP 8.5 pipe `|>` to `$this->global->sandbox->pipe()`, a call the eliminator does not know (sandboxed templates are not analysed specially; recorded, no support needed); `convertHtmlToRcData()` escapes a trailing `</t…` prefix (runtime only); default and `latte30` corpora refreshed, the harvest now skips a test Nette Tester skips on the harvesting PHP (`@phpversion`: the new sandbox pipe test needs 8.5) |
 | `phpstan/phpstan` | 2.3.7 | installed by `php-next`; type-inference fixes only (merged-call resolution and the generalization of constant arrays in `MutatingScope`, ternary arm narrowing after an assign, the left side of `??` in a condition, conditional types kept apart in `TypeCombinator::union()`, a `range()` throw type); no class or service the library reaches changed, the phar bundles the same nikic/php-parser 5.9.0; the render-facts snapshot now relativizes the vendor directory, which differs per profile |
 | `nette/caching` | 4.0.0 | allowed in `require-dev` and installed in the primary set; `DeterministicCacheNode::of()` copies every property of the bridge's node, so 4.0's `$tagRanges` reaches the print as 3.x's `$endLine` did (3525475) |
+| `phpstan/phpstan` | 2.4.0 | reviewed 2026-12-04 and made the floor (every profile installs it, the 2.3 row and php-parser's 5.9 row are gone); see [PHPStan 2.4.0](#phpstan-240) |
 
 Each finding: package and version, what changed, what the library does today, the proposed support.
 

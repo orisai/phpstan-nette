@@ -257,6 +257,11 @@ of first-run wall):
   - `getComponent('code')` and `getComponent('code', false)` of a literal name an open shape does not know type as
     `mixed~null` while phpstan-nette's component typing is on (the snapshot's configuration); with the documented
     switches off they are `IComponent` / `IComponent|null`.
+  - Since PHPStan 2.4.0 (`TypeCombinator::union()` keeps the later of two types each the other's supertype) the
+    library's answer for `$this['form']` wins over phpstan-nette's plain class there, so `handleSubmitted()` reads the
+    open shape as the factory does. The snapshot would match a user's configuration only with
+    `netteComponentModelDynamicReturnType: false`, which moves the `getComponent('code')` lines above; switching it is a
+    snapshot rewrite of its own.
   - A processor `foreach ($form->getControls() as $control)` with `instanceof` branches reads each control class's own
     values (2026-11-24, [forms.md](forms.md#a-control-the-shape-does-not-know)), and `isFilled()` narrows them. Open:
     a required `TextInput` is not a `string` there — a text control holds any scalar or `Stringable` written to it, and
