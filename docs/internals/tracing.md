@@ -1107,8 +1107,8 @@ classes; `Fleet`, 70) the source was asked 242 times and answered one handler; n
   factory may throw, never certainly does, and a child the path does not hold is no object the domain follows.
 - A signal of a nested component (`grid-filter-submit`) runs the factory of the first level only.
 - Every public method no lifecycle path calls is run as a way to render (`Lifecycle::external()`), as a library's
-  method may be called by a package depending on it. The package type is known (`Tracing\Support\PackageType`: the root
-  `composer.json`'s `type`, or `orisai.trace.packageType`, part of the facts' envelope), but a project still gets the
+  method may be called by a package depending on it. The package type is known (`Tracing\Support\PackageType`: PHPStan's
+  `projectType`, `closed` a project, part of the facts' envelope), but a project still gets the
   library treatment: telling that no call to such a method exists in the project needs a call index over the whole
   project, which is not built yet.
 - The vendor budget is per trace: which call spends it depends on the order the lifecycle reaches the calls in, which

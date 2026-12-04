@@ -489,7 +489,7 @@ finding relies on, a deliberate trade-off.
   library, but for projects I'd absolutely skip test probes. Questionable is distinction between test probes and tests
   modeling regular usage, which I'd document as limitation for now. Can we make default based on composer project type
   and allow to change it." `component.adds.fromTests` (`null` automatic: a project's tests do not count, a library's
-  do, by `packageType`) decides whether add and hand-over facts of test code are reasons; test code is
+  do, by `packageType`, since 2026-12-04 PHPStan's `projectType`) decides whether add and hand-over facts of test code are reasons; test code is
   `testPaths` (originally `component.adds.testPaths`, shared since 2026-11-26), by default the root package's `autoload-dev` paths. The limitation: a test modelling
   regular usage is treated like a probe.
 - **A presenter is the root of the component tree.** In the owner's words: "That makes sense, just document that we
@@ -1280,6 +1280,17 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   a file's top level as in a method (it held in methods only, `FormCloneCaughtOutsideMethods`); an arrow function or a
   closure created in the `try` still runs outside it. PHPStan's own `catch.neverThrown` on such a catch stays (no
   public extension point, follow-ups.md).
+
+## A project or a library is PHPStan's `projectType`, 2026-12-04
+
+- **`orisai.trace.packageType` and the root `composer.json` `type` are replaced by PHPStan's `projectType`** (owner,
+  2026-12-04: "Use phpstan's seting"): `closed` is a project, `open` (PHPStan's default) a library; the core's
+  `Tracing\Support\PackageType` is built from `%projectType%` and the option is removed without an alias (the core
+  rejects it naming `projectType`). The accepted consequence (the owner chose it knowing): an application keeping the
+  default `open` is a library, so its test code counts as usage — `new Probed()` in a test makes `Probed`'s inject
+  members `possiblyInjectNotConfigured`, and an add in a test is a reason a child may exist; the README tells an
+  application to set `projectType: closed` once, for PHPStan and for this extension. The value is a PHPStan parameter,
+  so it is part of PHPStan's result-cache key and every store's salt, and of the `PhpFactsCache` envelope as before.
 
 ## The tracing core's public API, 2026-11-29
 

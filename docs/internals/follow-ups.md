@@ -522,10 +522,10 @@ Next, in order:
   created per run. A domain state free of run-created objects would let it.
 - A project-wide call index: whether an uncalled public method counts in a project
   ([tracing.md](tracing.md#known-limitations)), and the callers of a body for the attachment rule (above).
-- `Tracing\Support\PackageType` (the root `composer.json` `type`, `orisai.trace.packageType`) is part of the `PhpFactsCache`
-  envelope only: changing the root `type` re-analyses no file on a warm run (verified on a consumer project). That is
-  correct while the package type affects no finding, but once the call index uses it the package type must reach the
-  PHPStan result cache key too (cold equals warm), with an invalidation test.
+- Resolved 2026-12-04: `Tracing\Support\PackageType` is PHPStan's `projectType` (no longer the root `composer.json`
+  `type`), a PHPStan parameter, so a change reaches PHPStan's result cache key and every store's salt
+  (`PhpstanConfigSalt`) as well as the `PhpFactsCache` envelope; pinned by `ComponentAddsTestCodeSpawnTest` (the
+  same scratch project analysed warm with `closed` then `open`) and `PhpFactsCacheTest`.
 
 - **Dead-body knowledge for dead-code detection** (ruling 2026-11-18). Where the tracer knows a body is never called
   (no path enters it) and a dead-code detector cannot determine it, provide that knowledge to the detector, e.g.

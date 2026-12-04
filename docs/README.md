@@ -274,22 +274,29 @@ not reported.
 
 ### Tracing options
 
+Whether your code is a project or a library is PHPStan's own `projectType`: `open` (PHPStan's default) is a library,
+`closed` a project. **An application sets `projectType: closed`** – once, for PHPStan and for this extension. With the
+default `open` your tests count as usage: what they add to a component is a reason a child may exist, and a
+`new Probed()` in a test makes an inject method or property of `Probed` `possiblyInjectNotConfigured`. A public method
+of a library may be called by a package depending on it, so it counts as a way to render even when nothing calls it; a
+project gets the same treatment for now.
+
+```neon
+parameters:
+	projectType: closed
+```
+
 The options of the tracing core the features share live under `orisai.trace`; they are validated the same way.
 
 ```neon
 parameters:
 	orisai:
 		trace:
-			packageType: null
 			testPaths: null
 			traceModelledBodies: false
 			buildWorkers: null
 ```
 
-- `packageType` – whether the analysed code is a `project` or a `library`; `null` reads the `type` of your root
-  `composer.json` (`project` is a project, any other type or none a library). A public method of a library may be
-  called by a package depending on it, so it counts as a way to render even when nothing calls it; a project gets the
-  same treatment for now
 - `testPaths` – the files and directories of your test code; `null` reads the `autoload-dev` paths (`psr-4`, `psr-0`,
   `classmap`, `files`) of your root `composer.json`. In a project test code is a probe: what it adds to a component
   counts only with `component.adds.fromTests`, and an object it creates is no sign that something creates the object
@@ -345,8 +352,8 @@ parameters:
   they throw instead of returning null, and its two rules
 - `component.adds.fromTests` – whether what your test code adds to a component, or hands a component to, counts when a
   read decides whether something may add the child; `null` counts it in a library (whose API the tests exercise the
-  way its users do) and not in a project (whose tests are probes: `packageType`, by default the `type` of your root
-  `composer.json`); `true` or `false` decides. A test modelling regular usage is treated like a probe — the
+  way its users do) and not in a project (whose tests are probes: PHPStan's `projectType: closed`, see
+  [Tracing options](#tracing-options)); `true` or `false` decides. A test modelling regular usage is treated like a probe — the
   analysis cannot tell them apart
 
 ### Latte options

@@ -125,7 +125,7 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 				$tmpDir,
 				[
 					'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
-					'orisai.trace.packageType' => 'project',
+					'projectType' => 'closed',
 					'orisai.trace.testPaths' => [$paths[0] . '/tests'],
 					'fileExtensions' => ['php', 'latte'],
 				],

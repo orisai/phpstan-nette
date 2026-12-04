@@ -1,8 +1,7 @@
 parameters:
 	customRulesetUsed: true
+	projectType: closed
 	orisai:
-		trace:
-			packageType: project
 		nette:
 			# The fixtures are the library's own test code (autoload-dev), which a project would not count.
 			component:

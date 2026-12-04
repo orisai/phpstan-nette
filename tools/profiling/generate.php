@@ -1098,6 +1098,7 @@ includes:
 parameters:
 	phpVersion: 80400
 	level: 8
+	projectType: closed
 	netteComponentModelDynamicReturnType: false
 	netteFormContainerValuesDynamicReturnType: false
 	orisai:

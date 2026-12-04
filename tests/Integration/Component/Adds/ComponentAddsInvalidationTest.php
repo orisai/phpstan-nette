@@ -18,6 +18,10 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 	private const POSSIBLY = 'ScratchAddPresenter.php:8 :: orisai.nette.component.possiblyNoSuchComponent :: '
 		. "Component 'outside' may not exist on ScratchAddPresenter.";
 
+	// PHPStan's own report of a closed project on the harness's control.
+	private const UNUSED_TYPE = 'ScratchControl.php:6 :: return.unusedType :: Method ScratchControl::formatTemplateClass() never'
+		. ' returns null so it can be removed from the return type.';
+
 	private const DEAD_WIRE = 'ScratchAddWiring.php:6 :: shipmonk.deadMethod :: Unused ScratchAddWiring::wire';
 
 	private const NOT_ACCEPTED = 'ScratchAddWiring.php:8 :: offsetAssign.valueType :: '
@@ -127,7 +131,7 @@ PHP);
 
 	public function testASubclassDeclaringTheFactoryOpensTheReadOfAProject(): void
 	{
-		$this->setParameter('orisai.trace.packageType', 'project');
+		$this->setParameter('projectType', 'closed');
 		$this->assertScenario(
 			'component-adds-subclass',
 			[
@@ -136,14 +140,14 @@ PHP);
 						'ScratchAddSubclass.php',
 						self::subclassSource(),
 					),
-					'expect' => [self::POSSIBLY],
+					'expect' => [self::POSSIBLY, self::UNUSED_TYPE],
 					'reanalysed' => ['ScratchAddSubclass.php'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete(
 						'ScratchAddSubclass.php',
 					),
-					'expect' => [self::CERTAIN],
+					'expect' => [self::CERTAIN, self::UNUSED_TYPE],
 					'reanalysed' => [],
 				],
 			],
@@ -151,7 +155,7 @@ PHP);
 				$scenario->write('ScratchAddPresenter.php', self::presenterSource(''));
 				$scenario->write('ScratchAddChild.php', self::childSource());
 			},
-			[self::CERTAIN],
+			[self::CERTAIN, self::UNUSED_TYPE],
 		);
 	}
 
@@ -160,7 +164,7 @@ PHP);
 	// typed to the end, so a vendor event array, a string handed to a vendor setter and a flash message are no reasons.
 	public function testAConstructorParameterOpensOnlyTheContainersItsCallsPass(): void
 	{
-		$this->setParameter('orisai.trace.packageType', 'project');
+		$this->setParameter('projectType', 'closed');
 		$this->assertScenario(
 			'component-adds-constructor-calls',
 			[
@@ -169,7 +173,7 @@ PHP);
 						'ScratchAddGridUser.php',
 						self::gridUserSource('$presenter'),
 					),
-					'expect' => [self::POSSIBLY],
+					'expect' => [self::POSSIBLY, self::UNUSED_TYPE],
 					'reanalysed' => ['ScratchAddGridUser.php'],
 				],
 				[
@@ -177,7 +181,7 @@ PHP);
 						'ScratchAddGridUser.php',
 						self::gridUserSource('null'),
 					),
-					'expect' => [self::CERTAIN],
+					'expect' => [self::CERTAIN, self::UNUSED_TYPE],
 					'reanalysed' => ['ScratchAddGridUser.php'],
 				],
 			],
@@ -187,7 +191,7 @@ PHP);
 				$scenario->write('ScratchAddGrid.php', self::gridSource());
 				$scenario->write('ScratchAddGridUser.php', self::gridUserSource('null'));
 			},
-			[self::CERTAIN],
+			[self::CERTAIN, self::UNUSED_TYPE],
 		);
 	}
 
@@ -196,7 +200,7 @@ PHP);
 	// again, and its removal makes the read certain again.
 	public function testACallOfAMethodNothingCalledOpensTheReadAndItsRemovalClosesIt(): void
 	{
-		$this->setParameter('orisai.trace.packageType', 'project');
+		$this->setParameter('projectType', 'closed');
 		$this->assertScenario(
 			'component-adds-called',
 			[
@@ -205,12 +209,12 @@ PHP);
 						'ScratchAddCaller.php',
 						self::callerSource(),
 					),
-					'expect' => [self::POSSIBLY],
+					'expect' => [self::POSSIBLY, self::UNUSED_TYPE],
 					'reanalysed' => ['ScratchAddCaller.php'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete('ScratchAddCaller.php'),
-					'expect' => [self::CERTAIN, self::DEAD_WIRE],
+					'expect' => [self::CERTAIN, self::DEAD_WIRE, self::UNUSED_TYPE],
 					'reanalysed' => [],
 				],
 			],
@@ -219,7 +223,7 @@ PHP);
 				$scenario->write('ScratchAddChild.php', self::childSource());
 				$scenario->write('ScratchAddWiring.php', self::wiringSource());
 			},
-			[self::CERTAIN, self::DEAD_WIRE],
+			[self::CERTAIN, self::DEAD_WIRE, self::UNUSED_TYPE],
 		);
 	}
 

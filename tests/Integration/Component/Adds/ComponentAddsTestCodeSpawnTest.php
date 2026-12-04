@@ -79,10 +79,10 @@ PHP);
 
 		foreach (
 			[
-				['project', null, $certain],
-				['project', true, $possibly],
-				['library', null, $possibly],
-				['library', false, $certain],
+				['closed', null, $certain],
+				['closed', true, $possibly],
+				['open', null, $possibly],
+				['open', false, $certain],
 			] as [$type, $fromTests, $expected]
 		) {
 			$label = $type . ' ' . ($fromTests === null ? 'automatic' : ($fromTests ? 'counted' : 'not counted'));
@@ -109,8 +109,9 @@ PHP);
 					$this->project->path('src/autoload.php'),
 				],
 				'excludePaths' => [$this->project->path('src/autoload.php')],
+				'projectType' => $type,
 				'orisai' => [
-					'trace' => ['packageType' => $type, 'testPaths' => ['tests']],
+					'trace' => ['testPaths' => ['tests']],
 					'nette' => ['component' => ['adds' => ['fromTests' => $fromTests]]],
 				],
 			],

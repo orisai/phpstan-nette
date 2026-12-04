@@ -151,9 +151,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
 - Tracing: the tracing core is the package orisai/phpstan-trace (`OriPhpstan\Trace\`), which this one requires; without
   phpstan/extension-installer include `vendor/orisai/phpstan-trace/extension.neon` before this extension's
-- Tracing: the options of the tracing core under `orisai.trace` (`packageType`, `testPaths`, `traceModelledBodies`,
-  `buildWorkers`), validated as those under `orisai.nette`; the first-party code of every feature is the configured
-  `paths`
+- Tracing: the options of the tracing core under `orisai.trace` (`testPaths`, `traceModelledBodies`, `buildWorkers`),
+  validated as those under `orisai.nette`; the first-party code of every feature is the configured `paths`; a project
+  or a library is PHPStan's `projectType` (an application sets `projectType: closed`, else its tests count as usage)
 - Tracing: debugging function `OriPhpstan\Trace\Testing\dumpTrace($value)` (`orisai.trace.traceDump`), the objects the value holds at
   the call, where each came from, every call made on them or handed them on the paths reaching the call (how the trace
   resolved it, on every path or under which arms and loops) and every point where the trace lost sight of them; the

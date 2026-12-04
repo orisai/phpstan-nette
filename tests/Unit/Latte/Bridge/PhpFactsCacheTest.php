@@ -15,10 +15,8 @@ use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
-use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
-use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function getmypid;
 use function glob;
@@ -182,21 +180,21 @@ final class PhpFactsCacheTest extends BaseTestCase
 		self::assertSame($unbounded->getCanonicalHash(), $fourth->getCanonicalHash());
 	}
 
-	public function testRememberRecomputesWhenThePackageTypeChanges(): void
+	public function testRememberRecomputesWhenTheProjectTypeChanges(): void
 	{
 		$classFile = $this->writeFile('ClassFile.php', 'class-type-v1');
 		$asLibrary = $this->factsAssigning('library', $classFile);
 		$asProject = $this->factsAssigning('project', $classFile);
 
-		$first = $this->cache(null, null, [], PackageType::LIBRARY)
+		$first = $this->cache(null, null, [], 'open')
 			->remember('App\\FooPresenter', static fn (): PhpRenderFacts => $asLibrary);
 		self::assertSame($asLibrary->getCanonicalHash(), $first->getCanonicalHash());
 
-		$second = $this->cache(null, null, [], PackageType::LIBRARY)
+		$second = $this->cache(null, null, [], 'open')
 			->remember('App\\FooPresenter', static fn (): PhpRenderFacts => $asProject);
 		self::assertSame($asLibrary->getCanonicalHash(), $second->getCanonicalHash());
 
-		$third = $this->cache(null, null, [], PackageType::PROJECT)
+		$third = $this->cache(null, null, [], 'closed')
 			->remember('App\\FooPresenter', static fn (): PhpRenderFacts => $asProject);
 		self::assertSame($asProject->getCanonicalHash(), $third->getCanonicalHash());
 	}
@@ -827,13 +825,13 @@ final class PhpFactsCacheTest extends BaseTestCase
 
 	/**
 	 * @param list<string> $firstPartyPaths
-	 * @param PackageType::PROJECT|PackageType::LIBRARY|null $packageType
+	 * @param 'open'|'closed'|null $projectType
 	 */
 	private function cache(
 		?string $containerLoaderFile = null,
 		?DiscoveryResolver $discoveryResolver = null,
 		array $firstPartyPaths = [],
-		?string $packageType = null,
+		?string $projectType = null,
 		?OpenQuestions $questions = null
 	): PhpFactsCache
 	{
@@ -845,10 +843,7 @@ final class PhpFactsCacheTest extends BaseTestCase
 			null,
 			null,
 			[],
-			$packageType === null ? null : new PackageType(
-				$packageType,
-				ProjectInstalledVersions::fromRawData([], NetteInstalledVersions::PACKAGE),
-			),
+			$projectType === null ? null : new PackageType($projectType),
 			null,
 			null,
 			null,
