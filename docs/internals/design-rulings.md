@@ -1239,6 +1239,21 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
     of a child (domain events) that end every proof between.
   By-reference arguments stay ignored until the read point has the scope tier (follow-ups).
 
+## Cloning a form is reported, 2026-12-04
+
+- **A clone of a form or a container is reported** (owner, 2026-12-04: "I generally agree with everything including
+  your recommendations", to the recommendation in follow-ups.md). `Nette\Forms\Container::__clone()` throws
+  `Nette\NotImplementedException` on every supported line (`FormCloneVendorTest`), so `clone $form`, `clone
+  $form['container']`, a clone of a Kdyby replicator and PHP 8.5's `clone($form, [...])` are
+  `orisai.nette.forms.cloneNotSupported` where every class the cloned value may be resolves `__clone()` to that method
+  (every first-party or vendor override on the way calls `parent::__clone()`; its body is read), and
+  `orisai.nette.forms.possiblyCloneNotSupported` where only some may (a union, a component interface that may be a
+  form, a body that cannot be read). A component-model container clones its attached children: a control is
+  possibly reported where a `createComponent<Name>()` of its class may return a form container; certainty for a
+  control needs the trace to prove a form child attached at the clone (follow-ups.md). Not reported where an override
+  on the way does not call its parent's, nor inside a `try` of the same body whose `catch` takes the exception or a
+  supertype (a closure created in a `try` runs later, outside it).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

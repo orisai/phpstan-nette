@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
+- Forms: a clone of a form, a container of one or a Kdyby replicator (`clone $form`, PHP 8.5's `clone($form, [...])`) is
+  reported, as nette/forms throws `Nette\NotImplementedException` from `Container::__clone()`
+  (`orisai.nette.forms.cloneNotSupported`); a value that may be one, or a control whose factories may attach a form,
+  possibly (`orisai.nette.forms.possiblyCloneNotSupported`). An override of `__clone()` not calling its parent's, and a
+  `try` catching the exception, are respected.
+
 - A replicator's rows are keyed `int|string`, and an offset or `getComponent()` with any non-constant name of that type
   is the row: `$form['rows'][$id]['name']` with `$id` from `getContainers()` is the row's control; iterating a replicator's
   `getComponents()` (without the deep flag) yields its rows and its own children the class filter admits. A replicator

@@ -2608,7 +2608,7 @@ clone completes: `Component::__clone()` detaches it (`getParent()` and `getForm(
 shares its `Rules` object with the original; the core gives a clone of a tree child no allocation, so the copy is
 PHPStan's type of the control. A component-model container (a `Control` without forms) deep-clones: each child cloned
 and attached to the copy, the copy leaving its parent; no domain reads a cloned control's children, so that model is not
-built (follow-ups.md). Pinned by `MLocalAliasesShareTheObject` (container, alias, nested,
+built (follow-ups.md). The clone itself is reported (`FormCloneRule`, ruling 2026-12-04). Pinned by `MLocalAliasesShareTheObject` (container, alias, nested,
 reassigned, closure by value and by reference, helper handed, control switches through a local and an alias, clone),
 `ReplicatorLocalRows` (Kdyby 3), `ReplicatorGetComponentsRows`/`32`/`4` (the local spelling), `AddIndexSaltTest`. The
 definitions of variable writes, reads and aliases each part uses are inventoried in

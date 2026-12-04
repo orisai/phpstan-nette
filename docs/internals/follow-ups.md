@@ -274,10 +274,10 @@ of first-run wall):
 - **Local shapes** (the local-shapes merge, 2026-11-29):
   - a clone is an object of its own (the core, since orisai/phpstan-trace 0a37355) that the tree does not follow: the
     copy is open. For a forms container that is final: `Nette\Forms\Container::__clone()` throws on every supported
-    line ([forms.md](forms.md), `FormCloneVendorTest`), so the code after `clone $form` never runs. Open: (1) a finding
-    for the clone itself (`clone $form` / `clone($form, [...])` of an object whose every class resolves `__clone()` to
-    `Nette\Forms\Container`'s, certain from PHPStan's type alone: "Cloning Nette\Forms\Form throws
-    Nette\NotImplementedException."), the owner's decision; (2) ending the trace's path at such a clone needs the
+    line ([forms.md](forms.md), `FormCloneVendorTest`), so the code after `clone $form` never runs. The clone itself is
+    reported (`FormCloneRule`, 2026-12-04); a control's clone is only possibly reported, as certainty needs the trace
+    to prove a form child attached at the clone (the component tree answers reads of names, not what is attached at a
+    point). Open: (2) ending the trace's path at such a clone needs the
     composer to consult a clone's `CallEffect` (its `terminates`), a request to orisai/phpstan-trace; (3) the deep clone
     of a component-model container (children cloned into the copy) once a domain reads a cloned control's children;
     (4) identity models of nette/http's `UrlImmutable::with*()` / `Request::withUrl()` (copies), `Url` (mutable,
