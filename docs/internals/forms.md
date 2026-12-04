@@ -2899,8 +2899,9 @@ rather than cleared between runs — a `.ser` entry is only ever served when eve
 The `v<code-version>` directory rotates (isolating entries from a prior run without deleting them) whenever any of the
 following changes (`FormsCodeVersion`):
 
-- Any `.php` file under `src/Forms/`, `src/Component/Model/`, `src/Component/Shape/`, `src/Configuration/` or
-  `src/Support/` (`FormsCodeVersion::SALTED_PACKAGES` — every area the Forms code can load, pinned by
+- Any `.php` file under `src/Forms/`, `src/Component/` (the whole area since the clone rule reads the attachment
+  domain through `Component\Tree\ClonedChildren`), `src/NetteTracing/`, `src/Configuration/` or `src/Support/`
+  (`FormsCodeVersion::SALTED_PACKAGES` — every area the Forms code can load, pinned by
   `CodeVersionSaltReachTest`; adding an area there costs one full invalidation).
 - The `orisai.nette.forms.defaultContainerClass` parameter — the class a custom container/replicator falls back to when its
   concrete type can't be resolved from the call site.

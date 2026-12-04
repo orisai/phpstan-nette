@@ -23,12 +23,7 @@ final class FormsCodeVersion
 	 * a single full invalidation.
 	 */
 	public const SALTED_PACKAGES = [
-		'Component/Adds',
-		'Component/ComponentTracingCodeVersion.php',
-		'Component/Model',
-		'Component/Shape',
-		'Component/Tree',
-		'Component/Type',
+		'Component',
 		'Configuration',
 		'Forms',
 		'NetteTracing',
