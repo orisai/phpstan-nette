@@ -256,9 +256,15 @@ of first-run wall):
     switches off they are `IComponent` / `IComponent|null`.
   - Since PHPStan 2.4.0 (`TypeCombinator::union()` keeps the later of two types each the other's supertype) the
     library's answer for `$this['form']` wins over phpstan-nette's plain class there, so `handleSubmitted()` reads the
-    open shape as the factory does. The snapshot would match a user's configuration only with
-    `netteComponentModelDynamicReturnType: false`, which moves the `getComponent('code')` lines above; switching it is a
-    snapshot rewrite of its own.
+    open shape as the factory does. The snapshot stays as it is (coordinator's decision 2026-12-04: it shows what a user
+    with both extensions gets); `InferenceDynamicFormSnapshotTest::testTheLibrarysAnswerAloneDiffersOnlyInTheReadsPhpstanNetteTypes`
+    runs the same file with `netteComponentModelDynamicReturnType: false` and pins that the library alone differs only in
+    the `getComponent('code')` reads (`IComponent` there, `mixed~null` with phpstan-nette's extension: 8 lines). The two
+    findings at line 179 (`Form field extra|lines has no matching property on mapped type DynamicFormDto`) are correct,
+    not an artefact of the union: the factory certainly adds the container `extra` (`addContainer()`) and the replicator
+    `lines` (`addDynamic()`), `DynamicFormDto` declares only `$title` and `$code`, and the library alone reports both the
+    same (the extension off changes no line of `handleSubmitted()`). Before 2.4.0 phpstan-nette's plain class won at
+    `$this['form']`, so the rule saw no shape there and was silent.
   - A processor `foreach ($form->getControls() as $control)` with `instanceof` branches reads each control class's own
     values (2026-11-24, [forms.md](forms.md#a-control-the-shape-does-not-know)), and `isFilled()` narrows them. Open:
     a required `TextInput` is not a `string` there — a text control holds any scalar or `Stringable` written to it, and
