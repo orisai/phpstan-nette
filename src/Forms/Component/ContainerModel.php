@@ -1757,7 +1757,7 @@ final class ContainerModel
 		$this->evictOnFileChange($scope->getFile());
 
 		[$parent, $key] = $this->splitContainerOffset($controlAccess, $scope);
-		if ($parent === null || $key === null) {
+		if ($parent === null) {
 			return null;
 		}
 

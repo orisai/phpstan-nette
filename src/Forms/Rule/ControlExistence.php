@@ -84,7 +84,7 @@ final class ControlExistence
 			static fn (Node $node): bool => $node instanceof Expr && $nested($node),
 		) as $candidate) {
 			$node = $candidate;
-			while ($node instanceof Expr && $nested($node)) {
+			while (($node instanceof ArrayDimFetch || $node instanceof MethodCall) && $nested($node)) {
 				$guard = self::nameOf($node);
 				if ($guard === null) {
 					break;
@@ -113,7 +113,7 @@ final class ControlExistence
 	private static function chain(Expr $expr): ?array
 	{
 		$names = [];
-		while (true) {
+		while ($expr instanceof ArrayDimFetch || $expr instanceof MethodCall) {
 			$name = self::nameOf($expr);
 			if ($name === null) {
 				break;
@@ -127,7 +127,7 @@ final class ControlExistence
 	}
 
 	/**
-	 * @phpstan-assert-if-true ArrayDimFetch|MethodCall $expr
+	 * @param ArrayDimFetch|MethodCall $expr
 	 */
 	private static function nameOf(Expr $expr): ?String_
 	{
@@ -136,8 +136,7 @@ final class ControlExistence
 		}
 
 		if (
-			!$expr instanceof MethodCall
-			|| !$expr->name instanceof Identifier
+			!$expr->name instanceof Identifier
 			|| !in_array(strtolower($expr->name->toString()), ['getcomponent', 'offsetget'], true)
 			|| $expr->isFirstClassCallable()
 		) {
