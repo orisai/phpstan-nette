@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Rule;
 use Nette\IOException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\TemplatePath;
@@ -17,6 +18,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
+use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;
 use Throwable;
@@ -43,9 +45,12 @@ final class LatteEdgeScopeCollector implements Collector
 
 	private bool $enabled;
 
-	public function __construct(ConfigurationGuard $guard)
+	private TypeStringResolver $typeStringResolver;
+
+	public function __construct(ConfigurationGuard $guard, TypeStringResolver $typeStringResolver)
 	{
 		$this->enabled = $guard->isLatteNarrowingEnabled();
+		$this->typeStringResolver = $typeStringResolver;
 	}
 
 	public function getNodeType(): string
@@ -195,8 +200,8 @@ final class LatteEdgeScopeCollector implements Collector
 		return $captured;
 	}
 
-	// A description that is no PHPDoc type of the template's global namespace (`*RECURSION*`, an internal marker) is not
-	// captured.
+	// A description that is no PHPDoc type of the template's global namespace (`*RECURSION*`, an internal marker) or does
+	// not read back there as a supertype of the type (a named recursive alias: its name reads as a class) is not captured.
 	private function describeCapped(Type $type): ?string
 	{
 		$described = $type->describe(VerbosityLevel::precise());
@@ -205,6 +210,7 @@ final class LatteEdgeScopeCollector implements Collector
 			&& strpos($described, '*') === false
 			&& strpos($described, '@') === false
 			&& PhpDocTypeQualifier::parse($described) !== null
+			&& ScopeValueTyper::readsBack($described, $type, $this->typeStringResolver)
 			? $described
 			: null;
 	}

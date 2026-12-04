@@ -2881,10 +2881,16 @@ of its own; it stays correct with them (`../../phpstan-trace/docs/internals/recu
   global namespace as a supertype of the described type (`ScopeValueTyper::readsBack()`); otherwise it is `mixed`
   (a union: the descriptions joined as written). A recursive alias is printed by its name, which reads back as a class
   of that name (`ObjectType('Item')`), or as a class nobody declares. `LatteEdgeScopeCollector::describeCapped()` (the
-  opt-in narrowing) drops a description with `*` or `@` or one phpdoc-parser cannot parse. `ScopeValueTyper`'s cache
+  opt-in narrowing) drops a description with `*` or `@`, one phpdoc-parser cannot parse and one that does not read
+  back (the same `readsBack()`, 2026-12-04), so a named recursive alias (`list<array{…, children: list<Item>}>`)
+  reaches no narrowing slice, an anonymous `__recursive<…>` does
+  (`LatteEdgeScopeCollectorTest::testARecursiveAliasIsCapturedOnlyWhereItsDescriptionReadsBack`). `ScopeValueTyper`'s cache
   format 5. Pinned by `ScopeValueTyperTest::testADescriptionReadingBackAsAnotherTypeIsMixed` and
   `RecursiveTypesSpawnTest` (a class-local recursive alias reaches the template by its name, which reads back as a
   class there, so mixed).
+- **Keywords.** `ClassNameScope::KEYWORDS` holds `__recursive` and `__recursion` (PHPStan reads both case-insensitively,
+  `__recursion<N>` too), so qualifying a type for a template leaves a recursive type's binder and references as they
+  are instead of reading them as classes (`ClassNameScopeTest`).
 - **Depth cap.** `VarTypeExpressionChecker::isValidSuperType()` (only without `reportAnyTypeWideningInVarType`)
   descends into iterable value types; past depth 8 it compares the types whole
   (`VarTypeExpressionCheckerDepthTest`: two array types each other's value type, which ran 8 million levels deep
