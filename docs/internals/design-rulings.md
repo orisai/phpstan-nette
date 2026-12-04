@@ -882,10 +882,9 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   of a vendor method as vendor code; uncertainty is what the model states, through a small vocabulary of functions the
   trace recognises by name, not something attached to being a model.
 
-## Outside adds, the call index: coordinator's defaults of 2026-11-28 (owner to confirm)
+## Outside adds, the call index: coordinator's defaults of 2026-11-28 (OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations")
 
-- **A method the receiver's type does not declare runs its implementations** (coordinator's default, owner to
-  confirm). The candidates are the subtypes of the type and the traits outside first-party code whose files declare
+- **A method the receiver's type does not declare runs its implementations** (coordinator's default, OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"). The candidates are the subtypes of the type and the traits outside first-party code whose files declare
   the method or `__call()`, among the files the Composer autoloaders load; first-party ones are read; nette/*, the
   library and packages that do not relate add nothing; a final class has none. Assumptions: a class only a
   non-Composer autoloader or a bootstrap file loads is not enumerated; a class implementing an interface receiver that
@@ -895,7 +894,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   `__call()`). Both tiers: the typed receiver decides among them as for an untyped receiver
   ([component.md](component.md#outside-adds), rule 10).
 - **`func_get_args()` is the parameters** (coordinator's default instead of the briefed reading of every callable
-  reaching a call with unknown arguments, owner to confirm): its elements are the function-like's parameters' current
+  reaching a call with unknown arguments; OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"): its elements are the function-like's parameters' current
   values and the untyped values its callers pass beyond them, which count only with the body's component evidence
   (ruling 2026-11-25). Example: `function () use ($cb) { $args = func_get_args(); $cb(...$args); }` passed to a vendor
   grid's `setCondition()` gives no reason; with `$args[] = new Form()` in the body it does. A variadic or by-reference
@@ -963,7 +962,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
 - **Order never decides an answer** (owner, 2026-11-28, on the order-dependences left after the first-run fix: "These
   all sound like race conditions, 'whichever process ran first'. Do what you need to fix."): no answer, stored entry or
   finding may depend on which process or which question ran first.
-- **Questions of a cycle are unknown to each other** (coordinator's default, the owner delegated the choice): two
+- **Questions of a cycle are unknown to each other** (coordinator's default, the owner delegated the choice; OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"): two
   questions asking each other (a form whose trace reads a sibling form reading the first) are each computed with the
   other cut, whichever is asked first; what was computed before the cycle was known is provisional and asked again; no
   fixpoint. The stores share the bookkeeping (`Tracing\Support\OpenQuestions`): forms answers, local bodies,
@@ -1039,7 +1038,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   site; anything else (no component factory, the object handed to other code, `X::class`, a static call) → no claim.
   Test code counts only with `component.adds.fromTests` (the existing test-code convention).
 - **A control attached in the same body before its standalone `render()` counts as attached** (coordinator's default,
-  reported to the owner 2026-11-29 without objection so far): `$c = new X; $presenter->addComponent($c, 'x');
+  OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"): `$c = new X; $presenter->addComponent($c, 'x');
   $c->render();` — an `addComponent()` of a value of the control is a creation by the receiver (a presenter or an
   attached control, as for a component factory; a receiver of unknown class is no claim), and a `render*()` of the same
   variable in the same method or function on a later line is no render outside a presenter (`FileUses` kind `attach`).
@@ -1095,11 +1094,10 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   bridge generation takes an object as the component itself, so `{input $row}` on a row container, `{formContainer
   $row['name']}` on a text input and `{label $row['remove'] /}` on a submit button are certain runtime failures
   (`FormMacroValueRule`, the identifiers of the named macros).
-- **Latte 3's `rows-$id` gets no finding of its own** (coordinator's default, owner to confirm): it compiles to
+- **Latte 3's `rows-$id` gets no finding of its own** (coordinator's default, OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"): it compiles to
   `'rows' - $id`, which PHPStan's `binaryOp.invalid` already reports on the template line (level 2 and up); a second
   finding on the same line would only add the fix. The name is no name pattern, so the row below it is not checked.
-- **A row named by a typo of an own child says it is a row** (coordinator's default, reported to the owner 2026-11-29
-  without objection so far): `{input rows-addX}` next to the own child `add` is still `containerAsControl` (Kdyby
+- **A row named by a typo of an own child says it is a row** (coordinator's default, OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"): `{input rows-addX}` next to the own child `add` is still `containerAsControl` (Kdyby
   creates the row `addX`, so the finding is true), and the message says the name is a row of the replicator and names
   the own child: `Component 'rows.addX' on form 'form' is a row of the replicator 'rows', not a control; the
   replicator's own child 'add' has a similar name (…).` Similar: a Levenshtein distance of at most 2 (case-insensitive)
@@ -1147,7 +1145,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
     failing path renders, else its `action<View>()` method, else the class (a view reached only through `setView()` or
     with only `beforeRender()`/`startup()` code, the tip says no such method handles it); since 2026-11-30 a view reached
     through `setView()` falls back to the entry action's method (`actionEdit()`) before the class (coordinator's
-    default, reported to the owner 2026-11-30), the tip saying the view has no method of its own; a render in a trait, a
+    default, OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"), the tip saying the view has no method of its own; a render in a trait, a
     vendor class or a function is reported at the renderer's class with a tip naming the site. A `$presenter` of a
     control rendered outside a presenter is reported at the control's render call, naming the outside site;
   - PHPStan's own `property.uninitialized` stays suppressed exactly where the library answers.
@@ -1171,7 +1169,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   property: static, inherited and trait ones included, no `@property` tag) with PHPStan's (richer) types; an unknown
   class stays `orisai.nette.latte.unknownType` ([latte.md](latte.md#bootstrap-files-and-the-parse-time-templatetype-lookup)).
 
-## Coordinator's defaults of 2026-11-30, reported to the owner
+## Coordinator's defaults of 2026-11-30 (OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations")
 
 - **A replicator whose row factory cannot be resolved has open rows, never missing ones** (applying the replicator row
   rule of 2026-11-27). A row factory held in a property or a parameter, a non-constant callable or a method of an
@@ -1195,7 +1193,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   PHPStan because one control's attachment is not proven, and one template class the analysis cannot follow keeps
   PHPStan's report on the base class. A value typed as an ancestor that a file may create or hand on blocks the classes
   below it.
-- **The doubled finding of a certainly missing component is explained, not removed** (coordinator's default). A read
+- **The doubled finding of a certainly missing component is explained, not removed** (coordinator's default, OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"). A read
   of a child the analysis decides at the end of the run is typed `IComponent` while the workers analyse, since the
   verdict needs every file's facts; typing it by the traced shape could disagree with the verdict, and an index-time
   answer would make a warm run compute. Where such a read is certain and PHPStan reports a method `IComponent` does not
@@ -1203,9 +1201,9 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   PHPStan's error follows from it.
   A read the rule decides certain at the read is typed as PHPStan's error type instead, from the rule's own verdict
   (`FormReadJudge`, one decision for the finding and the type), so nothing is doubled there; an error type never stands
-  where no certain finding does (coordinator's default of 2026-11-30, second round).
+  where no certain finding does (coordinator's default of 2026-11-30, second round; OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations").
 - **A template object the analysis cannot follow gets a note of its own at the site** (applying "silence keeps a
-  visible reason"; the coordinator's default for its wording and identifier). Where a template class keeps PHPStan's
+  visible reason"; the coordinator's default for its wording and identifier; OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"). Where a template class keeps PHPStan's
   `property.uninitialized` because of a construct of the user's code, `orisai.nette.latte.templatePropertiesNotFollowed`
   stands at that construct, once per site, ignorable like any identifier: a `createTemplate()` whose class is no
   constant, a template object stored in a property or passed to code the trace does not read (at the method doing
@@ -1217,14 +1215,15 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   throws `NotImplementedException` on nette/forms 3.1, 3.2 and 3.3, so a clone of a form, a container, a replicator or
   a control holding one never yields a copy; the trace leaves the copy open and the original untouched (the core's
   clone), every answer after the clone being vacuous. A control's clone is a detached control of the same class.
-  Whether to report such a clone is the owner's question (follow-ups.md).
-- **Selecting children by class creates no control** (coordinator's default): `X::class` as an argument of
+  OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"; its last sentence (whether to report such a clone) is superseded on 2026-12-04 by
+  [Cloning a form is reported](#cloning-a-form-is-reported-2026-12-04).
+- **Selecting children by class creates no control** (coordinator's default, OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"): `X::class` as an argument of
   `getComponents()`, `lookup()`, `lookupPath()`, `monitor()` or `unmonitor()` is no creation of `X` in the attachment
   of a control's `$presenter` (the consumer's `getComponents(false, ChatWindowControl::class)` in a presenter's
   `canonicalize()`).
 
 - **An add proves a later read only while the variable still holds the form it was made on** (coordinator's
-  defaults applying the owner-approved general-semantics design of 2026-11-30: the unsound answers are fixed in their
+  defaults, OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations", applying the owner-approved general-semantics design of 2026-11-30: the unsound answers are fixed in their
   own step; `ReadPoint` asks the tracing core's variable effects, variable-effects-inventory.md). Each a class of its
   own:
   - a variable bound by reference anywhere in the body (`use (&$form)`, `$alias = &$form`, `global`, `static`, a
@@ -1263,7 +1262,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   neutral support lives in `Tracing\Support`, which the core rule covers (`Composer\InstalledVersions` allowed; since
   2026-11-29 it lives in `trace/` as `OriPhpstan\Trace` and depends on no Nette package).
 - **Tests of a dependent reading the core's internals use an ignore, not a public test seam** (coordinator's default,
-  2026-11-29): a pin over `SummaryBuilder` or `Ir\Node` in phpstan-spaghetti is a test of internals, not API; its
+  2026-11-29; OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"): a pin over `SummaryBuilder` or `Ir\Node` in phpstan-spaghetti is a test of internals, not API; its
   PHPStan configuration ignores the internal-class use for that test only.
 
 ## The tracing core's names and options, 2026-11-29
