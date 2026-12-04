@@ -13,8 +13,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   reported, as nette/forms throws `Nette\NotImplementedException` from `Container::__clone()`
   (`orisai.nette.forms.cloneNotSupported`); a value that may be one, or a control whose factories may attach a form,
   possibly (`orisai.nette.forms.possiblyCloneNotSupported`). An override of `__clone()` not calling its parent's, and a
-  `try` catching the exception, are respected. The forms trace ends its path at a clone of a local holding a form it
-  created, so nothing after it is answered from the trace.
+  `try` catching the exception, are respected. The forms trace ends its path at a clone of a local, a property of
+  `$this` or a child of either holding a form it created, so nothing after it is answered from the trace. A control of
+  a form, which nette's `Component::__clone()` clones detached, is not reported.
 
 - A replicator's rows are keyed `int|string`, and an offset or `getComponent()` with any non-constant name of that type
   is the row: `$form['rows'][$id]['name']` with `$id` from `getContainers()` is the row's control; iterating a replicator's
