@@ -90,12 +90,8 @@ of first-run wall):
   `FormAccessExpressionTypeResolver` types a certain one as `ErrorType` (`ReadTypeAgreementSpawnTest`: every certain read
   of the fixtures is `ErrorType`, no other read is; the projector's and `ContainerModel`'s own `ErrorType`s are gone). A
   read decided at the end of the run keeps `IComponent` and the follow-up tip, which the component rule now attaches on
-  its direct path too. Left:
-  - the pending reads stay doubled by design (coordinator's default of 2026-11-30: an index-time answer could disagree
-    with the end verdict and would make a warm run compute);
-  - a read pended on the instance to the end of the run (a handler's or a helper's, where another class adds to a
-    component of the same name) keeps the component model's type, so PHPStan's follow-up (`method.notFound` on
-    `IComponent`) stands beside the certain `noSuchComponent` (`WarmRunCostSpawnTest`'s `HelperFormControl`);
+  its direct path too. A read decided only at the end of the run keeps PHPStan's follow-up beside the library's finding,
+  accepted as is (design-rulings.md, 2026-12-04). Left:
   - a field macro under a container of a dynamic name (`{formContainer "rows-$i"}{input x}`) gets no error type where
     `LatteFormsRule` reports it unfit: the rows proof of the dynamic name is collected data of the end of the run
     (`FormMacroNameCollector`), which `FormMacroTypeResolver::isUnfitAt()` cannot read while the template is analysed;
