@@ -274,11 +274,14 @@ of first-run wall):
     line ([forms.md](forms.md), `FormCloneVendorTest`), so the code after `clone $form` never runs. The clone itself is
     reported (`FormCloneRule`, 2026-12-04); a control's clone is only possibly reported, as certainty needs the trace
     to prove a form child attached at the clone (the component tree answers reads of names, not what is attached at a
-    point). A clone of a local holding a form the trace created ends the trace's path (`FormsTraceHooks::throwsAt()`).
-    Open: (2) the clone of any other expression (`clone $form['c']`, `clone $this->prototype`) still completes as an
-    open copy in the trace: stating it needs the held set of an offset or property read at the clone; the facts' side
+    point). A clone of a local, a property of `$this` or a child of either holding a form the trace created ends the
+    trace's path (`FormsTraceHooks::throwsAt()`; properties and children since 2026-12-04). A control of a form is
+    cloned detached and never reported (coordinator's default 2026-12-04, design-rulings.md). Open: (2) the facts' side
     (`Assumptions::withCall($clone, CallEffect::terminating(NotImplementedException::class))` where the forms rules read
-    `flow()`) is not stated yet, so `ReadPoint` still counts statements after such a clone; (3) the deep clone
+    `flow()`) is not stated, so `ReadPoint` still counts statements after such a clone (vacuous: they never run; the read
+    point reads no `flow()` but `returnsIn()`'s stopping points, so stating it there changes nothing it answers today),
+    and a clone of a property the path holds no creation in (a prototype assigned in the constructor and cloned in a
+    factory the trace starts on its own) stays an open copy; (3) the deep clone
     of a component-model container (children cloned into the copy) once a domain reads a cloned control's children;
     (4) identity models of nette/http's `UrlImmutable::with*()` / `Request::withUrl()` (copies), `Url` (mutable,
     fluent), `Nette\Utils\Html` (fluent `static` setters returning `$this`, `__clone()` deep-cloning its child

@@ -2602,11 +2602,13 @@ supported nette/forms line (3.1.15, 3.2.10, 3.3.1): a clone of a form, of a cont
 of a component-model container holding any of them never completes, so nothing after it runs and every answer there is
 vacuous (`FormCloneVendorTest` pins the vendor; `MCloneOfAFormNeverCompletes` the answers: an add to the copy or the
 original, a loop, a control handle read before, `clone $form['c']`, a replicator, a prototype cloned in a factory). A
-clone of a local holding only forms containers the trace created, whose class keeps `Container::__clone()`, ends the path
-there (`FormsTraceHooks::throwsAt()`, the core's `TerminatingOperations`, orisai/phpstan-trace 454d476): it leaves by a
-throw of `NotImplementedException`, a catch taking it continues, and what follows has no traced answer (PHPStan's type
-stands). Any other clone (`clone $form['c']`, a property, a parameter, a class overriding `__clone()`) completes as a
-copy that stays open. A control's
+clone of a local, of a property of `$this` or of a child of either read by literal names (`clone $form['c']`, `clone
+$this->prototype`) holding only forms containers the trace created, whose class keeps `Container::__clone()`, ends the
+path there (`FormsTraceHooks::throwsAt()` over `Values::of()`, no call evaluated again; the core's
+`TerminatingOperations`, orisai/phpstan-trace 454d476): it leaves by a throw of `NotImplementedException`, a catch taking
+it continues, and what follows has no traced answer (PHPStan's type stands; the copy of a child is typed as its source
+by PHPStan's own clone). Any other clone (a property the path holds no creation in, a parameter, a call's result, a
+class overriding `__clone()`) completes as a copy that stays open. A control's
 clone completes: `Component::__clone()` detaches it (`getParent()` and `getForm(false)` null), it keeps its value and
 shares its `Rules` object with the original; the core gives a clone of a tree child no allocation, so the copy is
 PHPStan's type of the control. A component-model container (a `Control` without forms) deep-clones: each child cloned

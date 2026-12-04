@@ -1258,6 +1258,24 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   on the way does not call its parent's, nor inside a `try` of the same body whose `catch` takes the exception or a
   supertype (a closure created in a `try` runs later, outside it).
 
+## Cloning, coordinator's defaults of 2026-12-04 (owner to confirm)
+
+- **A control of a form is cloned detached and never reported.** `$c = $form['name']; clone $c;` with the control
+  proven attached to a form completes on every supported line: nette/component-model's `Component::__clone()` (3.0 and
+  3.2: `$this->parent = $this->parent->_isCloning()`, null outside a container's clone, then `refreshMonitors(0)`; 4.0:
+  `detachMonitors(0)` and `changeParent(null)`) detaches the copy and throws nothing, the original staying attached
+  (`FormCloneVendorTest::testAControlAttachedToAFormIsClonedDetached`, every control an `add…()` of nette/forms
+  creates, on a form and in a container). Only what vendor code proves throws is reported: a form, a container or a
+  replicator certainly, a value that may be one possibly; a forms control is neither, not even possibly
+  (`InferenceFormCloneRuleTest::testAControlOfAFormIsClonedDetachedAndNotReported`; the rule did not report it before
+  either). A component-model container (a `Control`) whose factories may attach a form stays possibly reported, as
+  its clone clones the children attached at that moment (unchanged).
+- **A clone of a property or a child ends the trace's path where the path holds the form.** `clone $this->prototype`,
+  `clone $form['c']` and `clone $this->prototype['c']` end the forms trace's path as a clone of a local does, when every
+  object the path holds there is a forms container the trace created whose class keeps `Container::__clone()`
+  (`FormsTraceHooks::throwsAt()` reading `Values::of()`, no call evaluated again). The facts' side
+  (`Assumptions::withCall()`) is not stated: the read point reads no flow it would change (follow-ups.md).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

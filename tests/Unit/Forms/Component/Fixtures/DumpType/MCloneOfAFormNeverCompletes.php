@@ -8,10 +8,12 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
 use function PHPStan\dumpType;
 
 // nette/forms' Container::__clone() throws NotImplementedException on every supported line, so a clone of a form, of a
-// container of one or of a replicator never completes and nothing after it runs. A clone of a local holding a form the
-// trace created ends the path there (FormsTraceHooks::throwsAt()): what follows it has no traced answer, PHPStan's type
-// stands. A clone of another expression (`clone $form['c']`, a property) is not stated as terminating: its copy is an
-// object of its own the tree does not follow (open). A control's clone completes, detached from its form.
+// container of one or of a replicator never completes and nothing after it runs. A clone of a local, a property of
+// `$this` or a child of either read by literal names holding a form the trace created ends the path there
+// (FormsTraceHooks::throwsAt()): what follows it has no traced answer, PHPStan's type stands (the copy of a child is
+// typed as its source, by PHPStan's clone). A property the path does not hold a creation of (`clone $this->prototype`
+// in a factory the constructor's form does not reach) is not stated as terminating: its copy is an object of its own the
+// tree does not follow (open). A control's clone completes, detached from its form.
 final class MCloneOfAFormNeverCompletes extends Control
 {
 
@@ -73,9 +75,19 @@ final class MCloneOfAFormNeverCompletes extends Control
 		$c = $form->addContainer('c');
 		$c->addText('x');
 		$copy = clone $form['c'];
-		dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{…+unknown(unresolved_origin)}
+		dumpType($copy); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}
 		dumpType($copy->getForm(false)); // => Nette\Forms\Form|null
-		dumpType($form['c']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}
+		dumpType($form['c']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer
+	}
+
+	public function propertyCopy(): void
+	{
+		$this->prototype = new ApplicationForm();
+		$this->prototype->addText('p');
+		$form = $this->prototype;
+		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm{p: string, …+unknown(unfollowed_call)}
+		$copy = clone $this->prototype;
+		dumpType($form); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\ApplicationForm
 	}
 
 	public function controlCopy(): void

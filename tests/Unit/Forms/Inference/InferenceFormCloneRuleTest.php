@@ -78,6 +78,20 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
+	public function testAControlOfAFormIsClonedDetachedAndNotReported(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneControls.php'], [
+			[
+				sprintf(
+					'Cloning %s throws %s: nette/forms does not support cloning a form or container.',
+					Container::class,
+					NotImplementedException::class,
+				),
+				30,
+			],
+		]);
+	}
+
 	public function testACloneWithOfAFormThrows(): void
 	{
 		if (PHP_VERSION_ID < 80_500) {

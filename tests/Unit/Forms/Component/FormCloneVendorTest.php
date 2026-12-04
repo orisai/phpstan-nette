@@ -6,13 +6,15 @@ use Kdyby\Replicator\Container as Replicator;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form as UiForm;
 use Nette\Forms\Container;
+use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
 use Nette\NotImplementedException;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
 // The trace keeps no tree of a clone of a forms container because nette/forms' Container::__clone() throws on every
 // supported line: should a release implement it, the clone's children are to be modelled (follow-ups.md). A
-// component-model container clones its children, attached to the copy, and the copy leaves its parent.
+// component-model container clones its children, attached to the copy, and the copy leaves its parent. A control of a
+// form (no container) is cloned detached by Component::__clone() and throws nothing, the original staying attached.
 final class FormCloneVendorTest extends BaseTestCase
 {
 
@@ -64,6 +66,57 @@ final class FormCloneVendorTest extends BaseTestCase
 
 		// @phpstan-ignore expr.resultUnused
 		clone $object;
+	}
+
+	/**
+	 * @return iterable<string, array{callable(Container): BaseControl}>
+	 */
+	public static function provideControls(): iterable
+	{
+		yield 'text' => [static fn (Container $c): BaseControl => $c->addText('a')];
+		yield 'text area' => [static fn (Container $c): BaseControl => $c->addTextArea('a')];
+		yield 'password' => [static fn (Container $c): BaseControl => $c->addPassword('a')];
+		yield 'email' => [static fn (Container $c): BaseControl => $c->addEmail('a')];
+		yield 'integer' => [static fn (Container $c): BaseControl => $c->addInteger('a')];
+		yield 'upload' => [static fn (Container $c): BaseControl => $c->addUpload('a')];
+		yield 'multi upload' => [static fn (Container $c): BaseControl => $c->addMultiUpload('a')];
+		yield 'hidden' => [static fn (Container $c): BaseControl => $c->addHidden('a')];
+		yield 'checkbox' => [static fn (Container $c): BaseControl => $c->addCheckbox('a')];
+		yield 'radio list' => [static fn (Container $c): BaseControl => $c->addRadioList('a', null, ['x' => 'X'])];
+		yield 'checkbox list' => [static fn (Container $c): BaseControl => $c->addCheckboxList(
+			'a',
+			null,
+			['x' => 'X'],
+		)];
+
+		yield 'select' => [static fn (Container $c): BaseControl => $c->addSelect('a', null, ['x' => 'X'])];
+		yield 'multi select' => [static fn (Container $c): BaseControl => $c->addMultiSelect('a', null, ['x' => 'X'])];
+		yield 'submit' => [static fn (Container $c): BaseControl => $c->addSubmit('a')];
+		yield 'button' => [static fn (Container $c): BaseControl => $c->addButton('a')];
+		yield 'image button' => [static fn (Container $c): BaseControl => $c->addImageButton('a')];
+	}
+
+	/**
+	 * @param callable(Container): BaseControl $add
+	 *
+	 * @dataProvider provideControls
+	 */
+	public function testAControlAttachedToAFormIsClonedDetached(callable $add): void
+	{
+		foreach ([false, true] as $nested) {
+			$form = new UiForm();
+			$parent = $nested ? $form->addContainer('box') : $form;
+			$control = $add($parent);
+			$control->addRule(Form::Filled);
+			$copy = clone $control;
+
+			self::assertNull($copy->getParent());
+			self::assertNull($copy->getForm(false));
+			self::assertNull($copy->lookup(Form::class, false));
+			self::assertSame($parent, $control->getParent());
+			self::assertSame($form, $control->getForm());
+			self::assertSame($control, $parent->getComponent('a', false));
+		}
 	}
 
 	public function testAControlCloneCompletesDetached(): void

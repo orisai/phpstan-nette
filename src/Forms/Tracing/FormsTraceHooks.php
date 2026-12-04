@@ -829,8 +829,8 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $this->tree->terminates($target, $receiver, $frame);
 	}
 
-	// A clone of a local holding only forms containers the trace created, whose class keeps nette/forms' __clone(), which
-	// throws (FormCloneVendorTest); anything else may complete.
+	// A clone of a local, a property of `$this` or a child of either holding only forms containers the trace created,
+	// whose class keeps nette/forms' __clone(), which throws (FormCloneVendorTest); anything else may complete.
 	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?string
 	{
 		$cloned = null;
@@ -848,11 +848,11 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			$cloned = $operation->getArgs()[0]->value;
 		}
 
-		if (!$cloned instanceof Variable || !is_string($cloned->name) || $cloned->name === 'this') {
+		if ($cloned === null || !self::readsHeld($cloned)) {
 			return null;
 		}
 
-		$ids = $state->local($frame->activation(), $cloned->name);
+		$ids = Values::of($cloned, $frame, $state, $this);
 		if ($ids === []) {
 			return null;
 		}
@@ -874,6 +874,25 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		}
 
 		return NotImplementedException::class;
+	}
+
+	// A local, a property of `$this` or a child of either read by literal names: what the path holds there, with no call
+	// evaluated again.
+	private static function readsHeld(Expr $expr): bool
+	{
+		while ($expr instanceof ArrayDimFetch) {
+			if (!$expr->dim instanceof String_) {
+				return false;
+			}
+
+			$expr = $expr->var;
+		}
+
+		if ($expr instanceof PropertyFetch) {
+			return $expr->var instanceof Variable && $expr->var->name === 'this' && $expr->name instanceof Identifier;
+		}
+
+		return $expr instanceof Variable && is_string($expr->name) && $expr->name !== 'this';
 	}
 
 	public function mayTerminate(string $methodName): bool
