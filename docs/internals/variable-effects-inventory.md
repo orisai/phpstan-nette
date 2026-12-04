@@ -56,9 +56,8 @@ function-like's, or statements no function-like holds as a `{main}` function kep
 | statements holding a `return` (callee adds) | `flow()->stoppingPoints()` of the body and its function-likes | — |
 | event handlers, rule callbacks | closures of every body, the assignment whose value one is (its effect's point), method calls taking one first | `on*` property, `addRule`/`addFilter`/`addCondition` |
 
-What is still read off the syntax: the statement lists enclosing a read and the index of the statement holding it
-(`ReadPoint::point()`/`spanning()`, a binary search over list positions kept on the list's first statement; request 1
-below), and an add's or removal's own syntax (`addText('x')`, `$form['x'] = …`).
+What is still read off the syntax: an add's or removal's own syntax (`addText('x')`, `$form['x'] = …`). The statements
+holding a read are the core's since 2026-12-04 (below).
 
 ### Steps 2 and 3 for the rule side (2026-11-30)
 
@@ -105,10 +104,38 @@ steps of the migration.
 
 1. The statements enclosing a node: the statement list and index of each statement on the way from the body to the
    node (`foreach ($xs as $x) { if ($c) { $form['a']; } }` → body index 0, foreach list index 0, if list index 0), and
-   whether a statement is an earlier sibling of one of them. The read point keeps `point()`/`spanning()` and its
-   structural `ranBefore()` (an expression statement of an enclosing list before the read's) for it.
+   whether a statement is an earlier sibling of one of them. Done: `Facts\Structure` (below).
 2. Closures in constant expressions (PHP 8.5: `public $h = static function () {};`, a parameter default): not a
-   declaration of any body, so neither the old walk's answer nor the facts' match for a read inside one.
+   declaration of any body, so neither the old walk's answer nor the facts' match for a read inside one. Done: a
+   declaration with `Declaration::getConstantExpression()` (below).
+
+### The statements holding a node (2026-12-04)
+
+`ReadPoint::point()` asks `VariableEffects::structure()` instead of searching statement lists by position
+(`spanning()`, `positions()`, `innerList()` and the position memo on a list's first statement are deleted): from the
+statements handed to it (a file's, or a closure's alone, as `VisibleAdds` asks) it enters the body whose structure
+`knows()` the read, else the closure around it (`closureAround()`; the call it is handed to is `Selection::callTaking()`),
+else the function, method or property hook declared there whose span holds it; the statements before the read are
+those before each position of `chainOf()` (the read in its body, then each closure in the body around it), and the
+structural `ranBefore()` is `isEarlierSibling()` in the body that knows the write. Results: the rule tests and every
+expectation are unchanged; two cases the position search got wrong change, both pinned by
+`Fixtures/Type/ReadPointDeclarations.php`:
+
+- a read in a method of an anonymous class was taken as a read at the statement creating the class (the search looked
+  through such a method for a closure and, finding none, stopped at the outer statement), so an add before that
+  statement on a same-named variable of the outer function proved it: `$form->addText('c'); $reader = new class { …
+  read(Form $form) { $form['c']; } }` typed `TextInput`, now `IComponent`. The method is a body of its own;
+- a closure of a constant expression (a property default, a parameter default, a class constant, an attribute) starts
+  a chain of its own, as nothing of a body ran before it in a known order. Asked with the file's statements, the
+  search found no point for a read in a parameter default's closure (no statement spans a parameter), so
+  `readBefore()` there was false; now the closure's own statements before the read count. (`addedBefore()` asked with
+  the file's statements stays false in such a closure, as its parameter is no capture; `VisibleAdds` asks again with
+  the closure's statements.) `VisibleAdds` takes a property default's closure as the read's root (it took the file's
+  top level without the class and found no closure), so `$form->addSelect('a'); $form['a']` there is `SelectBox`, was
+  `IComponent`. `ReadPointDeclarationsTest` pins the event locator's and the read point's answers inside both.
+
+`ReadPointCostTest`'s builder (node visits of the core's effects pass; the statements the position search scanned are
+no longer counted, as there is no search): 100 controls 1,463 → 1,331, 200 controls 2,913 → 2,656.
 
 ### Component-tree identities
 

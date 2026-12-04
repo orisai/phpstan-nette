@@ -27,7 +27,9 @@ use OriPhpstan\Trace\Dispatch\DeclaredClasses;
 use OriPhpstan\Trace\Facts\Call;
 use OriPhpstan\Trace\Facts\Declaration;
 use OriPhpstan\Trace\Facts\Reason;
+use OriPhpstan\Trace\Facts\StatementPosition;
 use OriPhpstan\Trace\Facts\StoppingPoint;
+use OriPhpstan\Trace\Facts\Structure;
 use OriPhpstan\Trace\Facts\Tier;
 use OriPhpstan\Trace\Facts\VariableEffect;
 use OriPhpstan\Trace\Facts\VariableEffects;
@@ -140,7 +142,9 @@ final class TracingApiTest
 				Selector::classname(Call::class),
 				Selector::classname(Declaration::class),
 				Selector::classname(Reason::class),
+				Selector::classname(StatementPosition::class),
 				Selector::classname(StoppingPoint::class),
+				Selector::classname(Structure::class),
 				Selector::classname(Tier::class),
 				Selector::classname(VariableEffect::class),
 				Selector::classname(VariableEffects::class),

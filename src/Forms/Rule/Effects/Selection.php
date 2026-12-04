@@ -354,59 +354,24 @@ final class Selection
 		return $returns;
 	}
 
-	/**
-	 * The outermost closure or arrow function in the statement spanning the position, and the method call it is an
-	 * argument of; a function-like that is neither (a method of
-	 * an anonymous class) is looked through.
-	 *
-	 * @return array{Closure|ArrowFunction, MethodCall|null}|null
-	 */
-	public static function closureAt(VariableEffects $facts, Stmt $stmt, int $position): ?array
+	// The method call the body passes the closure or arrow function to as an argument.
+	public static function callTaking(VariableEffects $facts, Node $closure): ?MethodCall
 	{
-		$body = $facts;
-		while (true) {
-			$found = null;
-			foreach ($body->declarations() as $declaration) {
-				$node = $declaration->getNode();
-				if (
-					$node->getStartFilePos() <= $position
-					&& $position <= $node->getEndFilePos()
-					&& $stmt->getStartFilePos() <= $node->getStartFilePos()
-					&& $node->getEndFilePos() <= $stmt->getEndFilePos()
-				) {
-					$found = $declaration;
-
-					break;
-				}
-			}
-
-			if ($found === null) {
-				return null;
-			}
-
-			$node = $found->getNode();
-			if (!$node instanceof Closure && !$node instanceof ArrowFunction) {
-				$body = $found->effects();
-
+		foreach ($facts->calls() as $call) {
+			if ($call->getKind() !== Call::METHOD) {
 				continue;
 			}
 
-			foreach ($body->calls() as $call) {
-				if ($call->getKind() !== Call::METHOD) {
-					continue;
-				}
+			foreach ($call->getArguments() as $arg) {
+				if ($arg->value === $closure) {
+					$method = $call->getNode();
 
-				foreach ($call->getArguments() as $arg) {
-					if ($arg->value === $node) {
-						$method = $call->getNode();
-
-						return [$node, $method instanceof MethodCall ? $method : null];
-					}
+					return $method instanceof MethodCall ? $method : null;
 				}
 			}
-
-			return [$node, null];
 		}
+
+		return null;
 	}
 
 	/**

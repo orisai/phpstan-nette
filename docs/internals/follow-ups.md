@@ -147,7 +147,8 @@ of first-run wall):
       where every statement adds, every position is a write and only an incremental projection (shape k = shape k−1
       plus the slots of statement k) is linear. Not built: it needs the projection to be split per field record;
     - `BodyPositions::at()` scans every reached statement per read: positions are nested spans, a sorted index with
-      parent links (as `ReadPoint::spanning()`) makes it O(log n);
+      parent links makes it O(log n) (the core's `Facts\Structure` holds them for a body's statements, as the read point
+      asks since 2026-12-04);
     - `FormShape::describe()` per read (`FormShapeType::describe(cache)`): a description kept per `FormShape` instance
       would share it between the reads of one position;
     - `addedBefore()` scans backwards over the statements before the read until it finds the add (O(distance)), and
@@ -670,8 +671,9 @@ Next, in order:
 - By-reference arguments between an add and the read are ignored (variable-effects-inventory.md, "Remaining"): needs
   the scope tier fed from a PHPStan walk of every call of the body before the read (`ScopeFeed::feed()`), then
   `changedBetween()` over `ControlFlow::changedBetween()` (path-sensitive: a write after the read in a loop).
-- Requests to the core: the statements enclosing a node (the read point's `point()`/`spanning()` and structural
-  `ranBefore()`), closures in constant expressions.
+- Done 2026-12-04: the statements holding a read are the core's `Facts\Structure` (`chainOf()`, `isEarlierSibling()`,
+  `closureAround()`), the closures of constant expressions its declarations (variable-effects-inventory.md, "The
+  statements holding a node").
 - `VisibleAdds::addsIn()`/`root()` still walk the syntax for adds (`calls()` and the assignment effects could give it).
 - A `removeComponent()` (or `unset()` of the child) inside a closure that is only created between an add and the read
   ends the proof as if it ran there (`ReadPointClosureCreatedRemoval`, pinned by
