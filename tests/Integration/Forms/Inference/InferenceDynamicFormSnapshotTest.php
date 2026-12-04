@@ -8,6 +8,8 @@ use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
+use function array_diff;
+use function array_values;
 use function assert;
 use function dirname;
 use function explode;
@@ -16,6 +18,7 @@ use function is_string;
 use function preg_replace;
 use function rtrim;
 use function sort;
+use function sprintf;
 use function str_replace;
 use const PHP_BINARY;
 use const PHP_VERSION_ID;
@@ -28,9 +31,73 @@ final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 	public function testADynamicFormDegradesToTheOpenTypesAndClaimsNothingCertainAboutItsFields(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$fixtures = dirname(__DIR__, 3) . '/Unit/Forms/Inference/Fixtures';
-		$isolated = IsolatedPhpstanConfig::create($fixtures . '/integration-snapshot.neon');
+		self::assertSame(
+			$this->normalize(self::expected(), $projectRoot),
+			$this->normalize(self::analyse([]), $projectRoot),
+		);
+	}
 
+	// The snapshot's configuration leaves phpstan/phpstan-nette's component-model extension on, as a user with both
+	// extensions has it. The library's answer alone (the extension off, as the user guide says) differs only in the
+	// getComponent('code') reads phpstan-nette types as mixed~null; the mapped type's two findings of handleSubmitted()
+	// are the library's own (the form has the containers 'extra' and 'lines', DynamicFormDto lacks them).
+	public function testTheLibrarysAnswerAloneDiffersOnlyInTheReadsPhpstanNetteTypes(): void
+	{
+		$projectRoot = dirname(__DIR__, 4);
+		$both = explode("\n", $this->normalize(self::expected(), $projectRoot));
+		$alone = explode("\n", $this->normalize(
+			self::analyse(['netteComponentModelDynamicReturnType' => false]),
+			$projectRoot,
+		));
+
+		$onlyBoth = array_values(array_diff($both, $alone));
+		$onlyAlone = array_values(array_diff($alone, $both));
+		self::assertNotSame([], $onlyBoth);
+		self::assertSame(
+			$onlyAlone,
+			str_replace('Dumped type: mixed~null', 'Dumped type: Nette\\ComponentModel\\IComponent', $onlyBoth),
+		);
+		foreach ($onlyBoth as $line) {
+			self::assertStringEndsWith(':Dumped type: mixed~null', $line);
+		}
+
+		if (PHP_VERSION_ID >= 80_200) {
+			$mapped = 'DynamicForm.php:179:Form field %s has no matching property on mapped type'
+				. ' Tests\\OriPhpstan\\Nette\\Unit\\Forms\\Inference\\Fixtures\\DynamicFormDto.';
+			self::assertContains('tests/Unit/Forms/Inference/Fixtures/' . sprintf($mapped, 'extra'), $alone);
+			self::assertContains('tests/Unit/Forms/Inference/Fixtures/' . sprintf($mapped, 'lines'), $alone);
+		}
+	}
+
+	private static function expected(): string
+	{
+		$expected = FileSystem::read(
+			self::fixtures() . (InstalledVersionsGuard::satisfies(
+				'nette/forms',
+				'^3.2',
+			) ? '/DynamicForm.expected' : '/DynamicForm.forms31.expected'),
+		);
+		if (PHP_VERSION_ID < 80_200) {
+			// A mapped object takes a field it has no property of as a dynamic property, deprecated from PHP 8.2.
+			$expected = preg_replace('~^.*has no matching property on mapped type.*\n~m', '', $expected);
+			assert(is_string($expected));
+		}
+
+		return $expected;
+	}
+
+	/**
+	 * @param array<string, mixed> $parameters
+	 */
+	private static function analyse(array $parameters): string
+	{
+		$projectRoot = dirname(__DIR__, 4);
+		$isolated = IsolatedPhpstanConfig::create(
+			self::fixtures() . '/integration-snapshot.neon',
+			[],
+			null,
+			$parameters,
+		);
 		try {
 			$process = new Process(
 				[
@@ -42,31 +109,21 @@ final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 					'--error-format=raw',
 					'-c',
 					$isolated->getConfigPath(),
-					$fixtures . '/DynamicForm.php',
+					self::fixtures() . '/DynamicForm.php',
 				],
 				$projectRoot,
 			);
 			$process->run();
 
-			$expected = FileSystem::read(
-				$fixtures . (InstalledVersionsGuard::satisfies(
-					'nette/forms',
-					'^3.2',
-				) ? '/DynamicForm.expected' : '/DynamicForm.forms31.expected'),
-			);
-			if (PHP_VERSION_ID < 80_200) {
-				// A mapped object takes a field it has no property of as a dynamic property, deprecated from PHP 8.2.
-				$expected = preg_replace('~^.*has no matching property on mapped type.*\n~m', '', $expected);
-				assert(is_string($expected));
-			}
-
-			self::assertSame(
-				$this->normalize($expected, $projectRoot),
-				$this->normalize($process->getOutput(), $projectRoot),
-			);
+			return $process->getOutput();
 		} finally {
 			$isolated->cleanup();
 		}
+	}
+
+	private static function fixtures(): string
+	{
+		return dirname(__DIR__, 3) . '/Unit/Forms/Inference/Fixtures';
 	}
 
 	private function normalize(string $raw, string $projectRoot): string
