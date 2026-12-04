@@ -28,12 +28,14 @@ tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:142:Form component 'code' ma
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:144:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:148:Dumped type: mixed~null
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:153:Dumped type: bool|float|int|string|Stringable|null
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:164:Dumped type: Nette\Utils\ArrayHash
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:164:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:165:Only booleans are allowed in &&, bool|Nette\Forms\SubmitterControl given on the left side.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:166:Dumped type: Nette\Utils\ArrayHash
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:170:Dumped type: array<string, mixed>
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:166:Dumped type: Nette\Utils\ArrayHash{title: string|null, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:170:Dumped type: array{title?: string, extra: array<string, mixed>, lines: array<int|string, array<string, mixed>>, ...<string, mixed>}
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:173:Only booleans are allowed in a negated boolean, bool|Nette\Forms\SubmitterControl given.
-tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:174:Dumped type: Nette\Utils\ArrayHash
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:174:Dumped type: Nette\Utils\ArrayHash{title: bool|float|int|string|Stringable, extra: Nette\Utils\ArrayHash{...<mixed>}, lines: Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{...<mixed>}>, ...<mixed>}
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:179:Form field extra has no matching property on mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto.
+tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:179:Form field lines has no matching property on mapped type Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\DynamicFormDto.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:187:Dumped type: Nette\ComponentModel\IComponent
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:187:Form component 'code' may not exist.
 tests/Unit/Forms/Inference/Fixtures/DynamicForm.php:188:Dumped type: mixed~null

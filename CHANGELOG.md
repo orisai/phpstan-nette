@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `offsetAccess.notFound`, a name read in such a row is only possibly missing and its tip names
   `unresolved_row_factory`.
 
-- Support for PHP 7.4 – 8.6 and PHPStan 2.3.6+, with Latte 2.11, 3.0 (from 3.0.26) and 3.1 (from 3.1.4), nette/application and nette/forms
+- Support for PHP 7.4 – 8.6 and PHPStan 2.4.0+ (recursive type aliases included), with Latte 2.11, 3.0 (from 3.0.26) and 3.1 (from 3.1.4), nette/application and nette/forms
   3.1 – 3.3, nette/di 3.1 and 3.2, nette/component-model 3 and 4 and kdyby/forms-replicator 2 and 3; the installed
   lines are detected, nothing to configure
 - Configuration under `orisai: nette:`, validated with nette/schema and cross-field checks reported with

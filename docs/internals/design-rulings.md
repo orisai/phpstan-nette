@@ -289,7 +289,8 @@ all of 2026-11-19.
 - **`Form::Enum` narrows, and an unknown choice part key is reported** (`getControlPart()`/`getLabelPart()`, nette/forms
   3.3).
 - **A default reads back as written, and a replicator's last `setFactory()` is its row factory.**
-- **PHPStan 2.3.6 is the floor.** Its APIs are used where they simplify, and the 2.3.5-only branches go.
+- **PHPStan 2.4.0 is the floor** (owner, 2026-12-04: "feel free to raise minimal required version"; superseding the
+  2.3.6 floor of 2026-11-19). Its APIs are used where they simplify, and what existed only for 2.3.x goes.
 - **shipmonk/dead-code-detector 0.15 stays.** The provider is activated by including `dic-dead-code.neon`; the
   property usages of templates, events and the framework (2026-11-26) by including `dead-code.neon`.
 - **Option descriptions only through a compatibility wrapper.** nette/schema 1.4's descriptions are added when it is

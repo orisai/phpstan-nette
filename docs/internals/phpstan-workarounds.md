@@ -3,9 +3,10 @@ Maintainer documentation; the user-facing guide is ../README.md.
 # PHPStan workarounds
 
 Every place where the library works around a limitation of PHPStan (or of another extension). When PHPStan changes,
-this is the list of what to re-check and what to delete. Verified against PHPStan 2.3.6 (`composer.json`
-requires `^2.3.6`); the PHPStan classes, lines and `conf/*.neon` definitions named are those of the 2.3.6 phar unless a
-2.3.5 difference is named, which is history. `SupportedVersionsTest` fails on a release newer than the newest one checked in
+this is the list of what to re-check and what to delete. Verified against PHPStan 2.3.6 and re-checked against 2.4.0
+(`composer.json` requires `^2.4.0`, 2026-12-04): the PHPStan classes and `conf/*.neon` definitions named are unchanged in
+the 2.4.0 phar unless the entry says otherwise; line numbers are those of the 2.3.6 phar, and a 2.3.5 difference named is
+history. `SupportedVersionsTest` fails on a release newer than the newest one checked in
 [supported-versions.md](supported-versions.md), which lists what to re-check before the number is raised. Where a statement was checked by reading code only and
 not by running it, it is marked *(inferred)*.
 
@@ -515,8 +516,10 @@ steps 3 to 6 above are the evidence that matters.
 - **Needs.** Offset narrowing that asks the dynamic return type extensions of `offsetGet()`.
 - **Cost.** `$c['x'] ?? null` on a non-form container still types its left side as `IComponent`
   ([known limitations](forms.md#known-limitations)).
-- **Gone when.** `IssetOffsetControl`/`IssetOffsetPresenter` (`tests/Unit/Forms/Inference/Fixtures/Type/`) pass with
-  `offsetGetType()` removed.
+- **Gone when.** `ComponentTreeParityTest`, `ComponentReadNarrowingTest` and `InferenceReadPointRuleTest` pass with
+  `offsetGetType()` removed. Re-checked on 2.4.0 (2026-12-04): all three fail without it; `IssetOffsetControl` and
+  `IssetOffsetPresenter` (`tests/Unit/Forms/Inference/Fixtures/Type/`) pass without it on 2.3.7 and 2.4.0 alike, so they
+  do not tell.
 
 ### Nested `isset()` and `??` links skip expression type resolvers (2.3.6)
 
@@ -537,7 +540,7 @@ steps 3 to 6 above are the evidence that matters.
   so core does not report such a nested check as always set, as it may on 2.3.5.
 - **Gone when.** `ComponentTypesOnlyOffset::unconditionalSubmitInContainerIsDefinite()` and
   `::unconditionalReplicatorOwnChildIsDefinite()` (`tests/Unit/Forms/Inference/Fixtures/Type/`) pass with the
-  resolver removed from `config/forms.neon`.
+  resolver removed from `config/forms.neon`. Re-checked on 2.4.0 (2026-12-04): still needed (`CustomSubmitButton|null` without it).
 
 ### Re-entrant event-callback resolution
 

@@ -86,6 +86,7 @@ matching feature is on or off.
 
 Supported versions:
 
+- PHPStan 2.4.0 or newer 2.x.
 - Latte 2.11, 3.0 and 3.1. The installed version is detected; there is nothing to configure. Latte 3.2 and newer
   cannot be installed with this release.
 - nette/application and nette/forms 3.1, 3.2 and 3.3 (3.3 installs with Latte 3.1 only). Latte 3.1 needs nette/forms

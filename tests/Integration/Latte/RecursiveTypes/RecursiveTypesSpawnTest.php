@@ -6,17 +6,16 @@ use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
-use function class_exists;
 use function dirname;
 use function explode;
 use function implode;
 use function strpos;
 
-// Types of a class's own recursive aliases reaching a template (PHPStan's recursive types, phpstan-src#7257): a type a
-// template variable gets from PHP must read back in the template's global namespace as a supertype of the value's
-// type, or it is mixed (ScopeValueTyper::describe()). Today such an alias is circular (an error type, so mixed); with
-// recursive types its name would reach the template, where `Item` reads as the class Item and `Node` as a class
-// nobody declares. Either way the template reads the tree two levels deep without a finding.
+// Types of a class's own recursive aliases reaching a template (PHPStan 2.4's recursive types, phpstan-src#7257): a
+// type a template variable gets from PHP must read back in the template's global namespace as a supertype of the
+// value's type, or it is mixed (ScopeValueTyper::describe()). The alias's name reaches the template, where `Item` reads
+// as the class Item and `Node` as a class nobody declares, so both are mixed there and the template reads the tree two
+// levels deep without a finding.
 final class RecursiveTypesSpawnTest extends BaseTestCase
 {
 
@@ -92,14 +91,10 @@ PHP);
 	}
 
 	// The entry points a recursive alias can pass through: a form's default values, a template variable declared by
-	// {varType}, a form tag type read by TypeStringResolver. Runs once PHPStan ships recursive types; what it asserts
-	// is that the analysis ends, prints no recursion marker and answers the same warm and cold.
+	// {varType}, a form tag type read by TypeStringResolver. The analysis ends, prints no recursion marker and answers
+	// the same warm and cold.
 	public function testARecursiveAliasThroughEveryEntryPointEnds(): void
 	{
-		if (!class_exists('PHPStan\Type\RecursiveType')) {
-			self::markTestSkipped('The installed PHPStan has no recursive types.');
-		}
-
 		$scenario = self::scenario('recursive-smoke', ['Tree' => 'array{title: string, children: list<Tree>}']);
 		try {
 			$scenario->write('TreeFormControl.php', self::HEAD . <<<'PHP'

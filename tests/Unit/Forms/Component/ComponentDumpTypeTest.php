@@ -2,7 +2,6 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Component;
 
-use PHPStan\Type\IntegerType;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use function assert;
 use function glob;
@@ -26,13 +25,6 @@ final class ComponentDumpTypeTest extends BatchedDumpTypeTestCase
 
 	protected static function skipReason(string $fixture): ?string
 	{
-		if (
-			$fixture === 'ReplicatorDecimalStringOffsetResolves.php'
-			&& !(new IntegerType())->toString()->isDecimalIntegerString()->yes()
-		) {
-			return 'requires a PHPStan which types (string) $int as decimal-int-string';
-		}
-
 		if ($fixture === 'MButtonOnSubmitArgument33.php') {
 			return InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
 		}
