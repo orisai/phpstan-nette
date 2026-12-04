@@ -59,6 +59,8 @@ final class ClassNameScope
 		'new',
 		'__stringandstringable',
 		'__stringnotstringable',
+		'__recursive',
+		'__recursion',
 	];
 
 	private const PSEUDO_TYPES = ['scalar', 'number', 'empty'];

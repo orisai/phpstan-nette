@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Rule\LatteEdgeScopeCollector;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node\Arg;
@@ -17,6 +18,9 @@ use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
+use PHPStan\PhpDoc\TypeStringResolver;
+use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\TrinaryLogic;
 use PHPStan\Type\Type;
 use PHPUnit\Framework\MockObject\Stub;
@@ -24,6 +28,7 @@ use RuntimeException;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
+use Tests\OriPhpstan\Nette\Unit\Latte\Fixtures\EdgeScope\RecursiveAliasHolder;
 use function getmypid;
 use function sha1;
 use function str_repeat;
@@ -43,7 +48,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		$node = $this->edgeScopeCall('k', [], ['known']);
 		$scope = $this->scope($file, ['known' => 'string'], []);
 
-		self::assertNull((new LatteEdgeScopeCollector(TestGuard::latte(true, false)))->processNode($node, $scope));
+		self::assertNull(self::collector(TestGuard::latte(true, false))->processNode($node, $scope));
 	}
 
 	public function testSkipsFileNotEndingInLatteExtension(): void
@@ -51,7 +56,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		$node = $this->edgeScopeCall('k', []);
 		$scope = $this->scope('/project/app/Something.php', [], []);
 
-		self::assertNull((new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope));
+		self::assertNull(self::collector(TestGuard::latte(true, true))->processNode($node, $scope));
 	}
 
 	public function testSkipsStaticCallToADifferentMethod(): void
@@ -61,7 +66,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		]);
 		$scope = $this->scope('/project/a.latte', [], []);
 
-		self::assertNull((new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope));
+		self::assertNull(self::collector(TestGuard::latte(true, true))->processNode($node, $scope));
 	}
 
 	public function testSkipsWhenClassDoesNotResolveToHelpers(): void
@@ -72,7 +77,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		$scope->method('getFile')->willReturn('/project/a.latte');
 		$scope->method('resolveName')->willReturn('Some\\Other\\Class');
 
-		self::assertNull((new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope));
+		self::assertNull(self::collector(TestGuard::latte(true, true))->processNode($node, $scope));
 	}
 
 	public function testSkipsWhenKeyArgIsNotALiteralString(): void
@@ -83,7 +88,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		]);
 		$scope = $this->scope('/project/a.latte', [], []);
 
-		self::assertNull((new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope));
+		self::assertNull(self::collector(TestGuard::latte(true, true))->processNode($node, $scope));
 	}
 
 	public function testCapturesKeyAndShaOfTheAnalysedFileSource(): void
@@ -92,7 +97,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		$node = $this->edgeScopeCall('a.latte#1#b.latte#ctx', []);
 		$scope = $this->scope($file, [], []);
 
-		$result = (new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope);
+		$result = self::collector(TestGuard::latte(true, true))->processNode($node, $scope);
 
 		self::assertNotNull($result);
 		self::assertSame('a.latte#1#b.latte#ctx', $result['key']);
@@ -106,7 +111,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		$node = $this->edgeScopeCall('k', []);
 		$scope = $this->scope(sys_get_temp_dir() . '/does-not-exist-' . uniqid('', true) . '.latte', [], []);
 
-		self::assertNull((new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope));
+		self::assertNull(self::collector(TestGuard::latte(true, true))->processNode($node, $scope));
 	}
 
 	public function testCapturesManifestVarsOnlyWhenScopeHasAType(): void
@@ -115,7 +120,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		$node = $this->edgeScopeCall('k', [], ['known', 'unknown']);
 		$scope = $this->scope($file, ['known' => 'string'], []);
 
-		$result = (new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope);
+		$result = self::collector(TestGuard::latte(true, true))->processNode($node, $scope);
 
 		self::assertNotNull($result);
 		self::assertSame(
@@ -131,7 +136,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		$node = $this->edgeScopeCall('k', [], ['this', "\u{29F}_tmp", 'keep']);
 		$scope = $this->scope($file, ['this' => 'Template', "\u{29F}_tmp" => 'string', 'keep' => 'int'], []);
 
-		$result = (new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope);
+		$result = self::collector(TestGuard::latte(true, true))->processNode($node, $scope);
 
 		self::assertNotNull($result);
 		self::assertSame(['keep' => 'int'], $result['vars']);
@@ -143,7 +148,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		$node = $this->edgeScopeCall('k', [], ['huge', 'small']);
 		$scope = $this->scope($file, ['huge' => str_repeat('a', 1025), 'small' => 'int'], []);
 
-		$result = (new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope);
+		$result = self::collector(TestGuard::latte(true, true))->processNode($node, $scope);
 
 		self::assertNotNull($result);
 		self::assertSame(
@@ -159,7 +164,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		$node = $this->edgeScopeCall('k', [], ['atCap']);
 		$scope = $this->scope($file, ['atCap' => str_repeat('a', 1024)], []);
 
-		$result = (new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope);
+		$result = self::collector(TestGuard::latte(true, true))->processNode($node, $scope);
 
 		self::assertNotNull($result);
 		self::assertArrayHasKey('atCap', $result['vars']);
@@ -177,7 +182,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 			[$exprB, 'int'],
 		]);
 
-		$result = (new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope);
+		$result = self::collector(TestGuard::latte(true, true))->processNode($node, $scope);
 
 		self::assertNotNull($result);
 		self::assertSame(['first' => 'string', 'second' => 'int'], $result['args']);
@@ -200,10 +205,42 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 			[$exprKeep, 'int'],
 		]);
 
-		$result = (new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope);
+		$result = self::collector(TestGuard::latte(true, true))->processNode($node, $scope);
 
 		self::assertNotNull($result);
 		self::assertSame(['keep' => 'int'], $result['args']);
+	}
+
+	// A named recursive alias describes as its body with the alias's name at the reference (`list<array{…, children:
+	// list<Item>}>`), which the template's global namespace reads as the class Item: the description does not read back
+	// as a supertype of the value's type, so it is not captured for a narrowing slice. An anonymous recursive type reads
+	// back and is kept.
+	public function testARecursiveAliasIsCapturedOnlyWhereItsDescriptionReadsBack(): void
+	{
+		$file = $this->writeTempFile('x');
+		$node = $this->edgeScopeCall('k', [], ['items', 'tree']);
+		$parameters = PHPStanTestCase::getContainer()
+			->getByType(ReflectionProvider::class)
+			->getClass(RecursiveAliasHolder::class)
+			->getNativeMethod('take')
+			->getVariants()[0]
+			->getParameters();
+		/** @var TrackingScope&Stub $scope */
+		$scope = $this->createStub(TrackingScope::class);
+		$scope->method('getFile')->willReturn($file);
+		$scope->method('resolveName')->willReturn(Helpers::class);
+		$scope->method('hasVariableType')->willReturn(TrinaryLogic::createYes());
+		$scope->method('getVariableType')->willReturnCallback(
+			static fn (string $name): Type => $parameters[$name === 'items' ? 0 : 1]->getType(),
+		);
+
+		$result = self::collector(TestGuard::latte(true, true))->processNode($node, $scope);
+
+		self::assertNotNull($result);
+		self::assertSame(
+			['tree' => '__recursive<array{title: string, children: list<__recursion>}>'],
+			$result['vars'],
+		);
 	}
 
 	public function testNeverThrowsWhenScopeCooperationFailsUnexpectedly(): void
@@ -215,7 +252,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		$scope->method('resolveName')->willReturn(Helpers::class);
 		$scope->method('hasVariableType')->willThrowException(new RuntimeException('boom'));
 
-		self::assertNull((new LatteEdgeScopeCollector(TestGuard::latte(true, true)))->processNode($node, $scope));
+		self::assertNull(self::collector(TestGuard::latte(true, true))->processNode($node, $scope));
 	}
 
 	/**
@@ -272,10 +309,15 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 
 	private function describedType(string $description): Type
 	{
-		$type = $this->createStub(Type::class);
-		$type->method('describe')->willReturn($description);
+		return PHPStanTestCase::getContainer()->getByType(TypeStringResolver::class)->resolve($description);
+	}
 
-		return $type;
+	private static function collector(ConfigurationGuard $guard): LatteEdgeScopeCollector
+	{
+		return new LatteEdgeScopeCollector(
+			$guard,
+			PHPStanTestCase::getContainer()->getByType(TypeStringResolver::class),
+		);
 	}
 
 	private function writeTempFile(string $content): string
