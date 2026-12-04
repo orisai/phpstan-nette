@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use PHPStan\Type\Accessory\AccessoryType;
 use PHPStan\Type\ArrayType;
+use PHPStan\Type\BenevolentUnionType;
 use PHPStan\Type\CompoundType;
 use PHPStan\Type\IntersectionType;
 use PHPStan\Type\MixedType;
@@ -79,14 +80,8 @@ final class TypeCanonicalizer
 		if ($type instanceof UnionType) {
 			$types = array_map([self::class, 'canonicalize'], $type->getTypes());
 
-			// A benevolent union must rebuild as itself, not downgrade to a strict union (which
-			// would make cached types spuriously stricter). BenevolentUnionType is internal to the
-			// PHPStan runtime and absent from its analyzable API surface, so it is referenced by
-			// name — via the concrete class the instance already is — rather than a use-import that
-			// make phpstan cannot resolve.
-			$class = get_class($type);
-			if ($class === 'PHPStan\\Type\\Generic\\BenevolentUnionType') {
-				return new $class($types);
+			if ($type instanceof BenevolentUnionType) {
+				return new BenevolentUnionType($types);
 			}
 
 			return new UnionType($types);

@@ -4,12 +4,14 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms;
 
 use OriPhpstan\Nette\Forms\Cache\TypeCanonicalizer;
 use PHPStan\Testing\PHPStanTestCase;
+use PHPStan\Type\BenevolentUnionType;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\IntersectionType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\UnionType;
+use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function get_class;
 
@@ -34,9 +36,16 @@ final class TypeCanonicalizerTest extends PHPStanTestCase
 		self::assertInstanceOf(MixedType::class, TypeCanonicalizer::canonicalize($unhandled));
 	}
 
-	// BenevolentUnionType lives only inside the PHPStan phar runtime and cannot be constructed
-	// from a plain test process, so its benevolence-preserving rebuild is exercised only through
-	// a real analysis; a plain union must still rebuild as a plain (non-benevolent) union.
+	public function testBenevolentUnionStaysBenevolent(): void
+	{
+		$union = new BenevolentUnionType([new IntegerType(), new StringType()]);
+
+		$canonical = TypeCanonicalizer::canonicalize($union);
+
+		self::assertSame(BenevolentUnionType::class, get_class($canonical));
+		self::assertSame('(int|string)', $canonical->describe(VerbosityLevel::precise()));
+	}
+
 	public function testPlainUnionStaysPlain(): void
 	{
 		$union = new UnionType([new IntegerType(), new StringType()]);
