@@ -21,8 +21,8 @@ use function array_filter;
 use function array_values;
 use function file_get_contents;
 
-// The syntax a read point consults is walked once per body (the tracing core's variable effects) and statement list,
-// never once per read: a builder of n controls each reading the one before, and a handler reading every control, cost
+// The syntax a read point consults is walked once per body (the tracing core's variable effects and the statements
+// holding each node it records), never once per read: a builder of n controls each reading the one before, and a handler reading every control, cost
 // the walks of a file that grows with n.
 final class ReadPointCostTest extends BaseTestCase
 {
@@ -39,7 +39,7 @@ final class ReadPointCostTest extends BaseTestCase
 		self::assertLessThanOrEqual(2 * $small + self::NODES_PER_CONTROL, $large);
 	}
 
-	// The count above sees only the core's effects pass and the statement lists the read point scans.
+	// The count above sees the core's effects pass, the only walk of a read point.
 	public function testEveryWalkOfAReadPointIsCounted(): void
 	{
 		foreach ([ReadPoint::class, EventContextLocator::class, Bodies::class, Selection::class] as $class) {
@@ -62,10 +62,10 @@ final class ReadPointCostTest extends BaseTestCase
 	private static function visitedFor(int $controls): int
 	{
 		[$ast, $reads] = self::builder($controls);
-		$before = VariableEffectsBuilder::visits() + ReadPoint::scanned(); // @phpstan-ignore staticMethod.internalClass
+		$before = VariableEffectsBuilder::visits(); // @phpstan-ignore staticMethod.internalClass
 		self::answers($ast, $reads);
 
-		return VariableEffectsBuilder::visits() + ReadPoint::scanned() - $before; // @phpstan-ignore staticMethod.internalClass
+		return VariableEffectsBuilder::visits() - $before; // @phpstan-ignore staticMethod.internalClass
 	}
 
 	/**

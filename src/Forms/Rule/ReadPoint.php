@@ -4,6 +4,9 @@ namespace OriPhpstan\Nette\Forms\Rule;
 
 use OriPhpstan\Nette\Forms\Rule\Effects\Bodies;
 use OriPhpstan\Nette\Forms\Rule\Effects\Selection;
+use OriPhpstan\Trace\Facts\Declaration;
+use OriPhpstan\Trace\Facts\StatementPosition;
+use OriPhpstan\Trace\Facts\Structure;
 use OriPhpstan\Trace\Facts\VariableEffects;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -14,31 +17,19 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
-use PhpParser\Node\Stmt\Block;
 use PhpParser\Node\Stmt\ClassLike;
-use PhpParser\Node\Stmt\Declare_;
-use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\Expression;
-use PhpParser\Node\Stmt\For_;
-use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
-use PhpParser\Node\Stmt\Namespace_;
-use PhpParser\Node\Stmt\Switch_;
 use PhpParser\Node\Stmt\TryCatch;
-use PhpParser\Node\Stmt\While_;
 use PhpParser\PrettyPrinter\Standard;
-use function array_key_first;
-use function array_key_last;
 use function array_reverse;
 use function array_values;
 use function count;
 use function is_array;
 use function is_string;
-use function spl_object_id;
 use function strncmp;
 use function strtolower;
 
@@ -47,14 +38,11 @@ use function strtolower;
  * statements that certainly ran before it: the statement lists enclosing the read (function body, branch arm, loop
  * body, closure body, …) and, in each, the statements before the one holding the read. A statement inside an earlier
  * branch, loop or closure is not one of them. A closure runs after it was created, so what ran before its creation ran
- * before a read inside it; components are taken as not removed in between, as the shapes are (ruling 2026-11-23).
+ * before a read inside it; components are taken as not removed in between, as the shapes are (ruling 2026-11-23). The
+ * statements holding a node are the tracing core's (`VariableEffects::structure()`).
  */
 final class ReadPoint
 {
-
-	private const POSITIONS = 'orisaiNetteReadPointPositions';
-
-	private static int $scanned = 0;
 
 	/**
 	 * Whether a statement that certainly ran before the read added the name on the read's receiver
@@ -72,7 +60,7 @@ final class ReadPoint
 			return false;
 		}
 
-		[$chain, $scope, $closures, $handedTo, $class] = $point;
+		[$chain, $levels, $scope, $closures, $handedTo, $class] = $point;
 		if (!self::seenThrough($closures, $receiver)) {
 			return false;
 		}
@@ -86,7 +74,7 @@ final class ReadPoint
 				&& isset(self::holders(
 					$add->var,
 					$scope,
-					$chain,
+					$levels,
 					$add->getStartFilePos(),
 				)[$readReceiver])
 			) {
@@ -94,22 +82,22 @@ final class ReadPoint
 			}
 		}
 
-		foreach ($chain as [$list, $index]) {
-			for ($i = $index - 1; $i >= 0; $i--) {
-				$adds = self::certainAdds($list[$i], $name, $class, 0);
+		foreach ($chain as $position) {
+			foreach (self::before($position) as $stmt) {
+				$adds = self::certainAdds($stmt, $name, $class, 0);
 				if ($adds === null) {
 					continue;
 				}
 
 				foreach ($adds as $add) {
-					if (!isset(self::holders($add, $scope, $chain, $add->getStartFilePos())[$readReceiver])) {
+					if (!isset(self::holders($add, $scope, $levels, $add->getStartFilePos())[$readReceiver])) {
 						continue 2;
 					}
 				}
 
 				return !self::changedBetween(
 					$scope,
-					$list[$i] instanceof Expression ? $list[$i]->getEndFilePos() : $list[$i]->getStartFilePos(),
+					$stmt instanceof Expression ? $stmt->getEndFilePos() : $stmt->getStartFilePos(),
 					$read->getStartFilePos(),
 					$receiver,
 					...$adds,
@@ -276,21 +264,21 @@ final class ReadPoint
 			return false;
 		}
 
-		foreach ($point[0] as [$list, $index]) {
-			for ($i = $index - 1; $i >= 0; $i--) {
-				$stmts = [$list[$i]];
-				if ($list[$i] instanceof TryCatch) {
-					if ($list[$i]->finally !== null) {
+		foreach ($point[0] as $position) {
+			foreach (self::before($position) as $before) {
+				$stmts = [$before];
+				if ($before instanceof TryCatch) {
+					if ($before->finally !== null) {
 						continue;
 					}
 
-					foreach ($list[$i]->catches as $catch) {
+					foreach ($before->catches as $catch) {
 						if (!self::leaves($catch->stmts)) {
 							continue 2;
 						}
 					}
 
-					$stmts = $list[$i]->stmts;
+					$stmts = $before->stmts;
 				}
 
 				foreach ($stmts as $stmt) {
@@ -361,7 +349,7 @@ final class ReadPoint
 			return null;
 		}
 
-		[$chain, $scope, $closures] = $point;
+		[, $levels, $scope, $closures] = $point;
 		if ($closures !== []) {
 			return null;
 		}
@@ -378,103 +366,141 @@ final class ReadPoint
 			return null;
 		}
 
-		return self::ranBefore($chain, $assign) ? $aliased : null;
+		return self::ranBefore($levels, $assign) ? $aliased : null;
 	}
 
 	/**
 	 * @param array<Stmt> $stmts
-	 * @return array{list<array{array<Stmt>, int}>, VariableEffects|null, list<Closure|ArrowFunction>, list<array{MethodCall, Closure|ArrowFunction}>, ClassLike|null}|null
-	 * the enclosing statement lists innermost first, the variable effects of the function-like (or the statements no
-	 * function-like holds) holding the read, the closures between them and the read, the calls each of those closures
-	 * is an argument of, and the class declaring the function
+	 * @return array{list<StatementPosition>, list<array{Structure, Node}>, VariableEffects|null, list<Closure|ArrowFunction>, list<array{MethodCall, Closure|ArrowFunction}>, ClassLike|null}|null
+	 * the statements holding the read innermost first, each body on the way outermost first with what of it holds the read
+	 * (a closure, the read), the variable effects of the function-like (or the statements no function-like holds) holding
+	 * the read, the closures between them and the read, the calls each of those closures is an argument of, and the class
+	 * declaring the function
 	 */
 	private static function point(array $stmts, Expr $read): ?array
 	{
-		$position = $read->getStartFilePos();
-		$chain = [];
+		$body = Bodies::ofStatements($stmts);
+		$scope = $body;
+		$levels = [];
 		$closures = [];
 		$handedTo = [];
-		$scope = $stmts;
-		$owner = $stmts;
-		$list = $stmts;
 		$class = null;
-		while (true) {
-			// The last statement spanning the read: one an extension inserted takes the position of the one it precedes.
-			$list = array_values($list);
-			$found = self::spanning($list, $position);
-			if ($found === null) {
+		while ($body !== null) {
+			$structure = $body->structure();
+			if ($structure->knows($read)) {
+				$levels[] = [$structure, $read];
+
+				return [self::chain($levels), $levels, $scope, $closures, $handedTo, $class];
+			}
+
+			$closure = $structure->closureAround($read);
+			if ($closure === null) {
+				$declaration = self::declarationAround($body, $read);
+				if ($declaration === null) {
+					return null;
+				}
+
+				$levels = [];
+				$closures = [];
+				$handedTo = [];
+				$class = $declaration->getClass();
+				$body = $scope = $declaration->effects();
+
+				continue;
+			}
+
+			$node = $closure->getNode();
+			if (!$node instanceof Closure && !$node instanceof ArrowFunction) {
 				return null;
 			}
 
-			$stmt = $list[$found];
-			if ($stmt instanceof FunctionLike || $stmt instanceof ClassLike) {
-				$class = $stmt instanceof ClassLike ? $stmt : $class;
-				$chain = [];
+			if ($closure->getConstantExpression() !== null) {
+				// Created where its constant expression is evaluated: nothing of a body ran before it in a known order.
+				$levels = [];
 				$closures = [];
 				$handedTo = [];
-				$inner = $stmt instanceof ClassLike ? $stmt->stmts : ($stmt->getStmts() ?? []);
-				if ($stmt instanceof FunctionLike) {
-					$scope = $stmt;
-					$owner = $stmt;
+				$class = $closure->getClass() ?? $class;
+			} elseif ($structure->knows($node)) {
+				$levels[] = [$structure, $node];
+				$call = Selection::callTaking($body, $node);
+				if ($call !== null) {
+					$handedTo[] = [$call, $node];
 				}
-
-				$list = $inner;
-
-				continue;
+			} else {
+				return null;
 			}
 
-			if ($stmt instanceof Namespace_) {
-				$list = $stmt->stmts;
-				$scope = $list;
-				$owner = $list;
-
-				continue;
+			$closures[] = $node;
+			if (!$node instanceof Closure) {
+				return [self::chain($levels), $levels, $scope, $closures, $handedTo, $class];
 			}
 
-			$chain[] = [$list, $found];
-			$inner = self::innerList($stmt, $position);
-			if ($inner !== null) {
-				$list = $inner;
-
-				continue;
-			}
-
-			$facts = self::facts($owner);
-			$closure = $facts === null ? null : Selection::closureAt($facts, $stmt, $position);
-			if ($closure === null) {
-				return [array_reverse($chain), self::facts($scope), $closures, $handedTo, $class];
-			}
-
-			[$closure, $call] = $closure;
-			$closures[] = $closure;
-			if ($call !== null) {
-				$handedTo[] = [$call, $closure];
-			}
-
-			if (!$closure instanceof Closure) {
-				return [array_reverse($chain), self::facts($scope), $closures, $handedTo, $class];
-			}
-
-			$owner = $closure;
-			$list = $closure->stmts;
+			$body = $closure->effects();
 		}
+
+		return null;
 	}
 
 	/**
-	 * @param FunctionLike|array<Stmt> $body
+	 * @param list<array{Structure, Node}> $levels
+	 * @return list<StatementPosition>
 	 */
-	private static function facts($body): ?VariableEffects
+	private static function chain(array $levels): array
 	{
-		if (is_array($body)) {
-			return Bodies::ofStatements($body);
+		$chain = [];
+		foreach (array_reverse($levels) as [$structure, $node]) {
+			foreach (array_reverse($structure->chainOf($node)) as $position) {
+				$chain[] = $position;
+			}
 		}
 
-		return $body instanceof Stmt\ClassMethod
-			|| $body instanceof Stmt\Function_
-			|| $body instanceof Closure
-			|| $body instanceof ArrowFunction
-			? Bodies::ofFunction($body)
-			: null;
+		return $chain;
+	}
+
+	// The function, method or property hook the body declares whose span holds the read (a method of an anonymous class
+	// included: its statements are its own).
+	private static function declarationAround(VariableEffects $body, Expr $read): ?Declaration
+	{
+		$start = $read->getStartFilePos();
+		$end = $read->getEndFilePos();
+		foreach ($body->declarations() as $declaration) {
+			$node = $declaration->getNode();
+			if (
+				!$node instanceof Closure
+				&& !$node instanceof ArrowFunction
+				&& $node->getStartFilePos() <= $start
+				&& $end <= $node->getEndFilePos()
+			) {
+				return $declaration;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * The statements before the one at the position, nearest first.
+	 *
+	 * @return list<Stmt>
+	 */
+	private static function before(StatementPosition $position): array
+	{
+		$index = $position->getIndex();
+		if ($index < 1) {
+			return [];
+		}
+
+		// @phpstan-ignore property.dynamicName
+		$list = $position->getOwner()->{$position->getList()};
+		$before = [];
+		for ($i = $index - 1; $i >= 0; $i--) {
+			$stmt = is_array($list) ? $list[$i] ?? null : null;
+			if ($stmt instanceof Stmt) {
+				$before[] = $stmt;
+			}
+		}
+
+		return $before;
 	}
 
 	// A closure between a variable and a read of it sees the variable only as a by-value capture it does not write, or
@@ -528,144 +554,6 @@ final class ReadPoint
 		return true;
 	}
 
-	/**
-	 * @return array<Stmt>|null
-	 */
-	private static function innerList(Stmt $stmt, int $position): ?array
-	{
-		$lists = [];
-		if ($stmt instanceof If_) {
-			$lists[] = $stmt->stmts;
-			foreach ($stmt->elseifs as $elseif) {
-				$lists[] = $elseif->stmts;
-			}
-
-			if ($stmt->else !== null) {
-				$lists[] = $stmt->else->stmts;
-			}
-		} elseif (
-			$stmt instanceof Foreach_
-			|| $stmt instanceof While_
-			|| $stmt instanceof Do_
-			|| $stmt instanceof For_
-			|| $stmt instanceof Block
-			|| $stmt instanceof Declare_
-		) {
-			$lists[] = $stmt->stmts ?? [];
-		} elseif ($stmt instanceof TryCatch) {
-			$lists[] = $stmt->stmts;
-			foreach ($stmt->catches as $catch) {
-				$lists[] = $catch->stmts;
-			}
-
-			if ($stmt->finally !== null) {
-				$lists[] = $stmt->finally->stmts;
-			}
-		} elseif ($stmt instanceof Switch_) {
-			foreach ($stmt->cases as $case) {
-				$lists[] = $case->stmts;
-			}
-		}
-
-		foreach ($lists as $list) {
-			if (self::spanning(array_values($list), $position) !== null) {
-				return $list;
-			}
-		}
-
-		return null;
-	}
-
-	/**
-	 * The last of the statements spanning the position: one an extension inserted takes the position of the one it
-	 * precedes.
-	 *
-	 * @param list<Stmt> $list
-	 */
-	private static function spanning(array $list, int $position): ?int
-	{
-		$positions = self::positions($list);
-		if ($positions === null) {
-			self::$scanned += count($list);
-			$found = null;
-			foreach ($list as $index => $stmt) {
-				if ($stmt->getStartFilePos() <= $position && $position <= $stmt->getEndFilePos()) {
-					$found = $index;
-				}
-			}
-
-			return $found;
-		}
-
-		[$starts, $ends] = $positions;
-		$low = 0;
-		$high = count($starts) - 1;
-		$last = null;
-		while ($low <= $high) {
-			$middle = $low + $high >> 1;
-			if ($starts[$middle] <= $position) {
-				$last = $middle;
-				$low = $middle + 1;
-			} else {
-				$high = $middle - 1;
-			}
-		}
-
-		return $last !== null && $position <= $ends[$last] ? $last : null;
-	}
-
-	/**
-	 * The positions of a statement list, kept on its first statement so they live as long as the parsed file; the
-	 * tracing core does not say which statement list holds a node (a request to it).
-	 *
-	 * @param list<Stmt> $list
-	 * @return array{list<int>, list<int>, array<int, int>}|null
-	 * the starts and ends of the statements, and the index of each statement's expression; null where the statements
-	 * are not in the order of their positions
-	 */
-	private static function positions(array $list): ?array
-	{
-		if ($list === []) {
-			return [[], [], []];
-		}
-
-		$first = $list[array_key_first($list)];
-		$last = $list[array_key_last($list)];
-		$memo = $first->getAttribute(self::POSITIONS);
-		if (is_array($memo) && $memo[0] === $last && $memo[1] === count($list)) {
-			return $memo[2];
-		}
-
-		self::$scanned += count($list);
-		$starts = [];
-		$ends = [];
-		$expressions = [];
-		foreach ($list as $index => $stmt) {
-			$starts[] = $stmt->getStartFilePos();
-			$ends[] = $stmt->getEndFilePos();
-			if ($stmt instanceof Expression) {
-				$expressions[spl_object_id($stmt->expr)] ??= $index;
-			}
-
-			if ($index > 0 && ($starts[$index] < $starts[$index - 1] || $ends[$index] < $ends[$index - 1])) {
-				$first->setAttribute(self::POSITIONS, [$last, count($list), null]);
-
-				return null;
-			}
-		}
-
-		$positions = [$starts, $ends, $expressions];
-		$first->setAttribute(self::POSITIONS, [$last, count($list), $positions]);
-
-		return $positions;
-	}
-
-	// The statements of statement lists the read point scanned for positions (test counter).
-	public static function scanned(): int
-	{
-		return self::$scanned;
-	}
-
 	// The add call of a statement `$r->add…('name', …)…;` or `$x = $r->add…('name', …)…;`, its chain's root call.
 	private static function addCall(Expr $expr, string $name): ?MethodCall
 	{
@@ -697,10 +585,10 @@ final class ReadPoint
 	 * The spellings of the object an add's receiver is: itself, and for a variable whose last write before the add is
 	 * `$c = $p->addContainer('c');`, a statement that certainly ran before it, also `$p['c']`.
 	 *
-	 * @param list<array{array<Stmt>, int}> $chain
+	 * @param list<array{Structure, Node}> $levels
 	 * @return array<string, true>
 	 */
-	private static function holders(Expr $receiver, ?VariableEffects $scope, array $chain, int $before): array
+	private static function holders(Expr $receiver, ?VariableEffects $scope, array $levels, int $before): array
 	{
 		$holders = [self::printed($receiver) => true];
 		if (!$receiver instanceof Variable || !is_string($receiver->name) || $receiver->name === 'this') {
@@ -720,7 +608,7 @@ final class ReadPoint
 			}
 		}
 
-		if (!$last instanceof Assign || !self::ranBefore($chain, $last)) {
+		if (!$last instanceof Assign || !self::ranBefore($levels, $last)) {
 			return $holders;
 		}
 
@@ -743,23 +631,22 @@ final class ReadPoint
 	 * Whether the expression is a statement of one of the enclosing statement lists before the one holding the read
 	 * (a statement nested in an earlier statement is not).
 	 *
-	 * @param list<array{array<Stmt>, int}> $chain
+	 * @param list<array{Structure, Node}> $levels
 	 */
-	private static function ranBefore(array $chain, Expr $expr): bool
+	private static function ranBefore(array $levels, Expr $expr): bool
 	{
-		foreach ($chain as [$list, $index]) {
-			$positions = self::positions(array_values($list));
-			if ($positions === null) {
-				for ($i = $index - 1; $i >= 0; $i--) {
-					if ($list[$i] instanceof Expression && $list[$i]->expr === $expr) {
-						return true;
-					}
-				}
-
+		foreach ($levels as [$structure, $node]) {
+			if (!$structure->knows($expr)) {
 				continue;
 			}
 
-			if (($positions[2][spl_object_id($expr)] ?? $index) < $index) {
+			$own = $structure->chainOf($expr);
+			$statement = $own[count($own) - 1]->getStatement();
+			if (
+				$statement instanceof Expression
+				&& $statement->expr === $expr
+				&& $structure->isEarlierSibling($statement, $node)
+			) {
 				return true;
 			}
 		}

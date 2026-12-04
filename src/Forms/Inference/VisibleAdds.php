@@ -93,6 +93,10 @@ final class VisibleAdds
 	private static function innermostClosure(array $root, int $position): ?Closure
 	{
 		$body = count($root) === 1 ? $root[array_key_first($root)] : null;
+		if ($body instanceof Closure) {
+			return Selection::innermostClosure(Bodies::ofFunction($body), $position) ?? $body;
+		}
+
 		$facts = $body instanceof ClassMethod || $body instanceof Function_
 			? Bodies::ofFunction($body)
 			: Bodies::ofStatements($root);
@@ -215,6 +219,20 @@ final class VisibleAdds
 		foreach ($this->bodies[$file] as $body) {
 			if ($body->getStartFilePos() <= $position && $body->getEndFilePos() >= $position) {
 				return [(string) $body->getStartFilePos(), [$body]];
+			}
+		}
+
+		// A closure of a constant expression (PHP 8.5) the file declares: a property default, a class constant.
+		$facts = Bodies::ofStatements($ast);
+		foreach ($facts === null ? [] : $facts->declarations() as $declaration) {
+			$node = $declaration->getNode();
+			if (
+				$declaration->getConstantExpression() !== null
+				&& $node instanceof Closure
+				&& $node->getStartFilePos() <= $position
+				&& $node->getEndFilePos() >= $position
+			) {
+				return [(string) $node->getStartFilePos(), [$node]];
 			}
 		}
 

@@ -335,7 +335,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Internal
 
 - Forms: the read point (`ReadPoint`), the event locator and the visible adds ask the tracing core's variable effects
-  instead of walking the syntax (`SyntaxMemo` removed); an add proves a later read only while the variable holds the
+  instead of walking the syntax (`SyntaxMemo` removed; the statements holding a read are the core's `Facts\Structure`,
+  so a read in a method of an anonymous class is no longer proved by an add before the statement creating the class,
+  and a read in a closure of a constant expression, PHP 8.5, by the adds before it in that closure); an add proves a later read only while the variable holds the
   same form: a variable bound by reference, a `foreach`, destructuring, `catch`, include or `extract()` between ends the
   proof, a property store, a write in another closure's body and `unset()` of another variable do not.
 - Component and forms: a pending read carries what PHPStan reports next on its `IComponent` type
