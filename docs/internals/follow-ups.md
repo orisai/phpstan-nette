@@ -683,8 +683,9 @@ Next, in order:
   - a callback other than the clone of the ancestor a forms container's attached handler receives (2026-12-05):
     `$form->monitor(Presenter::class, function () { clone $this->getPresenter(); })` (the trace does not run closures
     handed to `monitor()` with the form attached), a handler that is a method or first-class callable, and a call
-    before the clone in the handler; the received-ancestor proof assumes the children between keep the deep clone
-    (owner to confirm, design-rulings.md);
+    before the clone in the handler; the received ancestor is certain only as the form's parent (`$this['form']` for a
+    class `$this` is of), possible through an unknown chain (a form parameter, a form under a child): proving a longer
+    chain needs the tree's children between the ancestor and the form at the callback (design-rulings.md);
   - a guard on the attachment of a given form: `if ($form->getParent() === $this) { clone $this; }`, or a presence
     guard of a name added on some paths (`if ($add) { $this['f'] = new Form(); } if (isset($this['f'])) { clone
     $this; }`): the outcome of a branch condition is no fact on the trace's path (`TraceHooks::condition()` decides a

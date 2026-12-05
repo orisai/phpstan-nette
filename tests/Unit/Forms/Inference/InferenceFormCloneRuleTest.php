@@ -157,18 +157,25 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 	public function testAMonitorCallbackOfAFormProvesTheCloneOfTheAncestorItReceives(): void
 	{
 		$monitoring = sprintf(
-			'A component-model container clones its attached children, and %s monitoring it is attached under it when the callback runs.',
+			'A component-model container clones its attached children, and %s monitoring it is attached to it when the callback runs.',
+			UiForm::class,
+		);
+		$unknownChain = sprintf(
+			'A component-model container clones its attached children, and %s monitoring it is attached under it when the callback runs, through children not known to clone theirs.',
 			UiForm::class,
 		);
 		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneMonitored.php'], [
 			[self::certain(FormCloneMonitored::class), 14, $monitoring],
-			[self::certain(FormCloneMonitored::class), 20, $monitoring],
-			[self::certain(FormCloneMonitored::class), 26, $monitoring],
+			[self::possible(FormCloneMonitored::class), 20, $unknownChain],
+			[self::possible(FormCloneMonitored::class), 26, $unknownChain],
 			[self::possible(FormCloneMonitored::class), 34, self::mayHold()],
 			[self::possible(FormCloneMonitored::class), 41, self::mayHold()],
 			[self::possible(FormCloneMonitored::class), 48, self::mayHold()],
 			[self::possible(FormCloneMonitored::class), 55, self::mayHold()],
 			[self::possible(FormCloneMonitored::class), 61, self::mayHold()],
+			[self::certain(FormCloneMonitored::class), 66, $monitoring],
+			[self::possible(FormCloneMonitored::class), 71, $unknownChain],
+			[self::possible(FormCloneHolding::class), 76, $unknownChain],
 		]);
 	}
 

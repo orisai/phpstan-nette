@@ -49,6 +49,7 @@ use function implode;
 use function is_string;
 use function sprintf;
 use function strncmp;
+use function strpos;
 use function strtolower;
 
 // nette/forms' Container::__clone() throws on every supported line (FormCloneVendorTest): a clone of a form, a container
@@ -138,6 +139,22 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		}
 
 		$described = $classes === [] ? IComponent::class : implode('|', $classes);
+		if ($monitoring !== null && !$monitoring[1]) {
+			return [
+				RuleErrorBuilder::message(sprintf(
+					'Cloning %s may throw %s: nette/forms does not support cloning a form or container.',
+					$described,
+					NotImplementedException::class,
+				))
+					->identifier(self::POSSIBLY_IDENTIFIER)
+					->tip(sprintf(
+						'A component-model container clones its attached children, and %s monitoring it is attached under it when the callback runs, through children not known to clone theirs.',
+						implode(' or ', $monitoring[0]),
+					))
+					->build(),
+			];
+		}
+
 		if ($monitoring !== null) {
 			return [
 				RuleErrorBuilder::message(sprintf(
@@ -147,8 +164,8 @@ final class FormCloneRule implements MultipleNodeTypesRule
 				))
 					->identifier(self::IDENTIFIER)
 					->tip(sprintf(
-						'A component-model container clones its attached children, and %s monitoring it is attached under it when the callback runs.',
-						implode(' or ', $monitoring),
+						'A component-model container clones its attached children, and %s monitoring it is attached to it when the callback runs.',
+						implode(' or ', $monitoring[0]),
 					))
 					->build(),
 			];
@@ -349,16 +366,18 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return true;
 	}
 
-	// The classes of the forms container whose monitor() callback clones the ancestor it receives: the callback runs with
-	// the forms container attached under that ancestor (FormCloneVendorTest), so the deep clone reaches it. The clone is
-	// the first parameter of the closure or arrow function handed as the attached handler, no write of it and no call
-	// before the clone in the callback, the whole operation of its statement; the receiver of monitor() is typed in the
-	// callback (`$this`, a child or property of it, a variable it captures by value), every class of it a forms
-	// container keeping nette/forms' __clone(); null otherwise.
+	// The classes of the forms container whose monitor() callback clones the ancestor it receives, and whether that
+	// ancestor is its parent: the callback runs with the forms container attached under that ancestor
+	// (FormCloneVendorTest), whose clone reaches it only through children cloning theirs, so it is proven only where the
+	// form is a child of `$this` read by a literal name and `$this` is of the monitored class. The clone is the first
+	// parameter of the closure or arrow function handed as the attached handler, no write of it and no call before the
+	// clone in the callback, the whole operation of its statement; the receiver of monitor() is typed in the callback
+	// (`$this`, a child or property of it, a variable it captures by value), every class of it a forms container keeping
+	// nette/forms' __clone(); null otherwise.
 
 	/**
 	 * @param list<string> $classes
-	 * @return non-empty-list<string>|null
+	 * @return array{non-empty-list<string>, bool}|null
 	 */
 	private function monitoringForms(Expr $node, Expr $cloned, array $classes, Scope $scope): ?array
 	{
@@ -415,7 +434,46 @@ final class FormCloneRule implements MultipleNodeTypesRule
 			}
 		}
 
-		return $receivers;
+		return [$receivers, self::monitorsParent($call, $scope)];
+	}
+
+	// monitor() is called on a child `$this` holds under a literal name, for a class `$this` is of: the closest ancestor
+	// of that class is `$this`, the child's parent.
+	private static function monitorsParent(MethodCall $call, Scope $scope): bool
+	{
+		$receiver = $call->var;
+		$name = null;
+		$holder = null;
+		if ($receiver instanceof ArrayDimFetch) {
+			$name = $receiver->dim;
+			$holder = $receiver->var;
+		} elseif (
+			$receiver instanceof MethodCall
+			&& $receiver->name instanceof Identifier
+			&& $receiver->name->toLowerString() === 'getcomponent'
+			&& count($receiver->getArgs()) === 1
+		) {
+			$name = $receiver->getArgs()[0]->value;
+			$holder = $receiver->var;
+		}
+
+		$type = $call->getArgs()[0] ?? null;
+		if (
+			!$name instanceof String_
+			|| strpos($name->value, '-') !== false
+			|| !$holder instanceof Variable
+			|| $holder->name !== 'this'
+			|| $type === null
+			|| $type->unpack
+			|| $type->name !== null
+			|| !$scope->isInClass()
+		) {
+			return false;
+		}
+
+		$monitored = $scope->getType($type->value)->getConstantStrings();
+
+		return count($monitored) === 1 && $scope->getClassReflection()->is($monitored[0]->getValue());
 	}
 
 	// In the closure's body, the clone is the whole operation of its statement, no call runs before it, and the parameter

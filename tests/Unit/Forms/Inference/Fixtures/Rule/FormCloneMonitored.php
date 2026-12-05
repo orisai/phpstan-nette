@@ -61,6 +61,26 @@ final class FormCloneMonitored extends Control
 		$control->monitor(self::class, fn (self $parent): self => clone $parent);
 	}
 
+	public function receivedByAnArrowFunctionOnAChild(): void
+	{
+		$this['form']->monitor(self::class, fn (self $control): self => clone $control);
+	}
+
+	public function monitoredUnderAChild(): void
+	{
+		$this['holding']['form']->monitor(self::class, fn (self $control): self => clone $control);
+	}
+
+	public function monitoringAnotherClass(): void
+	{
+		$this['form']->monitor(FormCloneHolding::class, fn (FormCloneHolding $holding): FormCloneHolding => clone $holding);
+	}
+
+	protected function createComponentHolding(): FormCloneHolding
+	{
+		return new FormCloneHolding();
+	}
+
 	protected function createComponentForm(): UiForm
 	{
 		return new UiForm();
