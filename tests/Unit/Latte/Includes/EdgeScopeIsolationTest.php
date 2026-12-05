@@ -152,7 +152,7 @@ final class EdgeScopeIsolationTest extends PHPStanTestCase
 	}
 
 	/**
-	 * @return array{vars: array<string, string>, namedKeys: array<string, string>, open: bool}
+	 * @return array{vars: array<string, string>, namedKeys: array<string, string>, open: bool, maybe: array<string, array{string, string}>, opener: string|null}
 	 */
 	private function resolveFileInclude(string $argsSource, bool $includeIsolation): array
 	{

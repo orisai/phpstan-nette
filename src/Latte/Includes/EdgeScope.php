@@ -2,6 +2,8 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
+use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
+use function array_key_exists;
 use function array_merge;
 use function in_array;
 
@@ -48,9 +50,13 @@ final class EdgeScope
 	// stricter). Both callers must also route the result through CapturedOverlay before their own
 	// declared-target overlay, for the same reason.
 
+	// `maybe` holds the names an argument provides on some of its values only (type, why) that the target does not get
+	// otherwise; a name it gets otherwise too is provided, with both types. `opener` says why the arguments may provide
+	// any name, which also leaves the type of every name the target gets otherwise unknown.
+
 	/**
 	 * @param callable(): array<string, string> $includerTopLevelVars lazy: only layout/extends reads it
-	 * @return array{vars: array<string, string>, namedKeys: array<string, string>, open: bool}
+	 * @return array{vars: array<string, string>, namedKeys: array<string, string>, open: bool, maybe: array<string, array{string, string}>, opener: string|null}
 	 */
 	public static function resolve(
 		IncludeTarget $site,
@@ -63,7 +69,7 @@ final class EdgeScope
 		$tag = $site->getTag();
 
 		if ($tag === 'import') {
-			return ['vars' => $context->getVars(), 'namedKeys' => [], 'open' => false];
+			return ['vars' => $context->getVars(), 'namedKeys' => [], 'open' => false, 'maybe' => [], 'opener' => null];
 		}
 
 		$typed = $argTyper->typeArgs($site, $context);
@@ -74,15 +80,11 @@ final class EdgeScope
 			// body-level {var} assignments), overlaid with the site's explicit args - Latte 3.1's
 			// `{extends file, args}` renders the parent with `$this->parentArgs + $params` (Latte 2
 			// and 3.0 accept no args, so the overlay is empty there).
-			return [
-				'vars' => array_merge($context->getVars(), $includerTopLevelVars(), $typed['vars']),
-				'namedKeys' => $typed['vars'],
-				'open' => $typed['open'],
-			];
+			return self::overlay(array_merge($context->getVars(), $includerTopLevelVars()), $typed);
 		}
 
 		if ($tag === 'sandbox') {
-			return ['vars' => $typed['vars'], 'namedKeys' => $typed['vars'], 'open' => $typed['open']];
+			return self::overlay([], $typed);
 		}
 
 		// On every supported Latte line a file {include} gives its target the includer's render params
@@ -94,7 +96,7 @@ final class EdgeScope
 			&& in_array($tag, self::ISOLATING_TAGS, true)
 			&& $site->getKind() === IncludeTarget::KIND_STATIC_FILE
 		) {
-			return ['vars' => $typed['vars'], 'namedKeys' => $typed['vars'], 'open' => $typed['open']];
+			return self::overlay([], $typed);
 		}
 
 		// include, embed (file-form): approximated identically - both inherit the includer's
@@ -103,10 +105,38 @@ final class EdgeScope
 		// `createTemplate($name, %node.array, "embed")` with no `+ $this->params` term
 		// (IncludeSemanticsParityTest), so a real embed target sees only its explicit args - modelling
 		// more can miss findings, never invent them.
+		return self::overlay($context->getVars(), $typed);
+	}
+
+	/**
+	 * @param array<string, string> $inherited
+	 * @param array{vars: array<string, string>, maybe: array<string, array{string, string}>, open: bool, opener: string|null} $typed
+	 * @return array{vars: array<string, string>, namedKeys: array<string, string>, open: bool, maybe: array<string, array{string, string}>, opener: string|null}
+	 */
+	private static function overlay(array $inherited, array $typed): array
+	{
+		if ($typed['open']) {
+			foreach ($inherited as $name => $_) {
+				$inherited[$name] = 'mixed';
+			}
+		}
+
+		$namedKeys = $typed['vars'];
+		$maybe = [];
+		foreach ($typed['maybe'] as $name => [$type, $reason]) {
+			if (array_key_exists($name, $inherited)) {
+				$namedKeys[$name] = DeclarationInjector::flatUnion([$inherited[$name], $type]);
+			} else {
+				$maybe[$name] = [$type, $reason];
+			}
+		}
+
 		return [
-			'vars' => array_merge($context->getVars(), $typed['vars']),
-			'namedKeys' => $typed['vars'],
+			'vars' => array_merge($inherited, $namedKeys),
+			'namedKeys' => $namedKeys,
 			'open' => $typed['open'],
+			'maybe' => $maybe,
+			'opener' => $typed['opener'],
 		];
 	}
 

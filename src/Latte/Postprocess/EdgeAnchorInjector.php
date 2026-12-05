@@ -482,6 +482,11 @@ final class EdgeAnchorInjector
 			$this->includeIsolation,
 		);
 
+		// Arguments that may provide any name may also replace the includer's value of any.
+		if ($scope['open']) {
+			return [];
+		}
+
 		$declaredTarget = $this->declaredVarsResolver->forFile($this->absoluteFor($site->getResolvedPath()));
 
 		$manifest = array_values(array_diff(

@@ -47,7 +47,7 @@ final class EdgeScopeLayoutArgsTest extends BaseTestCase
 
 	/**
 	 * @param array<string, string> $topLevelVars
-	 * @return array{vars: array<string, string>, namedKeys: array<string, string>, open: bool}
+	 * @return array{vars: array<string, string>, namedKeys: array<string, string>, open: bool, maybe: array<string, array{string, string}>, opener: string|null}
 	 */
 	private function resolve(string $tag, string $argsSource, array $topLevelVars): array
 	{

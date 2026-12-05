@@ -1962,7 +1962,9 @@ template's lines. PHPStan's own rules (`variable.undefined`, `method.notFound`, 
   a `{templateType}` class's properties are read with the `use` statements of the file declaring each property (the
   class, its parent or a trait), so imported and same-namespace class names work
 - `{include}`, `{extends}`, `{layout}`, `{import}` and `{embed}` pass types between templates, checked against what the
-  target declares
+  target declares; an unpacked argument (`...$args`) provides the keys its array shape proves and a key expression
+  (`$k => …`) the constant string its type proves, a later argument overriding an earlier one as in Latte, and arguments
+  whose names their types do not prove make a declared variable possibly missing
 - filters and functions are checked against their real signatures, including your own
   ([engine loader](#latte-engine-loader), [render-time filters and functions](#latte-render-time-filters-and-functions),
   [template customs](#latte-template-customs))
@@ -2009,7 +2011,7 @@ PHPDoc of anonymous classes from a later full run.
 | Include cycle                                                            | `orisai.nette.latte.includeCycle`                |                                                    |
 | Include passes a type the target does not accept                         | `orisai.nette.latte.includeTypeMismatch`         |                                                    |
 | Include misses a variable the target declares                            | `orisai.nette.latte.includeMissingVariable`      | `latte.includeIsolation` widens it                 |
-| Include misses a variable the target declares on some paths              | `orisai.nette.latte.includePossiblyMissingVariable` |                                                 |
+| Include misses a variable the target declares on some paths              | `orisai.nette.latte.includePossiblyMissingVariable` | also arguments providing it on some values only, or names their types do not prove |
 | `{varType}` repeating the native declaration                             | `orisai.nette.latte.duplicateDeclaration`        |                                                    |
 | `{varType}` narrowing the native declaration                             | `orisai.nette.latte.narrowingOverride`           | `latte.allowNarrowingOverride`                     |
 | `{varType}` wider than or unrelated to the native declaration            | `orisai.nette.latte.impossibleOverride`          |                                                    |
