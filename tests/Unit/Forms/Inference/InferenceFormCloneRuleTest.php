@@ -22,6 +22,7 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstruct
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructing;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneGuarded;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneHolding;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneMonitored;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneParentForm;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneUnderChild;
 use function assert;
@@ -150,6 +151,24 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[self::certain(FormCloneConstructing::class), 20, self::attached()],
 			[self::possible(FormCloneConstructing::class), 25, self::mayHold()],
 			[self::possible(FormCloneConstructing::class), 40, self::mayHold()],
+		]);
+	}
+
+	public function testAMonitorCallbackOfAFormProvesTheCloneOfTheAncestorItReceives(): void
+	{
+		$monitoring = sprintf(
+			'A component-model container clones its attached children, and %s monitoring it is attached under it when the callback runs.',
+			UiForm::class,
+		);
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneMonitored.php'], [
+			[self::certain(FormCloneMonitored::class), 14, $monitoring],
+			[self::certain(FormCloneMonitored::class), 20, $monitoring],
+			[self::certain(FormCloneMonitored::class), 26, $monitoring],
+			[self::possible(FormCloneMonitored::class), 34, self::mayHold()],
+			[self::possible(FormCloneMonitored::class), 41, self::mayHold()],
+			[self::possible(FormCloneMonitored::class), 48, self::mayHold()],
+			[self::possible(FormCloneMonitored::class), 55, self::mayHold()],
+			[self::possible(FormCloneMonitored::class), 61, self::mayHold()],
 		]);
 	}
 

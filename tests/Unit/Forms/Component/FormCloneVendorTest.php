@@ -5,13 +5,16 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component;
 use Kdyby\Replicator\Container as Replicator;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form as UiForm;
+use Nette\ComponentModel\Component;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
 use Nette\NotImplementedException;
 use Nette\UnexpectedValueException;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use function get_class;
+use function method_exists;
 
 // The trace keeps no tree of a clone of a forms container because nette/forms' Container::__clone() throws on every
 // supported line: should a release implement it, the clone's children are to be modelled (follow-ups.md). A
@@ -344,6 +347,72 @@ final class FormCloneVendorTest extends BaseTestCase
 		$copyingFirst = new $constructing(true);
 		self::assertCount(1, $copyingFirst->copies);
 		self::assertCount(0, self::children($copyingFirst->copies[0]));
+	}
+
+	// A monitor() callback of a form runs with the form attached under the ancestor it receives, whether registered before
+	// the attach or after (then at once): a clone of that ancestor reaches the form through children keeping the deep
+	// clone and throws, out of the attach or of monitor(); a child between whose __clone() does not call its parent's
+	// keeps the form uncloned. The deprecated attached() method is no callback on nette/component-model 4.
+	public function testAMonitorCallbackOfAFormReceivesAnAncestorItIsAttachedUnder(): void
+	{
+		$clones = static function (Control $ancestor): void {
+			$copy = clone $ancestor;
+			self::assertNotSame($ancestor, $copy);
+		};
+
+		$form = new UiForm();
+		$form->monitor(Control::class, $clones);
+		$parent = new class extends Control {
+
+		};
+		self::assertCloneThrowsFrom(static fn () => $parent->addComponent($form, 'form'));
+
+		$attached = new UiForm();
+		$holder = new class extends Control {
+
+		};
+		$holder->addComponent($attached, 'form');
+		self::assertCloneThrowsFrom(static fn () => $attached->monitor(Control::class, $clones));
+
+		$shallow = new class extends Control {
+
+			public function __clone()
+			{
+				// the children stay the original's
+			}
+
+		};
+		$deep = new UiForm();
+		$shallow->addComponent($deep, 'form');
+		$ancestor = new class extends Control {
+
+		};
+		$ancestor->addComponent($shallow, 'child');
+		$received = [];
+		$deep->monitor(get_class($ancestor), static function (Control $control) use (&$received): void {
+			$received[] = $control;
+			$copy = clone $control;
+			self::assertCount(1, self::children($copy));
+		});
+		self::assertSame([$ancestor], $received);
+
+		self::assertSame(
+			InstalledVersionsGuard::satisfies('nette/component-model', '<4'),
+			method_exists(Component::class, 'attached'),
+		);
+	}
+
+	/**
+	 * @param callable(): mixed $attach
+	 */
+	private static function assertCloneThrowsFrom(callable $attach): void
+	{
+		try {
+			$attach();
+			self::fail('The callback completed.');
+		} catch (NotImplementedException $e) {
+			self::assertSame('Form cloning is not supported yet.', $e->getMessage());
+		}
 	}
 
 	private static function assertCloneThrows(Control $control): void

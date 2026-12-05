@@ -680,9 +680,11 @@ Next, in order:
 
 - A control's clone is certain only where the method's own component trace proves a form attached
   (design-rulings.md, 2026-12-04); proofs the trace has no facts for yet stay possible:
-  - a callback the tree guarantees: `$form->monitor(Presenter::class, function () { clone $this->getPresenter(); })` or
-    an `attached()` override for that ancestor (the trace does not run closures handed to `monitor()` with the form
-    attached, nor bodies run by the component model's `attached()`);
+  - a callback other than the clone of the ancestor a forms container's attached handler receives (2026-12-05):
+    `$form->monitor(Presenter::class, function () { clone $this->getPresenter(); })` (the trace does not run closures
+    handed to `monitor()` with the form attached), a handler that is a method or first-class callable, and a call
+    before the clone in the handler; the received-ancestor proof assumes the children between keep the deep clone
+    (owner to confirm, design-rulings.md);
   - a guard on the attachment of a given form: `if ($form->getParent() === $this) { clone $this; }`, or a presence
     guard of a name added on some paths (`if ($add) { $this['f'] = new Form(); } if (isset($this['f'])) { clone
     $this; }`): the outcome of a branch condition is no fact on the trace's path (`TraceHooks::condition()` decides a
