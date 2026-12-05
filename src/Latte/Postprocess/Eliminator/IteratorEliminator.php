@@ -19,9 +19,13 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\If_;
+use PhpParser\NodeFinder;
 use PhpParser\NodeVisitor;
 use function array_intersect_key;
+use function array_merge;
+use function array_values;
 use function count;
+use function spl_object_id;
 
 final class IteratorEliminator extends EliminatorVisitor
 {
@@ -36,6 +40,8 @@ final class IteratorEliminator extends EliminatorVisitor
 
 	private const ITERATOR_VAR = 'iterator';
 
+	private const LOOP_ITERATOR_VAR = 'latteIterator';
+
 	private const MARKER_ITERATOR_NEW = 'iteratorEliminator.iteratorNew';
 
 	private const LINE_ATTRIBUTES = ['startLine' => true, 'endLine' => true];
@@ -43,7 +49,8 @@ final class IteratorEliminator extends EliminatorVisitor
 	public function describePattern(): string
 	{
 		return 'foreach ($iterator = $ʟ_it = new CachingIterator(EXPR, $ʟ_it ?? null) as ...) -> '
-			. '$iterator = new CachingIterator([]); foreach (EXPR as ...); drop '
+			. '$iterator = new CachingIterator([]); [$latteIterator = new CachingIterator([]) where the loop or its else '
+			. 'calls $ʟ_it->method(), renamed to $latteIterator;] foreach (EXPR as ...); drop '
 			. '$iterator = $ʟ_it = $ʟ_it->getParent() restores'
 			. ($this->patterns()->has(
 				self::ROLE_ITERATIONS_VAR,
@@ -66,6 +73,14 @@ final class IteratorEliminator extends EliminatorVisitor
 			return NodeVisitor::REMOVE_NODE;
 		}
 
+		if (
+			$node instanceof MethodCall
+			&& $this->isVariableNamed($node->var, self::ITERATOR_TEMP)
+			&& !($node->name instanceof Node\Identifier && $node->name->toString() === 'getParent')
+		) {
+			$node->var = new Variable(self::LOOP_ITERATOR_VAR, $node->var->getAttributes());
+		}
+
 		return null;
 	}
 
@@ -82,19 +97,7 @@ final class IteratorEliminator extends EliminatorVisitor
 		// The stub types neither the iterator's keys nor its values, so the hoist takes an empty array: EXPR is analysed
 		// once, by the foreach, and a value the foreach rejects is not reported again as the constructor's argument.
 		$attributes = array_intersect_key($node->getAttributes(), self::LINE_ATTRIBUTES);
-		$assign = new Assign(
-			new Variable(self::ITERATOR_VAR, $attributes),
-			new New_(
-				new FullyQualified($this->patterns()->name(self::ROLE_CACHING_ITERATOR), $attributes),
-				[new Arg(new Array_([], $attributes), false, false, $attributes)],
-				$attributes,
-			),
-			$attributes,
-		);
-		$assign->setAttribute(ImplicitBindingPruner::ATTRIBUTE, ImplicitBindingPruner::KIND_STATEMENT);
-		$iteratorAssign = new Expression($assign, $attributes);
-		$iteratorAssign->setAttribute(self::MARKER_ITERATOR_NEW, true);
-
+		$iteratorAssign = $this->hoist(self::ITERATOR_VAR, $attributes);
 		$foreach = new Foreach_($expr, $node->valueVar, [
 			'keyVar' => $node->keyVar,
 			'byRef' => $node->byRef,
@@ -174,6 +177,7 @@ final class IteratorEliminator extends EliminatorVisitor
 	 */
 	private function normalizeStmts(array $stmts): array
 	{
+		$stmts = $this->hoistIteratorTemps($stmts);
 		if (!$this->patterns()->has(self::ROLE_ITERATIONS_VAR)) {
 			return $stmts;
 		}
@@ -184,7 +188,11 @@ final class IteratorEliminator extends EliminatorVisitor
 				continue;
 			}
 
-			$loopIndex = isset($stmts[$i + 1]) && $this->isMarkedIteratorNew($stmts[$i + 1]) ? $i + 2 : $i + 1;
+			$loopIndex = $i + 1;
+			while (isset($stmts[$loopIndex]) && $this->isMarkedIteratorNew($stmts[$loopIndex])) {
+				$loopIndex++;
+			}
+
 			$loop = $stmts[$loopIndex] ?? null;
 			if (!$loop instanceof Foreach_ || !$this->markTrailingIncrement($loop->stmts)) {
 				continue;
@@ -198,6 +206,83 @@ final class IteratorEliminator extends EliminatorVisitor
 		}
 
 		return $stmts;
+	}
+
+	// Latte 3.1.11 calls the loop tags' methods on $ʟ_it ({first}, {last}, {sep}, {skipIf}, {iterateWhile}, the {else}
+	// of a {foreach}), not on $iterator a template may overwrite: the calls read $latteIterator, which a hoisted foreach
+	// whose body or {else} reads it assigns beside $iterator.
+
+	/**
+	 * @param array<Stmt> $stmts
+	 * @return array<Stmt>
+	 */
+	private function hoistIteratorTemps(array $stmts): array
+	{
+		$stmts = array_values($stmts);
+		$result = [];
+		foreach ($stmts as $i => $stmt) {
+			$result[] = $stmt;
+			$loop = $stmts[$i + 1] ?? null;
+			if (
+				!$this->isMarkedIteratorNew($stmt)
+				|| !$stmt instanceof Expression
+				|| !$stmt->expr instanceof Assign
+				|| !$this->isVariableNamed($stmt->expr->var, self::ITERATOR_VAR)
+				|| !$loop instanceof Foreach_
+				|| !$this->readsIteratorTemp(
+					array_merge($loop->stmts, ($stmts[$i + 2] ?? null) instanceof If_ ? [$stmts[$i + 2]] : []),
+				)
+			) {
+				continue;
+			}
+
+			$result[] = $this->hoist(
+				self::LOOP_ITERATOR_VAR,
+				array_intersect_key($stmt->getAttributes(), self::LINE_ATTRIBUTES),
+			);
+		}
+
+		return $result;
+	}
+
+	/**
+	 * @param array<string, mixed> $attributes
+	 */
+	private function hoist(string $variable, array $attributes): Expression
+	{
+		$assign = new Assign(
+			new Variable($variable, $attributes),
+			new New_(
+				new FullyQualified($this->patterns()->name(self::ROLE_CACHING_ITERATOR), $attributes),
+				[new Arg(new Array_([], $attributes), false, false, $attributes)],
+				$attributes,
+			),
+			$attributes,
+		);
+		$assign->setAttribute(ImplicitBindingPruner::ATTRIBUTE, ImplicitBindingPruner::KIND_STATEMENT);
+		$hoisted = new Expression($assign, $attributes);
+		$hoisted->setAttribute(self::MARKER_ITERATOR_NEW, true);
+
+		return $hoisted;
+	}
+
+	/**
+	 * @param array<Stmt> $stmts
+	 */
+	private function readsIteratorTemp(array $stmts): bool
+	{
+		$assigned = [];
+		foreach ((new NodeFinder())->findInstanceOf($stmts, Assign::class) as $assign) {
+			$assigned[spl_object_id($assign->var)] = true;
+		}
+
+		foreach ((new NodeFinder())->findInstanceOf($stmts, Variable::class) as $variable) {
+			if ($variable->name === self::LOOP_ITERATOR_VAR && !isset($assigned[spl_object_id($variable)])) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

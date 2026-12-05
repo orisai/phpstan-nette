@@ -321,6 +321,10 @@ final class FamilyPatterns
 				self::LATTE_RUNTIME_HELPERS,
 				['stringOrNull'],
 			),
+			// Since 3.1.11.
+			BlockDispatchEliminator::ROLE_CHECKED_ARGUMENTS => $line === ShapeFamily::LATTE_31
+				? self::calls(self::LATTE_RUNTIME_HELPERS, ['checkArguments'])
+				: [],
 		], [
 			BlockDispatchEliminator::ROLE_PARENT_BLOCK => ['renderParentBlock'],
 			BlockDispatchEliminator::ROLE_INLINE_BLOCK_CLOSURE => ['func_get_arg'],

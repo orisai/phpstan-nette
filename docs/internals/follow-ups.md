@@ -557,6 +557,13 @@ Next, in order:
 
 ## Latte
 
+- **Unpacked and dynamically named include arguments** (seen reviewing Latte 3.1.11, 2026-12-05, the same on 3.1.10):
+  `{varType array{a: int} $args}{include 'part.latte', ...$args}` with `part.latte` requiring `int $a` is
+  `orisai.nette.latte.includeMissingVariable` ("requires variable $a (int) that is not provided"), certain, although the
+  unpacked array provides it; `{include 'part.latte', ($k = 'a') => 1}` too. And `BlockDispatchEliminator` threads an
+  unpacked item as a positional value: `{define blk, int $a}` included as `{include blk, ...$args}` becomes
+  `$this->blockBlk($args, $args)`. An unpacked or dynamic key should open the argument set (a possibly missing
+  variable at most) and leave the block call to `renderBlock()`.
 - **One unparsable compiled template hides the compile errors of the others.** In a corpus run with Latte 3.1.10's
   sandbox pipe test (`{="abc" |> "strtoupper"}`, PHP 8.5 syntax Latte prints as written) analysed for PHP 8.4, the
   compiled code fails PHPStan's parser (`phpstan.parse`) and every other template's `orisai.nette.latte.parseError`

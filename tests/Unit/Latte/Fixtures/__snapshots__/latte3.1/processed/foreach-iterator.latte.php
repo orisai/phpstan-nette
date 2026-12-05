@@ -32,34 +32,34 @@ final class LatteTpl_fixtures_foreach_iterator_latte_898f2db1 extends \Latte\Run
         }
         echo "\n";
         foreach ($groups as $group) {
-            $iterator = new \Latte\Essential\CachingIterator([]);
+            $latteIterator = new \Latte\Essential\CachingIterator([]);
             foreach ($group as $item) {
                 echo '		';
-                if ($iterator->isFirst()) {
+                if ($latteIterator->isFirst()) {
                     echo 'head ';
                 }
                 echo $item;
-                if ($iterator->isLast()) {
+                if ($latteIterator->isLast()) {
                     echo ' tail';
                 }
                 echo "\n";
             }
         }
         echo "\n";
-        $iterator = new \Latte\Essential\CachingIterator([]);
+        $latteIterator = new \Latte\Essential\CachingIterator([]);
         foreach ($items as $item) {
             do {
                 echo '		';
                 echo $item;
                 echo "\n";
-                if (!$iterator->hasNext() || !($item === $item)) {
+                if (!$latteIterator->hasNext() || !($item === $item)) {
                     break;
                 }
-                $iterator->next();
-                [, $item] = [$iterator->key(), $iterator->current()];
+                $latteIterator->next();
+                [, $item] = [$latteIterator->key(), $latteIterator->current()];
             } while (\true);
             echo '	';
-            if (!$iterator->isLast()) {
+            if (!$latteIterator->isLast()) {
                 echo ', ';
             }
             echo "\n";

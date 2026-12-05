@@ -329,6 +329,8 @@ When a new Latte line (e.g. 3.2) or forms bridge shape appears:
 - The raw snapshots and the parity probes were produced on latte 2.11.7, 3.0.27 and 3.1.7 (nette/forms 3.3.1); 3.1.8
   compiles them identically, 3.1.9 too except `n:attr`, which names its element (`tag: 'div'`; the 3.1 raw snapshots
   are 3.1.9's, and the eliminator drops the argument, so the processed ones did not change). The corpus manifests
-  were produced on 2.11.7, 3.0.27 and 3.1.9. The 3.0.26 and 3.1.6
+  were produced on 2.11.7, 3.0.27 and 3.1.9; the default manifest and the 3.1 raw snapshots are 3.1.11's since
+  2026-12-05, whose loop tags call `$ʟ_it` and whose dynamic include arguments pass `LR\Helpers::checkArguments()`
+  (both eliminated, the older shapes too, [supported-versions.md](supported-versions.md#findings)). The 3.0.26 and 3.1.6
   (nette/forms 3.3.0) shapes and the 3.1.8 ones stay covered by the eliminator unit tests. The newest release checked
   per line and the review of a new one are in [supported-versions.md](supported-versions.md).
