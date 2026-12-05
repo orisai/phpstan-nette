@@ -11,10 +11,10 @@ use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
 use Nette\NotImplementedException;
 use Nette\UnexpectedValueException;
+use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use function get_class;
-use function method_exists;
 
 // The trace keeps no tree of a clone of a forms container because nette/forms' Container::__clone() throws on every
 // supported line: should a release implement it, the clone's children are to be modelled (follow-ups.md). A
@@ -398,7 +398,7 @@ final class FormCloneVendorTest extends BaseTestCase
 
 		self::assertSame(
 			InstalledVersionsGuard::satisfies('nette/component-model', '<4'),
-			method_exists(Component::class, 'attached'),
+			(new ReflectionClass(Component::class))->hasMethod('attached'),
 		);
 	}
 
