@@ -2626,11 +2626,14 @@ possible unless attachment is provable"). The proof is the component trace's (`A
 attachment domain implementing the core's `TerminatingOperations`; a path it is proven on ends there, by the throw, where every object copied keeps the component model's `Container::__clone()` itself): before the clone's statement
 runs, every object the cloned local, `$this`, property of `$this` or literal child of either may be is followed by the
 component tree and holds, on that path, a child present for certain whose objects are all forms containers the trace
-created and whose class keeps `Container::__clone()`; joined over every path reaching the clone
+created and whose class keeps `Container::__clone()`, or a child every object of which is a component-model container
+the trace created holding such a child in turn (`$this['grid']['form']`; the classes between are handed to the rule,
+which reads their `__clone()` bodies); joined over every path reaching the clone
 (`AttachmentTrace::formsClonedAt()`, answered to forms by `Component\Tree\ClonedChildren`, which declares the files the
 trace read as value dependencies). The rule takes it where the clone is its statement's whole expression, an assigned
 value or a returned value (nothing of the statement runs before it) and every class of the value reaches the component
-model's `__clone()`; the tip names the attached classes. Pinned by `FormCloneAttached` (`addComponent()`, `$c['x'] = `,
+model's `__clone()`; the tip names the attached classes. Pinned by `FormCloneUnderChild` (under a child, through an override calling its parent's; possible: the child only,
+a child not cloning its children) and `FormCloneAttached` (`addComponent()`, `$c['x'] = `,
 `$c['form']` and `getComponent()` through the factory, a local control; possible: not fetched yet, fetched on some paths,
 removed again, inside another expression, inside a closure, a parameter, a `monitor()` callback),
 `FormCloneVendorTest::testAControlThrowsOnlyWhileAFormIsAttachedToIt()` and the warm-run project's `CloneControl`. Pinned by `MLocalAliasesShareTheObject` (container, alias, nested,
