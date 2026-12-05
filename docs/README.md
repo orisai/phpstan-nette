@@ -529,18 +529,28 @@ includes:
 	- vendor/orisai/phpstan-nette/config/dead-code.neon
 ```
 
-It works with every supported detector version. The detector 1.5 adds its own Latte usage provider, on wherever Latte
-is installed, which reads every public property of a template class and every member of an object that reaches a
-template, so no template property is reported unread whatever your templates read. Switch it off to have the reads of
-your analysed templates decide:
+It works with every supported detector version.
 
-```neon
-parameters:
-	shipmonkDeadCode:
-		usageProviders:
-			latte:
-				enabled: false
-```
+> [!IMPORTANT]
+> shipmonk/dead-code-detector 1.5 adds its own Latte usage provider, on by default wherever latte/latte is installed
+> (`shipmonkDeadCode.usageProviders.latte.enabled`, default `null`). It marks every public property of a template class
+> (a subclass of `Nette\Bridges\ApplicationLatte\Template`) read, `$user`, `$baseUrl`, `$basePath`, `$flashes`,
+> `$control` and `$presenter` written, and every member of an object passed to a template used, so no template property
+> is reported unread whatever your templates read. Switch it off to have the reads of your analysed templates decide:
+>
+> ```neon
+> parameters:
+> 	shipmonkDeadCode:
+> 		usageProviders:
+> 			latte:
+> 				enabled: false
+> ```
+>
+> Add the parameter only with the detector 1.5 or newer: 0.15 and 1.4 do not know it and PHPStan rejects the
+> configuration (`Unexpected item 'parameters › shipmonkDeadCode › usageProviders › latte'`). This package does not
+> switch it off for you, as its configuration has to load with every supported detector version. With it off, the
+> detector's own marking of the members of objects passed to templates and of `#[TemplateFilter]`/`#[TemplateFunction]`
+> methods is gone too; a member an analysed template calls directly is still a usage.
 
 It marks as read:
 

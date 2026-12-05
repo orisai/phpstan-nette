@@ -384,7 +384,7 @@ item):
 | P8 | closed, no change (ruling 2026-11-19); the `containerNeonPaths` overlap is described in dic.md |
 | P9 | closed: descriptions would need text for every option and nothing exports the schema (ruling 2026-11-19 allows it) |
 | P7 | fixed in 3525475 |
-| S1 | open (decision; recorded 2026-12-05) |
+| S1 | closed: left to the user (owner ruling 2026-12-06, "just a doc notice"): the user guide's notice says to set `shipmonkDeadCode.usageProviders.latte.enabled: false` on the detector 1.5+ only (0.15 and 1.4 reject the key); no runtime notice, no rule, `dead-code.neon` unchanged |
 
 Implemented in this review:
 
@@ -502,5 +502,5 @@ PHPStan, php-parser, DI, caching, dead-code detector
   lacks the key (a PHP include setting it only on 1.5+ fails where the detector's rules are not loaded, e.g. a
   `PHPStanTestCase` container); the user guide asks the user to set it. Decide: switch it off in `dead-code.neon` (the user loses the detector's reads of view
   objects and filter attributes, which the analysed templates mostly cover), report the combination, or leave it to the
-  user: open, for the owner.
+  user. Ruled 2026-12-06: leave it to the user with a notice in the user guide.
 - **P9** nette/schema 1.4: `description()` and JSON-schema export could document the options (floor 1.4).

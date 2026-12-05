@@ -2883,7 +2883,8 @@ the same —, `UsageOrigin::createVirtual()`/`createRegular()`, `VirtualUsageDat
 and nothing is gated. The detector 1.5's own `LatteUsageProvider` (on by default with latte/latte installed) reads every
 public property of a typed template, which leaves these reads nothing to decide: the user guide asks to switch it off
 (`shipmonkDeadCode.usageProviders.latte.enabled: false`), the tests pinning template property findings do (`Toolkit\DetectorLatteProvider`), and
-`TemplateUsageProviderSpawnTest` pins what it hides (finding S1 of [supported-versions.md](supported-versions.md)).
+`TemplateUsageProviderSpawnTest` pins what it hides (finding S1 of [supported-versions.md](supported-versions.md), ruled
+2026-12-06: a notice in the user guide only, with the parameter to add on 1.5+; no runtime notice, no rule).
 
 - **Template reads.** On the `InClassNode` of a compiled template (the `.latte` file's own analysis), the variables the
   compiled class reads by name (`TemplateVariableReads`: a write target, a parameter, `$this` and `$ʟ_*` excluded; a
