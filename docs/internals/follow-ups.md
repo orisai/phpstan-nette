@@ -693,8 +693,6 @@ Next, in order:
     attachment, and a clone inside another expression (`[clone $this]`: the trace answers before the statement);
   - a parameter or property the method holds no creation in (`function (Holding $c) { $c['form']; clone $c; }`): the
     tree follows only objects the trace created and `$this`.
-  The component trace does not end a path at a clone it proves (`throwsAt()` returns null): statements after it keep
-  their answers; ending them would change the attachment and existence answers after an unreachable point.
 
 - PHPStan reports `catch.neverThrown` on `try { clone $form; } catch (Nette\NotImplementedException $e)`: nothing
   public lets the library say that a clone of a forms container throws (2.4.0's `CloneHandler` keeps only the cloned

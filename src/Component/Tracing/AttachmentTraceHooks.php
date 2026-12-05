@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Tracing;
 
 use Nette\ComponentModel\Container as ModelContainer;
 use Nette\ComponentModel\IComponent;
+use Nette\NotImplementedException;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\Component\ComponentExistenceRule;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
@@ -184,8 +185,8 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 
 	// A clone in the traced body itself, before its statement runs: the classes of the forms containers every object the
 	// copied value may be holds as a child on the path, which the component model's Container::__clone() clones and
-	// nette/forms' Container::__clone() refuses (FormCloneVendorTest), joined over the paths reaching it. The path goes
-	// on: the rule reports the clone.
+	// nette/forms' Container::__clone() refuses (FormCloneVendorTest), joined over the paths reaching it. A path it is
+	// proven on ends there by the throw, as the forms trace ends one at a clone of a form.
 	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?string
 	{
 		if (
@@ -202,7 +203,8 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		}
 
 		$key = AttachmentTrace::cloneKey($operation);
-		$found = self::readsHeld($cloned) ? $this->formsChildren($cloned, $frame, $state) : null;
+		$proven = self::readsHeld($cloned) ? $this->formsChildren($cloned, $frame, $state) : null;
+		$found = $proven;
 		if (array_key_exists($key, $this->clones)) {
 			$known = $this->clones[$key];
 			$found = $known === null || $found === null ? null : array_values(array_unique([...$known, ...$found]));
@@ -210,7 +212,27 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 
 		$this->clones[$key] = $found;
 
-		return null;
+		return $proven !== null && $this->clonesChildrenOfAll($cloned, $frame, $state)
+			? NotImplementedException::class
+			: null;
+	}
+
+	// Every object the value may be is of a class keeping the component model's Container::__clone(), which clones
+	// every child attached.
+	private function clonesChildrenOfAll(Expr $cloned, Frame $frame, PathState $state): bool
+	{
+		foreach (Values::of($cloned, $frame, $state, $this) as $id => $_) {
+			$class = $id === ValueId::ENTRY
+				? $frame->getEntryClass()
+				: (ValueId::isAllocation($id) && $this->reflectionProvider->hasClass(ValueId::allocatedClass($id))
+					? $this->reflectionProvider->getClass(ValueId::allocatedClass($id))
+					: null);
+			if ($class === null || !self::clonesChildren($class)) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	private static function clonedBy(Expr $operation): ?Expr
@@ -286,6 +308,14 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		}
 
 		return array_values(array_unique($classes));
+	}
+
+	// The class keeps the component model's Container::__clone(), which clones every child attached.
+	private static function clonesChildren(ClassReflection $class): bool
+	{
+		return $class->is(ModelContainer::class)
+			&& $class->hasNativeMethod('__clone')
+			&& $class->getNativeMethod('__clone')->getDeclaringClass()->getName() === ModelContainer::class;
 	}
 
 	// The classes of the objects a child may be where each is a forms container the trace created whose class keeps
