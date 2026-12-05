@@ -476,6 +476,45 @@ final class ReadPoint
 		return null;
 	}
 
+	// The innermost closure whose own body evaluates the node, or the arrow function holding it, created in a body's
+	// statements, with its variable effects and those of the body creating it.
+
+	/**
+	 * @param array<Stmt> $stmts
+	 * @return array{Closure|ArrowFunction, VariableEffects, VariableEffects}|null
+	 */
+	public static function closureHolding(array $stmts, Node $node): ?array
+	{
+		$body = Bodies::ofStatements($stmts);
+		$held = null;
+		while ($body !== null) {
+			$structure = $body->structure();
+			if ($structure->knows($node)) {
+				return $held;
+			}
+
+			$declaration = $structure->closureAround($node) ?? self::declarationAround($body, $node);
+			if ($declaration === null) {
+				return null;
+			}
+
+			$closure = $declaration->getNode();
+			$effects = $declaration->effects();
+			$held = ($closure instanceof Closure || $closure instanceof ArrowFunction)
+				&& $declaration->getConstantExpression() === null
+				&& $structure->knows($closure)
+				? [$closure, $effects, $body]
+				: null;
+			if ($closure instanceof ArrowFunction) {
+				return $held;
+			}
+
+			$body = $effects;
+		}
+
+		return null;
+	}
+
 	/**
 	 * @param list<array{Structure, Node}> $levels
 	 * @return list<StatementPosition>

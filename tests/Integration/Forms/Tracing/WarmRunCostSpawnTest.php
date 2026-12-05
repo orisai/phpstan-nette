@@ -148,6 +148,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/CloneGuardedControl.php', self::cloneGuarded());
 			$scenario->write('a/CloneConstructingControl.php', self::cloneConstructing());
 			$scenario->write('a/CloneConstructedControl.php', self::cloneConstructed());
+			$scenario->write('a/CloneMonitoredControl.php', self::cloneMonitored());
 			$scenario->write('a/tests/BannerControlTest.php', self::bannerTest());
 
 			$runs = [
@@ -223,6 +224,12 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 				'a/CloneConstructedControl.php:12 :: orisai.nette.forms.cloneNotSupported :: Cloning'
 				. ' CloneConstructingControl throws Nette\NotImplementedException: nette/forms does not support cloning a'
 				. ' form or container.',
+				$findings['first'],
+				$dump,
+			);
+			self::assertContains(
+				'a/CloneMonitoredControl.php:8 :: orisai.nette.forms.cloneNotSupported :: Cloning CloneMonitoredControl'
+				. ' throws Nette\NotImplementedException: nette/forms does not support cloning a form or container.',
 				$findings['first'],
 				$dump,
 			);
@@ -552,6 +559,26 @@ final class CloneConstructedControl extends Control
 		$constructed = new CloneConstructingControl();
 
 		return clone $constructed;
+	}
+
+}
+
+PHP;
+	}
+
+	// A monitor() callback of the form of a factory in another file clones the ancestor it receives: certain from the
+	// form's type.
+	private static function cloneMonitored(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class CloneMonitoredControl extends CloneBaseControl
+{
+
+	public function watch(): void
+	{
+		$this['form']->monitor(self::class, fn (self $control): self => clone $control);
 	}
 
 }
