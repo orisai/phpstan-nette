@@ -2863,7 +2863,7 @@ public property of a typed template, which leaves these reads nothing to decide:
 - **Template writes.** On the `InClassNode` of a first-party subclass of `Nette\Bridges\ApplicationLatte\Template`, the
   properties of `FactoryProvidedVars::VARIABLES` it declares are written ("Set by the Nette template factory";
   `TemplateFactoryInjectionParityTest` runs the real factory per line with a user, an HTTP request and a presenter and
-  compares what it writes). A call of `setParameters()` (DefaultTemplate, nette/application 3.2+; final on 3.1),
+  compares what it writes). A call of `setParameters()` (DefaultTemplate, nette/application 3.2+, or a method of that name a project template class declares: DefaultTemplate is final on every supported line),
   `render()` or `renderToString()` on a receiver typed as `Nette\Application\UI\Template` writes each literal key of
   its parameter array on the receiver's classes, as `$template->x = …` is recorded by the detector (a possible
   descendant unless final). `add()` throws for a declared property and writes none.

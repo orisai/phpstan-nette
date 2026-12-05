@@ -5,7 +5,6 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\DeadCode;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\DetectorLatteProvider;
-use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function dirname;
 use function sort;
@@ -16,7 +15,8 @@ use function strpos;
 // read of the property on every template class the template may be rendered with — its `{templateType}`, its
 // renderer's template class, those of a template including it — and nothing else; the properties the template factory
 // sets are written, as are the literal keys of setParameters(), render() and renderToString(), but not of add(), which
-// throws for a declared property.
+// throws for a declared property. DefaultTemplate, which declares both, is final on every supported line, so the
+// template class declaring them is the project's own.
 final class TemplateUsageProviderSpawnTest extends BaseTestCase
 {
 
@@ -48,15 +48,12 @@ PHP);
 	{
 		$this->writeProject();
 
-		$listed = self::listed() ? [
-			'ListedTemplate.php:6 shipmonk.deadProperty.neverRead Property ListedTemplate::$listed is never read',
-			'ListedTemplate.php:8 shipmonk.deadProperty.neverRead Property ListedTemplate::$addedTwice is never read',
-			'ListedTemplate.php:8 shipmonk.deadProperty.neverWritten Property ListedTemplate::$addedTwice is never written',
-		] : [];
 		self::assertSame(
 			[
 				'DeclaredTemplate.php:10 shipmonk.deadProperty.neverRead Property DeclaredTemplate::$unread is never read',
-				...$listed,
+				'ListedTemplate.php:6 shipmonk.deadProperty.neverRead Property ListedTemplate::$listed is never read',
+				'ListedTemplate.php:8 shipmonk.deadProperty.neverRead Property ListedTemplate::$addedTwice is never read',
+				'ListedTemplate.php:8 shipmonk.deadProperty.neverWritten Property ListedTemplate::$addedTwice is never written',
 				'OrphanTemplate.php:8 shipmonk.deadProperty.neverRead Property OrphanTemplate::$unread is never read',
 				'PairedTemplate.php:14 shipmonk.deadProperty.neverRead Property PairedTemplate::$unread is never read',
 				'PairedTemplate.php:18 shipmonk.deadProperty.neverRead Property PairedTemplate::$dynamic is never read',
@@ -134,10 +131,7 @@ PHP);
 			'src/partial.latte',
 			"{\$partial} {\$added}\n{var \$name = 'dynamic'}\n{=get_defined_vars()[\$name]}\n",
 		);
-		// DefaultTemplate, which declares setParameters(), is final in nette/application 3.1.
-		if (self::listed()) {
-			$this->writeListed();
-		}
+		$this->writeListed();
 
 		$this->project->write('src/DeclaredTemplate.php', <<<'PHP'
 <?php declare(strict_types = 1);
@@ -204,22 +198,33 @@ PHP);
 		$this->project->write('src/orphan.latte', "{templateType OrphanTemplate}\n{\$seen}\n");
 	}
 
-	private static function listed(): bool
-	{
-		return InstalledVersionsGuard::satisfies('nette/application', '>=3.2');
-	}
-
 	private function writeListed(): void
 	{
 		$this->project->write('src/ListedTemplate.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
-final class ListedTemplate extends Nette\Bridges\ApplicationLatte\DefaultTemplate
+final class ListedTemplate extends Nette\Bridges\ApplicationLatte\Template
 {
 
 	public string $listed;
 
 	public string $addedTwice;
+
+	/**
+	 * @param array<string, mixed> $params
+	 */
+	public function setParameters(array $params): self
+	{
+		return $this;
+	}
+
+	/**
+	 * @param mixed $value
+	 */
+	public function add(string $name, $value): self
+	{
+		throw new LogicException("The variable '$name' already exists.");
+	}
 
 }
 
@@ -254,10 +259,10 @@ PHP);
 
 		$this->writeProject();
 
-		$listed = self::listed()
-			? ['ListedTemplate.php:8 shipmonk.deadProperty.neverWritten Property ListedTemplate::$addedTwice is never written']
-			: [];
-		self::assertSame($listed, $this->findings('tmp', true));
+		self::assertSame(
+			['ListedTemplate.php:8 shipmonk.deadProperty.neverWritten Property ListedTemplate::$addedTwice is never written'],
+			$this->findings('tmp', true),
+		);
 	}
 
 	/**
