@@ -2632,7 +2632,9 @@ which reads their `__clone()` bodies); joined over every path reaching the clone
 (`AttachmentTrace::formsClonedAt()`, answered to forms by `Component\Tree\ClonedChildren`, which declares the files the
 trace read as value dependencies). The rule takes it where the clone is its statement's whole expression, an assigned
 value or a returned value (nothing of the statement runs before it) and every class of the value reaches the component
-model's `__clone()`; the tip names the attached classes. Pinned by `FormCloneGuarded` (`isset()` and `getComponent(…, false)` run the factory, inside or outside the guard;
+model's `__clone()`; the tip names the attached classes. Pinned by `FormCloneConstructed` (a constructor attaching the form of an object created in the body, the
+application form's constructor attaching it to `$this`; possible: a parameter of such a class, `clone $this` in it),
+`FormCloneGuarded` (`isset()` and `getComponent(…, false)` run the factory, inside or outside the guard;
 possible: a conditional add guarded by `isset()`, `getParent() === $this`, `lookup(…, false) === $this`),
 `FormCloneUnderChild` (under a child, through an override calling its parent's; possible: the child only,
 a child not cloning its children) and `FormCloneAttached` (`addComponent()`, `$c['x'] = `,

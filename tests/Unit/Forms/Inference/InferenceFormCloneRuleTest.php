@@ -18,6 +18,8 @@ use PHPStan\Rules\Rule;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneAttached;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructed;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructing;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneGuarded;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneHolding;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneParentForm;
@@ -138,6 +140,16 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[self::possible(FormCloneGuarded::class), 40, self::mayHold()],
 			[self::possible(FormCloneGuarded::class), 47, self::mayHold()],
 			[self::possible(FormCloneGuarded::class), 54, self::mayHold()],
+		]);
+	}
+
+	public function testAConstructorAttachingAFormProvesTheCloneOfAnObjectCreatedHere(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneConstructed.php'], [
+			[self::certain(FormCloneConstructed::class), 14, self::attached()],
+			[self::certain(FormCloneConstructing::class), 20, self::attached()],
+			[self::possible(FormCloneConstructing::class), 25, self::mayHold()],
+			[self::possible(FormCloneConstructing::class), 40, self::mayHold()],
 		]);
 	}
 

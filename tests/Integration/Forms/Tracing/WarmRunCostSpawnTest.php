@@ -146,6 +146,8 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/CloneHoldingControl.php', self::cloneHolding());
 			$scenario->write('a/CloneNestedControl.php', self::cloneNested());
 			$scenario->write('a/CloneGuardedControl.php', self::cloneGuarded());
+			$scenario->write('a/CloneConstructingControl.php', self::cloneConstructing());
+			$scenario->write('a/CloneConstructedControl.php', self::cloneConstructed());
 			$scenario->write('a/tests/BannerControlTest.php', self::bannerTest());
 
 			$runs = [
@@ -214,6 +216,13 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			self::assertContains(
 				'a/CloneGuardedControl.php:9 :: orisai.nette.forms.cloneNotSupported :: Cloning CloneGuardedControl'
 				. ' throws Nette\NotImplementedException: nette/forms does not support cloning a form or container.',
+				$findings['first'],
+				$dump,
+			);
+			self::assertContains(
+				'a/CloneConstructedControl.php:12 :: orisai.nette.forms.cloneNotSupported :: Cloning'
+				. ' CloneConstructingControl throws Nette\NotImplementedException: nette/forms does not support cloning a'
+				. ' form or container.',
 				$findings['first'],
 				$dump,
 			);
@@ -499,6 +508,50 @@ final class CloneGuardedControl extends CloneBaseControl
 		}
 
 		return null;
+	}
+
+}
+
+PHP;
+	}
+
+	private static function cloneConstructing(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Form;
+
+final class CloneConstructingControl extends Control
+{
+
+	public function __construct()
+	{
+		$this->addComponent(new Form(), 'form');
+	}
+
+}
+
+PHP;
+	}
+
+	// A clone of an object whose constructor in another file attached a form: certain through the component trace.
+	private static function cloneConstructed(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+
+final class CloneConstructedControl extends Control
+{
+
+	public function copy(): CloneConstructingControl
+	{
+		$constructed = new CloneConstructingControl();
+
+		return clone $constructed;
 	}
 
 }
