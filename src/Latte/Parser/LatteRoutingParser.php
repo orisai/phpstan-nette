@@ -273,10 +273,10 @@ final class LatteRoutingParser implements Parser
 			$className,
 		);
 
-		// A failed compile materializes a minimal stand-in class (DiagnosticMaterializer) with no
-		// real analysis to protect - only a successful compile's class needs its cached result tied
-		// to its neighbors.
-		if ($compiled->getPhpSource() === null) {
+		// A failed compile, or compiled code the analysed PHP version does not parse, materializes a minimal
+		// stand-in class (DiagnosticMaterializer) with no real analysis to protect - only a successful
+		// compile's class needs its cached result tied to its neighbors.
+		if ($compiled->getPhpSource() === null || $stmts === []) {
 			return $this->richAttributeDecorator->decorate($materialized);
 		}
 

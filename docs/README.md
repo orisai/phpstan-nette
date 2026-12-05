@@ -1977,7 +1977,7 @@ PHPDoc of anonymous classes from a later full run.
 
 | What is checked or typed                                                 | Error identifier                                | Notes                                              |
 |--------------------------------------------------------------------------|-------------------------------------------------|----------------------------------------------------|
-| Template which does not compile                                          | `orisai.nette.latte.parseError`                  |                                                    |
+| Template which does not compile                                          | `orisai.nette.latte.parseError`                  | also compiled code the analysed PHP version does not parse (`{=$a \|> trim(...)}` below PHP 8.5) |
 | Unknown macro or `n:` attribute                                          | `orisai.nette.latte.unknownMacro`                |                                                    |
 | Unknown filter, or engine function with no declaration to check          | `orisai.nette.latte.unknownFilter`               |                                                    |
 | Filter or function a dynamically named registration may define           | `orisai.nette.latte.possiblyUnknownFilter`, `orisai.nette.latte.possiblyUnknownFunction` | names the registration; needs discovery |

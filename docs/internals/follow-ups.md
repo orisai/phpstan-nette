@@ -563,13 +563,6 @@ Next, in order:
   its type (the edge-scope capture could carry it, as it does for named arguments under narrowing). A shape with an
   integer key opens the set for a block too, where it binds an own parameter by position. PHP before 8.1 throws on
   unpacking string keys; PHPStan reports that on the compiled array, and the analysis still takes the keys as provided.
-- **One unparsable compiled template hides the compile errors of the others.** In a corpus run with Latte 3.1.10's
-  sandbox pipe test (`{="abc" |> "strtoupper"}`, PHP 8.5 syntax Latte prints as written) analysed for PHP 8.4, the
-  compiled code fails PHPStan's parser (`phpstan.parse`) and every other template's `orisai.nette.latte.parseError`
-  was missing from the run (30 templates read as analysed instead of compile errors). The harvest now skips such tests
-  (`@phpversion`); an application template using `|>` below PHP 8.5 would hit the same loss. Not investigated further:
-  whether PHPStan skips the collected-data rules after a parse error, and whether the template should get a compile
-  error ("PHP 8.5 syntax") instead.
 - A response the trace cannot tell apart from one rendering the template (`sendResponse()`, `sendJson()`,
   `sendPayload()`, `sendTemplate($other)`) keeps a `setFile()` another path of the same action runs from being
   certain when both end at the same call and step (`NetteModel::VAR_RESPONDED_AT`); telling the responses rendering

@@ -2144,7 +2144,7 @@ Latte-specific identifiers (all ordinary, ignorable, baselinable, reported on `.
 
 | Identifier | Meaning | Reported at |
 |---|---|---|
-| `orisai.nette.latte.parseError` | template failed to tokenize/compile, a vendor throwable during the compile (`Thrown exception '…'`), or generated PHP which does not parse (`Error in template: …`) | offending line (file-level fallback line 1) |
+| `orisai.nette.latte.parseError` | template failed to tokenize/compile, a vendor throwable during the compile (`Thrown exception '…'`), or generated PHP which does not parse (`Error in template: …`; `Template needs PHP 8.5, the analysed PHP version is 8.4.` when a newer PHP parses it) | offending line (file-level fallback line 1) |
 | `orisai.nette.latte.unknownMacro` | tag / n:attribute not in the registered set | tag site |
 | `orisai.nette.latte.unknownFilter` | filter name not in the known set | filter site |
 | `orisai.nette.latte.possiblyUnknownFilter` / `orisai.nette.latte.possiblyUnknownFunction` | name in no known set, while a renderer reaching the template registers filters/functions with a dynamic name or a filter loader, or (filters) the engine's filter loaders are not asked because the template scan failed | call site |
