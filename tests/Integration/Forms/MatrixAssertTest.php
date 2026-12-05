@@ -5,6 +5,8 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms;
 use Nette\Utils\Json;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ChoiceAcceptedSet;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
@@ -52,10 +54,16 @@ final class MatrixAssertTest extends BaseTestCase
 			/** @var array{files?: array<string, array{messages?: list<array{identifier?: string, line: int, message: string}>}>} $decoded */
 			$decoded = Json::decode($process->getOutput(), Json::FORCE_ARRAY);
 			$mismatches = [];
+			$widened = 0;
 			foreach ($decoded['files'] ?? [] as $file => $info) {
 				foreach ($info['messages'] ?? [] as $message) {
 					$identifier = $message['identifier'] ?? '';
 					if (
+						$identifier === 'orisai.nette.forms.componentShapeAssert'
+						&& ChoiceAcceptedSet::isWidenedOnly($message['message'])
+					) {
+						$widened++;
+					} elseif (
 						$identifier === 'orisai.nette.forms.componentShapeAssert'
 						|| $identifier === 'orisai.nette.forms.formValuesAssert'
 					) {
@@ -65,6 +73,7 @@ final class MatrixAssertTest extends BaseTestCase
 			}
 
 			self::assertSame([], $mismatches, implode("\n\n", $mismatches));
+			self::assertSame(InstalledVersionsGuard::satisfies('nette/forms', '>=3.3.2') ? 5 : 0, $widened);
 		} finally {
 			$isolated->cleanup();
 		}

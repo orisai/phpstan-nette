@@ -43,6 +43,7 @@ final class InferenceKillSwitchRuleTest extends RuleTestCase
 			TestGuard::of(self::getContainer()),
 			false,
 			self::getContainer()->getByType(TypeStringResolver::class),
+			self::createReflectionProvider(),
 			self::getContainer()->getByType(ContainerModel::class),
 		);
 		$this->analyse([__DIR__ . '/Fixtures/Rule/Write.php'], []);
@@ -70,6 +71,7 @@ final class InferenceKillSwitchRuleTest extends RuleTestCase
 			new ComponentShapeDescriber(
 				self::getContainer()->getByType(ContainerModel::class),
 				self::getContainer()->getByType(TypeStringResolver::class),
+				self::createReflectionProvider(),
 			),
 		);
 		$this->analyse([__DIR__ . '/Fixtures/Rule/Dump.php'], []);

@@ -12,6 +12,7 @@ use PhpParser\Node\Arg;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\PhpDoc\TypeStringResolver;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;
@@ -28,14 +29,23 @@ final class ComponentShapeDescriber
 
 	private ContainerModel $model;
 
-	private ComponentShapeRenderer $renderer;
+	private TypeStringResolver $typeStringResolver;
+
+	private ReflectionProvider $reflectionProvider;
+
+	private ?ComponentShapeRenderer $renderer = null;
 
 	private ValidatedContext $validatedContext;
 
-	public function __construct(ContainerModel $model, TypeStringResolver $typeStringResolver)
+	public function __construct(
+		ContainerModel $model,
+		TypeStringResolver $typeStringResolver,
+		ReflectionProvider $reflectionProvider
+	)
 	{
 		$this->model = $model;
-		$this->renderer = new ComponentShapeRenderer(new ControlAcceptedTypeResolver($typeStringResolver));
+		$this->typeStringResolver = $typeStringResolver;
+		$this->reflectionProvider = $reflectionProvider;
 		$this->validatedContext = new ValidatedContext($model);
 	}
 
@@ -69,7 +79,7 @@ final class ComponentShapeDescriber
 		if ($wizardSteps !== null) {
 			$classNames = self::sortedClassNames($type);
 
-			return $this->renderer->renderWizard(
+			return $this->renderer()->renderWizard(
 				$classNames === [] ? $type->describe(VerbosityLevel::precise()) : $classNames[0],
 				$wizardSteps,
 				$maxDepth,
@@ -80,15 +90,23 @@ final class ComponentShapeDescriber
 
 		$shape = $this->model->resolveComponentShape($expr, $scope);
 		if ($shape !== null) {
-			return $this->renderer->render($shape, $maxDepth, $formValues, $filled);
+			return $this->renderer()->render($shape, $maxDepth, $formValues, $filled);
 		}
 
 		$classNames = self::sortedClassNames($type);
 
-		return $this->renderer->renderOpaque(
+		return $this->renderer()->renderOpaque(
 			$classNames === [] ? $type->describe(VerbosityLevel::precise()) : $classNames[0],
 			['unresolved_origin'],
 		);
+	}
+
+	private function renderer(): ComponentShapeRenderer
+	{
+		return $this->renderer ??= new ComponentShapeRenderer(new ControlAcceptedTypeResolver(
+			ControlAcceptedTypeResolver::scalarChoice($this->reflectionProvider),
+			$this->typeStringResolver,
+		));
 	}
 
 	/**

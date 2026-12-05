@@ -81,7 +81,7 @@ final class Write
 		$form['a']->setValue(3);
 	}
 
-	// G8-10: Form field 'a' (Nette\Forms\Controls\SelectBox) accepts string|int|BackedEnum|null, float given. [orisai.nette.forms.writeType]
+	// G8-10: below nette/forms 3.3.2 Form field 'a' (Nette\Forms\Controls\SelectBox) accepts string|int|BackedEnum|null, float given. [orisai.nette.forms.writeType]
 	public function g8_10(): void
 	{
 		$form = new ApplicationForm();

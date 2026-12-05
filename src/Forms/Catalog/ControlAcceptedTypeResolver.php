@@ -4,7 +4,9 @@ namespace OriPhpstan\Nette\Forms\Catalog;
 
 use BackedEnum;
 use DateTimeInterface;
+use Nette\Forms\Controls\BaseControl;
 use PHPStan\PhpDoc\TypeStringResolver;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
@@ -31,11 +33,21 @@ final class ControlAcceptedTypeResolver
 
 	public const CUSTOM_SPEC_PREFIX = 'type:';
 
+	private bool $scalarChoice;
+
 	private ?TypeStringResolver $typeStringResolver;
 
-	public function __construct(?TypeStringResolver $typeStringResolver = null)
+	public function __construct(bool $scalarChoice, ?TypeStringResolver $typeStringResolver = null)
 	{
+		$this->scalarChoice = $scalarChoice;
 		$this->typeStringResolver = $typeStringResolver;
+	}
+
+	// nette/forms 3.3.2, the release adding setFixedValue(), lets ChoiceControl::setValue() take a scalar or Stringable
+	// and compares its string form with the item keys.
+	public static function scalarChoice(ReflectionProvider $reflectionProvider): bool
+	{
+		return $reflectionProvider->getClass(BaseControl::class)->hasNativeMethod('setFixedValue');
 	}
 
 	public function isNoOp(string $spec): bool
@@ -59,7 +71,7 @@ final class ControlAcceptedTypeResolver
 			case 'checkbox':
 				return 'scalar|null';
 			case 'choice':
-				return 'string|int|BackedEnum|null';
+				return $this->scalarChoice ? 'scalar|Stringable|BackedEnum|null' : 'string|int|BackedEnum|null';
 			case 'multichoice':
 				return 'iterable<scalar|Stringable|BackedEnum>|scalar|null';
 			case 'hidden':
@@ -117,12 +129,22 @@ final class ControlAcceptedTypeResolver
 					new NullType(),
 				);
 			case 'choice':
-				return TypeCombinator::union(
-					new StringType(),
-					new IntegerType(),
-					new ObjectType(BackedEnum::class),
-					new NullType(),
-				);
+				return $this->scalarChoice
+					? TypeCombinator::union(
+						new IntegerType(),
+						new FloatType(),
+						new StringType(),
+						new BooleanType(),
+						new ObjectType(Stringable::class),
+						new ObjectType(BackedEnum::class),
+						new NullType(),
+					)
+					: TypeCombinator::union(
+						new StringType(),
+						new IntegerType(),
+						new ObjectType(BackedEnum::class),
+						new NullType(),
+					);
 			case 'multichoice':
 				return TypeCombinator::union(
 					new IterableType(

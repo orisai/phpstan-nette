@@ -25,7 +25,7 @@ final class AcceptedTypeCatalogTest extends TypeInferenceTestCase
 	{
 		parent::setUp();
 		self::createReflectionProvider();
-		$this->resolver = new ControlAcceptedTypeResolver();
+		$this->resolver = new ControlAcceptedTypeResolver(false);
 	}
 
 	public function testAcceptedLabelMatchesGatedCuratedStrings(): void
@@ -86,6 +86,20 @@ final class AcceptedTypeCatalogTest extends TypeInferenceTestCase
 		self::assertTrue($this->accepts('color', new StringType()));
 		self::assertTrue($this->accepts('color', new NullType()));
 		self::assertFalse($this->accepts('color', new IntegerType()));
+	}
+
+	public function testScalarChoiceAcceptsScalarsAndStringable(): void
+	{
+		$resolver = new ControlAcceptedTypeResolver(true);
+		self::assertSame('scalar|Stringable|BackedEnum|null', $resolver->acceptedLabel('choice'));
+		self::assertSame(
+			$resolver->accepted('hidden', false)->describe(VerbosityLevel::precise()),
+			$resolver->accepted('choice', false)->describe(VerbosityLevel::precise()),
+		);
+		self::assertSame(
+			$this->resolver->accepted('multichoice', false)->describe(VerbosityLevel::precise()),
+			$resolver->accepted('multichoice', false)->describe(VerbosityLevel::precise()),
+		);
 	}
 
 	public function testNullableDoesNotChangeAcceptedSet(): void

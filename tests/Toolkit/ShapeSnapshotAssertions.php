@@ -30,7 +30,10 @@ trait ShapeSnapshotAssertions
 	protected static function renderShape(FormShape $shape): string
 	{
 		$renderer = new ComponentShapeRenderer(
-			new ControlAcceptedTypeResolver(self::getContainer()->getByType(TypeStringResolver::class)),
+			new ControlAcceptedTypeResolver(
+				ControlAcceptedTypeResolver::scalarChoice(self::createReflectionProvider()),
+				self::getContainer()->getByType(TypeStringResolver::class),
+			),
 		);
 
 		return $renderer->render($shape);
