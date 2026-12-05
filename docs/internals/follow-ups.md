@@ -682,8 +682,12 @@ Next, in order:
   - a callback the tree guarantees: `$form->monitor(Presenter::class, function () { clone $this->getPresenter(); })` or
     an `attached()` override for that ancestor (the trace does not run closures handed to `monitor()` with the form
     attached, nor bodies run by the component model's `attached()`);
-  - a guard: `if ($this->getComponent('form', false) !== null) { clone $this; }`, `if ($form->isAttached())` /
-    `$form->lookup(Control::class, false) === $this` (conditions the tree does not read as presence);
+  - a guard on the attachment of a given form: `if ($form->getParent() === $this) { clone $this; }`, or a presence
+    guard of a name added on some paths (`if ($add) { $this['f'] = new Form(); } if (isset($this['f'])) { clone
+    $this; }`): the outcome of a branch condition is no fact on the trace's path (`TraceHooks::condition()` decides a
+    condition, nothing assumes one; `ScopeFacts::conditionAt()` answers what PHPStan's types decide). Needs a core hook
+    handing the domain the outcome a branch is entered on (design-rulings.md, 2026-12-05). A guard reading the child
+    through the factory (`isset($this['form'])`, `getComponent('form', false)`) already proves by creation;
   - the life cycle: a signal handler of the form's own child, or a presenter's `render*()` after `{control form}` (no
     order of creation the trace knows);
   - a form attached by its constructor (`new UiForm($this, 'form')`) where the tree does not model the constructor's
