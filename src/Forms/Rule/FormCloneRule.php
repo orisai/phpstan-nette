@@ -11,16 +11,25 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
+use OriPhpstan\Nette\Forms\Rule\Effects\Selection;
+use OriPhpstan\Trace\Facts\Reason;
+use OriPhpstan\Trace\Facts\Tier;
+use OriPhpstan\Trace\Facts\VariableEffects;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\Clone_;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
@@ -121,11 +130,30 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		[$verdict, $controls] = $this->verdict($type);
 		$classes = $type->getObjectClassNames();
 		$attached = $verdict !== self::CERTAIN ? $this->attachedForms($node, $classes, $scope) : null;
-		if (($verdict === null && $attached === null) || $this->caught($node, $scope)) {
+		$monitoring = $verdict !== self::CERTAIN && $attached === null
+			? $this->monitoringForms($node, $cloned, $classes, $scope)
+			: null;
+		if (($verdict === null && $attached === null && $monitoring === null) || $this->caught($node, $scope)) {
 			return [];
 		}
 
 		$described = $classes === [] ? IComponent::class : implode('|', $classes);
+		if ($monitoring !== null) {
+			return [
+				RuleErrorBuilder::message(sprintf(
+					'Cloning %s throws %s: nette/forms does not support cloning a form or container.',
+					$described,
+					NotImplementedException::class,
+				))
+					->identifier(self::IDENTIFIER)
+					->tip(sprintf(
+						'A component-model container clones its attached children, and %s monitoring it is attached under it when the callback runs.',
+						implode(' or ', $monitoring),
+					))
+					->build(),
+			];
+		}
+
 		if ($attached !== null) {
 			return [
 				RuleErrorBuilder::message(sprintf(
@@ -271,23 +299,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 	 */
 	private function attachedForms(Expr $node, array $classes, Scope $scope): ?array
 	{
-		if ($classes === []) {
-			return null;
-		}
-
-		foreach ($classes as $class) {
-			if (!$this->reflectionProvider->hasClass($class)) {
-				return null;
-			}
-
-			$reflection = $this->reflectionProvider->getClass($class);
-			$target = $reflection->is(Container::class) ? Container::class : ComponentContainer::class;
-			if (!$reflection->is(ComponentContainer::class) || $this->reaches($reflection, $target) !== true) {
-				return null;
-			}
-		}
-
-		if (!$this->isWholeOperation($node, $scope)) {
+		if (!$this->copiesChildren($classes) || !$this->isWholeOperation($node, $scope)) {
 			return null;
 		}
 
@@ -309,6 +321,194 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		}
 
 		return $forms;
+	}
+
+	// Every class the value may be is a component-model container whose __clone() reaches the component model's.
+
+	/**
+	 * @param list<string> $classes
+	 */
+	private function copiesChildren(array $classes): bool
+	{
+		if ($classes === []) {
+			return false;
+		}
+
+		foreach ($classes as $class) {
+			if (!$this->reflectionProvider->hasClass($class)) {
+				return false;
+			}
+
+			$reflection = $this->reflectionProvider->getClass($class);
+			$target = $reflection->is(Container::class) ? Container::class : ComponentContainer::class;
+			if (!$reflection->is(ComponentContainer::class) || $this->reaches($reflection, $target) !== true) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	// The classes of the forms container whose monitor() callback clones the ancestor it receives: the callback runs with
+	// the forms container attached under that ancestor (FormCloneVendorTest), so the deep clone reaches it. The clone is
+	// the first parameter of the closure or arrow function handed as the attached handler, no write of it and no call
+	// before the clone in the callback, the whole operation of its statement; the receiver of monitor() is typed in the
+	// callback (`$this`, a child or property of it, a variable it captures by value), every class of it a forms
+	// container keeping nette/forms' __clone(); null otherwise.
+
+	/**
+	 * @param list<string> $classes
+	 * @return non-empty-list<string>|null
+	 */
+	private function monitoringForms(Expr $node, Expr $cloned, array $classes, Scope $scope): ?array
+	{
+		if (!$cloned instanceof Variable || !is_string($cloned->name) || !$this->copiesChildren($classes)) {
+			return null;
+		}
+
+		$held = ReadPoint::closureHolding($this->model->fileStatements($scope), $node);
+		if ($held === null) {
+			return null;
+		}
+
+		[$callback, $body, $declaring] = $held;
+		$param = $callback->params[0] ?? null;
+		if (
+			$param === null
+			|| $param->byRef
+			|| $param->variadic
+			|| !$param->var instanceof Variable
+			|| $param->var->name !== $cloned->name
+		) {
+			return null;
+		}
+
+		$call = Selection::callTaking($declaring, $callback);
+		if (
+			$call === null
+			|| !$call->name instanceof Identifier
+			|| $call->name->toLowerString() !== 'monitor'
+			|| self::attachedHandler($call) !== $callback
+			|| !self::seenInCallback($call->var, $callback)
+		) {
+			return null;
+		}
+
+		$first = $callback instanceof ArrowFunction
+			? $callback->expr === $node
+			: $this->runsFirst($node, $cloned->name, $body, $scope);
+		if (!$first) {
+			return null;
+		}
+
+		$receivers = $scope->getType($call->var)->getObjectClassNames();
+		if ($receivers === []) {
+			return null;
+		}
+
+		foreach ($receivers as $receiver) {
+			if (
+				!$this->reflectionProvider->hasClass($receiver)
+				|| $this->reaches($this->reflectionProvider->getClass($receiver), Container::class) !== true
+			) {
+				return null;
+			}
+		}
+
+		return $receivers;
+	}
+
+	// In the closure's body, the clone is the whole operation of its statement, no call runs before it, and the parameter
+	// holds what the callback was handed.
+	private function runsFirst(Expr $node, string $parameter, VariableEffects $body, Scope $scope): bool
+	{
+		$flow = $body->flow();
+		$writes = $flow->reachingWrites($node, $parameter);
+		if ($writes->getPartial() !== [] || $writes->getUndefined() !== Tier::NEVER) {
+			return false;
+		}
+
+		foreach ($writes->getEffects() as $write) {
+			if (!$write->getReason()->is(Reason::PARAMETER)) {
+				return false;
+			}
+		}
+
+		foreach ($body->calls() as $earlier) {
+			if ($flow->ranBefore($earlier->getNode(), $node) !== Tier::NEVER) {
+				return false;
+			}
+		}
+
+		return $this->isWholeOperation($node, $scope);
+	}
+
+	private static function attachedHandler(MethodCall $call): ?Expr
+	{
+		$position = 0;
+		foreach ($call->getArgs() as $arg) {
+			if ($arg->unpack) {
+				return null;
+			}
+
+			if ($arg->name !== null) {
+				if ($arg->name->toString() === 'attached') {
+					return $arg->value;
+				}
+
+				continue;
+			}
+
+			if ($position === 1) {
+				return $arg->value;
+			}
+
+			$position++;
+		}
+
+		return null;
+	}
+
+	// The callback's scope types the receiver as monitor() is called on it: `$this` in a closure binding it, or a child
+	// or property of it read by literal names, or a variable an arrow function captures, or a closure by value.
+
+	/**
+	 * @param Closure|ArrowFunction $callback
+	 */
+	private static function seenInCallback(Expr $receiver, Expr $callback): bool
+	{
+		while (
+			($receiver instanceof ArrayDimFetch && $receiver->dim instanceof String_)
+			|| ($receiver instanceof PropertyFetch && $receiver->name instanceof Identifier)
+		) {
+			$receiver = $receiver->var;
+		}
+
+		if (!$receiver instanceof Variable || !is_string($receiver->name)) {
+			return false;
+		}
+
+		if ($receiver->name === 'this') {
+			return !$callback->static;
+		}
+
+		foreach ($callback->params as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $receiver->name) {
+				return false;
+			}
+		}
+
+		if ($callback instanceof ArrowFunction) {
+			return true;
+		}
+
+		foreach ($callback->uses as $use) {
+			if ($use->var->name === $receiver->name) {
+				return !$use->byRef;
+			}
+		}
+
+		return false;
 	}
 
 	// Nothing of the statement runs before the clone: the trace answers for the state before the statement.

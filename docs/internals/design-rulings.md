@@ -1294,7 +1294,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   nette's `__clone()`; the clone the whole expression, the assigned or the returned value of its statement; the tip
   names the attached classes ("… and Nette\Application\UI\Form is attached to it here on every path."). Everything
   else stays `possiblyCloneNotSupported`: a form attached on some paths or removed again, a parameter, inside a closure
-  (a `monitor()` callback among them), a guard such as `getParent() === $this` or `lookup(…, false)`, the
+  (a `monitor()` callback other than the 2026-12-05 proof), a guard such as `getParent() === $this` or `lookup(…, false)`, the
   life cycle (follow-ups.md).
 
 ## Clone proofs, coordinator's defaults of 2026-12-05 (owner to confirm)
@@ -1345,6 +1345,25 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   class or in any code holding an instance) — a whole-program fact no index keeps (the add indexes record adds, not
   removals). The existence domain's constructor children (`TracedComponentChildren`, a child present after the
   constructor, `LATER` open) answer a read, where a false "present" only silences a finding; here it would make one.
+- **A `monitor()` callback of a forms container proves the clone of the ancestor it receives; the children between
+  are assumed to keep the deep clone (owner to confirm).** The attached handler runs with the monitoring component
+  attached under the ancestor it is handed, registered before the attach (run from it) or after (run by `monitor()` at
+  once), on nette/component-model 3.0, 3.2 and 4.0
+  (`FormCloneVendorTest::testAMonitorCallbackOfAFormReceivesAnAncestorItIsAttachedUnder`). So `$form->monitor(X::class,
+  fn (X $x) => clone $x)` is certain where the clone is the handler's first parameter (the arrow function's whole
+  expression, or in a closure the whole operation of its statement with no write of the parameter and no call before
+  it: `ControlFlow::reachingWrites()`/`ranBefore()` of the closure's facts), the closure is the attached handler of a
+  `monitor()` call (`Selection::callTaking()`), and the receiver, typed in the callback's scope (`$this` of a closure
+  binding it, a child or property of it, a variable an arrow function or a by-value `use` captures), is a forms
+  container keeping nette/forms' `__clone()` (`FormCloneMonitored`; the tip: "… and Nette\Application\UI\Form
+  monitoring it is attached under it when the callback runs."). What the proof assumes: the ancestor may be several
+  levels up, and a child between whose `__clone()` does not call its parent's keeps the form uncloned (the vendor test
+  pins that such a clone completes); the classes between are named nowhere, so they are assumed to keep the deep clone,
+  as the class of a typed value is assumed not to be a subclass overriding `__clone()`. Possible stay: a call before
+  the clone in the callback (it may detach), the detached handler, a receiver the callback's scope does not see, a
+  receiver that is a control rather than a forms container, a clone of `$this` in the callback, a first-class callable
+  or a method handed as the handler. The deprecated `attached()` method is no proof: nette/component-model 4 declares
+  and calls none (the vendor test), and on 3.x it is a protected method the class may call itself.
 - **A clone inside another expression stays possible** (`[clone $this]`, `$this->keep(clone $this)`): the trace
   answers for the state before the statement, and the proof would need that nothing the statement evaluates before the
   clone detaches the form; the core gives no order of a statement's operations but a walk of its expression, so the
