@@ -24,6 +24,7 @@ use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function substr_count;
+use function version_compare;
 
 final class EliminatorTest extends BaseTestCase
 {
@@ -284,6 +285,43 @@ final class EliminatorTest extends BaseTestCase
 		self::assertStringContainsString('foreach ($groups as $group)', $php);
 		self::assertStringContainsString('foreach ($group as $item)', $php);
 		self::assertStringNotContainsString('getParent', $php);
+	}
+
+	/**
+	 * @group latte31
+	 */
+	public function testLoopTagsCallTheLoopsOwnIterator(): void
+	{
+		$php = $this->process(
+			"{varType list<int> \$items}\n{foreach \$items as \$item}{var \$iterator = 1}{first}({/first}{\$item}"
+			. "{skipIf \$item > 5}{iterateWhile}{\$item}{/iterateWhile \$item > 1}{else}empty{/foreach}\n",
+		);
+
+		self::assertStringNotContainsString('ʟ_it', $php);
+		$own = version_compare(InstalledVersionsGuard::version('latte/latte') ?? '', '3.1.11', '>=');
+		$iterator = $own ? '$latteIterator' : '$iterator';
+		foreach (['->isFirst()', '->skipRound()', '->hasNext()', '->next()', '->isEmpty()'] as $call) {
+			self::assertStringContainsString($iterator . $call, $php);
+		}
+
+		self::assertSame(
+			$own ? 1 : 0,
+			substr_count($php, '$latteIterator = new \\' . self::cachingIteratorClass() . '('),
+		);
+	}
+
+	/**
+	 * @group latte31
+	 */
+	public function testCheckedIncludeArgumentsAreTheArray(): void
+	{
+		$php = $this->process(
+			"{varType array{a: int} \$args}\n{include 'part.latte', ...\$args}\n{embed 'part.latte', ...\$args}{/embed}\n"
+			. "{import 'part.latte', ...\$args}\n",
+		);
+
+		self::assertStringNotContainsString('checkArguments', $php);
+		self::assertSame(3, substr_count($php, '[...$args]'));
 	}
 
 	public function testSwitchTempRenamedNotRemoved(): void

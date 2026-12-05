@@ -95,7 +95,7 @@ final class LatteTpl_fixtures_control_flow_latte_c4f04f4b extends Latte\Runtime\
 			if ($item === null) /* pos 49:2 */ continue;
 			if ($item === 'stop') /* pos 50:2 */ break;
 			if ($item === 'skip') /* pos 51:2 */ {
-				$iterator->skipRound();
+				$ʟ_it->skipRound();
 				continue;
 			}
 			echo '	';

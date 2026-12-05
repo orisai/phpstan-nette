@@ -1,0 +1,10 @@
+{varType list<int> $items}
+{foreach $items as $item}
+	{var $iterator = 1}
+	{first}({/first}{$item}{sep}, {/sep}{last}){/last}
+	{skipIf $item > 5}
+	{$item->name}
+	{iterateWhile}{$item}{/iterateWhile $item > 1}
+{else}
+	empty
+{/foreach}

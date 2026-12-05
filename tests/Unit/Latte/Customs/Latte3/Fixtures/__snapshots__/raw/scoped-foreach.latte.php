@@ -79,7 +79,7 @@ final class LatteTpl_fixtures_scoped_foreach_latte_8809dd88 extends Latte\Runtim
 				echo "\n";
 
 			}
-			if ($iterator->isEmpty()) /* pos 11:1 */ {
+			if ($ʟ_it->isEmpty()) /* pos 11:1 */ {
 				echo '	empty
 ';
 

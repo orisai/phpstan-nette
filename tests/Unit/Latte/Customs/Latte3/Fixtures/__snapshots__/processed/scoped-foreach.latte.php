@@ -30,6 +30,7 @@ final class LatteTpl_fixtures_scoped_foreach_latte_8809dd88 extends \Latte\Runti
         echo '</ul>
 ';
         $iterator = new \Latte\Essential\CachingIterator([]);
+        $latteIterator = new \Latte\Essential\CachingIterator([]);
         foreach ($items as $item) {
             echo '	';
             echo $iterator->counter;
@@ -37,7 +38,7 @@ final class LatteTpl_fixtures_scoped_foreach_latte_8809dd88 extends \Latte\Runti
             echo $item;
             echo "\n";
         }
-        if ($iterator->isEmpty()) {
+        if ($latteIterator->isEmpty()) {
             echo '	empty
 ';
         }

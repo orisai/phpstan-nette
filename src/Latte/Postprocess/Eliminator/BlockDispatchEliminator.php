@@ -50,6 +50,11 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 	// -> <expr>, the Latte 2 shape (addBlock($ʟ_nm = <expr>, ...), createTemplate(<expr>, ...)).
 	public const ROLE_DYNAMIC_NAME = 'dynamicName';
 
+	// Latte 3.1.11's arguments of {include}, {embed}, {import}, {extends} and {sandbox} that unpack or name a key
+	// dynamically: <checkArguments>(<array>) -> <array>, which the call returns unchanged once no key names an internal
+	// variable (a literal one is a compile error).
+	public const ROLE_CHECKED_ARGUMENTS = 'checkedArguments';
+
 	// Latte 3's anonymous filtered {block |f}: (function () { extract(func_get_arg(0)); <body> })
 	// (get_defined_vars()) -> <body>, the Latte 2 shape inside the capture shell.
 	public const ROLE_INLINE_BLOCK_CLOSURE = 'inlineBlockClosure';
@@ -78,7 +83,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			. 'file-form createTemplate(<target>, <args>, "embed")->renderToContentType(...) -> Helpers::embedTemplate('
 			. '<target>), <args> kept analyzed via a preceding Helpers::analyzed(<args>) statement; {include parent} '
 			. '<parentBlock>(name, get_defined_vars()) argument flattened to []; <dynamicName> unwrapped to the '
-			. 'assigned expression; <inlineBlockClosure> IIFE -> its body: ' . $this->patterns()->describe();
+			. 'assigned expression; <checkedArguments>(<args>) -> <args>; <inlineBlockClosure> IIFE -> its body: ' . $this->patterns()->describe();
 	}
 
 	/**
@@ -150,6 +155,24 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			if ($unwrapped !== null) {
 				return $unwrapped;
 			}
+		}
+
+		if (
+			$node instanceof StaticCall
+			&& $node->class instanceof Name
+			&& $node->name instanceof Identifier
+			&& count($node->args) === 1
+			&& $node->args[0] instanceof Arg
+			&& !$node->args[0]->unpack
+			&& !$node->args[0]->byRef
+			&& $node->args[0]->name === null
+			&& $this->patterns()->isStaticCall(
+				self::ROLE_CHECKED_ARGUMENTS,
+				$node->class->toString(),
+				$node->name->toString(),
+			)
+		) {
+			return $node->args[0]->value;
 		}
 
 		if ($node instanceof MethodCall && $this->isSnippetGetHtmlIdCall($node)) {
