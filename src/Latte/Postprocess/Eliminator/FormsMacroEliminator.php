@@ -97,6 +97,8 @@ final class FormsMacroEliminator extends EliminatorVisitor
 
 	private const PROVIDER_GET = 'get';
 
+	private const PROVIDER_ELEMENT_GETTERS = ['getLabelElement' => 'getLabel', 'getControlElement' => 'getControl'];
+
 	private const PROVIDER_SCOPE = 'getScope';
 
 	private const PROVIDER_NESTED = 'isNested';
@@ -149,7 +151,8 @@ final class FormsMacroEliminator extends EliminatorVisitor
 			. 'or dropped; {formContainer c} formsStack[] = $formContainer = <lookup> | forms->begin($formContainer '
 			. '= forms->get(\'c\', Container::class)) -> $formContainer = Helpers::formContainer(\'c\'); '
 			. '{input}/{label}/{inputError}/n:name end(formsStack)["x"] | Runtime::item(\'x\', $this->global) | '
-			. 'forms->get(\'x\') | is_object($ʟ_tmp = $x) ? $ʟ_tmp : end(formsStack)[$ʟ_tmp] -> Helpers::formField(\'x\') '
+			. 'forms->get(\'x\') | forms->getLabelElement(\'x\')/getControlElement(\'x\') (-> formField(\'x\')->getLabel()'
+			. '/getControl()) | is_object($ʟ_tmp = $x) ? $ʟ_tmp : end(formsStack)[$ʟ_tmp] -> Helpers::formField(\'x\') '
 			. '/ Helpers::formField($x) with the trailing ->getControl()/->getLabel()/->getError()/'
 			. '->getControlPart()->attributes() chain kept; $ʟ_input/$ʟ_label/$ʟ_elem temps renamed to '
 			. '$latteInput/$latteLabel/$latteElem: ' . $this->patterns()->describe();
@@ -230,6 +233,11 @@ final class FormsMacroEliminator extends EliminatorVisitor
 
 		if (!$node instanceof Expr) {
 			return null;
+		}
+
+		$element = $this->rebuildProviderElement($node);
+		if ($element !== null) {
+			return $element;
 		}
 
 		$input = $this->rebuildAttributedInput($node) ?? $this->rebuildPartGetter($node) ?? $this->rebuildControlHtml(
@@ -771,6 +779,38 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		}
 
 		return $values[0] ?? null;
+	}
+
+	// nette/forms 3.3.2 prints a paired {label} or one with attributes as `forms->getLabelElement('x')` and an
+	// {input} with attributes as `forms->getControlElement('x')`, the getter of the control with a throw for a
+	// string; both become the `forms->get('x')->getLabel()`/`->getControl()` of 3.3.1 the label and input
+	// stand-ins take.
+	private function rebuildProviderElement(Expr $expr): ?MethodCall
+	{
+		if (
+			!$expr instanceof MethodCall
+			|| !$expr->name instanceof Identifier
+			|| !$this->patterns()->hasName(self::ROLE_FIELD_LOOKUP, self::SHAPE_PROVIDER_GET)
+		) {
+			return null;
+		}
+
+		$getter = self::PROVIDER_ELEMENT_GETTERS[$expr->name->toString()] ?? null;
+		if (
+			$getter === null
+			|| !$this->isProviderCall($expr, $expr->name->toString())
+			|| count($expr->args) !== 1
+			|| !$expr->args[0] instanceof Arg
+		) {
+			return null;
+		}
+
+		return new MethodCall(
+			$this->helperCall('formField', $expr->args[0]->value, $expr),
+			new Identifier($getter),
+			[],
+			$expr->getAttributes(),
+		);
 	}
 
 	private function isProviderCall(MethodCall $call, string $method): bool

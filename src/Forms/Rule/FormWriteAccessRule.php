@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use Nette\Forms\Container as NetteContainer;
+use Nette\Forms\Controls\BaseControl;
 use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Analyzer\WrittenValues;
@@ -122,7 +123,10 @@ final class FormWriteAccessRule implements Rule
 
 		$method = $node->name->toString();
 
-		if (in_array($method, ['setValue', 'setDefaultValue'], true)) {
+		if (
+			in_array($method, ['setValue', 'setDefaultValue'], true)
+			|| ($method === 'setFixedValue' && $this->isFixedValueOfNette($node, $scope))
+		) {
 			return $this->processSetValue($node, $scope);
 		}
 
@@ -131,6 +135,15 @@ final class FormWriteAccessRule implements Rule
 		}
 
 		return [];
+	}
+
+	// nette/forms 3.3.2's setFixedValue() writes its value through setValue().
+	private function isFixedValueOfNette(MethodCall $node, Scope $scope): bool
+	{
+		$receiver = $scope->getType($node->var);
+
+		return $receiver->hasMethod('setFixedValue')->yes()
+			&& $receiver->getMethod('setFixedValue', $scope)->getDeclaringClass()->getName() === BaseControl::class;
 	}
 
 	/** @return list<IdentifierRuleError> */
@@ -162,7 +175,11 @@ final class FormWriteAccessRule implements Rule
 		if ($this->resolver->isNoOp($spec)) {
 			return [
 				RuleErrorBuilder::message(
-					"setValue() on upload field '" . $name . "' has no effect.",
+					sprintf(
+						"%s() on upload field '%s' has no effect.",
+						$node->name instanceof Identifier && $node->name->toString() === 'setFixedValue' ? 'setFixedValue' : 'setValue',
+						$name,
+					),
 				)
 					->identifier('orisai.nette.forms.writeNoEffect')
 					->line($node->getStartLine())

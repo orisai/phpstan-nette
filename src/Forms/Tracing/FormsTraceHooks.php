@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Tracing;
 use Kdyby\Replicator\Container as KdybyReplicatorContainer;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container;
+use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\CsrfProtection;
 use Nette\Forms\Controls\MultiChoiceControl;
@@ -72,7 +73,7 @@ use function substr;
 /**
  * The forms domain over the component tree's hooks: the tree adds, removes and reads the children, and the modelled
  * calls on a control or container a first-party body makes change its record (FieldRecord) - `setRequired()`,
- * `setNullable()`, `setDisabled()`, `setOmitted()`, `setDefaultValue()`, `setValue()`, `setItems()`,
+ * `setNullable()`, `setDisabled()`, `setOmitted()`, `setDefaultValue()`, `setValue()`, `setFixedValue()`, `setItems()`,
  * `checkDefaultValue()`, `addRule()` and the rules of a condition chain (`addCondition()` … `endCondition()`, held as
  * the rules of the control at a depth), `setMappedType()`, `setValidationScope()`, `setDefaults()`/`setValues()` on
  * a container (the writes the trace sees, a literal array key by key), and the handlers appended to a form's events.
@@ -90,6 +91,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		'setomitted' => true,
 		'setdefaultvalue' => true,
 		'setvalue' => true,
+		'setfixedvalue' => true,
 		'setitems' => true,
 		'checkdefaultvalue' => true,
 		'addrule' => true,
@@ -988,7 +990,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			return $state->withDomain($domain);
 		}
 
-		if (!isset(self::MODIFIERS[$method])) {
+		if (!isset(self::MODIFIERS[$method]) || ($method === 'setfixedvalue' && !$this->hasFixedValue())) {
 			$argument = $call->getArgs()[0]->value ?? null;
 			$literal = null;
 			if ($argument !== null) {
@@ -1199,6 +1201,11 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			case 'setdefaultvalue':
 			case 'setvalue':
 				return $first === null ? $record : $record->withWritten($this->written($first, $frame));
+			case 'setfixedvalue':
+				// nette/forms 3.3.2: setDisabled()->setOmitted(false)->setValue($value).
+				$record = $record->withDisabled($this->switched(null, $frame, $exact))->withOmitted(Certainty::NEVER);
+
+				return $first === null ? $record : $record->withWritten($this->written($first, $frame));
 			case 'setitems':
 				$useKeys = isset($args[1]) ? $this->literals->of($args[1]->value, $frame) : null;
 
@@ -1239,6 +1246,11 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			default:
 				return $record;
 		}
+	}
+
+	private function hasFixedValue(): bool
+	{
+		return $this->reflectionProvider->getClass(BaseControl::class)->hasNativeMethod('setFixedValue');
 	}
 
 	// The replicator's add and remove buttons (kdyby/forms-replicator): addRemoveOnClick() scopes the button to nothing,

@@ -234,35 +234,43 @@ final class FormFactoriesFreshnessTest extends BaseTestCase
 		}
 
 		foreach ($returns as $return) {
-			$expr = $return->expr;
-			if ($expr instanceof Variable && $expr->name === 'this') {
-				continue;
-			}
-
-			$callee = null;
-			if ($expr instanceof MethodCall && $expr->var instanceof Variable && $expr->var->name === 'this'
-				&& $expr->name instanceof Identifier) {
-				$callee = $method->getDeclaringClass()->getMethod($expr->name->toString());
-			} elseif ($expr instanceof StaticCall && $expr->class instanceof Name && $expr->name instanceof Identifier
-				&& strtolower($expr->class->toString()) === 'parent') {
-				$parent = $method->getDeclaringClass()->getParentClass();
-				$callee = $parent === false ? null : $parent->getMethod($expr->name->toString());
-			}
-
-			if ($callee === null) {
-				return false;
-			}
-
-			$calleeKey = $callee->getDeclaringClass()->getName() . '::' . $callee->getName();
-			if (
-				!isset(self::$methods[$calleeKey])
-				|| !self::returnsItself($callee, self::returns(self::$methods[$calleeKey][2]->stmts ?? []), $depth + 1)
-			) {
+			if (!self::isItself($method, $return->expr, $depth)) {
 				return false;
 			}
 		}
 
 		return true;
+	}
+
+	// `$this`, or a call on it returning itself: `$this->m()`, `parent::m()` and a chain of them
+	// (`$this->setDisabled()->setOmitted(false)->setValue($value)`).
+	private static function isItself(ReflectionMethod $method, ?Expr $expr, int $depth): bool
+	{
+		if ($expr instanceof Variable && $expr->name === 'this') {
+			return true;
+		}
+
+		$callee = null;
+		if (
+			$expr instanceof MethodCall
+			&& $expr->name instanceof Identifier
+			&& self::isItself($method, $expr->var, $depth)
+		) {
+			$callee = $method->getDeclaringClass()->getMethod($expr->name->toString());
+		} elseif ($expr instanceof StaticCall && $expr->class instanceof Name && $expr->name instanceof Identifier
+			&& strtolower($expr->class->toString()) === 'parent') {
+			$parent = $method->getDeclaringClass()->getParentClass();
+			$callee = $parent === false ? null : $parent->getMethod($expr->name->toString());
+		}
+
+		if ($callee === null) {
+			return false;
+		}
+
+		$calleeKey = $callee->getDeclaringClass()->getName() . '::' . $callee->getName();
+
+		return isset(self::$methods[$calleeKey])
+			&& self::returnsItself($callee, self::returns(self::$methods[$calleeKey][2]->stmts ?? []), $depth + 1);
 	}
 
 	private static function declaresReceiver(ReflectionMethod $method): bool

@@ -402,7 +402,7 @@ A child container is included as its own type. `getControls()` instead descends 
 control** — containers and replicators are flattened away:
 
 ```php
-$form->getControls(); // => iterable<int|string, Nette\Forms\Controls\TextInput> (nette/forms 3.3)
+$form->getControls(); // => iterable<string, Nette\Forms\Controls\TextInput> (nette/forms 3.3)
 ```
 
 Both narrow only when the shape is **closed** and reached directly — through `$this[...]`, an `onSuccess` (or other
@@ -440,7 +440,9 @@ without own children and without the read (`ReplicatorGetComponentsAfterRowRead`
 The narrowed type keeps the collection type the installed method declares, with the children as its value type:
 `ComponentModelAccessDynamicReturnTypeExtension` reads the native return type of the called `getComponents()` or
 `getControls()`. `array` gives `array<int|string, …>`, `iterable` gives `iterable<int|string, …>` and `\Iterator` gives
-`Iterator<int|string, …>`; any other declaration is not narrowed. A collection type the method does not declare would
+`Iterator<int|string, …>`; any other declaration is not narrowed. nette/forms 3.3's `getControls(): iterable` yields
+each control under its name from a generator (`Iterables::repeatable()`), so a numeric name stays a string key there:
+`iterable<string, …>`, as 3.3.2 declares it. A collection type the method does not declare would
 be unsound — nette/forms 3.3 declares `getControls(): iterable` and returns an `IteratorAggregate`, so a narrowed
 `Iterator` let `->current()` through. The lines differ:
 
@@ -1064,6 +1066,11 @@ Because `isOmitted()` is `omitted ?? disabled`, `setOmitted(false)` puts a disab
 $form->addText('a')->setDisabled()->setOmitted(false); // back in getValues()
 $form->addText('b')->setDisabled(false);               // never omitted
 ```
+
+nette/forms 3.3.2's `setFixedValue($value)` is `setDisabled()->setOmitted(false)->setValue($value)`, and the trace reads it
+so: the control stays among the values (even after an earlier `setOmitted()`), its value is written, and
+`FormWriteAccessRule` checks the value as it does a `setValue()` (`MFormFixedValue332`, `WriteFixedValue`). On older
+lines a method of that name is not Nette's and is not read.
 
 A custom method that disables the whole container — one tagged
 [`@form-disabler`](#supporting-your-own-controls-and-components) — omits every descendant control added before it is

@@ -77,6 +77,11 @@ final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 				'^3.2',
 			) ? '/DynamicForm.expected' : '/DynamicForm.forms31.expected'),
 		);
+		if (InstalledVersionsGuard::satisfies('nette/forms', '>=3.3.2')) {
+			// An upload control the analysis cannot resolve reads UploadControl::getValue() as declared, a list from 3.3.2.
+			$expected = str_replace('array<Nette\Http\FileUpload>', 'list<Nette\Http\FileUpload>', $expected);
+		}
+
 		if (PHP_VERSION_ID < 80_200) {
 			// A mapped object takes a field it has no property of as a dynamic property, deprecated from PHP 8.2.
 			$expected = preg_replace('~^.*has no matching property on mapped type.*\n~m', '', $expected);

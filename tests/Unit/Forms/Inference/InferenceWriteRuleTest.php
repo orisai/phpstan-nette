@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormWriteAccessRule;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Rules\Rule;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 
 /**
@@ -74,6 +75,27 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 				[
 					"setValue() on upload field 'a' has no effect.",
 					161,
+				],
+			],
+		);
+	}
+
+	public function testAFixedValueIsWrittenAsSetValue(): void
+	{
+		if (!InstalledVersionsGuard::satisfies('nette/forms', '>=3.3.2')) {
+			self::markTestSkipped('setFixedValue() is new in nette/forms 3.3.2');
+		}
+
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/WriteFixedValue.php'],
+			[
+				["Form field 'a' (Nette\\Forms\\Controls\\TextInput) accepts scalar|Stringable|null, array{1, 2} given.", 21],
+				["Form field 'b' (Nette\\Forms\\Controls\\SelectBox) accepts string|int|BackedEnum|null, float given.", 23],
+				["setFixedValue() on upload field 'c' has no effect.", 25],
+				[
+					"Form field 'd' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.",
+					26,
+					self::READ_BACK_TIP,
 				],
 			],
 		);
