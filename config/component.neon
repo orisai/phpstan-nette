@@ -60,6 +60,7 @@ services:
 		class: OriPhpstan\Nette\Component\Tracing\AttachmentTracer
 		arguments:
 			summaries: @orisai.trace.methodSummaries
+			questions: @orisai.trace.openQuestions
 			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 		autowired: false
