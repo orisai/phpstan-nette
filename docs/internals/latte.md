@@ -585,8 +585,16 @@ the tip naming the item; an undeclared one is a possibly undefined variable in t
 undefined variable of the target `orisai.nette.latte.possiblyUndefinedVariable`, naming the site. A block's own
 parameters take a key by name (Latte binds `$ʟ_args[N] ?? $ʟ_args['name']`), so a shape provides them as well; an
 integer key would bind one by position, so a shape with one opens the set. The rows are pinned at runtime per Latte
-line by `UnpackedArgumentsParityTest`; PHP before 8.1 throws on unpacking string keys, which the analysis does not
-model.
+line by `UnpackedArgumentsParityTest`; PHP before 8.1 throws on unpacking string keys, which PHPStan itself reports on
+the compiled array (`arrayUnpacking.stringOffset`).
+
+A same-file block include becomes a direct call of the block method (`BlockDispatchEliminator`). Arguments unpacking an
+array or keyed by an expression have no position or name the syntax tells, so they are evaluated once into
+`$ʟ_blockArgs` and each own parameter is passed as `Helpers::blockArgument($ʟ_blockArgs, <position>, '<name>')`, which
+`BlockArgumentReturnTypeExtension` types as Latte binds it (`$ʟ_args[position] ?? $ʟ_args['name']`): the value's type
+where every array the type proves certainly has the position or the name, otherwise open (a key that might be missing
+may leave the parameter's default; the contract above reports what is missing). PHPStan then checks the call on the
+include's line as for written arguments (`argument.type`).
 
 ### Include isolation (`orisai.nette.latte.includeIsolation`)
 

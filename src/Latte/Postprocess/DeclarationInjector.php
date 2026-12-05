@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Nette\Latte\Postprocess\Eliminator\BlockDispatchEliminator;
 use OriPhpstan\Nette\Latte\Runtime\PathVariables;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use PhpParser\Comment\Doc;
@@ -953,8 +954,11 @@ final class DeclarationInjector
 			? $this->capturedBlockArgTypes($blockName, $relativePath, $contexts, $bodyVarTypes)
 			: [];
 
+		$position = 0;
 		foreach ($ownParams as [$type, $name]) {
-			$params[] = new Param(new Variable($name));
+			$param = new Param(new Variable($name));
+			$param->setAttribute(BlockDispatchEliminator::OWN_PARAM_POSITION, $position++);
+			$params[] = $param;
 			if ($type !== null) {
 				$docLines[] = " * @param $type \$$name";
 			} elseif (isset($bodyVarTypes[$name])) {
