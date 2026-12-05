@@ -26,7 +26,11 @@ use OriPhpstan\Trace\Dispatch\DeclarationMemo;
 use OriPhpstan\Trace\Dispatch\DeclaredClasses;
 use OriPhpstan\Trace\Facts\Call;
 use OriPhpstan\Trace\Facts\Declaration;
+use OriPhpstan\Trace\Facts\NodeScopeWalk;
 use OriPhpstan\Trace\Facts\Reason;
+use OriPhpstan\Trace\Facts\ScopePass;
+use OriPhpstan\Trace\Facts\ScopeStage;
+use OriPhpstan\Trace\Facts\ScopeWalks;
 use OriPhpstan\Trace\Facts\StatementPosition;
 use OriPhpstan\Trace\Facts\StoppingPoint;
 use OriPhpstan\Trace\Facts\Structure;
@@ -142,6 +146,10 @@ final class TracingApiTest
 				Selector::classname(Call::class),
 				Selector::classname(Declaration::class),
 				Selector::classname(Reason::class),
+				Selector::classname(ScopePass::class),
+				Selector::classname(ScopeStage::class),
+				Selector::classname(ScopeWalks::class),
+				Selector::classname(NodeScopeWalk::class),
 				Selector::classname(StatementPosition::class),
 				Selector::classname(StoppingPoint::class),
 				Selector::classname(Structure::class),

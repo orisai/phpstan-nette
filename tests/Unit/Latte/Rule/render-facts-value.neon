@@ -14,6 +14,8 @@ services:
 	testScopeValueTyper:
 		class: OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper
 		arguments:
+			walks: OriPhpstan\Trace\Facts\ScopeWalks(parser: @currentPhpVersionRichParser)
+			pass: OriPhpstan\Trace\Facts\ScopePass(OriPhpstan\Trace\Facts\ScopeFeed())
 			parser: @currentPhpVersionRichParser
 			salt: OriPhpstan\Trace\Support\PhpstanConfigSalt()
 			valueDependencies: OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog()

@@ -10,10 +10,13 @@ use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Frame;
+use OriPhpstan\Trace\Facts\ScopePass;
+use OriPhpstan\Trace\Facts\ScopeStage;
+use OriPhpstan\Trace\Facts\ScopeWalks;
+use OriPhpstan\Trace\Facts\VariableEffects;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
-use PhpParser\Modifiers;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Stmt;
@@ -21,17 +24,10 @@ use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
-use PHPStan\Analyser\ExpressionResultStorage;
-use PHPStan\Analyser\NodeScopeResolver;
 use PHPStan\Analyser\Scope;
-use PHPStan\Analyser\ScopeContext;
-use PHPStan\Analyser\ScopeFactory;
-use PHPStan\Analyser\StatementContext;
 use PHPStan\Analyser\ValueDependencyCollector;
-use PHPStan\Dependency\DependencyResolver;
 use PHPStan\Parser\Parser;
 use PHPStan\PhpDoc\TypeStringResolver;
-use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\CallableType;
 use PHPStan\Type\ErrorType;
@@ -50,7 +46,6 @@ use function array_fill_keys;
 use function array_key_exists;
 use function array_keys;
 use function array_values;
-use function assert;
 use function count;
 use function file_get_contents;
 use function get_class;
@@ -62,7 +57,6 @@ use function ksort;
 use function serialize;
 use function sha1;
 use function sha1_file;
-use function sort;
 use function strpos;
 use function strrpos;
 use function strtolower;
@@ -92,13 +86,9 @@ final class ScopeValueTyper implements ExpressionTypes
 
 	private const FUNCTION = 'function';
 
-	private NodeScopeResolver $nodeScopeResolver;
+	private ScopeWalks $walks;
 
-	private ScopeFactory $scopeFactory;
-
-	private ReflectionProvider $reflectionProvider;
-
-	private DependencyResolver $dependencyResolver;
+	private ScopePass $pass;
 
 	private ValueDependencyCollector $valueDependencyCollector;
 
@@ -129,10 +119,8 @@ final class ScopeValueTyper implements ExpressionTypes
 	private ?PhpClosure $isFirstParty = null;
 
 	public function __construct(
-		NodeScopeResolver $nodeScopeResolver,
-		ScopeFactory $scopeFactory,
-		ReflectionProvider $reflectionProvider,
-		DependencyResolver $dependencyResolver,
+		ScopeWalks $walks,
+		ScopePass $pass,
 		ValueDependencyCollector $valueDependencyCollector,
 		Parser $parser,
 		TypeStringResolver $typeStringResolver,
@@ -144,10 +132,8 @@ final class ScopeValueTyper implements ExpressionTypes
 	)
 	{
 		$this->questions = $questions ?? new OpenQuestions();
-		$this->nodeScopeResolver = $nodeScopeResolver;
-		$this->scopeFactory = $scopeFactory;
-		$this->reflectionProvider = $reflectionProvider;
-		$this->dependencyResolver = $dependencyResolver;
+		$this->walks = $walks;
+		$this->pass = $pass;
 		$this->valueDependencyCollector = $valueDependencyCollector;
 		$this->parser = $parser;
 		$this->typeStringResolver = $typeStringResolver;
@@ -410,7 +396,7 @@ final class ScopeValueTyper implements ExpressionTypes
 		$this->questions->enter("pass\0" . $memoKey, false);
 		$this->questions->computing('scope pass');
 		try {
-			$computed = $this->compute($file, $ast, $kind, $classLike, $top, $scopeClass, $usingClass, $topStart);
+			[$computed, $stage] = $this->compute($file, $ast, $classLike, $top, $usingClass, $topStart);
 		} catch (Throwable $e) {
 			$this->questions->leave();
 
@@ -425,6 +411,10 @@ final class ScopeValueTyper implements ExpressionTypes
 			$this->contextual[$memoKey][] = [$generation, $consulted, $computed, $cut, $taint];
 
 			return [$computed, !$settled];
+		}
+
+		if ($stage !== null) {
+			$stage->keep();
 		}
 
 		if ($computed === null) {
@@ -590,21 +580,22 @@ final class ScopeValueTyper implements ExpressionTypes
 		return $best === null ? [self::SCRIPT, null, null] : [self::FUNCTION, null, $best];
 	}
 
+	// The core's scope walk of the body (ScopeWalks), run once: it types the wanted expressions and feeds the body's
+	// scope tier, staged until the caller keeps it (a pass cut by an open question keeps nothing).
+
 	/**
-	 * @param array<Node> $ast
+	 * @param array<Node\Stmt> $ast
 	 * @param ClassMethod|Function_|null $top
-	 * @return array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}|null
+	 * @return array{array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}|null, ScopeStage|null}
 	 */
 	private function compute(
 		string $file,
 		array $ast,
-		string $kind,
 		?ClassLike $classLike,
 		?Node $top,
-		?string $scopeClass,
 		?string $usingClass,
 		int $topStart
-	): ?array
+	): array
 	{
 		if ($this->bootstrapFilesLoader !== null) {
 			$this->bootstrapFilesLoader->load();
@@ -631,74 +622,39 @@ final class ScopeValueTyper implements ExpressionTypes
 
 		$saved = $this->detachCollector();
 		$this->valueDependencyCollector->startFile($file);
+		$stage = null;
 		try {
-			$scope = $this->scopeFactory->create(ScopeContext::create($file));
-			if ($kind === self::SCRIPT) {
-				$dependencies = $this->nodeScopeResolver->processFileNodes($ast, $scope, $callback);
+			if ($top === null) {
+				$walk = $this->walks->ofFile($file, $ast);
+				$dependencies = $walk->walk($callback);
 			} else {
-				$namespaced = $classLike !== null
-					? $scopeClass
-					: ($top instanceof Function_ ? DeclaredNames::ofFunction($top) : null);
-				$separator = $namespaced === null ? false : strrpos($namespaced, '\\');
-				if ($namespaced !== null && $separator !== false) {
-					$scope = $scope->enterNamespace(substr($namespaced, 0, $separator));
-				}
-
-				if ($scopeClass !== null) {
-					$scope = $usingClass !== null
-						? $scope->enterClass($this->reflectionProvider->getClass($usingClass))
-						->enterTrait($this->reflectionProvider->getClass($scopeClass))
-						: $scope->enterClass($this->reflectionProvider->getClass($scopeClass));
-				}
-
-				if ($usingClass !== null && $top instanceof ClassMethod && $scopeClass !== null) {
-					$top = $this->asUsed($top, $scopeClass, $usingClass);
-				}
-
-				$parent = $classLike ?? $top;
-				assert($parent !== null && $top !== null);
-				$walkScope = $scope->toWalkScope();
-				$storage = new ExpressionResultStorage();
-				$walkScope->pushExpressionResultStorage($storage);
-				$gatherers = $this->nodeScopeResolver->suspendNodeGatherers();
-				try {
-					$dependencies = $this->nodeScopeResolver->processStmtNodesInternal(
-						$parent,
-						[$top],
-						$walkScope,
-						$storage,
-						$callback,
-						StatementContext::createTopLevel(),
-					)->getDependencies();
-				} finally {
-					$this->nodeScopeResolver->restoreNodeGatherers($gatherers);
-					$walkScope->popExpressionResultStorage();
-				}
+				$walk = $this->walks->ofBody($file, $top, $classLike, $usingClass);
+				$stage = $this->pass->stage(VariableEffects::of($top), $walk, $usingClass, $callback);
+				$dependencies = $stage !== null ? $stage->dependencies() : null;
 			}
 
-			$resolved = $this->dependencyResolver->resolveFileDependencies($dependencies, []);
-			foreach ($resolved->getClassReflections() as $classReflection) {
+			if ($dependencies === null) {
+				$this->valueDependencyCollector->finishFile();
+				$this->restoreCollector($saved);
+
+				return [null, null];
+			}
+
+			foreach ($walk->dependedOnClasses() as $classReflection) {
 				$this->valueDependencyCollector->noteClassDependency($classReflection);
 			}
 		} catch (Throwable $e) {
 			$this->valueDependencyCollector->finishFile();
 			$this->restoreCollector($saved);
 
-			return null;
+			return [null, null];
 		}
 
 		$valueDependencies = $this->valueDependencyCollector->finishFile();
 		$this->restoreCollector($saved);
 
 		$files = [$file => self::hash($file)];
-		$dependencyFiles = [];
-		foreach ([...$resolved->getFileDependencies(), ...$resolved->getUsedTraitFileDependencies()] as $dependency) {
-			$dependencyFiles[$dependency] = true;
-		}
-
-		$dependencyFiles = array_keys($dependencyFiles);
-		sort($dependencyFiles, SORT_STRING);
-		foreach ($dependencyFiles as $dependency) {
+		foreach ($dependencies as $dependency) {
 			$files[$dependency] ??= self::hash($dependency);
 		}
 
@@ -720,66 +676,9 @@ final class ScopeValueTyper implements ExpressionTypes
 
 		ksort($types, SORT_STRING);
 
-		return ['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => array_values($values)];
-	}
-
-	// A trait method is analysed under the name and visibility the using class's adaptations give it, as PHPStan's
-	// TraitUseHandler does: the last alias of the method in a `use` of the trait names it.
-	private function asUsed(ClassMethod $method, string $traitName, string $usingClass): ClassMethod
-	{
-		$file = $this->reflectionProvider->getClass($usingClass)->getFileName();
-		if ($file === null) {
-			return $method;
-		}
-
-		$lower = strtolower($method->name->toString());
-		$newName = null;
-		$newModifier = null;
-		foreach ((new NodeFinder())->findInstanceOf($this->parser->parseFile($file), ClassLike::class) as $classLike) {
-			if (DeclaredNames::ofClass($classLike) !== $usingClass) {
-				continue;
-			}
-
-			foreach ($classLike->getTraitUses() as $traitUse) {
-				$usesTrait = false;
-				foreach ($traitUse->traits as $trait) {
-					$usesTrait = $usesTrait || $trait->toString() === $traitName;
-				}
-
-				if (!$usesTrait) {
-					continue;
-				}
-
-				foreach ($traitUse->adaptations as $adaptation) {
-					if (
-						!$adaptation instanceof Stmt\TraitUseAdaptation\Alias
-						|| strtolower($adaptation->method->toString()) !== $lower
-						|| ($adaptation->trait !== null && $adaptation->trait->toString() !== $traitName)
-					) {
-						continue;
-					}
-
-					$newModifier = $adaptation->newModifier ?? $newModifier;
-					$newName = $adaptation->newName ?? $newName;
-				}
-			}
-		}
-
-		if ($newName === null && $newModifier === null) {
-			return $method;
-		}
-
-		$used = clone $method;
-		if ($newModifier !== null) {
-			$used->flags = $used->flags & ~Modifiers::VISIBILITY_MASK | $newModifier;
-		}
-
-		if ($newName !== null) {
-			$used->setAttribute('originalTraitMethodName', $lower);
-			$used->name = $newName;
-		}
-
-		return $used;
+		return [['start' => $topStart, 'types' => $types, 'files' => $files, 'values' => array_values(
+			$values,
+		)], $stage];
 	}
 
 	/**

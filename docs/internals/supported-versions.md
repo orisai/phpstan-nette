@@ -92,7 +92,8 @@ pins the phar service definitions per version. Diff in the phar:
   `ResultCacheValueExtension`, `FileContentHasher`), `AnalyserResultFinalizer`, `ValueDependencyCollector`,
   `DependencyTracker`, `CollectedDataEmitter`, `Collectors\Collector` (its scope type), `Node\CollectedDataNode`;
 - `Command\BootstrapFilesRunner`, `File\FileFinder`, `File\FileExcluder`;
-- the per-body scope pass of `ScopeValueTyper` ([phpstan-workarounds.md](phpstan-workarounds.md#template-values-typed-by-a-per-body-scope)):
+- the per-body scope pass of `ScopeValueTyper` ([phpstan-workarounds.md](phpstan-workarounds.md#template-values-typed-by-a-per-body-scope);
+  the walk is the tracing core's `Facts\NodeScopeWalk` since 2026-12-05, reviewed with the core and still pinned here):
   `NodeScopeResolver::processStmtNodesInternal()`, `processFileNodes()`, `suspendNodeGatherers()`,
   `restoreNodeGatherers()`, `InternalStatementResult::getDependencies()`, `ExpressionResultStorage`,
   `MutatingScope::toWalkScope()`, `pushExpressionResultStorage()`, `popExpressionResultStorage()`, `enterTrait()`,
