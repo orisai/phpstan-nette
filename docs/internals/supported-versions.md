@@ -43,7 +43,7 @@ profile installs and nobody reviewed: installing it fails the guard.
 | `nette/forms` | 3.2 | 3.2.0 | 3.2.10 | 2026-11-18 |
 | `nette/forms` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |
 | `nette/di` | 3.1 | 3.1.3 | 3.1.10 | 2026-11-18 |
-| `nette/di` | 3.2 | 3.2.0 | 3.2.8 | 2026-11-18 |
+| `nette/di` | 3.2 | 3.2.0 | 3.2.9 | 2026-12-05 |
 | `nette/utils` | 3.2 | 3.2.0 | 3.2.10 | 2026-11-18 |
 | `nette/utils` | 4.0 | 4.0.0 | – | – |
 | `nette/utils` | 4.1 | 4.1.0 | 4.1.6 | 2026-11-18 |
@@ -334,6 +334,7 @@ their release notes. The newer upstream releases found since were reviewed on 20
 | `nette/caching` | 4.0.0 | allowed in `require-dev` and installed in the primary set; `DeterministicCacheNode::of()` copies every property of the bridge's node, so 4.0's `$tagRanges` reaches the print as 3.x's `$endLine` did (3525475) |
 | `phpstan/phpstan` | 2.4.0 | reviewed 2026-12-04 and made the floor (every profile installs it, the 2.3 row and php-parser's 5.9 row are gone); see [PHPStan 2.4.0](#phpstan-240) |
 | `phpstan/phpstan-nette` | 2.0.16 | reviewed 2026-12-05 against 2.0.15 (installed by every profile but `lowest`): CI, mutation testing and `.gitattributes` only (the `e2e` and `.agents` directories left out of the archive); `src/`, `extension.neon` and `rules.neon` unchanged, the patch applies |
+| `nette/di` | 3.2.9 | reviewed 2026-12-05 against 3.2.8 (installed in the primary set, `latte2-nette32`, `latte30` and `php-next`; no 3.1 release since 3.1.10, 3.3.0-RC1 is a pre-release): the NEON replacing operator `!` accepts a non-array value (`Config\Replacement`, resolved by `Compiler::processSchema()` and `DefinitionSchema::normalize()`), `ContainerLoader` accepts a `void` generator and invalidates opcache only for a container file it loaded before, `DependencyChecker` skips the empty file of an internal class, `Reference::isType()`/`isSelf()` gain assert tags, `ContainerPanel` hides sensitive keys; the generated container (`PhpGenerator`, `exportMeta()`, the definitions' `generateMethod()`), `Container`, `Autowiring`, `DIExtension` and `ParametersExtension` unchanged, so the compiled containers the analysis reads and their lookups are the same; the library reads no NEON itself |
 
 Each finding: package and version, what changed, what the library does today, the proposed support.
 
