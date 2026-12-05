@@ -466,8 +466,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the traced object holds what a statement assigns to it, an offset of an object a property holds is what the object
   answers (`Values::of()`), and PHPStan's `dumpType()`/`assertType()` functions run nothing on the trace
   (`Composer::ANALYSIS_ONLY_FUNCTIONS`)
-- Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through PHPStan internals
-  guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
+- Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through the tracing core's
+  scope walk, `Facts\ScopeWalks`, run by its `ScopePass`, which feeds the body's scope tier from the same walk and keeps
+  it only for a pass no open question cut; the PHPStan internals guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
   values extensions declare in the facts' read set and envelope; `AssignedValueTyper` types only what the trace needs a
   class or a constant of, and a parameter its body reassigns is no longer typed as its declaration; joined type
   descriptions go through `TypeDescriptionUnion` (PHPStan's union of the parsed types), and `SignalWiring` runs a

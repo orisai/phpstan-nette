@@ -188,3 +188,35 @@ This branch builds only on the existing notions: identities are the core's held 
 one extension that belongs in the shared definition is the clone arm, made in the forms domain's hooks
 (`ComponentTreeTraceHooks::cloned()`) because the core is moving — the shared definition should make a clone a new
 identity in `Values::of()`.
+
+## The template value typer on the core's scope pass (2026-12-05)
+
+`Latte\Bridge\Tracing\ScopeValueTyper` (the core's `Compose\ExpressionTypes` for every trace: Latte's template values,
+the forms trace's receivers and constant strings) types an expression with PHPStan's scope at it, from one PHPStan walk
+of the PHP body holding it. The ASTs are PHP files the trace reads (first-party bodies, vendor bodies a trace enters),
+parsed by `orisai.trace.sharedRichParser` (the analysed files' own AST); compiled Latte templates are never typed here
+(PHPStan analyses them itself). A trait method is walked per using class; the closures and arrow functions a body
+declares are walked with it. What it answers, and where the answer comes from since this round:
+
+| Question | Today (before) | Core fact / gap |
+|---|---|---|
+| the scope at each node of a method or function, entered for its declaring class (a trait's for the using class, under the using class's alias) | its own walk: `NodeScopeResolver::processStmtNodesInternal()`, `enterNamespace()`/`enterClass()`/`enterTrait()`, `toWalkScope()`, an `ExpressionResultStorage`, suspended node gatherers, `asUsed()` | **moved**: `Facts\ScopeWalks::ofBody()` (`NodeScopeWalk`), run through `ScopePass::stage()` with the typer's observer |
+| the scope at each node of a script (no method or function holds the expression) | `processFileNodes()` | **moved**: `ScopeWalks::ofFile()`, walked directly (observer only; the top level's facts are not fed: a gap below) |
+| the files the types depend on | `DependencyResolver::resolveFileDependencies()`, file and used-trait dependencies | **moved**: the walk returns them (`ScopeWalk::walk()`, `ScopeStage::dependencies()`), sorted, the body's own file left out; the typer adds its own file and hashes each |
+| the values extensions declare (`DependencyTracker`) | `ValueDependencyCollector` frame saved/restored around the walk, `noteClassDependency()` of the resolved classes | domain, around the core's walk (the core checklist's item 4): `NodeScopeWalk::dependedOnClasses()` hands the classes |
+| which body holds the expression | `locate()`: the innermost method of a class-like by span, else a function, else the script (`NodeFinder`) | **gap**: no core query "the function-like declared in a file that holds a position"; the core knows a body's declarations (`declarations()`) but has no facts of a file it was not asked about |
+| the class context | the declaring class (`namespacedName`), the trace frame's class for a trait | domain (the frame) |
+| which expressions are kept | `wanted()`: assigned values (`=`, `op=`, `=&`), array item values, argument values, the variable a method is called on (not `$this`) | partly the core's (assigned values are the WRITE/UPDATE/BIND effects' `getValue()`, arguments `calls()`), **gap** for array items and method receivers; kept as a selection (`NodeFinder`), unchanged |
+| the type at an expression | `Scope::getType()` in the walk's callback, unioned per expression, described (`describe()`) | domain: the observer of the core's walk (`ScopePass::stage(…, $observe)`); the scope tier keeps no expression types (per context, described and persisted here) |
+| the store key's rest of the file | `context()`: the file without the bodies of its other methods and functions (`NodeFinder`) | **gap** (as "which body"), kept |
+| a pass cut by an open question | `OpenQuestions` frame `pass\0<memo key>`, `computing('scope pass')`, provisional variants per generation | domain, and what the walk fed is staged (`ScopeStage`) and kept only when the pass is storable (`keep()`), so a provisional walk feeds no body's scope tier |
+| the scope tier of the body (by-reference arguments, never-returning calls, decided conditions and loops, clones) | none | **new**: fed by the same walk, completed in the context (`''`, or the using class of a trait method), closures included |
+
+Memo and store keys (unchanged): `$bodies[file \0 kind \0 topStart \0 scopeClass \0 usingClass]`, `$contextual` (the
+provisional variants: generation, consulted questions, cut, taint), `$parsed[description]`; on disk
+`LatteAnalysisCache::readContentAddressed(sha1([FORMAT_VERSION, salt, file, kind, scopeClass, usingClass, bodyText]),
+'scope-values|' . file)` holding the context hash, the files with hashes, the values and the consulted questions.
+`FORMAT_VERSION` stays 5, `codeVersion()` and the salt are unchanged: every stored entry is still valid.
+
+Cost counters: `OpenQuestions::computing('scope pass')` per pass computed (`WarmRunCostSpawnTest` pins none on a warm
+run), the core's `ScopePass::passes()` and `fed()` per walk feeding a body.

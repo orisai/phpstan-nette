@@ -5,6 +5,9 @@ namespace Tests\OriPhpstan\Nette\Toolkit;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Trace\Facts\ScopeFeed;
+use OriPhpstan\Trace\Facts\ScopePass;
+use OriPhpstan\Trace\Facts\ScopeWalks;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use PHPStan\Analyser\NodeScopeResolver;
 use PHPStan\Analyser\ScopeFactory;
@@ -30,11 +33,17 @@ final class ScopeValueTypers
 		assert($parser instanceof Parser);
 		$collector = $container->getByType(ValueDependencyCollector::class);
 
+		$reflectionProvider = $container->getByType(ReflectionProvider::class);
+
 		return new ScopeValueTyper(
-			$container->getByType(NodeScopeResolver::class),
-			$container->getByType(ScopeFactory::class),
-			$container->getByType(ReflectionProvider::class),
-			$container->getByType(DependencyResolver::class),
+			new ScopeWalks(
+				$container->getByType(NodeScopeResolver::class),
+				$container->getByType(ScopeFactory::class),
+				$reflectionProvider,
+				$container->getByType(DependencyResolver::class),
+				$parser,
+			),
+			new ScopePass(new ScopeFeed($reflectionProvider, $container)),
 			$collector,
 			$parser,
 			$container->getByType(TypeStringResolver::class),

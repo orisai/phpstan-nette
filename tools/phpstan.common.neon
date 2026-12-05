@@ -371,10 +371,11 @@ parameters:
 			path: ../tests/Integration/Latte/Invalidation/Fixtures/SettingFileReturnTypeExtension.php
 			reportUnmatched: false
 
-		# Template values are typed by a per-body scope pass and its dependencies, through PHPStan's walk, dependency
-		# and value-dependency internals (phpstan-workarounds.md, "Template values typed by a per-body scope").
+		# Template values are typed by the tracing core's per-body scope walk (its NodeScopeWalk holds the walk and
+		# dependency internals); the typer records the values extensions declare through PHPStan's value-dependency
+		# internals (phpstan-workarounds.md, "Template values typed by a per-body scope").
 		-
-			identifiers: [phpstanApi.constructor, phpstanApi.method]
+			identifier: phpstanApi.method
 			path: ../src/Latte/Bridge/Tracing/ScopeValueTyper.php
 		-
 			identifier: phpstanApi.method

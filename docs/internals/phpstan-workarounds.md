@@ -469,15 +469,19 @@ steps 3 to 6 above are the evidence that matters.
   analysed: the pass resets no per-file state and records the extensions' values into a frame of its own.
 - **Because.** The scope-free `AssignedValueTyper` re-implemented PHPStan's inference for this slice of PHP and lost
   precision; the owner chose the scope at the time it costs (ruling 2026-11-19). No public API walks a body outside
-  `FileAnalyser` with its dependencies, so the pass uses internals (ruling 2026-11-18):
+  `FileAnalyser` with its dependencies, so the pass uses internals (ruling 2026-11-18). Since 2026-12-05 the walk is
+  the tracing core's (`OriPhpstan\Trace\Facts\ScopeWalks`, `NodeScopeWalk`, run through `ScopePass::stage()`, which
+  feeds the body's scope tier from the same walk; phpstan-trace `docs/internals/general-semantics.md`, "The scope pass
+  moved for the template value typer"), which holds the walk's internals:
   - `NodeScopeResolver::processStmtNodesInternal()` with `InternalStatementResult::getDependencies()` (the public
     `processStmtNodes()` drops them), `processFileNodes()` for a script, `suspendNodeGatherers()`/
     `restoreNodeGatherers()`, `MutatingScope::toWalkScope()`, `push`/`popExpressionResultStorage()` and a fresh
     `ExpressionResultStorage`, `MutatingScope::enterTrait()` for a trait method (renamed and re-scoped by the using
-    class's aliases as `TraitUseHandler` does);
+    class's aliases as `TraitUseHandler` does), in the core;
   - `DependencyResolver::resolveFileDependencies()` (with no analysed files, so a first-party file is a file and an
-    installed package's is a package) and `ResolvedDependencies`;
-  - `ValueDependencyCollector::startFile()`/`noteClassDependency()`/`finishFile()` for the values extensions declare
+    installed package's is a package) and `ResolvedDependencies`, in the core (the walk hands back the files and
+    `NodeScopeWalk::dependedOnClasses()`);
+  - here, around the core's walk: `ValueDependencyCollector::startFile()`/`noteClassDependency()`/`finishFile()` for the values extensions declare
     through `DependencyTracker`, its private state (`analysedFile`, `values`, `dependents`, `dependedOnClasses`,
     `collectedDataRuleValues`) saved before and restored after, so a pass nested in another file's analysis or in a
     rule on collected data leaves its record alone; `getExtension()` re-asks a kept value;
