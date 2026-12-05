@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArrayItem;
@@ -210,7 +211,7 @@ final class ComponentAddExtractor
 	private function visit(Node $node, AddContext $context): void
 	{
 		if ($node instanceof ClassLike) {
-			$name = isset($node->namespacedName) ? $node->namespacedName->toString() : null;
+			$name = DeclaredNames::ofClass($node);
 			if ($name !== null) {
 				$this->declare($node, $name);
 			}
@@ -236,7 +237,7 @@ final class ComponentAddExtractor
 				null,
 				false,
 				false,
-				$node->namespacedName !== null ? $node->namespacedName->toString() : $node->name->toString(),
+				DeclaredNames::ofFunction($node),
 				$node,
 				$node->stmts,
 				false,

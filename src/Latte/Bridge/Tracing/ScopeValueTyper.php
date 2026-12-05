@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
@@ -321,11 +322,11 @@ final class ScopeValueTyper implements ExpressionTypes
 		$scopeClass = null;
 		$usingClass = null;
 		if ($classLike !== null) {
-			if (!isset($classLike->namespacedName)) {
+			$scopeClass = DeclaredNames::ofClass($classLike);
+			if ($scopeClass === null) {
 				return [null, false];
 			}
 
-			$scopeClass = $classLike->namespacedName->toString();
 			if ($classLike instanceof Stmt\Trait_) {
 				$usingClass = $frame->isFree() || $frame->getLexicalClass()->isTrait()
 					? ($frame->isFree() ? null : $frame->getEntryClass()->getName())
@@ -636,11 +637,11 @@ final class ScopeValueTyper implements ExpressionTypes
 				$dependencies = $this->nodeScopeResolver->processFileNodes($ast, $scope, $callback);
 			} else {
 				$namespaced = $classLike !== null
-					? $classLike->namespacedName
-					: ($top instanceof Function_ ? $top->namespacedName : null);
-				$namespace = $namespaced === null ? null : $namespaced->slice(0, -1);
-				if ($namespace !== null) {
-					$scope = $scope->enterNamespace($namespace->toString());
+					? $scopeClass
+					: ($top instanceof Function_ ? DeclaredNames::ofFunction($top) : null);
+				$separator = $namespaced === null ? false : strrpos($namespaced, '\\');
+				if ($namespaced !== null && $separator !== false) {
+					$scope = $scope->enterNamespace(substr($namespaced, 0, $separator));
 				}
 
 				if ($scopeClass !== null) {
@@ -735,7 +736,7 @@ final class ScopeValueTyper implements ExpressionTypes
 		$newName = null;
 		$newModifier = null;
 		foreach ((new NodeFinder())->findInstanceOf($this->parser->parseFile($file), ClassLike::class) as $classLike) {
-			if (!isset($classLike->namespacedName) || $classLike->namespacedName->toString() !== $usingClass) {
+			if (DeclaredNames::ofClass($classLike) !== $usingClass) {
 				continue;
 			}
 

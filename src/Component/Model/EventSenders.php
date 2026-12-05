@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Model;
 
+use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -332,7 +333,7 @@ final class EventSenders
 		}
 
 		foreach ((new NodeFinder())->findInstanceOf($stmts, ClassLike::class) as $node) {
-			if ($node->namespacedName !== null && strtolower($node->namespacedName->toString()) === strtolower($name)) {
+			if (strtolower((string) DeclaredNames::ofClass($node)) === strtolower($name)) {
 				return $node;
 			}
 		}

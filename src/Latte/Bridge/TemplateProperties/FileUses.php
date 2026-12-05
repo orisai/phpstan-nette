@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
+use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -151,7 +152,7 @@ final class FileUses
 
 	private function classLike(Stmt\ClassLike $node): void
 	{
-		$class = $node->namespacedName === null ? null : $node->namespacedName->toString();
+		$class = DeclaredNames::ofClass($node);
 		$outer = [$this->properties, $this->methodReturns];
 		$this->properties = [];
 		$this->methodReturns = [];

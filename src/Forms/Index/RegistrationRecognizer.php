@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Index;
 use OriPhpstan\Nette\Forms\Graph\ClosureScope;
 use OriPhpstan\Nette\Forms\Graph\RegisteringMethodName;
 use OriPhpstan\Nette\Forms\Inference\EventPropertyName;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -460,11 +461,9 @@ final class RegistrationRecognizer
 	public function freeFunctionParamMutations(Function_ $function): array
 	{
 		$names = [$function->name->toString()];
-		if (isset($function->namespacedName)) {
-			$namespaced = $function->namespacedName->toString();
-			if ($namespaced !== $names[0]) {
-				$names[] = $namespaced;
-			}
+		$namespaced = DeclaredNames::ofFunction($function);
+		if ($namespaced !== $names[0]) {
+			$names[] = $namespaced;
 		}
 
 		$facts = [];

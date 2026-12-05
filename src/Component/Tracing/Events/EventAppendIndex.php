@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Tracing\Events;
 
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Trace\Ir\CallableCreation;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -168,7 +169,8 @@ final class EventAppendIndex
 
 		$appends = [];
 		foreach ((new NodeFinder())->findInstanceOf($ast, ClassLike::class) as $class) {
-			if (!isset($class->namespacedName)) {
+			$className = DeclaredNames::ofClass($class);
+			if ($className === null) {
 				continue;
 			}
 
@@ -186,7 +188,7 @@ final class EventAppendIndex
 
 						$appends[] = new EventAppend(
 							$file,
-							$class->namespacedName->toString(),
+							$className,
 							$method->name->toString(),
 							$method->getStartLine(),
 							$event,

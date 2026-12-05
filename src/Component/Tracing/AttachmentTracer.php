@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Tracing;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\PathState;
@@ -186,8 +187,7 @@ final class AttachmentTracer
 		if ($method !== null) {
 			$composer->invoke($method, $initial);
 		} elseif ($node instanceof Function_) {
-			$name = $node->namespacedName === null ? $node->name->toString() : $node->namespacedName->toString();
-			$composer->invokeFunction($name, $file, $node, $initial);
+			$composer->invokeFunction(DeclaredNames::ofFunction($node), $file, $node, $initial);
 		} elseif ($node instanceof Closure || $node instanceof ArrowFunction) {
 			$composer->invokeClosure($node, $entryClass, $file, $initial);
 		}

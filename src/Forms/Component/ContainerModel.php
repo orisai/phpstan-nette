@@ -27,6 +27,7 @@ use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -1825,7 +1826,7 @@ final class ContainerModel
 
 		$name = $scope->getClassReflection()->getName();
 		foreach ($this->fileClasses($scope->getFile()) as $class) {
-			if (isset($class->namespacedName) && $class->namespacedName->toString() === $name) {
+			if (DeclaredNames::ofClass($class) === $name) {
 				return $class;
 			}
 		}

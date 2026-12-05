@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Index;
 
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassLike;
@@ -107,13 +108,11 @@ final class FileFactIndex
 		}
 
 		foreach ($this->fileClassLikes($ast) as $classLike) {
-			// Anonymous classes leave namespacedName uninitialized (not null); the collectors key
-			// only named class-likes, so skip them without tripping the typed-property access.
-			if (!isset($classLike->namespacedName)) {
+			$className = DeclaredNames::ofClass($classLike);
+			if ($className === null) {
 				continue;
 			}
 
-			$className = $classLike->namespacedName->toString();
 			foreach ($classLike->getTraitUses() as $traitUseStmt) {
 				foreach ($traitUseStmt->traits as $trait) {
 					$facts[] = RegistrationFact::traitUse($className, $trait->toString());

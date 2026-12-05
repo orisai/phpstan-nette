@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Tree;
 
 use OriPhpstan\Nette\Component\Model\EventSenders;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -387,7 +388,7 @@ final class HandlerSenders
 		}
 
 		foreach ((new NodeFinder())->findInstanceOf($stmts, ClassLike::class) as $node) {
-			if ($node->namespacedName !== null && strtolower($node->namespacedName->toString()) === strtolower($name)) {
+			if (strtolower((string) DeclaredNames::ofClass($node)) === strtolower($name)) {
 				return $node;
 			}
 		}
