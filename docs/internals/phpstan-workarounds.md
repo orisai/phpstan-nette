@@ -637,7 +637,7 @@ steps 3 to 6 above are the evidence that matters.
 - **Because.** phpstan-nette's extensions answer first and always (`IComponent`, `ArrayHash`, `mixed`) and cannot be
   switched off without the patch.
 - **Needs.** The switches upstream in phpstan-nette.
-- **Cost.** A patch step for users, verified against phpstan-nette 2.0.8 – 2.0.15.
+- **Cost.** A patch step for users, verified against phpstan-nette 2.0.8 – 2.0.16.
 - **Gone when.** phpstan-nette ships the parameters; the patch and its docs go.
 
 ## Other non-API uses
