@@ -198,6 +198,48 @@ final class FormCloneVendorTest extends BaseTestCase
 		self::assertCloneThrows($parent);
 	}
 
+	// A form under a child is cloned only through children keeping the component model's deep clone: a child whose
+	// __clone() does not call its parent's keeps its children, the form among them, uncloned (FormCloneRule's proof
+	// through children, design-rulings.md).
+	public function testAFormUnderAChildIsClonedThroughChildrenKeepingTheDeepClone(): void
+	{
+		$deep = new class extends Control {
+
+			public function __clone()
+			{
+				parent::__clone();
+			}
+
+		};
+		$deep->addComponent(new UiForm(), 'form');
+		$parent = new class extends Control {
+
+		};
+		$parent->addComponent($deep, 'child');
+		self::assertCloneThrows($parent);
+
+		$shallow = new class extends Control {
+
+			public function __clone()
+			{
+				// the children stay the original's
+			}
+
+		};
+		$form = new UiForm();
+		$shallow->addComponent($form, 'form');
+		$holder = new class extends Control {
+
+		};
+		$holder->addComponent($shallow, 'child');
+		$copy = clone $holder;
+		$copied = self::children($copy)[0];
+		self::assertNotSame($shallow, $copied);
+		self::assertInstanceOf(Control::class, $copied);
+		self::assertSame([$form], self::children($copied));
+		self::assertSame($shallow, $form->getParent());
+	}
+
 	private static function assertCloneThrows(Control $control): void
 	{
 		try {

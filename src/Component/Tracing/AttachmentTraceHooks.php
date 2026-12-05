@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Trace\Compose\Flow;
@@ -131,7 +132,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 	/** @var array<string, array{Certainty::*, list<string>, bool}> */
 	private array $reads = [];
 
-	/** @var array<string, non-empty-list<string>|null> */
+	/** @var array<string, array{non-empty-list<string>, list<string>}|null> */
 	private array $clones = [];
 
 	private ComponentTreeModel $tree;
@@ -176,7 +177,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 	}
 
 	/**
-	 * @return array<string, non-empty-list<string>|null>
+	 * @return array<string, array{non-empty-list<string>, list<string>}|null>
 	 */
 	public function getClones(): array
 	{
@@ -184,9 +185,10 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 	}
 
 	// A clone in the traced body itself, before its statement runs: the classes of the forms containers every object the
-	// copied value may be holds as a child on the path, which the component model's Container::__clone() clones and
-	// nette/forms' Container::__clone() refuses (FormCloneVendorTest), joined over the paths reaching it. A path it is
-	// proven on ends there by the throw, as the forms trace ends one at a clone of a form.
+	// copied value may be holds as a child or under children on the path, which the component model's
+	// Container::__clone() clones and nette/forms' Container::__clone() refuses (FormCloneVendorTest), with the classes of
+	// the children between, joined over the paths reaching it. A path it is proven on ends there by the throw, as the
+	// forms trace ends one at a clone of a form.
 	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?string
 	{
 		if (
@@ -203,24 +205,43 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		}
 
 		$key = AttachmentTrace::cloneKey($operation);
-		$proven = self::readsHeld($cloned) ? $this->formsChildren($cloned, $frame, $state) : null;
+		$proven = self::readsHeld($cloned) ? $this->formsCopied($cloned, $frame, $state) : null;
 		$found = $proven;
 		if (array_key_exists($key, $this->clones)) {
 			$known = $this->clones[$key];
-			$found = $known === null || $found === null ? null : array_values(array_unique([...$known, ...$found]));
+			$found = $known === null || $found === null
+				? null
+				: [
+					array_values(array_unique([...$known[0], ...$found[0]])),
+					array_values(array_unique([...$known[1], ...$found[1]])),
+				];
 		}
 
 		$this->clones[$key] = $found;
 
-		return $proven !== null && $this->clonesChildrenOfAll($cloned, $frame, $state)
+		return $proven !== null && $this->clonesChildrenOfAll($cloned, $proven[1], $frame, $state)
 			? NotImplementedException::class
 			: null;
 	}
 
-	// Every object the value may be is of a class keeping the component model's Container::__clone(), which clones
-	// every child attached.
-	private function clonesChildrenOfAll(Expr $cloned, Frame $frame, PathState $state): bool
+	// Every object the value may be and every child between it and a form is of a class keeping the component model's
+	// Container::__clone(), which clones every child attached.
+
+	/**
+	 * @param list<string> $between
+	 */
+	private function clonesChildrenOfAll(Expr $cloned, array $between, Frame $frame, PathState $state): bool
 	{
+		foreach ($between as $class) {
+			if (!$this->reflectionProvider->hasClass($class)) {
+				return false;
+			}
+
+			if (!self::clonesChildren($this->reflectionProvider->getClass($class))) {
+				return false;
+			}
+		}
+
 		foreach (Values::of($cloned, $frame, $state, $this) as $id => $_) {
 			$class = $id === ValueId::ENTRY
 				? $frame->getEntryClass()
@@ -276,9 +297,9 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 	}
 
 	/**
-	 * @return non-empty-list<string>|null
+	 * @return array{non-empty-list<string>, list<string>}|null
 	 */
-	private function formsChildren(Expr $cloned, Frame $frame, PathState $state): ?array
+	private function formsCopied(Expr $cloned, Frame $frame, PathState $state): ?array
 	{
 		$ids = Values::of($cloned, $frame, $state, $this);
 		if ($ids === []) {
@@ -286,28 +307,86 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		}
 
 		$tree = ComponentTreeModel::tree($state);
-		$classes = [];
+		$forms = [];
+		$between = [];
 		foreach ($ids as $id => $_) {
-			if (!$tree->tracks($id)) {
+			$copied = $this->formsUnder($id, $tree, 0);
+			if ($copied === null) {
 				return null;
 			}
 
-			$found = [];
-			foreach ($tree->children($id) as [$presence, $held]) {
-				$forms = $presence === Certainty::HAPPENS ? $this->formsClasses($held) : null;
-				if ($forms !== null) {
-					$found = [...$found, ...$forms];
-				}
-			}
-
-			if ($found === []) {
-				return null;
-			}
-
-			$classes = [...$classes, ...$found];
+			$forms = [...$forms, ...$copied[0]];
+			$between = [...$between, ...$copied[1]];
 		}
 
-		return array_values(array_unique($classes));
+		return [array_values(array_unique($forms)), array_values(array_unique($between))];
+	}
+
+	// The forms containers the trace created that the container holds as a child for certain, or under such a child
+	// every object of which is a component-model container the trace created holding one in turn, with the classes of
+	// those children; null where it holds none on the path.
+
+	/**
+	 * @return array{non-empty-list<string>, list<string>}|null
+	 */
+	private function formsUnder(string $id, ComponentTreeState $tree, int $depth): ?array
+	{
+		if (!$tree->tracks($id) || $depth > 8) {
+			return null;
+		}
+
+		$forms = [];
+		$between = [];
+		foreach ($tree->children($id) as [$presence, $held]) {
+			$child = $presence === Certainty::HAPPENS ? $this->formsOfChild($held, $tree, $depth) : null;
+			if ($child !== null) {
+				$forms = [...$forms, ...$child[0]];
+				$between = [...$between, ...$child[1]];
+			}
+		}
+
+		return $forms === [] ? null : [$forms, $between];
+	}
+
+	/**
+	 * @param array<string, true> $held
+	 * @return array{non-empty-list<string>, list<string>}|null
+	 */
+	private function formsOfChild(array $held, ComponentTreeState $tree, int $depth): ?array
+	{
+		$forms = [];
+		$between = [];
+		foreach ($held as $object => $_) {
+			$class = ValueId::isAllocation($object) ? ValueId::allocatedClass($object) : null;
+			if ($class === null || !$this->reflectionProvider->hasClass($class)) {
+				return null;
+			}
+
+			$reflection = $this->reflectionProvider->getClass($class);
+			if ($reflection->is(ComponentExistenceRule::FORMS_CONTAINER)) {
+				if (
+					!$reflection->hasNativeMethod('__clone')
+					|| $reflection->getNativeMethod('__clone')->getDeclaringClass()->getName()
+						!== ComponentExistenceRule::FORMS_CONTAINER
+				) {
+					return null;
+				}
+
+				$forms[] = $class;
+
+				continue;
+			}
+
+			$under = $reflection->is(ModelContainer::class) ? $this->formsUnder($object, $tree, $depth + 1) : null;
+			if ($under === null) {
+				return null;
+			}
+
+			$forms = [...$forms, ...$under[0]];
+			$between = [...$between, $class, ...$under[1]];
+		}
+
+		return $forms === [] ? null : [$forms, $between];
 	}
 
 	// The class keeps the component model's Container::__clone(), which clones every child attached.
@@ -316,38 +395,6 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		return $class->is(ModelContainer::class)
 			&& $class->hasNativeMethod('__clone')
 			&& $class->getNativeMethod('__clone')->getDeclaringClass()->getName() === ModelContainer::class;
-	}
-
-	// The classes of the objects a child may be where each is a forms container the trace created whose class keeps
-	// nette/forms' __clone().
-
-	/**
-	 * @param array<string, true> $held
-	 * @return non-empty-list<string>|null
-	 */
-	private function formsClasses(array $held): ?array
-	{
-		$classes = [];
-		foreach ($held as $object => $_) {
-			$class = ValueId::isAllocation($object) ? ValueId::allocatedClass($object) : null;
-			if ($class === null || !$this->reflectionProvider->hasClass($class)) {
-				return null;
-			}
-
-			$reflection = $this->reflectionProvider->getClass($class);
-			if (
-				!$reflection->is(ComponentExistenceRule::FORMS_CONTAINER)
-				|| !$reflection->hasNativeMethod('__clone')
-				|| $reflection->getNativeMethod('__clone')->getDeclaringClass()->getName()
-					!== ComponentExistenceRule::FORMS_CONTAINER
-			) {
-				return null;
-			}
-
-			$classes[] = $class;
-		}
-
-		return $classes === [] ? null : $classes;
 	}
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState

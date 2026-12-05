@@ -45,7 +45,7 @@ use function strtolower;
 // nette/forms' Container::__clone() throws on every supported line (FormCloneVendorTest): a clone of a form, a container
 // or a replicator always throws, unless a __clone() on the way does not call its parent's; a component-model container
 // clones its attached children, so a control that may hold a form may throw, and throws where the component trace proves
-// a form attached to it at the clone.
+// a form attached to it, or under its children, at the clone.
 
 /**
  * @implements MultipleNodeTypesRule<Expr>
@@ -119,13 +119,13 @@ final class FormCloneRule implements MultipleNodeTypesRule
 	{
 		$type = $scope->getType($cloned);
 		[$verdict, $controls] = $this->verdict($type);
-		if ($verdict === null || $this->caught($node, $scope)) {
+		$classes = $type->getObjectClassNames();
+		$attached = $verdict !== self::CERTAIN ? $this->attachedForms($node, $classes, $scope) : null;
+		if (($verdict === null && $attached === null) || $this->caught($node, $scope)) {
 			return [];
 		}
 
-		$classes = $type->getObjectClassNames();
 		$described = $classes === [] ? IComponent::class : implode('|', $classes);
-		$attached = $controls ? $this->attachedForms($node, $classes, $scope) : null;
 		if ($attached !== null) {
 			return [
 				RuleErrorBuilder::message(sprintf(
@@ -260,9 +260,10 @@ final class FormCloneRule implements MultipleNodeTypesRule
 	}
 
 	// The classes of the forms containers the component trace proves attached at the clone to every object it copies, on
-	// every path reaching it (added or created through a factory before it), where the clone is the whole expression, the
-	// assigned value or the returned value of its statement and every class the value may be reaches the component model's
-	// __clone(); null otherwise.
+	// every path reaching it (added or created through a factory before it, as a child or under children), where the
+	// clone is the whole expression, the assigned value or the returned value of its statement and every class the value
+	// and the children between may be reaches the component model's __clone(); null otherwise. Asked for a control whose
+	// factories attach no form too.
 
 	/**
 	 * @param list<string> $classes
@@ -290,17 +291,20 @@ final class FormCloneRule implements MultipleNodeTypesRule
 			return null;
 		}
 
-		$forms = $this->clonedChildren->formsAt($node, $scope);
-		if ($forms === null) {
+		$copied = $this->clonedChildren->formsAt($node, $scope);
+		if ($copied === null) {
 			return null;
 		}
 
-		foreach ($forms as $form) {
-			if (
-				!$this->reflectionProvider->hasClass($form)
-				|| $this->reaches($this->reflectionProvider->getClass($form), Container::class) !== true
-			) {
-				return null;
+		[$forms, $between] = $copied;
+		foreach ([Container::class => $forms, ComponentContainer::class => $between] as $target => $copiedClasses) {
+			foreach ($copiedClasses as $copiedClass) {
+				if (
+					!$this->reflectionProvider->hasClass($copiedClass)
+					|| $this->reaches($this->reflectionProvider->getClass($copiedClass), $target) !== true
+				) {
+					return null;
+				}
 			}
 		}
 

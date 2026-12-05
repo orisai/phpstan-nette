@@ -20,6 +20,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneAttached;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneHolding;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneParentForm;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneUnderChild;
 use function assert;
 use function sprintf;
 use const PHP_VERSION_ID;
@@ -117,6 +118,16 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
+	public function testAControlIsCertainWhereTheTraceProvesAFormUnderItsChildren(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneUnderChild.php'], [
+			[self::certain(FormCloneUnderChild::class), 14, self::attached()],
+			[self::certain(FormCloneUnderChild::class), 20, self::attached()],
+			[self::possible(FormCloneUnderChild::class), 26, self::mayHold()],
+			[self::possible(FormCloneUnderChild::class), 32, self::mayHold()],
+		]);
+	}
+
 	public function testACatchOutsideAMethodTakesTheException(): void
 	{
 		$message = sprintf(
@@ -159,6 +170,37 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[$message, 12],
 			[$message, 13],
 		]);
+	}
+
+	private static function certain(string $class): string
+	{
+		return sprintf(
+			'Cloning %s throws %s: nette/forms does not support cloning a form or container.',
+			$class,
+			NotImplementedException::class,
+		);
+	}
+
+	private static function possible(string $class): string
+	{
+		return sprintf(
+			'Cloning %s may throw %s: nette/forms does not support cloning a form or container.',
+			$class,
+			NotImplementedException::class,
+		);
+	}
+
+	private static function attached(): string
+	{
+		return sprintf(
+			'A component-model container clones its attached children, and %s is attached to it here on every path.',
+			UiForm::class,
+		);
+	}
+
+	private static function mayHold(): string
+	{
+		return 'A component-model container clones its attached children, and a form may be one of them.';
 	}
 
 }

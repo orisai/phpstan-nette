@@ -143,6 +143,8 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/HelperFormControl.php', self::helper('HelperFormControl', 'Form'));
 			$scenario->write('a/CloneBaseControl.php', self::cloneBase());
 			$scenario->write('a/CloneControl.php', self::cloneControl());
+			$scenario->write('a/CloneHoldingControl.php', self::cloneHolding());
+			$scenario->write('a/CloneNestedControl.php', self::cloneNested());
 			$scenario->write('a/tests/BannerControlTest.php', self::bannerTest());
 
 			$runs = [
@@ -198,6 +200,12 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			);
 			self::assertContains(
 				'a/CloneControl.php:10 :: orisai.nette.forms.cloneNotSupported :: Cloning CloneControl throws'
+				. ' Nette\NotImplementedException: nette/forms does not support cloning a form or container.',
+				$findings['first'],
+				$dump,
+			);
+			self::assertContains(
+				'a/CloneNestedControl.php:12 :: orisai.nette.forms.cloneNotSupported :: Cloning CloneNestedControl throws'
 				. ' Nette\NotImplementedException: nette/forms does not support cloning a form or container.',
 				$findings['first'],
 				$dump,
@@ -419,6 +427,48 @@ final class CloneControl extends CloneBaseControl
 		$this['form'];
 
 		return clone $this;
+	}
+
+}
+
+PHP;
+	}
+
+	private static function cloneHolding(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class CloneHoldingControl extends CloneBaseControl
+{
+
+}
+
+PHP;
+	}
+
+	// A clone after the form of a child's factory in other files was created: certain through the component trace
+	// reading under the child.
+	private static function cloneNested(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+
+final class CloneNestedControl extends Control
+{
+
+	public function copy(): self
+	{
+		$this['holding']['form'];
+
+		return clone $this;
+	}
+
+	protected function createComponentHolding(): CloneHoldingControl
+	{
+		return new CloneHoldingControl();
 	}
 
 }
