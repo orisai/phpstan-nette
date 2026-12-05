@@ -59,6 +59,7 @@ profile installs and nobody reviewed: installing it fails the guard.
 | `kdyby/forms-replicator` | 3.0 | 3.0.0 | 3.0.1 | 2026-11-18 |
 | `shipmonk/dead-code-detector` | 0.15 | 0.15.0 | 0.15.1 | 2026-11-18 |
 | `shipmonk/dead-code-detector` | 1.4 | 1.4.2 | 1.4.2 | 2026-11-18 |
+| `shipmonk/dead-code-detector` | 1.5 | 1.5.0 | 1.5.0 | 2026-12-05 |
 
 Not listed: `symfony/polyfill-php80` (a polyfill, nothing modelled), `composer-runtime-api` (`InstalledVersions`, the
 install data), and the packages the library only names in a type or a message: `nette/http` (`FileUpload` in the
@@ -336,6 +337,7 @@ their release notes. The newer upstream releases found since were reviewed on 20
 | `phpstan/phpstan-nette` | 2.0.16 | reviewed 2026-12-05 against 2.0.15 (installed by every profile but `lowest`): CI, mutation testing and `.gitattributes` only (the `e2e` and `.agents` directories left out of the archive); `src/`, `extension.neon` and `rules.neon` unchanged, the patch applies |
 | `nette/di` | 3.2.9 | reviewed 2026-12-05 against 3.2.8 (installed in the primary set, `latte2-nette32`, `latte30` and `php-next`; no 3.1 release since 3.1.10, 3.3.0-RC1 is a pre-release): the NEON replacing operator `!` accepts a non-array value (`Config\Replacement`, resolved by `Compiler::processSchema()` and `DefinitionSchema::normalize()`), `ContainerLoader` accepts a `void` generator and invalidates opcache only for a container file it loaded before, `DependencyChecker` skips the empty file of an internal class, `Reference::isType()`/`isSelf()` gain assert tags, `ContainerPanel` hides sensitive keys; the generated container (`PhpGenerator`, `exportMeta()`, the definitions' `generateMethod()`), `Container`, `Autowiring`, `DIExtension` and `ParametersExtension` unchanged, so the compiled containers the analysis reads and their lookups are the same; the library reads no NEON itself |
 | `nette/forms` | 3.3.2 | reviewed 2026-12-05 against 3.3.1 (installed in the primary set and `php-next`; no 3.1 or 3.2 release since 3.1.15 and 3.2.10): `BaseControl::setFixedValue()` (`setDisabled()->setOmitted(false)->setValue()`) is read by the forms trace as those three calls and its value checked by `FormWriteAccessRule`, both only where `BaseControl` declares it (`MFormFixedValue332`, `WriteFixedValue`), and the tree's freshness test follows a chain of calls returning their receiver; the Latte bridge prints a paired `{label}` or one with attributes through `Runtime::getLabelElement()` and an `{input}` with attributes through `getControlElement()`, which `FormsMacroEliminator` turns back into 3.3.1's `get()->getLabel()`/`->getControl()` (`EliminatorTest`, `FormsShapeFamilyTest`, `FormMacroTypingSpawnIntegrationTest`); `getControlPart()`/`getLabelPart()` throw for a string instead of returning null (runtime only); `ChoiceControl::setValue()` loses its PHPDoc and throws for a value neither scalar nor `Stringable` (F11); `UploadControl::getValue()` declares `list<FileUpload>`, which an unresolved upload control reads (`DynamicForm.expected` on 3.3.2); `getControls()` declares `iterable<string, Control>`, which the narrowed type follows on the whole 3.3 line (its generator always yielded the names); `getValues()`/`getUntrustedValues()` check `'array'` first in their conditional return type, the error properties are lists, `DateTimeControl::validateMinMax()` takes an empty value as in no range (none of them modelled); stub, `VendorCatalogFreshnessTest` and the add methods unchanged |
+| `shipmonk/dead-code-detector` | 1.5.0 | reviewed 2026-12-05 against 1.4.2 (installed by every profile on PHP 8.1+; `php74` keeps 0.15.1, `lowest` 0.15.0): the new `LatteUsageProvider` (on by default where latte/latte is installed, `shipmonkDeadCode.usageProviders.latte.enabled`) reads every public property a subclass of `Nette\Bridges\ApplicationLatte\Template` declares, writes the template factory's variables, and reads the members of every object a template parameter or a `$template->x = …` value references (transitively) and the `#[TemplateFilter]`/`#[TemplateFunction]` methods: a template class property is never reported unread, so `TemplateUsageProvider`'s reads decide nothing while it is on (S1); the tests switch it off (`tests/shipmonk-latte.php`, included by `tests/extension.neon` on 1.5+) and `TemplateUsageProviderSpawnTest` pins what it hides; the user guide says to switch it off with `dead-code.neon`; `NetteUsageProvider` also marks the classes NEON statements create and the static methods factories and setups call, an overlap with `DicUsageProvider` as before ([dic.md](dic.md)); `MemberUsageProvider`, `ActivatableUsageProvider`, `ClassMethodUsage`, `ClassMethodRef`, `ClassPropertyUsage`, `ClassPropertyRef`, `UsageOrigin`, `VirtualUsageData`, the tag and `DeadCodeRule` unchanged |
 
 Each finding: package and version, what changed, what the library does today, the proposed support.
 
@@ -381,6 +383,7 @@ item):
 | P8 | closed, no change (ruling 2026-11-19); the `containerNeonPaths` overlap is described in dic.md |
 | P9 | closed: descriptions would need text for every option and nothing exports the schema (ruling 2026-11-19 allows it) |
 | P7 | fixed in 3525475 |
+| S1 | open (decision; recorded 2026-12-05) |
 
 Implemented in this review:
 
@@ -491,4 +494,11 @@ PHPStan, php-parser, DI, caching, dead-code detector
   decision.
 - **P8** shipmonk/dead-code-detector 1.4.2: `ActivatableUsageProvider` (absent in 0.15); shipmonk's
   `NetteUsageProvider` `containerNeonPaths` overlaps `DicUsageProvider` (worth a sentence in dic.md).
+- **S1** shipmonk/dead-code-detector 1.5: its `LatteUsageProvider` marks every public property of a typed template read
+  and every member of an object reaching a template used, which makes `TemplateUsageProvider`'s precise reads (the
+  owner's "Do so", not vacuous) moot. `dead-code.neon` cannot switch it off for 0.15 and 1.4, whose parameter schema
+  lacks the key, unless through a PHP include that sets it only on 1.5+ (as `tests/shipmonk-latte.php` does); the user
+  guide asks the user to set it. Decide: switch it off in `dead-code.neon` (the user loses the detector's reads of view
+  objects and filter attributes, which the analysed templates mostly cover), report the combination, or leave it to the
+  user: open, for the owner.
 - **P9** nette/schema 1.4: `description()` and JSON-schema export could document the options (floor 1.4).

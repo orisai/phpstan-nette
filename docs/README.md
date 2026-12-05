@@ -529,7 +529,20 @@ includes:
 	- vendor/orisai/phpstan-nette/config/dead-code.neon
 ```
 
-It needs no other setup and works with every supported detector version. It marks as read:
+It works with every supported detector version. The detector 1.5 adds its own Latte usage provider, on wherever Latte
+is installed, which reads every public property of a template class and every member of an object that reaches a
+template, so no template property is reported unread whatever your templates read. Switch it off to have the reads of
+your analysed templates decide:
+
+```neon
+parameters:
+	shipmonkDeadCode:
+		usageProviders:
+			latte:
+				enabled: false
+```
+
+It marks as read:
 
 - a public property of a template class that a template reads as a variable (`{$title}` reads `$title`), on every
   template class the template may be rendered with: the class its `{templateType}` declares, the template class of each
