@@ -1285,6 +1285,21 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   closure created in the `try` still runs outside it. PHPStan's own `catch.neverThrown` on such a catch stays (no
   public extension point, follow-ups.md).
 
+## Unpacked and keyed include arguments, coordinator's defaults of 2026-12-05 (owner to confirm)
+
+Direction owner-approved 2026-12-05: "expand what the type proves, downgrade only what it doesn't".
+
+- **An argument set the types do not prove is open, and an open set reports "possibly".** A spread or a key whose type
+  proves no names leaves a declared variable no item writes `orisai.nette.latte.includePossiblyMissingVariable`, never
+  silent, by "Unknown is reported, not silenced" (2026-11-15); the target's other undefined variables become
+  `possiblyUndefinedVariable`, as for a renderer assigning names the trace cannot read.
+- **What the type proves is certain** ("What the trace proves is certain", 2026-11-18): the keys of a sealed array
+  shape, those every member of a union of shapes has, and a key whose type is one constant string are provided like
+  written arguments, type-checked like them (`includeTypeMismatch`); an optional key or one only some members have is
+  possibly provided.
+- **Latte's order decides**: the arguments are one PHP array, so a later item overrides an earlier one; an opening item
+  leaves the names before it provided with an unknown type.
+
 ## A clone of a control is certain where attachment is provable, 2026-12-04
 
 - **A control's clone is possible unless the attachment of a form at the clone is provable** (owner, 2026-12-04: "Keep

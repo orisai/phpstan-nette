@@ -410,6 +410,8 @@ final class IncludeContractChecker
 
 		$providedTypes = [];
 		$possiblyProvided = null;
+		$argumentReason = null;
+		$reaching = 0;
 		foreach ($contexts as $context) {
 			$scope = EdgeScope::resolve(
 				$site,
@@ -421,6 +423,12 @@ final class IncludeContractChecker
 
 			$scopeVars = $scope['vars'];
 			$namedKeys = $scope['namedKeys'];
+			$scopeMaybe = $scope['maybe'];
+			$opener = $scope['opener'];
+			if ($ownParamNames !== [] && !in_array($name, $ownParamNames, true)) {
+				$scopeMaybe = [];
+				$opener = null;
+			}
 
 			// BlockMacros::extractMethod drops the universal extract($ʟ_args) fallback the moment a
 			// block declares even one own param (CrossFileScopeParityTest::
@@ -467,14 +475,21 @@ final class IncludeContractChecker
 			}
 
 			if (array_key_exists($name, $vars)) {
+				$reaching++;
 				$providedTypes[] = $vars[$name];
 				if (isset($context->getMaybe()[$name]) && !array_key_exists($name, $namedKeys)) {
 					$possiblyProvided ??= $context->getMaybe()[$name];
 				}
+			} elseif (isset($scopeMaybe[$name])) {
+				$reaching++;
+				$argumentReason ??= $scopeMaybe[$name][1];
+			} elseif ($opener !== null) {
+				$reaching++;
+				$argumentReason ??= $opener;
 			}
 		}
 
-		if ($providedTypes === []) {
+		if ($reaching === 0) {
 			if (in_array($name, $defaultNames, true)) {
 				return [];
 			}
@@ -494,7 +509,7 @@ final class IncludeContractChecker
 		}
 
 		// Provided on some paths reaching this includer but not on others: the include may run without it.
-		if (count($providedTypes) < count($contexts)) {
+		if ($reaching < count($contexts)) {
 			if (in_array($name, $defaultNames, true)) {
 				return [];
 			}
@@ -511,9 +526,26 @@ final class IncludeContractChecker
 					$site->getLatteLine(),
 					sprintf(
 						'Only %d of the %d contexts reaching this include provide it, and it has no default.',
-						count($providedTypes),
+						$reaching,
 						count($contexts),
 					),
+				),
+			];
+		}
+
+		// Provided by the arguments on some of their values only, or by arguments whose names are not known.
+		if ($argumentReason !== null && !in_array($name, $defaultNames, true)) {
+			return [
+				new Diagnostic(
+					'orisai.nette.latte.includePossiblyMissingVariable',
+					sprintf(
+						"Include target '%s' requires variable \$%s (%s) that might not be provided.",
+						$targetPath,
+						$name,
+						$declaredType,
+					),
+					$site->getLatteLine(),
+					sprintf('This include %s, and it has no default.', $argumentReason),
 				),
 			];
 		}
@@ -536,6 +568,10 @@ final class IncludeContractChecker
 					),
 				),
 			];
+		}
+
+		if ($providedTypes === []) {
+			return [];
 		}
 
 		return $this->checkMismatch($site, $name, $declaredType, $providedTypes, $targetPath);

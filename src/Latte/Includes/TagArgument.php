@@ -2,9 +2,15 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
+use function strlen;
+use function strpbrk;
+use function strtr;
+use function substr;
+
 // One argument of an include-family tag as the installed Latte tokenizes it: a `name: expr` /
-// `name => expr` pair, a spread, or a bare positional expression. A lone variable or literal is
-// classified so the consumer never tokenizes the expression itself.
+// `name => expr` pair (a constant string key `'name' => expr` too), a spread, an item whose key is an
+// expression (`$k => expr`), or a bare positional expression. A lone variable or literal is classified
+// so the consumer never tokenizes the expression itself; a spread's variable is its unpacked one.
 final class TagArgument
 {
 
@@ -29,6 +35,10 @@ final class TagArgument
 	/** @var self::LITERAL_*|null */
 	private ?string $literalType;
 
+	private ?string $keySource;
+
+	private ?string $keyVariable;
+
 	/**
 	 * @param self::LITERAL_*|null $literalType
 	 */
@@ -37,7 +47,9 @@ final class TagArgument
 		string $source,
 		bool $spread,
 		?string $variable = null,
-		?string $literalType = null
+		?string $literalType = null,
+		?string $keySource = null,
+		?string $keyVariable = null
 	)
 	{
 		$this->name = $name;
@@ -45,6 +57,25 @@ final class TagArgument
 		$this->spread = $spread;
 		$this->variable = $variable;
 		$this->literalType = $literalType;
+		$this->keySource = $keySource;
+		$this->keyVariable = $keyVariable;
+	}
+
+	// The value of a constant string key as PHP reads it, null for a string the analysis does not
+	// read (an interpolating or escaping double-quoted one).
+	public static function constantKey(string $literal): ?string
+	{
+		$quote = $literal[0] ?? '';
+		if (strlen($literal) < 2 || substr($literal, -1) !== $quote) {
+			return null;
+		}
+
+		$inner = substr($literal, 1, -1);
+		if ($quote === "'") {
+			return strtr($inner, ['\\\\' => '\\', "\\'" => "'"]);
+		}
+
+		return $quote === '"' && strpbrk($inner, '$\\') === false ? $inner : null;
 	}
 
 	public function getName(): ?string
@@ -73,6 +104,22 @@ final class TagArgument
 	public function getLiteralType(): ?string
 	{
 		return $this->literalType;
+	}
+
+	// The key expression of an item keyed by an expression, null for every other argument.
+	public function getKeySource(): ?string
+	{
+		return $this->keySource;
+	}
+
+	public function isDynamicKey(): bool
+	{
+		return $this->keySource !== null;
+	}
+
+	public function getKeyVariable(): ?string
+	{
+		return $this->keyVariable;
 	}
 
 }

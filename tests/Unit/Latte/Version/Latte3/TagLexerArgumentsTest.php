@@ -17,8 +17,8 @@ final class TagLexerArgumentsTest extends BaseTestCase
 	{
 		self::assertSame(
 			[
-				[null, '(expand) $args', true, null, null],
-				[null, '...$more', true, null, null],
+				[null, '(expand) $args', true, 'args', null],
+				[null, '...$more', true, 'more', null],
 				['a', '$user', false, 'user', null],
 				['b', '1', false, null, TagArgument::LITERAL_INT],
 				['c', '1.5', false, null, TagArgument::LITERAL_FLOAT],

@@ -70,7 +70,9 @@ final class ArgTyperTest extends BaseTestCase
 					'i' => 'mixed',
 					'j' => 'mixed',
 				],
+				'maybe' => [],
 				'open' => false,
+				'opener' => null,
 			],
 			self::typer()->typeArgs($site, $context),
 		);
@@ -81,11 +83,67 @@ final class ArgTyperTest extends BaseTestCase
 		$site = $this->siteWithArgs('x: 1, (expand) $args, $y');
 
 		self::assertSame(
-			['vars' => ['x' => 'int'], 'open' => true],
+			['vars' => ['x' => 'mixed'], 'maybe' => [], 'open' => true, 'opener' => 'unpacks $args (mixed), whose keys are not known'],
 			self::typer()->typeArgs($site, TemplateContext::root([])),
 		);
 		self::assertSame(['1', '$y'], self::typer()->argSources($site));
 		self::assertSame([['x', '1']], self::typer()->namedArgSources($site));
+	}
+
+	public function testSpreadOfShapesProvidesItsKeysInOrder(): void
+	{
+		$context = TemplateContext::root([
+			'args' => 'array{a: int, b?: string}|array{a: float, c: bool}',
+			'list' => 'list{int}',
+			'open' => 'array{a: int, ...}',
+		]);
+
+		self::assertSame(
+			[
+				'vars' => ['x' => 'int', 'a' => 'float|int'],
+				'maybe' => [
+					'b' => ['string', "unpacks \$args (array{a: int, b?: string}|array{a: float, c: bool}), which might not have the key 'b'"],
+					'c' => ['bool', "unpacks \$args (array{a: int, b?: string}|array{a: float, c: bool}), which might not have the key 'c'"],
+				],
+				'open' => false,
+				'opener' => null,
+			],
+			self::typer()->typeArgs($this->siteWithArgs('x: 1, ...$args'), $context),
+		);
+		self::assertSame(
+			[
+				'vars' => ['a' => 'mixed', 'b' => 'int'],
+				'maybe' => [],
+				'open' => true,
+				'opener' => 'unpacks $list (list{int}), whose keys are not known',
+			],
+			self::typer()->typeArgs($this->siteWithArgs('a: 1, ...$list, ...$open, b: 2'), $context),
+		);
+	}
+
+	public function testKeysOfConstantStringTypeAreNames(): void
+	{
+		$context = TemplateContext::root(['k' => "'a'", 'ks' => "'a'|'b'", 'n' => 'string']);
+
+		self::assertSame(
+			['vars' => ['a' => 'int', 'c' => 'int'], 'maybe' => [], 'open' => false, 'opener' => null],
+			self::typer()->typeArgs($this->siteWithArgs("\$k => 1, 'c' => 2, 0 => 3"), $context),
+		);
+		self::assertSame(
+			[
+				'vars' => ['a' => 'int|string'],
+				'maybe' => ['b' => ['int', "names a key by \$ks ('a'|'b'), which might be another one"]],
+				'open' => false,
+				'opener' => null,
+			],
+			self::typer()->typeArgs($this->siteWithArgs("a: 'x', \$ks => 1"), $context),
+		);
+		self::assertSame(
+			['vars' => ['a' => 'mixed'], 'maybe' => [], 'open' => true, 'opener' => 'names a key by $n (string), whose value is not known'],
+			self::typer()->typeArgs($this->siteWithArgs('a: 1, $n => 2'), $context),
+		);
+		self::assertFalse(self::typer()->hasPositionalArgs($this->siteWithArgs('$n => 2, ...$x')));
+		self::assertSame([], self::typer()->argSources($this->siteWithArgs('$n => 2, ...$x')));
 	}
 
 	public function testArgSourcesKeepCallOrderAndStripNamePrefixes(): void
