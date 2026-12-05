@@ -1316,6 +1316,21 @@ Direction owner-approved 2026-12-05: "expand what the type proves, downgrade onl
   (a `monitor()` callback among them), a form under a child, a guard such as `isAttached()` or `lookup(…, false)`, the
   life cycle (follow-ups.md).
 
+## Clone proofs, coordinator's defaults of 2026-12-05 (owner to confirm)
+
+- **The component trace ends the path at a proven clone of a control** (the open question of 2026-12-04, answered
+  as the forms trace answers it): `AttachmentTraceHooks::throwsAt()` returns `Nette\NotImplementedException` on a path
+  where the clone is proven there (every object it copies holds a forms container the trace created) and every object
+  it copies is of a class keeping the component model's `Container::__clone()` itself (an override calling its
+  parent's, which the rule reads and reports certainly, does not end the path). Statements after it have no traced
+  attachment or existence answer, as after a clone of a form
+  (`UnattachedParentAccessTracingRuleTest::testAProvenCloneOfAControlEndsThePath`: `getPresenter()` after the clone is
+  not reported, on the path where the form is fetched on some paths only it is).
+- **A clone inside another expression stays possible** (`[clone $this]`, `$this->keep(clone $this)`): the trace
+  answers for the state before the statement, and the proof would need that nothing the statement evaluates before the
+  clone detaches the form; the core gives no order of a statement's operations but a walk of its expression, so the
+  restriction to the whole expression, an assigned value or a returned value stays.
+
 ## A project or a library is PHPStan's `projectType`, 2026-12-04
 
 - **`orisai.trace.packageType` and the root `composer.json` `type` are replaced by PHPStan's `projectType`** (owner,

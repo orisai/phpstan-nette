@@ -2623,7 +2623,7 @@ and attached to the copy, the copy leaving its parent; no domain reads a cloned 
 built (follow-ups.md). The clone itself is reported (`FormCloneRule`, ruling 2026-12-04): a control whose factories may
 attach a form possibly, and certainly where the attachment is provable at the clone (ruling 2026-12-04, "Keep it as
 possible unless attachment is provable"). The proof is the component trace's (`AttachmentTraceHooks::throwsAt()`, the
-attachment domain implementing the core's `TerminatingOperations` without ending a path): before the clone's statement
+attachment domain implementing the core's `TerminatingOperations`; a path it is proven on ends there, by the throw, where every object copied keeps the component model's `Container::__clone()` itself): before the clone's statement
 runs, every object the cloned local, `$this`, property of `$this` or literal child of either may be is followed by the
 component tree and holds, on that path, a child present for certain whose objects are all forms containers the trace
 created and whose class keeps `Container::__clone()`; joined over every path reaching the clone
