@@ -130,6 +130,15 @@ What it returns, for any file, first-party or not:
   is not read — an opaque call for tracing, an unresolved callee or method for Forms (`UnparsableBodyFileTest`), never a
   body that adds nothing.
 
+An anonymous class in that AST has no name: PHPStan's `AnonymousClassVisitor` replaces the `Class_` the `NameResolver`
+named by an `AnonymousClassNode` whose typed `namespacedName` stays uninitialized, until PHPStan reflects that class in
+the same process (which sets it to `null`). A process reading a file it did not analyse — the coordinator's discovery
+build, the template-property judge reading the test code of a library or any first-party file outside the render
+paths — finds it uninitialized, and reading the property throws. A declaration's name is therefore read through
+`Support\DeclaredNames` only (`null` for an anonymous class); `DeclaredNamesTest` fails on a direct read of
+`namespacedName` anywhere else in `src/` and pins the rich parse's anonymous class (2026-12-05, a consumer's crash with
+`projectType: open`, `TemplatePropertiesAnonymousClassSpawnTest`).
+
 A file PHPStan analyses in this run (`PathRoutingParser::returnsSimplifiedAst()` is false) comes from PHPStan's own
 `cachedRichParser`, so its body is parsed once together with PHPStan's analysis of it; every other file from the
 uncached `currentPhpVersionRichParser`. PHPStan's cache keys an AST by its source, so two files of one source share
