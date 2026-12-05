@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component;
 use Kdyby\Replicator\Container as Replicator;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form as UiForm;
+use Nette\Application\UI\Presenter;
 use Nette\ComponentModel\Component;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
@@ -352,7 +353,8 @@ final class FormCloneVendorTest extends BaseTestCase
 	// A monitor() callback of a form runs with the form attached under the ancestor it receives, whether registered before
 	// the attach or after (then at once): a clone of that ancestor reaches the form through children keeping the deep
 	// clone and throws, out of the attach or of monitor(); a child between whose __clone() does not call its parent's
-	// keeps the form uncloned. The deprecated attached() method is no callback on nette/component-model 4.
+	// keeps the form uncloned, as a grid between a presenter and its form does. The deprecated attached() method is no
+	// callback on nette/component-model 4.
 	public function testAMonitorCallbackOfAFormReceivesAnAncestorItIsAttachedUnder(): void
 	{
 		$clones = static function (Control $ancestor): void {
@@ -395,6 +397,30 @@ final class FormCloneVendorTest extends BaseTestCase
 			self::assertCount(1, self::children($copy));
 		});
 		self::assertSame([$ancestor], $received);
+
+		$grid = new class extends Control {
+
+			public function __clone()
+			{
+				// the children stay the original's
+			}
+
+		};
+		$gridForm = new UiForm();
+		$grid->addComponent($gridForm, 'form');
+		$presenter = new class extends Presenter {
+
+		};
+		$copies = [];
+		$gridForm->monitor(Presenter::class, static function (Presenter $monitored) use (&$copies): void {
+			$copies[] = clone $monitored;
+		});
+		$presenter->addComponent($grid, 'grid');
+		self::assertCount(1, $copies);
+		$copiedGrid = self::children($copies[0])[0];
+		self::assertInstanceOf(Control::class, $copiedGrid);
+		self::assertNotSame($grid, $copiedGrid);
+		self::assertSame([$gridForm], self::children($copiedGrid));
 
 		self::assertSame(
 			InstalledVersionsGuard::satisfies('nette/component-model', '<4'),

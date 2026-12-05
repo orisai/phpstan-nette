@@ -2626,9 +2626,12 @@ which reads their `__clone()` bodies); joined over every path reaching the clone
 trace read as value dependencies). The rule takes it where the clone is its statement's whole expression, an assigned
 value or a returned value (nothing of the statement runs before it) and every class of the value reaches the component
 model's `__clone()`; the tip names the attached classes. The rule also proves, from PHPStan's types and the closure's facts and not from the trace, the clone of the ancestor a
-forms container's `monitor()` attached handler receives (`FormCloneRule::monitoringForms()`, `ReadPoint::closureHolding()`):
-pinned by `FormCloneMonitored` (a closure, an arrow function, a captured form; possible: a call before, the detached
-handler, an uncaptured receiver, a control's monitor, `$this` in the callback). Pinned by `FormCloneConstructed` (a constructor attaching the form of an object created in the body, the
+forms container's `monitor()` attached handler receives where that ancestor is the form's parent: `monitor()` called on
+`$this['form']` for a class `$this` is of (`FormCloneRule::monitoringForms()`, `ReadPoint::closureHolding()`); through an
+unknown chain it is possible, as a child between not cloning its children keeps the form uncloned. Pinned by
+`FormCloneMonitored` (a closure and an arrow function on `$this['form']`; possible: a form parameter or a captured form,
+a form under a child, another monitored class, a call before, the detached handler, an uncaptured receiver, a control's
+monitor, `$this` in the callback). Pinned by `FormCloneConstructed` (a constructor attaching the form of an object created in the body, the
 application form's constructor attaching it to `$this`; possible: a parameter of such a class, `clone $this` in it),
 `FormCloneGuarded` (`isset()` and `getComponent(…, false)` run the factory, inside or outside the guard;
 possible: a conditional add guarded by `isset()`, `getParent() === $this`, `lookup(…, false) === $this`),
