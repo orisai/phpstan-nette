@@ -27,7 +27,7 @@ profile installs and nobody reviewed: installing it fails the guard.
 | `php` | 8.5 | 8.5.0 | 8.5 | 2026-11-19 |
 | `php` | 8.6 | 8.6.0 | 8.6 | 2026-11-19 |
 | `phpstan/phpstan` | 2.4 | 2.4.0 | 2.4.0 | 2026-12-04 |
-| `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.15 | 2026-11-18 |
+| `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.16 | 2026-12-05 |
 | `nikic/php-parser` | 5.10 | 5.10.0 | 5.10.0 | 2026-11-29 |
 | `latte/latte` | 2.11 | 2.11.7 | 2.11.7 | 2026-11-17 |
 | `latte/latte` | 3.0 | 3.0.26 | 3.0.28 | 2026-11-26 |

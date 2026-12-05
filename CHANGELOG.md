@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   lines are detected, nothing to configure
 - Configuration under `orisai: nette:`, validated with nette/schema and cross-field checks reported with
   one-sentence messages; error identifiers `orisai.nette.*`; messages state the claim, the tip explains it
-- Patch for phpstan/phpstan-nette 2.0.8 – 2.0.15 making its competing extensions switchable
+- Patch for phpstan/phpstan-nette 2.0.8 – 2.0.16 making its competing extensions switchable
 - Granular result cache: every analysed file records what it read (container answers, form shape sources,
   template neighbourhoods, render facts), so a change re-analyses only the files depending on it; `bootstrapFiles`
   run before the loaders and catalogs are read
