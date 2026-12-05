@@ -1332,6 +1332,19 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
     presenter, and `getComponents()`/`getComponentTree()` children of classes not named: no proof for `$c`;
   - a presence guard of a name added on some paths (`if (isset($this['added']))` after a conditional add, no factory)
     needs the branch's outcome as `getParent()` does: stays possible.
+- **A constructor attaching a form proves the clone of an object the body creates; `$this` and a typed parameter
+  stay possible (owner to decide).** `$c = new X(); clone $c;` where `X`'s constructor adds, assigns or fetches a form,
+  and `new UiForm($this, 'name'); clone $this;` (nette/application's form attaches itself to the parent it is given on
+  every line), are certain: the component trace follows the constructor of the `new` it creates
+  (`FormCloneVendorTest::testAConstructorAttachingAFormProvesTheCloneOfTheObjectItCreated`, `FormCloneConstructed`;
+  the rule asks the trace for a control whose factories attach no form too, so such a clone was not reported before).
+  `clone $this` in a class whose constructor attaches the form, and a parameter or property typed as such a class (the
+  fifth proof), are not built: the class proves the form attached at the clone only where no code running in the
+  constructor before the add clones (the vendor test: that clone completes), every subclass's constructor calls its
+  parent's (a class not final), and nothing removes the child later (`removeComponent()`, `unset($c['form'])`, in the
+  class or in any code holding an instance) — a whole-program fact no index keeps (the add indexes record adds, not
+  removals). The existence domain's constructor children (`TracedComponentChildren`, a child present after the
+  constructor, `LATER` open) answer a read, where a false "present" only silences a finding; here it would make one.
 - **A clone inside another expression stays possible** (`[clone $this]`, `$this->keep(clone $this)`): the trace
   answers for the state before the statement, and the proof would need that nothing the statement evaluates before the
   clone detaches the form; the core gives no order of a statement's operations but a walk of its expression, so the
