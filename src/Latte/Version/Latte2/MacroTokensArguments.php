@@ -4,8 +4,6 @@ namespace OriPhpstan\Nette\Latte\Version\Latte2;
 
 use Latte\MacroTokens;
 use OriPhpstan\Nette\Latte\Includes\TagArgument;
-use function array_slice;
-use function in_array;
 use function ltrim;
 use function strpos;
 use function trim;
@@ -53,34 +51,13 @@ final class MacroTokensArguments
 
 	private static function keyedOrBare(string $expr): TagArgument
 	{
-		$tokens = (new MacroTokens($expr))->tokens;
-		$depth = 0;
-		$arrow = null;
-		foreach ($tokens as $i => [$value]) {
-			if (in_array($value, ['(', '[', '{'], true)) {
-				$depth++;
-			} elseif (in_array($value, [')', ']', '}'], true)) {
-				$depth--;
-			} elseif ($depth === 0 && $value === '=>') {
-				$arrow = $i;
-
-				break;
-			}
-		}
-
-		if ($arrow === null) {
+		$tokens = new MacroTokens($expr);
+		$keySource = $tokens->joinUntilSameDepth('=>');
+		if ($tokens->nextToken('=>') === null) {
 			return self::classified(null, $expr);
 		}
 
-		$keySource = '';
-		foreach (array_slice($tokens, 0, $arrow) as [$value]) {
-			$keySource .= $value;
-		}
-
-		$valueSource = '';
-		foreach (array_slice($tokens, $arrow + 1) as [$value]) {
-			$valueSource .= $value;
-		}
+		$valueSource = $tokens->joinAll();
 
 		$keySource = trim($keySource);
 		$keyTokens = new MacroTokens($keySource);
