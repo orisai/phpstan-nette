@@ -339,7 +339,9 @@ marks as used:
 - static calls (`Foo::method(...)`), skipping special class names (`self`/`static`/`parent`).
 
 shipmonk/dead-code-detector's own `NetteUsageProvider` (1.2+) can also mark the constructors of the services it finds
-in NEON files (its `containerNeonPaths` option); with both on, a constructor is marked used twice, which is harmless.
+in NEON files (its `containerNeonPaths` option), and from 1.5 the classes a NEON statement creates (`App\Foo(…)`)
+and the static methods a factory or setup calls (`App\Foo::create()`); with both on, such a member is marked used
+twice, which is harmless.
 `DicUsageProvider` reads the compiled containers instead, so it also covers services an extension or a factory
 defines. It stays compatible with the detector's 0.15 line and is activated by including `config/dic-dead-code.neon`.
 

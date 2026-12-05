@@ -243,14 +243,33 @@ final class ListedControl extends Nette\Application\UI\Control
 PHP);
 	}
 
+	// shipmonk/dead-code-detector 1.5 reads every public property a typed template declares (its LatteUsageProvider,
+	// which the tests switch off): with it on, no property of a template class is reported never read.
+	public function testTheDetectorsOwnLatteProviderReadsEveryTemplateProperty(): void
+	{
+		if (!InstalledVersionsGuard::satisfies('shipmonk/dead-code-detector', '>=1.5')) {
+			self::markTestSkipped('The Latte usage provider is new in shipmonk/dead-code-detector 1.5');
+		}
+
+		$this->writeProject();
+
+		$listed = self::listed()
+			? ['ListedTemplate.php:8 shipmonk.deadProperty.neverWritten Property ListedTemplate::$addedTwice is never written']
+			: [];
+		self::assertSame($listed, $this->findings('tmp', true));
+	}
+
 	/**
 	 * @return list<string>
 	 */
-	private function findings(string $tmpDir = 'tmp'): array
+	private function findings(string $tmpDir = 'tmp', bool $detectorsLatteProvider = false): array
 	{
 		$root = dirname(__DIR__, 4);
+		$detector = $detectorsLatteProvider
+			? ['shipmonkDeadCode' => ['usageProviders' => ['latte' => ['enabled' => true]]]]
+			: [];
 		$result = $this->project->analyse(
-			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + $detector + [
 				'fileExtensions' => ['php', 'latte'],
 				'tmpDir' => $this->project->path($tmpDir),
 				'bootstrapFiles' => [$root . '/tests/autoload.php', $this->project->path('src/autoload.php')],
