@@ -26,6 +26,7 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 			self::getContainer()->getByType(ReflectionProvider::class),
 			self::getContainer()->getService('orisai.nette.component.childExistence'),
 			self::getContainer()->getService('orisai.nette.forms.tracedShapes'),
+			self::getContainer()->getService('orisai.nette.forms.scopedBodies'),
 		);
 	}
 
@@ -52,6 +53,7 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 				["Form component 'a' does not exist.", 34],
 				["Form component 'list' does not exist.", 54],
 				["Form component 'reference' does not exist.", 67],
+				["Form component 'c' does not exist.", 79],
 			],
 		);
 	}
