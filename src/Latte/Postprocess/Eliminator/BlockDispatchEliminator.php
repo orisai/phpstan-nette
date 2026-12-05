@@ -22,6 +22,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Class_;
@@ -34,6 +35,7 @@ use function array_pop;
 use function array_slice;
 use function count;
 use function in_array;
+use function is_int;
 use function is_string;
 
 final class BlockDispatchEliminator extends EliminatorVisitor
@@ -59,7 +61,13 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 	// (get_defined_vars()) -> <body>, the Latte 2 shape inside the capture shell.
 	public const ROLE_INLINE_BLOCK_CLOSURE = 'inlineBlockClosure';
 
+	// The position of a block's own {define} parameter among them, which DeclarationInjector sets on the block method's
+	// parameter: Latte binds it as $ʟ_args[position] ?? $ʟ_args['name'].
+	public const OWN_PARAM_POSITION = 'oriBlockOwnParamPosition';
+
 	private const HELPERS_CLASS = Helpers::class;
+
+	private const BLOCK_ARGS = 'ʟ_blockArgs';
 
 	/** @var array<string, ClassMethod> */
 	private array $methodsByName = [];
@@ -73,7 +81,9 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			. 'in-place 2-arg block-declaration render and the {include #block[, args]} 3-arg/4-arg forms) -> direct '
 			. '$this->blockName(...) call, threading the callee\'s header-var params by name from the caller\'s own '
 			. 'params and its own (define/positional-include) params from the vars-array argument, in declaration '
-			. 'order; unresolvable call sites (dynamic block name, cross-file callee, unrecognized vars-array shape) '
+			. 'order; a vars array unpacking an array or keyed by an expression -> $ʟ_blockArgs = <array>; and the direct '
+			. 'call with Helpers::blockArgument($ʟ_blockArgs, <own position>|null, <name>) for every parameter the caller '
+			. 'does not thread; unresolvable call sites (dynamic block name, cross-file callee, unrecognized vars-array shape) '
 			. 'are left as renderBlock(...) with the get_defined_vars() argument flattened to []; snippetDriver '
 			. 'enter(...)/try/finally leave() shell -> try body statements only, calls dropped; '
 			. '$this->global->snippetDriver->getHtmlId(<name expr>) -> Helpers::snippetId(<name expr>); '
@@ -130,6 +140,11 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 		self::normalizeStatementList($node, fn (array $stmts): array => $this->normalizeStmts($stmts));
 
 		if ($node instanceof Expression && $node->expr instanceof MethodCall && $this->isRenderBlockCall($node->expr)) {
+			$unpacking = $this->rebuildUnpackingCall($node->expr);
+			if ($unpacking !== null) {
+				return $unpacking;
+			}
+
 			$replacement = $this->rebuildDirectCall($node->expr) ?? $this->dropGetDefinedVarsArg($node->expr);
 			if ($replacement !== null) {
 				return new Expression($replacement);
@@ -621,7 +636,95 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			$cursor++;
 		}
 
-		return new MethodCall(new Variable('this'), $methodName, $newArgs);
+		return new MethodCall(new Variable('this'), $methodName, $newArgs, $node->getAttributes());
+	}
+
+	// Arguments unpacking an array or keyed by an expression have no position or name the syntax tells: they are
+	// evaluated once into a local, and each own parameter is what Latte binds, $ʟ_args[position] ?? $ʟ_args['name'],
+	// typed by BlockArgumentReturnTypeExtension from the local's type, which proves it or leaves it open. A parameter
+	// the caller threads keeps the caller's variable; any other one (an extra argument of a parameterless block) is
+	// looked up by name.
+
+	/**
+	 * @return list<Stmt>|null
+	 */
+	private function rebuildUnpackingCall(MethodCall $node): ?array
+	{
+		$nameArg = $node->args[0] ?? null;
+		$varsArg = $node->args[1] ?? null;
+		if (!$nameArg instanceof Arg || !$nameArg->value instanceof String_ || !$varsArg instanceof Arg) {
+			return null;
+		}
+
+		$array = $varsArg->value instanceof Plus ? $varsArg->value->left : $varsArg->value;
+		if (!$array instanceof Array_ || !$this->hasUnnamedItem($array)) {
+			return null;
+		}
+
+		$methodName = BlockMethodName::of($nameArg->value->value);
+		$calleeMethod = $this->methodsByName[$methodName] ?? null;
+		$callerMethod = $this->methodStack[count($this->methodStack) - 1] ?? null;
+		if ($calleeMethod === null || $callerMethod === null) {
+			return null;
+		}
+
+		$callerParamNames = [];
+		foreach ($callerMethod->params as $callerParam) {
+			if ($callerParam->var instanceof Variable && is_string($callerParam->var->name)) {
+				$callerParamNames[] = $callerParam->var->name;
+			}
+		}
+
+		$at = $node->getAttributes();
+		$newArgs = [];
+		foreach ($calleeMethod->params as $param) {
+			if (!$param->var instanceof Variable || !is_string($param->var->name)) {
+				return null;
+			}
+
+			$paramName = $param->var->name;
+			$position = $param->getAttribute(self::OWN_PARAM_POSITION);
+			if (!is_int($position) && in_array($paramName, $callerParamNames, true)) {
+				$newArgs[] = new Arg(new Variable($paramName, $at), false, false, $at);
+
+				continue;
+			}
+
+			$newArgs[] = new Arg(new StaticCall(
+				new FullyQualified(self::HELPERS_CLASS, $at),
+				new Identifier('blockArgument', $at),
+				[
+					new Arg(new Variable(self::BLOCK_ARGS, $at), false, false, $at),
+					new Arg(
+						is_int($position) ? new Int_($position, $at) : new ConstFetch(new Name('null', $at), $at),
+						false,
+						false,
+						$at,
+					),
+					new Arg(new String_($paramName, $at), false, false, $at),
+				],
+				$at,
+			), false, false, $at);
+		}
+
+		return [
+			new Expression(new Assign(new Variable(self::BLOCK_ARGS, $at), $array, $at), $at),
+			new Expression(
+				new MethodCall(new Variable('this', $at), new Identifier($methodName, $at), $newArgs, $at),
+				$at,
+			),
+		];
+	}
+
+	private function hasUnnamedItem(Array_ $array): bool
+	{
+		foreach ($array->items as $item) {
+			if ($item->unpack || ($item->key !== null && !$item->key instanceof String_)) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -637,15 +740,9 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			return [];
 		}
 
-		if ($expr instanceof Array_) {
-			return $this->arrayItemValues($expr);
-		}
+		$array = $expr instanceof Plus ? $expr->left : $expr;
 
-		if ($expr instanceof Plus && $expr->left instanceof Array_) {
-			return $this->arrayItemValues($expr->left);
-		}
-
-		return null;
+		return $array instanceof Array_ && !$this->hasUnnamedItem($array) ? $this->arrayItemValues($array) : null;
 	}
 
 	// String-keyed items are excluded: they are matched by NAME via extractNamedValues() instead

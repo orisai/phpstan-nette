@@ -562,9 +562,7 @@ Next, in order:
   array (`...['a' => 1]`) or a computed key (`($k = 'a') => 1`) opens the set although PHPStan's scope at the site knows
   its type (the edge-scope capture could carry it, as it does for named arguments under narrowing). A shape with an
   integer key opens the set for a block too, where it binds an own parameter by position. PHP before 8.1 throws on
-  unpacking string keys; a project analysed for it gets the keys as provided.
-  And `BlockDispatchEliminator` threads an unpacked item as a positional value: `{define blk, int $a}` included as
-  `{include blk, ...$args}` becomes `$this->blockBlk($args, $args)`.
+  unpacking string keys; PHPStan reports that on the compiled array, and the analysis still takes the keys as provided.
 - **One unparsable compiled template hides the compile errors of the others.** In a corpus run with Latte 3.1.10's
   sandbox pipe test (`{="abc" |> "strtoupper"}`, PHP 8.5 syntax Latte prints as written) analysed for PHP 8.4, the
   compiled code fails PHPStan's parser (`phpstan.parse`) and every other template's `orisai.nette.latte.parseError`

@@ -4,6 +4,13 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Postprocess\Eliminator;
 
 use OriPhpstan\Nette\Latte\Postprocess\Eliminator\BlockDispatchEliminator;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use PhpParser\Node;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\NodeFinder;
+use PhpParser\NodeTraverser;
+use PhpParser\PrettyPrinter\Standard;
+use PHPStan\Parser\Parser;
+use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\EliminatorRun;
 
@@ -162,6 +169,57 @@ PHP);
             echo 'anon';
         })(\get_defined_vars());
 PHP), self::eliminate(ShapeFamily::LATTE_2, $php));
+	}
+
+	// An unpacked item or a key expression gives no position or name: never threaded as a positional value, the array
+	// is evaluated once and each parameter the caller does not thread takes what Latte binds, by its own position (an
+	// own {define} parameter) or by name.
+	public function testUnpackingArgumentsBindOwnParametersByPositionAndName(): void
+	{
+		$php = "<?php\n\nfinal class T extends Latte\\Runtime\\Template\n{\n"
+			. "\tpublic function main(\$header): void\n\t{\n"
+			. "\t\t\$this->renderBlock('blk', [1, ...\$args, \$k => 2] + [], 'html');\n"
+			. "\t\t\$this->renderBlock('blk', ['a' => 1, 'b' => 2] + [], 'html');\n"
+			. "\t\t\$this->renderBlock('other', [...\$args] + [], 'html');\n"
+			. "\t}\n\n"
+			. "\tpublic function blockBlk(\$header, \$a, \$b): void\n\t{\n\t}\n\n"
+			. "\tpublic function blockOther(\$extra): void\n\t{\n\t}\n}\n";
+
+		$parser = PHPStanTestCase::getContainer()->getService('currentPhpVersionSimpleParser');
+		self::assertInstanceOf(Parser::class, $parser);
+		$stmts = $parser->parseString($php);
+		$blockBlk = (new NodeFinder())->findFirst(
+			$stmts,
+			static fn (Node $node): bool => $node instanceof ClassMethod && $node->name->toString() === 'blockBlk',
+		);
+		self::assertInstanceOf(ClassMethod::class, $blockBlk);
+		$blockBlk->params[1]->setAttribute(BlockDispatchEliminator::OWN_PARAM_POSITION, 0);
+		$blockBlk->params[2]->setAttribute(BlockDispatchEliminator::OWN_PARAM_POSITION, 1);
+
+		$traverser = new NodeTraverser();
+		$traverser->addVisitor(new BlockDispatchEliminator(EliminatorRun::family(ShapeFamily::LATTE_31)));
+
+		self::assertSame(<<<'PHP'
+<?php
+
+final class T extends \Latte\Runtime\Template
+{
+    public function main($header): void
+    {
+        $ʟ_blockArgs = [1, ...$args, $k => 2];
+        $this->blockBlk($header, \OriPhpstan\Nette\Latte\Runtime\Helpers::blockArgument($ʟ_blockArgs, 0, 'a'), \OriPhpstan\Nette\Latte\Runtime\Helpers::blockArgument($ʟ_blockArgs, 1, 'b'));
+        $this->blockBlk($header, 1, 2);
+        $ʟ_blockArgs = [...$args];
+        $this->blockOther(\OriPhpstan\Nette\Latte\Runtime\Helpers::blockArgument($ʟ_blockArgs, null, 'extra'));
+    }
+    public function blockBlk($header, $a, $b): void
+    {
+    }
+    public function blockOther($extra): void
+    {
+    }
+}
+PHP, (new Standard())->prettyPrintFile($traverser->traverse($stmts)));
 	}
 
 	private static function classWithBlocks(string $body): string

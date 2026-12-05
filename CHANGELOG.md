@@ -254,7 +254,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`latte.includeIsolation`); an unpacked argument (`...$args`, `(expand) $args`) provides the keys its array shape
   proves and a key expression (`'a' => …`, `$k => …`) the constant string its type proves, in Latte's order (a later
   item overrides an earlier one), and anything else they may provide leaves a declared variable possibly missing
-  (`orisai.nette.latte.includePossiblyMissingVariable`) and the target's other variables possibly undefined
+  (`orisai.nette.latte.includePossiblyMissingVariable`) and the target's other variables possibly undefined; a block's
+  parameters take such arguments by position and name as Latte binds them, and PHPStan checks a block call on the
+  include's line
 - Latte: call-site narrowing of included templates with a committed store (`latte.narrowing.*`); a run rewriting
   the store reports `orisai.nette.latte.narrowingStoreChanged`, its tip bounding the runs left by the longest include
   chain below a changed template

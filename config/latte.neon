@@ -744,6 +744,11 @@ services:
 			- phpstan.broker.dynamicStaticMethodReturnTypeExtension
 
 	-
+		class: OriPhpstan\Nette\Latte\Type\BlockArgumentReturnTypeExtension
+		tags:
+			- phpstan.broker.dynamicStaticMethodReturnTypeExtension
+
+	-
 		class: OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension
 		arguments:
 			renderWalk: @latteRenderFactsAssembler
