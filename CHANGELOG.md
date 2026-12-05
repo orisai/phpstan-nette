@@ -245,7 +245,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `latte.reportWrongPhpDocTypeInVarType`, `latte.reportAnyTypeWideningInVarType`)
 - Latte: `{include}`, `{extends}`, `{layout}`, `{import}` and `{embed}` pass types between templates and are checked
   against what the target declares; missing files and blocks, cycles and dynamic targets reported
-  (`latte.includeIsolation`)
+  (`latte.includeIsolation`); an unpacked argument (`...$args`, `(expand) $args`) provides the keys its array shape
+  proves and a key expression (`'a' => …`, `$k => …`) the constant string its type proves, in Latte's order (a later
+  item overrides an earlier one), and anything else they may provide leaves a declared variable possibly missing
+  (`orisai.nette.latte.includePossiblyMissingVariable`) and the target's other variables possibly undefined
 - Latte: call-site narrowing of included templates with a committed store (`latte.narrowing.*`); a run rewriting
   the store reports `orisai.nette.latte.narrowingStoreChanged`, its tip bounding the runs left by the longest include
   chain below a changed template

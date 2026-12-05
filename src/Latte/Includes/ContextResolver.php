@@ -9,6 +9,7 @@ use function array_merge;
 use function array_values;
 use function count;
 use function ksort;
+use function sprintf;
 use function strpos;
 use const SORT_STRING;
 
@@ -447,12 +448,34 @@ final class ContextResolver
 			}
 		}
 
+		// A name the arguments provide on some of their values only is the target's possibly; one the target declares
+		// is the include's to report (IncludeContractChecker).
+		foreach ($scope['maybe'] as $name => [$type, $reason]) {
+			if (array_key_exists($name, $declaredTarget) || array_key_exists($name, $vars)) {
+				continue;
+			}
+
+			$vars[$name] = $type;
+			$provenance[$name] = 'arg:' . $includerRel . '#' . $site->getLatteLine();
+			$maybe[$name] = self::siteReason($includerRel, $site, $reason);
+		}
+
 		return new TemplateContext(
 			$vars,
 			array_merge($context->getChain(), [$includerRel]),
 			$provenance,
 			$maybe,
+			[],
+			$scope['opener'] !== null
+				? self::siteReason($includerRel, $site, $scope['opener'])
+					. ', so the variables of this template are not known completely'
+				: null,
 		);
+	}
+
+	public static function siteReason(string $includerRel, IncludeTarget $site, string $reason): string
+	{
+		return sprintf("the {%s} in '%s' on line %d %s", $site->getTag(), $includerRel, $site->getLatteLine(), $reason);
 	}
 
 	// Per-var provenance (consumed by dumpLatteVarOrigin) for the edge-provided scope ONLY - the

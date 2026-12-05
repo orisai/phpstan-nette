@@ -5,13 +5,15 @@ namespace OriPhpstan\Nette\Latte\Version\Latte3;
 use Latte\Compiler\TagLexer;
 use Latte\Compiler\Token;
 use OriPhpstan\Nette\Latte\Includes\TagArgument;
+use function array_slice;
 use function count;
 use function ltrim;
 use function trim;
 
 // The argument grammar MacroTokensArguments reads for Latte 2, over Latte 3's tag lexer: `name:
-// expr` / `name => expr` pairs, `(expand)` and `...` spreads and bare expressions, comma-separated
-// at depth 0. An identifier not followed by `=>`/`:` starts a bare expression.
+// expr` / `name => expr` pairs, `(expand)` and `...` spreads, items keyed by a string literal or an
+// expression (`$k => expr`) and bare expressions, comma-separated at depth 0. An identifier not
+// followed by `=>`/`:` starts a bare expression.
 final class TagLexerArguments
 {
 
@@ -86,7 +88,14 @@ final class TagLexerArguments
 		}
 
 		if ($first->is(Token::Php_ExpandCast, Token::Php_Ellipsis)) {
-			return new TagArgument(null, self::text($tokens), true);
+			$unpacked = array_slice($significant, 1);
+
+			return new TagArgument(
+				null,
+				self::text($tokens),
+				true,
+				count($unpacked) === 1 && $unpacked[0]->is(Token::Php_Variable) ? ltrim($unpacked[0]->text, '$') : null,
+			);
 		}
 
 		$separator = $significant[1] ?? null;
@@ -104,7 +113,58 @@ final class TagLexerArguments
 			return self::classified($first->text, $rest);
 		}
 
+		$arrow = self::arrowAt($tokens);
+		if ($arrow !== null) {
+			return self::keyed(array_slice($tokens, 0, $arrow), array_slice($tokens, $arrow + 1));
+		}
+
 		return self::classified(null, $tokens);
+	}
+
+	/**
+	 * @param list<Token> $tokens
+	 */
+	private static function arrowAt(array $tokens): ?int
+	{
+		$depth = 0;
+		foreach ($tokens as $i => $token) {
+			if ($token->is(...self::OPENERS)) {
+				$depth++;
+			} elseif ($token->is(...self::CLOSERS)) {
+				$depth--;
+			} elseif ($depth === 0 && $token->is('=>')) {
+				return $i;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * @param list<Token> $keyTokens
+	 * @param list<Token> $valueTokens
+	 */
+	private static function keyed(array $keyTokens, array $valueTokens): TagArgument
+	{
+		$key = self::significant($keyTokens);
+		if (count($key) === 1 && $key[0]->is(Token::Php_ConstantEncapsedString)) {
+			$name = TagArgument::constantKey($key[0]->text);
+			if ($name !== null) {
+				return self::classified($name, $valueTokens);
+			}
+		}
+
+		$value = self::classified(null, $valueTokens);
+
+		return new TagArgument(
+			null,
+			$value->getSource(),
+			false,
+			$value->getVariable(),
+			$value->getLiteralType(),
+			self::text($keyTokens),
+			count($key) === 1 && $key[0]->is(Token::Php_Variable) ? ltrim($key[0]->text, '$') : null,
+		);
 	}
 
 	/**

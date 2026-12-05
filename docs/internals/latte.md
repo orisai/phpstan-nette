@@ -546,6 +546,9 @@ reach the edge — if even one reachable context satisfies the declaration, the 
   site;
 - a declared, defaultless variable not provided by the edge → `orisai.nette.latte.includeMissingVariable` at
   the include site;
+- a declared, defaultless variable the edge's arguments provide on some of their values only, or arguments that may
+  provide any name → `orisai.nette.latte.includePossiblyMissingVariable` at the include site (see *Unpacked and
+  keyed arguments* below);
 - inside the file, the declared types govern the body, so a fully-declared partial analyzes
   identically from every compatible caller (one instantiation, not one per caller).
 
@@ -561,6 +564,29 @@ all compile to an `if` asking `$this->hasBlock('name')` (alone or as an `&&` ope
 reads the `$this->renderBlock('name', …)` calls in that branch off the compiled code, by block name and line; an
 `{else}` branch stays checked. Include chains that cycle are cut with `orisai.nette.latte.includeCycle` at the
 closing edge.
+
+### Unpacked and keyed arguments
+
+The arguments of every include-family tag compile to one PHP array literal (Latte 3.1.11 wraps it in
+`Helpers::checkArguments()`, which returns it unchanged), so `ArgTyper` reads them in that array's order: a later item
+overrides an earlier one, a written `a: …` after `...$args` wins and before it loses. What an item provides is what
+its type proves, the type being the includer context's type of a lone variable:
+
+| Item | Provides |
+|---|---|
+| `name: expr`, `name => expr`, `'name' => expr` | `name`, the expression's type |
+| `...$args` / `(expand) $args` of a sealed `array{…}` shape | each string key; an optional one possibly |
+| the same of a union of such shapes | a key in every member certainly, in some possibly, with the union of its types |
+| `$k => expr` with `$k` of a constant string type | that name; of a union of constant strings each possibly |
+| a spread of any other type (a general array, `mixed`, an unsealed or a list shape, an expression), a key of any other type | the set opens: any name possibly, the names provided so far and the target's inherited variables with an unknown type |
+
+A possibly provided name a target declares (without a default) is `orisai.nette.latte.includePossiblyMissingVariable`,
+the tip naming the item; an undeclared one is a possibly undefined variable in the target, and an open set makes every
+undefined variable of the target `orisai.nette.latte.possiblyUndefinedVariable`, naming the site. A block's own
+parameters take a key by name (Latte binds `$ʟ_args[N] ?? $ʟ_args['name']`), so a shape provides them as well; an
+integer key would bind one by position, so a shape with one opens the set. The rows are pinned at runtime per Latte
+line by `UnpackedArgumentsParityTest`; PHP before 8.1 throws on unpacking string keys, which the analysis does not
+model.
 
 ### Include isolation (`orisai.nette.latte.includeIsolation`)
 
@@ -684,7 +710,8 @@ open, unknown or opaque state used to decide:
 | Template variable no renderer assigns while one assigns variables the trace cannot name (`$template->$name = …`, `setParameters($array)`, `render($file, $array)`) | `variable.undefined` | `possiblyUndefinedVariable`, naming the assignment; an `isset()`/`??`/`{ifset}` of it is not reported |
 | Include target variable the includer has only possibly | silent | `includePossiblyMissingVariable`, naming why |
 | Factory variable whose dependency may be unwired | present as nullable | unchanged: the runtime defines it as `null` |
-| Open include edge (`(expand)` arguments) | target's declared variables `mixed` | unchanged: the target declares them; only their type is unknown |
+| Open include edge (an unpacked or keyed argument whose type proves no names) | target's declared variables `mixed`; a declared variable not written `includeMissingVariable` | the declared variables stay `mixed`; a declared variable not written `includePossiblyMissingVariable`, naming the argument; the target's other undefined variables `possiblyUndefinedVariable` |
+| Include target variable an unpacked shape or a key's constant string type provides on some values only | `includeMissingVariable` | `includePossiblyMissingVariable` (declared) or possibly undefined in the target, naming the argument |
 | Unknown tag or `n:` attribute | `unknownMacro` | unchanged when no way registers it; known when every way registers it on its engine before the render; `possiblyUnknownMacro` when only some ways do, or a way registers tags the trace cannot read; the message names a registration made only after the render |
 | Tag, provider, filter or function of the configured engine on a way rendering through a `Latte\Engine` of its own that does not register it | silent | `possiblyUnknownMacro` / `providerPossiblyUnavailable` / `possiblyUnknownFilter` when another way has it; `unknownMacro` / `providerUnavailable` / `unknownFilter` when no way has it |
 | Dynamic include/extends target | `dynamicInclude` / `dynamicExtends` | unchanged |
@@ -2123,7 +2150,7 @@ Latte-specific identifiers (all ordinary, ignorable, baselinable, reported on `.
 | `orisai.nette.latte.includeCycle` | include chain cycles | closing edge site |
 | `orisai.nette.latte.includeTypeMismatch` | provided context incompatible with target's declaration | include site |
 | `orisai.nette.latte.includeMissingVariable` | declared (defaultless) variable not provided by edge | include site |
-| `orisai.nette.latte.includePossiblyMissingVariable` | declared (defaultless) variable provided by some contexts of the includer only | include site |
+| `orisai.nette.latte.includePossiblyMissingVariable` | declared (defaultless) variable provided by some contexts of the includer only, or by some values of the arguments only | include site |
 | `orisai.nette.latte.internalAccess` | template source writes `$this->member` on the compiled runtime class | access site |
 | `orisai.nette.latte.duplicateDeclaration` | `{varType}` override exactly matches its native declaration | `{varType}` site |
 | `orisai.nette.latte.narrowingOverride` | `{varType}` override narrows its native declaration (see *Declaration consistency*) | `{varType}` site |
