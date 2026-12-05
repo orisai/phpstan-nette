@@ -313,6 +313,39 @@ final class FormCloneVendorTest extends BaseTestCase
 		self::assertCount(1, self::children(clone $ancestor));
 	}
 
+	// A constructor attaching a form makes the clone of the object it created throw, nette/application's form attaching
+	// itself to the parent it is given among them; a clone in the constructor before the add completes, so a clone of
+	// `$this` is not proven by the class's constructor (FormCloneRule's constructor proof, design-rulings.md).
+	public function testAConstructorAttachingAFormProvesTheCloneOfTheObjectItCreated(): void
+	{
+		$built = new class extends Control {
+
+		};
+		new UiForm($built, 'form');
+		self::assertCloneThrows($built);
+
+		$constructing = new class extends Control {
+
+			/** @var list<Control> */
+			public array $copies = [];
+
+			public function __construct(bool $copyFirst = false)
+			{
+				if ($copyFirst) {
+					$this->copies[] = clone $this;
+				}
+
+				$this->addComponent(new UiForm(), 'form');
+			}
+
+		};
+		self::assertCloneThrows($constructing);
+
+		$copyingFirst = new $constructing(true);
+		self::assertCount(1, $copyingFirst->copies);
+		self::assertCount(0, self::children($copyingFirst->copies[0]));
+	}
+
 	private static function assertCloneThrows(Control $control): void
 	{
 		try {

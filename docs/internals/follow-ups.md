@@ -691,10 +691,15 @@ Next, in order:
     through the factory (`isset($this['form'])`, `getComponent('form', false)`) already proves by creation;
   - the life cycle: a signal handler of the form's own child, or a presenter's `render*()` after `{control form}` (no
     order of creation the trace knows);
-  - a form attached by its constructor (`new UiForm($this, 'form')`) where the tree does not model the constructor's
-    attachment, and a clone inside another expression (`[clone $this]`: the trace answers before the statement);
+  - a clone inside another expression (`[clone $this]`: the trace answers before the statement);
   - a parameter or property the method holds no creation in (`function (Holding $c) { $c['form']; clone $c; }`): the
-    tree follows only objects the trace created and `$this`.
+    tree follows only objects the trace created and `$this`;
+  - `clone $this`, or of a parameter or property typed as a class whose constructor attaches a form
+    (`final class Holding { function __construct() { $this['form'] = new Form(); } function copy() { return clone
+    $this; } }`): needs a fact that no code removes the child from an instance (an index of removals by class and
+    name, `removeComponent()` and `unset()` included, in the class and outside), that the class is final or every
+    subclass constructor calls its parent's, and that the clone does not run from the constructor before the add
+    (design-rulings.md, 2026-12-05).
 
 - PHPStan reports `catch.neverThrown` on `try { clone $form; } catch (Nette\NotImplementedException $e)`: nothing
   public lets the library say that a clone of a forms container throws (2.4.0's `CloneHandler` keeps only the cloned
