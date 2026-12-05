@@ -19,14 +19,14 @@ final class AttachmentTrace
 	/** @var array<string, array{Certainty::*, list<string>, bool}> */
 	private array $reads;
 
-	/** @var array<string, non-empty-list<string>|null> */
+	/** @var array<string, array{non-empty-list<string>, list<string>}|null> */
 	private array $clones;
 
 	/**
 	 * @param array<int, AttachmentVerdict> $verdicts
 	 * @param list<string> $readFiles
 	 * @param array<string, array{Certainty::*, list<string>, bool}> $reads
-	 * @param array<string, non-empty-list<string>|null> $clones
+	 * @param array<string, array{non-empty-list<string>, list<string>}|null> $clones
 	 */
 	public function __construct(array $verdicts, array $readFiles, array $reads = [], array $clones = [])
 	{
@@ -57,11 +57,11 @@ final class AttachmentTrace
 		return $this->reads[self::readKey($receiver, $name)] ?? null;
 	}
 
-	// The classes of the forms containers attached to every object a clone copies, on every path reaching it; null where
-	// a path may copy none.
+	// The classes of the forms containers attached to every object a clone copies, on every path reaching it, directly
+	// or under children, and the classes of those children; null where a path may copy none.
 
 	/**
-	 * @return non-empty-list<string>|null
+	 * @return array{non-empty-list<string>, list<string>}|null
 	 */
 	public function formsClonedAt(Expr $operation): ?array
 	{

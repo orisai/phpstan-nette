@@ -679,9 +679,6 @@ Next, in order:
 
 - A control's clone is certain only where the method's own component trace proves a form attached
   (design-rulings.md, 2026-12-04); proofs the trace has no facts for yet stay possible:
-  - a form under a child: `$this['grid']['form']; clone $this;` (the tree knows the grid's child, but the intermediate
-    control's `__clone()` is not checked to reach the component model's; a recursion over tracked children with that
-    check);
   - a callback the tree guarantees: `$form->monitor(Presenter::class, function () { clone $this->getPresenter(); })` or
     an `attached()` override for that ancestor (the trace does not run closures handed to `monitor()` with the form
     attached, nor bodies run by the component model's `attached()`);

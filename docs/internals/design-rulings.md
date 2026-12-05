@@ -1294,7 +1294,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   nette's `__clone()`; the clone the whole expression, the assigned or the returned value of its statement; the tip
   names the attached classes ("… and Nette\Application\UI\Form is attached to it here on every path."). Everything
   else stays `possiblyCloneNotSupported`: a form attached on some paths or removed again, a parameter, inside a closure
-  (a `monitor()` callback among them), a form under a child, a guard such as `isAttached()` or `lookup(…, false)`, the
+  (a `monitor()` callback among them), a guard such as `isAttached()` or `lookup(…, false)`, the
   life cycle (follow-ups.md).
 
 ## Clone proofs, coordinator's defaults of 2026-12-05 (owner to confirm)
@@ -1307,6 +1307,14 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   attachment or existence answer, as after a clone of a form
   (`UnattachedParentAccessTracingRuleTest::testAProvenCloneOfAControlEndsThePath`: `getPresenter()` after the clone is
   not reported, on the path where the form is fetched on some paths only it is).
+- **A form under children is a proof** (the owner's ruling of 2026-12-04 applied to a deeper attachment):
+  `$this['grid']['form']; clone $this;` is certain where every child between holds, for certain on every path, only
+  objects the trace created whose classes reach the component model's `Container::__clone()` (each override on the way
+  calls its parent's; the rule reads the bodies as for the cloned class), each holding in turn a form or such a child.
+  A child whose `__clone()` does not call its parent's keeps its children uncloned, the form among them
+  (`FormCloneVendorTest::testAFormUnderAChildIsClonedThroughChildrenKeepingTheDeepClone`, nette/component-model 3.0,
+  3.2 and 4.0), so its form proves nothing. The trace asks this of a control whose factories attach no form too, which
+  the rule reported nothing for before (`FormCloneUnderChild`).
 - **A clone inside another expression stays possible** (`[clone $this]`, `$this->keep(clone $this)`): the trace
   answers for the state before the statement, and the proof would need that nothing the statement evaluates before the
   clone detaches the form; the core gives no order of a statement's operations but a walk of its expression, so the

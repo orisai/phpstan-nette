@@ -19,11 +19,12 @@ final class ClonedChildren
 		$this->tracer = $tracer;
 	}
 
-	// The classes of the forms containers attached as children to every object the clone copies, on every path reaching
-	// it (added, assigned or created through a factory before it); null where a path may copy none, or inside a closure.
+	// The classes of the forms containers attached to every object the clone copies, as children or under children, on
+	// every path reaching it (added, assigned or created through a factory before it), and the classes of the children
+	// between; null where a path may copy none, or inside a closure.
 
 	/**
-	 * @return non-empty-list<string>|null
+	 * @return array{non-empty-list<string>, list<string>}|null
 	 */
 	public function formsAt(Expr $clone, Scope $scope): ?array
 	{
