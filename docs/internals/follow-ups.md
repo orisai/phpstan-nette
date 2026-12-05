@@ -92,9 +92,18 @@ of first-run wall):
   read decided at the end of the run keeps `IComponent` and the follow-up tip, which the component rule now attaches on
   its direct path too. A read decided only at the end of the run keeps PHPStan's follow-up beside the library's finding,
   accepted as is (design-rulings.md, 2026-12-04). Left:
-  - a field macro under a container of a dynamic name (`{formContainer "rows-$i"}{input x}`) gets no error type where
-    `LatteFormsRule` reports it unfit: the rows proof of the dynamic name is collected data of the end of the run
-    (`FormMacroNameCollector`), which `FormMacroTypeResolver::isUnfitAt()` cannot read while the template is analysed;
+  - a field macro under a container of a dynamic name (`{formContainer rows-{$id}}{input inner}`, `inner` a container)
+    gets no error type where `LatteFormsRule` reports it unfit. Not closable without breaking the agreement (an error
+    type only where the rule reports): the rule's rows proof is that every compiled call at the name's line and pattern
+    types its dynamic values as row keys (`FormMacroNameCollector`), an AND over the calls of every include context's
+    clone of `main()` (`latteMain_ctxN`) and over every macro of that line and pattern. When `isUnfitAt()` types the
+    reference, the clones after the current one are not analysed yet, and PHPStan gives no scope for a node other than
+    the one being analysed; the current clone's own proof would give the error type in a context where another context
+    keeps the rule silent (`{foreach $rows as $id => $_}` with `$rows` a `list` in one includer and `array{a: …}` in
+    another). Closing it needs the previous run's answer (a store, stale across edits) or a re-analysis round
+    (wishlist 1, 7 in [phpstan-workarounds.md](phpstan-workarounds.md#upstream-wishlist)). Cost today: none seen, the
+    unfit dynamic-row macros of `TemplateRowsSpawnTest` (`RowsControl.latte` 12, 13) get one finding each and no
+    PHPStan follow-up;
 - **A replicator held in a local the body creates with `new` and no container holds** (`$rows = new Replicator($f);
   $rows[0]`) is PHPStan's plain object type: phpstan/phpstan-nette's `Container.stub` (`ArrayAccess<string, …>`) reports
   an integer offset as `offsetAccess.notFound`, whatever the row factory. Rows are projected under the parent holding the
