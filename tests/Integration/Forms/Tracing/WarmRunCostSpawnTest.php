@@ -51,7 +51,9 @@ use const PREG_OFFSET_CAPTURE;
 // no first-party add is judged - and two warm runs in a row re-analyse no file. A cold run judges the adds once: the
 // judgement is a result of PHPStan's reused collected-data rule, which a run without the result cache does not have. The rules PHPStan runs on every run (RerunValueExtension) reflect only the classes they pair: the form classes
 // for LatteFormsRule, the renderers and their template class for LatteTemplateGraphRule, with their ancestors; PHPStan
-// parses the file of each of them for the values it keeps of the rule, and nothing else.
+// parses the file of each of them for the values it keeps of the rule, and nothing else. All of it holds for a project
+// and for a library (projectType closed and open), where the template property judge also reads test code, and for the
+// component trace a clone of a control reads (ClonedChildren, AttachmentTrace::formsClonedAt()).
 final class WarmRunCostSpawnTest extends BaseTestCase
 {
 
@@ -83,7 +85,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 	/**
 	 * @dataProvider provideWorkers
 	 */
-	public function testAWarmRunComputesNothingAndAColdRunNoStoredAnswer(bool $spawned): void
+	public function testAWarmRunComputesNothingAndAColdRunNoStoredAnswer(bool $spawned, string $projectType): void
 	{
 		$scenario = InvalidationScenario::create(
 			dirname(__DIR__, 4),
@@ -97,7 +99,8 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 					'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
 					'fileExtensions' => ['php', 'latte'],
 					'checkUninitializedProperties' => true,
-					'projectType' => 'closed',
+					'projectType' => $projectType,
+					'orisai.trace.testPaths' => [$paths[0] . '/a/tests'],
 					'featureToggles.reuseCollectedDataRuleErrors' => true,
 					'bootstrapFiles' => [dirname(__DIR__, 4) . '/tests/autoload.php', $paths[0] . '/autoload.php'],
 					'excludePaths' => [$paths[0] . '/autoload.php'],
@@ -140,6 +143,7 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/HelperFormControl.php', self::helper('HelperFormControl', 'Form'));
 			$scenario->write('a/CloneBaseControl.php', self::cloneBase());
 			$scenario->write('a/CloneControl.php', self::cloneControl());
+			$scenario->write('a/tests/BannerControlTest.php', self::bannerTest());
 
 			$runs = [
 				'first' => $scenario->pristine(),
@@ -252,12 +256,14 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 	}
 
 	/**
-	 * @return iterable<string, array{bool}>
+	 * @return iterable<string, array{bool, string}>
 	 */
 	public static function provideWorkers(): iterable
 	{
-		yield 'forked workers' => [false];
-		yield 'spawned workers' => [true];
+		yield 'forked workers, project' => [false, 'closed'];
+		yield 'spawned workers, project' => [true, 'closed'];
+		yield 'forked workers, library' => [false, 'open'];
+		yield 'spawned workers, library' => [true, 'open'];
 	}
 
 	/**
@@ -342,6 +348,38 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 		}
 
 		return $classes;
+	}
+
+	// Test code the template property judge reads in a library (projectType open) and skips in a project: it renders
+	// BannerControl, reads a property of its template class and declares an anonymous class, whose name the rich parse
+	// leaves uninitialized in a process that did not analyse the file.
+	private static function bannerTest(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class BannerControlTest
+{
+
+	public function testRender(BannerTemplate $template): string
+	{
+		$control = new BannerControl();
+		$control->render();
+		$probe = new class {
+
+			public function name(): string
+			{
+				return 'probe';
+			}
+
+		};
+
+		return $probe->name() . $template->title;
+	}
+
+}
+
+PHP;
 	}
 
 	// The template class is read at runtime, as {templateType}'s is.

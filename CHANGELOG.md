@@ -593,8 +593,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   and stored together, each answering with the dependencies of every member, and a frame asking a member depends on
   none of the cycle's cuts (`OpenQuestions::absorb()`), so a warm run computes nothing and a cold run with the stores
   kept no stored answer (`WarmRunCostSpawnTest`, counted by `OpenQuestions::computations()`, which also counts the
-  templates compiled, the templates scanned for form macros, the first-party adds judged and the files parsed in the
-  main process, with the classes the rules PHPStan runs on every run reflect read from the result cache;
+  templates compiled, the templates scanned for form macros, the first-party adds judged, the component traces and the
+  files parsed in the main process, for a project and a library (`projectType` closed and open), with the classes the rules PHPStan runs on every run reflect read from the result cache;
   `TracedFormShapes::FORMAT_VERSION` 30, a body answer also holding the rows of a replicator local and the name a
   container holds a control local under, `LocalAnswer::getRows()`/`getControl()`); the readers' re-entry guards are
   guards of the same bookkeeping (`OpenQuestions::guard()`), cut for themselves only where they re-enter with no

@@ -11,6 +11,7 @@ use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\PathState;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -49,6 +50,8 @@ final class AttachmentTracer
 
 	private NetteModel $nette;
 
+	private OpenQuestions $questions;
+
 	/** @var array<string, AttachmentTrace> */
 	private array $traces = [];
 
@@ -62,10 +65,12 @@ final class AttachmentTracer
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		MethodSummaries $summaries,
+		OpenQuestions $questions,
 		array $firstPartyPaths,
 		array $earlyTerminatingMethodCalls = []
 	)
 	{
+		$this->questions = $questions;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
 		$this->calls = new CallResolver();
@@ -159,6 +164,7 @@ final class AttachmentTracer
 			return $this->traces[$key];
 		}
 
+		$this->questions->computing('attachment trace');
 		$entryClass = $class ?? Composer::freeClass($this->reflectionProvider);
 		$method = $node instanceof ClassMethod && $class !== null ? $this->method($class, $node, $file) : null;
 		$entryFile = $method === null ? $file : (string) $method->getFileName();
