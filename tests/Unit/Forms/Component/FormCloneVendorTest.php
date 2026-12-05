@@ -9,7 +9,9 @@ use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
 use Nette\NotImplementedException;
+use Nette\UnexpectedValueException;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use function get_class;
 
 // The trace keeps no tree of a clone of a forms container because nette/forms' Container::__clone() throws on every
 // supported line: should a release implement it, the clone's children are to be modelled (follow-ups.md). A
@@ -238,6 +240,77 @@ final class FormCloneVendorTest extends BaseTestCase
 		self::assertInstanceOf(Control::class, $copied);
 		self::assertSame([$form], self::children($copied));
 		self::assertSame($shallow, $form->getParent());
+	}
+
+	// What each guard nette offers proves of a form attached at a clone (FormCloneRule's guards, design-rulings.md): isset()
+	// and getComponent(…, false) run the factory, which attaches the form whatever the outcome, and a factory returning
+	// none throws from both; getParent() names the one container the clone of which copies the form; lookup() names an
+	// ancestor, whose clone copies the form only through children keeping the deep clone.
+	public function testWhatEachGuardProves(): void
+	{
+		$create = static fn (?UiForm $form): Control => new class ($form) extends Control {
+
+			private ?UiForm $form;
+
+			public function __construct(?UiForm $form)
+			{
+				$this->form = $form;
+			}
+
+			protected function createComponentForm(): ?UiForm
+			{
+				return $this->form;
+			}
+
+		};
+
+		$checked = $create(new UiForm());
+		// @phpstan-ignore orisai.nette.component.constantExistenceCheck (the factory runs, what the test pins)
+		self::assertTrue(isset($checked['form']));
+		self::assertCloneThrows($checked);
+
+		$nullable = $create(new UiForm());
+		self::assertNotNull($nullable->getComponent('form', false));
+		self::assertCloneThrows($nullable);
+
+		foreach ([
+			// @phpstan-ignore orisai.nette.component.constantExistenceCheck (the factory returns none, what the test pins)
+			static fn (Control $c): bool => isset($c['form']),
+			// @phpstan-ignore notIdentical.alwaysTrue (the factory returns none, what the test pins)
+			static fn (Control $c): bool => $c->getComponent('form', false) !== null,
+		] as $guard) {
+			try {
+				$guard($create(null));
+				self::fail('The guard completed.');
+			} catch (UnexpectedValueException $e) {
+				self::assertStringContainsString('did not return or create the desired component', $e->getMessage());
+			}
+		}
+
+		$form = new UiForm();
+		$parent = $create(null);
+		$parent->addComponent($form, 'other');
+		self::assertSame($parent, $form->getParent());
+		self::assertCloneThrows($parent);
+
+		$shallow = new class extends Control {
+
+			public function __clone()
+			{
+				// the children stay the original's
+			}
+
+		};
+		$deep = new UiForm();
+		$shallow->addComponent($deep, 'form');
+		$ancestor = $create(null);
+		$ancestor->addComponent($shallow, 'child');
+		$closest = $deep->lookup(Control::class, false);
+		self::assertNotNull($closest);
+		self::assertSame($ancestor, $closest->getParent());
+		self::assertSame($ancestor, $deep->lookup(get_class($ancestor), false));
+		// @phpstan-ignore orisai.nette.forms.possiblyCloneNotSupported (the child keeps the form uncloned)
+		self::assertCount(1, self::children(clone $ancestor));
 	}
 
 	private static function assertCloneThrows(Control $control): void

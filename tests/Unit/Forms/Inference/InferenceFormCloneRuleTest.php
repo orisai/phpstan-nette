@@ -18,6 +18,7 @@ use PHPStan\Rules\Rule;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneAttached;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneGuarded;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneHolding;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneParentForm;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneUnderChild;
@@ -125,6 +126,18 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[self::certain(FormCloneUnderChild::class), 20, self::attached()],
 			[self::possible(FormCloneUnderChild::class), 26, self::mayHold()],
 			[self::possible(FormCloneUnderChild::class), 32, self::mayHold()],
+		]);
+	}
+
+	public function testAGuardReadingTheChildProvesItThroughTheFactory(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneGuarded.php'], [
+			[self::certain(FormCloneGuarded::class), 16, self::attached()],
+			[self::certain(FormCloneGuarded::class), 23, self::attached()],
+			[self::certain(FormCloneGuarded::class), 30, self::attached()],
+			[self::possible(FormCloneGuarded::class), 40, self::mayHold()],
+			[self::possible(FormCloneGuarded::class), 47, self::mayHold()],
+			[self::possible(FormCloneGuarded::class), 54, self::mayHold()],
 		]);
 	}
 

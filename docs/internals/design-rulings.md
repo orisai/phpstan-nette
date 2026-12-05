@@ -1313,7 +1313,7 @@ Direction owner-approved 2026-12-05: "expand what the type proves, downgrade onl
   nette's `__clone()`; the clone the whole expression, the assigned or the returned value of its statement; the tip
   names the attached classes ("… and Nette\Application\UI\Form is attached to it here on every path."). Everything
   else stays `possiblyCloneNotSupported`: a form attached on some paths or removed again, a parameter, inside a closure
-  (a `monitor()` callback among them), a guard such as `isAttached()` or `lookup(…, false)`, the
+  (a `monitor()` callback among them), a guard such as `getParent() === $this` or `lookup(…, false)`, the
   life cycle (follow-ups.md).
 
 ## Clone proofs, coordinator's defaults of 2026-12-05 (owner to confirm)
@@ -1334,6 +1334,23 @@ Direction owner-approved 2026-12-05: "expand what the type proves, downgrade onl
   (`FormCloneVendorTest::testAFormUnderAChildIsClonedThroughChildrenKeepingTheDeepClone`, nette/component-model 3.0,
   3.2 and 4.0), so its form proves nothing. The trace asks this of a control whose factories attach no form too, which
   the rule reported nothing for before (`FormCloneUnderChild`).
+- **A guard reading the child proves through the factory; a guard on a form's parent or ancestor stays possible.**
+  Nette offers no `isAttached()`; the guards are, by what each proves at a clone of `$c`
+  (`FormCloneVendorTest::testWhatEachGuardProves`, nette/component-model 3.0, 3.2 and 4.0):
+  - `isset($c['form'])` (`offsetExists()`) and `$c->getComponent('form', false)` run `getComponent()`, which runs the
+    factory and attaches what it returns whatever the guard's outcome; a factory returning nothing makes
+    `createComponent()` throw `UnexpectedValueException` from both. So the component tree's creation proves the clone
+    after either, inside the guard or not (`FormCloneGuarded`, a factory that may return null): no condition is read;
+  - `$form->getParent() === $c` proves `$form` a direct child of `$c`, whose clone copies it: a proof, not built — the
+    outcome a branch is entered on is no fact on the trace's path (`TraceHooks::condition()` decides a condition,
+    nothing assumes one) and `ScopeFacts::conditionAt()` answers only what PHPStan's types decide; a new syntax walk
+    of conditions is not taken (follow-ups.md);
+  - `$form->lookup(X::class, false) === $c` / `lookupPath()` prove `$c` an ancestor, whose clone reaches the form
+    only through children keeping the deep clone, which nothing names: no proof;
+  - `hasPresenter()`, `getPresenterIfExists() !== null`, `isAnchored()` of an application form prove it under a
+    presenter, and `getComponents()`/`getComponentTree()` children of classes not named: no proof for `$c`;
+  - a presence guard of a name added on some paths (`if (isset($this['added']))` after a conditional add, no factory)
+    needs the branch's outcome as `getParent()` does: stays possible.
 - **A clone inside another expression stays possible** (`[clone $this]`, `$this->keep(clone $this)`): the trace
   answers for the state before the statement, and the proof would need that nothing the statement evaluates before the
   clone detaches the form; the core gives no order of a statement's operations but a walk of its expression, so the
