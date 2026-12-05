@@ -684,6 +684,13 @@ assumptions about argv or command names, so the rows for those are kept by hand.
   `RuleLevelHelper::findTypeToCheck()` checks it as strict `mixed`, so every use of the access reports again. The
   projector mints it only where the rule reports the same expression, which keeps the cascade to those sites.
 
+- **A parse error is a severe error.** `FileAnalyser` reports a `ParserErrorsException` as `phpstan.parse` with the
+  exception as its `canBeIgnored`; `AnalyseCommand` then prints only such errors and "Result is incomplete because of
+  severe errors", dropping every other finding of the run. Compiled templates are parsed for the analysed PHP version,
+  and Latte prints a template's expressions as written (3.1.10's `|>`), so one template below PHP 8.5 would hide all
+  the others' findings. `AnalysisPipeline` catches the parse error and reports it as the template's own
+  `orisai.nette.latte.parseError` (`GeneratedSyntaxCheck::newerSyntax()`), materialized on a stand-in class.
+
 ## Not ours, but seen
 
 - **nextras/orm-phpstan 1.1.0 on PHPStan 2.3** loses the entity type through `->toCollection()` (the collection types

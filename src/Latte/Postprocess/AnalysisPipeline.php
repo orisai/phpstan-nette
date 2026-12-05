@@ -6,6 +6,7 @@ use Closure;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Compile\CompileResult;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
+use OriPhpstan\Nette\Latte\Compile\GeneratedSyntaxCheck;
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\TemplateTypeCustoms;
@@ -35,11 +36,14 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\NodeTraverser;
 use PhpParser\PrettyPrinter\Standard;
 use PHPStan\Parser\Parser;
+use PHPStan\Parser\ParserErrorsException;
+use PHPStan\Php\PhpVersion;
 use function array_key_exists;
 use function array_merge;
 use function strpos;
 use function strtolower;
 use function substr;
+use const PHP_VERSION_ID;
 
 final class AnalysisPipeline
 {
@@ -80,6 +84,8 @@ final class AnalysisPipeline
 	/** @var array<string, ClosureExpr|null> */
 	private array $stubs = [];
 
+	private ?PhpVersion $phpVersion;
+
 	public function __construct(
 		Parser $phpParser,
 		LatteVersionAdapterAccessor $adapterAccessor,
@@ -92,10 +98,12 @@ final class AnalysisPipeline
 		?TemplateTypeCustoms $templateTypeCustoms = null,
 		bool $includeIsolation = false,
 		bool $providerScanEnabled = true,
-		?RenderTimeCustoms $renderTimeCustoms = null
+		?RenderTimeCustoms $renderTimeCustoms = null,
+		?PhpVersion $phpVersion = null
 	)
 	{
 		$this->renderTimeCustoms = $renderTimeCustoms;
+		$this->phpVersion = $phpVersion;
 		$this->phpParser = $phpParser;
 		$this->adapterAccessor = $adapterAccessor;
 		$this->templateTypeCustoms = $templateTypeCustoms;
@@ -399,8 +407,26 @@ final class AnalysisPipeline
 		string $relativePath
 	): array
 	{
-		$stmts = $this->phpParser->parseString($phpSource);
 		$adapter = $this->adapterAccessor->get();
+		try {
+			$stmts = $this->phpParser->parseString($phpSource);
+		} catch (ParserErrorsException $e) {
+			$version = $this->phpVersion ?? new PhpVersion(PHP_VERSION_ID);
+			$diagnostic = GeneratedSyntaxCheck::newerSyntax(
+				$phpSource,
+				$adapter->lineMarkerPattern(),
+				$version->getMajorVersionId(),
+				$version->getMinorVersionId(),
+			);
+			if ($diagnostic === null) {
+				throw $e;
+			}
+
+			$this->lastDiagnostics = [$diagnostic];
+
+			return [];
+		}
+
 		$lineMapper = new LineMapper($adapter->lineMarkerPattern());
 		$lineMapper->remap($stmts, $lineMapper->buildMap($phpSource));
 		$this->lastGuardedBlocks = (new GuardedBlockScanner())->scan($stmts);
