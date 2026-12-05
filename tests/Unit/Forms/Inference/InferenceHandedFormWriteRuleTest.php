@@ -23,6 +23,7 @@ final class InferenceHandedFormWriteRuleTest extends InferenceRuleTest
 			TestGuard::of(self::getContainer()),
 			true,
 			self::getContainer()->getByType(TypeStringResolver::class),
+			self::createReflectionProvider(),
 			self::getContainer()->getByType(ContainerModel::class),
 		);
 	}

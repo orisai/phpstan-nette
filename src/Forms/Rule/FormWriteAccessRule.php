@@ -18,6 +18,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
 use PHPStan\PhpDoc\TypeStringResolver;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -40,6 +41,7 @@ use function count;
 use function implode;
 use function in_array;
 use function is_bool;
+use function is_float;
 use function is_int;
 use function is_string;
 use function sprintf;
@@ -74,7 +76,11 @@ final class FormWriteAccessRule implements Rule
 
 	private bool $enabled;
 
-	private ControlAcceptedTypeResolver $resolver;
+	private TypeStringResolver $typeStringResolver;
+
+	private ReflectionProvider $reflectionProvider;
+
+	private ?ControlAcceptedTypeResolver $resolver = null;
 
 	private ContainerModel $model;
 
@@ -82,18 +88,28 @@ final class FormWriteAccessRule implements Rule
 		ConfigurationGuard $guard,
 		bool $enabled,
 		TypeStringResolver $typeStringResolver,
+		ReflectionProvider $reflectionProvider,
 		ContainerModel $model
 	)
 	{
 		$guard->validate();
 		$this->enabled = $enabled;
 		$this->model = $model;
-		$this->resolver = new ControlAcceptedTypeResolver($typeStringResolver);
+		$this->typeStringResolver = $typeStringResolver;
+		$this->reflectionProvider = $reflectionProvider;
 	}
 
 	public function getNodeType(): string
 	{
 		return MethodCall::class;
+	}
+
+	private function resolver(): ControlAcceptedTypeResolver
+	{
+		return $this->resolver ??= new ControlAcceptedTypeResolver(
+			ControlAcceptedTypeResolver::scalarChoice($this->reflectionProvider),
+			$this->typeStringResolver,
+		);
 	}
 
 	/**
@@ -172,7 +188,7 @@ final class FormWriteAccessRule implements Rule
 			return [];
 		}
 
-		if ($this->resolver->isNoOp($spec)) {
+		if ($this->resolver()->isNoOp($spec)) {
 			return [
 				RuleErrorBuilder::message(
 					sprintf(
@@ -216,7 +232,7 @@ final class FormWriteAccessRule implements Rule
 	): array
 	{
 		$field = "Form field '" . $name . "' (" . $class . ')';
-		$accepts = $this->resolver->accepted($spec, false)->accepts($written, true);
+		$accepts = $this->resolver()->accepted($spec, false)->accepts($written, true);
 		if ($maybe && $accepts->no()) {
 			$accepts = TrinaryLogic::createMaybe();
 		}
@@ -224,7 +240,7 @@ final class FormWriteAccessRule implements Rule
 		if (!$accepts->yes()) {
 			return [
 				RuleErrorBuilder::message(
-					$field . ' accepts ' . $this->resolver->acceptedLabel($spec) . ', '
+					$field . ' accepts ' . $this->resolver()->acceptedLabel($spec) . ', '
 					. $this->describeGiven($written) . ' given' . ($accepts->no() ? '.' : ', which it may not accept.'),
 				)
 					->identifier(
@@ -241,7 +257,7 @@ final class FormWriteAccessRule implements Rule
 				? $written->getIterableValueType()
 				: $written;
 			foreach (TypeCombinator::removeNull($values)->getConstantScalarValues() as $value) {
-				if (!is_string($value) && !is_int($value) && !is_bool($value)) {
+				if (!is_string($value) && !is_int($value) && !is_bool($value) && !is_float($value)) {
 					continue;
 				}
 
@@ -465,11 +481,11 @@ final class FormWriteAccessRule implements Rule
 		$parts = [];
 		foreach ($shape->getSlots() as $slot) {
 			$spec = $slot->getAcceptedSetSpec();
-			if ($spec === null || $this->resolver->isNoOp($spec)) {
+			if ($spec === null || $this->resolver()->isNoOp($spec)) {
 				continue;
 			}
 
-			$parts[] = $slot->getName() . '?: ' . $this->resolver->accepted($spec, false)->describe(
+			$parts[] = $slot->getName() . '?: ' . $this->resolver()->accepted($spec, false)->describe(
 				VerbosityLevel::typeOnly(),
 			);
 		}
@@ -567,7 +583,7 @@ final class FormWriteAccessRule implements Rule
 			$slot = $slots[$key];
 			unset($written);
 			$spec = $slot->getAcceptedSetSpec();
-			if ($spec === null || $this->resolver->isNoOp($spec)) {
+			if ($spec === null || $this->resolver()->isNoOp($spec)) {
 				continue;
 			}
 

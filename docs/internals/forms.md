@@ -1401,7 +1401,7 @@ is reported (see [What's checked](#whats-checked)).
 |-------------------------------------|---------------------------------------------------------|
 | text-like (`addText`, `addInteger`, `addHidden`, …) | `scalar\|Stringable\|null`              |
 | `addCheckbox`                       | `scalar\|null`                                          |
-| `addSelect`, `addRadioList`         | `BackedEnum\|int\|string\|null` (the key domain)        |
+| `addSelect`, `addRadioList`         | `BackedEnum\|int\|string\|null` (the key domain); from nette/forms 3.3.2 `scalar\|Stringable\|BackedEnum\|null`, whose string form is compared with the keys |
 | `addMultiSelect`, `addCheckboxList` | a scalar or an `iterable` of scalars/`BackedEnum`       |
 | `addDate`, `addTime`, `addDateTime` | `DateTimeInterface\|int\|string\|null`                  |
 | `addUpload`, `addMultiUpload`       | nothing — `setValue()` is rejected (the value comes only from the submission) |

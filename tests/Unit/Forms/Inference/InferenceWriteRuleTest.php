@@ -8,6 +8,7 @@ use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use function sprintf;
 
 /**
  * @extends InferenceRuleTest<FormWriteAccessRule>
@@ -30,6 +31,7 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 			TestGuard::of(self::getContainer()),
 			true,
 			self::getContainer()->getByType(TypeStringResolver::class),
+			self::createReflectionProvider(),
 			self::getContainer()->getByType(ContainerModel::class),
 		);
 	}
@@ -52,10 +54,10 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 					"Form field 'a' (Nette\\Forms\\Controls\\Checkbox) accepts scalar|null, array{'x'} given.",
 					73,
 				],
-				[
+				...(InstalledVersionsGuard::satisfies('nette/forms', '>=3.3.2') ? [] : [[
 					"Form field 'a' (Nette\\Forms\\Controls\\SelectBox) accepts string|int|BackedEnum|null, float given.",
 					89,
-				],
+				]]),
 				[
 					"Form field 'a' (Nette\\Forms\\Controls\\MultiSelectBox) accepts iterable<scalar|Stringable|BackedEnum>|scalar|null, stdClass given.",
 					105,
@@ -90,13 +92,44 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 			[__DIR__ . '/Fixtures/Rule/WriteFixedValue.php'],
 			[
 				["Form field 'a' (Nette\\Forms\\Controls\\TextInput) accepts scalar|Stringable|null, array{1, 2} given.", 21],
-				["Form field 'b' (Nette\\Forms\\Controls\\SelectBox) accepts string|int|BackedEnum|null, float given.", 23],
+				["Form field 'b' (Nette\\Forms\\Controls\\SelectBox) has no item '1.5', setFixedValue() throws.", 23, self::CHOICE_TIP],
 				["setFixedValue() on upload field 'c' has no effect.", 25],
 				[
 					"Form field 'd' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.",
 					26,
 					self::READ_BACK_TIP,
 				],
+			],
+		);
+	}
+
+	public function testAChoiceTakesAScalarFrom332(): void
+	{
+		$field = "Form field 'a' (Nette\\Forms\\Controls\\SelectBox)";
+		if (InstalledVersionsGuard::satisfies('nette/forms', '>=3.3.2')) {
+			$this->analyse(
+				[__DIR__ . '/Fixtures/Rule/WriteChoiceScalar.php'],
+				[
+					[$field . " has no item '1.5', setValue() throws.", 17, self::CHOICE_TIP],
+					[$field . " has no item '', setValue() throws.", 18, self::CHOICE_TIP],
+					[$field . ' accepts scalar|Stringable|BackedEnum|null, array{1} given.', 20],
+				],
+			);
+
+			return;
+		}
+
+		$accepts = $field . ' accepts string|int|BackedEnum|null, ';
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/WriteChoiceScalar.php'],
+			[
+				[$accepts . 'float given.', 15],
+				[$accepts . 'true given.', 16],
+				[$accepts . 'float given.', 17],
+				[$accepts . 'false given.', 18],
+				[$accepts . 'Tests\\OriPhpstan\\Nette\\Unit\\Forms\\Inference\\Fixtures\\Rule\\WriteChoiceKey given.', 19],
+				[$accepts . 'array{1} given.', 20],
+				["Form field 'r' (Nette\\Forms\\Controls\\RadioList) accepts string|int|BackedEnum|null, float given.", 22],
 			],
 		);
 	}
@@ -123,7 +156,12 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 
 	public function testValuesOfAType(): void
 	{
-		$tip = 'The form takes array{count?: bool|float|int|string|Stringable|null, size?: BackedEnum|int|string|null}, each key given explicitly. Write an array whose keys and value types the analysis knows.';
+		$tip = sprintf(
+			'The form takes array{count?: bool|float|int|string|Stringable|null, size?: %s}, each key given explicitly. Write an array whose keys and value types the analysis knows.',
+			InstalledVersionsGuard::satisfies('nette/forms', '>=3.3.2')
+				? 'BackedEnum|bool|float|int|string|Stringable|null'
+				: 'BackedEnum|int|string|null',
+		);
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/SetValuesTyped.php'],
 			[

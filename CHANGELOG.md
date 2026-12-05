@@ -29,8 +29,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `unresolved_row_factory`.
 
 - Forms: nette/forms 3.3.2's `setFixedValue()` keeps the control among the values and its value is checked as a
-  `setValue()`'s; the `{label}` and `{input}` its Latte bridge prints through `getLabelElement()`/`getControlElement()`
-  are analysed as before; `getControls()` on nette/forms 3.3 is keyed by `string`
+  `setValue()`'s; a select box or radio list accepts any scalar or `Stringable` on 3.3.2+, as its `setValue()` does,
+  and a constant one is checked by its string form against the items (`string|int|BackedEnum|null` below); the
+  `{label}` and `{input}` its Latte bridge prints through `getLabelElement()`/`getControlElement()` are analysed as
+  before; `getControls()` on nette/forms 3.3 is keyed by `string`
 - Dead code: shipmonk/dead-code-detector 1.5 supported; the user guide says how to switch off its Latte usage provider,
   which reads every template class property, so the template reads of `dead-code.neon` decide
 

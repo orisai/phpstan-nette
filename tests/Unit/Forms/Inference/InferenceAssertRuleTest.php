@@ -24,6 +24,7 @@ final class InferenceAssertRuleTest extends InferenceRuleTest
 			new ComponentShapeDescriber(
 				self::getContainer()->getByType(ContainerModel::class),
 				self::getContainer()->getByType(TypeStringResolver::class),
+				self::createReflectionProvider(),
 			),
 		);
 	}
