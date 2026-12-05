@@ -104,7 +104,14 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		if ($name === 'getControls') {
 			$controls = $this->enabled ? $this->model->resolveLeafControls($methodCall->var, $scope) : null;
 
-			return $controls === null ? null : $this->declaredIterable($methodReflection, $controls);
+			if ($controls === null) {
+				return null;
+			}
+
+			// nette/forms 3.3 yields each control under its name (Iterables::repeatable()), keeping a numeric one a string.
+			return $this->declaredReturnTypeName($methodReflection) === 'iterable'
+				? new IterableType(new StringType(), $controls)
+				: $this->declaredIterable($methodReflection, $controls);
 		}
 
 		if ($name === 'getComponents') {

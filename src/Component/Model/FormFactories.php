@@ -227,6 +227,7 @@ final class FormFactories
 		'resolvehandlerarguments',
 		'sanitize',
 		'setcurrentgroup',
+		'setdisabled',
 		'sethtmlattribute',
 		'sethtmltype',
 		'setitems',

@@ -279,8 +279,8 @@ reduces all three to the same `Helpers::formField(X)`:
 
 | Macro | compiles to | so it needs |
 |---|---|---|
-| `{input X}` | `<X>->getControl()` (`->getControlPart(…)` with a `:`-part; with attributes `->addAttributes([…])` follows and the control read reduces to `Helpers::formInput(X[, part])`) | a control |
-| `{label X}` / `n:label` | `if ($l = <X>->getLabel()) echo $l` (Latte 3: `($ʟ_label = <X>->getLabel())?->startTag()`; a paired label reduces to `$latteLabel = Helpers::formLabel(X)`) | a control **that renders a label** |
+| `{input X}` | `<X>->getControl()` (`->getControlPart(…)` with a `:`-part; with attributes `->addAttributes([…])` follows, on nette/forms 3.3.2 onto `forms->getControlElement(X)`, and the control read reduces to `Helpers::formInput(X[, part])`) | a control |
+| `{label X}` / `n:label` | `if ($l = <X>->getLabel()) echo $l` (Latte 3: `($ʟ_label = <X>->getLabel())?->startTag()`, nette/forms 3.3.2 `forms->getLabelElement(X)` for a paired label or one with attributes; a paired label reduces to `$latteLabel = Helpers::formLabel(X)`) | a control **that renders a label** |
 | `{inputError X}` | `<X>->getError()` | a control |
 | `<el n:name="X">` | `<X>->getControlPart()->attributes()` | a control |
 | `{formContainer X}` / `n:formContainer` | pushes X on `$formsStack` (3.3: `forms->begin(forms->get(X, Container::class))`); every reference under it offsets it | a container |

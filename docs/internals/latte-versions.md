@@ -107,6 +107,12 @@ stack of the scopes `begin()` opens in the method: the restore becomes `$form = 
 is dropped when no recognised `{form}` of the same method encloses it (a block rendered inside a form, or an
 unrecognised source), which leaves `$form` at the closed form as on nette/forms 3.3.0.
 
+nette/forms 3.3.2 prints a paired `{label}` or one with attributes as `($ʟ_label = $this->global->forms->getLabelElement('x'))`
+and an `{input}` with attributes as `$this->global->forms->getControlElement('x')->addAttributes([…])`: the runtime's
+getters of the control's label and element that throw for a string instead of chaining onto it. The eliminator turns
+both back into the 3.3.1 reads, `Helpers::formField('x')->getLabel()` and `->getControl()`, which the paired-label
+and attributed-input stand-ins (`formLabel()`, `formInput()`) replace as before.
+
 All four reduce to the same analysed statements, `$form = Helpers::form('f')` and
 `echo Helpers::formField('x')->getControl()` (the committed `processed/` snapshots). The per-family raw and processed
 snapshots live in `tests/Unit/Latte/Fixtures/__snapshots__/` (`raw`/`processed` for Latte 2, `latte3.0/` and

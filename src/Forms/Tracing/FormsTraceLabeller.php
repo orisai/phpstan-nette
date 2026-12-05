@@ -86,6 +86,8 @@ final class FormsTraceLabeller implements TraceLabeller
 			case 'setvalue':
 			case 'setdefaultvalue':
 				return 'writes value ' . ($first === null ? 'null' : self::literal($first));
+			case 'setfixedvalue':
+				return 'fixes value ' . ($first === null ? 'null' : self::literal($first));
 			default:
 				return null;
 		}
