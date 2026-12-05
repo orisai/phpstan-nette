@@ -333,6 +333,7 @@ their release notes. The newer upstream releases found since were reviewed on 20
 | `phpstan/phpstan` | 2.3.7 | installed by `php-next`; type-inference fixes only (merged-call resolution and the generalization of constant arrays in `MutatingScope`, ternary arm narrowing after an assign, the left side of `??` in a condition, conditional types kept apart in `TypeCombinator::union()`, a `range()` throw type); no class or service the library reaches changed, the phar bundles the same nikic/php-parser 5.9.0; the render-facts snapshot now relativizes the vendor directory, which differs per profile |
 | `nette/caching` | 4.0.0 | allowed in `require-dev` and installed in the primary set; `DeterministicCacheNode::of()` copies every property of the bridge's node, so 4.0's `$tagRanges` reaches the print as 3.x's `$endLine` did (3525475) |
 | `phpstan/phpstan` | 2.4.0 | reviewed 2026-12-04 and made the floor (every profile installs it, the 2.3 row and php-parser's 5.9 row are gone); see [PHPStan 2.4.0](#phpstan-240) |
+| `phpstan/phpstan-nette` | 2.0.16 | reviewed 2026-12-05 against 2.0.15 (installed by every profile but `lowest`): CI, mutation testing and `.gitattributes` only (the `e2e` and `.agents` directories left out of the archive); `src/`, `extension.neon` and `rules.neon` unchanged, the patch applies |
 
 Each finding: package and version, what changed, what the library does today, the proposed support.
 
