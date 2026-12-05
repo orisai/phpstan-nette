@@ -737,6 +737,7 @@ Both need a pre-analysis project-wide index; the design, the sites and the traps
   be the class or a child between; then the tip's assumption goes. It also lets a removal of another, literal name in
   the class's own code keep the proof (today every removal keeps it possible).
 - TODO (2) **"closed project and not extended" as an equivalent of `final`** at the sites the audit lists (the
-  typed-clone proof first, then the inject, override and dead-code sites): needs a class hierarchy index (the direct
+  typed-clone proof N1, the overridable arm N2, certain adds N3, the `SUBCLASS` reason N4 and the core's `boundByCall()`
+  T1 first; N2, N3 and T1 also need the methods each subclass declares): needs a class hierarchy index (the direct
   subclasses of each class over the closed project's files), owned by the tracing core (orisai/phpstan-trace), which
   already wanted it for the side effects of overridable methods in closed projects.
