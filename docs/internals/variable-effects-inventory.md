@@ -89,7 +89,7 @@ after.
 The profiling application's output is unchanged after every class (md5 above): its generated code has none of these
 constructs between an add and a read. No answer is stored (FORMAT_VERSION unchanged).
 
-**Remaining.** (c) by-reference arguments: still ignored (a call between an add and the read never changes the
+**Remaining.** (c) by-reference arguments: done 2026-12-05 ("By-reference arguments" below); before, still ignored (a call between an add and the read never changes the
 receiver's variable), since the syntax tier makes every variable argument a possible write (1,271 differences in the
 core's validation, 1,000 of them by-value at the scope tier) and the read point has no scope tier yet: the rule would
 have to feed `ScopeFeed::feed()` every call of the body before the read, which needs node types the rule does not visit
@@ -220,3 +220,25 @@ provisional variants: generation, consulted questions, cut, taint), `$parsed[des
 
 Cost counters: `OpenQuestions::computing('scope pass')` per pass computed (`WarmRunCostSpawnTest` pins none on a warm
 run), the core's `ScopePass::passes()` and `fed()` per walk feeding a body.
+
+### By-reference arguments (2026-12-05)
+
+`ReadPoint::addedBefore()` takes the completer of the body's scope tier (`FormReadJudge` passes
+`Effects\ScopedBodies::complete()`, so the rule and the type of a read decide alike; `VisibleAdds` passes none and
+does not ask). Between the add and the read, `Selection::byReferenceWrites()` lists the variables passed by reference
+(`VariableEffect::MAY_WRITE` with reason `byReference`, or the scope tier's WRITE): asked at the syntax tier first
+(every variable argument), and only when one of the receiver's names is among them the body's scope tier is completed
+by the tracing core's whole-body pass (`ScopeWalks::ofBody()` through `ScopePass::stage()`, once per body and process,
+under the open question `read point scope\0<file>\0<position>`; a read typed inside that pass asks again and is cut,
+answering at the syntax tier, and the pass is kept only when nothing but itself was cut). No `computing()` kind is
+counted: the pass is no stored answer.
+
+| Fixture (`Fixtures/Rule/ReadPointEffects.php`) | Syntax tier | Scope tier | Finding |
+|---|---|---|---|
+| `replacedForm($form)` (`?Form &$form`, `@param-out Form`) between `addText('c')` and `$form['c']` | changed | changed (WRITE CERTAIN) | `'c' does not exist` (79): **corrected**, the read is on the new form |
+| `filledByReference($form)` (`Form &$form`, no out type) | changed | changed (may-write) | none: not proven, the trace's shape holds `fill` |
+| `filledByValue($form)`, `$this->keep($form)`, `preg_match('~x~', 'x', $matches)` | changed | not changed | none: proven as before |
+
+`ReadPointByReferenceTest` asks the three reads without the completer (proven, the old answer), with a completer that
+never completes (the syntax tier: none proven) and with `ScopedBodies` (only `value` proven), three passes for the
+three methods and none on the second ask. The forms suites (`tests/Unit/Forms`, 680 tests) move no other expectation.

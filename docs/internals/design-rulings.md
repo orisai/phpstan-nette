@@ -1241,7 +1241,11 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
     and the holder of a container stay valid;
   - `unset($other)` changes `$other` only; `unset()` of an offset or a property and `removeComponent()` stay removals
     of a child (domain events) that end every proof between.
-  By-reference arguments stay ignored until the read point has the scope tier (follow-ups).
+  - a variable passed by reference to a call that may write it (2026-12-05, the read point's scope tier): the tracing
+    core's whole-body pass of the method or function holding the read (`Effects\ScopedBodies`) resolves each call's
+    parameters, so `fill($form)` taking `Form &$form` ends the proof and `keep($form)` by value or `preg_match(…,
+    $matches)` do not; a trait's method (its facts join the using classes in the order they were walked), a file's top
+    level and an anonymous class's method have no scope tier there and any variable argument may write.
 
 ## Cloning a form is reported, 2026-12-04
 

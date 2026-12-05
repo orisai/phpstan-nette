@@ -706,9 +706,11 @@ Next, in order:
 
 ## Read point on the tracing core's facts (2026-11-30)
 
-- By-reference arguments between an add and the read are ignored (variable-effects-inventory.md, "Remaining"): needs
-  the scope tier fed from a PHPStan walk of every call of the body before the read (`ScopeFeed::feed()`), then
-  `changedBetween()` over `ControlFlow::changedBetween()` (path-sensitive: a write after the read in a loop).
+- Done 2026-12-05: by-reference arguments between an add and the read end the proof where the call may write them, by
+  the scope tier of the core's whole-body pass (variable-effects-inventory.md, "By-reference arguments"). Open: the
+  switch of `changedBetween()` to `ControlFlow::changedBetween()` (path-sensitive: a write after the read in a loop);
+  the scope tier of a trait's method per using class (the core joins the contexts walked so far, so the read point
+  takes the syntax tier there); `VisibleAdds` still asks without the scope tier (by-reference arguments not asked).
 - Done 2026-12-04: the statements holding a read are the core's `Facts\Structure` (`chainOf()`, `isEarlierSibling()`,
   `closureAround()`), the closures of constant expressions its declarations (variable-effects-inventory.md, "The
   statements holding a node").

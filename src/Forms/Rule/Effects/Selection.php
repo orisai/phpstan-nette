@@ -246,6 +246,41 @@ final class Selection
 	}
 
 	/**
+	 * The variables passed by reference that a call may write (`fill($form)` taking `Form &$form`), each at the
+	 * argument with the span of the body passing it (the whole file for the body asked about): at the scope tier where
+	 * a whole-body pass completed the body (a by-value parameter writes nothing), else at the syntax tier (every
+	 * variable argument may be written).
+	 *
+	 * @return list<array{int, int, string, int, int}>
+	 */
+	public static function byReferenceWrites(VariableEffects $facts): array
+	{
+		$changes = [];
+		foreach (self::region($facts) as $index => [$body]) {
+			[$bodyStart, $bodyEnd] = self::span($index, $body);
+			$effects = $body->scope()->isComplete('') ? $body->scope()->effects() : $body->effects();
+			foreach ($effects as $effect) {
+				$variable = $effect->getVariable();
+				$name = $effect->getName();
+				if (
+					$effect->getTier() === Tier::NEVER
+					|| ($effect->getKind() !== VariableEffect::MAY_WRITE && $effect->getKind() !== VariableEffect::WRITE)
+					|| !$effect->getReason()->is(Reason::BY_REFERENCE)
+					|| $variable === null
+					|| $name === null
+					|| $effect->getPoint()->isEntry()
+				) {
+					continue;
+				}
+
+				$changes[] = [$variable->getStartFilePos(), $variable->getEndFilePos(), $name, $bodyStart, $bodyEnd];
+			}
+		}
+
+		return $changes;
+	}
+
+	/**
 	 * The assignments to a variable (`=`, `=&`, `.=`, `??=`) and `unset()` of a variable, which changes that variable
 	 * only (ruling 2026-11-30), with the span of the body making them (the whole file for the body asked about), and
 	 * the DOMAIN's removals of a child: `unset()` of an offset or a property (`unset($form['x'])`) and

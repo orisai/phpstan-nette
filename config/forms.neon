@@ -114,6 +114,14 @@ services:
 			model: @containerModel
 			existence: @orisai.nette.component.childExistence
 			shapes: @orisai.nette.forms.tracedShapes
+			scoped: @orisai.nette.forms.scopedBodies
+		autowired: false
+
+	# The scope tier of the body holding a read, from the tracing core's whole-body pass (by-reference arguments).
+	orisai.nette.forms.scopedBodies:
+		class: OriPhpstan\Nette\Forms\Rule\Effects\ScopedBodies
+		arguments:
+			questions: @orisai.trace.openQuestions
 		autowired: false
 
 	-
@@ -160,6 +168,7 @@ services:
 			model: @containerModel
 			existence: @orisai.nette.component.childExistence
 			shapes: @orisai.nette.forms.tracedShapes
+			scoped: @orisai.nette.forms.scopedBodies
 		tags:
 			- phpstan.rules.rule
 

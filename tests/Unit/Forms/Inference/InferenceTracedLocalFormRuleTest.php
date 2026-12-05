@@ -24,6 +24,7 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 			self::getContainer()->getByType(ReflectionProvider::class),
 			self::getContainer()->getService('orisai.nette.component.childExistence'),
 			self::getContainer()->getService('orisai.nette.forms.tracedShapes'),
+			self::getContainer()->getService('orisai.nette.forms.scopedBodies'),
 		);
 	}
 

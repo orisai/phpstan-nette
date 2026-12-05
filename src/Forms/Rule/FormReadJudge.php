@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\ValuesOrigin;
+use OriPhpstan\Nette\Forms\Rule\Effects\ScopedBodies;
 use OriPhpstan\Nette\Forms\Shape\ComponentPathWalk;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
@@ -19,6 +20,7 @@ use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesObjectShapeType;
+use OriPhpstan\Trace\Facts\VariableEffects;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
@@ -27,6 +29,7 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Stmt\ClassLike;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
@@ -59,13 +62,17 @@ final class FormReadJudge
 
 	private ExistenceCheckHop $hop;
 
+	private ScopedBodies $scoped;
+
 	public function __construct(
 		ContainerModel $model,
 		ReflectionProvider $reflectionProvider,
 		ChildExistence $existence,
-		FormShapes $shapes
+		FormShapes $shapes,
+		ScopedBodies $scoped
 	)
 	{
+		$this->scoped = $scoped;
 		$this->model = $model;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->existence = $existence;
@@ -660,7 +667,17 @@ final class FormReadJudge
 		return $displayName === $name
 			&& ($read instanceof ArrayDimFetch || $read instanceof MethodCall)
 			&& self::isPhpFile($scope)
-			&& ReadPoint::addedBefore($this->model->fileStatements($scope), $read, $read->var, $name);
+			&& ReadPoint::addedBefore(
+				$this->model->fileStatements($scope),
+				$read,
+				$read->var,
+				$name,
+				fn (VariableEffects $body, ?ClassLike $class): bool => $this->scoped->complete(
+					$scope->getFile(),
+					$body,
+					$class,
+				),
+			);
 	}
 
 	private static function isPhpFile(Scope $scope): bool

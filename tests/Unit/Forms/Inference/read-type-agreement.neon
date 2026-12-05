@@ -11,6 +11,7 @@ services:
 				model: @containerModel
 				existence: @orisai.nette.component.childExistence
 				shapes: @orisai.nette.forms.tracedShapes
+				scoped: @orisai.nette.forms.scopedBodies
 			)
 		tags:
 			- phpstan.rules.rule

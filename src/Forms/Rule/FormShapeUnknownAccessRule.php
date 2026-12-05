@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
+use OriPhpstan\Nette\Forms\Rule\Effects\ScopedBodies;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -36,12 +37,13 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		ContainerModel $model,
 		ReflectionProvider $reflectionProvider,
 		ChildExistence $existence,
-		FormShapes $shapes
+		FormShapes $shapes,
+		ScopedBodies $scoped
 	)
 	{
 		$guard->validate();
 		$this->enabled = $enabled;
-		$this->judge = new FormReadJudge($model, $reflectionProvider, $existence, $shapes);
+		$this->judge = new FormReadJudge($model, $reflectionProvider, $existence, $shapes, $scoped);
 		$this->existence = $existence;
 	}
 
