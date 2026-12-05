@@ -30,7 +30,7 @@ final class FormCloneMonitored extends Control
 	public function afterACall(): void
 	{
 		$this['form']->monitor(self::class, function (self $control): void {
-			$control->getComponent('other');
+			$control->getComponent('form');
 			$copy = clone $control;
 		});
 	}
