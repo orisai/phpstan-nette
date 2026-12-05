@@ -3,20 +3,53 @@
 namespace OriPhpstan\Nette\Component\Tree;
 
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
+use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\Unset_;
+use PhpParser\NodeFinder;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use function array_unique;
+use function array_values;
+use function in_array;
+use function strlen;
+use function strncmp;
+use function strtolower;
 
-// What a clone in a method or function copies of the children attached to the object it clones, as the component trace
-// of the body answers it before the clone's statement runs; the files the trace read declared to the scope.
+// What a clone copies of the children attached to the object it clones: as the component trace of the method or
+// function holding it answers before the clone's statement runs, or as the construction of the final class the value
+// is of answers; the files read declared to the scope.
 final class ClonedChildren
 {
 
+	// Calls detaching a child, a parent's or its own: named in a call, or as a string a callable may hold.
+	private const DETACHING = ['removecomponent', 'offsetunset', 'setparent'];
+
+	// The component model's own API (the detaching methods themselves) and nette/application's classes, none of which
+	// detaches a child unless called to (nette/component-model 3.0 to 4.0, nette/application 3.1 to 3.3).
+	private const NOT_DETACHING = ['Nette\\ComponentModel\\', 'Nette\\Application\\'];
+
 	private AttachmentTracer $tracer;
 
-	public function __construct(AttachmentTracer $tracer)
+	private ReflectionProvider $reflectionProvider;
+
+	/** @var array<string, array{bool, list<string>}> */
+	private array $detaching = [];
+
+	public function __construct(AttachmentTracer $tracer, ReflectionProvider $reflectionProvider)
 	{
 		$this->tracer = $tracer;
+		$this->reflectionProvider = $reflectionProvider;
 	}
 
 	// The classes of the forms containers attached to every object the clone copies, as children or under children, on
@@ -33,17 +66,185 @@ final class ClonedChildren
 			return null;
 		}
 
-		foreach ($trace->getReadFiles() as $file) {
+		$this->depend($trace->getReadFiles(), $scope);
+
+		return $trace->formsClonedAt($clone);
+	}
+
+	// The classes of the forms containers the construction of each class attaches on every path, as children or under
+	// children, and of the children between, where each class is final (its constructor ran as written), the
+	// construction neither runs the clone nor lets the object escape, and no code of the class's hierarchy or of a
+	// child's between detaches a child or may detach one; null otherwise. Other code detaching one is not looked for
+	// (the narrow proof, design-rulings.md).
+
+	/**
+	 * @param non-empty-list<string> $classes
+	 * @return array{non-empty-list<string>, list<string>}|null
+	 */
+	public function formsConstructed(array $classes, Expr $clone, Scope $scope): ?array
+	{
+		$forms = [];
+		$between = [];
+		$files = [];
+		foreach ($classes as $class) {
+			if (!$this->reflectionProvider->hasClass($class)) {
+				return null;
+			}
+
+			$reflection = $this->reflectionProvider->getClass($class);
+			if (!$reflection->isFinalByKeyword() || $reflection->isAnonymous() || $reflection->isEnum()) {
+				return null;
+			}
+
+			$construction = $this->tracer->construction($reflection);
+			$files = [...$files, ...$construction->getReadFiles()];
+			$constructed = $construction->getForms();
 			if (
-				$file !== $scope->getFile()
-				&& $this->tracer->isFirstParty($file)
-				&& $scope instanceof DependencyTracker
+				$constructed === null
+				|| $construction->hasEscaped()
+				|| $construction->reaches($scope->getFile(), $clone->getStartFilePos())
 			) {
-				$scope->trackValueDependency(ComponentTreeValueExtension::class, $file);
+				$this->depend($files, $scope);
+
+				return null;
+			}
+
+			foreach ([$class, ...$constructed[1]] as $holding) {
+				[$detaches, $read] = $this->detaching($holding);
+				$files = [...$files, ...$read];
+				if ($detaches) {
+					$this->depend($files, $scope);
+
+					return null;
+				}
+			}
+
+			$forms = [...$forms, ...$constructed[0]];
+			$between = [...$between, ...$constructed[1]];
+		}
+
+		$this->depend($files, $scope);
+
+		return [array_values(array_unique($forms)), array_values(array_unique($between))];
+	}
+
+	// Whether code of the class's hierarchy (its methods, inherited or from traits, and property hooks) detaches a child
+	// or may detach one, with the files declaring the hierarchy.
+
+	/**
+	 * @return array{bool, list<string>}
+	 */
+	private function detaching(string $class): array
+	{
+		if (isset($this->detaching[$class])) {
+			return $this->detaching[$class];
+		}
+
+		if (!$this->reflectionProvider->hasClass($class)) {
+			return $this->detaching[$class] = [true, []];
+		}
+
+		$reflection = $this->reflectionProvider->getClass($class);
+		$files = [];
+		foreach ([$reflection, ...$reflection->getParents()] as $level) {
+			foreach ([$level, ...self::traitsOf($level)] as $declaring) {
+				$file = $declaring->getFileName();
+				if ($file !== null) {
+					$files[] = $file;
+				}
 			}
 		}
 
-		return $trace->formsClonedAt($clone);
+		$native = $reflection->getNativeReflection();
+		foreach ($native->getProperties() as $property) {
+			if ($property->hasHooks()) {
+				return $this->detaching[$class] = [true, $files];
+			}
+		}
+
+		foreach ($native->getMethods() as $method) {
+			if (self::isNotDetaching($method->getDeclaringClass()->getName())) {
+				continue;
+			}
+
+			$node = $this->tracer->methodNode($method);
+			if ($node === null || self::detaches($node)) {
+				return $this->detaching[$class] = [true, $files];
+			}
+		}
+
+		return $this->detaching[$class] = [false, $files];
+	}
+
+	/**
+	 * @return list<ClassReflection>
+	 */
+	private static function traitsOf(ClassReflection $class): array
+	{
+		$traits = [];
+		foreach ($class->getTraits() as $trait) {
+			$traits = [...$traits, $trait, ...self::traitsOf($trait)];
+		}
+
+		return $traits;
+	}
+
+	private static function isNotDetaching(string $class): bool
+	{
+		foreach (self::NOT_DETACHING as $namespace) {
+			if (strncmp($class, $namespace, strlen($namespace)) === 0) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// A call detaching a child, a call by a dynamic name, a function called by a value or through call_user_func(), a
+	// detaching method named in a string, or an unset() of an element (offsetUnset() of a container among them).
+	private static function detaches(Node $body): bool
+	{
+		return (new NodeFinder())->findFirst([$body], static function (Node $node): bool {
+			if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall || $node instanceof StaticCall) {
+				return !$node->name instanceof Identifier
+					|| in_array($node->name->toLowerString(), self::DETACHING, true);
+			}
+
+			if ($node instanceof FuncCall) {
+				return !$node->name instanceof Name
+					|| in_array($node->name->toLowerString(), ['call_user_func', 'call_user_func_array'], true);
+			}
+
+			if ($node instanceof String_) {
+				return in_array(strtolower($node->value), self::DETACHING, true);
+			}
+
+			if ($node instanceof Unset_) {
+				foreach ($node->vars as $var) {
+					if ($var instanceof ArrayDimFetch) {
+						return true;
+					}
+				}
+			}
+
+			return false;
+		}) !== null;
+	}
+
+	/**
+	 * @param list<string> $files
+	 */
+	private function depend(array $files, Scope $scope): void
+	{
+		if (!$scope instanceof DependencyTracker) {
+			return;
+		}
+
+		foreach (array_unique($files) as $file) {
+			if ($file !== $scope->getFile() && $this->tracer->isFirstParty($file)) {
+				$scope->trackValueDependency(ComponentTreeValueExtension::class, $file);
+			}
+		}
 	}
 
 }

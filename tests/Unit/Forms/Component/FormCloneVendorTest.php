@@ -15,6 +15,8 @@ use Nette\UnexpectedValueException;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\CloneTyped\ConstructingFinal;
+use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\CloneTyped\SkippingConstructor;
 use function get_class;
 
 // The trace keeps no tree of a clone of a forms container because nette/forms' Container::__clone() throws on every
@@ -348,6 +350,25 @@ final class FormCloneVendorTest extends BaseTestCase
 		$copyingFirst = new $constructing(true);
 		self::assertCount(1, $copyingFirst->copies);
 		self::assertCount(0, self::children($copyingFirst->copies[0]));
+	}
+
+	// The constructor of a final class attaching a form makes the clone of every object of it throw (FormCloneRule's proof
+	// for a value of the class); code outside the class removing the form lets the clone complete, which the narrow proof
+	// does not look for (design-rulings.md, 2026-12-06), and a subclass of a class that is not final may skip the
+	// constructor attaching it.
+	public function testTheConstructorOfAFinalClassProvesTheCloneOfEveryObjectOfIt(): void
+	{
+		self::assertCloneThrows(new ConstructingFinal());
+
+		$removed = new ConstructingFinal();
+		$removed->removeComponent($removed->getComponent('form'));
+		// @phpstan-ignore orisai.nette.forms.cloneNotSupported (removed outside the class: the narrow proof's accepted gap)
+		$copy = clone $removed;
+		self::assertCount(0, self::children($copy));
+
+		$skipping = new SkippingConstructor();
+		$copy = clone $skipping;
+		self::assertCount(0, self::children($copy));
 	}
 
 	// A monitor() callback of a form runs with the form attached under the ancestor it receives, whether registered before
