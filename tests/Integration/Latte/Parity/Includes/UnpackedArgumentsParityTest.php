@@ -10,7 +10,8 @@ use const PHP_VERSION_ID;
 
 // Runtime pins of what ArgTyper reads off an include's arguments, on every Latte line: the arguments compile to one PHP
 // array, so an unpacked array provides its string keys, a later item overrides an earlier one in both directions, a
-// key expression names the variable by its value, and a block parameter takes an unpacked key by name, a position
+// key expression names the variable by its value (a literal array, an assignment and a ternary of them evaluated as
+// written), and a block parameter takes an unpacked key by name, a position
 // winning over the name.
 final class UnpackedArgumentsParityTest extends BaseTestCase
 {
@@ -35,6 +36,28 @@ final class UnpackedArgumentsParityTest extends BaseTestCase
 	{
 		self::assertSame('KEY', $this->render("{include 'part.latte', \$k => 'KEY'}", ['k' => 'a']));
 		self::assertSame('LITERAL', $this->render("{include 'part.latte', 'a' => 'LITERAL'}", []));
+	}
+
+	public function testLiteralArrayAndComputedKeyProvideWhatTheyEvaluateTo(): void
+	{
+		$this->requireStringKeyUnpacking();
+
+		self::assertSame('LITERAL', $this->render("{include 'part.latte', ...['a' => 'LITERAL']}", []));
+		self::assertSame('LAST', $this->render("{include 'part.latte', ...['a' => 'FIRST', 'a' => 'LAST']}", []));
+		self::assertSame('ASSIGNED', $this->render("{include 'part.latte', ...(\$x = ['a' => 'ASSIGNED'])}", []));
+		self::assertSame(
+			'ELSE',
+			$this->render("{include 'part.latte', ...(\$n ? ['b' => 'IF'] : ['a' => 'ELSE'])}", ['n' => 0]),
+		);
+		self::assertSame(
+			'UNPARENTHESISED',
+			$this->render("{include 'part.latte', ...\$n ? ['a' => 'UNPARENTHESISED'] : []}", ['n' => 1]),
+		);
+		self::assertSame('COMPUTED', $this->render("{include 'part.latte', (\$k = 'a') => 'COMPUTED'}", []));
+		self::assertSame(
+			'BRANCH',
+			$this->render("{include 'part.latte', (\$n ? 'b' : 'a') => 'BRANCH'}", ['n' => 0]),
+		);
 	}
 
 	public function testBlockParameterTakesUnpackedKeyByNameAndPositionFirst(): void

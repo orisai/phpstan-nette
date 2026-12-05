@@ -566,12 +566,11 @@ Next, in order:
 
 ## Latte
 
-- **Unpacked and keyed include arguments** ([latte.md](latte.md#unpacked-and-keyed-arguments)): the type of an
-  unpacked or key expression is read only for a lone variable, from the includer context's type string; a literal
-  array (`...['a' => 1]`) or a computed key (`($k = 'a') => 1`) opens the set although PHPStan's scope at the site knows
+- **Unpacked and keyed include arguments** ([latte.md](latte.md#unpacked-and-keyed-arguments)): an unpacked or key
+  expression is typed from the includer context's variables and the literals it is written with (2026-12-06); one
+  reading anything else (a call, a constant, a property) opens the set although PHPStan's scope at the site may know
   its type (the edge-scope capture could carry it, as it does for named arguments under narrowing). A shape with an
-  integer key opens the set for a block too, where it binds an own parameter by position. PHP before 8.1 throws on
-  unpacking string keys; PHPStan reports that on the compiled array, and the analysis still takes the keys as provided.
+  integer key opens the set for a block too, where it binds an own parameter by position.
 - A response the trace cannot tell apart from one rendering the template (`sendResponse()`, `sendJson()`,
   `sendPayload()`, `sendTemplate($other)`) keeps a `setFile()` another path of the same action runs from being
   certain when both end at the same call and step (`NetteModel::VAR_RESPONDED_AT`); telling the responses rendering
