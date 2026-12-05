@@ -4,4 +4,3 @@
 includes:
 	- %rootDir%/../../orisai/phpstan-trace/extension.neon
 	- ../extension.neon
-	- shipmonk-latte.php

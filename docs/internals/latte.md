@@ -2842,7 +2842,7 @@ detector line shares (0.15 and 1.x: `MemberUsageProvider::getUsages()`, the posi
 the same —, `UsageOrigin::createVirtual()`/`createRegular()`, `VirtualUsageData::withNote()`), so the floor is 0.15.0
 and nothing is gated. The detector 1.5's own `LatteUsageProvider` (on by default with latte/latte installed) reads every
 public property of a typed template, which leaves these reads nothing to decide: the user guide asks to switch it off
-(`shipmonkDeadCode.usageProviders.latte.enabled: false`), the tests do (`tests/shipmonk-latte.php`), and
+(`shipmonkDeadCode.usageProviders.latte.enabled: false`), the tests pinning template property findings do (`Toolkit\DetectorLatteProvider`), and
 `TemplateUsageProviderSpawnTest` pins what it hides (finding S1 of [supported-versions.md](supported-versions.md)).
 
 - **Template reads.** On the `InClassNode` of a compiled template (the `.latte` file's own analysis), the variables the
