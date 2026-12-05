@@ -58,6 +58,9 @@ final class AttachmentTracer
 	/** @var array<string, bool> */
 	private array $judged = [];
 
+	/** @var array<string, AttachmentConstruction> */
+	private array $constructions = [];
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -204,6 +207,78 @@ final class AttachmentTracer
 			$hooks->getReads(),
 			$hooks->getClones(),
 		);
+	}
+
+	// The construction of an object of the class by `new` with no argument, traced as a script of its own followed by a
+	// clone of the object: what the clone copies of the forms attached by the constructor on every path, what the
+	// construction runs and whether the object escapes in it.
+	public function construction(ClassReflection $class): AttachmentConstruction
+	{
+		$name = $class->getName();
+		if (isset($this->constructions[$name])) {
+			return $this->constructions[$name];
+		}
+
+		$this->questions->computing('construction trace');
+		$file = "\0construction:" . $name;
+		$clone = new Expr\Clone_(new Variable('constructed'));
+		$after = new Expression(new Variable('constructed'));
+		$main = new Function_(new Identifier('{construction}'), [
+			'stmts' => [
+				new Expression(new Expr\Assign(
+					new Variable('constructed'),
+					new Expr\New_(new Node\Name\FullyQualified($name)),
+				)),
+				$after,
+				new Expression($clone),
+			],
+		]);
+		$hooks = new AttachmentTraceHooks(
+			$this->reflectionProvider,
+			$this->nette,
+			$this->calls,
+			$this->boundary,
+			$this->summaries,
+			$file,
+			$main->getStartFilePos(),
+			[],
+		);
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			Composer::freeClass($this->reflectionProvider),
+		);
+		$observer = new ConstructionObserver($after, 'constructed', $hooks);
+		$composer->observe($observer);
+		$composer->invokeScript($main, $file, $file, [new PathState([], AttachmentTraceState::initial())]);
+		$composer->observe(null);
+		$readFiles = [];
+		foreach ($composer->getReadFiles() as $read) {
+			if ($read !== $file) {
+				$readFiles[] = $read;
+			}
+		}
+
+		return $this->constructions[$name] = new AttachmentConstruction(
+			$hooks->getClones()[AttachmentTrace::cloneKey($clone)] ?? null,
+			$observer->getReached(),
+			$observer->hasEscaped(),
+			$readFiles,
+		);
+	}
+
+	// The body of a method of the class, as the method summaries read it.
+	public function methodNode(ReflectionMethod $method): ?ClassMethod
+	{
+		$file = $method->getFileName();
+		$line = $method->getStartLine();
+
+		return $file === false || $line === false
+			? null
+			: $this->summaries->methodNode($file, $line, CallResolver::bodyName($method));
 	}
 
 	// The method of the class whose body is the node: under its own name, a trait's alias, in the file holding it.

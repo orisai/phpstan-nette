@@ -2638,8 +2638,17 @@ forms container's `monitor()` attached handler receives where that ancestor is t
 unknown chain it is possible, as a child between not cloning its children keeps the form uncloned. Pinned by
 `FormCloneMonitored` (a closure and an arrow function on `$this['form']`; possible: a form parameter or a captured form,
 a form under a child, another monitored class, a call before, the detached handler, an uncaptured receiver, a control's
-monitor, `$this` in the callback). Pinned by `FormCloneConstructed` (a constructor attaching the form of an object created in the body, the
-application form's constructor attaching it to `$this`; possible: a parameter of such a class, `clone $this` in it),
+monitor, `$this` in the callback). The rule also proves the clone of a value of a final class from the class's construction
+(the owner's narrow proof of 2026-12-06, design-rulings.md): `ClonedChildren::formsConstructed()` asks
+`AttachmentTracer::construction()` (the trace of `new X()` as a script of its own, followed by a clone of the object; what the
+construction reaches and whether the object escapes in it) and reads the class's hierarchy and the children between for
+removals; the tip states that removals by code outside the class are assumed absent. Pinned by `Typed\*` (certain: a
+parameter, a property, inside another expression, a parent constructor, a union of final classes, `clone $this`, a clone
+outside the class the construction does not reach; possible: not final, a conditional add, a removal by
+`removeComponent()`, `unset()` or a trait, a union with a class not final, `clone $this` run by the constructor before the
+add, the object handed to an interface in the constructor), `TypedCloneInvalidationTest` and
+`FormCloneVendorTest::testTheConstructorOfAFinalClassProvesTheCloneOfEveryObjectOfIt()`. Pinned by `FormCloneConstructed` (a constructor attaching the form of an object created in the body, the
+application form's constructor attaching it to `$this`, and through the final class's construction a parameter of it and `clone $this` in it),
 `FormCloneGuarded` (`isset()` and `getComponent(…, false)` run the factory, inside or outside the guard;
 possible: a conditional add guarded by `isset()`, `getParent() === $this`, `lookup(…, false) === $this`),
 `FormCloneUnderChild` (under a child, through an override calling its parent's; possible: the child only,

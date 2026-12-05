@@ -131,14 +131,37 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		[$verdict, $controls] = $this->verdict($type);
 		$classes = $type->getObjectClassNames();
 		$attached = $verdict !== self::CERTAIN ? $this->attachedForms($node, $classes, $scope) : null;
-		$monitoring = $verdict !== self::CERTAIN && $attached === null
+		$constructed = $verdict !== self::CERTAIN && $attached === null
+			? $this->constructedForms($node, $classes, $scope)
+			: null;
+		$monitoring = $verdict !== self::CERTAIN && $attached === null && $constructed === null
 			? $this->monitoringForms($node, $cloned, $classes, $scope)
 			: null;
-		if (($verdict === null && $attached === null && $monitoring === null) || $this->caught($node, $scope)) {
+		if (
+			($verdict === null && $attached === null && $constructed === null && $monitoring === null)
+			|| $this->caught($node, $scope)
+		) {
 			return [];
 		}
 
 		$described = $classes === [] ? IComponent::class : implode('|', $classes);
+		if ($constructed !== null) {
+			return [
+				RuleErrorBuilder::message(sprintf(
+					'Cloning %s throws %s: nette/forms does not support cloning a form or container.',
+					$described,
+					NotImplementedException::class,
+				))
+					->identifier(self::IDENTIFIER)
+					->tip(sprintf(
+						'A component-model container clones its attached children, and %s is attached on every path by the constructor of the final %s, whose own code removes no child; assumes no code outside the class removes it.',
+						implode(' or ', $constructed),
+						implode(' or ', $classes),
+					))
+					->build(),
+			];
+		}
+
 		if ($monitoring !== null && !$monitoring[1]) {
 			return [
 				RuleErrorBuilder::message(sprintf(
@@ -320,7 +343,32 @@ final class FormCloneRule implements MultipleNodeTypesRule
 			return null;
 		}
 
-		$copied = $this->clonedChildren->formsAt($node, $scope);
+		return $this->keepingClones($this->clonedChildren->formsAt($node, $scope));
+	}
+
+	// The classes of the forms containers the construction of the value's final classes attaches to it, where every
+	// class the value and the children between may be reaches the component model's __clone() (ClonedChildren); null
+	// otherwise.
+
+	/**
+	 * @param list<string> $classes
+	 * @return non-empty-list<string>|null
+	 */
+	private function constructedForms(Expr $node, array $classes, Scope $scope): ?array
+	{
+		if ($classes === [] || !$this->copiesChildren($classes)) {
+			return null;
+		}
+
+		return $this->keepingClones($this->clonedChildren->formsConstructed($classes, $node, $scope));
+	}
+
+	/**
+	 * @param array{non-empty-list<string>, list<string>}|null $copied
+	 * @return non-empty-list<string>|null
+	 */
+	private function keepingClones(?array $copied): ?array
+	{
 		if ($copied === null) {
 			return null;
 		}

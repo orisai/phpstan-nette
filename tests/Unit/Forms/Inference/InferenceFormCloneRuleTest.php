@@ -25,7 +25,17 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneHolding;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneMonitored;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneParentForm;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneUnderChild;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Conditional;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Early;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Extending;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Handing;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Holding;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Open;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Removing;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\TraitRemoving;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Unsetting;
 use function assert;
+use function implode;
 use function sprintf;
 use const PHP_VERSION_ID;
 
@@ -149,8 +159,48 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneConstructed.php'], [
 			[self::certain(FormCloneConstructed::class), 14, self::attached()],
 			[self::certain(FormCloneConstructing::class), 20, self::attached()],
-			[self::possible(FormCloneConstructing::class), 25, self::mayHold()],
-			[self::possible(FormCloneConstructing::class), 40, self::mayHold()],
+			[self::certain(FormCloneConstructing::class), 25, self::constructed(FormCloneConstructing::class)],
+			[self::certain(FormCloneConstructing::class), 40, self::constructed(FormCloneConstructing::class)],
+		]);
+	}
+
+	public function testTheConstructionOfAFinalClassProvesTheCloneOfAValueOfIt(): void
+	{
+		$this->analyse([self::typed('Consumer')], [
+			[self::certain(Holding::class), 19, self::constructed(Holding::class)],
+			[self::certain(Holding::class), 24, self::constructed(Holding::class)],
+			[self::certain(Holding::class), 29, self::constructed(Holding::class)],
+			[self::certain(Extending::class), 34, self::constructed(Extending::class)],
+			[
+				self::certain(Holding::class . '|' . Extending::class),
+				42,
+				self::constructed(Holding::class, Extending::class),
+			],
+			[self::possible(Open::class), 47, self::mayHold()],
+			[self::possible(Conditional::class), 52, self::mayHold()],
+			[self::possible(Removing::class), 57, self::mayHold()],
+			[self::possible(Unsetting::class), 62, self::mayHold()],
+			[self::possible(TraitRemoving::class), 67, self::mayHold()],
+			[self::possible(Holding::class . '|' . Open::class), 75, self::mayHold()],
+			[self::certain(Early::class), 80, self::constructed(Early::class)],
+		]);
+		$this->analyse([self::typed('Holding')], [
+			[self::certain(Holding::class), 18, self::constructed(Holding::class)],
+		]);
+		$this->analyse([self::typed('Extending')], [
+			[self::certain(Extending::class), 15, self::constructed(Extending::class)],
+		]);
+		$this->analyse([self::typed('Conditional')], [
+			[self::possible(Conditional::class), 20, self::mayHold()],
+		]);
+		$this->analyse([self::typed('Removing')], [
+			[self::possible(Removing::class), 23, self::mayHold()],
+		]);
+		$this->analyse([self::typed('Early')], [
+			[self::possible(Early::class), 22, self::mayHold()],
+		]);
+		$this->analyse([self::typed('CopyingListener')], [
+			[self::possible(Handing::class), 13, self::mayHold()],
 		]);
 	}
 
@@ -246,6 +296,20 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		return sprintf(
 			'A component-model container clones its attached children, and %s is attached to it here on every path.',
 			UiForm::class,
+		);
+	}
+
+	private static function typed(string $name): string
+	{
+		return __DIR__ . '/Fixtures/Rule/Typed/' . $name . '.php';
+	}
+
+	private static function constructed(string ...$classes): string
+	{
+		return sprintf(
+			'A component-model container clones its attached children, and %s is attached on every path by the constructor of the final %s, whose own code removes no child; assumes no code outside the class removes it.',
+			UiForm::class,
+			implode(' or ', $classes),
 		);
 	}
 

@@ -696,12 +696,10 @@ Next, in order:
   - a clone inside another expression (`[clone $this]`: the trace answers before the statement);
   - a parameter or property the method holds no creation in (`function (Holding $c) { $c['form']; clone $c; }`): the
     tree follows only objects the trace created and `$this`;
-  - `clone $this`, or of a parameter or property typed as a class whose constructor attaches a form
-    (`final class Holding { function __construct() { $this['form'] = new Form(); } function copy() { return clone
-    $this; } }`): needs a fact that no code removes the child from an instance (an index of removals by class and
-    name, `removeComponent()` and `unset()` included, in the class and outside), that the class is final or every
-    subclass constructor calls its parent's, and that the clone does not run from the constructor before the add
-    (design-rulings.md, 2026-12-05).
+  - a clone of a value of a final class whose constructor attaches a form is certain only under the narrow proof of
+    2026-12-06 (removals by code outside the class assumed absent); a class that is not final, a construction that may
+    run the clone or lets the object escape, or any removal in the class's own code keep it possible (design-rulings.md,
+    the full version below).
 
 - PHPStan reports `catch.neverThrown` on `try { clone $form; } catch (Nette\NotImplementedException $e)`: nothing
   public lets the library say that a clone of a forms container throws (2.4.0's `CloneHandler` keeps only the cloned
@@ -726,3 +724,19 @@ Next, in order:
   ends the proof as if it ran there (`ReadPointClosureCreatedRemoval`, pinned by
   `InferenceReadPointRuleTest::testARemovalInAClosureOnlyCreatedBetweenTheAddAndTheReadEndsTheProof()`): conservative, until the read point tells a closure created from one called — the
   identity step of the read point.
+
+## Closed project: class hierarchy and removal indexes (2026-12-06)
+
+Both need a pre-analysis project-wide index; the design, the sites and the traps are in
+[closed-project-audit.md](closed-project-audit.md).
+
+- TODO (1) **The full version of the typed-clone proof** (owner, 2026-12-06: "narrow one for now, full version
+  later"). The narrow proof assumes no code outside the final class removes the form (design-rulings.md, 2026-12-06).
+  The full version proves it: an index of component removals (`removeComponent()`, `unset($x[…])`, `offsetUnset()`,
+  `setParent()`, dynamic calls) by receiver type over the project's files, asked whether any removal's receiver may
+  be the class or a child between; then the tip's assumption goes. It also lets a removal of another, literal name in
+  the class's own code keep the proof (today every removal keeps it possible).
+- TODO (2) **"closed project and not extended" as an equivalent of `final`** at the sites the audit lists (the
+  typed-clone proof first, then the inject, override and dead-code sites): needs a class hierarchy index (the direct
+  subclasses of each class over the closed project's files), owned by the tracing core (orisai/phpstan-trace), which
+  already wanted it for the side effects of overridable methods in closed projects.

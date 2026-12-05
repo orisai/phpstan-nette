@@ -1404,6 +1404,50 @@ the extension that follows them.
   clone detaches the form; the core gives no order of a statement's operations but a walk of its expression, so the
   restriction to the whole expression, an assigned value or a returned value stays.
 
+## The clone of a value of a final class, owner's ruling of 2026-12-06: the narrow proof for now
+
+- **A clone of a value typed as a final class whose constructor attaches a form is certain, assuming no code outside
+  the class removes the form** (owner, 2026-12-06: the narrow version "for now", the full version later; it replaces
+  "`$this` and a typed parameter stay possible" of the 2026-12-05 defaults). `final class Holding extends Control {
+  function __construct() { $this['form'] = new Form(); } function copy() { return clone $this; } }` and `function
+  f(Holding $h) { clone $h; }` (a property typed so the same) are `cloneNotSupported`, tip "… and
+  Nette\Application\UI\Form is attached on every path by the constructor of the final Holding, whose own code removes
+  no child; assumes no code outside the class removes it." Every class the value may be must qualify
+  (`Component\Tree\ClonedChildren::formsConstructed()`):
+  - **final by keyword** (an `@final` tag prevents no subclass): the constructor ran as written, no subclass
+    constructor skipped it (`FormCloneVendorTest::testTheConstructorOfAFinalClassProvesTheCloneOfEveryObjectOfIt`: a
+    subclass of a class that is not final skipping the parent's constructor holds no form, its clone completes);
+  - **its construction attaches the form on every path**: the component trace runs `new Holding()` as a script of its
+    own followed by a clone (`AttachmentTracer::construction()`), the same proof as a clone of an object a body creates
+    (parent constructors on every path count as the trace decides; a constructor argument is unknown, so a form handed
+    in proves nothing);
+  - **the construction neither runs the clone nor lets the object escape**: a clone the construction reaches
+    (`clone $this` in a method the constructor calls before the add, directly or transitively, completes — the vendor
+    test) is not proven, wherever in the construction it is reached (after the add too, which is sound and simpler);
+    an object handed to code the trace does not read (an interface call, an opaque call) or stored where such code may
+    reach it escapes, and that code may run any clone of it, so nothing of the class is proven;
+  - **no code of the class's hierarchy detaches a child or may detach one**: every method of the class, inherited or
+    from a trait (property hooks: any hook keeps it possible), is read; `removeComponent()`, `offsetUnset()`,
+    `setParent()` on any receiver, an `unset()` of any element (`unset($this['form'])`, a local array alike: the reader
+    has no types), a call by a dynamic name, `call_user_func()`, a function called by a value, or a string naming a
+    detaching method keep it possible — every removal does, of whatever name, as the construction's answer carries the
+    attached classes, not their names. The component model's own methods (the removal API itself) and
+    nette/application's are not read: none detaches a child unless called to (nette/component-model 3.0 to 4.0,
+    nette/application 3.1 to 3.3). Replacing the form by `$this['form'] = …` needs a removal first (`addComponent()`
+    throws on a taken name), so no assignment is looked for. An unreadable method keeps it possible;
+  - **the children between keep the deep clone and remove nothing**: each class between the value and a form under
+    children reaches the component model's `__clone()` (the rule reads the overrides, as for the trace's proofs) and its
+    hierarchy is read for removals as the class's.
+- **Assumed, not checked (the narrow version):** no code outside the class removes the form or a child between
+  (`$h->removeComponent($h['form'])`; pinned as the accepted gap: after it the clone completes), and objects of the class
+  are created by `new` (`ReflectionClass::newInstanceWithoutConstructor()` skips the constructor). The full version needs
+  a project-wide index of removals by receiver type (follow-ups.md, [closed-project-audit.md](closed-project-audit.md)).
+- **The proof's facts are read again, not stored**: the construction trace is memoised per class for one analysis; the
+  clone's file declares the files the construction trace read and the files of the class's hierarchy and of the
+  children between as value dependencies (`ComponentTreeValueExtension`), so an edit of an ancestor adding a removal or of
+  the class dropping `final` re-analyses the clone (`TypedCloneInvalidationTest`); a warm run computes nothing
+  (`WarmRunCostSpawnTest`, `CloneTypedControl`).
+
 ## A project or a library is PHPStan's `projectType`, 2026-12-04
 
 - **`orisai.trace.packageType` and the root `composer.json` `type` are replaced by PHPStan's `projectType`** (owner,
