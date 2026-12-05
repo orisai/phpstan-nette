@@ -341,7 +341,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   so a read in a method of an anonymous class is no longer proved by an add before the statement creating the class,
   and a read in a closure of a constant expression, PHP 8.5, by the adds before it in that closure); an add proves a later read only while the variable holds the
   same form: a variable bound by reference, a `foreach`, destructuring, `catch`, include or `extract()` between ends the
-  proof, a property store, a write in another closure's body and `unset()` of another variable do not.
+  proof, a property store, a write in another closure's body and `unset()` of another variable do not; a variable
+  passed by reference to a call that may write it ends it too, as the scope tier of the tracing core's whole-body pass
+  of the body says (`Forms\Rule\Effects\ScopedBodies`: a by-value argument or another variable passed by reference
+  does not; where the body has no scope tier, a trait's method or a file's top level, any variable argument may)
 - Component and forms: a pending read carries what PHPStan reports next on its `IComponent` type
   (`ReadFollowUpNodeVisitor`, a rich-parser visitor; the pending entries of `PendingExistenceCollector` and
   `FormPendingExistenceCollector` gain the follow-up), named in the tip of a certain `noSuchComponent`; the component

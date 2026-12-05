@@ -15,8 +15,8 @@ function replacedForm(?Form &$form): void
 
 // An add proves a name at a later read only while the variable still holds the form it was made on: a closure
 // capturing the variable by reference and called in between, a foreach, a destructuring or a reference rebinding it,
-// a by-reference argument the callee writes, all replace the form; a write inside a closure body, a property of the
-// form and `unset()` of another variable do not.
+// a by-reference argument the callee writes, all replace the form (or may); a closure body's write, a form property,
+// `unset()` of another variable, a by-value argument and `preg_match()`'s by-reference matches do not.
 final class ReadPointEffects extends Control
 {
 
@@ -82,6 +82,32 @@ final class ReadPointEffects extends Control
 		return $form;
 	}
 
+	protected function createComponentByReferenceParameter(): Form
+	{
+		$form = new Form();
+		if ($this->flag) {
+			$form->addText('fill');
+			filledByReference($form);
+			$form['fill']->getValue();
+		}
+
+		return $form;
+	}
+
+	protected function createComponentByValueArguments(): Form
+	{
+		$form = new Form();
+		if ($this->flag) {
+			$form->addText('value');
+			filledByValue($form);
+			$this->keep($form);
+			preg_match('~x~', 'x', $matches);
+			$form['value']->getValue();
+		}
+
+		return $form;
+	}
+
 	protected function createComponentClosureBody(): Form
 	{
 		$form = new Form();
@@ -122,6 +148,10 @@ final class ReadPointEffects extends Control
 		return $form;
 	}
 
+	private function keep(Form $form): void
+	{
+	}
+
 	public function succeeded(Form $form): void
 	{
 		$form->action = '/x';
@@ -131,4 +161,14 @@ final class ReadPointEffects extends Control
 		}
 	}
 
+}
+
+function filledByReference(Form &$form): void
+{
+	$form->addText('filled');
+}
+
+function filledByValue(Form $form): void
+{
+	$form->addText('filled');
 }

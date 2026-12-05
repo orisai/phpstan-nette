@@ -49,11 +49,19 @@ final class ReadPoint
 	 * (`$form->addText('x'); … $form['x']`, also in every arm of an `if` with an `else`), also through a variable holding
 	 * a container of it (`$c = $form->addContainer('c'); $c->addText('x'); … $form['c']['x']`), with neither the
 	 * receiver's variables written nor a child removed in between. Whatever the shape the receiver had before, the name is
-	 * there after such an add.
+	 * there after such an add. With $complete (which completes the scope tier of the body holding the read, when it
+	 * can), a variable passed by reference in between that the call may write changes it too.
 	 *
 	 * @param array<Stmt> $fileStmts
+	 * @param (callable(VariableEffects, ClassLike|null): bool)|null $complete
 	 */
-	public static function addedBefore(array $fileStmts, Expr $read, Expr $receiver, string $name): bool
+	public static function addedBefore(
+		array $fileStmts,
+		Expr $read,
+		Expr $receiver,
+		string $name,
+		?callable $complete = null
+	): bool
 	{
 		$point = self::point($fileStmts, $read);
 		if ($point === null) {
@@ -97,6 +105,7 @@ final class ReadPoint
 
 				return !self::changedBetween(
 					$scope,
+					$complete !== null ? static fn (VariableEffects $body): bool => $complete($body, $class) : null,
 					$stmt instanceof Expression ? $stmt->getEndFilePos() : $stmt->getStartFilePos(),
 					$read->getStartFilePos(),
 					$receiver,
@@ -680,7 +689,16 @@ final class ReadPoint
 		return false;
 	}
 
-	private static function changedBetween(?VariableEffects $scope, int $from, int $to, Expr ...$receivers): bool
+	/**
+	 * @param (callable(VariableEffects): bool)|null $complete
+	 */
+	private static function changedBetween(
+		?VariableEffects $scope,
+		?callable $complete,
+		int $from,
+		int $to,
+		Expr ...$receivers
+	): bool
 	{
 		if ($scope === null) {
 			return false;
@@ -712,16 +730,41 @@ final class ReadPoint
 		// A write in the body of a closure the read is not in is no change of the variable: the closure has its own
 		// (captured by reference, the variable is bound and any call may change it).
 		foreach ([$assigns, Selection::otherWrites($scope)] as $changes) {
-			foreach ($changes as [$start, $end, $variable, $bodyStart, $bodyEnd]) {
-				if (
-					$start >= $from
-					&& $end <= $to
-					&& $bodyStart <= $to
-					&& $to <= $bodyEnd
-					&& ($variable === null || isset($names[$variable]))
-				) {
-					return true;
-				}
+			if (self::changes($changes, $names, $from, $to)) {
+				return true;
+			}
+		}
+
+		// A call between may write a variable passed by reference: asked of the scope tier only when the syntax tier
+		// says one may.
+		if ($complete === null || !self::changes(Selection::byReferenceWrites($scope), $names, $from, $to)) {
+			return false;
+		}
+
+		if (!$complete($scope)) {
+			return true;
+		}
+
+		$scoped = Selection::byReferenceWrites($scope);
+
+		return self::changes($scoped, $names, $from, $to);
+	}
+
+	/**
+	 * @param list<array{int, int, string|null, int, int}> $changes
+	 * @param array<string, true> $names
+	 */
+	private static function changes(array $changes, array $names, int $from, int $to): bool
+	{
+		foreach ($changes as [$start, $end, $variable, $bodyStart, $bodyEnd]) {
+			if (
+				$start >= $from
+				&& $end <= $to
+				&& $bodyStart <= $to
+				&& $to <= $bodyEnd
+				&& ($variable === null || isset($names[$variable]))
+			) {
+				return true;
 			}
 		}
 
