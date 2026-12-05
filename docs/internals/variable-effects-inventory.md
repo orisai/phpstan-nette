@@ -221,6 +221,10 @@ provisional variants: generation, consulted questions, cut, taint), `$parsed[des
 Cost counters: `OpenQuestions::computing('scope pass')` per pass computed (`WarmRunCostSpawnTest` pins none on a warm
 run), the core's `ScopePass::passes()` and `fed()` per walk feeding a body.
 
+**Cost, counted** (`tools/profiling/generate.php … 30 50 15 30 300`, one process): v1.x 0 core passes (the typer's 60
+walks uncounted), this branch 60 passes feeding 5024 nodes, identical findings (8632 lines), wall 43.8 s and 44.0 s; a
+warm run walks nothing on either side.
+
 ### By-reference arguments (2026-12-05)
 
 `ReadPoint::addedBefore()` takes the completer of the body's scope tier (`FormReadJudge` passes
