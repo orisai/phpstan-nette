@@ -180,6 +180,17 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 		);
 	}
 
+	// A clone of a control the trace proves holding a form throws (FormCloneVendorTest): nothing after it runs.
+	public function testAProvenCloneOfAControlEndsThePath(): void
+	{
+		$this->analyse(
+			[self::Fixtures . '/CloneEndsPathFixture.php'],
+			[
+				[self::certain('getPresenter'), 29, self::certainTip('getPresenterIfExists()')],
+			],
+		);
+	}
+
 	private static function certain(string $accessor): string
 	{
 		return "$accessor() always throws Nette\\InvalidStateException here.";
