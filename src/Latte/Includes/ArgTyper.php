@@ -5,6 +5,19 @@ namespace OriPhpstan\Nette\Latte\Includes;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
+use PhpParser\ErrorHandler\Collecting;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Scalar\Float_;
+use PhpParser\Node\Scalar\Int_;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\Expression;
+use PhpParser\Parser;
+use PhpParser\ParserFactory;
 use PHPStan\PhpDocParser\Ast\ConstExpr\ConstExprStringNode;
 use PHPStan\PhpDocParser\Ast\Type\ArrayShapeNode;
 use PHPStan\PhpDocParser\Ast\Type\ConstTypeNode;
@@ -13,8 +26,13 @@ use PHPStan\PhpDocParser\Ast\Type\UnionTypeNode;
 use function array_keys;
 use function array_map;
 use function count;
+use function implode;
+use function is_string;
 use function preg_match;
+use function preg_replace;
 use function sprintf;
+use function strpbrk;
+use function strtolower;
 
 // Reads an include-family site's argument list through the installed adapter, so no consumer
 // tokenizes Latte syntax itself.
@@ -22,6 +40,8 @@ final class ArgTyper
 {
 
 	private LatteVersionAdapterAccessor $adapterAccessor;
+
+	private ?Parser $parser = null;
 
 	public function __construct(LatteVersionAdapterAccessor $adapterAccessor)
 	{
@@ -46,7 +66,9 @@ final class ArgTyper
 
 		foreach ($this->parse($site) as $arg) {
 			if ($arg->isSpread()) {
-				$type = $arg->getVariable() !== null ? $context->getVars()[$arg->getVariable()] ?? 'mixed' : 'mixed';
+				$type = $arg->getVariable() !== null
+					? $context->getVars()[$arg->getVariable()] ?? 'mixed'
+					: $this->evaluated($arg->getSource(), $context, false) ?? 'mixed';
 				$shapes = self::shapes($type);
 				$unpacked = $arg->getVariable() !== null ? '$' . $arg->getVariable() : $arg->getSource();
 				if ($shapes === null) {
@@ -94,13 +116,13 @@ final class ArgTyper
 
 				$keyType = $arg->getKeyVariable() !== null
 					? $context->getVars()[$arg->getKeyVariable()] ?? 'mixed'
-					: 'mixed';
-				$names = self::constantStrings($keyType);
+					: $this->evaluated($keySource, $context, true);
+				$names = $keyType !== null ? self::constantStrings($keyType) : null;
 				if ($names === null) {
 					$opener ??= sprintf(
 						'names a key by %s%s, whose value is not known',
 						$keySource,
-						$arg->getKeyVariable() !== null ? ' (' . $keyType . ')' : '',
+						$keyType !== null ? ' (' . $keyType . ')' : '',
 					);
 					self::openUp($vars, $maybe);
 
@@ -281,6 +303,137 @@ final class ArgTyper
 	private function parse(IncludeTarget $site): array
 	{
 		return $this->adapterAccessor->get()->parseTagArguments($site->getArgsSource());
+	}
+
+	// The type of an unpacked or key expression as PHP evaluates it at the site, when it reads nothing but literals and
+	// the context's variables: an array literal whose keys are constant strings is a sealed shape (its values typed as
+	// written arguments are), a string literal that constant string, an assignment its value, a ternary the union of
+	// its results; null for anything else (a call, a constant, a property, an integer key), which opens the set.
+	private function evaluated(string $source, TemplateContext $context, bool $key): ?string
+	{
+		$this->parser ??= (new ParserFactory())->createForNewestSupportedVersion();
+		$errors = new Collecting();
+		$stmts = $this->parser->parse(
+			'<?php ' . preg_replace('~^\s*(?:\.\.\.|\(expand\))~', '', $source) . ';',
+			$errors,
+		);
+		if ($errors->hasErrors() || $stmts === null || count($stmts) !== 1 || !$stmts[0] instanceof Expression) {
+			return null;
+		}
+
+		return $key
+			? self::keyType($stmts[0]->expr, $context->getVars())
+			: self::arrayType($stmts[0]->expr, $context->getVars());
+	}
+
+	/**
+	 * @param array<string, string> $vars
+	 */
+	private static function keyType(Expr $expr, array $vars): ?string
+	{
+		if ($expr instanceof String_) {
+			return self::quoted($expr->value);
+		}
+
+		return self::evaluatedThrough($expr, $vars, static fn (Expr $inner): ?string => self::keyType($inner, $vars));
+	}
+
+	/**
+	 * @param array<string, string> $vars
+	 */
+	private static function arrayType(Expr $expr, array $vars): ?string
+	{
+		if (!$expr instanceof Array_) {
+			return self::evaluatedThrough(
+				$expr,
+				$vars,
+				static fn (Expr $inner): ?string => self::arrayType($inner, $vars),
+			);
+		}
+
+		$items = [];
+		foreach ($expr->items as $item) {
+			if ($item->unpack || $item->byRef || !$item->key instanceof String_) {
+				return null;
+			}
+
+			$quoted = self::quoted($item->key->value);
+			if ($quoted === null) {
+				return null;
+			}
+
+			$items[$quoted] = $quoted . ': ' . self::valueType($item->value, $vars);
+		}
+
+		return 'array{' . implode(', ', $items) . '}';
+	}
+
+	/**
+	 * @param array<string, string> $vars
+	 * @param callable(Expr): (string|null) $evaluate
+	 */
+	private static function evaluatedThrough(Expr $expr, array $vars, callable $evaluate): ?string
+	{
+		if ($expr instanceof Variable) {
+			return is_string($expr->name) ? $vars[$expr->name] ?? null : null;
+		}
+
+		if ($expr instanceof Assign) {
+			return $expr->var instanceof Variable ? $evaluate($expr->expr) : null;
+		}
+
+		if ($expr instanceof Ternary) {
+			$if = $evaluate($expr->if ?? $expr->cond);
+			$else = $evaluate($expr->else);
+
+			return $if !== null && $else !== null ? DeclarationInjector::flatUnion([$if, $else]) : null;
+		}
+
+		return null;
+	}
+
+	// A value is typed as a written argument's: a literal by its kind, a variable by the context.
+
+	/**
+	 * @param array<string, string> $vars
+	 */
+	private static function valueType(Expr $expr, array $vars): string
+	{
+		if ($expr instanceof String_) {
+			return TagArgument::LITERAL_STRING;
+		}
+
+		if ($expr instanceof Int_) {
+			return TagArgument::LITERAL_INT;
+		}
+
+		if ($expr instanceof Float_) {
+			return TagArgument::LITERAL_FLOAT;
+		}
+
+		if ($expr instanceof ConstFetch) {
+			$name = strtolower($expr->name->toString());
+
+			return $name === 'null'
+				? TagArgument::LITERAL_NULL
+				: ($name === 'true' || $name === 'false' ? TagArgument::LITERAL_BOOL : 'mixed');
+		}
+
+		if ($expr instanceof Variable) {
+			return is_string($expr->name) ? $vars[$expr->name] ?? 'mixed' : 'mixed';
+		}
+
+		if ($expr instanceof Assign) {
+			return self::valueType($expr->expr, $vars);
+		}
+
+		return 'mixed';
+	}
+
+	// A key the type string spells as written; one with a quote or a backslash is not read.
+	private static function quoted(string $value): ?string
+	{
+		return strpbrk($value, "'\\") === false ? "'" . $value . "'" : null;
 	}
 
 	private function classifyExprType(TagArgument $arg, TemplateContext $context): string

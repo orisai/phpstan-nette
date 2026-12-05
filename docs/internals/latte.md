@@ -570,15 +570,20 @@ closing edge.
 The arguments of every include-family tag compile to one PHP array literal (Latte 3.1.11 wraps it in
 `Helpers::checkArguments()`, which returns it unchanged), so `ArgTyper` reads them in that array's order: a later item
 overrides an earlier one, a written `a: …` after `...$args` wins and before it loses. What an item provides is what
-its type proves, the type being the includer context's type of a lone variable:
+its type proves: of a lone variable the includer context's type; of an expression reading nothing but literals and
+the context's variables the type PHP evaluates it to (`ArgTyper::evaluated()`): an array literal whose keys are
+constant strings a sealed shape (its values typed as written arguments are, a repeated key taking the last value), a
+string literal that constant string, an assignment `($x = …)` its value, a ternary the union of its results. Anything
+else (a call, a constant, a property, an integer key, a key with a quote or a backslash, Latte syntax PHP does not
+parse) proves nothing:
 
 | Item | Provides |
 |---|---|
 | `name: expr`, `name => expr`, `'name' => expr` | `name`, the expression's type |
-| `...$args` / `(expand) $args` of a sealed `array{…}` shape | each string key; an optional one possibly |
+| `...$args` / `(expand) $args` of a sealed `array{…}` shape, `...['a' => …]`, `...($x = ['a' => …])` | each string key; an optional one possibly |
 | the same of a union of such shapes | a key in every member certainly, in some possibly, with the union of its types |
-| `$k => expr` with `$k` of a constant string type | that name; of a union of constant strings each possibly |
-| a spread of any other type (a general array, `mixed`, an unsealed or a list shape, an expression), a key of any other type | the set opens: any name possibly, the names provided so far and the target's inherited variables with an unknown type |
+| `$k => expr` with `$k` of a constant string type, `($k = 'a') => expr` | that name; of a union of constant strings (`($c ? 'a' : 'b') => …`) each possibly |
+| a spread of any other type (a general array, `mixed`, an unsealed or a list shape, an expression proving nothing), a key of any other type | the set opens: any name possibly, the names provided so far and the target's inherited variables with an unknown type |
 
 A possibly provided name a target declares (without a default) is `orisai.nette.latte.includePossiblyMissingVariable`,
 the tip naming the item; an undeclared one is a possibly undefined variable in the target, and an open set makes every

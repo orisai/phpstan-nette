@@ -1285,9 +1285,11 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   closure created in the `try` still runs outside it. PHPStan's own `catch.neverThrown` on such a catch stays (no
   public extension point, follow-ups.md).
 
-## Unpacked and keyed include arguments, coordinator's defaults of 2026-12-05 (owner to confirm)
+## Unpacked and keyed include arguments, coordinator's defaults of 2026-12-05 (OWNER-CONFIRMED 2026-12-06)
 
-Direction owner-approved 2026-12-05: "expand what the type proves, downgrade only what it doesn't".
+Direction owner-approved 2026-12-05: "expand what the type proves, downgrade only what it doesn't". The three rulings
+below OWNER-CONFIRMED 2026-12-06 ("ok": an open set reports "possibly", proven is certain, Latte's order decides), with
+the extension that follows them.
 
 - **An argument set the types do not prove is open, and an open set reports "possibly".** A spread or a key whose type
   proves no names leaves a declared variable no item writes `orisai.nette.latte.includePossiblyMissingVariable`, never
@@ -1299,6 +1301,12 @@ Direction owner-approved 2026-12-05: "expand what the type proves, downgrade onl
   possibly provided.
 - **Latte's order decides**: the arguments are one PHP array, so a later item overrides an earlier one; an opening item
   leaves the names before it provided with an unknown type.
+- **A literal spread or a computed key is proven from its type at the include** (owner, 2026-12-06): the type is the
+  includer context's of a lone variable, and of an expression reading nothing but literals and the context's variables
+  the type PHP evaluates it to (an array literal with constant string keys a sealed shape, a string literal that
+  string, an assignment its value, a ternary the union of its results), so `...['a' => 1]` provides `a` certainly and
+  `($k = 'a') => 1` names `a`; an expression proving nothing (a call, a constant, a property) still opens the set
+  ("possibly"). Pinned at runtime on Latte 2.11, 3.0 and 3.1 by `UnpackedArgumentsParityTest`.
 
 ## A clone of a control is certain where attachment is provable, 2026-12-04
 

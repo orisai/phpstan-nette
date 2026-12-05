@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Latte\Includes\ArgTyper;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function array_map;
 use function str_replace;
@@ -144,6 +145,46 @@ final class ArgTyperTest extends BaseTestCase
 		);
 		self::assertFalse(self::typer()->hasPositionalArgs($this->siteWithArgs('$n => 2, ...$x')));
 		self::assertSame([], self::typer()->argSources($this->siteWithArgs('$n => 2, ...$x')));
+	}
+
+	public function testLiteralsAndTheirAssignmentsAreProvenByTheirType(): void
+	{
+		$context = TemplateContext::root(['k' => "'a'", 'args' => 'array{b: string}', 'n' => 'int']);
+		$spread = InstalledVersionsGuard::latteMajor() === 2 ? '' : '...';
+
+		self::assertSame(
+			['vars' => ['a' => 'int', 'b' => 'string', 'c' => 'int', 'd' => 'mixed', 'e' => 'bool'], 'maybe' => [], 'open' => false, 'opener' => null],
+			self::typer()->typeArgs(
+				$this->siteWithArgs(
+					"...['a' => 1, 'b' => 'x', 'a' => \$n], ...(\$x = ['c' => 2]), ('d') => f(), (\$y = \$k) => 2, ...['e' => true]",
+				),
+				$context,
+			),
+		);
+		self::assertSame(
+			['vars' => ['a' => 'mixed'], 'maybe' => [], 'open' => false, 'opener' => null],
+			self::typer()->typeArgs($this->siteWithArgs("(\$z = 'a') => \$undefined"), $context),
+		);
+		self::assertSame(
+			[
+				'vars' => ['b' => 'int|string'],
+				'maybe' => [
+					'a' => ['int', "unpacks {$spread}\$n ? ['a' => 1, 'b' => 2] : \$args (array{'a': int, 'b': int}|array{b: string}), which might not have the key 'a'"],
+					'c' => ['int', "names a key by \$n ? 'c' : 'd' ('c'|'d'), which might be another one"],
+					'd' => ['int', "names a key by \$n ? 'c' : 'd' ('c'|'d'), which might be another one"],
+				],
+				'open' => false,
+				'opener' => null,
+			],
+			self::typer()->typeArgs(
+				$this->siteWithArgs("...\$n ? ['a' => 1, 'b' => 2] : \$args, \$n ? 'c' : 'd' => 3"),
+				$context,
+			),
+		);
+
+		foreach (["...['a' => 1, 2]", '...[A => 1]', "...['a' => 1, ...\$args]", "...['1' => 1]", '...f()', 'C::K => 1', '($i = 1) => 1', "...[\"a'\" => 1]"] as $args) {
+			self::assertTrue(self::typer()->typeArgs($this->siteWithArgs($args), $context)['open'], $args);
+		}
 	}
 
 	public function testArgSourcesKeepCallOrderAndStripNamePrefixes(): void

@@ -256,8 +256,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `latte.reportWrongPhpDocTypeInVarType`, `latte.reportAnyTypeWideningInVarType`)
 - Latte: `{include}`, `{extends}`, `{layout}`, `{import}` and `{embed}` pass types between templates and are checked
   against what the target declares; missing files and blocks, cycles and dynamic targets reported
-  (`latte.includeIsolation`); an unpacked argument (`...$args`, `(expand) $args`) provides the keys its array shape
-  proves and a key expression (`'a' => …`, `$k => …`) the constant string its type proves, in Latte's order (a later
+  (`latte.includeIsolation`); an unpacked argument (`...$args`, `(expand) $args`, `...['a' => 1]`) provides the keys
+  its array shape proves and a key expression (`'a' => …`, `$k => …`, `($k = 'a') => …`) the constant string its type
+  proves (a literal array or string, an assignment or a ternary of them typed as written), in Latte's order (a later
   item overrides an earlier one), and anything else they may provide leaves a declared variable possibly missing
   (`orisai.nette.latte.includePossiblyMissingVariable`) and the target's other variables possibly undefined; a block's
   parameters take such arguments by position and name as Latte binds them, and PHPStan checks a block call on the
