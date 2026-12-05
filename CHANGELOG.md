@@ -244,8 +244,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `createComponent*()`, `$this['grid']->onAfterSuccess[] = [$this, 'refresh']`) runs where the component fires the
   event, as a possible arm, so a template variable it assigns is possibly, not certainly, undefined
 - Latte: `.latte` files compiled with the installed Latte and analysed like PHP, PHPStan's own rules included, with
-  errors on the template's lines (`latte.enabled`); compile errors, unknown tags, deprecations and `$this` access to
-  the compiled class reported
+  errors on the template's lines (`latte.enabled`); compile errors (compiled code the analysed PHP version does not
+  parse among them, e.g. `|>` below PHP 8.5, without hiding the other templates' findings), unknown tags, deprecations
+  and `$this` access to the compiled class reported
 - Latte: `{templateType}`, `{varType}`, `{parameters}` and typed `{define}` declarations type a template, with checks
   of their consistency (`latte.templateTypeRequired`, `latte.allowNarrowingOverride`,
   `latte.reportWrongPhpDocTypeInVarType`, `latte.reportAnyTypeWideningInVarType`)

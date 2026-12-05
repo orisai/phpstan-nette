@@ -238,6 +238,7 @@ services:
 			# argument), so a scan whose only consumer is dormant is pure NodeFinder-walk waste.
 			providerScanEnabled: @orisai.nette.configuration::get(latte.discovery.enabled)
 			renderTimeCustoms: @latteRenderTimeCustoms
+			phpVersion: @PHPStan\Php\PhpVersion
 		autowired: false
 
 	# Runs the same tagged visitor suite RichParser::parseString runs (ParentStmtTypesVisitor,
