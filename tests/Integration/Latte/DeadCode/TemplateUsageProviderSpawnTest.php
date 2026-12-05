@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\DeadCode;
 
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\DetectorLatteProvider;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function dirname;
@@ -243,11 +244,11 @@ final class ListedControl extends Nette\Application\UI\Control
 PHP);
 	}
 
-	// shipmonk/dead-code-detector 1.5 reads every public property a typed template declares (its LatteUsageProvider,
-	// which the tests switch off): with it on, no property of a template class is reported never read.
+	// With shipmonk/dead-code-detector 1.5's own Latte usage provider on, no property of a template class is reported
+	// never read.
 	public function testTheDetectorsOwnLatteProviderReadsEveryTemplateProperty(): void
 	{
-		if (!InstalledVersionsGuard::satisfies('shipmonk/dead-code-detector', '>=1.5')) {
+		if (!DetectorLatteProvider::exists()) {
 			self::markTestSkipped('The Latte usage provider is new in shipmonk/dead-code-detector 1.5');
 		}
 
@@ -265,11 +266,8 @@ PHP);
 	private function findings(string $tmpDir = 'tmp', bool $detectorsLatteProvider = false): array
 	{
 		$root = dirname(__DIR__, 4);
-		$detector = $detectorsLatteProvider
-			? ['shipmonkDeadCode' => ['usageProviders' => ['latte' => ['enabled' => true]]]]
-			: [];
 		$result = $this->project->analyse(
-			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + $detector + [
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + DetectorLatteProvider::switched($detectorsLatteProvider) + [
 				'fileExtensions' => ['php', 'latte'],
 				'tmpDir' => $this->project->path($tmpDir),
 				'bootstrapFiles' => [$root . '/tests/autoload.php', $this->project->path('src/autoload.php')],

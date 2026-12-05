@@ -342,8 +342,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
-- Tests: the configuration every test includes switches off shipmonk/dead-code-detector 1.5's Latte usage provider
-  (`tests/shipmonk-latte.php`), so the dead-code findings the tests pin come from the library's providers alone
+- Tests: the tests pinning template property findings switch off shipmonk/dead-code-detector 1.5's Latte usage
+  provider (`Toolkit\DetectorLatteProvider`), so those findings come from the library's provider alone
 - Forms: the read point (`ReadPoint`), the event locator and the visible adds ask the tracing core's variable effects
   instead of walking the syntax (`SyntaxMemo` removed; the statements holding a read are the core's `Facts\Structure`,
   so a read in a method of an anonymous class is no longer proved by an add before the statement creating the class,

@@ -7,6 +7,7 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\DetectorLatteProvider;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use function array_key_exists;
@@ -167,6 +168,7 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 	protected function newScenario(string $name): InvalidationScenario
 	{
 		$projectRoot = dirname(__DIR__, 4);
+		$detector = DetectorLatteProvider::exists() ? ['shipmonkDeadCode.usageProviders.latte.enabled' => false] : [];
 
 		return InvalidationScenario::create(
 			$projectRoot,
@@ -178,7 +180,7 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 				[
 					'orisai.nette.latte.discovery.enabled' => true,
 					'orisai.nette.latte.discovery.storePath' => $this->discoveryStorePath($paths[0]),
-				] + $this->scratchParameters(dirname($paths[0])) + $this->extraParameters,
+				] + $this->scratchParameters(dirname($paths[0])) + $this->extraParameters + $detector,
 				[dirname($paths[0]) . '/corpus-autoload.php'],
 				$this->scratchServices(),
 			)->getConfigPath(),
