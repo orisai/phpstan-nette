@@ -81,6 +81,7 @@ final class LayeringTest
 			->excluding(
 				Selector::inNamespace(self::ROOT . '\Component\Model'),
 				Selector::inNamespace(self::ROOT . '\Component\Shape'),
+				Selector::inNamespace(self::ROOT . '\Support'),
 			)
 			->because(
 				'the vendor facts of nette/component-model are read by the Nette tracing, components and forms alike',

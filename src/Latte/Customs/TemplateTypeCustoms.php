@@ -7,6 +7,7 @@ use Latte\Attributes\TemplateFunction;
 use OriPhpstan\Nette\Latte\Postprocess\CallableTargetResolution;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterFactory;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Trace\Support\RuntimeClasses;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Class_;
@@ -222,8 +223,7 @@ final class TemplateTypeCustoms
 		foreach ($stmts as $stmt) {
 			if (
 				$stmt instanceof Class_
-				&& $stmt->namespacedName !== null
-				&& $stmt->namespacedName->toString() === $className
+				&& DeclaredNames::ofClass($stmt) === $className
 			) {
 				return $stmt;
 			}

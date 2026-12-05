@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Analyzer;
 use Nette\Application\UI\Component;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -138,7 +139,7 @@ final class HandlerEnds
 		}
 
 		foreach ((new NodeFinder())->findInstanceOf($ast, ClassLike::class) as $class) {
-			if ($class->namespacedName === null || $class->namespacedName->toString() !== $declaring->getName()) {
+			if (DeclaredNames::ofClass($class) !== $declaring->getName()) {
 				continue;
 			}
 
