@@ -1246,6 +1246,8 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
     parameters, so `fill($form)` taking `Form &$form` ends the proof and `keep($form)` by value or `preg_match(…,
     $matches)` do not; a trait's method (its facts join the using classes in the order they were walked), a file's top
     level and an anonymous class's method have no scope tier there and any variable argument may write.
+    OWNER-CONFIRMED 2026-12-06: a by-reference parameter without `@param-out` ends the add's proof (kept sound);
+    `@param-out` (the write's type) or a callee the trace follows restores what is known after it.
 
 ## Cloning a form is reported, 2026-12-04
 
@@ -1307,6 +1309,9 @@ the extension that follows them.
   string, an assignment its value, a ternary the union of its results), so `...['a' => 1]` provides `a` certainly and
   `($k = 'a') => 1` names `a`; an expression proving nothing (a call, a constant, a property) still opens the set
   ("possibly"). Pinned at runtime on Latte 2.11, 3.0 and 3.1 by `UnpackedArgumentsParityTest`.
+- **Below PHP 8.1 the unpacked string keys keep counting as provided** (OWNER-CONFIRMED 2026-12-06): PHP before 8.1
+  throws on unpacking an array with string keys, and PHPStan's own `arrayUnpacking.stringOffset` reports it on the
+  compiled array; the include contract does not duplicate that, it takes the keys as provided on every PHP version.
 
 ## A clone of a control is certain where attachment is provable, 2026-12-04
 
