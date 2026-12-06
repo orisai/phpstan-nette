@@ -108,8 +108,12 @@ final class HandlerSenders
 			}
 		}
 
+		if ($position === null) {
+			return null;
+		}
+
 		$class = $this->classNode($file, $native->getName());
-		if ($position === null || $class === null) {
+		if ($class === null) {
 			return null;
 		}
 
