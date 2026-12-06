@@ -456,9 +456,12 @@ whatever the body shows (rule 5). So `attachTo($parent)` adding `new Control()` 
    `$parent` counts, and `handleRemove($id)` passing `$id` to a database call does not
    (`$this->connection->delete('t')->where('id = %i', $id)->execute()`), and `function ($item, Html $el) use ($condition)
 { $condition($item); }` does not either, while the same closure with a `Control $el` does (`ComponentAddsUntypedSpawnTest`,
-both tiers). The trade-off: an untyped parameter of a
-   method that shows no component and still receives one (`attach($parent) { $parent['x'] = $this; }`) gets a false
-   "does not exist"; the fix is to type it. The receiver of an element write, an assignment's target that PHPStan
+both tiers). An untyped parameter of a method or a function that shows no component is what the analysed calls proved
+   to give it a component give it (owner's ruling of 2026-12-06, design-rulings.md "Adds follow call sites into an
+   untyped parameter"): `attach($parent) { $parent['x'] = $this->child; }` called with a presenter makes the read on the
+   presenter possible, the tip naming the caller's file (`ComponentAdds::fedsOf()`, judged at the end of the run from
+   `ComponentArgumentCollector`'s data); with no such call it adds nothing, and a value fed through an untyped variable,
+   a framework callback or reflection is not seen — the fix is to type it. The receiver of an element write, an assignment's target that PHPStan
    visits as no expression, is typed from the assignment.
 3. A call on an untyped receiver is relevant to the class only where both hold: the receiver has component context
    and the class has the method (or `__call()`); it is then judged as a call of the class's own method (its body if

@@ -22,8 +22,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   name not known, on a receiver of the class or a type that may be it; a receiver declared `mixed` is data, an untyped
   one counts where it may come from a component or where an analysed call gives its parameter one, an untyped property
   where its writes give it a component or a call gives one to an untyped parameter written to it, an element of an
-  untyped parameter where a call gives it a collection of components or a component; an array of components is no
-  receiver, an element of one counts by its type), naming that code. An override of `__clone()` not calling its parent's, and a
+  untyped parameter where a call gives it a collection of components or a component, and a copy of the parameter, an
+  element deeper down or a callback's parameter of `array_map()` and the like over it once a call gives it one; an array
+  of components is no receiver, an element of one counts by its type), naming that code. An override of `__clone()` not calling its parent's, and a
   `try` catching the exception (in a method, a function, a closure or a file's top level), are respected. The forms trace ends its path at a clone of a local, a property of
   `$this` or a child of either holding a form it created, so nothing after it is answered from the trace; the component trace ends its path at a clone of a control it proves holding a form. A control of
   a form, which nette's `Component::__clone()` clones detached, is not reported.
@@ -213,7 +214,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the reading file; an untyped value outside component context is no container, an untyped property only where a
   write of the code allowed to write it gives it a component (a public property, a protected one of a class that is not
   final and a write the analysis cannot judge count), an element of an array parameter whose PHPDoc names objects
-  (`array<IContainer>`, a recursive type) by that type, an untyped parameter only where its
+  (`array<IContainer>`, a recursive type) by that type, an untyped parameter of a method or a function where an
+  analysed call gives it a component (or its elements a collection of them; an override, an interface's implementation
+  and a setter written to an untyped property included, the tip naming the call's file) and otherwise only where its
   method shows a component (creates one, calls a method returning one, another parameter or the return, the return
   only where it may give a component other than `$this`; a dynamic call shows none, a variable a closure
   captures by value is what the creating method's variable is), a value
