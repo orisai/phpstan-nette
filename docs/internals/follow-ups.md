@@ -739,7 +739,8 @@ Both need a pre-analysis project-wide index; the design, the sites and the traps
   - DONE (owner, 2026-12-06) the receivers of a removal follow the rulings on explicit and implicit `mixed`: declared
     `mixed` is data, an untyped value counts in component context or where an analysed call gives its parameter a
     component (`ComponentArgumentCollector`, one hop); the adds still follow call sites only into a constructor's
-    parameter — following them into an untyped method parameter for the adds too is open;
+    parameter — following them into an untyped method parameter for the adds too is OWNER-CONFIRMED 2026-12-06
+    ("Yes") and TODO, design and estimate below;
   - a callable array assembled element by element from a method name that is no literal, reflection, `Closure::bind()`
     into the component model's private `$components` where PHPStan types it as an array, and vendor code detaching a
     child of an object handed to it are assumed absent;
@@ -750,6 +751,61 @@ Both need a pre-analysis project-wide index; the design, the sites and the traps
   T1 first; N2, N3 and T1 also need the methods each subclass declares): needs a class hierarchy index (the direct
   subclasses of each class over the closed project's files), owned by the tracing core (orisai/phpstan-trace), which
   already wanted it for the side effects of overridable methods in closed projects.
+
+## Adds following call sites into an untyped method parameter (OWNER-CONFIRMED 2026-12-06, TODO)
+
+Stopped after the design: larger than one focused change (estimate 1.5–2 days). The removals follow an untyped
+parameter through collected data (`ComponentArgumentCollector` → `ClonedChildren::removals()` at the end of the run);
+the adds cannot reuse that as is, because their facts are resolved in the workers and only judged at the end.
+
+- **The fact.** An untyped parameter without component evidence resolves today to "no container" in the worker
+  (`['untyped', E]`, E empty, judged by `untypedEvidence()`); its position is not in the origin. Needed: the origin
+  carries the method and position (`['untyped', E, method, position]`, a fact format change, store salt bump), and the
+  worker's resolution marks the add "fed" (a new index of the Resolved tuple: method lower, position, the declaring
+  class's ancestors, as the removals' Fed) instead of dropping it — so the worker filters (`mayGiveReason()`,
+  `reachesNoContainer()`) must keep such facts.
+- **The judgement.** `ComponentAddsJudgementRule` reads `ComponentArgumentCollector`'s data from the
+  `CollectedDataNode` (already collected for the clone rule, no new collector), matches by `argumentKey()` and the
+  ancestors as `ComponentRemovals::fed()` does (overrides and interface methods count: the collector records the
+  callee a call resolves to, a supertype's method matching the override in the class holding the add), and turns a fed
+  add into an add on the given component's classes, converting `Described` ancestors into `ClassProfiles` relatedness;
+  the reason names both sites. One hop.
+- **The other paths.** The same in the reflection fallback (`RerunValueExtension`) and the syntactic tier
+  (`TypedAddsParityTest` must stay at parity), and the interplay with `Instances` (R1/R2: an add on an instance
+  given through a parameter).
+- **Cost and invalidation.** Collected data is re-read on every run but computed only for re-analysed files, so a warm
+  run computes nothing (`WarmRunCostSpawnTest` gains a fed add); a call added in file B giving the parameter a
+  component changes the finding in file A re-analysing only B, pinned by a spawn test as `TypedCloneInvalidationTest`.
+  No process-global state: the matching runs per judgement over the node.
+- **Alternative considered**: extending `passedTo()` (constructor call sites through refs) to methods needs new Ref and
+  Passes kinds and method-call resolution without reflection at the end, overrides through profiles — more code and a
+  second index for what the collector already has.
+- Differential report to write into `docs/internals/` once implemented (the fixtures and the benchmark).
+
+## Type traversals and recursive types (audit of 2026-12-06)
+
+Every method of `src/` walking a type into itself or its values, checked for a recursive type (PHPStan 2.4
+`RecursiveType`, `__recursive<…>`/`__recursion<N>`, recursive aliases), whose value methods unfold to the body:
+
+- `ComponentTypes::contains()` (what a collection may hold): a seen-set by cache description and 16 levels, answering
+  "may" past the cap — terminates, `ComponentTypesTest::testARecursiveTypeEnds` (leaves with a component and data only).
+- `VarTypeExpressionChecker::isValidSuperType()`: `MAX_DEPTH` and an equality stop — terminates.
+- `ClassProfiles::atoms()`: recurses only through late-resolvable types and template bounds, never into values —
+  terminates.
+- `TypeCanonicalizer::canonicalize()`: recurses on union, intersection and `ArrayType` members only; a `RecursiveType`
+  is a `CompoundType` without `getTypes()`, returned as is — terminates (structure is finite).
+- `FormWriteAccessRule::checkShape()`: recurses on the form shape's containers (finite), the type only read a level per
+  container — terminates.
+- `ComponentAdds::handedTo()`: one level (an untyped receiver's method's own callees) — terminates;
+  `ComponentAdds::typeOfOrigin()` (`dim`, `iter`, `dims`): bounded by the origin's length and a depth, `dims` joined
+  at most 8 times until it stops growing (a recursive type's element is itself, so it converges at once) — terminates.
+- `AssignedValueTyper::resolve()` (value, key, offset, element sources): a depth and a read set — terminates.
+- `TypeTraverser::map()` users (`ScopeValueTyper`, `FieldValues`, `VarTypeExpressionChecker`): PHPStan's traversal
+  stays on a recursive type's body — terminates by PHPStan's design.
+- Single-level reads (`ComponentRemovalCollector::receiver()`, `ComponentArgumentCollector::elementComponents()`,
+  `ChoicePartKeyRule`, `ChoiceItemKeyResolver`, `Lifecycle`, `FormValuesObjectShapeType`) do not recurse.
+- `LatteEdgeScopeCollector::describeCapped()`: describes and reads back once (a recursive type's description is
+  `__recursive<…>`, pinned by `LatteEdgeScopeCollectorTest`).
 
 ## Closed project: the class hierarchy's consumers (2026-12-06)
 
