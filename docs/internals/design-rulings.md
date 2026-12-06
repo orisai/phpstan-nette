@@ -1507,8 +1507,10 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
     makes the removal one on that component's classes, the tip naming both sites ("the code at `Helper.php:10` (an
     untyped parameter given a component at `Caller.php:12`) may remove it"). One hop only: an untyped parameter passed
     on untyped is not followed further, and a closure's own parameter (its callers are not known) is not followed;
-  - the adds do not follow call sites into an untyped parameter of a method: they follow only the calls of a
-    first-party constructor (`passedTo()`) and otherwise require component evidence. The removals follow the calls of
+  - the adds do not follow call sites into an untyped parameter of a method yet: they follow only the calls of a
+    first-party constructor (`passedTo()`) and otherwise require component evidence. That they should, as the removals
+    do, is OWNER-CONFIRMED 2026-12-06 ("Yes"); the design and the estimate are in follow-ups.md ("Closed project: class
+    hierarchy and removal indexes"), not implemented. The removals follow the calls of
     methods and functions too, through collected data, so the judgement stays free of reflection. The trade-off as for
     the adds: an untyped parameter fed a component through a value of no component type (an untyped variable, a
     framework callback such as `onSuccess[]`, reflection) is not seen and the clone may stay certain — type the
@@ -1561,6 +1563,39 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   the judgement runs over the cached and the fresh data on every run, so a removal added to or dropped from file B
   changes the finding in file A re-analysing only B (`TypedCloneInvalidationTest`, with and without reused
   collected-data errors); a warm run analyses nothing and computes nothing (`WarmRunCostSpawnTest`).
+
+## Collections of components, coordinator's defaults of 2026-12-06 (owner to confirm)
+
+- **A collection is no component, an element of one is judged by its type.** For the removals and the adds alike: an
+  array (`array<IComponent>`, `list<Control>`, `array{form: Form}`, nested arrays, an alias, a recursive type) is no
+  receiver, so `unset($components[0])` detaches nothing and `$components['x'] = $c` adds nothing; an object that is
+  `ArrayAccess` (`ArrayIterator<int, IComponent>`, a collection class) is judged by its object part, as any receiver,
+  so it counts only where that object may be the class. An element is what PHPStan types it: `$c[0]->setParent(null)`,
+  a foreach, a callback of `array_map()`/`array_walk()` (PHPStan types the closure's parameter), a destructuring,
+  `current()`/`reset()`/`array_pop()`, a value a generator yields — each counts where its type may be the class, as
+  any receiver. `mixed` stays data, `array<IComponent>` is not.
+- **The adds' syntax reads an array parameter's PHPDoc** (`ComponentAddExtractor`, origin `declared`): before, a native
+  `array` parameter was data for the syntax, so an add through `foreach ($containers as $c) $c['x'] = …` of an
+  `array<IContainer>` parameter was missed (a false "does not exist"). A parameter whose PHPDoc names a type no
+  scalar list knows (a class, an alias, a shape key's type) is typed by reflection at the judgement; a PHPDoc of
+  scalars and arrays of them keeps it data.
+- **An untyped parameter given a collection** (second order, the certain side made sound, one hop):
+  `ComponentArgumentCollector` also keeps an argument whose value type, one level deep, may be a component
+  (`array<IComponent>`, `iterable<Control>`; not `array<mixed>`, not deeper levels), marked as elements, with the
+  classes of that component part; a removal through an element of an untyped parameter — a variable a foreach over the
+  parameter gives, an element of it read into a variable, `$holders[0]` itself — waits for such a call, tip "(an
+  untyped parameter given a collection of components at …)". A component given to such a parameter gives it its
+  children as elements, of any class (a child between may be one), tip "(an untyped parameter given a component at
+  …)"; a collection given is no component, so a removal on the parameter itself does not wait for it. Not followed (assumed, as for the first order):
+  a deeper level (`array<string, list<IComponent>>` given and `$holders['a'][0]` removed), a variable copied from the
+  parameter first, `array_map()` over the parameter (its callback's parameter is untyped) — type the parameter.
+- **Recursive types end** (PHPStan 2.4 `RecursiveType`, `__recursive<…>`/`__recursion<N>`, and a recursive alias): the
+  code walking what an iterable may hold (`ComponentTypes::mayContainComponent()`) keeps the types it has seen, by
+  their cache description, and stops at 16 levels of different types (answering "may", the sound side); the other
+  walks of types are listed with their verdicts in follow-ups.md ("Type traversals and recursive types").
+- Pinned by `InferenceFormCloneRuleTest::testCollectionsOfComponentsAndTheirElements`,
+  `ComponentTypesTest`, and `ComponentAddsUntypedSpawnTest::testAnElementOfACollectionOfComponentsIsAComponent` (both
+  tiers).
 
 ## Untyped properties, owner's ruling of 2026-12-06
 

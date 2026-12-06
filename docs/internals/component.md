@@ -415,7 +415,11 @@ code doing that gets a false "does not exist" and must type the value. Both tier
 
 1. A receiver or handed value whose type may be the class — a declared type related to it, `$this` of its hierarchy,
    `new` of it, a union with one — counts as before; so do wide declared types that are not `mixed` (`IContainer`,
-   `IComponent`, `object`, `ArrayAccess`).
+   `IComponent`, `object`, `ArrayAccess`). A collection is no container, its elements are judged by their type: an
+   array parameter whose PHPDoc names anything a value of no scalar type (`array<IContainer>`, `list<Control>`, a
+   shape, an alias, a recursive type) is read by its declared type (origin `declared`, typed by reflection), so an
+   element of it read by an offset or a foreach counts where it may be the class, and the array itself does not
+   (ruling 2026-12-06, [design rulings](design-rulings.md#collections-of-components-coordinators-defaults-of-2026-12-06-owner-to-confirm)).
 2. An untyped (`mixed`) value counts only in component context: produced by a call, a property or an element of a
    receiver typed as an `IComponent` (`$this->getComponent($n)`, a `mixed` getter of a control) — a declared untyped
    property only where a write of the code allowed to write it gives it a component (ruling 2026-12-06,
