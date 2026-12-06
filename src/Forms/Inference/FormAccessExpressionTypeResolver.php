@@ -126,12 +126,15 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return $this->variableType($expr, $scope);
 		}
 
-		if (($expr instanceof ArrayDimFetch || $expr instanceof MethodCall) && $this->certainlyMissing($expr, $scope)) {
+		$judged = $expr instanceof ArrayDimFetch
+			|| ($expr instanceof MethodCall && FormReadJudge::readsChildByName($expr));
+		if ($judged && $this->certainlyMissing($expr, $scope)) {
 			return new ErrorType();
 		}
 
 		if (
-			$expr instanceof MethodCall
+			$judged
+			&& $expr instanceof MethodCall
 			&& $expr->name instanceof Identifier
 			&& strtolower($expr->name->toString()) === 'getcomponent'
 			&& count($expr->getArgs()) === 2
