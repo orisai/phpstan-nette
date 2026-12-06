@@ -72,7 +72,10 @@ final class ClosedProjectInvalidationTest extends BaseTestCase
 			$scenario->write('Overriding.php', self::overriding());
 			$added = $scenario->run();
 			self::assertSame(['HelperControl.php', 'Overriding.php'], $added->getAnalysedFiles());
-			self::assertSame(['files' => $scanned + 1, 'hashed' => $scanned + 1, 'tokenised' => 1], self::stats($added));
+			self::assertSame(
+				['files' => $scanned + 1, 'hashed' => $scanned + 1, 'tokenised' => 1],
+				self::stats($added),
+			);
 			$settled = $scenario->settle();
 			self::assertSame([self::POSSIBLE], self::findings($settled));
 			self::assertSame(self::findings($settled), self::findings($scenario->cold()));
@@ -100,7 +103,14 @@ final class ClosedProjectInvalidationTest extends BaseTestCase
 	{
 		$findings = [];
 		foreach (explode("\n", $run->getErrorText()) as $line) {
-			if ($line !== '' && $line !== '(no errors)' && preg_match('~' . HierarchyStatsRule::PREFIX . '\|~', $line) !== 1) {
+			if (
+				$line !== ''
+				&& $line !== '(no errors)'
+				&& preg_match(
+					'~' . HierarchyStatsRule::PREFIX . '\|~',
+					$line,
+				) !== 1
+			) {
 				$findings[] = $line;
 			}
 		}
