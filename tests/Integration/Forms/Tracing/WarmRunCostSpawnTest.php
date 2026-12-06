@@ -53,7 +53,9 @@ use const PREG_OFFSET_CAPTURE;
 // for LatteFormsRule, the renderers and their template class for LatteTemplateGraphRule, with their ancestors; PHPStan
 // parses the file of each of them for the values it keeps of the rule, and nothing else. All of it holds for a project
 // and for a library (projectType closed and open), where the template property judge also reads test code, and for the
-// component trace a clone of a control reads (ClonedChildren, AttachmentTrace::formsClonedAt()).
+// component trace a clone of a control reads (ClonedChildren, AttachmentTrace::formsClonedAt()). The clone of a value of a
+// final class is judged from the collected removals (TypedCloneJudgementRule), which reflects nothing, so it is neither
+// among the rules tracking classes nor counted; its collector runs on re-analysed files only.
 final class WarmRunCostSpawnTest extends BaseTestCase
 {
 

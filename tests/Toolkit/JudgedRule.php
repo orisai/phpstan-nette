@@ -2,7 +2,6 @@
 
 namespace Tests\OriPhpstan\Nette\Toolkit;
 
-use OriPhpstan\Nette\Component\ComponentAddsJudgementRule;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
@@ -20,12 +19,14 @@ final class JudgedRule implements Rule
 	/** @var Rule<*> */
 	private Rule $rule;
 
-	private ComponentAddsJudgementRule $judgement;
+	/** @var Rule<CollectedDataNode> */
+	private Rule $judgement;
 
 	/**
 	 * @param Rule<*> $rule
+	 * @param Rule<CollectedDataNode> $judgement
 	 */
-	public function __construct(Rule $rule, ComponentAddsJudgementRule $judgement)
+	public function __construct(Rule $rule, Rule $judgement)
 	{
 		$this->rule = $rule;
 		$this->judgement = $judgement;

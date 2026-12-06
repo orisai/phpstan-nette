@@ -152,6 +152,20 @@ services:
 		tags:
 			- phpstan.rules.rule
 
+	# The clone of a value of a final class judged by the removals of every analysed file (docs/internals/forms.md).
+	-
+		class: OriPhpstan\Nette\Forms\Rule\TypedCloneJudgementRule
+		tags:
+			- phpstan.rules.rule
+
+	-
+		class: OriPhpstan\Nette\Component\Tree\ComponentRemovalCollector
+		arguments:
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+			testCode: @orisai.nette.component.testCode
+		tags:
+			- phpstan.collector
+
 	-
 		class: OriPhpstan\Nette\Forms\Rule\ChoicePartKeyRule
 		arguments:
