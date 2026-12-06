@@ -163,6 +163,16 @@ services:
 		arguments:
 			enabled: @orisai.nette.configuration::get(forms.enabled)
 			testCode: @orisai.nette.component.testCode
+			adds: @orisai.nette.component.adds
+			parser: @orisai.trace.sharedRichParser
+		tags:
+			- phpstan.collector
+
+	-
+		class: OriPhpstan\Nette\Component\Tree\ComponentArgumentCollector
+		arguments:
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+			testCode: @orisai.nette.component.testCode
 		tags:
 			- phpstan.collector
 

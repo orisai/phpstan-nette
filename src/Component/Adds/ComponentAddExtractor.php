@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use OriPhpstan\Nette\Component\Tree\ComponentRemovals;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -55,6 +56,7 @@ use PhpParser\Node\Stmt\Interface_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\Node\Stmt\TraitUse;
+use PhpParser\Node\Stmt\Unset_;
 use PhpParser\Node\UnionType;
 use PhpParser\Node\VarLikeIdentifier;
 use ReflectionFunction;
@@ -83,6 +85,7 @@ use function strtolower;
 use function substr;
 
 /**
+ * @phpstan-type Receiver array{string|null, string, list<list<string>>, array{string, int}|null}
  * @phpstan-type References array{array<string, true>, array<string, array<string, true>>, list<array{string, string, list<list<string>>, string|null}>, array<string, true>}
  * @phpstan-import-type AddData from ComponentAdd
  * @phpstan-import-type Declaration from DeclaredHierarchy
@@ -150,6 +153,9 @@ final class ComponentAddExtractor
 	/** @var References */
 	private array $references = [[], [], [], []];
 
+	/** @var array<string, Receiver>|null */
+	private ?array $receivers = null;
+
 	// With sites, also the positions of the expressions each fact was read from, where PHPStan's types of them may
 	// refine it (TypedAddSites), and the facts a site of which calls a method on what a call, a property or an element
 	// gives, which PHPStan may type as `mixed` of a component (TypedAddSites::COMPONENT_MIXED).
@@ -194,6 +200,26 @@ final class ComponentAddExtractor
 		);
 
 		return [$this->adds, $this->declarations, $this->sites, $this->widening, $this->references];
+	}
+
+	// The variables a removal (ComponentRemovalCollector) acts through or names its child or its object by, by their
+	// position (TypedAddSites::key()): the class and the member of their body, their origins, and the method or
+	// function and the position of the untyped parameter they are, through the variables closures capture by value.
+
+	/**
+	 * @param array<Node> $ast
+	 * @return array<string, Receiver>
+	 */
+	public function receivers(array $ast): array
+	{
+		$this->receivers = [];
+		try {
+			$this->extract($ast);
+
+			return $this->receivers ?? [];
+		} finally {
+			$this->receivers = null;
+		}
 	}
 
 	/**
@@ -254,6 +280,11 @@ final class ComponentAddExtractor
 
 		$this->sites($node, $context);
 		$this->reference($node, $context);
+		if ($this->receivers !== null) {
+			foreach (self::removalVariables($node) as $variable) {
+				$this->receiver($variable, $context);
+			}
+		}
 
 		foreach ($node->getSubNodeNames() as $subName) {
 			// @phpstan-ignore property.dynamicName
@@ -264,6 +295,126 @@ final class ComponentAddExtractor
 				$this->walk($sub, $context);
 			}
 		}
+	}
+
+	/**
+	 * @return list<Variable>
+	 */
+	private static function removalVariables(Node $node): array
+	{
+		$expressions = [];
+		if ($node instanceof Unset_) {
+			foreach ($node->vars as $var) {
+				if ($var instanceof ArrayDimFetch) {
+					$expressions[] = $var->var;
+				}
+			}
+		} elseif (
+			($node instanceof MethodCall || $node instanceof NullsafeMethodCall || $node instanceof StaticCall)
+			&& (!$node->name instanceof Identifier || in_array(
+				$node->name->toLowerString(),
+				ComponentRemovals::DETACHING,
+				true,
+			))
+		) {
+			if (!$node instanceof StaticCall) {
+				$expressions[] = $node->var;
+			}
+
+			foreach ($node->getRawArgs() as $arg) {
+				if ($arg instanceof Arg) {
+					$expressions[] = $arg->value;
+				}
+			}
+		} elseif ($node instanceof Array_) {
+			$named = count($node->items) === 2;
+			foreach ($node->items as $item) {
+				$expressions[] = $item->value;
+				$named = $named || $item->value instanceof String_;
+			}
+
+			if (!$named) {
+				return [];
+			}
+		} elseif ($node instanceof Assign && $node->var instanceof ArrayDimFetch && $node->expr instanceof String_) {
+			$expressions[] = $node->var->var;
+		}
+
+		$variables = [];
+		foreach ($expressions as $expression) {
+			if ($expression instanceof Variable && is_string($expression->name) && $expression->name !== 'this') {
+				$variables[] = $expression;
+			}
+		}
+
+		return $variables;
+	}
+
+	private function receiver(Variable $variable, AddContext $context): void
+	{
+		$key = TypedAddSites::key($variable);
+		if ($key === null || !is_string($variable->name)) {
+			return;
+		}
+
+		$this->receivers[$key] = [
+			$context->getClass(),
+			$context->getMember(),
+			$this->origins($variable, $context, 0),
+			self::parameterOf($variable->name, $context),
+		];
+	}
+
+	/**
+	 * @return array{string, int}|null
+	 */
+	private static function parameterOf(string $name, AddContext $context): ?array
+	{
+		$function = $context->getFunction();
+		while ($function instanceof Closure || $function instanceof ArrowFunction) {
+			foreach ($function->getParams() as $param) {
+				if ($param->var instanceof Variable && $param->var->name === $name) {
+					return null;
+				}
+			}
+
+			if ($function instanceof Closure) {
+				$captured = false;
+				foreach ($function->uses as $use) {
+					$captured = $captured || ($use->var->name === $name && !$use->byRef);
+				}
+
+				if (!$captured) {
+					return null;
+				}
+			}
+
+			$context = $context->getOuter();
+			if ($context === null) {
+				return null;
+			}
+
+			$function = $context->getFunction();
+		}
+
+		if (!$function instanceof ClassMethod && !$function instanceof Function_) {
+			return null;
+		}
+
+		foreach (array_values($function->getParams()) as $position => $param) {
+			if ($param->var instanceof Variable && $param->var->name === $name) {
+				return $param->type === null && !$param->variadic && !$param->byRef
+					? [
+						$function instanceof ClassMethod ? $function->name->toString() : DeclaredNames::ofFunction(
+							$function,
+						),
+						$position,
+					]
+					: null;
+			}
+		}
+
+		return null;
 	}
 
 	// What may call a method by its name: a call whose arguments the facts hand, on `$this`, `self`, `static` or

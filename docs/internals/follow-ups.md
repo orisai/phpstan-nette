@@ -734,9 +734,12 @@ Both need a pre-analysis project-wide index; the design, the sites and the traps
   collector"): `ComponentRemovalCollector` collects every removal of the analysed files by the classes of its receiver
   and removed child, and `TypedCloneJudgementRule` judges the clone at the end of the run: certain where none may concern
   the class, possible naming the first that may (design-rulings.md, "The full typed-clone proof"). Left open:
-  - a removal of another, literal name in the class's own code or outside it still keeps the proof possible: the
-    construction's answer carries the attached classes, not their names; with names, `unset($h['other'])` and the own
-    hierarchy's `removeComponent($this['other'])` could keep it certain;
+  - DECIDED (owner, 2026-12-06) a removal of another, literal name keeps the proof possible: comparing names is "an
+    assumption based on a convention that is not enforced, we won't do that";
+  - DONE (owner, 2026-12-06) the receivers of a removal follow the rulings on explicit and implicit `mixed`: declared
+    `mixed` is data, an untyped value counts in component context or where an analysed call gives its parameter a
+    component (`ComponentArgumentCollector`, one hop); the adds still follow call sites only into a constructor's
+    parameter — following them into an untyped method parameter for the adds too is open;
   - a callable array assembled element by element from a method name that is no literal, reflection, `Closure::bind()`
     into the component model's private `$components` where PHPStan types it as an array, and vendor code detaching a
     child of an object handed to it are assumed absent;
@@ -765,5 +768,5 @@ measured in [closed-project-combinations.md](closed-project-combinations.md).
   set by different flows (collectors, the forms index); a later step once the stores carry dependencies.
 - TODO **The constructor of a generated double**: the core records that a counted generated double may skip the
   constructor; no consumer reads it yet (N1 would).
-- Owner's decision open: whether test doubles count (`countTestDoubles`, experimental, default true), and whether
-  generated and hand-written doubles share the switch (the agent's recommendation in closed-project-combinations.md).
+- DECIDED (owner, 2026-12-06: "Agreed"): test doubles count by default (`countTestDoubles: true`), one switch for
+  generated and hand-written doubles, no longer experimental (the recommendation in closed-project-combinations.md).

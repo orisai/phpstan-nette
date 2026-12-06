@@ -4,25 +4,36 @@ namespace OriPhpstan\Nette\Component\Tree;
 
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\IterableType;
+use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\ObjectWithoutClassType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use Traversable;
 use function array_map;
 use function in_array;
 use function strtolower;
 
 /**
  * @phpstan-type Described array{string, list<string>, int}
- * @phpstan-type Removal array{self::REMOVE|self::UNSET|self::DETACH|self::DYNAMIC, int, list<Described>|null, list<Described>|null, 4?: string}
+ * @phpstan-type Fed array{string, int, list<string>}
+ * @phpstan-type Removal array{self::REMOVE|self::UNSET|self::DETACH|self::DYNAMIC, int, list<Described>|null, list<Described>|null, string|null, Fed|null, Fed|null}
+ * @phpstan-type Argument array{string|null, string, int, list<Described>|null, int}
  */
 // What an operation that may detach a component concerns, by the classes PHPStan's types allow (design-rulings.md,
 // the full typed-clone proof): a class described by its name, its ancestors and interfaces (lowercase, itself among
 // them) and whether no class can extend it or it is an interface, so the end of the run decides without reflection.
 // A list of described classes is what an object may be; null is any object. A removal is its kind, its line, the
-// receiver, the child (where removeComponent() names it) and, in a trait, the trait's file.
+// receiver, the child (where removeComponent() names it), in a trait the trait's file, and for the receiver and the
+// child an untyped parameter they are where nothing else shows a component (Fed: the method or function, lowercase,
+// the position and the ancestors of the class declaring it), which only the arguments of calls proved to be components
+// make objects. An argument is the class declaring the callee (null for a function), the callee, the position, the
+// classes of the component given and the line.
 final class ComponentRemovals
 {
+
+	public const DETACHING = ['removecomponent', 'offsetunset', 'setparent'];
 
 	// removeComponent() on the receiver: a child of the receiver, the argument.
 	public const REMOVE = 'remove';
@@ -61,7 +72,7 @@ final class ComponentRemovals
 	}
 
 	// The classes an object of the type may be: an empty list where it is no object, null where the type allows an
-	// object of a class it does not name (object, mixed) or of a class not known.
+	// object of a class it does not name (object, mixed) or of a class not known. An iterable object is a Traversable.
 
 	/**
 	 * @return list<Described>|null
@@ -72,7 +83,12 @@ final class ComponentRemovals
 			return [];
 		}
 
-		$classes = $type->getObjectClassNames();
+		$object = TypeCombinator::intersect($type, new ObjectWithoutClassType());
+		if ((new IterableType(new MixedType(), new MixedType()))->isSuperTypeOf($object)->yes()) {
+			$object = new ObjectType(Traversable::class);
+		}
+
+		$classes = $object->getObjectClassNames();
 		if ($classes === []) {
 			return null;
 		}
@@ -80,7 +96,7 @@ final class ComponentRemovals
 		$covering = TypeCombinator::union(
 			...array_map(static fn (string $class): Type => new ObjectType($class), $classes),
 		);
-		if (!$covering->isSuperTypeOf(TypeCombinator::intersect($type, new ObjectWithoutClassType()))->yes()) {
+		if (!$covering->isSuperTypeOf($object)->yes()) {
 			return null;
 		}
 
@@ -121,6 +137,47 @@ final class ComponentRemovals
 		}
 
 		return self::mayBeAny($receivers, [...$holders, ...$held]);
+	}
+
+	// The removal as each call giving its untyped parameters a component makes it, with the site of that call; the
+	// removal itself where no parameter waits for one, none where no call gives one.
+
+	/**
+	 * @param Removal $removal
+	 * @param array<string, list<array{Argument, string}>> $arguments by argumentKey()
+	 * @return list<array{Removal, string|null}>
+	 */
+	public static function fed(array $removal, array $arguments): array
+	{
+		$variants = [[$removal, null]];
+		foreach ([5 => 2, 6 => 3] as $fedAt => $objectsAt) {
+			$fed = $removal[$fedAt];
+			if ($fed === null) {
+				continue;
+			}
+
+			$next = [];
+			foreach ($arguments[self::argumentKey($fed[0], $fed[1])] ?? [] as [$argument, $site]) {
+				if ($argument[0] !== null ? !in_array($argument[0], $fed[2], true) : $fed[2] !== []) {
+					continue;
+				}
+
+				foreach ($variants as [$variant, $variantSite]) {
+					$variant[$objectsAt] = $argument[3];
+					$variant[$fedAt] = null;
+					$next[] = [$variant, $variantSite ?? $site];
+				}
+			}
+
+			$variants = $next;
+		}
+
+		return $variants;
+	}
+
+	public static function argumentKey(string $callee, int $position): string
+	{
+		return $callee . '#' . $position;
 	}
 
 	/**

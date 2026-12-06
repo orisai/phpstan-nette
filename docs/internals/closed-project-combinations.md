@@ -3,7 +3,7 @@
 The owner's rulings: in a `closed` project "no scanned subclass of X (overriding m)" is equivalent to `final`; the
 optimistic sites become conservative for open projects and for extended classes. Undecided: whether test doubles count.
 This page measures the four combinations of PHPStan's `projectType` (`closed`, `open`) and the tracing core's
-experimental `orisai.trace.countTestDoubles` (`true`, `false`) on a fixture project and on the benchmark. The index and
+`orisai.trace.countTestDoubles` (`true`, `false`) on a fixture project and on the benchmark. The index and
 the decision are the core's: orisai/phpstan-trace `docs/internals/class-hierarchy.md`.
 
 ## (a) The fixture project
@@ -140,7 +140,7 @@ and hand-written doubles behave the same way at runtime for the question asked (
 only difference the index can see is precision: a hand-written double declares which methods it overrides, a generated
 one may override any non-final method. On the benchmark nothing differs between the four combinations.
 
-My recommendation (the agent's, not the owner's): keep `countTestDoubles: true` as the default — a "certain" finding
+My recommendation (the agent's, ACCEPTED by the owner 2026-12-06: "Agreed"): keep `countTestDoubles: true` as the default — a "certain" finding
 must be provable under stated assumptions, and test code is code that runs; offer `false` for projects that want
 production-only certainty, as now, with the tip. One switch for both kinds: they are the same runtime fact (an object of
 a subclass the production code never creates), and splitting them would let a fake contradict a finding a mock would

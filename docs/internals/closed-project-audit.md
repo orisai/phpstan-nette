@@ -196,7 +196,7 @@ Fact 1); `unset()` of an element of a local holding a container (needs types).
 ### Fact 2 built: the removal collector (2026-12-06)
 
 Built as option (a), the owner's choice of 2026-12-06 ("Let's prefer standard solution, collector"); the rulings are in
-[design-rulings.md](design-rulings.md#the-full-typed-clone-proof-a-collector-of-removals-coordinators-defaults-of-2026-12-06-owner-to-confirm).
+[design-rulings.md](design-rulings.md#the-full-typed-clone-proof-a-collector-of-removals-2026-12-06).
 
 - **Reported where:** the typed clone moved into a collected-data rule (`Forms/Rule/TypedCloneJudgementRule.php`):
   `FormCloneRule` emits the clone site (`PendingTypedCloneCollector`) instead of an error, the rule reports it once at the
@@ -206,12 +206,15 @@ Built as option (a), the owner's choice of 2026-12-06 ("Let's prefer standard so
   PHPStan's types allow for the receiver and, for `removeComponent()`, the removed child; the classes described by
   their ancestors so the end of the run decides without reflection. The traps of the list above: a generic helper typed
   `IContainer`/`Control` counts (it may receive the class); `unset()` of an element of a value PHPStan types as an object
-  or not known counts; `Closure::bind()`, reflection and `eval()` are assumptions; `__unset()` is no removal of a child.
+  counts; a receiver typed `mixed` follows the rulings on explicit and implicit `mixed` (owner-confirmed 2026-12-06):
+  declared `mixed` is data, an untyped one counts in component context, and an untyped parameter with no component
+  evidence counts where an analysed call gives it a component (`ComponentArgumentCollector`, the helper trap above);
+  names are not compared; `Closure::bind()`, reflection and `eval()` are assumptions; `__unset()` is no removal of a child.
 - **Scanned set:** PHPStan's analysed files, not the configured paths with the excluded ones the hierarchy index of Fact
   1 wants: a collector sees only what is analysed. Code outside them is an assumption stated in the tip; a run over some
   files only judges by those files.
-- **Project type:** both. A library's own removals are known and make its clones possible; its users' code stays
-  assumed (as in the narrow version).
+- **Project type:** both (owner-confirmed 2026-12-06: "Use the collector"). A library's own removals are known and make
+  its clones possible; its users' code stays assumed (as in the narrow version).
 - **Test code:** as the adds (`component.adds.fromTests`): not counted in a project, counted in a library.
 - **Others that could use it** (not done, nothing else asks the collector today): the construction children of the
   existence domain (`TracedComponentChildren`, a child present after the constructor, `LATER` open) could answer
@@ -224,9 +227,13 @@ Built as option (a), the owner's choice of 2026-12-06 ("Let's prefer standard so
 ## Open questions for the owner
 
 1. Do runtime test doubles (mocks) count as subclasses of the closed project? They skip constructors (N1) and replace
-   methods (N2, T1). Proposal: no, stated as an assumption in each widened tip.
+   methods (N2, T1). Proposal: no, stated as an assumption in each widened tip. Answered 2026-12-06: counted by default, one
+   switch for generated and hand-written doubles (`orisai.trace.countTestDoubles`, owner: "Agreed" to
+   closed-project-combinations.md's recommendation).
 2. Which scanned set: configured `paths` (with excluded paths) only, or also `scanFiles`/`scanDirectories`?
-   Proposal: both.
+   Proposal: both. Answered 2026-12-06: the analysed paths without the excluded ones, as PHPStan ignores them; a file listed by
+   name (a `paths` file entry, `scanFiles`) stays in the hierarchy index even when excluded, mirroring PHPStan (owner:
+   "Keep it").
 3. Invalidation granularity: whole-cache drop on any hierarchy change (simple) or per-class value dependencies
    (precise, needed for zero warm computation on a project adding classes often)? Proposal: per class.
 4. For Fact 2: a collected-data rule (types, one run) or a syntactic pre-analysis index (no types)? Proposal: the
