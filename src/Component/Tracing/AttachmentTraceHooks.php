@@ -172,9 +172,9 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		$this->tree = new ComponentTreeModel($reflectionProvider);
 	}
 
+	// The class hierarchy values the closed-project answers of mayOverride() rest on.
+
 	/**
-	 * The class hierarchy values the closed-project answers of mayOverride() rest on.
-	 *
 	 * @return list<array{string, string}>
 	 */
 	public function getValueDependencies(): array
@@ -182,9 +182,9 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		return array_values($this->valueDependencies);
 	}
 
+	// The tips of the closed-project answers the trace rests on.
+
 	/**
-	 * The tips of the closed-project answers the trace rests on.
-	 *
 	 * @return list<string>
 	 */
 	public function getClosedTips(): array

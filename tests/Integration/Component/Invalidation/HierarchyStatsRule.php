@@ -9,9 +9,8 @@ use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
+// At the end of an analysis, in the main process, what building the class hierarchy index read there.
 /**
- * At the end of an analysis, in the main process, what building the class hierarchy index read there.
- *
  * @implements Rule<CollectedDataNode>
  */
 final class HierarchyStatsRule implements Rule

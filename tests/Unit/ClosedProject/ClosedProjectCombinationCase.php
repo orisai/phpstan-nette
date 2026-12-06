@@ -14,10 +14,9 @@ use function dirname;
 use function implode;
 use function sort;
 
+// The attachment rule over the fixture project of docs/internals/closed-project-combinations.md in one combination of
+// projectType and orisai.trace.countTestDoubles.
 /**
- * The attachment rule over the fixture project of docs/internals/closed-project-combinations.md in one combination of
- * projectType and orisai.trace.countTestDoubles.
- *
  * @extends RuleTestCase<UnattachedParentAccessRule>
  */
 abstract class ClosedProjectCombinationCase extends RuleTestCase
