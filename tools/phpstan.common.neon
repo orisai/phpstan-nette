@@ -16,6 +16,7 @@ parameters:
 		analyseAndScan:
 			- ../tests/Fixtures
 			- ../tests/Doubles
+			- ../tests/Unit/ClosedProject/App
 			- ../tests/Unit/Forms/Support
 			- ../tests/Unit/Component/Fixtures
 			- ../tests/Unit/Component/Model/Fixtures

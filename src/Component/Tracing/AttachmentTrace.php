@@ -22,14 +22,31 @@ final class AttachmentTrace
 	/** @var array<string, array{non-empty-list<string>, list<string>}|null> */
 	private array $clones;
 
+	/** @var list<array{string, string}> */
+	private array $valueDependencies;
+
+	/** @var list<string> */
+	private array $closedTips;
+
 	/**
 	 * @param array<int, AttachmentVerdict> $verdicts
 	 * @param list<string> $readFiles
 	 * @param array<string, array{Certainty::*, list<string>, bool}> $reads
 	 * @param array<string, array{non-empty-list<string>, list<string>}|null> $clones
+	 * @param list<array{string, string}> $valueDependencies
+	 * @param list<string> $closedTips
 	 */
-	public function __construct(array $verdicts, array $readFiles, array $reads = [], array $clones = [])
+	public function __construct(
+		array $verdicts,
+		array $readFiles,
+		array $reads = [],
+		array $clones = [],
+		array $valueDependencies = [],
+		array $closedTips = []
+	)
 	{
+		$this->valueDependencies = $valueDependencies;
+		$this->closedTips = $closedTips;
 		$this->verdicts = $verdicts;
 		$this->readFiles = $readFiles;
 		$this->reads = $reads;
@@ -79,6 +96,26 @@ final class AttachmentTrace
 	public function getReadFiles(): array
 	{
 		return $this->readFiles;
+	}
+
+	/**
+	 * The class hierarchy values (extension class, key) the closed-project answers of the trace rest on.
+	 *
+	 * @return list<array{string, string}>
+	 */
+	public function getValueDependencies(): array
+	{
+		return $this->valueDependencies;
+	}
+
+	/**
+	 * What the closed-project answers of the trace assume, for the tip of a certain finding.
+	 *
+	 * @return list<string>
+	 */
+	public function getClosedTips(): array
+	{
+		return $this->closedTips;
 	}
 
 }

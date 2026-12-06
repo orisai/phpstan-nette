@@ -63,6 +63,7 @@ services:
 			questions: @orisai.trace.openQuestions
 			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
+			finality: @orisai.trace.finality
 		autowired: false
 
 	# The component tree on the tracing core: the class, presence and open reasons of a child path, traced from the

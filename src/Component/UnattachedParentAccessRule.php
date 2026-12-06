@@ -92,6 +92,7 @@ final class UnattachedParentAccessRule implements MultipleNodeTypesRule
 			$scope->isInClass() ? $scope->getClassReflection() : null,
 			$body,
 			$scope->getFile(),
+			$scope,
 		);
 		foreach ($trace->getReadFiles() as $file) {
 			if ($file !== $scope->getFile() && $this->tracer->isFirstParty($file)) {
@@ -137,7 +138,12 @@ final class UnattachedParentAccessRule implements MultipleNodeTypesRule
 			return [
 				RuleErrorBuilder::message(sprintf('%s always throws %s here.', $subject, InvalidStateException::class))
 					->identifier('orisai.nette.component.unattachedParentAccess')
-					->tip('The component is not attached to a parent here. ' . $advice)
+					->tip(
+						implode(
+							' ',
+							['The component is not attached to a parent here. ' . $advice, ...$trace->getClosedTips()],
+						),
+					)
 					->build(),
 			];
 		}

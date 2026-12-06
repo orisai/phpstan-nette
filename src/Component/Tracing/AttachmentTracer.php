@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\PathState;
 use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\VendorBoundary;
@@ -25,6 +26,7 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
+use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
@@ -61,6 +63,8 @@ final class AttachmentTracer
 	/** @var array<string, AttachmentConstruction> */
 	private array $constructions = [];
 
+	private ?Finality $finality;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -70,9 +74,11 @@ final class AttachmentTracer
 		MethodSummaries $summaries,
 		OpenQuestions $questions,
 		array $firstPartyPaths,
-		array $earlyTerminatingMethodCalls = []
+		array $earlyTerminatingMethodCalls = [],
+		?Finality $finality = null
 	)
 	{
+		$this->finality = $finality;
 		$this->questions = $questions;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
@@ -160,13 +166,37 @@ final class AttachmentTracer
 			: $this->trace($scope->isInClass() ? $scope->getClassReflection() : null, $node, $scope->getFile());
 	}
 
-	public function trace(?ClassReflection $class, FunctionLike $node, string $file): AttachmentTrace
+	// With a scope, a trace of a closed project rules out the overrides its class hierarchy rules out (Hierarchy\Finality)
+	// and the scope's file depends on the class hierarchy values that rests on.
+	public function trace(
+		?ClassReflection $class,
+		FunctionLike $node,
+		string $file,
+		?Scope $scope = null
+	): AttachmentTrace
 	{
-		$key = ($class === null ? '' : $class->getName()) . "\0" . $file . "\0" . $node->getStartFilePos();
-		if (isset($this->traces[$key])) {
-			return $this->traces[$key];
+		$finality = $scope !== null ? $this->finality : null;
+		$key = ($class === null ? '' : $class->getName()) . "\0" . $file . "\0" . $node->getStartFilePos()
+			. ($finality !== null ? "\0closed" : '');
+		$trace = $this->traces[$key] ?? $this->compute($class, $node, $file, $key, $finality);
+		if ($scope instanceof DependencyTracker) {
+			foreach ($trace->getValueDependencies() as [$extension, $value]) {
+				// @phpstan-ignore argument.type (a class-string of Finality::dependency())
+				$scope->trackValueDependency($extension, $value);
+			}
 		}
 
+		return $trace;
+	}
+
+	private function compute(
+		?ClassReflection $class,
+		FunctionLike $node,
+		string $file,
+		string $key,
+		?Finality $finality
+	): AttachmentTrace
+	{
 		$this->questions->computing('attachment trace');
 		$entryClass = $class ?? Composer::freeClass($this->reflectionProvider);
 		$method = $node instanceof ClassMethod && $class !== null ? $this->method($class, $node, $file) : null;
@@ -182,6 +212,7 @@ final class AttachmentTracer
 			self::statementsOfCalls(
 				$node->getStmts() ?? ($node instanceof ArrowFunction ? [new Expression($node->expr)] : []),
 			),
+			$finality,
 		);
 		$composer = new Composer(
 			$this->reflectionProvider,
@@ -206,6 +237,8 @@ final class AttachmentTracer
 			$composer->getReadFiles(),
 			$hooks->getReads(),
 			$hooks->getClones(),
+			$hooks->getValueDependencies(),
+			$hooks->getClosedTips(),
 		);
 	}
 

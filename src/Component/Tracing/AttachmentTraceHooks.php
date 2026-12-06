@@ -24,6 +24,8 @@ use OriPhpstan\Trace\Compose\TraceHooks;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Compose\Values;
 use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Hierarchy\Finality;
+use OriPhpstan\Trace\Hierarchy\FinalityAnswer;
 use OriPhpstan\Trace\Includes\IncludeAnswer;
 use OriPhpstan\Trace\Includes\IncludeReach;
 use OriPhpstan\Trace\Ir\Leaf;
@@ -137,6 +139,14 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 
 	private ComponentTreeModel $tree;
 
+	private ?Finality $finality;
+
+	/** @var array<string, array{string, string}> */
+	private array $valueDependencies = [];
+
+	/** @var array<string, string> */
+	private array $closedTips = [];
+
 	/** @param array<int, Stmt> $callStatements */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -146,9 +156,11 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		MethodSummaries $summaries,
 		string $entryFile,
 		int $entryPosition,
-		array $callStatements
+		array $callStatements,
+		?Finality $finality = null
 	)
 	{
+		$this->finality = $finality;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->nette = $nette;
 		$this->calls = $calls;
@@ -158,6 +170,26 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		$this->entryPosition = $entryPosition;
 		$this->callStatements = $callStatements;
 		$this->tree = new ComponentTreeModel($reflectionProvider);
+	}
+
+	/**
+	 * The class hierarchy values the closed-project answers of mayOverride() rest on.
+	 *
+	 * @return list<array{string, string}>
+	 */
+	public function getValueDependencies(): array
+	{
+		return array_values($this->valueDependencies);
+	}
+
+	/**
+	 * The tips of the closed-project answers the trace rests on.
+	 *
+	 * @return list<string>
+	 */
+	public function getClosedTips(): array
+	{
+		return array_values($this->closedTips);
 	}
 
 	/**
@@ -1439,17 +1471,47 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		return false;
 	}
 
+	// Without the closed project's class hierarchy (no Finality), a first-party method of a non-final receiver may be
+	// overridden. With it, an override is ruled out where no scanned subclass declares the method (Hierarchy\Finality),
+	// and assumed, vendor methods included, where one does or a counted test double replaces it.
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
-		$file = $target->getFileName();
+		if (
+			$target->isPrivate()
+			|| $target->isFinal()
+			|| $receiver->isFinalByKeyword()
+			|| $receiver->isAnonymous()
+			|| $receiver->isEnum()
+		) {
+			return false;
+		}
 
-		return $file !== false
-			&& $this->boundary->isFirstParty($file)
-			&& !$target->isPrivate()
-			&& !$target->isFinal()
-			&& !$receiver->isFinalByKeyword()
-			&& !$receiver->isAnonymous()
-			&& !$receiver->isEnum();
+		$file = $target->getFileName();
+		$firstParty = $file !== false && $this->boundary->isFirstParty($file);
+		if ($this->finality === null) {
+			return $firstParty;
+		}
+
+		$dependency = $this->finality->dependency($receiver, $this->entryFile);
+		if ($dependency !== null) {
+			$this->valueDependencies[$dependency[0] . "\0" . $dependency[1]] = $dependency;
+		}
+
+		$answer = $this->finality->ofMethod($receiver, $target->getName(), $this->entryFile);
+		if ($answer->isFinal()) {
+			$tip = $answer->getTip();
+			if ($tip !== null) {
+				$this->closedTips[$tip] = $tip;
+			}
+
+			return false;
+		}
+
+		return $firstParty || in_array(
+			$answer->getReason(),
+			[FinalityAnswer::EXTENDED, FinalityAnswer::DOUBLED, FinalityAnswer::UNKNOWN_DOUBLES],
+			true,
+		);
 	}
 
 	private static function domain(PathState $state): AttachmentTraceState
