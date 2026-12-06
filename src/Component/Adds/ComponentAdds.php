@@ -3129,6 +3129,44 @@ final class ComponentAdds implements ChildAdds
 		}
 	}
 
+	// Whether a variable of these origins PHPStan types as `mixed` with no declaration may be a container, by the rules
+	// a site of a fact follows (typeOfOne()): an untyped value only in component context, an explicit `mixed` never. A
+	// constructor's parameter counts by its declared type: the calls passing it are followed by the removals' own data
+	// (ComponentArgumentCollector).
+
+	/**
+	 * @param list<list<string>> $origins
+	 */
+	public function untypedMayBeContainer(?string $class, string $member, array $origins): bool
+	{
+		$site = ComponentAdd::fromArray('', [ComponentAdd::ADD, $class, $member, [], [], [], 0, [], null, []]);
+		try {
+			foreach ($origins as $origin) {
+				$types = [];
+				$exact = [];
+				$this->typeOfOne(
+					$site,
+					($origin[0] ?? '') === 'param' ? array_slice($origin, 2) : $origin,
+					$types,
+					$exact,
+				);
+				if ($exact !== []) {
+					return true;
+				}
+
+				foreach ($types as $type) {
+					if (!$type->isObject()->no()) {
+						return true;
+					}
+				}
+			}
+		} catch (NeedsEveryFile $e) {
+			return true;
+		}
+
+		return false;
+	}
+
 	// A child read from a container — `$c['x']`, getComponent(), offsetGet(), a createComponent<Name>() result, an
 	// iteration of getComponents() or getControls() — is never a presenter (ruling of 2026-11-25): the analysis does not
 	// support a presenter attached as a child, although Nette does not forbid it.

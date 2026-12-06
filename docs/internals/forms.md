@@ -2645,7 +2645,10 @@ construction reaches and whether the object escapes in it) and reads the class's
 removals. Removals by other code are judged at the end of the run (the full proof, design-rulings.md 2026-12-06): the
 rule emits the clone site (`PendingTypedCloneCollector`) instead of an error, `Component\Tree\ComponentRemovalCollector`
 collects every operation of the analysed files that may detach a component, with the classes PHPStan's types allow for
-its receiver and removed child (`ComponentRemovals`, classes described by their ancestors), and
+its receiver and removed child (`ComponentRemovals`, classes described by their ancestors; a `mixed` one by the rulings
+on explicit and implicit `mixed`, owner-confirmed 2026-12-06: declared `mixed` is data, an untyped value counts in
+component context, an untyped parameter with no component evidence where an analysed call gives it a component,
+`Component\Tree\ComponentArgumentCollector`), in projects and libraries alike (owner-confirmed 2026-12-06), and
 `TypedCloneJudgementRule` reports the clone at its line: certain where no removal may concern an object of the class
 or a child between, the tip stating what stays assumed (code outside the analysed files, reflection, `eval()`, an object
 created without its constructor), possible naming the first removal that may (`ClonedChildren::removedAt()`). The rule
@@ -2655,9 +2658,14 @@ outside the class the construction does not reach, removals that cannot reach it
 another child, another final class, an array, a parent given, a known name; possible: not final, a conditional add, a
 removal by `removeComponent()`, `unset()` or a trait, a union with a class not final, `clone $this` run by the
 constructor before the add, the object handed to an interface in the constructor, and with `Cloning` a removal elsewhere
-by the exact type, by a supertype receiver, in a trait, by a name not known or a string naming it, a `setParent(null)`
-of the form), `TypedCloneInvalidationTest` (a removal added in another file makes it possible re-analysing only that
-file, removed or deleted certain again) and
+by the exact type, by a supertype receiver, in a trait, by a name not known, a `setParent(null)` of the form; the
+receivers in `testTheReceiverOfARemovalFollowsTheRulingsOnMixed`: certain with `RemovesData` (`@param mixed`,
+`?array`, an untyped parameter showing no component, captured into a closure, names in data) and `UntypedHelper` alone;
+possible with `RemovesWithEvidence`, `UntypedHelper` given a component by `GivesComponent` (both sites in the tip),
+`RemovesByWideTypes` (`object`, `ArrayAccess`, `array|IContainer`; not `iterable`), `RemovesFromComponentProperty` and
+`NamesInArray`), `TypedCloneInvalidationTest` (a removal added in another file makes it possible re-analysing only that
+file, removed or deleted certain again; so does a call giving a component to an untyped helper, re-analysing only the
+caller) and
 `FormCloneVendorTest::testTheConstructorOfAFinalClassProvesTheCloneOfEveryObjectOfIt()`,
 `::testEveryKeptRemovalChangesTheCloneOfAFormAttachedByAConstructor()`. Pinned by `FormCloneConstructed` (a constructor attaching the form of an object created in the body, the
 application form's constructor attaching it to `$this`, and through the final class's construction a parameter of it and `clone $this` in it),

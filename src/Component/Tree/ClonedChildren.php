@@ -23,6 +23,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use function array_unique;
 use function array_values;
 use function in_array;
+use function sprintf;
 use function strlen;
 use function strncmp;
 use function strtolower;
@@ -39,9 +40,6 @@ use function usort;
 // what the construction attached (ComponentRemovalCollector).
 final class ClonedChildren
 {
-
-	// Calls detaching a child, a parent's or its own: named in a call, or as a string a callable may hold.
-	private const DETACHING = ['removecomponent', 'offsetunset', 'setparent'];
 
 	// The component model's own API (the detaching methods themselves) and nette/application's classes, none of which
 	// detaches a child unless called to (nette/component-model 3.0 to 4.0, nette/application 3.1 to 3.3).
@@ -215,7 +213,7 @@ final class ClonedChildren
 		return (new NodeFinder())->findFirst([$body], static function (Node $node): bool {
 			if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall || $node instanceof StaticCall) {
 				return !$node->name instanceof Identifier
-					|| in_array($node->name->toLowerString(), self::DETACHING, true);
+					|| in_array($node->name->toLowerString(), ComponentRemovals::DETACHING, true);
 			}
 
 			if ($node instanceof FuncCall) {
@@ -224,7 +222,7 @@ final class ClonedChildren
 			}
 
 			if ($node instanceof String_) {
-				return in_array(strtolower($node->value), self::DETACHING, true);
+				return in_array(strtolower($node->value), ComponentRemovals::DETACHING, true);
 			}
 
 			if ($node instanceof Unset_) {
@@ -253,32 +251,72 @@ final class ClonedChildren
 		return $described;
 	}
 
-	// The removals of every analysed file, by the file holding the code (a trait's own) and the line.
+	// The removals of every analysed file, by the file holding the code (a trait's own) and the line, each untyped
+	// parameter waiting for a component given one by the calls that do (ComponentRemovals::fed()), with the site naming
+	// both.
 
 	/**
 	 * @return list<RemovalSite>
 	 */
 	public static function removals(CollectedDataNode $node): array
 	{
+		$arguments = [];
+		foreach ($node->get(ComponentArgumentCollector::class) as $file => $entries) {
+			foreach ($entries as $entry) {
+				foreach ($entry as $argument) {
+					$arguments[ComponentRemovals::argumentKey($argument[1], $argument[2])][] = [$argument, $file];
+				}
+			}
+		}
+
+		$sited = [];
+		foreach ($arguments as $key => $list) {
+			usort(
+				$list,
+				static fn (array $a, array $b): int => [$a[1], $a[0][4]] <=> [$b[1], $b[0][4]],
+			);
+			foreach ($list as [$argument, $file]) {
+				$sited[$key][] = [$argument, $file . ':' . $argument[4]];
+			}
+		}
+
 		$removals = [];
 		foreach ($node->get(ComponentRemovalCollector::class) as $file => $entries) {
 			foreach ($entries as $entry) {
 				foreach ($entry as $removal) {
-					$removals[] = [$removal[4] ?? $file, $removal];
+					$at = $removal[4] ?? $file;
+					foreach (ComponentRemovals::fed($removal, $sited) as [$variant, $given]) {
+						$site = $at . ':' . $variant[1];
+						$removals[] = [
+							$at,
+							$variant[1],
+							$given === null ? $site : sprintf(
+								'%s (an untyped parameter given a component at %s)',
+								$site,
+								$given,
+							),
+							$variant,
+						];
+					}
 				}
 			}
 		}
 
 		usort(
 			$removals,
-			static fn (array $a, array $b): int => [$a[0], $a[1][1]] <=> [$b[0], $b[1][1]],
+			static fn (array $a, array $b): int => [$a[0], $a[1], $a[2]] <=> [$b[0], $b[1], $b[2]],
 		);
 
-		return $removals;
+		$sites = [];
+		foreach ($removals as [, , $site, $removal]) {
+			$sites[] = [$site, $removal];
+		}
+
+		return $sites;
 	}
 
-	// The sites (`file:line`) of the removals that may detach a form from an object of the cloned classes or a child
-	// between (ComponentRemovals::concerns()).
+	// The sites of the removals that may detach a form from an object of the cloned classes or a child between
+	// (ComponentRemovals::concerns()).
 
 	/**
 	 * @param list<RemovalSite> $removals
@@ -289,9 +327,9 @@ final class ClonedChildren
 	public static function removedAt(array $removals, array $holders, array $held): array
 	{
 		$sites = [];
-		foreach ($removals as [$file, $removal]) {
+		foreach ($removals as [$site, $removal]) {
 			if (ComponentRemovals::concerns($removal, $holders, $held)) {
-				$sites[] = $file . ':' . $removal[1];
+				$sites[] = $site;
 			}
 		}
 

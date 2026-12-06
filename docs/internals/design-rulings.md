@@ -1450,10 +1450,11 @@ the extension that follows them.
   the class dropping `final` re-analyses the clone (`TypedCloneInvalidationTest`); a warm run computes nothing
   (`WarmRunCostSpawnTest`, `CloneTypedControl`).
 
-## The full typed-clone proof: a collector of removals, coordinator's defaults of 2026-12-06 (owner to confirm)
+## The full typed-clone proof: a collector of removals, 2026-12-06
 
 Owner, 2026-12-06: "Let's prefer standard solution, collector". The narrow proof's assumption that no code outside the
-final class removes the form is replaced by what PHPStan's types say about every removal in the analysed files.
+final class removes the form is replaced by what PHPStan's types say about every removal in the analysed files. The
+points are the coordinator's defaults of 2026-12-06 unless marked owner-confirmed.
 
 - **The clone of a value of a final class is judged at the end of the run, in a collected-data rule.** A collector's
   data reaches only a rule on `CollectedDataNode`, and such a rule cannot withdraw another rule's error, so the per-node
@@ -1473,19 +1474,59 @@ final class removes the form is replaced by what PHPStan's types say about every
   `offsetUnset()` and `unset($x[…])` on a value that may be an object (receiver; any name), `setParent()` whose parent
   may be null (the receiver detaches itself), a static or `parent::` call of one of them (the receiver is `$this`), a
   method called by a name that is not a known constant (the receiver; any of them), an array callable `[$object, $name]`
-  whose name is not known or names one of them, and a string literal naming one (`'removeComponent'`,
-  `'X::removeComponent'`: any object). A string naming a detaching method makes every proof possible: a callable built
-  from it may reach any object. Calls of callable values (`$f()`, `call_user_func($f)`) are not removals themselves:
+  whose name is not known or names one of them, and a string literal naming one among the items of an array, or
+  written into an element of one, with something that may be an object (that object; see the receivers below). Calls
+  of callable values (`$f()`, `call_user_func($f)`) are not removals themselves:
   a callable reaching a detaching method is created as one of the collected forms (a first-class callable
   `$c->removeComponent(...)` is a method call, a closure's body is analysed where it is written). In a trait the site is
   the trait's file.
+- **Which receivers count: the rulings on explicit and implicit `mixed`** (OWNER-CONFIRMED 2026-12-06: "We already
+  have rulling for implicit and explicit mixed. Implicit is followed, explicit is almost certainly data and is not
+  followed. If we see the call with something that is proved to be a component, it is also followed. Your middle option
+  with comparing names is an assumption based on a convention that is not enforced, we won't do that."). The receiver
+  of a removal, and the child `removeComponent()` removes, are judged by the rules the adds follow
+  ([outside adds](#outside-adds), [refined](#outside-adds-refined), component.md "Untyped values outside components"),
+  through the same code:
+  - a type declared `mixed` — natively, `@param`, `@return`, `@var`, a vendor's `mixed` getter — is data
+    (`ComponentAdds::isData()`): the removal is not counted, as a type that cannot be an object (an array, a scalar,
+    `array|null`) is not;
+  - a type allowing an object counts by its object part: `object`, `IContainer`, `ArrayAccess`, `array|IContainer`
+    count where that part may be the class; an `iterable`'s object part is a `Traversable`; a template type counts as
+    before;
+  - an untyped value (`mixed` with no declaration) counts only in component context: an expression read from a
+    component (a call, a property or an element of a receiver typed as an `IComponent`, `TypedAddSites::describe()`),
+    and a variable by the origins the adds' extractor follows (`ComponentAddExtractor::receivers()`, judged by
+    `ComponentAdds::untypedMayBeContainer()`, the adds' own `typeOfOne()`): an untyped parameter counts where its
+    method shows component evidence, a value the syntax cannot follow where its class is a component; so an untyped
+    `$this->items` of a control counts and one of a service does not;
+  - where nothing shows a component, an untyped parameter of a method or a function (also captured by value into a
+    closure) is what the calls proved to give it a component give it ("followed"): `ComponentArgumentCollector` keeps
+    every argument of an analysed call typed as an `IComponent` by the method or function the call resolves to (a
+    supertype's method matches an override in the class holding the removal) and its position, and the end of the run
+    makes the removal one on that component's classes, the tip naming both sites ("the code at `Helper.php:10` (an
+    untyped parameter given a component at `Caller.php:12`) may remove it"). One hop only: an untyped parameter passed
+    on untyped is not followed further, and a closure's own parameter (its callers are not known) is not followed;
+  - the adds do not follow call sites into an untyped parameter of a method: they follow only the calls of a
+    first-party constructor (`passedTo()`) and otherwise require component evidence. The removals follow the calls of
+    methods and functions too, through collected data, so the judgement stays free of reflection. The trade-off as for
+    the adds: an untyped parameter fed a component through a value of no component type (an untyped variable, a
+    framework callback such as `onSuccess[]`, reflection) is not seen and the clone may stay certain — type the
+    parameter.
+  The names a removal spells are not compared (owner, above): `unset($h['other'])` keeps a proof for `form` possible.
+- **A string naming a detaching method** (coordinator's default of 2026-12-06, owner to confirm): a bare string has no
+  receiver and calls nothing; every call it may name a method in has one and is judged there — `$x->$name()` (a
+  method called by a name not known) and `[$x, $name]` (the array callable) — and a static callable string
+  (`'X::removeComponent'`) cannot call these instance methods. It is counted only as an item of an array, or the value
+  written into an element of one, that also holds something that may be an object (`$cb = [$h]; $cb[] =
+  'removeComponent';`), on that object by the receiver rules above; a string in data, a translation, an array key, a
+  return value or an argument is data.
 - **What a removal concerns.** A described class is its name, its ancestors and interfaces and whether it is final or
   an interface; two classes may share an object where one extends or implements the other, or neither is final and
-  one is an interface. A receiver of a class not known, `object`, `mixed` or a type allowing an object of a class it
-  does not name may be anything. A removal concerns the clone where its receiver may hold the form (may be the cloned
+  one is an interface. A receiver of a class not known, `object`, an untyped value in component context or a type
+  allowing an object of a class it does not name may be anything. A removal concerns the clone where its receiver may hold the form (may be the cloned
   class or a child between: `removeComponent()` of a child that may be the form or a child between, an unset or
   `offsetUnset()` of any name), may be the form or a child between (`setParent()`), or may be any of them (a name not
-  known). So a receiver typed as a supertype (`Control`, `IContainer`, `ArrayAccess`, `object`, `mixed`) counts unless
+  known). So a receiver typed as a supertype (`Control`, `IContainer`, `ArrayAccess`, `object`) counts unless
   the removed child is provably not the form or a child between (`removeComponent($button)` of a `Button`); a
   receiver of another final class, of a class sharing no object with the cloned class (a form), an array, or a
   `setParent()` given a parent does not. Names are not compared: the construction's answer carries the attached
@@ -1496,8 +1537,8 @@ final class removes the form is replaced by what PHPStan's types say about every
   the holder's children without a parent, after which the clone fails otherwise (an assertion or an error of the
   component model), not with `NotImplementedException`, so it is kept; `setParent()` with a parent on an attached form
   throws `InvalidStateException` and detaches nothing.
-- **A project and a library alike** (the coordinator's default proposed `open` → the narrow proof unchanged; decided
-  otherwise as strictly more sound, owner to confirm): the analysed files of a library are known too, and a removal in
+- **A project and a library alike** (OWNER-CONFIRMED 2026-12-06: "Use the collector"; the coordinator's default had
+  proposed `open` → the narrow proof unchanged, decided otherwise as strictly more sound): the analysed files of a library are known too, and a removal in
   them makes the narrow version's assumption false, so both project types judge by the collector. The certain tip
   states what remains assumed: "… and no analysed code may remove it; assumes code outside the analysed files,
   reflection and eval() neither remove it nor create the object without its constructor." In a library the code outside
@@ -1505,6 +1546,9 @@ final class removes the form is replaced by what PHPStan's types say about every
   on the command line), the files not given.
 - **Test code** follows the adds (`component.adds.fromTests`, `orisai.nette.component.testCode`): in a project a removal
   in test code is not counted (its tests are probes, ruling of 2026-11-26), in a library it is.
+- **Excluded paths are ignored as PHPStan ignores them** (OWNER-CONFIRMED 2026-12-06): the collector sees PHPStan's
+  analysed files, so a removal in an excluded path is not counted, and the core's hierarchy index leaves out what
+  PHPStan excludes from scanning too.
 - **Assumed, stated in the tip and in the docs:** code outside the analysed files (vendor libraries detach no child of an
   object handed to them other than through the collected calls; excluded paths), reflection (`ReflectionMethod::invoke()`,
   `ReflectionProperty::setValue()` on `$components`), `Closure::bind()` into the component model's classes reaching the

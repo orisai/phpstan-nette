@@ -9,6 +9,7 @@ use Nette\Forms\Container;
 use Nette\Forms\Form;
 use Nette\NotImplementedException;
 use OriPhpstan\Nette\Component\Tree\ClonedChildren;
+use OriPhpstan\Nette\Component\Tree\ComponentArgumentCollector;
 use OriPhpstan\Nette\Component\Tree\ComponentRemovalCollector;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
@@ -71,7 +72,10 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 
 	protected function getCollectors(): array
 	{
-		return [self::getContainer()->getByType(ComponentRemovalCollector::class)];
+		return [
+			self::getContainer()->getByType(ComponentRemovalCollector::class),
+			self::getContainer()->getByType(ComponentArgumentCollector::class),
+		];
 	}
 
 	public function testACloneOfAFormsContainerThrows(): void
@@ -231,13 +235,49 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[$possible, 10, self::removedAt('RemovalHelper.php:10')],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('RemovesDynamically')], [
-			[$possible, 10, self::removedAt('RemovesDynamically.php:10', 1)],
+			[$possible, 10, self::removedAt('RemovesDynamically.php:10')],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('DetachesForm')], [
 			[$possible, 10, self::removedAt('DetachesForm.php:12')],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('RemovesUnrelated')], [
 			[self::certain(Holding::class), 10, self::constructed(Holding::class)],
+		]);
+	}
+
+	// The receiver and the child of a removal typed `mixed` follow the rulings on explicit and implicit `mixed` as the
+	// adds do: a declared `mixed` or a type that cannot be an object is data, an untyped value counts only where its
+	// method shows a component, where it is read from a component, or where a call gives its parameter a component; a
+	// type allowing an object counts by its object part. A string naming a detaching method counts only in an array with
+	// an object.
+	public function testTheReceiverOfARemovalFollowsTheRulingsOnMixed(): void
+	{
+		$possible = self::possible(Holding::class);
+		$certain = [self::certain(Holding::class), 10, self::constructed(Holding::class)];
+		$this->analyse([self::typed('Cloning'), self::typed('RemovesData')], [$certain]);
+		$this->analyse([self::typed('Cloning'), self::typed('UntypedHelper')], [$certain]);
+		$this->analyse([self::typed('Cloning'), self::typed('RemovesWithEvidence')], [
+			[$possible, 10, self::removedAt('RemovesWithEvidence.php:12')],
+		]);
+		$this->analyse([self::typed('Cloning'), self::typed('UntypedHelper'), self::typed('GivesComponent')], [
+			[
+				$possible,
+				10,
+				self::removedAt(
+					'UntypedHelper.php:10 (an untyped parameter given a component at ' . self::fixture(
+						'GivesComponent.php:12',
+					) . ')',
+				),
+			],
+		]);
+		$this->analyse([self::typed('Cloning'), self::typed('RemovesByWideTypes')], [
+			[$possible, 10, self::removedAt('RemovesByWideTypes.php:13', 2)],
+		]);
+		$this->analyse([self::typed('Cloning'), self::typed('RemovesFromComponentProperty')], [
+			[$possible, 10, self::removedAt('RemovesFromComponentProperty.php:14')],
+		]);
+		$this->analyse([self::typed('Cloning'), self::typed('NamesInArray')], [
+			[$possible, 10, self::removedAt('NamesInArray.php:14')],
 		]);
 	}
 
@@ -356,9 +396,14 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			'A component-model container clones its attached children, and %s is attached on every path by the constructor of the final %s, but the code at %s%s may remove it.',
 			UiForm::class,
 			Holding::class,
-			__DIR__ . '/Fixtures/Rule/Typed/' . $site,
+			self::fixture($site),
 			$more > 0 ? sprintf(' (and %d more)', $more) : '',
 		);
+	}
+
+	private static function fixture(string $site): string
+	{
+		return __DIR__ . '/Fixtures/Rule/Typed/' . $site;
 	}
 
 	private static function mayHold(): string
