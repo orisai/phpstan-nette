@@ -6,7 +6,7 @@ use Closure;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 use Nette\InvalidStateException;
-use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Unit\ClosedProject\App\BothControl;
 use Tests\OriPhpstan\Nette\Unit\ClosedProject\App\FakedControl;
 use Tests\OriPhpstan\Nette\Unit\ClosedProject\App\HelperControl;
@@ -19,7 +19,7 @@ use function get_class;
 // What build() of each fixture control does at runtime, through the real object and through each kind of test double:
 // the runtime side of docs/internals/closed-project-combinations.md. The analysis reads build() of each class as
 // written; a test double runs another prepare(), or no build() at all.
-final class ClosedProjectRuntimeTest extends TestCase
+final class ClosedProjectRuntimeTest extends BaseTestCase
 {
 
 	public function testTheRealObjectsThrowWhereNoOverrideAttaches(): void

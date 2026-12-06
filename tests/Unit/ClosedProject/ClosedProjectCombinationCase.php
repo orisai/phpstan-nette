@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\UnattachedParentAccessRule;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function dirname;
 use function implode;
@@ -21,6 +22,8 @@ use function sort;
  */
 abstract class ClosedProjectCombinationCase extends RuleTestCase
 {
+
+	use VersionGroupGate;
 
 	protected const NS = 'Tests\\OriPhpstan\\Nette\\Unit\\ClosedProject\\App\\';
 
