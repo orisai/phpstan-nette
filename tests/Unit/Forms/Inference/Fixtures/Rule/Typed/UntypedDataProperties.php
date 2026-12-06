@@ -20,6 +20,8 @@ final class UntypedDataProperties extends Control
 
 	private $plain;
 
+	private $tree;
+
 	/**
 	 * @param array<string, string> $rows
 	 */
@@ -39,12 +41,22 @@ final class UntypedDataProperties extends Control
 		$this->items = array_merge($this->items, ['a']);
 	}
 
+	/**
+	 * @param __recursive<array<string, string|__recursion>> $tree
+	 */
+	public function keep(array $tree): void
+	{
+		$this->tree = $tree;
+	}
+
 	public function drop(): void
 	{
 		unset($this->items['form'], $this->labels['form'], $this->rows['form'], $this->sorted['form']);
 		unset($this->service['form'], $this->plain['form'], $this->labels['x']['form']);
 		$labels = $this->labels;
 		unset($labels['form']);
+		$node = $this->tree['a'];
+		unset($node['form']);
 	}
 
 }

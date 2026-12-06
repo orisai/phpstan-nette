@@ -289,7 +289,7 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		$certain = [self::certain(Holding::class), 10, self::constructed(Holding::class)];
 		$this->analyse([self::typed('Cloning'), self::typed('UntypedDataProperties')], [$certain]);
 		$this->analyse([self::typed('Cloning'), self::typed('UntypedComponentProperties')], [
-			[$possible, 10, self::removedAt('UntypedComponentProperties.php:32', 7)],
+			[$possible, 10, self::removedAt('UntypedComponentProperties.php:42', 8)],
 		]);
 		$this->analyse([self::typed('Cloning'), self::typed('UntypedPropertySetter')], [$certain]);
 		$this->analyse(
@@ -301,6 +301,53 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 					self::removedAt(
 						'UntypedPropertySetter.php:19 (an untyped parameter given a component at ' . self::fixture(
 							'GivesPropertyComponent.php:10',
+						) . ')',
+					),
+				],
+			],
+		);
+	}
+
+	// A collection of components is no component: an unset of its element detaches nothing; an element of it is a
+	// component by its type, wherever PHPStan gives it (an offset, a foreach, a callback of array_map() or array_walk(), a
+	// destructuring, array_pop(), reset(), a generator, a recursive type). Elements of a collection given to an untyped
+	// parameter are followed into it (one hop).
+	public function testCollectionsOfComponentsAndTheirElements(): void
+	{
+		$possible = self::possible(Holding::class);
+		$certain = [self::certain(Holding::class), 10, self::constructed(Holding::class)];
+		$this->analyse([self::typed('Cloning'), self::typed('CollectionsOfComponents')], [$certain]);
+		$this->analyse([self::typed('Cloning'), self::typed('ElementsOfCollections')], [
+			[$possible, 10, self::removedAt('ElementsOfCollections.php:21', 10)],
+		]);
+		$this->analyse([self::typed('Cloning'), self::typed('ElementHelper')], [$certain]);
+		$this->analyse([self::typed('Cloning'), self::typed('ElementHelper'), self::typed('GivesElements')], [
+			[
+				$possible,
+				10,
+				self::removedAt(
+					'ElementHelper.php:11 (an untyped parameter given a collection of components at ' . self::fixture(
+						'GivesElements.php:15',
+					) . ')',
+					1,
+				),
+			],
+		]);
+	}
+
+	// A component given to a parameter whose element is removed: an element of a component is a child of it, of any
+	// class, so it may be a child between.
+	public function testAnElementOfAComponentGivenIsAnyChild(): void
+	{
+		$this->analyse(
+			[self::typed('Cloning'), self::typed('ElementHelper'), self::typed('GivesComponentToElementHelper')],
+			[
+				[
+					self::possible(Holding::class),
+					10,
+					self::removedAt(
+						'ElementHelper.php:18 (an untyped parameter given a component at ' . self::fixture(
+							'GivesComponentToElementHelper.php:12',
 						) . ')',
 					),
 				],

@@ -11,15 +11,16 @@ use PHPStan\Type\ObjectWithoutClassType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use Traversable;
+use function array_key_exists;
 use function array_map;
 use function in_array;
 use function strtolower;
 
 /**
  * @phpstan-type Described array{string, list<string>, int}
- * @phpstan-type Fed array{string, int, list<string>}
+ * @phpstan-type Fed array{0: string, 1: int, 2: list<string>, 3?: true}
  * @phpstan-type Removal array{self::REMOVE|self::UNSET|self::DETACH|self::DYNAMIC, int, list<Described>|null, list<Described>|null, string|null, Fed|null, Fed|null}
- * @phpstan-type Argument array{string|null, string, int, list<Described>|null, int}
+ * @phpstan-type Argument array{0: string|null, 1: string, 2: int, 3: list<Described>|null, 4: int, 5?: bool}
  */
 // What an operation that may detach a component concerns, by the classes PHPStan's types allow (design-rulings.md,
 // the full typed-clone proof): a class described by its name, its ancestors and interfaces (lowercase, itself among
@@ -27,9 +28,11 @@ use function strtolower;
 // A list of described classes is what an object may be; null is any object. A removal is its kind, its line, the
 // receiver, the child (where removeComponent() names it), in a trait the trait's file, and for the receiver and the
 // child an untyped parameter they are where nothing else shows a component (Fed: the method or function, lowercase,
-// the position and the ancestors of the class declaring it), which only the arguments of calls proved to be components
-// make objects. An argument is the class declaring the callee (null for a function), the callee, the position, the
-// classes of the component given and the line.
+// the position and the ancestors of the class declaring it, and whether they are an element of it), which only the
+// arguments of calls proved to be components make objects. An argument is the class declaring the callee (null for a
+// function), the callee, the position, the classes of the component given, the line, and, for an element of the
+// parameter, whether those are the elements of a collection given (an array or an iterable of components, one level
+// deep) or the children of a component given (any component).
 final class ComponentRemovals
 {
 
@@ -158,7 +161,10 @@ final class ComponentRemovals
 
 			$next = [];
 			foreach ($arguments[self::argumentKey($fed[0], $fed[1])] ?? [] as [$argument, $site]) {
-				if ($argument[0] !== null ? !in_array($argument[0], $fed[2], true) : $fed[2] !== []) {
+				if (
+					($argument[0] !== null ? !in_array($argument[0], $fed[2], true) : $fed[2] !== [])
+					|| isset($fed[3]) !== array_key_exists(5, $argument)
+				) {
 					continue;
 				}
 
