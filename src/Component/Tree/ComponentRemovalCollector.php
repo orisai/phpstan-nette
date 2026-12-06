@@ -417,6 +417,18 @@ final class ComponentRemovalCollector implements Collector
 				}
 			}
 
+			if (
+				$described !== TypedAddSites::COMPONENT_MIXED
+				&& $expr instanceof ArrayDimFetch
+				&& $expr->var instanceof Variable
+			) {
+				$collection = TypedAddSites::key($expr->var);
+				$parameter = $collection === null ? null : ($this->receiversOf($scope)[$collection][3] ?? null);
+				if ($parameter !== null) {
+					$feds[] = $this->fed($parameter, $scope, true);
+				}
+			}
+
 			$this->trackBodies($local, $scope);
 
 			return [$described === TypedAddSites::COMPONENT_MIXED ? null : [], $feds];
@@ -428,7 +440,7 @@ final class ComponentRemovalCollector implements Collector
 			return [null, []];
 		}
 
-		[$class, $member, $origins, $parameter] = $receiver;
+		[$class, $member, $origins, $parameter, $elementOf] = $receiver;
 		$local = $this->localFor($scope);
 		$container = $local->untypedMayBeContainer($class, $member, $origins);
 		$this->trackBodies($local, $scope);
@@ -437,18 +449,32 @@ final class ComponentRemovalCollector implements Collector
 			return [null, []];
 		}
 
-		if ($parameter === null) {
-			return [[], []];
+		$feds = $parameter === null ? [] : [$this->fed($parameter, $scope, false)];
+		foreach ($elementOf as $collection) {
+			$feds[] = $this->fed($collection, $scope, true);
 		}
 
-		if ($scope->isInClass()) {
-			return [
-				[], [[strtolower($parameter[0]), $parameter[1], ComponentRemovals::describeClass(
-					$scope->getClassReflection(),
-				)[1]]]];
+		return [[], $feds];
+	}
+
+	// An untyped parameter of the method or function the scope is in, or an element of it.
+
+	/**
+	 * @param array{string, int} $parameter
+	 * @return Fed
+	 */
+	private function fed(array $parameter, Scope $scope, bool $element): array
+	{
+		$fed = [
+			strtolower($parameter[0]),
+			$parameter[1],
+			$scope->isInClass() ? ComponentRemovals::describeClass($scope->getClassReflection())[1] : [],
+		];
+		if ($element) {
+			$fed[3] = true;
 		}
 
-		return [[], [[strtolower($parameter[0]), $parameter[1], []]]];
+		return $fed;
 	}
 
 	/**

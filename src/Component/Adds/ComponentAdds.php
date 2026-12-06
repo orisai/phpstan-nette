@@ -3984,6 +3984,9 @@ final class ComponentAdds implements ChildAdds
 				}
 
 				return $types === [] ? null : TypeCombinator::union(...$types);
+			case 'declared':
+				// An array parameter whose PHPDoc may name objects, read with its PHPDoc.
+				return $this->declaredParameterType($owner, $origin[1], (int) $origin[2]);
 			case 'this':
 				return $owner === null ? new MixedType() : new ObjectType($owner);
 			case 'trait':
@@ -4293,6 +4296,33 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		return TypeCombinator::union(...$types);
+	}
+
+	private function declaredParameterType(?string $owner, string $member, int $position): Type
+	{
+		if ($owner !== null) {
+			if (!$this->reflectionProvider->hasClass($owner)) {
+				return new MixedType();
+			}
+
+			$class = $this->reflectionProvider->getClass($owner);
+			if (!$class->hasNativeMethod($member)) {
+				return new MixedType();
+			}
+
+			$variant = $class->getNativeMethod($member)->getVariants()[0];
+		} else {
+			$name = new Name($member);
+			if (!$this->reflectionProvider->hasFunction($name, null)) {
+				return new MixedType();
+			}
+
+			$variant = $this->reflectionProvider->getFunction($name, null)->getVariants()[0];
+		}
+
+		$parameter = $variant->getParameters()[$position] ?? null;
+
+		return $parameter === null ? new MixedType() : $parameter->getType();
 	}
 
 	private function propertyType(ClassReflection $class, string $property): Type

@@ -17,6 +17,8 @@ final class UntypedComponentProperties extends Control
 
 	private $referenced;
 
+	private $tree;
+
 	public function init(Control $control): void
 	{
 		$this->created = new Holding();
@@ -24,6 +26,14 @@ final class UntypedComponentProperties extends Control
 		$this->elements[] = $control;
 		array_push($this->pushed, $control);
 		$this->fillByReference($this->referenced);
+	}
+
+	/**
+	 * @param __recursive<array<string, string|Holding|__recursion>> $tree
+	 */
+	public function keep(array $tree): void
+	{
+		$this->tree = $tree;
 	}
 
 	public function drop(): void
@@ -37,6 +47,8 @@ final class UntypedComponentProperties extends Control
 		$pushed = $this->pushed[0];
 		unset($pushed['form']);
 		unset($this->referenced['form']);
+		$node = $this->tree['a']['b'];
+		unset($node['form']);
 	}
 
 	private function fillByReference(&$target): void

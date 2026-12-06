@@ -276,7 +276,10 @@ final class ClonedChildren
 				static fn (array $a, array $b): int => [$a[1], $a[0][4]] <=> [$b[1], $b[0][4]],
 			);
 			foreach ($list as [$argument, $file]) {
-				$sited[$key][] = [$argument, $file . ':' . $argument[4]];
+				$sited[$key][] = [
+					$argument,
+					($argument[5] ?? false ? 'a collection of components at ' : 'a component at ') . $file . ':' . $argument[4],
+				];
 			}
 		}
 
@@ -291,7 +294,7 @@ final class ClonedChildren
 							$at,
 							$variant[1],
 							$given === null ? $site : sprintf(
-								'%s (an untyped parameter given a component at %s)',
+								'%s (an untyped parameter given %s)',
 								$site,
 								$given,
 							),

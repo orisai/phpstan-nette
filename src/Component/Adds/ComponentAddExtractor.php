@@ -85,7 +85,7 @@ use function strtolower;
 use function substr;
 
 /**
- * @phpstan-type Receiver array{string|null, string, list<list<string>>, array{string, int}|null}
+ * @phpstan-type Receiver array{string|null, string, list<list<string>>, array{string, int}|null, list<array{string, int}>}
  * @phpstan-type PropertyWrite array{string|null, string, self::WRITE_*, list<list<string>>, int, array{string, int}|null}
  * @phpstan-type References array{array<string, true>, array<string, array<string, true>>, list<array{string, string, list<list<string>>, string|null}>, array<string, true>}
  * @phpstan-import-type AddData from ComponentAdd
@@ -125,6 +125,53 @@ final class ComponentAddExtractor
 	public const WRITE_ARGUMENT = 'argument';
 
 	public const WRITE_ELEMENT_ARGUMENT = 'element-argument';
+
+	// The PHPDoc type names no object can be.
+	private const SCALAR_DOC_TYPES = [
+		'array',
+		'list',
+		'non-empty-array',
+		'non-empty-list',
+		'string',
+		'non-empty-string',
+		'non-falsy-string',
+		'truthy-string',
+		'numeric-string',
+		'literal-string',
+		'lowercase-string',
+		'uppercase-string',
+		'class-string',
+		'interface-string',
+		'trait-string',
+		'enum-string',
+		'callable-string',
+		'int',
+		'integer',
+		'positive-int',
+		'negative-int',
+		'non-negative-int',
+		'non-positive-int',
+		'non-zero-int',
+		'int-mask',
+		'int-mask-of',
+		'float',
+		'double',
+		'number',
+		'numeric',
+		'bool',
+		'boolean',
+		'true',
+		'false',
+		'null',
+		'scalar',
+		'array-key',
+		'mixed',
+		'resource',
+		'void',
+		'never',
+		'min',
+		'max',
+	];
 
 	// The functions taking an array by reference that only reorder it, remove from it or move its pointer; array_splice()
 	// writes its replacement as elements.
@@ -645,6 +692,11 @@ final class ComponentAddExtractor
 
 		$variables = [];
 		foreach ($expressions as $expression) {
+			// The collection an element is read from: `$holders[0]->setParent(null)`.
+			if ($expression instanceof ArrayDimFetch) {
+				$expression = $expression->var;
+			}
+
 			if ($expression instanceof Variable && is_string($expression->name) && $expression->name !== 'this') {
 				$variables[] = $expression;
 			}
@@ -665,7 +717,41 @@ final class ComponentAddExtractor
 			$context->getMember(),
 			$this->origins($variable, $context, 0),
 			self::parameterOf($variable->name, $context),
+			$this->elementParametersOf($variable->name, $context),
 		];
+	}
+
+	// The untyped parameters the variable may be an element of, one level deep: a foreach over the parameter, or an
+	// element of it read into the variable (`$first = $holders[0]`).
+
+	/**
+	 * @return list<array{string, int}>
+	 */
+	private function elementParametersOf(string $name, AddContext $context): array
+	{
+		$parameters = [];
+		foreach ($this->memoOf($context)[0][$name] ?? [] as $node) {
+			$collection = null;
+			if ($node instanceof Foreach_ && $node->valueVar instanceof Variable && $node->valueVar->name === $name) {
+				$collection = $node->expr;
+			} elseif (
+				$node instanceof Assign
+				&& $node->var instanceof Variable
+				&& $node->var->name === $name
+				&& $node->expr instanceof ArrayDimFetch
+			) {
+				$collection = $node->expr->var;
+			}
+
+			$parameter = $collection instanceof Variable && is_string($collection->name)
+				? self::parameterOf($collection->name, $context)
+				: null;
+			if ($parameter !== null && !in_array($parameter, $parameters, true)) {
+				$parameters[] = $parameter;
+			}
+		}
+
+		return $parameters;
 	}
 
 	/**
@@ -1853,6 +1939,22 @@ final class ComponentAddExtractor
 						}
 					}
 
+					if (
+						$typeOrigins === [['none']]
+						&& ($function instanceof ClassMethod || $function instanceof Function_)
+						&& self::documentsObjects($function, $name)
+					) {
+						// An array whose PHPDoc may name objects (`array<IComponent>`): its declared type, which the
+						// reflection reads.
+						$typeOrigins = [[
+							'declared',
+							$function instanceof ClassMethod ? $function->name->toString() : DeclaredNames::ofFunction(
+								$function,
+							),
+							(string) $position,
+						]];
+					}
+
 					if (self::declaresData($function, $param, $name)) {
 						// Declared `mixed` explicitly: data, never a container (ruling of 2026-11-25).
 						$typeOrigins = [['none']];
@@ -2137,6 +2239,34 @@ final class ComponentAddExtractor
 		return (($node instanceof MethodCall || $node instanceof NullsafeMethodCall) && !$node->name instanceof Identifier)
 			|| ($node instanceof StaticCall && (!$node->class instanceof Name || !$node->name instanceof Identifier))
 			|| ($node instanceof FuncCall && !$node->name instanceof Name);
+	}
+
+	// Whether a PHPDoc tag of the parameter names anything but the types no object can be (scalars, arrays of them):
+	// `array<IComponent>`, `list<Control>`, a shape, an alias.
+	private static function documentsObjects(FunctionLike $function, string $name): bool
+	{
+		$doc = $function->getDocComment();
+		if ($doc === null || preg_match_all(
+			'~@(?:phpstan-|psalm-)?param\s+(.+?)\s+(?:&\s*)?(?:\.\.\.\s*)?\$' . preg_quote(
+				$name,
+				'~',
+			) . '(?![\w\x80-\xff])~',
+			$doc->getText(),
+			$matches,
+		) === 0) {
+			return false;
+		}
+
+		foreach ($matches[1] as $type) {
+			preg_match_all('~[a-z_\\\\\x80-\xff][\w\\\\\x80-\xff-]*~i', $type, $names);
+			foreach ($names[0] as $typeName) {
+				if (!in_array(strtolower($typeName), self::SCALAR_DOC_TYPES, true)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	// A parameter declared `mixed`, natively or by every PHPDoc tag naming it.

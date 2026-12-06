@@ -357,6 +357,125 @@ PHP;
 		}
 	}
 
+	// An element of an array of components is a component (2026-12-06): an add through it counts in both tiers, while
+	// an element write of the array itself adds nothing.
+	public function testAnElementOfACollectionOfComponentsIsAComponent(): void
+	{
+		$this->project->writeCalls(
+			'src/calls.php',
+			['CollectionAttacher' => ['attachEach', 'attachFirst', 'attachArray', 'attachTree', 'attachData']],
+		);
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/CollectionPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class CollectionPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['eachName']->getName();
+		$this['firstName']->getName();
+		$this['arrayName']->getName();
+		$this['treeName']->getName();
+		$this['dataName']->getName();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/CollectionAttacher.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\ComponentModel\IContainer;
+
+final class CollectionAttacher extends Nette\Application\UI\Control
+{
+
+	/**
+	 * @param array<IContainer> $containers
+	 */
+	public function attachEach(array $containers): void
+	{
+		foreach ($containers as $container) {
+			$container['eachName'] = new Nette\Application\UI\Control();
+		}
+	}
+
+	/**
+	 * @param array<string, IContainer> $containers
+	 */
+	public function attachFirst(array $containers): void
+	{
+		$containers['a']['firstName'] = new Nette\Application\UI\Control();
+	}
+
+	/**
+	 * @param array<string, IContainer> $containers
+	 */
+	public function attachArray(array $containers): array
+	{
+		$containers['arrayName'] = new Nette\Application\UI\Control();
+
+		return $containers;
+	}
+
+	/**
+	 * @param __recursive<array<string, IContainer|__recursion>> $tree
+	 */
+	public function attachTree(array $tree): void
+	{
+		foreach ($tree as $node) {
+			$node['treeName'] = new Nette\Application\UI\Control();
+		}
+	}
+
+	/**
+	 * @param __recursive<array<string, string|__recursion>> $data
+	 */
+	public function attachData(array $data): array
+	{
+		foreach ($data as $node) {
+			$node['dataName'] = new Nette\Application\UI\Control();
+		}
+
+		return $data;
+	}
+
+}
+
+PHP);
+		$counted = static fn (int $line, string $name, string $method): string => sprintf(
+			"CollectionPresenter.php:%d Component '%s' may not exist on CollectionPresenter. | The container may hold"
+				. ' children the analysis does not name: CollectionAttacher::%s() adds it. Check'
+				. " isset(\$container['%s']) before reading it.",
+			$line,
+			$name,
+			$method,
+			$name,
+		);
+		$expected = [
+			$counted(8, 'eachName', 'attachEach'),
+			$counted(9, 'firstName', 'attachFirst'),
+			"CollectionPresenter.php:10 Component 'arrayName' does not exist on CollectionPresenter. | No path holds it"
+				. ' here, and CollectionPresenter declares no createComponentArrayName().',
+			$counted(11, 'treeName', 'attachTree'),
+			"CollectionPresenter.php:12 Component 'dataName' does not exist on CollectionPresenter. | No path holds it"
+				. ' here, and CollectionPresenter declares no createComponentDataName().',
+		];
+		self::assertSame($expected, $this->findings([]));
+		self::assertSame($expected, $this->findings([$this->project->path('src/CollectionPresenter.php')]));
+	}
+
 	/**
 	 * @param list<string> $only
 	 * @return list<string>

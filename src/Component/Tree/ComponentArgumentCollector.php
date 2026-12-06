@@ -19,7 +19,10 @@ use PHPStan\Reflection\ExtendedMethodReflection;
 use PHPStan\Reflection\FunctionReflection;
 use PHPStan\Reflection\ParameterReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function array_values;
 use function strtolower;
@@ -31,7 +34,9 @@ use function strtolower;
  */
 // Every argument of an analysed file's calls proved to be a component, by the method or function the call resolves to
 // and the position of its parameter (ComponentRemovals): what an untyped parameter of that callee removing from its
-// value is given (design-rulings.md, the receivers of a removal). Test code is not counted, as for the removals.
+// value is given (design-rulings.md, the receivers of a removal); and every argument an element of which may be one
+// (an array or an iterable of components, one level deep), for a removal through an element of the parameter. Test
+// code is not counted, as for the removals.
 final class ComponentArgumentCollector implements Collector
 {
 
@@ -76,7 +81,11 @@ final class ComponentArgumentCollector implements Collector
 				}
 
 				$type = TypeCombinator::removeNull($scope->getType($arg->value));
-				if (!$type->isObject()->yes() || !(new ObjectType(IComponent::class))->isSuperTypeOf($type)->yes()) {
+				$component = $type->isObject()->yes() && (new ObjectType(IComponent::class))->isSuperTypeOf(
+					$type,
+				)->yes();
+				$elements = $component ? null : self::elementComponents($type);
+				if (!$component && $elements === null) {
 					continue;
 				}
 
@@ -86,17 +95,50 @@ final class ComponentArgumentCollector implements Collector
 					continue;
 				}
 
-				$arguments[] = [
+				$argument = [
 					$class,
 					$callee,
 					$at,
-					ComponentRemovals::describe($type, $this->reflectionProvider),
+					ComponentRemovals::describe($elements ?? $type, $this->reflectionProvider),
 					$node->getStartLine(),
 				];
+				if ($elements !== null) {
+					$argument[5] = true;
+				}
+
+				$arguments[] = $argument;
+				if ($component) {
+					// An element of a component is a child of it, of any class.
+					$child = $argument;
+					$child[3] = ComponentRemovals::describe(
+						new ObjectType(IComponent::class),
+						$this->reflectionProvider,
+					);
+					$child[5] = false;
+					$arguments[] = $child;
+				}
 			}
 		}
 
 		return $arguments === [] ? null : $arguments;
+	}
+
+	// The components an element of an array or an iterable may be (its value type's component part, one level deep); an
+	// array of values of no declared type is data.
+	private static function elementComponents(Type $type): ?Type
+	{
+		if ($type->isIterable()->no()) {
+			return null;
+		}
+
+		$value = $type->getIterableValueType();
+		if ($value instanceof MixedType) {
+			return null;
+		}
+
+		$elements = TypeCombinator::intersect($value, new ObjectType(IComponent::class));
+
+		return $elements instanceof NeverType ? null : $elements;
 	}
 
 	/**
