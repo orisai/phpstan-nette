@@ -43,6 +43,7 @@ use function array_unique;
 use function array_values;
 use function count;
 use function implode;
+use function in_array;
 use function is_string;
 use function substr;
 
@@ -132,14 +133,11 @@ final class FormReadJudge
 	 */
 	private function processMethodCall(MethodCall $node, Scope $scope, bool $lookup = false): FormReadVerdict
 	{
-		if (!$node->name instanceof Identifier) {
+		if (!$node->name instanceof Identifier || !self::readsChildByName($node)) {
 			return FormReadVerdict::none();
 		}
 
 		$method = $node->name->toString();
-		if ($method !== 'getComponent' && $method !== 'offsetGet') {
-			return FormReadVerdict::none();
-		}
 
 		if ($node->isPartialFunctionApplication()) {
 			return FormReadVerdict::none();
@@ -193,6 +191,13 @@ final class FormReadJudge
 			null,
 			$this->instances($node->var, $node, $base, $scope),
 		);
+	}
+
+	// The only method calls judge() and judgeLookup() decide: any other call is no read of a child.
+	public static function readsChildByName(MethodCall $node): bool
+	{
+		return $node->name instanceof Identifier
+			&& in_array($node->name->toString(), ['getComponent', 'offsetGet'], true);
 	}
 
 	// The shape of a form or container read by name: its carrier, or the shape the analysis resolves for a receiver
