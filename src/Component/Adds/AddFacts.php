@@ -2,6 +2,8 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use OriPhpstan\Nette\Component\Tree\ComponentRemovals;
+
 /**
  * @phpstan-import-type Declaration from DeclaredHierarchy
  * @phpstan-import-type Profile from ClassProfiles
@@ -10,6 +12,7 @@ namespace OriPhpstan\Nette\Component\Adds;
  * @phpstan-import-type PendingProfile from ComponentAdds
  * @phpstan-import-type SubclassProfile from ComponentAdds
  * @phpstan-import-type FluentOverrides from ComponentAdds
+ * @phpstan-import-type Argument from ComponentRemovals
  */
 // The facts ComponentAdds judges, per first-party file in the order of their paths: syntactic, and for a file a worker
 // analysed, refined by the types the analysis gave the expressions they were read from.
@@ -86,6 +89,14 @@ interface AddFacts
 	 * @return list<Resolved>
 	 */
 	public function traitResolutionsOf(string $file, string $key): array;
+
+	// The components the calls of the files a worker analysed give, by the callee and the position
+	// (ComponentRemovals::argumentKey()), each with the file of the call, in the order of the files and lines.
+
+	/**
+	 * @return array<string, list<array{Argument, string}>>
+	 */
+	public function arguments(): array;
 
 	// Which objects the facts may act on, over the facts of every first-party file (Instances).
 	public function instances(): Instances;

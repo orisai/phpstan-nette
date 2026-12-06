@@ -46,7 +46,8 @@ use const PREG_OFFSET_CAPTURE;
 // the form's values (the re-entry guard of the closure's form) and fires an event of the control another closure is
 // appended to; a template rendering that form; a form built with a replicator, mutated by another class's method, whose
 // template reaches its rows by dynamic names and its controls by values and names a control only the outside adds may
-// give the form (`{input ghost}`), typed by a template class and rendered standalone too. Each run is counted in its
+// give the form (`{input ghost}`), typed by a template class and rendered standalone too; a read of a child only an add
+// through an untyped parameter may give, judged from the collected arguments of the call giving it. Each run is counted in its
 // main process: on a warm run every value comes from a store - no template is compiled or scanned for its form macros,
 // no first-party add is judged - and two warm runs in a row re-analyse no file. A cold run judges the adds once: the
 // judgement is a result of PHPStan's reused collected-data rule, which a run without the result cache does not have. The rules PHPStan runs on every run (RerunValueExtension) reflect only the classes they pair: the form classes
@@ -67,8 +68,9 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 
 	// What a run without the result cache computes beyond that: the outside adds of `{input ghost}`
 	// (ComponentAddsJudgementRule) and those of HelperFormControl's form for the handler's and the helper's read, each
-	// pended on the instance (the project's outside add to another class's `form`).
-	private const COLD_RUN = ['adds collect' => 3];
+	// pended on the instance (the project's outside add to another class's `form`), and FedPresenter's read of a child
+	// only an add through an untyped parameter FedRunner's call gives the presenter may add.
+	private const COLD_RUN = ['adds collect' => 4];
 
 	private const RENDERERS = [
 		'AssignControl',
@@ -153,6 +155,9 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			$scenario->write('a/CloneTypedControl.php', self::cloneTyped());
 			$scenario->write('a/CloneMonitoredControl.php', self::cloneMonitored());
 			$scenario->write('a/tests/BannerControlTest.php', self::bannerTest());
+			$scenario->write('a/FedPresenter.php', self::fedPresenter());
+			$scenario->write('a/FedAttacher.php', self::fedAttacher());
+			$scenario->write('a/FedRunner.php', self::fedRunner());
 
 			$runs = [
 				'first' => $scenario->pristine(),
@@ -202,6 +207,12 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 			self::assertContains(
 				'a/HelperControl.php:25 :: orisai.nette.component.noSuchComponent :: Form component \'helper\' does not'
 				. ' exist.',
+				$findings['first'],
+				$dump,
+			);
+			self::assertContains(
+				'a/FedPresenter.php:8 :: orisai.nette.component.possiblyNoSuchComponent :: Component \'fed\' may not'
+				. ' exist on FedPresenter.',
 				$findings['first'],
 				$dump,
 			);
@@ -610,6 +621,70 @@ final class CloneMonitoredControl extends CloneBaseControl
 	public function watch(): void
 	{
 		$this['form']->monitor(self::class, fn (self $control): self => clone $control);
+	}
+
+}
+
+PHP;
+	}
+
+	// An add through an untyped parameter of a method showing no component, which FedRunner's call gives the presenter:
+	// judged at the end of the run from the collected arguments.
+	private static function fedPresenter(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FedPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['fed']->getName();
+	}
+
+}
+
+PHP;
+	}
+
+	private static function fedAttacher(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FedAttacher
+{
+
+	private Nette\Application\UI\Control $child;
+
+	public function __construct(Nette\Application\UI\Control $child)
+	{
+		$this->child = $child;
+	}
+
+	// @phpstan-ignore missingType.parameter
+	public function attach($parent): void
+	{
+		$parent['fed'] = $this->child;
+	}
+
+}
+
+PHP;
+	}
+
+	private static function fedRunner(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FedRunner
+{
+
+	public function run(FedPresenter $presenter, FedAttacher $attacher): void
+	{
+		$attacher->attach($presenter);
 	}
 
 }

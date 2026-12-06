@@ -169,14 +169,6 @@ services:
 			- phpstan.collector
 
 	-
-		class: OriPhpstan\Nette\Component\Tree\ComponentArgumentCollector
-		arguments:
-			enabled: @orisai.nette.configuration::get(forms.enabled)
-			testCode: @orisai.nette.component.testCode
-		tags:
-			- phpstan.collector
-
-	-
 		class: OriPhpstan\Nette\Forms\Rule\ChoicePartKeyRule
 		arguments:
 			guard: @orisai.nette.configurationGuard

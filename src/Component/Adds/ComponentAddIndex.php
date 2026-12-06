@@ -44,7 +44,7 @@ use const JSON_UNESCAPED_UNICODE;
 final class ComponentAddIndex implements AddFacts
 {
 
-	public const FORMAT_VERSION = 18;
+	public const FORMAT_VERSION = 19;
 
 	private const CACHE_KEY = 'orisai-nette-component-add-facts';
 
@@ -253,6 +253,11 @@ final class ComponentAddIndex implements AddFacts
 	}
 
 	public function traitResolutionsOf(string $file, string $key): array
+	{
+		return [];
+	}
+
+	public function arguments(): array
 	{
 		return [];
 	}

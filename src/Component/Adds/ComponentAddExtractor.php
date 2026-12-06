@@ -101,6 +101,18 @@ final class ComponentAddExtractor
 
 	private const MAX_ORIGIN = 32;
 
+	// The array functions taking a callback: the callback's argument, and for each of its parameters the argument whose
+	// elements it takes.
+	private const CALLBACKS = [
+		'array_map' => [0, [0 => 1]],
+		'array_filter' => [1, [0 => 0]],
+		'array_walk' => [1, [0 => 0]],
+		'array_walk_recursive' => [1, [0 => 0]],
+		'array_reduce' => [1, [1 => 0]],
+		'usort' => [1, [0 => 0, 1 => 0]],
+		'uasort' => [1, [0 => 0, 1 => 0]],
+	];
+
 	// A marker of func_get_args()'s array, whose elements are what follows it; never part of a fact.
 	private const ARGUMENTS = 'args';
 
@@ -243,6 +255,9 @@ final class ComponentAddExtractor
 	/** @var array<string, Receiver>|null */
 	private ?array $receivers = null;
 
+	/** @var array<int, array{array<int, Expr>, AddContext}> the closures a callback of an array function is */
+	private array $callbacks = [];
+
 	private ?string $written = null;
 
 	/** @var list<PropertyWrite> */
@@ -277,6 +292,7 @@ final class ComponentAddExtractor
 		$this->sites = [];
 		$this->widening = [];
 		$this->evidence = [];
+		$this->callbacks = [];
 		$this->walk(
 			$ast,
 			new AddContext(
@@ -626,6 +642,7 @@ final class ComponentAddExtractor
 
 		$this->sites($node, $context);
 		$this->reference($node, $context);
+		$this->callback($node, $context);
 		if ($this->receivers !== null) {
 			foreach (self::removalVariables($node) as $variable) {
 				$this->receiver($variable, $context);
@@ -719,6 +736,71 @@ final class ComponentAddExtractor
 			self::parameterOf($variable->name, $context),
 			$this->elementParametersOf($variable->name, $context),
 		];
+	}
+
+	// A closure or an arrow function given to an array function as its callback: the arrays whose elements each of its
+	// parameters takes, by the parameter's position.
+	private function callback(Node $node, AddContext $context): void
+	{
+		if (!$node instanceof FuncCall || !$node->name instanceof Name || $node->isFirstClassCallable()) {
+			return;
+		}
+
+		$args = array_values($node->getArgs());
+		$name = $node->name->toLowerString();
+		$name = substr($name, (int) strrpos('\\' . $name, '\\'));
+		$at = self::CALLBACKS[$name] ?? null;
+		if ($at === null) {
+			return;
+		}
+
+		[$callbackAt, $arrays] = $at;
+		$callback = $args[$callbackAt]->value ?? null;
+		if (!$callback instanceof Closure && !$callback instanceof ArrowFunction) {
+			return;
+		}
+
+		$elements = [];
+		foreach ($arrays as $parameter => $arrayAt) {
+			if (isset($args[$arrayAt]) && !$args[$arrayAt]->unpack) {
+				$elements[$parameter] = $args[$arrayAt]->value;
+			}
+		}
+
+		$this->callbacks[spl_object_id($callback)] = [$elements, $context];
+	}
+
+	// What a callback's parameter takes: an element of the array its array function gives it.
+
+	/**
+	 * @return list<list<string>>
+	 */
+	private function callbackOrigins(string $name, AddContext $context, int $depth): array
+	{
+		$function = $context->getFunction();
+		if (
+			(!$function instanceof Closure && !$function instanceof ArrowFunction)
+			|| !isset($this->callbacks[spl_object_id($function)])
+		) {
+			return [];
+		}
+
+		[$elements, $outer] = $this->callbacks[spl_object_id($function)];
+		$origins = [];
+		foreach (array_values($function->getParams()) as $position => $param) {
+			if (
+				$param->var instanceof Variable
+				&& $param->var->name === $name
+				&& isset($elements[$position])
+			) {
+				$origins = self::union(
+					$origins,
+					self::wrapped('iter', [], $this->origins($elements[$position], $outer, $depth + 1)),
+				);
+			}
+		}
+
+		return $origins;
 	}
 
 	// The untyped parameters the variable may be an element of, one level deep: a foreach over the parameter, or an
@@ -1579,7 +1661,9 @@ final class ComponentAddExtractor
 
 			$origins = $arg->unpack
 				? $this->unpackedOrigins($arg->value, $context)
-				: $this->origins($arg->value, $context, 0);
+				: ($arg->value instanceof Array_
+					? $this->itemOrigins($arg->value, $context)
+					: $this->origins($arg->value, $context, 0));
 			if ($origins === [['none']]) {
 				continue;
 			}
@@ -1597,6 +1681,34 @@ final class ComponentAddExtractor
 				[],
 			], $context, ['a' => $arg->unpack ? null : $arg->value, $receiverKind => $receiver]);
 		}
+	}
+
+	// An array written as an argument holds no object itself; what its items may be is kept (`arr`) for the calls given
+	// a collection of components (ComponentAdds::fedGiven()), no value of the fact otherwise.
+
+	/**
+	 * @return list<list<string>>
+	 */
+	private function itemOrigins(Array_ $array, AddContext $context): array
+	{
+		$origins = [];
+		foreach ($array->items as $item) {
+			$itemOrigins = $item->unpack
+				? [['unknown']]
+				: $this->origins($item->value, $context, 0);
+			foreach ($itemOrigins as $origin) {
+				if ($origin === ['none'] || $origin[0] === self::ARGUMENTS) {
+					continue;
+				}
+
+				$origin = count($origin) >= self::MAX_ORIGIN ? ['arr', 'unknown'] : ['arr', ...$origin];
+				if (!in_array($origin, $origins, true)) {
+					$origins[] = $origin;
+				}
+			}
+		}
+
+		return $origins === [] ? [['none']] : $origins;
 	}
 
 	// The values an unpacked argument spreads: those of func_get_args() where it is all the array may be, else unknown.
@@ -1965,14 +2077,22 @@ final class ComponentAddExtractor
 						&& !$param->byRef
 						&& $param->type === null
 					) {
-						// What the callers pass, a possible container only where the body shows component evidence
-						// (ComponentAdds::untypedEvidence(), ruling of 2026-11-25).
-						$typeOrigins = [$this->evidencing ? ['untyped'] : ['untyped', $this->evidenceOf($context)]];
+						// What the callers pass, a possible container where the body shows component evidence
+						// (ComponentAdds::untypedEvidence(), ruling of 2026-11-25), else what the calls proved to give
+						// the method's or the function's parameter a component give it (ComponentAdds::fedOf()).
+						$typeOrigins = [$this->evidencing ? ['untyped'] : self::untypedOrigin(
+							$this->evidenceOf($context),
+							$function,
+							$position,
+						)];
 					}
 
 					$origins = self::union($origins, $typeOrigins);
 				}
 			}
+
+			// A callback's parameter is also an element of the array its array function gives it.
+			$origins = self::union($origins, $this->callbackOrigins($name, $context, $depth));
 
 			// A variable captured by value is what the creating body's variable may be (ruling 2026-11-26); by reference,
 			// anything may write it later.
@@ -2086,6 +2206,23 @@ final class ComponentAddExtractor
 		}
 
 		return $origins;
+	}
+
+	/**
+	 * @param int|string $position
+	 * @return list<string>
+	 */
+	private static function untypedOrigin(string $evidence, FunctionLike $function, $position): array
+	{
+		if ($function instanceof ClassMethod) {
+			return ['untyped', $evidence, $function->name->toString(), (string) $position];
+		}
+
+		if ($function instanceof Function_) {
+			return ['untyped', $evidence, DeclaredNames::ofFunction($function), (string) $position];
+		}
+
+		return ['untyped', $evidence];
 	}
 
 	private function evidenceOf(AddContext $context): string

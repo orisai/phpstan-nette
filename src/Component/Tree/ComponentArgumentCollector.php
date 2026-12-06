@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Tree;
 
 use Nette\ComponentModel\IComponent;
+use OriPhpstan\Nette\Component\Adds\ComponentTypes;
 use OriPhpstan\Trace\Support\TestCode;
 use PhpParser\Node;
 use PhpParser\Node\Expr\CallLike;
@@ -35,8 +36,10 @@ use function strtolower;
 // Every argument of an analysed file's calls proved to be a component, by the method or function the call resolves to
 // and the position of its parameter (ComponentRemovals): what an untyped parameter of that callee removing from its
 // value is given (design-rulings.md, the receivers of a removal); and every argument an element of which may be one
-// (an array or an iterable of components, one level deep), for a removal through an element of the parameter. Test
-// code is not counted, as for the removals.
+// (an array or an iterable of components, one level deep), for a removal through an element of the parameter. The adds
+// read the same data for an untyped parameter of theirs (ComponentAdds::fedOf()). Test code is not counted, as for the
+// removals and the adds. An argument holding components only deeper is kept too, as any object, for a removal or an add
+// through a value read deeper from the parameter (ComponentRemovals::feeds()).
 final class ComponentArgumentCollector implements Collector
 {
 
@@ -46,9 +49,14 @@ final class ComponentArgumentCollector implements Collector
 
 	private ReflectionProvider $reflectionProvider;
 
-	public function __construct(bool $enabled, TestCode $testCode, ReflectionProvider $reflectionProvider)
+	public function __construct(
+		bool $forms,
+		bool $component,
+		TestCode $testCode,
+		ReflectionProvider $reflectionProvider
+	)
 	{
-		$this->enabled = $enabled;
+		$this->enabled = $forms || $component;
 		$this->testCode = $testCode;
 		$this->reflectionProvider = $reflectionProvider;
 	}
@@ -85,7 +93,10 @@ final class ComponentArgumentCollector implements Collector
 					$type,
 				)->yes();
 				$elements = $component ? null : self::elementComponents($type);
-				if (!$component && $elements === null) {
+				$deeper = !$component
+					&& $elements === null
+					&& ComponentTypes::mayContainComponent($type, $this->reflectionProvider);
+				if (!$component && $elements === null && !$deeper) {
 					continue;
 				}
 
@@ -104,6 +115,12 @@ final class ComponentArgumentCollector implements Collector
 				];
 				if ($elements !== null) {
 					$argument[5] = true;
+				}
+
+				if ($deeper) {
+					$argument[3] = null;
+					$argument[5] = true;
+					$argument[6] = true;
 				}
 
 				$arguments[] = $argument;

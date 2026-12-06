@@ -476,6 +476,269 @@ PHP);
 		self::assertSame($expected, $this->findings([$this->project->path('src/CollectionPresenter.php')]));
 	}
 
+	// An untyped parameter whose method shows no component evidence is what the calls proved to give it a component
+	// give it (owner, 2026-12-06): a method, a function, a static method, an override and an interface's implementation
+	// reached through the type a call resolves the method to, a setter writing an untyped property, and an element of
+	// a parameter given a collection of components, one hop and in both tiers. A parameter declared `mixed`, one no call
+	// gives a component and one given only its caller's untyped parameter (two hops) are not followed.
+	public function testAnUntypedParameterIsWhatTheCallsGiveIt(): void
+	{
+		$this->project->writeCalls('src/calls.php', ['FedHelper' => ['attachNoCall']]);
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+require_once __DIR__ . '/functions.php';
+
+PHP);
+		$this->project->write('src/FedPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FedPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['method']->getName();
+		$this['function']->getName();
+		$this['static']->getName();
+		$this['override']->getName();
+		$this['interface']->getName();
+		$this['setter']->getName();
+		$this['element']->getName();
+		$this['mixed']->getName();
+		$this['noCall']->getName();
+		$this['twoHops']->getName();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/FedHelper.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FedHelper
+{
+
+	private static Nette\Application\UI\Control $shared;
+
+	private Nette\Application\UI\Control $child;
+
+	public function attach($parent): void
+	{
+		$parent['method'] = $this->child;
+	}
+
+	public static function attachStatic($parent): void
+	{
+		$parent['static'] = self::$shared;
+	}
+
+	public function attachEach($parents): void
+	{
+		foreach ($parents as $parent) {
+			$parent['element'] = $this->child;
+		}
+	}
+
+	/**
+	 * @param mixed $parent
+	 */
+	public function attachMixed($parent): void
+	{
+		$parent['mixed'] = $this->child;
+	}
+
+	public function attachNoCall($parent): void
+	{
+		$parent['noCall'] = $this->child;
+	}
+
+	public function forward($parent): void
+	{
+		$this->attachTwoHops($parent);
+	}
+
+	public function attachTwoHops($parent): void
+	{
+		$parent['twoHops'] = $this->child;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/functions.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+function fed_attach($parent, $child): void
+{
+	$parent['function'] = $child;
+}
+
+PHP);
+		$this->project->write('src/FedBase.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+abstract class FedBase
+{
+
+	abstract public function attachOver($parent): void;
+
+}
+
+PHP);
+		$this->project->write('src/FedOverride.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FedOverride extends FedBase
+{
+
+	private Nette\Application\UI\Control $child;
+
+	public function attachOver($parent): void
+	{
+		$parent['override'] = $this->child;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/FedAttaching.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+interface FedAttaching
+{
+
+	public function attachTo($parent): void;
+
+}
+
+PHP);
+		$this->project->write('src/FedImplementation.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FedImplementation implements FedAttaching
+{
+
+	private Nette\Application\UI\Control $child;
+
+	public function attachTo($parent): void
+	{
+		$parent['interface'] = $this->child;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/FedHolder.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FedHolder
+{
+
+	private Nette\Application\UI\Control $child;
+
+	private $parent;
+
+	public function setParent($parent): void
+	{
+		$this->parent = $parent;
+	}
+
+	public function attach(): void
+	{
+		$this->parent['setter'] = $this->child;
+	}
+
+}
+
+PHP);
+		$caller = static fn (string $calls): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class FedCaller
+{
+
+	public function run(
+		FedPresenter \$presenter,
+		FedHelper \$helper,
+		FedBase \$base,
+		FedAttaching \$attaching,
+		FedHolder \$holder
+	): void
+	{
+		$calls
+		\$holder->attach();
+		\$helper->forward(\$presenter);
+	}
+
+}
+
+PHP;
+		$calls = <<<'PHP'
+$helper->attach($presenter);
+		fed_attach($presenter, null);
+		FedHelper::attachStatic($presenter);
+		$base->attachOver($presenter);
+		$attaching->attachTo($presenter);
+		$holder->setParent($presenter);
+		$helper->attachEach([$presenter]);
+		$helper->attachMixed($presenter);
+PHP;
+		$certain = static fn (int $line, string $name, string $factory): string => sprintf(
+			"FedPresenter.php:%d Component '%s' does not exist on FedPresenter. | No path holds it here, and"
+				. ' FedPresenter declares no createComponent%s().',
+			$line,
+			$name,
+			$factory,
+		);
+		$counted = static fn (int $line, string $name, string $who, string $given): string => sprintf(
+			"FedPresenter.php:%d Component '%s' may not exist on FedPresenter. | The container may hold children the"
+				. ' analysis does not name: %s adds it (an untyped parameter given %s in %s). Check'
+				. " isset(\$container['%s']) before reading it.",
+			$line,
+			$name,
+			$who,
+			$given,
+			'src/FedCaller.php',
+			$name,
+		);
+		$expected = [
+			$counted(8, 'method', 'FedHelper::attach()', 'a component'),
+			$counted(9, 'function', 'fed_attach() in src/functions.php', 'a component'),
+			$counted(10, 'static', 'FedHelper::attachStatic()', 'a component'),
+			$counted(11, 'override', 'FedOverride::attachOver()', 'a component'),
+			$counted(12, 'interface', 'FedImplementation::attachTo()', 'a component'),
+			$counted(13, 'setter', 'FedHolder::attach()', 'a component'),
+			$counted(14, 'element', 'FedHelper::attachEach()', 'a collection of components'),
+			$certain(15, 'mixed', 'Mixed'),
+			$certain(16, 'noCall', 'NoCall'),
+			$certain(17, 'twoHops', 'TwoHops'),
+		];
+		$uncalled = [
+			$certain(8, 'method', 'Method'),
+			$certain(9, 'function', 'Function'),
+			$certain(10, 'static', 'Static'),
+			$certain(11, 'override', 'Override'),
+			$certain(12, 'interface', 'Interface'),
+			$certain(13, 'setter', 'Setter'),
+			$certain(14, 'element', 'Element'),
+			$certain(15, 'mixed', 'Mixed'),
+			$certain(16, 'noCall', 'NoCall'),
+			$certain(17, 'twoHops', 'TwoHops'),
+		];
+		foreach ([[], [$this->project->path('src/FedPresenter.php')]] as $only) {
+			$this->project->write('src/FedCaller.php', $caller($calls));
+			self::assertSame($expected, $this->findings($only));
+			$this->project->write('src/FedCaller.php', $caller(''));
+			self::assertSame($uncalled, $this->findings($only));
+		}
+	}
+
 	/**
 	 * @param list<string> $only
 	 * @return list<string>

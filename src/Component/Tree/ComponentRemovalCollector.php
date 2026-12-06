@@ -454,6 +454,22 @@ final class ComponentRemovalCollector implements Collector
 			$feds[] = $this->fed($collection, $scope, true);
 		}
 
+		// A copy of the parameter, a deeper element of it and a callback's parameter over it (ruling of 2026-12-06):
+		// what the variable's origins read of an untyped parameter, deep reads as any object once a call gives the
+		// parameter a component.
+		foreach ($local->fedsOfOrigins($class, $member, $origins) as $fed) {
+			$known = false;
+			foreach ($feds as $seen) {
+				$known = $known || ($seen[0] === $fed[0] && $seen[1] === $fed[1] && isset($seen[3]) === isset($fed[3]));
+			}
+
+			if (!$known) {
+				$feds[] = $fed;
+			}
+		}
+
+		$this->trackBodies($local, $scope);
+
 		return [[], $feds];
 	}
 

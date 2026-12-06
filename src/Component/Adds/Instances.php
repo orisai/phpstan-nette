@@ -362,7 +362,7 @@ final class Instances
 	 */
 	public static function handOf(ComponentAdd $add): ?array
 	{
-		if ($add->getKind() !== ComponentAdd::HAND) {
+		if ($add->getKind() !== ComponentAdd::HAND || ($add->getOrigins()[0][0] ?? '') === 'arr') {
 			return null;
 		}
 

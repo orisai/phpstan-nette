@@ -13,6 +13,7 @@ use Nette\Forms\Form as FormsForm;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
+use OriPhpstan\Nette\Component\Tree\ComponentRemovals;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
@@ -55,6 +56,7 @@ use function is_bool;
 use function is_file;
 use function is_int;
 use function is_string;
+use function ltrim;
 use function method_exists;
 use function pack;
 use function preg_match;
@@ -82,7 +84,8 @@ use const PHP_VERSION_ID;
  * @phpstan-type Passed array{string, list<string>}
  * @phpstan-type Passes array{'=', string, array<int, array<string, Value|null>>}|array{'static', string}|array{'any'}
  * @phpstan-type Ref array{string, int, string, string, list<string>}
- * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: true, 12?: true, 13?: list<string>, 14?: true}
+ * @phpstan-type FedParameter array{0: string, 1: int, 2: list<string>|null, 3?: true, 4?: true}
+ * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: true, 12?: true, 13?: list<string>, 14?: true, 15?: non-empty-list<FedParameter>}
  * @phpstan-type PendingProfile array{Profile, bool, list<string>, array<string, MethodSummary>}
  * @phpstan-type SubclassProfile array{list<string>, list<string>, bool}
  * @phpstan-type FluentOverrides array{list<string>, list<string>}
@@ -90,6 +93,7 @@ use const PHP_VERSION_ID;
  * @phpstan-import-type Profile from ClassProfiles
  * @phpstan-import-type AddData from ComponentAdd
  * @phpstan-import-type PropertyWrite from ComponentAddExtractor
+ * @phpstan-import-type Argument from ComponentRemovals
  */
 // Whether first-party code can add a child of a name to an object that may be of a class after its constructor: an add
 // of that name or of a name that is not a literal on a receiver that may be of the class (one of its ancestors or
@@ -239,6 +243,12 @@ final class ComponentAdds implements ChildAdds
 	/** @var array<string, list<PropertyWrite>> */
 	private array $propertyWrites = [];
 
+	/** @var array<string, list<FedParameter>> */
+	private array $feds = [];
+
+	/** @var array<int, list<ComponentAdd>> the calls of methods and functions of each file no worker analysed */
+	private array $hands = [];
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param list<string> $analysedPaths
@@ -324,6 +334,8 @@ final class ComponentAdds implements ChildAdds
 		$adds->properties = [];
 		$adds->propertyCycles = 0;
 		$adds->propertyDepth = 0;
+		$adds->feds = [];
+		$adds->hands = [];
 
 		return $adds;
 	}
@@ -345,7 +357,8 @@ final class ComponentAdds implements ChildAdds
 		$any = new ObjectWithoutClassType();
 		try {
 			if ($add->getKind() === ComponentAdd::ADD) {
-				return $this->writesComponent($add) && $this->mayBe($this->typeOf($add), $any);
+				return $this->writesComponent($add)
+					&& ($this->mayBe($this->typeOf($add), $any) || $this->fedsOf($add) !== []);
 			}
 
 			$constructs = self::callsConstructor($add);
@@ -363,7 +376,7 @@ final class ComponentAdds implements ChildAdds
 				return true;
 			}
 
-			return !$closed && $this->mayBe($value, $any);
+			return !$closed && ($this->mayBe($value, $any) || $this->fedsOf($add) !== []);
 		} catch (NeedsEveryFile $e) {
 			return true;
 		}
@@ -419,9 +432,11 @@ final class ComponentAdds implements ChildAdds
 	public function resolvedOf(ComponentAdd $add, array &$profiles): array
 	{
 		$this->refs = [];
+		$feds = [];
 		try {
 			$value = $this->typeOf($add);
 			$refs = $this->collectedRefs();
+			$feds = $this->fedsOf($add);
 		} catch (NeedsEveryFile $e) {
 			$value = null;
 			$refs = [];
@@ -448,6 +463,10 @@ final class ComponentAdds implements ChildAdds
 
 		if (isset($described[5])) {
 			$resolved[13] = $described[5];
+		}
+
+		if ($feds !== []) {
+			$resolved[15] = $feds;
 		}
 
 		if ($add->getKind() === ComponentAdd::ADD) {
@@ -805,6 +824,7 @@ final class ComponentAdds implements ChildAdds
 			$resolved[0]
 			|| $resolved[9]
 			|| $resolved[7] !== []
+			|| isset($resolved[15])
 			|| ($add->getKind() === ComponentAdd::HAND && self::callsConstructor($add))
 		) {
 			return false;
@@ -1531,6 +1551,12 @@ final class ComponentAdds implements ChildAdds
 				}
 
 				foreach ($fileResolved as $at => $resolved) {
+					if (isset($resolved[15])) {
+						$always[] = [$index, $at];
+
+						continue;
+					}
+
 					$atoms = $resolved === null ? null : $this->siteAtoms($index, $at);
 					if (
 						$atoms === null
@@ -1651,15 +1677,26 @@ final class ComponentAdds implements ChildAdds
 				&& $owner !== null
 				&& ($owner === $profile[0] || in_array(strtolower($owner), $profile[2], true))
 			)
-			|| !$this->resolvedSitesAdd($index, $at, $add, $className, $profile)
-			|| !$this->resolvedMayBe($resolved, $className, $profile)
 		) {
 			return null;
 		}
 
-		return $added === null
+		$given = '';
+		if (
+			!$this->resolvedSitesAdd($index, $at, $add, $className, $profile, false)
+			|| !$this->resolvedMayBe($resolved, $className, $profile)
+		) {
+			$given = isset($resolved[15]) && $this->resolvedSitesAdd($index, $at, $add, $className, $profile, true)
+				? $this->resolvedFedGiven($resolved[15], $className, $profile)
+				: null;
+			if ($given === null) {
+				return null;
+			}
+		}
+
+		return ($added === null
 			? sprintf('%s adds a child under a name that is not a literal', $this->who($add))
-			: sprintf('%s adds it', $this->who($add));
+			: sprintf('%s adds it', $this->who($add))) . $given;
 	}
 
 	/**
@@ -1681,26 +1718,47 @@ final class ComponentAdds implements ChildAdds
 		$callees = $resolved[5];
 		$known = !$resolved[9] && $resolved[7] === [];
 		if (
-			(
-				!self::callsConstructor($add)
-				&& ($this->callsOwnMethod($add) || (self::callsOnThis($add) && $callees === []))
-			)
-			|| ($known && !$this->resolvedMayBe($resolved, $className, $profile))
+			!self::callsConstructor($add)
+			&& ($this->callsOwnMethod($add) || (self::callsOnThis($add) && $callees === []))
 		) {
 			return null;
+		}
+
+		$given = '';
+		if ($known && !$this->resolvedMayBe($resolved, $className, $profile)) {
+			$given = isset($resolved[15]) ? $this->resolvedFedGiven($resolved[15], $className, $profile) : null;
+			if ($given === null) {
+				return null;
+			}
 		}
 
 		if ($callees === null) {
 			throw new NeedsReflection();
 		}
 
-		foreach (
-			$this->resolvedCallees($index, $at, $add, $callees, isset($resolved[14]), $className, $profile) as $targets
-		) {
+		$lists = $this->resolvedCallees(
+			$index,
+			$at,
+			$add,
+			$callees,
+			isset($resolved[14]),
+			$className,
+			$profile,
+			$given !== '',
+		);
+		foreach ($lists as $targets) {
 			$reason = $this->resolvedHandedTo($add, $resolved, $targets, $name, $className, $profile, $methods);
-			if ($reason !== null) {
-				return $known || $this->resolvedMayBe($resolved, $className, $profile) ? $reason : null;
+			if ($reason === null) {
+				continue;
 			}
+
+			if ($known || $this->resolvedMayBe($resolved, $className, $profile)) {
+				return $reason . $given;
+			}
+
+			$given = isset($resolved[15]) ? $this->resolvedFedGiven($resolved[15], $className, $profile) : null;
+
+			return $given === null ? null : $reason . $given;
 		}
 
 		return null;
@@ -1930,7 +1988,8 @@ final class ComponentAdds implements ChildAdds
 		int $at,
 		ComponentAdd $add,
 		string $className,
-		array $profile
+		array $profile,
+		bool $fed
 	): bool
 	{
 		$sites = $this->sitesAt($index, $at);
@@ -1945,7 +2004,11 @@ final class ComponentAdds implements ChildAdds
 				if (
 					$type !== null
 					&& (
-						($key[0] === 'r' && !$this->resolvedTypedMayBe($type[0], $className, $profile))
+						(
+							$key[0] === 'r'
+							&& !($fed && $type[0] === TypedAddSites::UNRELATED)
+							&& !$this->resolvedTypedMayBe($type[0], $className, $profile)
+						)
 						|| ($key[0] === 'v' && !$type[1])
 					)
 				) {
@@ -1975,7 +2038,8 @@ final class ComponentAdds implements ChildAdds
 		array $callees,
 		bool $implemented,
 		string $className,
-		array $profile
+		array $profile,
+		bool $fed
 	): array
 	{
 		$sites = $this->sitesAt($index, $at);
@@ -1993,7 +2057,11 @@ final class ComponentAdds implements ChildAdds
 					continue;
 				}
 
-				if ($key[0] === 'a' && !$this->resolvedTypedMayBe($type[0], $className, $profile)) {
+				if (
+					$key[0] === 'a'
+					&& !($fed && $type[0] === TypedAddSites::UNRELATED)
+					&& !$this->resolvedTypedMayBe($type[0], $className, $profile)
+				) {
 					continue 2;
 				}
 
@@ -2157,9 +2225,20 @@ final class ComponentAdds implements ChildAdds
 					continue;
 				}
 
-				$records[] = $data[0] === ComponentAdd::ADD && ($data[4][0] ?? null) === 'lit'
-					? self::literal($data[4][1]) . ComponentAddIndex::encode([$data])
-					: [ComponentAdd::fromArray($file, $data), null];
+				if ($data[0] === ComponentAdd::ADD && ($data[4][0] ?? null) === 'lit') {
+					$records[] = self::literal($data[4][1]) . ComponentAddIndex::encode([$data]);
+
+					continue;
+				}
+
+				$add = ComponentAdd::fromArray($file, $data);
+				$records[] = [$add, null];
+				if (
+					$data[0] === ComponentAdd::HAND
+					&& in_array($data[5][0] ?? '', ['method', 'static', 'func'], true)
+				) {
+					$this->hands[$index][] = $add;
+				}
 			}
 
 			$this->facts[$index] = [$file, null, $records, $sites, $resolved];
@@ -2256,8 +2335,14 @@ final class ComponentAdds implements ChildAdds
 			($added !== null && $added !== $name)
 			|| (self::addsToForm($add) && !$class->is(self::FORMS_CONTAINER))
 			|| $this->constructs($add, $class)
-			|| !$this->mayBe($this->valueOf($index, $at, $add, $value, $any), $object)
 		) {
+			return null;
+		}
+
+		$given = $this->mayBe($this->valueOf($index, $at, $add, $value, $any), $object)
+			? ''
+			: $this->fedGiven($add, $object);
+		if ($given === null) {
 			return null;
 		}
 
@@ -2267,13 +2352,13 @@ final class ComponentAdds implements ChildAdds
 			return null;
 		}
 
-		if (!$this->typedSitesAdd($index, $at, $add, $object)) {
+		if (!$this->typedSitesAdd($index, $at, $add, $object, $given !== '')) {
 			return null;
 		}
 
-		return $added === null
+		return ($added === null
 			? sprintf('%s adds a child under a name that is not a literal', $this->who($add))
-			: sprintf('%s adds it', $this->who($add));
+			: sprintf('%s adds it', $this->who($add))) . $given;
 	}
 
 	// An `add*()` call adds only where its receiver is a form container.
@@ -2333,16 +2418,19 @@ final class ComponentAdds implements ChildAdds
 			return null;
 		}
 
-		if (!$this->mayBe($this->valueOf($index, $at, $add, $value, $any), $object)) {
+		$given = $this->mayBe($this->valueOf($index, $at, $add, $value, $any), $object)
+			? ''
+			: $this->fedGiven($add, $object);
+		if ($given === null) {
 			return null;
 		}
 
-		[$calleeLists, $complete] = $this->typedCallees($index, $at, $add, $object);
+		[$calleeLists, $complete] = $this->typedCallees($index, $at, $add, $object, $given !== '');
 		$open = false;
 		foreach ($calleeLists as $callees) {
 			$reason = $this->handedTo($add, $callees, $name, $object, $any, $open);
 			if ($reason !== null) {
-				return $reason;
+				return $reason . $given;
 			}
 		}
 
@@ -2434,7 +2522,7 @@ final class ComponentAdds implements ChildAdds
 		return $sites === null ? null : ($sites[$at] ?? null);
 	}
 
-	private function typedSitesAdd(int $index, int $at, ComponentAdd $add, ObjectType $object): bool
+	private function typedSitesAdd(int $index, int $at, ComponentAdd $add, ObjectType $object, bool $fed): bool
 	{
 		$sites = $this->sitesAt($index, $at);
 		if ($sites === null || $sites === []) {
@@ -2448,7 +2536,11 @@ final class ComponentAdds implements ChildAdds
 				if (
 					$type !== null
 					&& (
-						($key[0] === 'r' && !$this->typedMayBe($type[0], $object))
+						(
+							$key[0] === 'r'
+							&& !($fed && $type[0] === TypedAddSites::UNRELATED)
+							&& !$this->typedMayBe($type[0], $object)
+						)
 						|| ($key[0] === 'v' && !$type[1])
 					)
 				) {
@@ -2473,7 +2565,7 @@ final class ComponentAdds implements ChildAdds
 	/**
 	 * @return array{list<list<array{string, list<ParameterReflection>|null}>>, bool}
 	 */
-	private function typedCallees(int $index, int $at, ComponentAdd $add, ObjectType $object): array
+	private function typedCallees(int $index, int $at, ComponentAdd $add, ObjectType $object, bool $fed): array
 	{
 		$callees = $this->callees($add);
 		$sites = $this->sitesAt($index, $at);
@@ -2492,7 +2584,11 @@ final class ComponentAdds implements ChildAdds
 					continue;
 				}
 
-				if ($key[0] === 'a' && !$this->typedMayBe($type[0], $object)) {
+				if (
+					$key[0] === 'a'
+					&& !($fed && $type[0] === TypedAddSites::UNRELATED)
+					&& !$this->typedMayBe($type[0], $object)
+				) {
 					$complete = false;
 
 					continue 2;
@@ -2623,6 +2719,363 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		return $this->evidence[$key] = false;
+	}
+
+	// The untyped parameters of a method or a function (not of a closure, whose callers are not known) the value of a
+	// fact is where its body shows no component evidence: the parameter itself, an element of it (one level), or a value
+	// read from it otherwise (deep: deeper elements, a call, a property), which the calls proved to give the parameter
+	// a component, or a collection of them, make an object (ruling of 2026-12-06: "Implicit is followed … If we see the
+	// call with something that is proved to be a component, it is also followed."): the parameter as the component
+	// given, its element as the component's children or the collection's elements, a deep read as any object. One hop:
+	// a parameter given an untyped value of its caller is not followed further. The method is the class's own and its
+	// ancestors' (a call resolved to an ancestor's method runs it here unless overridden), any class's for a trait's.
+
+	/**
+	 * @return list<FedParameter>
+	 */
+	private function fedsOf(ComponentAdd $add): array
+	{
+		$key = $this->traitUser . "\2" . serialize($add->toArray());
+		if (isset($this->feds[$key])) {
+			return $this->feds[$key];
+		}
+
+		$feds = [];
+		foreach ($add->getOrigins() as $origin) {
+			foreach ($this->fedOf($origin, $add) as $fed) {
+				if (!in_array($fed, $feds, true)) {
+					$feds[] = $fed;
+				}
+			}
+		}
+
+		return $this->feds[$key] = $feds;
+	}
+
+	// The untyped parameters an origin reads, with how deep: an untyped parameter of the fact's method or function, or of
+	// a method writing an untyped property the origin reads that its writes do not prove a component
+	// (propertyParameters(), as the removals follow it).
+
+	/**
+	 * @param list<string> $origin
+	 * @return list<FedParameter>
+	 */
+	private function fedOf(array $origin, ComponentAdd $add): array
+	{
+		$levels = 0;
+		$at = 0;
+		$parameters = [];
+		while (true) {
+			$kind = $origin[$at] ?? '';
+			if (($kind === 'property' || $kind === 'prop') && $parameters === []) {
+				$receiver = $kind === 'property'
+					? ($add->getClass() === null ? null : new ObjectType($add->getClass()))
+					: $this->typeOfOrigin(array_slice($origin, $at + 2), $add->getClass(), 0);
+				$classes = $receiver === null ? [] : TypeCombinator::removeNull($receiver)->getObjectClassNames();
+				foreach ($classes === [] ? [] : $this->propertyParameters($classes, $origin[$at + 1]) as $written) {
+					$parameters[] = [$written[0], $written[1], $written[2], $levels];
+				}
+			}
+
+			if ($kind === 'dim' || $kind === 'iter') {
+				$levels++;
+				$at++;
+			} elseif ($kind === 'dims') {
+				$levels += 2;
+				$at++;
+			} elseif ($kind === 'call' || $kind === 'prop') {
+				$levels += 2;
+				$at += 2;
+			} else {
+				break;
+			}
+		}
+
+		if (
+			($origin[$at] ?? '') === 'untyped'
+			&& isset($origin[$at + 3])
+			&& !$this->untypedEvidence($origin[$at + 1], $add)
+		) {
+			$parameters[] = [$add->getClass(), $origin[$at + 2], (int) $origin[$at + 3], $levels];
+		}
+
+		$feds = [];
+		foreach ($parameters as [$class, $method, $position, $depth]) {
+			if ($class === null) {
+				$ancestors = [];
+			} elseif (
+				!$this->reflectionProvider->hasClass($class)
+				|| $this->reflectionProvider->getClass($class)->isTrait()
+			) {
+				$ancestors = null;
+			} else {
+				$ancestors = ComponentRemovals::describeClass($this->reflectionProvider->getClass($class))[1];
+			}
+
+			$fed = [strtolower($method), $position, $ancestors];
+			if ($depth === 1) {
+				$fed[3] = true;
+			} elseif ($depth > 1) {
+				$fed[4] = true;
+			}
+
+			$feds[] = $fed;
+		}
+
+		return $feds;
+	}
+
+	// What the calls give the untyped parameters a fact's value is (fedsOf()), judged by reflection: the arguments the
+	// workers collected, and the calls of the files no worker analysed by their syntax and declared types (a value that
+	// may be a component, or an iterable whose value may be one); the words naming the first that may be an object of
+	// the class, null where none may.
+	private function fedGiven(ComponentAdd $add, ObjectType $object): ?string
+	{
+		$feds = $this->fedsOf($add);
+		if ($feds === []) {
+			return null;
+		}
+
+		$arguments = $this->source->arguments();
+		foreach ($feds as $fed) {
+			foreach ($arguments[ComponentRemovals::argumentKey($fed[0], $fed[1])] ?? [] as [$argument, $file]) {
+				if (!ComponentRemovals::feeds($fed, $argument)) {
+					continue;
+				}
+
+				$classes = isset($fed[4]) || $argument[3] === null ? null : $argument[3];
+				foreach ($classes ?? [null] as $described) {
+					if ($described === null || $this->mayBeAny([$described[0]], $object)) {
+						return $this->given(($argument[5] ?? false) === true, $file);
+					}
+				}
+			}
+		}
+
+		$component = new ObjectType(IComponent::class);
+		foreach ($this->facts() as $index => [$file, , , , $fileResolved]) {
+			if ($fileResolved !== null) {
+				continue;
+			}
+
+			$this->records($index);
+			foreach ($this->hands[$index] ?? [] as $hand) {
+				foreach ($feds as $fed) {
+					if (!$this->handReaches($hand, $fed) || !$this->runs($hand)) {
+						continue;
+					}
+
+					if (($hand->getOrigins()[0][0] ?? '') === 'arr') {
+						if (!isset($fed[3]) && !isset($fed[4])) {
+							continue;
+						}
+
+						$data = $hand->toArray();
+						$data[3] = [];
+						foreach ($hand->getOrigins() as $origin) {
+							$data[3][] = array_slice($origin, 1);
+						}
+
+						[$items, $exact] = $this->typeOf(ComponentAdd::fromArray($hand->getFile(), $data));
+						foreach ($exact as $class) {
+							$items[] = new ObjectType($class);
+						}
+
+						foreach ($items as $item) {
+							$elements = TypeCombinator::intersect($item, $component);
+							if (
+								(!$elements instanceof NeverType && (isset($fed[4]) || $this->mayBe(
+									[[$elements], []],
+									$object,
+								)))
+								|| (isset($fed[4]) && ComponentTypes::mayContainComponent(
+									$item,
+									$this->reflectionProvider,
+								))
+							) {
+								return $this->given(true, $file);
+							}
+						}
+
+						continue;
+					}
+
+					[$types, $exact] = $this->typeOf($hand);
+					foreach ($exact as $class) {
+						$types[] = new ObjectType($class);
+					}
+
+					foreach ($types as $type) {
+						$part = TypeCombinator::intersect($type, $component);
+						if (!$part instanceof NeverType) {
+							$given = isset($fed[4]) || isset($fed[3]) ? $component : $part;
+							if ($this->mayBe([[$given], []], $object)) {
+								return $this->given(false, $file);
+							}
+						}
+
+						if ((!isset($fed[3]) && !isset($fed[4])) || $type->isIterable()->no()) {
+							continue;
+						}
+
+						if (isset($fed[4]) && ComponentTypes::mayContainComponent($type, $this->reflectionProvider)) {
+							return $this->given(true, $file);
+						}
+
+						$value = $type->getIterableValueType();
+						$elements = $value instanceof MixedType
+							? new NeverType()
+							: TypeCombinator::intersect($value, $component);
+						if (
+							!$elements instanceof NeverType
+							&& (isset($fed[4]) || $this->mayBe([[$elements], []], $object))
+						) {
+							return $this->given(true, $file);
+						}
+					}
+				}
+			}
+		}
+
+		return null;
+	}
+
+	// fedGiven() over what the workers resolved, every file's calls collected (a file no worker analysed is judged by
+	// reflection).
+
+	/**
+	 * @param list<FedParameter> $feds
+	 * @param Profile $profile
+	 */
+	private function resolvedFedGiven(array $feds, string $className, array $profile): ?string
+	{
+		foreach ($this->facts() as [, , , , $fileResolved]) {
+			if ($fileResolved === null) {
+				throw new NeedsReflection();
+			}
+		}
+
+		$arguments = $this->source->arguments();
+		foreach ($feds as $fed) {
+			foreach ($arguments[ComponentRemovals::argumentKey($fed[0], $fed[1])] ?? [] as [$argument, $file]) {
+				if (!ComponentRemovals::feeds($fed, $argument)) {
+					continue;
+				}
+
+				$classes = isset($fed[4]) || $argument[3] === null ? null : $argument[3];
+				foreach ($classes ?? [null] as $described) {
+					if (
+						$described === null
+						|| ClassProfiles::related(
+							$described[0],
+							ComponentRemovals::profileOf($described),
+							$className,
+							$profile,
+						)
+					) {
+						return $this->given(($argument[5] ?? false) === true, $file);
+					}
+				}
+			}
+		}
+
+		return null;
+	}
+
+	// Whether a call of a file no worker analysed may run the method or the function declaring the parameter at its
+	// position: by its name, on a receiver that may be of a class resolving the method to one of the ancestors.
+
+	/**
+	 * @param FedParameter $fed
+	 */
+	private function handReaches(ComponentAdd $hand, array $fed): bool
+	{
+		$position = $hand->getPosition();
+		if ($position !== $fed[1] && $position !== ComponentAdd::NAMED) {
+			return false;
+		}
+
+		$callee = $hand->getCallee();
+		if ($callee[0] === 'func') {
+			if ($fed[2] !== []) {
+				return false;
+			}
+
+			foreach ([$callee[1], substr($callee[1], (int) strrpos('\\' . $callee[1], '\\'))] as $candidate) {
+				$node = new Name($candidate);
+				if ($this->reflectionProvider->hasFunction($node, null)) {
+					return strtolower($this->reflectionProvider->getFunction($node, null)->getName()) === $fed[0];
+				}
+			}
+
+			return strtolower(ltrim($callee[1], '\\')) === $fed[0];
+		}
+
+		if ($fed[2] === []) {
+			return false;
+		}
+
+		if ($callee[0] === 'static') {
+			return strtolower($callee[2]) === $fed[0]
+				&& $this->declaredBy($this->className($callee[1], $hand->getClass()), $callee[2], $fed[2]);
+		}
+
+		if (strtolower($callee[1]) !== $fed[0]) {
+			return false;
+		}
+
+		if (($callee[2] ?? '') === 'class') {
+			return true;
+		}
+
+		$receiver = $this->typeOfOrigin(array_slice($callee, 2), $hand->getClass(), 0);
+		if ($receiver === null) {
+			return false;
+		}
+
+		$classes = $receiver->getObjectClassNames();
+		foreach ($classes as $class) {
+			if ($this->declaredBy($class, $callee[1], $fed[2])) {
+				return true;
+			}
+		}
+
+		return $classes === [];
+	}
+
+	/**
+	 * @param list<string>|null $ancestors
+	 */
+	private function declaredBy(?string $className, string $method, ?array $ancestors): bool
+	{
+		if ($ancestors === null || $className === null || !$this->reflectionProvider->hasClass($className)) {
+			return true;
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		if (!$class->hasMethod($method)) {
+			return true;
+		}
+
+		$declaring = $class->getMethod($method, new OutOfClassScope())->getDeclaringClass()->getName();
+
+		return in_array(strtolower($declaring), $ancestors, true);
+	}
+
+	private function given(bool $collection, string $file): string
+	{
+		return sprintf(
+			' (an untyped parameter given %s in %s)',
+			$collection ? 'a collection of components' : 'a component',
+			$this->relative($file),
+		);
+	}
+
+	private function relative(string $file): string
+	{
+		$relative = strncmp($file, $this->root, strlen($this->root)) === 0 ? substr($file, strlen($this->root)) : $file;
+
+		return str_replace('\\', '/', $relative);
 	}
 
 	// The declared types of the fact's own method or function, PHPDoc included, its return only where it counts.
@@ -2768,7 +3221,7 @@ final class ComponentAdds implements ChildAdds
 	{
 		if ($value === null) {
 			$value = $this->typeOf($add);
-			if ($this->mayBe($value, $any)) {
+			if ($this->mayBe($value, $any) || $this->fedsOf($add) !== []) {
 				$record = $this->facts[$index][2][$at] ?? null;
 				$resolved = is_array($record) ? $record[2] ?? null : null;
 				$this->facts[$index][2][$at] = $resolved === null ? [$add, $value] : [$add, $value, $resolved];
@@ -3197,6 +3650,24 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		return false;
+	}
+
+	// The untyped parameters a variable of these origins is, or is read from, where its body shows no component (fedsOf()),
+	// for the removals.
+
+	/**
+	 * @param list<list<string>> $origins
+	 * @return list<FedParameter>
+	 */
+	public function fedsOfOrigins(?string $class, string $member, array $origins): array
+	{
+		try {
+			return $this->fedsOf(
+				ComponentAdd::fromArray('', [ComponentAdd::ADD, $class, $member, $origins, [], [], 0, [], null, []]),
+			);
+		} catch (NeedsEveryFile $e) {
+			return [];
+		}
 	}
 
 	// Whether an untyped property of objects of these classes may hold a component, or with $elements an element of it at
@@ -3968,6 +4439,7 @@ final class ComponentAdds implements ChildAdds
 
 		switch ($origin[0] ?? '') {
 			case 'none':
+			case 'arr':
 				return null;
 			case 'param':
 				$declared = $this->typeOfOrigin(array_slice($origin, 2), $owner, $depth + 1);
@@ -4526,12 +4998,10 @@ final class ComponentAdds implements ChildAdds
 			return sprintf($closure ? 'a closure in %s::%s()' : '%s::%s()', $add->getClass(), $member);
 		}
 
-		$file = $add->getFile();
-		$relative = strncmp($file, $this->root, strlen($this->root)) === 0 ? substr($file, strlen($this->root)) : $file;
-
+		$relative = $this->relative($add->getFile());
 		$where = $member === '{main}'
-			? sprintf('the script %s', str_replace('\\', '/', $relative))
-			: sprintf('%s() in %s', $member, str_replace('\\', '/', $relative));
+			? sprintf('the script %s', $relative)
+			: sprintf('%s() in %s', $member, $relative);
 
 		return $closure ? 'a closure in ' . $where : $where;
 	}
