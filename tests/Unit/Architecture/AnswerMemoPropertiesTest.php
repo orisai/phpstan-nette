@@ -81,14 +81,17 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 		return [
 			'Component/Tracing/AccessorCallVisitor.php' => ['bodies' => self::PER_TRACE],
 			'Component/Tracing/AttachmentTraceHooks.php' => array_fill_keys(
-				['includeReaches', 'mentions', 'leaves', 'verdicts', 'reads', 'clones', 'valueDependencies', 'closedTips'],
+				['includeReaches', 'mentions', 'leaves', 'verdicts', 'reads', 'clones'],
 				self::PER_TRACE,
 			),
 			'Component/Tracing/AttachmentTracer.php' => array_fill_keys(
 				['traces', 'judged', 'constructions'],
 				'traces of the attachment domain, which asks no question (audit of 2026-11-29)',
 			),
-			'Component/Tracing/ChildAnswerStore.php' => ['absentNamed' => self::INPUT_ONLY],
+			'Component/Tracing/ChildAnswerStore.php' => [
+				'currentValues' => 'the values of the run, as PHPStan reads them once per run (ValueDependencyLog\'s current)',
+				'absentNamed' => self::INPUT_ONLY,
+			],
 			'Component/Tracing/ConstructionObserver.php' => ['reached' => self::PER_TRACE],
 			'Component/Tracing/Events/CrossClassEventHandlers.php' => ['supertypes' => self::INPUT_ONLY],
 			'Component/Tracing/Events/EventAppendIndex.php' => ['files' => self::INPUT_ONLY],
@@ -216,6 +219,10 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			),
 			'NetteTracing/ComponentTree/ComponentTreeTraceHooks.php' => array_fill_keys(
 				['constructions', 'stores', 'generated', 'keptProperties'],
+				self::PER_TRACE,
+			),
+			'NetteTracing/HierarchyOverrides.php' => array_fill_keys(
+				['valueDependencies', 'tips', 'packageOverrides'],
 				self::PER_TRACE,
 			),
 			'NetteTracing/NetteModel.php' => array_fill_keys(

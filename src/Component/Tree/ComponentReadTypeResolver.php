@@ -14,7 +14,6 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
-use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\MixedType;
@@ -257,11 +256,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 
 			$certain = $certain && $answer->getPresence() === Certainty::HAPPENS;
 
-			foreach ($answer->getReadFiles() as $file) {
-				if ($file !== $scope->getFile() && $scope instanceof DependencyTracker) {
-					$scope->trackValueDependency(ComponentTreeValueExtension::class, $file);
-				}
-			}
+			$answer->track($scope);
 
 			$childTypes = [];
 			foreach ($answer->getClasses() as $childClass) {

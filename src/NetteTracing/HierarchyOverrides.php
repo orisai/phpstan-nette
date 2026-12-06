@@ -1,0 +1,188 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\NetteTracing;
+
+use OriPhpstan\Nette\Component\Model\FormFactories;
+use OriPhpstan\Trace\Compose\Frame;
+use OriPhpstan\Trace\Hierarchy\Finality;
+use OriPhpstan\Trace\Hierarchy\FinalityAnswer;
+use OriPhpstan\Trace\VendorBoundary;
+use PHPStan\Reflection\ClassReflection;
+use ReflectionMethod;
+use function array_values;
+use function in_array;
+
+// Whether a late-bound call of a trace may run an override the trace does not read (TraceHooks::mayOverride()), one per
+// trace. A private or final method, a final receiver: never. Without the closed project's class hierarchy (no
+// Finality), a first-party method may be overridden; with it, an override is ruled out where no scanned subclass
+// declares the method, and assumed, vendor methods included, where one does or a counted test double replaces it.
+// The question is asked for the code of the trace's entry class (a free trace's: the receiver's), so a stored answer
+// is the same whichever file asks it. The value dependencies of the answers and the tips of those widened are kept.
+final class HierarchyOverrides
+{
+
+	private ?Finality $finality;
+
+	private VendorBoundary $boundary;
+
+	/** @var array<string, array{string, string}> */
+	private array $valueDependencies = [];
+
+	/** @var array<string, string> */
+	private array $tips = [];
+
+	/** @var (callable(string, string): void)|null */
+	private $onDependency;
+
+	/** @var array<string, array{bool, array{string, string}|null}> */
+	private array $packageOverrides = [];
+
+	/**
+	 * @param (callable(string, string): void)|null $onDependency
+	 */
+	public function __construct(?Finality $finality, VendorBoundary $boundary, ?callable $onDependency = null)
+	{
+		$this->finality = $finality;
+		$this->boundary = $boundary;
+		$this->onDependency = $onDependency;
+	}
+
+	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+	{
+		if (
+			$target->isPrivate()
+			|| $target->isFinal()
+			|| $receiver->isFinalByKeyword()
+			|| $receiver->isAnonymous()
+			|| $receiver->isEnum()
+		) {
+			return false;
+		}
+
+		$file = $target->getFileName();
+		$firstParty = $file !== false && $this->boundary->isFirstParty($file);
+		if ($this->finality === null) {
+			return $firstParty;
+		}
+
+		$consumer = self::consumer($receiver, $frame);
+		$this->depend($this->finality->dependency($receiver, $consumer));
+		$answer = $this->finality->ofMethod($receiver, $target->getName(), $consumer);
+		if ($this->closed($answer)) {
+			return false;
+		}
+
+		return $firstParty || self::subclassed($answer);
+	}
+
+	// Whether a subclass of the receiver may override a method of nette/forms the package's own bodies call on their
+	// object (FormFactories::SELF_CALLED), so that a body the forms model claims would run the override instead: where a
+	// scanned subclass of a closed project declares one of those methods or a counted test double replaces them. Where
+	// no class hierarchy tells (an open project, no Finality), the claim stays: the body followed instead would assume
+	// the package's methods are not overridden too (mayOverride() counts a vendor method only where a subclass is known).
+	public function mayOverridePackage(ClassReflection $receiver, ?Frame $frame): bool
+	{
+		if (
+			$this->finality === null
+			|| $receiver->isFinalByKeyword()
+			|| $receiver->isAnonymous()
+			|| $receiver->isEnum()
+		) {
+			return false;
+		}
+
+		$name = $receiver->getName();
+		if (isset($this->packageOverrides[$name])) {
+			$this->depend($this->packageOverrides[$name][1]);
+
+			return $this->packageOverrides[$name][0];
+		}
+
+		$consumer = self::consumer($receiver, $frame);
+		$dependency = $this->finality->dependency($receiver, $consumer);
+		$this->depend($dependency);
+		$answer = $this->finality->ofClass($receiver, $consumer);
+		if ($this->closed($answer)) {
+			$overrides = false;
+		} elseif ($answer->getReason() !== FinalityAnswer::EXTENDED) {
+			$overrides = self::subclassed($answer);
+		} else {
+			$overrides = false;
+			foreach (FormFactories::SELF_CALLED as $method) {
+				if (
+					$receiver->hasNativeMethod($method)
+					&& !$this->finality->ofMethod($receiver, $method, $consumer)->isFinal()
+				) {
+					$overrides = true;
+
+					break;
+				}
+			}
+		}
+
+		$this->packageOverrides[$name] = [$overrides, $dependency];
+
+		return $overrides;
+	}
+
+	private static function consumer(ClassReflection $receiver, ?Frame $frame): ?string
+	{
+		return ($frame === null || $frame->isFree() ? null : $frame->getEntryClass()->getFileName())
+			?? $receiver->getFileName();
+	}
+
+	/**
+	 * @param array{string, string}|null $dependency
+	 */
+	private function depend(?array $dependency): void
+	{
+		if ($dependency === null) {
+			return;
+		}
+
+		$this->valueDependencies[$dependency[0] . "\0" . $dependency[1]] = $dependency;
+		if ($this->onDependency !== null) {
+			($this->onDependency)($dependency[0], $dependency[1]);
+		}
+	}
+
+	private function closed(FinalityAnswer $answer): bool
+	{
+		if (!$answer->isFinal()) {
+			return false;
+		}
+
+		$tip = $answer->getTip();
+		if ($tip !== null) {
+			$this->tips[$tip] = $tip;
+		}
+
+		return true;
+	}
+
+	private static function subclassed(FinalityAnswer $answer): bool
+	{
+		return in_array(
+			$answer->getReason(),
+			[FinalityAnswer::EXTENDED, FinalityAnswer::DOUBLED, FinalityAnswer::UNKNOWN_DOUBLES],
+			true,
+		);
+	}
+
+	/**
+	 * @return list<array{string, string}>
+	 */
+	public function getValueDependencies(): array
+	{
+		return array_values($this->valueDependencies);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function getTips(): array
+	{
+		return array_values($this->tips);
+	}
+
+}

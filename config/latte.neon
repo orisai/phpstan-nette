@@ -419,6 +419,7 @@ services:
 			templateLocators: tagged(orisai.nette.latte.templateLocator)
 			eventHandlerSources: tagged(orisai.nette.tracing.eventHandlerSource)
 			valueDependencies: @latteValueDependencyLog
+			finality: @orisai.trace.finality
 		autowired: false
 
 	# Template values typed by a per-body PHPStan scope pass, kept per body under the configuration's salt

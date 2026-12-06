@@ -32,6 +32,7 @@ use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
+use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
@@ -40,6 +41,7 @@ use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\PathState;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Ir\CallSite;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\Support\OpenQuestions;
@@ -197,6 +199,8 @@ final class TracedFormShapes implements FormShapes
 
 	private int $spentTraces = 0;
 
+	private ?Finality $finality;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -212,9 +216,11 @@ final class TracedFormShapes implements FormShapes
 		array $firstPartyPaths,
 		array $earlyTerminatingMethodCalls = [],
 		?ExpressionTypes $types = null,
-		?OpenQuestions $questions = null
+		?OpenQuestions $questions = null,
+		?Finality $finality = null
 	)
 	{
+		$this->finality = $finality;
 		$this->types = $types;
 		$this->questions = $questions ?? new OpenQuestions();
 		$this->memo = new QuestionMemo($this->questions);
@@ -242,6 +248,7 @@ final class TracedFormShapes implements FormShapes
 			$this->types,
 			$this->boundary,
 			new ExpressionDependencies($this->reflectionProvider, $this->cache->recorder()),
+			new HierarchyOverrides($this->finality, $this->boundary, [$this->cache->recorder(), 'recordValue']),
 		);
 		$hooks->whenSpent(function (): void {
 			$this->spentTraces++;

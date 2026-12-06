@@ -64,6 +64,21 @@ final class ValueDependencyLog
 		}
 	}
 
+	// Values recorded with what they are now, as their extensions answer.
+
+	/**
+	 * @param list<array{string, string}> $keys
+	 */
+	public function recordCurrent(array $keys): void
+	{
+		$values = [];
+		foreach ($keys as [$extensionClass, $key]) {
+			$values[] = [$extensionClass, $key, (string) $this->currentValue($extensionClass, $key)];
+		}
+
+		$this->record($values);
+	}
+
 	/**
 	 * @param mixed $values
 	 */

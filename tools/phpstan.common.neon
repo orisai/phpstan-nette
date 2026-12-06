@@ -85,7 +85,7 @@ parameters:
 		# returns '', and ReflectionProperty has no getAttributes().
 		-
 			identifier: cast.useless
-			count: 2
+			count: 3
 			path: ../src/Forms/Cache/DependencyRecorder.php
 		-
 			identifier: cast.useless
@@ -381,6 +381,10 @@ parameters:
 		-
 			identifier: phpstanApi.method
 			path: ../src/Latte/Bridge/ValueDependencyLog.php
+		# The forms shape store re-asks the class hierarchy values its answers rest on the same way.
+		-
+			identifier: phpstanApi.method
+			path: ../src/Forms/Cache/DependencyRecorder.php
 		-
 			identifier: phpstanApi.classConstant
 			path: ../tests/Toolkit/ScopeValueTypers.php

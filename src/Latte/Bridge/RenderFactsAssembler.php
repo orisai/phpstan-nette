@@ -20,6 +20,7 @@ use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
@@ -118,7 +119,8 @@ final class RenderFactsAssembler
 		array $templateLocators = [],
 		?FileTypeMapper $fileTypeMapper = null,
 		array $eventHandlerSources = [],
-		?ValueDependencyLog $valueDependencies = null
+		?ValueDependencyLog $valueDependencies = null,
+		?Finality $finality = null
 	)
 	{
 		$this->locators = new TemplateLocators($templateLocators);
@@ -148,6 +150,7 @@ final class RenderFactsAssembler
 			$fileTypeMapper,
 			$eventHandlerSources,
 			$valueDependencies,
+			$finality,
 		);
 		$this->templateClasses = new TemplateClassCandidates(
 			$this->recognizer,

@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
+use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Trace\Compose\BudgetListener;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
@@ -176,7 +177,8 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		int $probedIndex = 0,
 		?ExpressionTypes $types = null,
 		?VendorBoundary $boundary = null,
-		?ExpressionDependencies $dependencies = null
+		?ExpressionDependencies $dependencies = null,
+		?HierarchyOverrides $overrides = null
 	)
 	{
 		$this->types = $boundary === null ? null : $types;
@@ -193,6 +195,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			null,
 			$this->types,
 			$boundary,
+			$overrides,
 		);
 		$this->literals = new LiteralTypes($reflectionProvider, $dependencies);
 	}
