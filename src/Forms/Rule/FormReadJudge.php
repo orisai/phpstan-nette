@@ -68,6 +68,8 @@ final class FormReadJudge
 
 	private ?Finality $finality;
 
+	private ObjectType $container;
+
 	public function __construct(
 		ContainerModel $model,
 		ReflectionProvider $reflectionProvider,
@@ -84,6 +86,7 @@ final class FormReadJudge
 		$this->existence = $existence;
 		$this->shapes = $shapes;
 		$this->hop = new ExistenceCheckHop($reflectionProvider);
+		$this->container = new ObjectType(NetteContainer::class);
 	}
 
 	// A hop of an existence check FormExistenceCheckConstantRule reports as never held.
@@ -164,7 +167,11 @@ final class FormReadJudge
 		$base = $scope->getType($node->var);
 
 		$strings = $scope->getType($args[0]->value)->getConstantStrings();
-		if (count($strings) !== 1 || (!$lookup && $this->guarded($node->var, $args[0]->value, $node, $scope))) {
+		if (
+			count($strings) !== 1
+			|| !$this->mayHoldNamedChildren($base)
+			|| (!$lookup && $this->guarded($node->var, $args[0]->value, $node, $scope))
+		) {
 			return FormReadVerdict::none();
 		}
 
@@ -200,6 +207,14 @@ final class FormReadJudge
 			&& in_array($node->name->toString(), ['getComponent', 'offsetGet'], true);
 	}
 
+	// The receivers a read is judged on, a replicator or one resolvedShape() can give a shape: any other read is none.
+	private function mayHoldNamedChildren(Type $base): bool
+	{
+		return $base instanceof FormReplicatorType
+			|| $base instanceof FormShapeType
+			|| $this->container->isSuperTypeOf($base)->yes();
+	}
+
 	// The shape of a form or container read by name: its carrier, or the shape the analysis resolves for a receiver
 	// typed by its class alone — an event handler's parameter, a component read in another method.
 	private function componentShape(Expr $receiver, Expr $read, Type $base, Scope $scope): ?FormShape
@@ -217,7 +232,7 @@ final class FormReadJudge
 			return $base->getFormShape();
 		}
 
-		if (!(new ObjectType(NetteContainer::class))->isSuperTypeOf($base)->yes()) {
+		if (!$this->container->isSuperTypeOf($base)->yes()) {
 			return null;
 		}
 
@@ -284,7 +299,6 @@ final class FormReadJudge
 			$node->dim === null
 			|| $scope->isInExpressionAssign($node)
 			|| $scope->isUndefinedExpressionAllowed($node)
-			|| $this->guarded($node->var, $node->dim, $node, $scope)
 		) {
 			return FormReadVerdict::none();
 		}
@@ -292,7 +306,11 @@ final class FormReadJudge
 		$base = $scope->getType($node->var);
 
 		$strings = $scope->getType($node->dim)->getConstantStrings();
-		if (count($strings) !== 1) {
+		if (
+			count($strings) !== 1
+			|| (!$base instanceof FormValuesObjectShapeType && !$this->mayHoldNamedChildren($base))
+			|| $this->guarded($node->var, $node->dim, $node, $scope)
+		) {
 			return FormReadVerdict::none();
 		}
 
