@@ -157,7 +157,7 @@ final class TypedAddSites
 	/**
 	 * @return list<string>|self::OBJECT|self::COMPONENT_MIXED|self::UNRELATED|null
 	 */
-	public static function describe(Expr $expr, Type $type, Scope $scope)
+	public static function describe(Expr $expr, Type $type, Scope $scope, ?ComponentAdds $adds = null)
 	{
 		if (self::givesData($expr, $scope)) {
 			return self::UNRELATED;
@@ -183,6 +183,28 @@ final class TypedAddSites
 
 		if ($expr instanceof Variable) {
 			return null;
+		}
+
+		// A declared untyped property, and an element of it, is data unless its writes show a component (ruling of
+		// 2026-12-06).
+		$property = $expr;
+		while ($property instanceof ArrayDimFetch) {
+			$property = $property->var;
+		}
+
+		if (
+			$adds !== null
+			&& ($property instanceof PropertyFetch || $property instanceof NullsafePropertyFetch)
+			&& $property->name instanceof Identifier
+		) {
+			$holds = $adds->propertyMayHold(
+				TypeCombinator::removeNull($scope->getType($property->var))->getObjectClassNames(),
+				$property->name->toString(),
+				$property !== $expr,
+			);
+			if ($holds !== null) {
+				return $holds ? self::COMPONENT_MIXED : self::UNRELATED;
+			}
 		}
 
 		$receiver = self::receiverOf($expr);

@@ -273,11 +273,49 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		$this->analyse([self::typed('Cloning'), self::typed('RemovesByWideTypes')], [
 			[$possible, 10, self::removedAt('RemovesByWideTypes.php:13', 2)],
 		]);
-		$this->analyse([self::typed('Cloning'), self::typed('RemovesFromComponentProperty')], [
-			[$possible, 10, self::removedAt('RemovesFromComponentProperty.php:14')],
-		]);
+		$this->analyse([self::typed('Cloning'), self::typed('RemovesFromComponentProperty')], [$certain]);
 		$this->analyse([self::typed('Cloning'), self::typed('NamesInArray')], [
 			[$possible, 10, self::removedAt('NamesInArray.php:14')],
+		]);
+	}
+
+	// An untyped property is data unless a write of the code allowed to write it shows a component (ruling of
+	// 2026-12-06): a `new` of a component, a component type, an element written into it for its elements, a write the
+	// analysis cannot judge or cannot see (a public property, a protected one of a class that is not final, a property
+	// named by an expression, a reference); one written from an untyped parameter is what the calls give it.
+	public function testAnUntypedPropertyIsDataUnlessItsWritesShowAComponent(): void
+	{
+		$possible = self::possible(Holding::class);
+		$certain = [self::certain(Holding::class), 10, self::constructed(Holding::class)];
+		$this->analyse([self::typed('Cloning'), self::typed('UntypedDataProperties')], [$certain]);
+		$this->analyse([self::typed('Cloning'), self::typed('UntypedComponentProperties')], [
+			[$possible, 10, self::removedAt('UntypedComponentProperties.php:32', 7)],
+		]);
+		$this->analyse([self::typed('Cloning'), self::typed('UntypedPropertySetter')], [$certain]);
+		$this->analyse(
+			[self::typed('Cloning'), self::typed('UntypedPropertySetter'), self::typed('GivesPropertyComponent')],
+			[
+				[
+					$possible,
+					10,
+					self::removedAt(
+						'UntypedPropertySetter.php:19 (an untyped parameter given a component at ' . self::fixture(
+							'GivesPropertyComponent.php:10',
+						) . ')',
+					),
+				],
+			],
+		);
+	}
+
+	public function testAnUntypedPromotedPropertyOfAComponentCounts(): void
+	{
+		if (PHP_VERSION_ID < 80000) {
+			self::markTestSkipped('Constructor promotion needs PHP 8.0.');
+		}
+
+		$this->analyse([self::typed('Cloning'), self::typed('UntypedPromotedProperty')], [
+			[self::possible(Holding::class), 10, self::removedAt('UntypedPromotedProperty.php:16')],
 		]);
 	}
 

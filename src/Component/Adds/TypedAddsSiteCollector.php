@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -32,6 +33,8 @@ final class TypedAddsSiteCollector implements Collector
 	private bool $enabled;
 
 	private ?ComponentAdds $local = null;
+
+	private ?string $analysed = null;
 
 	/** @var array<string, Profile> */
 	private array $profiles = [];
@@ -80,14 +83,24 @@ final class TypedAddsSiteCollector implements Collector
 			return null;
 		}
 
+		if ($this->analysed !== $scope->getFile()) {
+			$this->analysed = $scope->getFile();
+			$this->local = null;
+		}
+
+		$local = $this->local ??= $this->adds->local();
 		$type = $scope->getType($node);
 		if ($this->sites->namesClass($key) && !$type->isString()->no()) {
 			// A class string names its class; any other string any class.
 			$classes = $type->isClassString()->yes()
-				? TypedAddSites::describe($node, $type->getClassStringObjectType(), $scope)
+				? TypedAddSites::describe($node, $type->getClassStringObjectType(), $scope, $local)
 				: TypedAddSites::OBJECT;
 		} else {
-			$classes = TypedAddSites::describe($node, $type, $scope);
+			$classes = TypedAddSites::describe($node, $type, $scope, $local);
+		}
+
+		foreach ($local->bodiesRead() as $bodyFile) {
+			$scope->trackValueDependency(ComponentTreeValueExtension::class, $bodyFile);
 		}
 
 		$profiles = [];

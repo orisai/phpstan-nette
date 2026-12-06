@@ -89,6 +89,7 @@ use const PHP_VERSION_ID;
  * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null, 2?: Resolved}|string>, list<list<list<string>>>|null, list<Resolved|null>|null}
  * @phpstan-import-type Profile from ClassProfiles
  * @phpstan-import-type AddData from ComponentAdd
+ * @phpstan-import-type PropertyWrite from ComponentAddExtractor
  */
 // Whether first-party code can add a child of a name to an object that may be of a class after its constructor: an add
 // of that name or of a name that is not a literal on a receiver that may be of the class (one of its ancestors or
@@ -228,6 +229,16 @@ final class ComponentAdds implements ChildAdds
 	/** @var array<string, list<string>> */
 	private array $rootAncestors = [];
 
+	/** @var array<string, bool|null> null while judged */
+	private array $properties = [];
+
+	private int $propertyCycles = 0;
+
+	private int $propertyDepth = 0;
+
+	/** @var array<string, list<PropertyWrite>> */
+	private array $propertyWrites = [];
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param list<string> $analysedPaths
@@ -310,6 +321,9 @@ final class ComponentAdds implements ChildAdds
 		$adds->instances = null;
 		$adds->rootAncestors = [];
 		$adds->every = [];
+		$adds->properties = [];
+		$adds->propertyCycles = 0;
+		$adds->propertyDepth = 0;
 
 		return $adds;
 	}
@@ -2518,15 +2532,33 @@ final class ComponentAdds implements ChildAdds
 		return !is_array($type) || $this->mayBeAny($type, $object);
 	}
 
-	// An untyped value may be a container only where it comes from a component (ruling of 2026-11-24): what a call, a
-	// property or an element of a component gives, or anything of a component class's own body the syntax cannot follow.
+	// An untyped value may be a container only where it comes from a component (ruling of 2026-11-24): what a call or an
+	// element of a component gives, or anything of a component class's own body the syntax cannot follow. A declared
+	// untyped property is data unless its writes show a component (ruling of 2026-12-06, untypedPropertyMayHold()); an
+	// element of it where they may write one into it.
 
 	/**
 	 * @param list<string> $origin
 	 */
-	private function componentContext(array $origin, ComponentAdd $add): bool
+	private function componentContext(array $origin, ComponentAdd $add, bool $elements = false): bool
 	{
 		$kind = $origin[0] ?? '';
+		if ($kind === 'property' || $kind === 'prop') {
+			$receiver = $kind === 'property'
+				? ($add->getClass() === null ? null : new ObjectType($add->getClass()))
+				: $this->typeOfOrigin(array_slice($origin, 2), $add->getClass(), 0);
+			$declared = $receiver === null
+				? null
+				: $this->propertyMayHold(
+					TypeCombinator::removeNull($receiver)->getObjectClassNames(),
+					$origin[1],
+					$elements,
+				);
+			if ($declared !== null) {
+				return $declared;
+			}
+		}
+
 		$inner = $kind === 'call' || $kind === 'prop'
 			? array_slice($origin, 2)
 			: ($kind === 'dim' || $kind === 'iter' || $kind === 'dims' ? array_slice($origin, 1) : null);
@@ -2537,7 +2569,7 @@ final class ComponentAdds implements ChildAdds
 			}
 
 			return $type instanceof MixedType
-				? $this->componentContext($inner, $add)
+				? $this->componentContext($inner, $add, $elements || ($kind !== 'call' && $kind !== 'prop'))
 				: (new ObjectType(IComponent::class))->isSuperTypeOf($type)->yes();
 		}
 
@@ -3162,6 +3194,376 @@ final class ComponentAdds implements ChildAdds
 			}
 		} catch (NeedsEveryFile $e) {
 			return true;
+		}
+
+		return false;
+	}
+
+	// Whether an untyped property of objects of these classes may hold a component, or with $elements an element of it at
+	// any depth may be one (ruling of 2026-12-06: "That should be data, unless proven component"); null where it is not
+	// a property this judges — not declared on one of the classes, a declared type, static, of a trait or an anonymous
+	// class —, which keeps the rules of component context.
+
+	/**
+	 * @param list<string> $classes
+	 */
+	public function propertyMayHold(array $classes, string $property, bool $elements): ?bool
+	{
+		if ($classes === []) {
+			return null;
+		}
+
+		$holds = false;
+		foreach ($classes as $className) {
+			if (!$this->reflectionProvider->hasClass($className)) {
+				return null;
+			}
+
+			$class = $this->reflectionProvider->getClass($className);
+			if ($class->isTrait() || !$class->hasNativeProperty($property)) {
+				return null;
+			}
+
+			$type = $class->getNativeProperty($property)->getReadableType();
+			if (!$type instanceof MixedType || $type instanceof TemplateType || $type->isExplicitMixed()) {
+				return null;
+			}
+
+			$native = $class->getNativeReflection();
+			if (!$native->hasProperty($property)) {
+				return null;
+			}
+
+			$reflection = $native->getProperty($property);
+			if ($reflection->isStatic() || $reflection->hasType()) {
+				return null;
+			}
+
+			$declaring = $reflection->getDeclaringClass()->getName();
+			if (!$this->reflectionProvider->hasClass($declaring)) {
+				return null;
+			}
+
+			$declaringClass = $this->reflectionProvider->getClass($declaring);
+			if ($declaringClass->isAnonymous() || $declaringClass->isTrait()) {
+				return null;
+			}
+
+			$holds = $holds || $this->untypedPropertyMayHold(
+				$declaringClass,
+				$property,
+				$reflection->isPrivate() ? 'private' : ($reflection->isProtected() ? 'protected' : 'public'),
+				$elements,
+			);
+		}
+
+		return $holds;
+	}
+
+	// A write the analysis cannot see — by code outside the class to a public property, by a subclass to a protected
+	// property of a class that is not final, by a file it cannot read — may give anything, so the property counts. The
+	// writes read are those of the declaring class, its traits and, for a protected property, its first-party ancestors,
+	// on any object (`$other->items` too); a write it cannot judge (a reference, a destructuring, a property named by an
+	// expression, a call that may take it by reference) counts. A default value is a constant expression, no object.
+	private function untypedPropertyMayHold(
+		ClassReflection $declaring,
+		string $property,
+		string $visibility,
+		bool $elements
+	): bool
+	{
+		if ($visibility === 'public' || ($visibility === 'protected' && !$declaring->isFinalByKeyword())) {
+			return true;
+		}
+
+		$key = strtolower($declaring->getName()) . "\0" . $property . "\0" . ($elements ? 'e' : '');
+		if (array_key_exists($key, $this->properties)) {
+			if ($this->properties[$key] === null) {
+				$this->propertyCycles++;
+
+				return false;
+			}
+
+			return $this->properties[$key];
+		}
+
+		$this->properties[$key] = null;
+		$cycles = $this->propertyCycles;
+		$this->propertyDepth++;
+		try {
+			$holds = $this->writesShowComponent($declaring, $property, $visibility, $elements);
+		} catch (NeedsEveryFile $e) {
+			$holds = true;
+		} finally {
+			$this->propertyDepth--;
+		}
+
+		if ($this->cyclesSince($cycles) && $this->propertyDepth > 0 && !$holds) {
+			// Judged while an outer property was still open, whose writes may yet show a component.
+			unset($this->properties[$key]);
+
+			return false;
+		}
+
+		return $this->properties[$key] = $holds;
+	}
+
+	// Whether a judgement since then met a property still being judged.
+	private function cyclesSince(int $cycles): bool
+	{
+		return $this->propertyCycles !== $cycles;
+	}
+
+	private function writesShowComponent(
+		ClassReflection $declaring,
+		string $property,
+		string $visibility,
+		bool $elements
+	): bool
+	{
+		$writes = $this->writesOf($declaring, $property, $visibility);
+		if ($writes === null) {
+			return true;
+		}
+
+		foreach ($writes as [$class, $member, $kind, $origins, $position]) {
+			if (
+				$kind === ComponentAddExtractor::WRITE_UNKNOWN
+				|| ($elements && $kind === ComponentAddExtractor::WRITE_UNKNOWN_ELEMENT)
+				|| (
+					(
+						$kind === ComponentAddExtractor::WRITE_VALUE
+						|| ($elements && $kind === ComponentAddExtractor::WRITE_ELEMENT)
+					)
+					&& $this->valueShowsComponent((string) $class, $member, $origins, $elements)
+				)
+				|| (
+					(
+						$kind === ComponentAddExtractor::WRITE_ARGUMENT
+						|| ($elements && $kind === ComponentAddExtractor::WRITE_ELEMENT_ARGUMENT)
+					)
+					&& $this->mayTakeByReference($origins[0] ?? ['unknown'], $position, (string) $class)
+				)
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// The writes of the code allowed to write the property: the declaring class, its traits and, for a protected
+	// property, its first-party ancestors; null where a file of them cannot be read.
+
+	/**
+	 * @return list<PropertyWrite>|null
+	 */
+	private function writesOf(ClassReflection $declaring, string $property, string $visibility): ?array
+	{
+		$readers = [$declaring];
+		if ($visibility === 'protected') {
+			foreach ($declaring->getParents() as $parent) {
+				$parentFile = $parent->getFileName();
+				if ($parentFile !== null && $this->isFirstParty($parentFile)) {
+					$readers[] = $parent;
+				}
+			}
+		}
+
+		$names = [];
+		$files = [];
+		foreach ($readers as $reader) {
+			foreach ([$reader, ...self::ownTraits($reader)] as $code) {
+				$names[strtolower($code->getName())] = true;
+				$file = $code->getFileName();
+				if ($file === null || strncmp($file, 'phar://', 7) === 0 || !is_file($file)) {
+					return null;
+				}
+
+				$files[$file] = true;
+			}
+		}
+
+		$found = [];
+		foreach (array_keys($files) as $file) {
+			$this->bodiesRead[$file] = true;
+			$writes = $this->propertyWrites[$file . "\0" . $property] ??= (new ComponentAddExtractor())->propertyWrites(
+				$this->parser->parseFile($file),
+				$property,
+			);
+			foreach ($writes as $write) {
+				if ($write[0] !== null && isset($names[strtolower($write[0])])) {
+					$found[] = $write;
+				}
+			}
+		}
+
+		return $found;
+	}
+
+	// The untyped parameters whose values the writes of a property of these classes give it, where the property is
+	// judged (propertyMayHold()) as holding none: the class and the method and the position, which the removals follow to
+	// the calls giving them a component.
+
+	/**
+	 * @param list<string> $classes
+	 * @return list<array{string, string, int}>
+	 */
+	public function propertyParameters(array $classes, string $property): array
+	{
+		if ($this->propertyMayHold($classes, $property, false) !== false) {
+			return [];
+		}
+
+		$parameters = [];
+		foreach ($classes as $className) {
+			$reflection = $this->reflectionProvider->getClass($className)->getNativeReflection()->getProperty(
+				$property,
+			);
+			$declaring = $this->reflectionProvider->getClass($reflection->getDeclaringClass()->getName());
+			$writes = $this->writesOf($declaring, $property, $reflection->isPrivate() ? 'private' : 'protected');
+			foreach ($writes ?? [] as [$class, , $kind, , , $parameter]) {
+				if ($kind !== ComponentAddExtractor::WRITE_VALUE || $parameter === null) {
+					continue;
+				}
+
+				// A method of a trait is the using class's.
+				$owner = (string) $class;
+				if (
+					$this->reflectionProvider->hasClass($owner)
+					&& $this->reflectionProvider->getClass($owner)->isTrait()
+				) {
+					$owner = $declaring->getName();
+				}
+
+				$fed = [$owner, $parameter[0], $parameter[1]];
+				if (!in_array($fed, $parameters, true)) {
+					$parameters[] = $fed;
+				}
+			}
+		}
+
+		return $parameters;
+	}
+
+	// The traits a class uses itself, and those they use.
+
+	/**
+	 * @return list<ClassReflection>
+	 */
+	private static function ownTraits(ClassReflection $class): array
+	{
+		$traits = [];
+		foreach ($class->getTraits() as $trait) {
+			$traits[] = $trait;
+			foreach (self::ownTraits($trait) as $used) {
+				$traits[] = $used;
+			}
+		}
+
+		return $traits;
+	}
+
+	// Whether a written value is proved a component: a `new` of a component class, a type whose object part is a
+	// component class or an object of no known class, an untyped value in component context; with $elements also what an
+	// array or an iterable of it may hold (ComponentTypes).
+
+	/**
+	 * @param list<list<string>> $origins
+	 */
+	private function valueShowsComponent(string $class, string $member, array $origins, bool $elements): bool
+	{
+		$site = ComponentAdd::fromArray('', [ComponentAdd::ADD, $class, $member, [], [], [], 0, [], null, []]);
+		foreach ($origins as $origin) {
+			$types = [];
+			$exact = [];
+			$this->typeOfOne($site, ($origin[0] ?? '') === 'param' ? array_slice($origin, 2) : $origin, $types, $exact);
+			foreach ($exact as $created) {
+				if (
+					!$this->reflectionProvider->hasClass($created)
+					|| $this->reflectionProvider->getClass($created)->is(IComponent::class)
+				) {
+					return true;
+				}
+			}
+
+			foreach ($types as $type) {
+				if (
+					$type instanceof MixedType
+					|| ComponentTypes::isComponent($type, $this->reflectionProvider)
+					|| ($elements && ComponentTypes::mayContainComponent($type, $this->reflectionProvider))
+				) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	// Whether a call handed the property may take it by reference: a parameter so declared, or a callee not known.
+
+	/**
+	 * @param list<string> $callee
+	 */
+	private function mayTakeByReference(array $callee, int $position, string $owner): bool
+	{
+		$kind = $callee[0] ?? '';
+		$variants = [];
+		if ($kind === 'func') {
+			foreach ([$callee[1], substr($callee[1], (int) strrpos('\\' . $callee[1], '\\'))] as $candidate) {
+				$node = new Name($candidate);
+				if ($this->reflectionProvider->hasFunction($node, null)) {
+					$variants[] = $this->reflectionProvider->getFunction($node, null)->getVariants()[0];
+
+					break;
+				}
+			}
+		} else {
+			if ($kind === 'method') {
+				$receiver = $this->typeOfOrigin(array_slice($callee, 2), $owner, 0);
+				$classes = $receiver === null ? [] : TypeCombinator::removeNull($receiver)->getObjectClassNames();
+				$method = $callee[1];
+			} elseif ($kind === 'static' || $kind === 'new') {
+				$class = $this->className($callee[1], $owner);
+				$classes = $class === null ? [] : [$class];
+				$method = $kind === 'new' ? '__construct' : $callee[2];
+			} else {
+				return true;
+			}
+
+			if ($classes === []) {
+				return true;
+			}
+
+			foreach ($classes as $className) {
+				if (
+					!$this->reflectionProvider->hasClass($className)
+					|| !$this->reflectionProvider->getClass($className)->hasNativeMethod($method)
+				) {
+					return true;
+				}
+
+				$variants[] = $this->reflectionProvider->getClass($className)->getNativeMethod(
+					$method,
+				)->getVariants()[0];
+			}
+		}
+
+		if ($variants === []) {
+			return true;
+		}
+
+		foreach ($variants as $variant) {
+			$parameters = $variant->getParameters();
+			$parameter = $parameters[$position] ?? null;
+			if ($parameter === null && $parameters !== [] && $parameters[count($parameters) - 1]->isVariadic()) {
+				$parameter = $parameters[count($parameters) - 1];
+			}
+
+			if ($parameter === null ? $variant->isVariadic() : !$parameter->passedByReference()->no()) {
+				return true;
+			}
 		}
 
 		return false;

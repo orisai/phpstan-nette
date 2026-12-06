@@ -14,6 +14,8 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
@@ -147,11 +149,11 @@ final class ComponentRemovalCollector implements Collector
 
 			$array = $node->var->var;
 			$type = $scope->getType($array);
-			[$receivers, $fed] = $type instanceof MixedType
+			[$receivers, $feds] = $type instanceof MixedType
 				? $this->receiver($array, $scope)
-				: [$this->described($type->getIterableValueType()), null];
+				: [$this->described($type->getIterableValueType()), []];
 
-			return self::removal(ComponentRemovals::DYNAMIC, $line, $receivers, $fed);
+			return self::removal(ComponentRemovals::DYNAMIC, $line, $receivers, $feds);
 		}
 
 		if ($node instanceof Unset_) {
@@ -161,8 +163,8 @@ final class ComponentRemovalCollector implements Collector
 					continue;
 				}
 
-				[$receivers, $fed] = $this->receiver($var->var, $scope);
-				foreach (self::removal(ComponentRemovals::UNSET, $line, $receivers, $fed) as $removal) {
+				[$receivers, $feds] = $this->receiver($var->var, $scope);
+				foreach (self::removal(ComponentRemovals::UNSET, $line, $receivers, $feds) as $removal) {
 					$removals[] = $removal;
 				}
 			}
@@ -186,12 +188,12 @@ final class ComponentRemovalCollector implements Collector
 				return [];
 			}
 
-			$receiver = [[ComponentRemovals::describeClass($scope->getClassReflection())], null];
+			$receiver = [[ComponentRemovals::describeClass($scope->getClassReflection())], []];
 		} else {
 			$receiver = $this->receiver($node->var, $scope);
 		}
 
-		if ($receiver === [[], null]) {
+		if ($receiver === [[], []]) {
 			return [];
 		}
 
@@ -237,7 +239,7 @@ final class ComponentRemovalCollector implements Collector
 			$receiver[0][] = ComponentRemovals::describeClass($scope->getClassReflection());
 		}
 
-		if ($receiver === [[], null]) {
+		if ($receiver === [[], []]) {
 			return [];
 		}
 
@@ -285,8 +287,8 @@ final class ComponentRemovalCollector implements Collector
 				continue;
 			}
 
-			[$receivers, $fed] = $this->receiver($item->value, $scope);
-			foreach (self::removal(ComponentRemovals::DYNAMIC, $array->getStartLine(), $receivers, $fed) as $removal) {
+			[$receivers, $feds] = $this->receiver($item->value, $scope);
+			foreach (self::removal(ComponentRemovals::DYNAMIC, $array->getStartLine(), $receivers, $feds) as $removal) {
 				$removals[] = $removal;
 			}
 		}
@@ -296,30 +298,35 @@ final class ComponentRemovalCollector implements Collector
 
 	/**
 	 * @param list<string>|null $names lowercase, null where not known
-	 * @param array{list<Described>|null, Fed|null} $receiver
+	 * @param array{list<Described>|null, list<Fed>} $receiver
 	 * @param list<Arg>|null $args null where not known
 	 * @return list<Removal>
 	 */
 	private function called(?array $names, array $receiver, ?array $args, int $line, Scope $scope): array
 	{
-		[$receivers, $fed] = $receiver;
+		[$receivers, $feds] = $receiver;
 		if ($names === null) {
-			return [[ComponentRemovals::DYNAMIC, $line, $receivers, null, null, $fed, null]];
+			return self::variants(ComponentRemovals::DYNAMIC, $line, $receivers, $feds);
 		}
 
 		$first = $args === null ? null : self::first($args);
 		$removals = [];
 		foreach ($names as $name) {
+			$variants = [];
 			if ($name === 'removecomponent') {
-				[$children, $childFed] = $first === null ? [null, null] : $this->receiver($first, $scope);
-				$removals[] = [ComponentRemovals::REMOVE, $line, $receivers, $children, null, $fed, $childFed];
+				[$children, $childFeds] = $first === null ? [null, []] : $this->receiver($first, $scope);
+				$variants = self::variants(ComponentRemovals::REMOVE, $line, $receivers, $feds, $children, $childFeds);
 			} elseif ($name === 'offsetunset') {
-				$removals[] = [ComponentRemovals::UNSET, $line, $receivers, null, null, $fed, null];
+				$variants = self::variants(ComponentRemovals::UNSET, $line, $receivers, $feds);
 			} elseif (
 				$name === 'setparent'
 				&& ($first === null || !$scope->getType($first)->isNull()->no())
 			) {
-				$removals[] = [ComponentRemovals::DETACH, $line, $receivers, null, null, $fed, null];
+				$variants = self::variants(ComponentRemovals::DETACH, $line, $receivers, $feds);
+			}
+
+			foreach ($variants as $variant) {
+				$removals[] = $variant;
 			}
 		}
 
@@ -329,70 +336,119 @@ final class ComponentRemovalCollector implements Collector
 	/**
 	 * @param ComponentRemovals::REMOVE|ComponentRemovals::UNSET|ComponentRemovals::DETACH|ComponentRemovals::DYNAMIC $kind
 	 * @param list<Described>|null $receivers
-	 * @param Fed|null $fed
+	 * @param list<Fed> $feds
 	 * @return list<Removal>
 	 */
-	private static function removal(string $kind, int $line, ?array $receivers, ?array $fed): array
+	private static function removal(string $kind, int $line, ?array $receivers, array $feds): array
 	{
-		return $receivers === [] && $fed === null ? [] : [[$kind, $line, $receivers, null, null, $fed, null]];
+		return $receivers === [] && $feds === [] ? [] : self::variants($kind, $line, $receivers, $feds);
+	}
+
+	// One removal for each untyped parameter the receiver and the child may be (none: the removal itself).
+
+	/**
+	 * @param ComponentRemovals::REMOVE|ComponentRemovals::UNSET|ComponentRemovals::DETACH|ComponentRemovals::DYNAMIC $kind
+	 * @param list<Described>|null $receivers
+	 * @param list<Fed> $feds
+	 * @param list<Described>|null $children
+	 * @param list<Fed> $childFeds
+	 * @return list<Removal>
+	 */
+	private static function variants(
+		string $kind,
+		int $line,
+		?array $receivers,
+		array $feds,
+		?array $children = null,
+		array $childFeds = []
+	): array
+	{
+		$removals = [];
+		foreach ($feds === [] ? [null] : $feds as $fed) {
+			foreach ($childFeds === [] ? [null] : $childFeds as $childFed) {
+				$removals[] = [$kind, $line, $receivers, $children, null, $fed, $childFed];
+			}
+		}
+
+		return $removals;
 	}
 
 	// The classes the object an expression gives may be ([] where none; null where any) and, where it may be none but
-	// the object an untyped parameter is given, that parameter. A declared `mixed` is data; an untyped value counts only
-	// in component context: an expression read from a component (TypedAddSites::describe()), a variable by the origins
-	// the syntax follows as for the adds (ComponentAdds::untypedMayBeContainer()), and where nothing shows a component, an
-	// untyped parameter of a method or a function (not of a closure, whose callers are not known) is what the calls
-	// proved to give it a component give it.
+	// the object an untyped parameter is given, those parameters. A declared `mixed` is data; an untyped value counts
+	// only in component context: an expression read from a component (TypedAddSites::describe()), a variable by the
+	// origins the syntax follows as for the adds (ComponentAdds::untypedMayBeContainer()); a declared untyped property
+	// only where its writes show a component (ruling of 2026-12-06). Where nothing shows a component, an untyped parameter
+	// of a method or a function (not of a closure, whose callers are not known), and one whose value a write gives the
+	// untyped property, is what the calls proved to give it a component give it.
 
 	/**
-	 * @return array{list<Described>|null, Fed|null}
+	 * @return array{list<Described>|null, list<Fed>}
 	 */
 	private function receiver(Expr $expr, Scope $scope): array
 	{
 		$type = $scope->getType($expr);
 		if (!$type instanceof MixedType || $type instanceof TemplateType) {
-			return [$this->described($type), null];
+			return [$this->described($type), []];
 		}
 
 		if (ComponentAdds::isData($type)) {
-			return [[], null];
+			return [[], []];
 		}
 
 		if (!$expr instanceof Variable) {
-			return [TypedAddSites::describe($expr, $type, $scope) === TypedAddSites::COMPONENT_MIXED ? null : [], null];
+			$local = $this->localFor($scope);
+			$described = TypedAddSites::describe($expr, $type, $scope, $local);
+			$feds = [];
+			if (
+				$described !== TypedAddSites::COMPONENT_MIXED
+				&& ($expr instanceof PropertyFetch || $expr instanceof NullsafePropertyFetch)
+				&& $expr->name instanceof Identifier
+			) {
+				$parameters = $local->propertyParameters(
+					TypeCombinator::removeNull($scope->getType($expr->var))->getObjectClassNames(),
+					$expr->name->toString(),
+				);
+				foreach ($parameters as [$class, $method, $position]) {
+					$feds[] = [
+						strtolower($method),
+						$position,
+						ComponentRemovals::describeClass($this->reflectionProvider->getClass($class))[1],
+					];
+				}
+			}
+
+			$this->trackBodies($local, $scope);
+
+			return [$described === TypedAddSites::COMPONENT_MIXED ? null : [], $feds];
 		}
 
 		$key = TypedAddSites::key($expr);
 		$receiver = $key === null ? null : $this->receiversOf($scope)[$key] ?? null;
 		if ($receiver === null) {
-			return [null, null];
+			return [null, []];
 		}
 
 		[$class, $member, $origins, $parameter] = $receiver;
-		$local = $this->local ??= $this->adds->local();
+		$local = $this->localFor($scope);
 		$container = $local->untypedMayBeContainer($class, $member, $origins);
-		if ($scope instanceof DependencyTracker) {
-			foreach ($local->bodiesRead() as $bodyFile) {
-				$scope->trackValueDependency(ComponentTreeValueExtension::class, $bodyFile);
-			}
-		}
+		$this->trackBodies($local, $scope);
 
 		if ($container) {
-			return [null, null];
+			return [null, []];
 		}
 
 		if ($parameter === null) {
-			return [[], null];
+			return [[], []];
 		}
 
 		if ($scope->isInClass()) {
 			return [
-				[], [strtolower($parameter[0]), $parameter[1], ComponentRemovals::describeClass(
+				[], [[strtolower($parameter[0]), $parameter[1], ComponentRemovals::describeClass(
 					$scope->getClassReflection(),
-				)[1]]];
+				)[1]]]];
 		}
 
-		return [[], [strtolower($parameter[0]), $parameter[1], []]];
+		return [[], [[strtolower($parameter[0]), $parameter[1], []]]];
 	}
 
 	/**
@@ -400,12 +456,7 @@ final class ComponentRemovalCollector implements Collector
 	 */
 	private function receiversOf(Scope $scope): array
 	{
-		if ($this->analysed !== $scope->getFile()) {
-			$this->analysed = $scope->getFile();
-			$this->receivers = [];
-			$this->local = null;
-		}
-
+		$this->localFor($scope);
 		$file = $scope->isInTrait() ? $scope->getTraitReflection()->getFileName() ?? '' : $scope->getFile();
 		if (!isset($this->receivers[$file])) {
 			try {
@@ -416,6 +467,30 @@ final class ComponentRemovalCollector implements Collector
 		}
 
 		return $this->receivers[$file];
+	}
+
+	// The judgement of the file analysed, whose answers are kept while it is.
+	private function localFor(Scope $scope): ComponentAdds
+	{
+		if ($this->analysed !== $scope->getFile()) {
+			$this->analysed = $scope->getFile();
+			$this->receivers = [];
+			$this->local = null;
+		}
+
+		return $this->local ??= $this->adds->local();
+	}
+
+	// The files whose bodies the judgement read are value dependencies of the file analysed.
+	private function trackBodies(ComponentAdds $local, Scope $scope): void
+	{
+		if (!$scope instanceof DependencyTracker) {
+			return;
+		}
+
+		foreach ($local->bodiesRead() as $bodyFile) {
+			$scope->trackValueDependency(ComponentTreeValueExtension::class, $bodyFile);
+		}
 	}
 
 	// The argument of the first parameter: removeComponent()'s $component, setParent()'s $parent.
