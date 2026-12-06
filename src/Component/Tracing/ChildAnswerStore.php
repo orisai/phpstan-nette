@@ -20,20 +20,19 @@ use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
 use function array_keys;
-use function assert;
 use function is_array;
 use function is_string;
 use function sha1;
 use function sort;
 
-/**
- * @phpstan-import-type Data from ChildAnswer as ChildAnswerData
- */
 // The component tree's answers kept in PHPStan's cache directory across runs and processes, valid while every file the
 // trace read has its recorded content and every class the trace or a read first-party file names and the reflection
 // did not know is still absent and every class hierarchy value the answer rests on (ChildAnswer::getValueDependencies())
 // is still current: a warm validation hashes files, reflects and reads values, and traces nothing. Salted by the code
 // that traces and the configuration types depend on.
+/**
+ * @phpstan-import-type Data from ChildAnswer as ChildAnswerData
+ */
 final class ChildAnswerStore
 {
 
@@ -123,8 +122,8 @@ final class ChildAnswerStore
 			$absent[$className] = true;
 		}
 
+		/** @phpstan-var ChildAnswerData $answer */
 		$answer = $stored['answer'];
-		assert($answer instanceof ChildAnswerData);
 
 		return [ChildAnswer::fromArray($answer), $files, $absent];
 	}
