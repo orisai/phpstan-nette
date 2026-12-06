@@ -6,7 +6,6 @@ use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
-use function array_values;
 use function dirname;
 use function explode;
 use function preg_match;
@@ -115,7 +114,7 @@ final class ClosedProjectInvalidationTest extends BaseTestCase
 			}
 		}
 
-		return array_values($findings);
+		return $findings;
 	}
 
 	/**

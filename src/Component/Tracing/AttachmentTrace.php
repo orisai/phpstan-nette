@@ -98,9 +98,9 @@ final class AttachmentTrace
 		return $this->readFiles;
 	}
 
+	// The class hierarchy values (extension class, key) the closed-project answers of the trace rest on.
+
 	/**
-	 * The class hierarchy values (extension class, key) the closed-project answers of the trace rest on.
-	 *
 	 * @return list<array{string, string}>
 	 */
 	public function getValueDependencies(): array
@@ -108,9 +108,9 @@ final class AttachmentTrace
 		return $this->valueDependencies;
 	}
 
+	// What the closed-project answers of the trace assume, for the tip of a certain finding.
+
 	/**
-	 * What the closed-project answers of the trace assume, for the tip of a certain finding.
-	 *
 	 * @return list<string>
 	 */
 	public function getClosedTips(): array
