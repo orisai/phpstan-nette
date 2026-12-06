@@ -85,10 +85,11 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::PER_TRACE,
 			),
 			'Component/Tracing/AttachmentTracer.php' => array_fill_keys(
-				['traces', 'judged'],
+				['traces', 'judged', 'constructions'],
 				'traces of the attachment domain, which asks no question (audit of 2026-11-29)',
 			),
 			'Component/Tracing/ChildAnswerStore.php' => ['absentNamed' => self::INPUT_ONLY],
+			'Component/Tracing/ConstructionObserver.php' => ['reached' => self::PER_TRACE],
 			'Component/Tracing/Events/CrossClassEventHandlers.php' => ['supertypes' => self::INPUT_ONLY],
 			'Component/Tracing/Events/EventAppendIndex.php' => ['files' => self::INPUT_ONLY],
 			'Component/Tracing/Events/ResolvedAppendStore.php' => [
@@ -103,6 +104,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::ANSWERS,
 			),
 			'Component/Tree/ChildExistence.php' => ['profiles' => self::INPUT_ONLY],
+			'Component/Tree/ClonedChildren.php' => ['detaching' => self::INPUT_ONLY],
 			'Component/Tree/ComponentReadTypeResolver.php' => array_fill_keys(
 				['resolving', 'fromMixed'],
 				'resolving: the asks in progress of a resolution, empty between asks; fromMixed: a mark of the PHPStan walk of one file',
