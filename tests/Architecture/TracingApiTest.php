@@ -37,6 +37,8 @@ use OriPhpstan\Trace\Facts\Structure;
 use OriPhpstan\Trace\Facts\Tier;
 use OriPhpstan\Trace\Facts\VariableEffect;
 use OriPhpstan\Trace\Facts\VariableEffects;
+use OriPhpstan\Trace\Hierarchy\Finality;
+use OriPhpstan\Trace\Hierarchy\FinalityAnswer;
 use OriPhpstan\Trace\Includes\IncludeAnswer;
 use OriPhpstan\Trace\Includes\IncludeReach;
 use OriPhpstan\Trace\Includes\IncludeResolver;
@@ -110,6 +112,8 @@ final class TracingApiTest
 				Selector::classname(CallResolver::class),
 				Selector::classname(DeclarationMemo::class),
 				Selector::classname(DeclaredClasses::class),
+				Selector::classname(Finality::class),
+				Selector::classname(FinalityAnswer::class),
 				Selector::classname(IncludeAnswer::class),
 				Selector::classname(IncludeReach::class),
 				Selector::classname(IncludeResolver::class),
