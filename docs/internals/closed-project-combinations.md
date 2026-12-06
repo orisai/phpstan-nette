@@ -55,7 +55,7 @@ is why its tip states the assumption.
 
 The analysis OF test code always counts its own doubles (the consumer file is test code), so a test file is never told
 "always" about a class its doubles extend. Tests outside the scanned set (outside `paths`, `scanFiles`,
-`scanDirectories` and `orisai.trace.testPaths`) are invisible: their doubles never count, in either setting.
+`scanDirectories` and `orisai.trace.testPaths`, or excluded from scanning) are invisible: their doubles never count, in either setting.
 
 Invalidation: `tests/Integration/Component/Invalidation/ClosedProjectInvalidationTest.php` (forked and spawned
 workers): a subclass overriding the helper, added in a new file nothing names, re-analyses the control and the new file

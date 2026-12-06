@@ -740,8 +740,8 @@ Both need a pre-analysis project-wide index; the design, the sites and the traps
   - a callable array assembled element by element from a method name that is no literal, reflection, `Closure::bind()`
     into the component model's private `$components` where PHPStan types it as an array, and vendor code detaching a
     child of an object handed to it are assumed absent;
-  - the scanned set is PHPStan's analysed files; excluded paths are assumed (the hierarchy index of TODO 2 would scan
-    the configured paths with the excluded ones; a removal index on that scan would need types a token scan lacks).
+  - the scanned set is PHPStan's analysed files; excluded paths are ignored as PHPStan ignores them (owner's ruling of
+    2026-12-06; the hierarchy index leaves out what PHPStan excludes from scanning too).
 - TODO (2) **"closed project and not extended" as an equivalent of `final`** at the sites the audit lists (the
   typed-clone proof N1, the overridable arm N2, certain adds N3, the `SUBCLASS` reason N4 and the core's `boundByCall()`
   T1 first; N2, N3 and T1 also need the methods each subclass declares): needs a class hierarchy index (the direct
