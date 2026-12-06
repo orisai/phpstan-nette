@@ -1364,8 +1364,9 @@ the extension that follows them.
     presenter, and `getComponents()`/`getComponentTree()` children of classes not named: no proof for `$c`;
   - a presence guard of a name added on some paths (`if (isset($this['added']))` after a conditional add, no factory)
     needs the branch's outcome as `getParent()` does: stays possible.
-- **A constructor attaching a form proves the clone of an object the body creates; `$this` and a typed parameter
-  stay possible (owner to decide).** `$c = new X(); clone $c;` where `X`'s constructor adds, assigns or fetches a form,
+- **A constructor attaching a form proves the clone of an object the body creates.** For `$this` and a typed
+  parameter or property, the owner's ruling of 2026-12-06 below (the narrow proof for a final class) replaces what
+  this bullet says of them. `$c = new X(); clone $c;` where `X`'s constructor adds, assigns or fetches a form,
   and `new UiForm($this, 'name'); clone $this;` (nette/application's form attaches itself to the parent it is given on
   every line), are certain: the component trace follows the constructor of the `new` it creates
   (`FormCloneVendorTest::testAConstructorAttachingAFormProvesTheCloneOfTheObjectItCreated`, `FormCloneConstructed`;
