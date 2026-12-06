@@ -36,8 +36,10 @@ final class HierarchyStatsRule implements Rule
 		$stats = $this->hierarchy->stats();
 
 		return [
-			RuleErrorBuilder::message(self::PREFIX . '|files ' . $stats['files'] . '|directories ' . $stats['directories']
-				. '|hashed ' . $stats['hashed'] . '|tokenised ' . $stats['tokenised'])
+			RuleErrorBuilder::message(
+				self::PREFIX . '|files ' . $stats['files'] . '|directories ' . $stats['directories']
+					. '|hashed ' . $stats['hashed'] . '|tokenised ' . $stats['tokenised'],
+			)
 				->identifier('tests.hierarchy')
 				->file(__FILE__)
 				->line(1)
