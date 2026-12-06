@@ -109,7 +109,7 @@ subclasses, with a `fingerprint()` a joined answer depends on); the Latte discov
 (`Latte/Bridge/Discovery/PreAnalysisIndexBuilder`, built in a `ResultCacheMetaExtension` before the first parse,
 `Latte/Cache/LatteResultCacheMeta`) is the model for a pre-analysis build.
 
-**Content:** per class-like of the scanned set (the configured paths including excluded ones, plus `scanFiles`/
+**Content:** per class-like of the scanned set (the configured paths without the files PHPStan excludes from scanning, plus `scanFiles`/
 `scanDirectories`): kind, name, parent, interfaces, used traits (with aliases), declared methods with visibility and
 `final`, whether the declaration is conditional (inside a function, an `if`, a `class_exists()` guard) and the file.
 Derived: direct subclasses by parent and implementers by interface, and for a class X "no subclass anywhere" or "no
