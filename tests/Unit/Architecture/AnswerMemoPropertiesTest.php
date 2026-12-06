@@ -120,8 +120,8 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			'Forms/Component/ComponentAccessTypeResolver.php' => ['resolving' => self::IN_PROGRESS],
 			'Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php' => ['declaredReturnTypeNames' => self::INPUT_ONLY],
 			'Forms/Component/ContainerModel.php' => array_fill_keys(
-				['fileClassesCache', 'methodBodyNodeCache'],
-				'parse caches of the current file (fileClassesCache, methodBodyNodeCache)',
+				['fileClassesCache', 'methodBodyNodeCache', 'ownerAndEnclosingCache'],
+				'parse caches of the current file (fileClassesCache, methodBodyNodeCache, ownerAndEnclosingCache)',
 			),
 			'Forms/Component/FormControlGetValueTypeResolver.php' => ['resolving' => self::IN_PROGRESS],
 			'Forms/Tracing/BodyPositions.php' => array_fill_keys(['reached', 'returned', 'thrown'], self::PER_TRACE),
