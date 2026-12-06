@@ -833,7 +833,11 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 	// A clone of a local, a property of `$this` or a child of either holding only forms containers the trace created,
 	// whose class keeps nette/forms' __clone(), which throws (FormCloneVendorTest); anything else may complete.
-	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?string
+
+	/**
+	 * @return non-empty-list<string>|null
+	 */
+	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?array
 	{
 		$cloned = null;
 		if ($operation instanceof Clone_) {
@@ -875,7 +879,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			}
 		}
 
-		return NotImplementedException::class;
+		return [NotImplementedException::class];
 	}
 
 	// A local, a property of `$this` or a child of either read by literal names: what the path holds there, with no call
