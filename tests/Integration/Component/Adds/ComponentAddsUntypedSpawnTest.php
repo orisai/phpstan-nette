@@ -276,6 +276,87 @@ PHP;
 		}
 	}
 
+	// An untyped property is data unless its writes show a component (ruling of 2026-12-06): an add through `$this->data`
+	// counts once a write gives the property a component, in both tiers, and the run after that edit sees it.
+	public function testAnUntypedPropertyIsDataUnlessItsWritesShowAComponent(): void
+	{
+		$this->project->writeCalls('src/calls.php', ['PropertyAttacher' => ['attachData', 'attachHolder', 'keep']]);
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/PropertyPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PropertyPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['dataName']->getName();
+		$this['holderName']->getName();
+	}
+
+}
+
+PHP);
+		$attacher = static fn (string $kept): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class PropertyAttacher extends Nette\Application\UI\Control
+{
+
+	private \$data = [];
+
+	private \$holder;
+
+	public function keep(Nette\Application\UI\Presenter \$presenter): void
+	{
+		\$this->holder = \$presenter;
+		\$this->data = $kept;
+	}
+
+	public function attachData(): void
+	{
+		\$this->data['dataName'] = new Nette\Application\UI\Control();
+	}
+
+	public function attachHolder(): void
+	{
+		\$this->holder['holderName'] = new Nette\Application\UI\Control();
+	}
+
+}
+
+PHP;
+		$counted = static fn (int $line, string $name, string $method): string => sprintf(
+			"PropertyPresenter.php:%d Component '%s' may not exist on PropertyPresenter. | The container may hold"
+				. ' children the analysis does not name: PropertyAttacher::%s() adds it. Check'
+				. " isset(\$container['%s']) before reading it.",
+			$line,
+			$name,
+			$method,
+			$name,
+		);
+		$certain = "PropertyPresenter.php:8 Component 'dataName' does not exist on PropertyPresenter. | No path holds it"
+			. ' here, and PropertyPresenter declares no createComponentDataName().';
+		foreach ([[], [$this->project->path('src/PropertyPresenter.php')]] as $only) {
+			$this->project->write('src/PropertyAttacher.php', $attacher("['a' => 'b']"));
+			self::assertSame([$certain, $counted(9, 'holderName', 'attachHolder')], $this->findings($only));
+			$this->project->write('src/PropertyAttacher.php', $attacher('$presenter'));
+			self::assertSame(
+				[$counted(8, 'dataName', 'attachData'), $counted(9, 'holderName', 'attachHolder')],
+				$this->findings($only),
+			);
+		}
+	}
+
 	/**
 	 * @param list<string> $only
 	 * @return list<string>

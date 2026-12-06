@@ -20,7 +20,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   constructor may run the clone), judged at the end of the run: possibly where any analysed code may remove the form from
   an object of the class (`removeComponent()`, `unset($c[…])`, `offsetUnset()`, `setParent(null)`, a method called by a
   name not known, on a receiver of the class or a type that may be it; a receiver declared `mixed` is data, an untyped
-  one counts where it may come from a component or where an analysed call gives its parameter one), naming that code. An override of `__clone()` not calling its parent's, and a
+  one counts where it may come from a component or where an analysed call gives its parameter one, an untyped property
+  where its writes give it a component or a call gives one to an untyped parameter written to it), naming that code. An override of `__clone()` not calling its parent's, and a
   `try` catching the exception (in a method, a function, a closure or a file's top level), are respected. The forms trace ends its path at a clone of a local, a property of
   `$this` or a child of either holding a form it created, so nothing after it is answered from the trace; the component trace ends its path at a clone of a control it proves holding a form. A control of
   a form, which nette's `Component::__clone()` clones detached, is not reported.
@@ -207,7 +208,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `orisai.nette.component.shapeInvalidComponentName`)
 - Components: what first-party code may add to a component is judged at the end of the run, over the facts of every
   analysed file typed by PHPStan (the others' from their syntax), so an add appearing elsewhere does not re-analyse
-  the reading file; an untyped value outside component context is no container, an untyped parameter only where its
+  the reading file; an untyped value outside component context is no container, an untyped property only where a
+  write of the code allowed to write it gives it a component (a public property, a protected one of a class that is not
+  final and a write the analysis cannot judge count), an untyped parameter only where its
   method shows a component (creates one, calls a method returning one, another parameter or the return, the return
   only where it may give a component other than `$this`; a dynamic call shows none, a variable a closure
   captures by value is what the creating method's variable is), a value

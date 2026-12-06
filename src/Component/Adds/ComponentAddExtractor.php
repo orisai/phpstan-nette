@@ -86,6 +86,7 @@ use function substr;
 
 /**
  * @phpstan-type Receiver array{string|null, string, list<list<string>>, array{string, int}|null}
+ * @phpstan-type PropertyWrite array{string|null, string, self::WRITE_*, list<list<string>>, int, array{string, int}|null}
  * @phpstan-type References array{array<string, true>, array<string, array<string, true>>, list<array{string, string, list<list<string>>, string|null}>, array<string, true>}
  * @phpstan-import-type AddData from ComponentAdd
  * @phpstan-import-type Declaration from DeclaredHierarchy
@@ -110,6 +111,45 @@ final class ComponentAddExtractor
 	private const SELF = "\0self";
 
 	private const MAX_EVIDENCE = 64;
+
+	// What a write gives a property (propertyWrites()): the value, a value of an element, something the syntax cannot
+	// judge for either, or the argument of a call that may take it by reference.
+	public const WRITE_VALUE = 'value';
+
+	public const WRITE_ELEMENT = 'element';
+
+	public const WRITE_UNKNOWN = 'unknown';
+
+	public const WRITE_UNKNOWN_ELEMENT = 'unknown-element';
+
+	public const WRITE_ARGUMENT = 'argument';
+
+	public const WRITE_ELEMENT_ARGUMENT = 'element-argument';
+
+	// The functions taking an array by reference that only reorder it, remove from it or move its pointer; array_splice()
+	// writes its replacement as elements.
+	private const REORDERING = [
+		'sort',
+		'rsort',
+		'usort',
+		'uasort',
+		'uksort',
+		'ksort',
+		'krsort',
+		'asort',
+		'arsort',
+		'natsort',
+		'natcasesort',
+		'shuffle',
+		'array_multisort',
+		'array_pop',
+		'array_shift',
+		'array_splice',
+		'reset',
+		'end',
+		'next',
+		'prev',
+	];
 
 	/** @var array<string, true> */
 	private array $replaced;
@@ -155,6 +195,11 @@ final class ComponentAddExtractor
 
 	/** @var array<string, Receiver>|null */
 	private ?array $receivers = null;
+
+	private ?string $written = null;
+
+	/** @var list<PropertyWrite> */
+	private array $writes = [];
 
 	// With sites, also the positions of the expressions each fact was read from, where PHPStan's types of them may
 	// refine it (TypedAddSites), and the facts a site of which calls a method on what a call, a property or an element
@@ -222,6 +267,260 @@ final class ComponentAddExtractor
 		}
 	}
 
+	// The writes of the file to an instance property of the name, on any object: the class and the member of their body,
+	// what they write and its origins (for an argument, the callee as the facts name it, and its position), and the
+	// method or function and the position of the untyped parameter a written variable is (parameterOf()). A promoted
+	// constructor parameter writes its value; a reference taken, a destructuring, a foreach target and a property named
+	// by an expression are unknown.
+
+	/**
+	 * @param array<Node> $ast
+	 * @return list<PropertyWrite>
+	 */
+	public function propertyWrites(array $ast, string $property): array
+	{
+		$this->written = $property;
+		$this->writes = [];
+		try {
+			$this->extract($ast);
+
+			return $this->writes;
+		} finally {
+			$this->written = null;
+			$this->writes = [];
+		}
+	}
+
+	private function propertyWrite(Node $node, AddContext $context, string $property): void
+	{
+		if ($node instanceof ClassMethod && $node->name->toLowerString() === '__construct') {
+			foreach ($node->getParams() as $param) {
+				if ($param->flags !== 0 && $param->var instanceof Variable && $param->var->name === $property) {
+					$this->writes[] = [
+						$context->getClass(),
+						$context->getMember(),
+						self::WRITE_VALUE,
+						$this->origins($param->var, $context, 0),
+						-1,
+						self::parameterOf($property, $context),
+					];
+				}
+			}
+
+			return;
+		}
+
+		if ($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp\Coalesce) {
+			$target = $this->writtenProperty($node->var, $property);
+			if ($target !== null) {
+				$this->writes[] = $node instanceof AssignRef || $target === self::WRITE_UNKNOWN
+					? [$context->getClass(), $context->getMember(), self::unknownOf($target), [], -1, null]
+					: [
+						$context->getClass(),
+						$context->getMember(),
+						$target,
+						$this->origins($node->expr, $context, 0),
+						-1,
+						$node->expr instanceof Variable && is_string($node->expr->name)
+							? self::parameterOf($node->expr->name, $context)
+							: null,
+					];
+			}
+
+			if ($node->var instanceof List_ || $node->var instanceof Array_) {
+				$this->unknownItems($node->var, $context, $property);
+			}
+
+			$source = $node instanceof AssignRef ? $this->writtenProperty($node->expr, $property) : null;
+			if ($source !== null) {
+				$this->writes[] = [$context->getClass(), $context->getMember(), self::unknownOf($source), [], -1, null];
+			}
+
+			return;
+		}
+
+		if ($node instanceof Foreach_) {
+			foreach ([$node->keyVar, $node->valueVar] as $target) {
+				if ($target instanceof List_ || $target instanceof Array_) {
+					$this->unknownItems($target, $context, $property);
+				}
+
+				$written = $target === null ? null : $this->writtenProperty($target, $property);
+				if ($written !== null) {
+					$this->writes[] = [$context->getClass(), $context->getMember(), self::unknownOf(
+						$written,
+					), [], -1, null];
+				}
+			}
+
+			$iterated = $node->byRef ? $this->writtenProperty($node->expr, $property) : null;
+			if ($iterated !== null) {
+				$this->writes[] = [$context->getClass(), $context->getMember(), self::WRITE_UNKNOWN_ELEMENT, [], -1, null];
+			}
+
+			return;
+		}
+
+		if ($node instanceof Array_) {
+			foreach ($node->items as $item) {
+				$written = $item->byRef ? $this->writtenProperty($item->value, $property) : null;
+				if ($written !== null) {
+					$this->writes[] = [$context->getClass(), $context->getMember(), self::unknownOf(
+						$written,
+					), [], -1, null];
+				}
+			}
+
+			return;
+		}
+
+		if ($node instanceof CallLike && !$node->isFirstClassCallable()) {
+			$this->writingCall($node, $context, $property);
+		}
+	}
+
+	// A call handed the property or an element of it, which a parameter taken by reference may write: array_push() and
+	// array_unshift() write the other arguments as elements, any other callee by the reflection of its parameter.
+	private function writingCall(CallLike $call, AddContext $context, string $property): void
+	{
+		$callee = null;
+		if ($call instanceof FuncCall) {
+			$callee = $call->name instanceof Name ? ['func', self::functionName($call->name)] : null;
+		} elseif (
+			(
+				$call instanceof MethodCall
+				|| $call instanceof NullsafeMethodCall
+			)
+			&& $call->name instanceof Identifier
+		) {
+			$callee = ['method', $call->name->toString(), ...self::first($this->origins($call->var, $context, 0))];
+		} elseif ($call instanceof StaticCall && $call->class instanceof Name && $call->name instanceof Identifier) {
+			$callee = ['static', $call->class->toString(), $call->name->toString()];
+		} elseif ($call instanceof New_ && $call->class instanceof Name) {
+			$callee = ['new', $call->class->toString()];
+		}
+
+		$args = self::arguments($call);
+		foreach ($args as $position => $arg) {
+			$written = $arg === null ? null : $this->writtenProperty($arg->value, $property);
+			if ($written === null) {
+				continue;
+			}
+
+			$function = $callee !== null && $callee[0] === 'func'
+				? strtolower(substr($callee[1], (int) strrpos('\\' . $callee[1], '\\')))
+				: null;
+			if ($function !== null && $written !== self::WRITE_UNKNOWN && in_array($function, self::REORDERING, true)) {
+				if ($function === 'array_splice' && count($args) > 3) {
+					$this->writes[] = [$context->getClass(), $context->getMember(), self::WRITE_UNKNOWN_ELEMENT, [], -1, null];
+				}
+
+				continue;
+			}
+
+			if (
+				$position === 0
+				&& $written !== self::WRITE_UNKNOWN
+				&& (
+					$function === 'array_push'
+					|| $function === 'array_unshift'
+				)
+			) {
+				foreach ($args as $at => $value) {
+					if ($at === 0) {
+						continue;
+					}
+
+					$this->writes[] = $value === null || $value->unpack
+						? [$context->getClass(), $context->getMember(), self::WRITE_UNKNOWN_ELEMENT, [], -1, null]
+						: [
+							$context->getClass(),
+							$context->getMember(),
+							self::WRITE_ELEMENT,
+							$this->origins($value->value, $context, 0),
+							-1,
+							null,
+						];
+				}
+
+				continue;
+			}
+
+			$this->writes[] = $callee === null || $arg->unpack || $arg->name !== null || $written === self::WRITE_UNKNOWN
+				? [$context->getClass(), $context->getMember(), self::unknownOf($written), [], -1, null]
+				: [
+					$context->getClass(),
+					$context->getMember(),
+					$written === self::WRITE_VALUE ? self::WRITE_ARGUMENT : self::WRITE_ELEMENT_ARGUMENT,
+					[$callee],
+					$position,
+					null,
+				];
+		}
+	}
+
+	/**
+	 * @param List_|Array_ $target
+	 */
+	private function unknownItems(Expr $target, AddContext $context, string $property): void
+	{
+		foreach ($target->items as $item) {
+			if ($item === null) {
+				continue;
+			}
+
+			if ($item->value instanceof List_ || $item->value instanceof Array_) {
+				$this->unknownItems($item->value, $context, $property);
+
+				continue;
+			}
+
+			$written = $this->writtenProperty($item->value, $property);
+			if ($written !== null) {
+				$this->writes[] = [$context->getClass(), $context->getMember(), self::unknownOf(
+					$written,
+				), [], -1, null];
+			}
+		}
+	}
+
+	// Whether the expression is the property (its value), an element of it at any depth, or a property named by an
+	// expression, which may be it.
+
+	/**
+	 * @return self::WRITE_VALUE|self::WRITE_ELEMENT|self::WRITE_UNKNOWN|null
+	 */
+	private function writtenProperty(Expr $expr, string $property): ?string
+	{
+		$element = false;
+		while ($expr instanceof ArrayDimFetch) {
+			$element = true;
+			$expr = $expr->var;
+		}
+
+		if (!$expr instanceof PropertyFetch) {
+			return null;
+		}
+
+		if (!$expr->name instanceof Identifier) {
+			return self::WRITE_UNKNOWN;
+		}
+
+		if ($expr->name->toString() !== $property) {
+			return null;
+		}
+
+		return $element ? self::WRITE_ELEMENT : self::WRITE_VALUE;
+	}
+
+	/**
+	 * @return self::WRITE_UNKNOWN|self::WRITE_UNKNOWN_ELEMENT
+	 */
+	private static function unknownOf(string $written): string
+	{
+		return $written === self::WRITE_ELEMENT ? self::WRITE_UNKNOWN_ELEMENT : self::WRITE_UNKNOWN;
+	}
+
 	/**
 	 * @param array<mixed> $nodes
 	 */
@@ -284,6 +583,10 @@ final class ComponentAddExtractor
 			foreach (self::removalVariables($node) as $variable) {
 				$this->receiver($variable, $context);
 			}
+		}
+
+		if ($this->written !== null) {
+			$this->propertyWrite($node, $context, $this->written);
 		}
 
 		foreach ($node->getSubNodeNames() as $subName) {

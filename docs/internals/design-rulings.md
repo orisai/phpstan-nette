@@ -1561,6 +1561,49 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   changes the finding in file A re-analysing only B (`TypedCloneInvalidationTest`, with and without reused
   collected-data errors); a warm run analyses nothing and computes nothing (`WarmRunCostSpawnTest`).
 
+## Untyped properties, owner's ruling of 2026-12-06
+
+- **An untyped property is data unless proven a component** (owner, on `unset($this->items['k'])` in a control whose
+  `$items` has no type: "That should be data, unless proven component"). It replaces "a property … of a receiver typed
+  as an `IComponent`" in the component context of the untyped-values ruling (component.md, 2026-11-24) for a declared
+  property: the owner's words there were about calls ("Mixed-resulting calls in IComponent might be important"), which
+  keep their component context. One judgement for the adds and the removals (`ComponentAdds::propertyMayHold()`, read
+  by `componentContext()` for the syntax's `property`/`prop` origins and by `TypedAddSites::describe()` for a typed
+  `$x->items`, `$x->items[…]`). A property it judges: declared on every class the receiver may be, no native type, no
+  PHPDoc type (a `@var mixed` is data anyway), not static, not of a trait or an anonymous class; anything else (a
+  dynamic or magic property, a property of a trait's `$this`) keeps the earlier rules.
+  - **Proven** by a write of the code allowed to write it: the declaring class, the traits it uses and, for a protected
+    property, its first-party ancestors, on any object (`$this->items`, `$other->items`, a closure in them), each
+    write's value judged by the origins the adds follow for variables (`ComponentAddExtractor::propertyWrites()`):
+    a `new` of a component class, a value whose object part is a component class, a class not known or `object`, an
+    untyped value in component context (an untyped parameter with component evidence, a call of a component declaring
+    no return type) — so an `object`, `stdClass` or a service class is no proof, a `Control` is. A write into an
+    element (`$this->items[] = $c`, `array_push()`) proves the elements only: `$this->items[0]`, an iteration of it, a
+    variable read from it count, `$this->items` itself does not (an array of components is no container). A promoted
+    constructor parameter is a write of its value. PHPStan's own type of the property, where it infers one (a private
+    property written in the constructor), is a type and decides as any type.
+  - **Counts as possibly a component** (sound for the certain side, as the write cannot be judged or seen): a public
+    property (code outside the class may write it), a protected property of a class that is not final by keyword (a
+    subclass may write it), a file of the code that cannot be read, a reference (`=&`, `foreach (… as &$v)`, `[&$x->items]`),
+    a destructuring or foreach target, a property named by an expression (`$this->$name = …`) in that code, and the
+    property handed to a call that may take it by reference (a parameter so declared, a callee the reflection does not
+    resolve); the functions that only reorder or remove (`sort()` and the like, `array_pop()`, `array_shift()`,
+    `array_splice()` without a replacement, the pointer functions) are no write. A default value is a constant
+    expression, never an object.
+  - **An untyped parameter written to the property** (`setHolder($holder) { $this->holder = $holder; }`, no component
+    evidence in the method) is followed for the removals as the removals follow an untyped parameter
+    (`ComponentArgumentCollector`, one hop): the removal through the property waits for a call giving the parameter a
+    component, tip "(an untyped parameter given a component at …)". The adds do not follow call sites into a method's
+    parameter (Task 2 of 2026-12-06, follow-ups.md), so for them such a property is data.
+  - **The facts are read again, not stored**: the files read are value dependencies of the analysed file
+    (`ComponentTreeValueExtension`, through `bodiesRead()`), so a write added in the class's file re-analyses the
+    reader (`ComponentAddsUntypedSpawnTest::testAnUntypedPropertyIsDataUnlessItsWritesShowAComponent`, both tiers);
+    a property whose writes read one another is judged to a fixpoint.
+  - Pinned by `InferenceFormCloneRuleTest::testAnUntypedPropertyIsDataUnlessItsWritesShowAComponent` (the removals:
+    `UntypedDataProperties` certain, `UntypedComponentProperties` eight removals counted and the whole-array unset not,
+    `UntypedPropertySetter` certain alone and possible with `GivesPropertyComponent`) and
+    `testAnUntypedPromotedPropertyOfAComponentCounts`.
+
 ## A project or a library is PHPStan's `projectType`, 2026-12-04
 
 - **`orisai.trace.packageType` and the root `composer.json` `type` are replaced by PHPStan's `projectType`** (owner,
