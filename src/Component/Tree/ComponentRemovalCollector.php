@@ -251,7 +251,7 @@ final class ComponentRemovalCollector implements Collector
 	}
 
 	// A string naming a detaching method among the items of an array holding something that may be an object, which a
-	// callable may be made of later (coordinator's default of 2026-12-06): one removal of any name for each such item.
+	// callable may be made of later (owner-confirmed 2026-12-06): one removal of any name for each such item.
 	// The callable `[$object, 'removeComponent']` itself is a call (callable()).
 
 	/**
