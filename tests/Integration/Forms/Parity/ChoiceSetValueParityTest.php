@@ -13,6 +13,7 @@ use PHPStan\Type\VerbosityLevel;
 use stdClass;
 use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityStringable;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function sprintf;
 use function var_export;
 
@@ -20,6 +21,8 @@ use function var_export;
 // does not throw for, below it the declared @param of setValue() (which Nette did not check).
 final class ChoiceSetValueParityTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testGateFollowsTheInstalledRelease(): void
 	{
