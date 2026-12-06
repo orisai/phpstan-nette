@@ -17,7 +17,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (a constructor of an object it creates included), and where a `monitor()` callback of a form of `$this` clones the `$this` it
   receives (possibly where the ancestor it receives may be further up), and where the value is of a final class whose
   constructor attaches a form on every path and whose own code removes no child (`clone $this` in it included, unless the
-  constructor may run the clone; removals by other code are assumed absent). An override of `__clone()` not calling its parent's, and a
+  constructor may run the clone), judged at the end of the run: possibly where any analysed code may remove the form from
+  an object of the class (`removeComponent()`, `unset($c[…])`, `offsetUnset()`, `setParent(null)`, a method called by a
+  name not known, on a receiver of the class or a type that may be it), naming that code. An override of `__clone()` not calling its parent's, and a
   `try` catching the exception (in a method, a function, a closure or a file's top level), are respected. The forms trace ends its path at a clone of a local, a property of
   `$this` or a child of either holding a form it created, so nothing after it is answered from the trace; the component trace ends its path at a clone of a control it proves holding a form. A control of
   a form, which nette's `Component::__clone()` clones detached, is not reported.

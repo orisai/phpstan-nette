@@ -10,6 +10,7 @@ use Nette\ComponentModel\Component;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
+use Nette\InvalidStateException;
 use Nette\NotImplementedException;
 use Nette\UnexpectedValueException;
 use ReflectionClass;
@@ -17,6 +18,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\CloneTyped\ConstructingFinal;
 use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\CloneTyped\SkippingConstructor;
+use Throwable;
 use function get_class;
 
 // The trace keeps no tree of a clone of a forms container because nette/forms' Container::__clone() throws on every
@@ -353,22 +355,89 @@ final class FormCloneVendorTest extends BaseTestCase
 	}
 
 	// The constructor of a final class attaching a form makes the clone of every object of it throw (FormCloneRule's proof
-	// for a value of the class); code outside the class removing the form lets the clone complete, which the narrow proof
-	// does not look for (design-rulings.md, 2026-12-06), and a subclass of a class that is not final may skip the
-	// constructor attaching it.
+	// for a value of the class); code outside the class removing the form lets the clone complete, which the removals
+	// collected over the analysed files find (design-rulings.md, 2026-12-06: the full proof), and a subclass of a class
+	// that is not final may skip the constructor attaching it.
 	public function testTheConstructorOfAFinalClassProvesTheCloneOfEveryObjectOfIt(): void
 	{
 		self::assertCloneThrows(new ConstructingFinal());
 
 		$removed = new ConstructingFinal();
 		$removed->removeComponent($removed->getComponent('form'));
-		// @phpstan-ignore orisai.nette.forms.cloneNotSupported (removed outside the class: the narrow proof's accepted gap)
+		// @phpstan-ignore orisai.nette.forms.possiblyCloneNotSupported (removed outside the class, the line above: the clone completes)
 		$copy = clone $removed;
 		self::assertCount(0, self::children($copy));
 
 		$skipping = new SkippingConstructor();
 		$copy = clone $skipping;
 		self::assertCount(0, self::children($copy));
+	}
+
+	// What each operation the removal collector keeps does to a form attached by a final class's constructor
+	// (ComponentRemovalCollector): removeComponent(), unset() and offsetUnset() on the holder, and a removal of the form
+	// from a child between or of that child, detach it and the clone completes; setParent(null) on the form leaves it
+	// among the holder's children with no parent, after which the clone no longer throws NotImplementedException (an
+	// assertion or an error of the component model instead), so it is kept too. setParent() with a parent on an attached
+	// form throws and detaches nothing, so it is not kept.
+	public function testEveryKeptRemovalChangesTheCloneOfAFormAttachedByAConstructor(): void
+	{
+		$removed = new ConstructingFinal();
+		$removed->removeComponent($removed->getComponent('form'));
+		self::assertCloneCompletes($removed);
+
+		$unset = new ConstructingFinal();
+		unset($unset['form']);
+		self::assertCloneCompletes($unset);
+
+		$offsetUnset = new ConstructingFinal();
+		$offsetUnset->offsetUnset('form');
+		self::assertCloneCompletes($offsetUnset);
+
+		$detached = new ConstructingFinal();
+		$form = $detached->getComponent('form');
+		self::assertInstanceOf(UiForm::class, $form);
+		$form->setParent(null); // @phpstan-ignore method.internal (what the test pins)
+		self::assertCount(1, self::children($detached));
+		self::assertCloneDoesNotThrowNotImplemented($detached);
+
+		$given = new ConstructingFinal();
+		$attached = $given->getComponent('form');
+		self::assertInstanceOf(UiForm::class, $attached);
+		$other = new class extends Control {
+
+		};
+		try {
+			$attached->setParent($other, 'form'); // @phpstan-ignore method.internal (what the test pins)
+			self::fail('setParent() with a parent completed.');
+		} catch (InvalidStateException $e) {
+			self::assertSame($given, $attached->getParent());
+		}
+
+		self::assertCloneThrows($given);
+
+		$between = static function (): Control {
+			$grid = new class extends Control {
+
+			};
+			$grid->addComponent(new UiForm(), 'form');
+			$holder = new class extends Control {
+
+			};
+			$holder->addComponent($grid, 'grid');
+
+			return $holder;
+		};
+		$fromChild = $between();
+		self::assertCloneThrows($fromChild);
+		// @phpstan-ignore orisai.nette.component.possiblyNoSuchComponent (added by the closure)
+		$grid = $fromChild->getComponent('grid');
+		self::assertInstanceOf(Control::class, $grid);
+		$grid->removeComponent($grid->getComponent('form'));
+		self::assertCloneCompletes($fromChild);
+
+		$child = $between();
+		$child->removeComponent($child->getComponent('grid'));
+		self::assertCloneCompletes($child);
 	}
 
 	// A monitor() callback of a form runs with the form attached under the ancestor it receives, whether registered before
@@ -460,6 +529,25 @@ final class FormCloneVendorTest extends BaseTestCase
 		} catch (NotImplementedException $e) {
 			self::assertSame('Form cloning is not supported yet.', $e->getMessage());
 		}
+	}
+
+	private static function assertCloneCompletes(Control $control): void
+	{
+		$copy = clone $control;
+		self::assertNotSame($control, $copy);
+	}
+
+	private static function assertCloneDoesNotThrowNotImplemented(Control $control): void
+	{
+		$thrown = null;
+		try {
+			$copy = clone $control;
+			self::assertNotSame($control, $copy);
+		} catch (Throwable $e) {
+			$thrown = $e;
+		}
+
+		self::assertNotInstanceOf(NotImplementedException::class, $thrown);
 	}
 
 	private static function assertCloneThrows(Control $control): void

@@ -17,6 +17,7 @@ use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
+use PHPStan\Node\CollectedDataNode;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_unique;
@@ -25,10 +26,17 @@ use function in_array;
 use function strlen;
 use function strncmp;
 use function strtolower;
+use function usort;
 
+/**
+ * @phpstan-type RemovalSite array{string, Removal}
+ * @phpstan-import-type Described from ComponentRemovals
+ * @phpstan-import-type Removal from ComponentRemovals
+ */
 // What a clone copies of the children attached to the object it clones: as the component trace of the method or
 // function holding it answers before the clone's statement runs, or as the construction of the final class the value
-// is of answers; the files read declared to the scope.
+// is of answers; the files read declared to the scope. And, at the end of the run, which collected removals may detach
+// what the construction attached (ComponentRemovalCollector).
 final class ClonedChildren
 {
 
@@ -229,6 +237,65 @@ final class ClonedChildren
 
 			return false;
 		}) !== null;
+	}
+
+	/**
+	 * @param list<string> $classes known to reflection
+	 * @return list<Described>
+	 */
+	public function described(array $classes): array
+	{
+		$described = [];
+		foreach ($classes as $class) {
+			$described[] = ComponentRemovals::describeClass($this->reflectionProvider->getClass($class));
+		}
+
+		return $described;
+	}
+
+	// The removals of every analysed file, by the file holding the code (a trait's own) and the line.
+
+	/**
+	 * @return list<RemovalSite>
+	 */
+	public static function removals(CollectedDataNode $node): array
+	{
+		$removals = [];
+		foreach ($node->get(ComponentRemovalCollector::class) as $file => $entries) {
+			foreach ($entries as $entry) {
+				foreach ($entry as $removal) {
+					$removals[] = [$removal[4] ?? $file, $removal];
+				}
+			}
+		}
+
+		usort(
+			$removals,
+			static fn (array $a, array $b): int => [$a[0], $a[1][1]] <=> [$b[0], $b[1][1]],
+		);
+
+		return $removals;
+	}
+
+	// The sites (`file:line`) of the removals that may detach a form from an object of the cloned classes or a child
+	// between (ComponentRemovals::concerns()).
+
+	/**
+	 * @param list<RemovalSite> $removals
+	 * @param list<Described> $holders the cloned classes and the children between
+	 * @param list<Described> $held the forms and the children between
+	 * @return list<string>
+	 */
+	public static function removedAt(array $removals, array $holders, array $held): array
+	{
+		$sites = [];
+		foreach ($removals as [$file, $removal]) {
+			if (ComponentRemovals::concerns($removal, $holders, $held)) {
+				$sites[] = $file . ':' . $removal[1];
+			}
+		}
+
+		return array_values(array_unique($sites));
 	}
 
 	/**

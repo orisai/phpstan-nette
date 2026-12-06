@@ -9,13 +9,16 @@ use Nette\Forms\Container;
 use Nette\Forms\Form;
 use Nette\NotImplementedException;
 use OriPhpstan\Nette\Component\Tree\ClonedChildren;
+use OriPhpstan\Nette\Component\Tree\ComponentRemovalCollector;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormCloneRule;
+use OriPhpstan\Nette\Forms\Rule\TypedCloneJudgementRule;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use stdClass;
+use Tests\OriPhpstan\Nette\Toolkit\JudgedRule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneAttached;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructed;
@@ -40,12 +43,11 @@ use function sprintf;
 use const PHP_VERSION_ID;
 
 /**
- * @extends InferenceRuleTest<FormCloneRule>
+ * @extends InferenceRuleTest<JudgedRule>
  */
 final class InferenceFormCloneRuleTest extends InferenceRuleTest
 {
 
-	/** @return FormCloneRule */
 	protected function getRule(): Rule
 	{
 		$parser = self::getContainer()->getService('formShapeRecordingParser');
@@ -53,15 +55,23 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		$clonedChildren = self::getContainer()->getService('orisai.nette.component.clonedChildren');
 		assert($clonedChildren instanceof ClonedChildren);
 
-		return new FormCloneRule(
-			TestGuard::of(self::getContainer()),
-			true,
-			self::getContainer()->getByType(ContainerModel::class),
-			$parser,
-			self::getContainer()->getByType(FormShapeCache::class),
-			self::getContainer()->getByType(ReflectionProvider::class),
-			$clonedChildren,
+		return new JudgedRule(
+			new FormCloneRule(
+				TestGuard::of(self::getContainer()),
+				true,
+				self::getContainer()->getByType(ContainerModel::class),
+				$parser,
+				self::getContainer()->getByType(FormShapeCache::class),
+				self::getContainer()->getByType(ReflectionProvider::class),
+				$clonedChildren,
+			),
+			new TypedCloneJudgementRule(),
 		);
+	}
+
+	protected function getCollectors(): array
+	{
+		return [self::getContainer()->getByType(ComponentRemovalCollector::class)];
 	}
 
 	public function testACloneOfAFormsContainerThrows(): void
@@ -204,6 +214,33 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
+	// A removal anywhere in the analysed files that may detach the form from an object of the class keeps the clone
+	// possible, naming the first one: by the exact type, by a supertype receiver, in a trait, by a name not known, a
+	// detach of the form itself; one that cannot reach it (another receiver, another child, an array, a parent given,
+	// a known name) keeps it certain.
+	public function testARemovalInTheAnalysedFilesKeepsTheCloneOfAValueOfAFinalClassPossible(): void
+	{
+		$possible = self::possible(Holding::class);
+		$this->analyse([self::typed('Cloning'), self::typed('RemovesExactly')], [
+			[$possible, 10, self::removedAt('RemovesExactly.php:10')],
+		]);
+		$this->analyse([self::typed('Cloning'), self::typed('RemovesBySupertype')], [
+			[$possible, 10, self::removedAt('RemovesBySupertype.php:13')],
+		]);
+		$this->analyse([self::typed('Cloning'), self::typed('RemovalHelper'), self::typed('RemovesInTrait')], [
+			[$possible, 10, self::removedAt('RemovalHelper.php:10')],
+		]);
+		$this->analyse([self::typed('Cloning'), self::typed('RemovesDynamically')], [
+			[$possible, 10, self::removedAt('RemovesDynamically.php:10', 1)],
+		]);
+		$this->analyse([self::typed('Cloning'), self::typed('DetachesForm')], [
+			[$possible, 10, self::removedAt('DetachesForm.php:12')],
+		]);
+		$this->analyse([self::typed('Cloning'), self::typed('RemovesUnrelated')], [
+			[self::certain(Holding::class), 10, self::constructed(Holding::class)],
+		]);
+	}
+
 	public function testAMonitorCallbackOfAFormProvesTheCloneOfTheAncestorItReceives(): void
 	{
 		$monitoring = sprintf(
@@ -307,9 +344,20 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 	private static function constructed(string ...$classes): string
 	{
 		return sprintf(
-			'A component-model container clones its attached children, and %s is attached on every path by the constructor of the final %s, whose own code removes no child; assumes no code outside the class removes it.',
+			'A component-model container clones its attached children, and %s is attached on every path by the constructor of the final %s, and no analysed code may remove it; assumes code outside the analysed files, reflection and eval() neither remove it nor create the object without its constructor.',
 			UiForm::class,
 			implode(' or ', $classes),
+		);
+	}
+
+	private static function removedAt(string $site, int $more = 0): string
+	{
+		return sprintf(
+			'A component-model container clones its attached children, and %s is attached on every path by the constructor of the final %s, but the code at %s%s may remove it.',
+			UiForm::class,
+			Holding::class,
+			__DIR__ . '/Fixtures/Rule/Typed/' . $site,
+			$more > 0 ? sprintf(' (and %d more)', $more) : '',
 		);
 	}
 

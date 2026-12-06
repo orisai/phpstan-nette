@@ -35,6 +35,7 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\NodeFinder;
+use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\Scope;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
@@ -146,20 +147,9 @@ final class FormCloneRule implements MultipleNodeTypesRule
 
 		$described = $classes === [] ? IComponent::class : implode('|', $classes);
 		if ($constructed !== null) {
-			return [
-				RuleErrorBuilder::message(sprintf(
-					'Cloning %s throws %s: nette/forms does not support cloning a form or container.',
-					$described,
-					NotImplementedException::class,
-				))
-					->identifier(self::IDENTIFIER)
-					->tip(sprintf(
-						'A component-model container clones its attached children, and %s is attached on every path by the constructor of the final %s, whose own code removes no child; assumes no code outside the class removes it.',
-						implode(' or ', $constructed),
-						implode(' or ', $classes),
-					))
-					->build(),
-			];
+			$this->pendConstructed($node, $described, $classes, $constructed, $scope);
+
+			return [];
 		}
 
 		if ($monitoring !== null && !$monitoring[1]) {
@@ -234,6 +224,39 @@ final class FormCloneRule implements MultipleNodeTypesRule
 					: 'The object may be a form or a container of one.')
 				->build(),
 		];
+	}
+
+	// Whether code outside the class removes the form is known only once every file is analysed: the clone is judged at
+	// the end of the run by the removals collected (TypedCloneJudgementRule).
+
+	/**
+	 * @param list<string> $classes
+	 * @param array{non-empty-list<string>, list<string>} $constructed
+	 */
+	private function pendConstructed(
+		Expr $node,
+		string $described,
+		array $classes,
+		array $constructed,
+		Scope $scope
+	): void
+	{
+		if (!$scope instanceof CollectedDataEmitter) {
+			return;
+		}
+
+		[$forms, $between] = $constructed;
+		$scope->emitCollectedData(
+			PendingTypedCloneCollector::class,
+			[
+				$node->getStartLine(),
+				$described,
+				$forms,
+				$classes,
+				$this->clonedChildren->described([...$classes, ...$between]),
+				$this->clonedChildren->described([...$forms, ...$between]),
+			],
+		);
 	}
 
 	private static function cloned(Node $node): ?Expr
@@ -343,16 +366,18 @@ final class FormCloneRule implements MultipleNodeTypesRule
 			return null;
 		}
 
-		return $this->keepingClones($this->clonedChildren->formsAt($node, $scope));
+		$copied = $this->keepingClones($this->clonedChildren->formsAt($node, $scope));
+
+		return $copied === null ? null : $copied[0];
 	}
 
-	// The classes of the forms containers the construction of the value's final classes attaches to it, where every
-	// class the value and the children between may be reaches the component model's __clone() (ClonedChildren); null
-	// otherwise.
+	// The classes of the forms containers the construction of the value's final classes attaches to it and of the
+	// children between, where every class the value and the children between may be reaches the component model's
+	// __clone() (ClonedChildren); null otherwise.
 
 	/**
 	 * @param list<string> $classes
-	 * @return non-empty-list<string>|null
+	 * @return array{non-empty-list<string>, list<string>}|null
 	 */
 	private function constructedForms(Expr $node, array $classes, Scope $scope): ?array
 	{
@@ -365,7 +390,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 
 	/**
 	 * @param array{non-empty-list<string>, list<string>}|null $copied
-	 * @return non-empty-list<string>|null
+	 * @return array{non-empty-list<string>, list<string>}|null
 	 */
 	private function keepingClones(?array $copied): ?array
 	{
@@ -385,7 +410,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 			}
 		}
 
-		return $forms;
+		return $copied;
 	}
 
 	// Every class the value may be is a component-model container whose __clone() reaches the component model's.
