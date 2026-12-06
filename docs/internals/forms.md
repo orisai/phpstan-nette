@@ -1337,6 +1337,17 @@ where the submitting button's validation scope leaves it out or it is disabled. 
 pins every entry on the installed line (fresh, written in each scalar type, submitted, filtered, cast while validating)
 and the two empty required controls; `InferenceDynamicFormSnapshotTest` pins the processor (`DynamicFormProcessor`).
 
+The snapshot shows what a user with both phpstan-nette's component typing and this library gets (coordinator's
+decision of 2026-12-04). Since PHPStan 2.4.0 (`TypeCombinator::union()` keeps the later of two types each the other's
+supertype) the library's answer for `$this['form']` wins over phpstan-nette's plain class, so `handleSubmitted()` reads
+the open shape as the factory does; before 2.4.0 the plain class won there and the mapped-type rule was silent.
+`testTheLibrarysAnswerAloneDiffersOnlyInTheReadsPhpstanNetteTypes` runs the same file with
+`netteComponentModelDynamicReturnType: false`: only the `getComponent('code')` reads differ (`IComponent` alone,
+`mixed~null` with phpstan-nette's extension, `IComponent|null` for `getComponent('code', false)` with the documented
+switches off). The two findings at line 179 (`Form field extra|lines has no matching property on mapped type
+DynamicFormDto`) are correct: the factory certainly adds the container `extra` and the replicator `lines`, and the DTO
+declares only `$title` and `$code`.
+
 ### Where these vendor facts live, and how they are kept fresh
 
 Nothing in that table is a hardcoded name switch. It has two halves, from two different sources:
@@ -2728,8 +2739,25 @@ the one holding it, nothing inside an earlier branch:
   `{$form['x']}` as `{ifset $form['x']}` does.
 
 A condition correlated with the one the name was added under (`if ($this->isSk) { $form->addSelect('sk') }` read under
-`if ($this->isSk)`, a template flag) is not read: such a read stays possible (ruling "conditional means maybe"; open for
-the owner in [follow-ups](follow-ups.md#forms)).
+`if ($this->isSk)`, a template flag) is not read: such a read stays possible (ruling "A correlated condition is no
+guard; guard the read with `isset()`", [design rulings](design-rulings.md)). About a fifth of a consumer application's
+new findings were of this kind. The spike of 2026-11-26 on the case inside one body, reusing PHPStan's remembered
+expressions, found:
+
+- the read side cheap: the scope at the read answers whether the condition's expression is known true there
+  (`$scope->getType($cond)->isTrue()`, keyed by the printed expression, `rememberPossiblyImpureFunctionValues` keeping a
+  method call's result until an impure call on its object);
+- the add side not: the add's condition is not in the shape. `ComponentSlot`'s presence would have to carry the
+  printed condition of every path that adds the name, threaded through every construction and join, the shape store,
+  `TypeCanonicalizer` and the trace's domain ([a new shape field is threaded everywhere](#a-new-shape-field-is-threaded-everywhere)),
+  with a new cache format;
+- and the scope alone not sound: after the first `if` without an `else` the merged scope no longer knows the
+  condition, so the scope at the read proves the condition true now, not that it had the same value when the add ran.
+  A write of the property, an impure call on its object or a by-reference call in between may change it; telling that
+  needs a statement-level "unchanged since" check of the condition's operands (a walk over the statements between,
+  every call possibly writing), which PHPStan does not expose.
+
+A read in another method is out of reach of both sides.
 
 The in-file walk keeps what was added through a variable holding a container when the variable is rebound
 (`$reporting = $form->addContainer('reporting'); … $reporting = $values['reporting']`): the container is read through its

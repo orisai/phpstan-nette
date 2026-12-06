@@ -374,7 +374,7 @@ item):
 | F8 | fixed (uploads per version: 3.2+ `FileUpload`, `FileUpload\|null` with `setNullable()`; a multi-upload reads the list once submitted, one empty `FileUpload` or `null` before; 3.1 `null` before; ruling 2026-11-19) |
 | F9 | fixed: `Form::Enum` narrows a validated value to the backing values (an int-backed case also to a numeric string, as `validateEnum()` accepts); an unknown constant key of `getControlPart()`/`getLabelPart()` is reported on nette/forms 3.3 (`orisai.nette.forms.unknownChoiceItem`) |
 | F11 | fixed: from 3.3.2 (gated on `BaseControl::setFixedValue()`, the release's marker) a single-choice control accepts `scalar\|Stringable\|BackedEnum\|null` and a constant value's string form is checked against the items; below it the declared `string\|int\|BackedEnum\|null` stays (owner ruling 2026-12-06: follow the vendor from 3.3.2) |
-| F10 | fixed: forms.md no longer claims the read types hold regardless of writes; a `setDefaultValue()`/`setValue()` on the control where the shape is built adds the written type outside a validated context; kdyby's last `setFactory()` builds the rows; `setDefaults()`/`setValues()` on a form or container: open, documented as a limitation (needs a decision, see the report) |
+| F10 | fixed: forms.md no longer claims the read types hold regardless of writes; a `setDefaultValue()`/`setValue()` on the control where the shape is built adds the written type outside a validated context; kdyby's last `setFactory()` builds the rows; `setDefaults()`/`setValues()` on a form or container: open, documented as a limitation, needs a decision ([follow-ups](follow-ups.md#forms)) |
 | P1 | fixed in 89e91f2 |
 | P2 | fixed in 5ba4ebe; audit of 2026-11-19: of 147 `getArgs()` calls, 76 have no partial-application guard in their own function — the tracer's call sites (`SummaryBuilder` turns a partial application into a `CallableCreation`, never a `CallSite`), the Forms analyzer behind `FirstClassCallableDetector::inSubtree()` or on `new`/compiled-container nodes, and PHPStan entry points; `PartialApplicationSpawnTest` analyses a partial application of every read call (DI lookups, component access, links, forms reads and writes, rules, a constructor-built form, `setFile()` with discovery on) without an error or warning |
 | P4 | fixed in dd52ae5 |
@@ -403,7 +403,7 @@ Implemented in this review:
   `{ifCurrent}` is dropped by nette/application 3.3, not by Latte 3 (`Latte3Compiler`); nette/forms 3.3 removed
   `getValues(true)` ([forms.md](forms.md)).
 
-For the owner — a design decision, or larger than a catalogue entry:
+The findings as reported, each resolved as the status table says (only F10's `setDefaults()`/`setValues()` part is open):
 
 Latte
 

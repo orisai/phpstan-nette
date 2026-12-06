@@ -1159,7 +1159,7 @@ each run anew), a foreach value holding the unknown object reran every such loop
 
 ### Per-process reuse of traces
 
-Measured 2026-11-29, not built (owner questions in [follow-ups.md](follow-ups.md#profile-of-2026-11-27)). Counts of a
+Measured 2026-11-29, not built (deferred by the owner, the two designs in orisai/phpstan-trace's [follow-ups.md](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/follow-ups.md#deferred-by-the-owner)). Counts of a
 first run of the generated application `30 50 15 30 300` in one process (instrumented snapshot: every body entry with
 its hooks, entry class, body, depth, state digest with and without the path variables, and the body entries below it;
 every tree and forms root trace with its post-constructor state):

@@ -117,3 +117,28 @@ around a behaviour, the entry is in [phpstan-workarounds.md](phpstan-workarounds
   match it (the `@form-*` tags hit this twice).
 - `Type::isDecimalIntegerString()` (PHPStan 2.2.2+) is used yes-only (`ShapePath::isRowKeyType()`). Offset existence
   is never answered `No`: core would report it a second time beside `FormShapeUnknownAccessRule`.
+
+## Type traversals and recursive types
+
+Every method of `src/` walking a type into itself or its values, checked on 2026-12-06 for a recursive type (PHPStan
+2.4 `RecursiveType`, `__recursive<…>`/`__recursion<N>`, recursive aliases), whose value methods unfold to the body:
+
+- `ComponentTypes::contains()` (what a collection may hold): a seen-set by cache description and 16 levels, answering
+  "may" past the cap — terminates, `ComponentTypesTest::testARecursiveTypeEnds` (leaves with a component and data only).
+- `VarTypeExpressionChecker::isValidSuperType()`: `MAX_DEPTH` and an equality stop — terminates.
+- `ClassProfiles::atoms()`: recurses only through late-resolvable types and template bounds, never into values —
+  terminates.
+- `TypeCanonicalizer::canonicalize()`: recurses on union, intersection and `ArrayType` members only; a `RecursiveType`
+  is a `CompoundType` without `getTypes()`, returned as is — terminates (structure is finite).
+- `FormWriteAccessRule::checkShape()`: recurses on the form shape's containers (finite), the type only read a level per
+  container — terminates.
+- `ComponentAdds::handedTo()`: one level (an untyped receiver's method's own callees) — terminates;
+  `ComponentAdds::typeOfOrigin()` (`dim`, `iter`, `dims`): bounded by the origin's length and a depth, `dims` joined
+  at most 8 times until it stops growing (a recursive type's element is itself, so it converges at once) — terminates.
+- `AssignedValueTyper::resolve()` (value, key, offset, element sources): a depth and a read set — terminates.
+- `TypeTraverser::map()` users (`ScopeValueTyper`, `FieldValues`, `VarTypeExpressionChecker`): PHPStan's traversal
+  stays on a recursive type's body — terminates by PHPStan's design.
+- Single-level reads (`ComponentRemovalCollector::receiver()`, `ComponentArgumentCollector::elementComponents()`,
+  `ChoicePartKeyRule`, `ChoiceItemKeyResolver`, `Lifecycle`, `FormValuesObjectShapeType`) do not recurse.
+- `LatteEdgeScopeCollector::describeCapped()`: describes and reads back once (a recursive type's description is
+  `__recursive<…>`, pinned by `LatteEdgeScopeCollectorTest`).

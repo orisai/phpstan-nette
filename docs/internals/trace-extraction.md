@@ -5,7 +5,7 @@ Maintainer documentation; the user-facing guide is ../README.md.
 A read-only study of 2026-11-28 at `31ff0ca0` (branch `wip/trace-design`), with orisai/phpstan-spaghetti at `ec2c26d`.
 Status 2026-11-29: step 2 (the neutral `Support` classes, not the scope typer nor the read-ahead driver) and step 3 (the
 public API, with two baselined reaches) are done on `v1.x` (the merge of `wip/trace-extract`); section 1 holds the
-re-measured tables, section 5 the names of step 1 and the cut-over checklist found by a dry run of steps 5–7. Step 1
+re-measured tables, section 5 the names of step 1 and the traps a dry run of steps 5–7 found. Step 1
 (the names) is done on `v1.x` (2026-11-29): the table below is the applied rename. Step 5 (the subpackage directory) is done
 too: the core is `trace/src` (`OriPhpstan\Trace\`), its configuration `trace/extension.neon`, its tests
 `trace/tests/Unit` (`Tests\OriPhpstan\Trace\Unit\`) with a toolkit of its own (`trace/tests/Toolkit`: `BaseTestCase`,
@@ -539,90 +539,35 @@ Caused by step 2, landed with its merge (2026-11-29):
   `tests/PHPStanTests/LatteForms/LatteFormsReachFloorTest.php:12` (`Support\PhpstanRuntimeStubs`) break at its next lock
   update.
 
-### Cut-over checklist (steps 5–7, from a dry run of 2026-11-29)
+### Cut-over traps (steps 5–7, done 2026-11-29)
 
-The dry run: a clone of this branch in scratch, `git mv src/Tracing trace/src`, `git mv tests/Unit/Tracing trace/tests`,
-the namespace `OriPhpstan\Nette\Tracing` → `OriPhpstan\Trace` (and `Tests\…\Unit\Tracing` → `Tests\OriPhpstan\Trace`,
-lowercase `oriphpstan\nette\tracing` → `oriphpstan\trace`) by `sed` over 313 files, a hand-patched Composer autoloader.
-**`git filter-repo` is not installed** (the owner installs it on request); the split was emulated with
-`git filter-branch --index-filter`.
+A dry run of 2026-11-29 (a scratch clone, the moves and the namespace change by `sed` over 313 files, the split
+emulated with `git filter-branch --index-filter`, as `git filter-repo` was not installed) found what the cut-over then
+did. The traps that hold for any later move of code between the packages:
 
-What broke, in order, and what the cut-over must do:
-- [ ] **Autoload**: root `composer.json` `"OriPhpstan\\Trace\\": "trace/src"`, autoload-dev
-      `"Tests\\OriPhpstan\\Trace\\": "trace/tests"`; every profile's vendor directory needs `composer dump-autoload`
-      (the worktrees' hard-linked vendors too). PHPStan's phar loads the autoloader by its real path: a vendor directory
-      shared by symlink loads the wrong project.
-- [ ] **Code-version salts**: `SourceTreeDigest::of()` throws on a missing root, so every `*CodeVersion::SALTED_PACKAGES`
-      entry `'Tracing'` must become the trace sources (`../trace/src` worked in the dry run). After step 7 the core is in
-      `vendor/`: salt it by the installed package's reference (`ProjectInstalledVersions`) instead of hashing files.
-- [ ] **`CodeVersionSaltReachTest`**: `SourceReach::of(src)` scans only `src/`, so the reach into `trace/src` is
-      silently not checked (it passed in the dry run for that reason). Extend the reach to `trace/src`, later to the
-      package's reference.
-- [ ] **`AnswerMemoPropertiesTest`**: its `DIRECTORIES` has `'Tracing'` under `src/` (fails: directory does not exist);
-      the core's entries move to a twin test in the trace package.
-- [ ] **phpat**: `LayeringTest` and `TracingApiTest` build namespaces as `self::ROOT . '\Tracing'`, which no `sed` of the
-      namespace catches: the rules then select nothing and stay green silently. Rewrite them to `'OriPhpstan\Trace'`
-      (done in the dry run); the core's own rule moves to the trace package (its `BoundaryTest`).
-- [ ] **PHPStan configuration**: `tools/phpstan.common.neon` names `../tests/Unit/Tracing/Fixtures`,
-      `SoundnessPhp85Test.php`, `../src/Tracing/Includes/IncludeSite.php`, `IncludeAnswer.php`,
-      `Model/BodyModelRegistry.php`, `Parse/SharedRichParser.php` and its test, and the internal-use ignore
-      `../tests/Unit/Tracing/*`; an `excludePaths` entry without `(?)` aborts the analysis. `tools/phpcs.xml:28`
-      excludes `tests/Unit/Tracing/Fixtures/*`.
-- [ ] **Paths of `make`**: `cs`, `csf`, `lint`, `phpstan` and the phpunit suites (`tools/phpunit.xml`: `../tests/Unit`,
-      `../src` for coverage) do not include `trace/`: add it, or the moved code is unchecked.
-- [ ] **`config/component.neon` `scanFiles`**: `../src/Tracing/Model/functions.php` and `../src/Tracing/Testing/dumpTrace.php`
-      belong to `trace/extension.neon`.
-- [ ] **`trace/extension.neon`**: the core's services read options through `@orisai.nette.configuration::get(...)`
-      (Nette's `Configuration`): the trace package needs its own option schema (step 1's names). The core's services
-      to move: `forkedRunner`, `installedVersions`, `bootstrapFilesLoader`, `sharedRichParser`, `methodSummaries`,
-      `includeResolvers` and its meta extension, `bodyModels` and its meta extension, `phpstanConfigSalt`,
-      `fileHashes`, `openQuestions`, `tokenFacts`, `packageType`, `traceDump`, `TraceDumpRule`, `RerunValueExtension`.
-      `NetteBodyModels` and `EventHandlerValues` stay. Unnamed tagged services (`*MetaExtension`, `TraceDumpRule`,
-      `RerunValueExtension`) register twice if two dependents include the file (open question 4).
-- [ ] **Tests that need the domains stay in phpstan-nette** (all 24 core test classes use phpstan-nette's
-      `BaseTestCase` and `VersionGroupGate`; the trace package needs its own small toolkit). Domain-driven, keep as
-      integration tests of phpstan-nette, add core twins over `TracedValueHooks` where the plan says so:
-      `Debug/TraceDumpRuleTest`, `Debug/TraceDumpNeutralityTest` (fixtures `tests/Fixtures/Tracing/Debug/phpstan.neon`
-      with forms and components), `SharedMethodSummariesTest`, `Summary/SharedParseParityTest` (Latte's
-      `RenderFactsAssembler`, `DiscoveryResolver`), `Parse/OneParsePerFileTest` (forms and tracing together),
-      `Parse/SharedRichParserTest` (`CountingParser` of the toolkit), `Support/TokenFactsWiringTest` (the forms, tree and
-      discovery value extensions), `Support/TestCodeTest` (`ComponentAddsValueExtension`, `ComponentModelPackages`),
-      `Support/RuntimeClassesTest` (a Latte fixture class). The neon fixtures `sharedSummaries.neon`,
-      `sharedParseParity.neon`, `parse-count.neon`, `token-facts-wiring.neon` include phpstan-nette's whole
-      `extension.neon` and `tests/autoload.php`.
-- [ ] **Neutral as is** (run in the dry run with only the namespace changed): `ComposerTest`, `SoundnessTest`,
-      `SoundnessPhp85Test`, `SummaryBuilderTest`, `FlowPartitionTest`, `DeclaredClassesTest`, `ForkedRunnerTest`,
-      `OpenQuestionsTest`, `QuestionMemoTest`, `BootstrapFilesLoaderTest`, `PackageTypeTest`, `PhpstanConfigSaltTest`,
-      `ProjectInstalledVersionsTest`, `RerunValueExtensionTest`, `TokenFactsStoreTest` with `TracedValueHooks`,
-      `MarkState`, `PartitionState` and `Fixtures/` (but for the base class and the gate).
-- [ ] **Literal-length code**: `TraceRecording::isDebugFunction()` compares a 17-character prefix
-      `'oriphpstan\\nette\\'`; a `sed` of the namespace leaves the length wrong. Change it by hand (or with step 1).
-- [ ] **Tools**: `tools/profiling/sampler.php` and `instrumentation-lean.patch` (9 hunks) name `src/Tracing`
-      regions; the benchmark app's `tools/autoload.php` maps only `OriPhpstan\Nette\` and `OriPhpstan\Spaghetti\` to
-      the libraries under test, its `tools/profile/sampler.php` matches `Tracing/…` paths.
-- [ ] **History split**: `--subdirectory-filter trace` keeps only the history after the move. With path renames the
-      older history follows. Emulated with filter-branch, the result on this branch: 136 of 881 commits, 148 files,
-      6.3 MiB pack, 13 s; `PhpstanConfigSalt` keeps its 7 commits from 2026-11-19, `ProjectInstalledVersions` from
-      2026-09-29, `Composer` 61 from 2026-11-15. The filter-repo equivalent:
+- PHPStan's phar loads the autoloader by its real path: a vendor directory shared by symlink loads the wrong project,
+  and every profile's vendor directory needs `composer dump-autoload` after an autoload change.
+- `SourceTreeDigest::of()` throws on a missing root, and `CodeVersionSaltReachTest` scans only `src/`: a reach into
+  moved code is silently not checked.
+- phpat rules that build a namespace from a constant (`self::ROOT . '\Tracing'`) are missed by a `sed` of the
+  namespace; they then select nothing and stay green. Prove that each rule still bites after a move.
+- An `excludePaths` entry without `(?)` aborts the analysis when its path is gone.
+- Code comparing a literal prefix by its length (`TraceRecording::isDebugFunction()`) keeps the old length after a
+  `sed`.
+- Unnamed tagged services (meta extensions, `TraceDumpRule`, `RerunValueExtension`) register twice when two dependents
+  include the same configuration file; named services merge.
+- The history split: `--subdirectory-filter` keeps only the history after a move; path renames keep the older one
+  (emulated: 136 of 881 commits, 148 files, a 6.3 MiB pack, 13 s). The equivalent command:
 
-      ```sh
-      git filter-repo --path src/Tracing/ --path tests/Unit/Tracing/ \
-        --paths-from-file moved-support.txt \
-        --path-rename src/Tracing/:src/ --path-rename tests/Unit/Tracing/:tests/ \
-        --path-rename tests/Unit/Support/:tests/Support/
-      ```
+  ```sh
+  git filter-repo --path src/Tracing/ --path tests/Unit/Tracing/ \
+    --paths-from-file moved-support.txt \
+    --path-rename src/Tracing/:src/ --path-rename tests/Unit/Tracing/:tests/ \
+    --path-rename tests/Unit/Support/:tests/Support/
+  ```
 
-      where `moved-support.txt` lists `src/Support/<class>.php` and `tests/Unit/Support/<class>Test.php` of the 15 moved
-      classes (and `tests/Unit/Support/token-facts-wiring.neon`, `TokenFactsWiringTest.php`). If the cut happens after
-      step 5 (`trace/`), add `--path trace/ --path-rename trace/:` too. A class that lived elsewhere before
-      `src/Tracing` needs its old path listed as well (`git log --follow --name-only` of each file lists them).
-- [ ] **phpstan-spaghetti and the consumer**: see "Caused by step 2"; at step 5 also the sibling's
-      `src/Seam/IncludeResolver.php`, `tests/Unit/Seam/IncludeResolverTest.php`, `tests/Unit/Typing/SiblingTracingTest.php`
-      and its `SeamTest` (it pins that only `Seam\` names `OriPhpstan\Nette\`; `OriPhpstan\Trace\` needs the same pin),
-      and the consumer's `ProviderAvailabilityDomainTest` (`Tracing\Summary\MethodSummaries`).
-- [ ] **The target skeleton** `../phpstan-trace` has `tests/Unit/Architecture/BoundaryTest.php` and no `src/`; the split's
-      `tests/` layout (`tests/Compose`, `tests/Support`, …) must match its phpunit and phpat configuration, or the split
-      renames `tests/Unit/Tracing/` to `tests/Unit/` instead.
+  where `moved-support.txt` lists the moved `src/Support/<class>.php` and `tests/Unit/Support/<class>Test.php`; a class
+  that lived elsewhere before needs its old path listed too (`git log --follow --name-only` of each file lists them).
 
 **Risks.**
 - **Lockstep changes across three repositories during steps 6–8.** Mitigated by finishing steps 1–5 in one repository
@@ -693,6 +638,14 @@ From the dry run of the cut-over (the numbering continues the questions above; 1
 
 Question 9 is decided as recommended (coordinator's default, [design-rulings.md](design-rulings.md#the-tracing-cores-public-api-2026-11-29)):
 phpstan-spaghetti's `tools/phpstan.neon` ignores the internal-class use of `SiblingTracingTest`.
+
+Where the others stand since the split: question 1 is moot (the split came first; the contracts are the core's step 10,
+orisai/phpstan-trace `docs/internals/follow-ups.md`); question 3 is decided by the owner (2026-11-30, the core does not
+carry non-object values as core semantics, [the core's rulings](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/design-rulings.md#general-semantics-in-the-core-2026-11-30));
+question 4 by PHPStan (above); question 6 by a copy of the gates in phpstan-trace; question 8 by the ruling of
+2026-11-29 ([design-rulings.md](design-rulings.md#the-tracing-cores-names-and-options-2026-11-29)); questions 2 and 5
+wait for the merged walk and the query domain, both deferred; question 7 belongs to the deduplication step (step 8),
+open in the core's follow-ups.
 
 ## Appendix: scripts
 

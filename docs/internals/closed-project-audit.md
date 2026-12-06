@@ -5,7 +5,7 @@ class not being extended inside of analysed paths. And we might have other 'poss
 project (I'd check all our final checks)." This document lists every site of orisai/phpstan-nette, orisai/phpstan-trace
 and orisai/phpstan-spaghetti that decides by "no subclass can override, skip or extend this", and designs the two
 project-wide facts that would widen them. Nothing here changes behaviour; the TODOs are in
-[follow-ups.md](follow-ups.md#closed-project-class-hierarchy-and-removal-indexes-2026-12-06).
+[follow-ups.md](follow-ups.md#closed-project).
 
 Paths: nette = `src/` of this repository, trace = orisai/phpstan-trace, spaghetti = orisai/phpstan-spaghetti. Lines
 as of nette `wip/clone-typed` (86617c91), trace d2ddf57, spaghetti d6eb02f.
@@ -224,7 +224,7 @@ Built as option (a), the owner's choice of 2026-12-06 ("Let's prefer standard so
   once the construction answers names; `monitor()` callbacks proving an ancestor through children could ask whether
   anything detaches the children between.
 
-## Open questions for the owner
+## The owner's questions, answered
 
 1. Do runtime test doubles (mocks) count as subclasses of the closed project? They skip constructors (N1) and replace
    methods (N2, T1). Proposal: no, stated as an assumption in each widened tip. Answered 2026-12-06: counted by default, one
@@ -235,8 +235,10 @@ Built as option (a), the owner's choice of 2026-12-06 ("Let's prefer standard so
    name (a `paths` file entry, `scanFiles`) stays in the hierarchy index even when excluded, mirroring PHPStan (owner:
    "Keep it").
 3. Invalidation granularity: whole-cache drop on any hierarchy change (simple) or per-class value dependencies
-   (precise, needed for zero warm computation on a project adding classes often)? Proposal: per class.
+   (precise, needed for zero warm computation on a project adding classes often)? Proposal: per class. Built per class
+   (orisai/phpstan-trace `docs/internals/class-hierarchy.md`, "Invalidation").
 4. For Fact 2: a collected-data rule (types, one run) or a syntactic pre-analysis index (no types)? Proposal: the
    collector, as removals are rare and their receivers' types matter. Answered 2026-12-06: the collector (built, above).
 5. Should the optimistic sites (N9, N11, N12, N15, N17) become conservative in a library or for an extended class once
-   the index exists?
+   the index exists? The owner's ruling: they become conservative for an open project and for an extended class
+   ([closed-project-combinations.md](closed-project-combinations.md)); what blocks each is in follow-ups.md.

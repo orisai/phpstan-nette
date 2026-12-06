@@ -30,7 +30,7 @@ Architecture, invariants, cache design, test layout and known limitations, for s
 - [profile-2026-11-27.md](profile-2026-11-27.md) – where the time of a first, cold and warm run goes on a generated
   application, and the ranked avoidable work
 - [gates.md](gates.md) – `make gates`: every CI check run on the committed code and recorded per tree, for a reviewer
-- [follow-ups.md](follow-ups.md) – known open work and accepted residuals
+- [follow-ups.md](follow-ups.md) – open work
 - [variable-effects-inventory.md](variable-effects-inventory.md) – how the core, the forms rules and the component tree
   treat variable writes, reads and aliases today, and where they disagree (input for a shared definition)
 
