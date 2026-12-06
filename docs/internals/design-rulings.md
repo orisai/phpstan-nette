@@ -1497,8 +1497,9 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
     component (a call, a property or an element of a receiver typed as an `IComponent`, `TypedAddSites::describe()`),
     and a variable by the origins the adds' extractor follows (`ComponentAddExtractor::receivers()`, judged by
     `ComponentAdds::untypedMayBeContainer()`, the adds' own `typeOfOne()`): an untyped parameter counts where its
-    method shows component evidence, a value the syntax cannot follow where its class is a component; so an untyped
-    `$this->items` of a control counts and one of a service does not;
+    method shows component evidence, a value the syntax cannot follow where its class is a component; an untyped
+    `$this->items` counts only where its writes show a component (owner's ruling of 2026-12-06,
+    [below](#untyped-properties-owners-ruling-of-2026-12-06); before it, one of a control counted);
   - where nothing shows a component, an untyped parameter of a method or a function (also captured by value into a
     closure) is what the calls proved to give it a component give it ("followed"): `ComponentArgumentCollector` keeps
     every argument of an analysed call typed as an `IComponent` by the method or function the call resolves to (a
