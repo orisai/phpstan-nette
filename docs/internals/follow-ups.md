@@ -730,12 +730,18 @@ Next, in order:
 Both need a pre-analysis project-wide index; the design, the sites and the traps are in
 [closed-project-audit.md](closed-project-audit.md).
 
-- TODO (1) **The full version of the typed-clone proof** (owner, 2026-12-06: "narrow one for now, full version
-  later"). The narrow proof assumes no code outside the final class removes the form (design-rulings.md, 2026-12-06).
-  The full version proves it: an index of component removals (`removeComponent()`, `unset($x[…])`, `offsetUnset()`,
-  `setParent()`, dynamic calls) by receiver type over the project's files, asked whether any removal's receiver may
-  be the class or a child between; then the tip's assumption goes. It also lets a removal of another, literal name in
-  the class's own code keep the proof (today every removal keeps it possible).
+- DONE (1) **The full version of the typed-clone proof** (owner, 2026-12-06: "Let's prefer standard solution,
+  collector"): `ComponentRemovalCollector` collects every removal of the analysed files by the classes of its receiver
+  and removed child, and `TypedCloneJudgementRule` judges the clone at the end of the run: certain where none may concern
+  the class, possible naming the first that may (design-rulings.md, "The full typed-clone proof"). Left open:
+  - a removal of another, literal name in the class's own code or outside it still keeps the proof possible: the
+    construction's answer carries the attached classes, not their names; with names, `unset($h['other'])` and the own
+    hierarchy's `removeComponent($this['other'])` could keep it certain;
+  - a callable array assembled element by element from a method name that is no literal, reflection, `Closure::bind()`
+    into the component model's private `$components` where PHPStan types it as an array, and vendor code detaching a
+    child of an object handed to it are assumed absent;
+  - the scanned set is PHPStan's analysed files; excluded paths are assumed (the hierarchy index of TODO 2 would scan
+    the configured paths with the excluded ones; a removal index on that scan would need types a token scan lacks).
 - TODO (2) **"closed project and not extended" as an equivalent of `final`** at the sites the audit lists (the
   typed-clone proof N1, the overridable arm N2, certain adds N3, the `SUBCLASS` reason N4 and the core's `boundByCall()`
   T1 first; N2, N3 and T1 also need the methods each subclass declares): needs a class hierarchy index (the direct

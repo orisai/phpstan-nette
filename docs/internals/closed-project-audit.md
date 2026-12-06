@@ -193,6 +193,34 @@ $c)` helper loses the proof everywhere; `Closure::bind()` into `Nette\ComponentM
 `$components`; reflection (`ReflectionProperty::setValue()` on `components`); `__unset()`; test code (same question as
 Fact 1); `unset()` of an element of a local holding a container (needs types).
 
+### Fact 2 built: the removal collector (2026-12-06)
+
+Built as option (a), the owner's choice of 2026-12-06 ("Let's prefer standard solution, collector"); the rulings are in
+[design-rulings.md](design-rulings.md#the-full-typed-clone-proof-a-collector-of-removals-coordinators-defaults-of-2026-12-06-owner-to-confirm).
+
+- **Reported where:** the typed clone moved into a collected-data rule (`Forms/Rule/TypedCloneJudgementRule.php`):
+  `FormCloneRule` emits the clone site (`PendingTypedCloneCollector`) instead of an error, the rule reports it once at the
+  clone's file and line with the identifiers unchanged, ignorable inline and baseline-compatible. Downgrading a per-node
+  finding later is impossible (a collected-data rule cannot withdraw another rule's error).
+- **Collected** (`Component/Tree/ComponentRemovalCollector.php`, `ComponentRemovals.php`): removals keyed by the classes
+  PHPStan's types allow for the receiver and, for `removeComponent()`, the removed child; the classes described by
+  their ancestors so the end of the run decides without reflection. The traps of the list above: a generic helper typed
+  `IContainer`/`Control` counts (it may receive the class); `unset()` of an element of a value PHPStan types as an object
+  or not known counts; `Closure::bind()`, reflection and `eval()` are assumptions; `__unset()` is no removal of a child.
+- **Scanned set:** PHPStan's analysed files, not the configured paths with the excluded ones the hierarchy index of Fact
+  1 wants: a collector sees only what is analysed. Code outside them is an assumption stated in the tip; a run over some
+  files only judges by those files.
+- **Project type:** both. A library's own removals are known and make its clones possible; its users' code stays
+  assumed (as in the narrow version).
+- **Test code:** as the adds (`component.adds.fromTests`): not counted in a project, counted in a library.
+- **Others that could use it** (not done, nothing else asks the collector today): the construction children of the
+  existence domain (`TracedComponentChildren`, a child present after the constructor, `LATER` open) could answer
+  "present" for a final class no analysed code removes from, silencing reads now reported possible; the trace's proofs
+  of a property of `$this` holding a form (`clone $this->prototype`) could extend to a property typed as a final class;
+  `ClonedChildren::formsConstructed()`'s own-hierarchy check could let a removal of another, literal name keep the proof
+  once the construction answers names; `monitor()` callbacks proving an ancestor through children could ask whether
+  anything detaches the children between.
+
 ## Open questions for the owner
 
 1. Do runtime test doubles (mocks) count as subclasses of the closed project? They skip constructors (N1) and replace
@@ -202,6 +230,6 @@ Fact 1); `unset()` of an element of a local holding a container (needs types).
 3. Invalidation granularity: whole-cache drop on any hierarchy change (simple) or per-class value dependencies
    (precise, needed for zero warm computation on a project adding classes often)? Proposal: per class.
 4. For Fact 2: a collected-data rule (types, one run) or a syntactic pre-analysis index (no types)? Proposal: the
-   collector, as removals are rare and their receivers' types matter.
+   collector, as removals are rare and their receivers' types matter. Answered 2026-12-06: the collector (built, above).
 5. Should the optimistic sites (N9, N11, N12, N15, N17) become conservative in a library or for an extended class once
    the index exists?
