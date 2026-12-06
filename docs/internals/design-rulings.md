@@ -1443,11 +1443,78 @@ the extension that follows them.
   (`$h->removeComponent($h['form'])`; pinned as the accepted gap: after it the clone completes), and objects of the class
   are created by `new` (`ReflectionClass::newInstanceWithoutConstructor()` skips the constructor). The full version needs
   a project-wide index of removals by receiver type (follow-ups.md, [closed-project-audit.md](closed-project-audit.md)).
+  Replaced for the analysed files by the full proof below (the removal collector, 2026-12-06).
 - **The proof's facts are read again, not stored**: the construction trace is memoised per class for one analysis; the
   clone's file declares the files the construction trace read and the files of the class's hierarchy and of the
   children between as value dependencies (`ComponentTreeValueExtension`), so an edit of an ancestor adding a removal or of
   the class dropping `final` re-analyses the clone (`TypedCloneInvalidationTest`); a warm run computes nothing
   (`WarmRunCostSpawnTest`, `CloneTypedControl`).
+
+## The full typed-clone proof: a collector of removals, coordinator's defaults of 2026-12-06 (owner to confirm)
+
+Owner, 2026-12-06: "Let's prefer standard solution, collector". The narrow proof's assumption that no code outside the
+final class removes the form is replaced by what PHPStan's types say about every removal in the analysed files.
+
+- **The clone of a value of a final class is judged at the end of the run, in a collected-data rule.** A collector's
+  data reaches only a rule on `CollectedDataNode`, and such a rule cannot withdraw another rule's error, so the per-node
+  rule cannot keep reporting and be downgraded later. `FormCloneRule` therefore reports nothing for this proof: where
+  its constructed answer holds (and no `try` catches the exception) it emits the clone site (`PendingTypedCloneCollector`,
+  not registered, as the other pending collectors) with everything the message needs: the line, the cloned type as the
+  message names it, the forms' and the cloned classes, and the classes holding the form and held on the way described
+  for the judgement. `TypedCloneJudgementRule` reports it once, at the clone's file and line, with the same identifiers
+  and message as before: `cloneNotSupported` where no collected removal may concern it, `possiblyCloneNotSupported`
+  naming the first removal that may (`file:line`, and how many more). PHPStan applies inline `@phpstan-ignore` and the
+  baseline to collected-data errors by their file and line as to any other
+  (`AnalyserResultFinalizer`); the judgement reads only collected data (no reflection, no store), so PHPStan may reuse
+  its errors (`featureToggles.reuseCollectedDataRuleErrors`) and needs no `RerunValueExtension`. The other clone proofs
+  (the trace, `monitor()`) stay per-node findings.
+- **What is collected** (`Component\Tree\ComponentRemovalCollector`, every analysed file, the classes PHPStan's types
+  allow for each object, `Component\Tree\ComponentRemovals`): `removeComponent()` (receiver and removed child),
+  `offsetUnset()` and `unset($x[…])` on a value that may be an object (receiver; any name), `setParent()` whose parent
+  may be null (the receiver detaches itself), a static or `parent::` call of one of them (the receiver is `$this`), a
+  method called by a name that is not a known constant (the receiver; any of them), an array callable `[$object, $name]`
+  whose name is not known or names one of them, and a string literal naming one (`'removeComponent'`,
+  `'X::removeComponent'`: any object). A string naming a detaching method makes every proof possible: a callable built
+  from it may reach any object. Calls of callable values (`$f()`, `call_user_func($f)`) are not removals themselves:
+  a callable reaching a detaching method is created as one of the collected forms (a first-class callable
+  `$c->removeComponent(...)` is a method call, a closure's body is analysed where it is written). In a trait the site is
+  the trait's file.
+- **What a removal concerns.** A described class is its name, its ancestors and interfaces and whether it is final or
+  an interface; two classes may share an object where one extends or implements the other, or neither is final and
+  one is an interface. A receiver of a class not known, `object`, `mixed` or a type allowing an object of a class it
+  does not name may be anything. A removal concerns the clone where its receiver may hold the form (may be the cloned
+  class or a child between: `removeComponent()` of a child that may be the form or a child between, an unset or
+  `offsetUnset()` of any name), may be the form or a child between (`setParent()`), or may be any of them (a name not
+  known). So a receiver typed as a supertype (`Control`, `IContainer`, `ArrayAccess`, `object`, `mixed`) counts unless
+  the removed child is provably not the form or a child between (`removeComponent($button)` of a `Button`); a
+  receiver of another final class, of a class sharing no object with the cloned class (a form), an array, or a
+  `setParent()` given a parent does not. Names are not compared: the construction's answer carries the attached
+  classes, not their names (follow-ups.md).
+- **Vendor pins** (`FormCloneVendorTest::testEveryKeptRemovalChangesTheCloneOfAFormAttachedByAConstructor`, every
+  component-model line in CI): `removeComponent()`, `unset()` and `offsetUnset()` on the holder, and a removal from a
+  child between or of that child, detach the form and the clone completes; `setParent(null)` on the form leaves it among
+  the holder's children without a parent, after which the clone fails otherwise (an assertion or an error of the
+  component model), not with `NotImplementedException`, so it is kept; `setParent()` with a parent on an attached form
+  throws `InvalidStateException` and detaches nothing.
+- **A project and a library alike** (the coordinator's default proposed `open` → the narrow proof unchanged; decided
+  otherwise as strictly more sound, owner to confirm): the analysed files of a library are known too, and a removal in
+  them makes the narrow version's assumption false, so both project types judge by the collector. The certain tip
+  states what remains assumed: "… and no analysed code may remove it; assumes code outside the analysed files,
+  reflection and eval() neither remove it nor create the object without its constructor." In a library the code outside
+  the analysed files includes its users' code (the narrow ruling accepted that); in a run over some files only (paths
+  on the command line), the files not given.
+- **Test code** follows the adds (`component.adds.fromTests`, `orisai.nette.component.testCode`): in a project a removal
+  in test code is not counted (its tests are probes, ruling of 2026-11-26), in a library it is.
+- **Assumed, stated in the tip and in the docs:** code outside the analysed files (vendor libraries detach no child of an
+  object handed to them other than through the collected calls; excluded paths), reflection (`ReflectionMethod::invoke()`,
+  `ReflectionProperty::setValue()` on `$components`), `Closure::bind()` into the component model's classes reaching the
+  private `$components` where PHPStan types it as an array (where it types it as unknown, the unset counts), `eval()`, a
+  callable array assembled element by element from a method name that is no literal, and objects created without the
+  constructor (`newInstanceWithoutConstructor()`).
+- **The cache**: the collector runs only on re-analysed files and PHPStan keeps its data per file in the result cache;
+  the judgement runs over the cached and the fresh data on every run, so a removal added to or dropped from file B
+  changes the finding in file A re-analysing only B (`TypedCloneInvalidationTest`, with and without reused
+  collected-data errors); a warm run analyses nothing and computes nothing (`WarmRunCostSpawnTest`).
 
 ## A project or a library is PHPStan's `projectType`, 2026-12-04
 

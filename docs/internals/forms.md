@@ -2642,12 +2642,24 @@ monitor, `$this` in the callback). The rule also proves the clone of a value of 
 (the owner's narrow proof of 2026-12-06, design-rulings.md): `ClonedChildren::formsConstructed()` asks
 `AttachmentTracer::construction()` (the trace of `new X()` as a script of its own, followed by a clone of the object; what the
 construction reaches and whether the object escapes in it) and reads the class's hierarchy and the children between for
-removals; the tip states that removals by code outside the class are assumed absent. Pinned by `Typed\*` (certain: a
+removals. Removals by other code are judged at the end of the run (the full proof, design-rulings.md 2026-12-06): the
+rule emits the clone site (`PendingTypedCloneCollector`) instead of an error, `Component\Tree\ComponentRemovalCollector`
+collects every operation of the analysed files that may detach a component, with the classes PHPStan's types allow for
+its receiver and removed child (`ComponentRemovals`, classes described by their ancestors), and
+`TypedCloneJudgementRule` reports the clone at its line: certain where no removal may concern an object of the class
+or a child between, the tip stating what stays assumed (code outside the analysed files, reflection, `eval()`, an object
+created without its constructor), possible naming the first removal that may (`ClonedChildren::removedAt()`). The rule
+reads only collected data, so PHPStan may reuse its errors. Pinned by `Typed\*` (certain: a
 parameter, a property, inside another expression, a parent constructor, a union of final classes, `clone $this`, a clone
-outside the class the construction does not reach; possible: not final, a conditional add, a removal by
-`removeComponent()`, `unset()` or a trait, a union with a class not final, `clone $this` run by the constructor before the
-add, the object handed to an interface in the constructor), `TypedCloneInvalidationTest` and
-`FormCloneVendorTest::testTheConstructorOfAFinalClassProvesTheCloneOfEveryObjectOfIt()`. Pinned by `FormCloneConstructed` (a constructor attaching the form of an object created in the body, the
+outside the class the construction does not reach, removals that cannot reach it in `RemovesUnrelated`: another form,
+another child, another final class, an array, a parent given, a known name; possible: not final, a conditional add, a
+removal by `removeComponent()`, `unset()` or a trait, a union with a class not final, `clone $this` run by the
+constructor before the add, the object handed to an interface in the constructor, and with `Cloning` a removal elsewhere
+by the exact type, by a supertype receiver, in a trait, by a name not known or a string naming it, a `setParent(null)`
+of the form), `TypedCloneInvalidationTest` (a removal added in another file makes it possible re-analysing only that
+file, removed or deleted certain again) and
+`FormCloneVendorTest::testTheConstructorOfAFinalClassProvesTheCloneOfEveryObjectOfIt()`,
+`::testEveryKeptRemovalChangesTheCloneOfAFormAttachedByAConstructor()`. Pinned by `FormCloneConstructed` (a constructor attaching the form of an object created in the body, the
 application form's constructor attaching it to `$this`, and through the final class's construction a parameter of it and `clone $this` in it),
 `FormCloneGuarded` (`isset()` and `getComponent(…, false)` run the factory, inside or outside the guard;
 possible: a conditional add guarded by `isset()`, `getParent() === $this`, `lookup(…, false) === $this`),
