@@ -435,33 +435,22 @@ PHPStan's side is in [phpstan-workarounds.md](phpstan-workarounds.md#upstream-wi
   is on the fork branch `result-cache-meta-after-bootstrap`, not filed upstream yet; the other upstream drafts wait for
   the owner's decision on filing.
 
-## Adds following call sites into an untyped method parameter (OWNER-CONFIRMED 2026-12-06, TODO)
+## Adds following call sites into an untyped method parameter (OWNER-CONFIRMED 2026-12-06, DONE 2026-12-06)
 
-Stopped after the design: larger than one focused change (estimate 1.5–2 days). The removals follow an untyped
-parameter through collected data (`ComponentArgumentCollector` → `ClonedChildren::removals()` at the end of the run);
-the adds cannot reuse that as is, because their facts are resolved in the workers and only judged at the end.
+Implemented as designed (design-rulings.md, "Adds follow call sites into an untyped parameter"; differential in
+[adds-call-sites-differential.md](adds-call-sites-differential.md)). What remains:
 
-- **The fact.** An untyped parameter without component evidence resolves today to "no container" in the worker
-  (`['untyped', E]`, E empty, judged by `untypedEvidence()`); its position is not in the origin. Needed: the origin
-  carries the method and position (`['untyped', E, method, position]`, a fact format change, store salt bump), and the
-  worker's resolution marks the add "fed" (a new index of the Resolved tuple: method lower, position, the declaring
-  class's ancestors, as the removals' Fed) instead of dropping it — so the worker filters (`mayGiveReason()`,
-  `reachesNoContainer()`) must keep such facts.
-- **The judgement.** `ComponentAddsJudgementRule` reads `ComponentArgumentCollector`'s data from the
-  `CollectedDataNode` (already collected for the clone rule, no new collector), matches by `argumentKey()` and the
-  ancestors as `ComponentRemovals::fed()` does (overrides and interface methods count: the collector records the
-  callee a call resolves to, a supertype's method matching the override in the class holding the add), and turns a fed
-  add into an add on the given component's classes, converting `Described` ancestors into `ClassProfiles` relatedness;
-  the reason names both sites. One hop.
-- **The other paths.** The same in the reflection fallback (`RerunValueExtension`) and the syntactic tier
-  (`TypedAddsParityTest` must stay at parity), and the interplay with `Instances` (R1/R2: an add on an instance
-  given through a parameter).
-- **Cost and invalidation.** Collected data is re-read on every run but computed only for re-analysed files, so a warm
-  run computes nothing (`WarmRunCostSpawnTest` gains a fed add); a call added in file B giving the parameter a
-  component changes the finding in file A re-analysing only B, pinned by a spawn test as `TypedCloneInvalidationTest`.
-  No process-global state: the matching runs per judgement over the node.
-- **Alternative considered**: extending `passedTo()` (constructor call sites through refs) to methods needs new Ref and
-  Passes kinds and method-call resolution without reflection at the end, overrides through profiles — more code and a
-  second index for what the collector already has.
-- Differential report to write into `docs/internals/` once implemented (the fixtures and the benchmark).
+- **Two hops**: an untyped parameter passed on to another untyped parameter (`forward($h) { $this->drop($h); }`) is not
+  followed, for the adds and the removals; the finding stays certain. Following it needs the collector to record
+  arguments that are themselves fed parameters and a fixpoint at the end of the run.
+- **An array of components built in a variable before the call** (`$items = [$a, $b]; $helper->each($items);`) is
+  seen by the typed tier only; the syntactic tier reads an array literal written in the call. A file no worker
+  analysed is the reflection fallback, so the gap shows only where the index stands in for a file.
+- **`Instances`**: an untyped origin keeps an unknown token, so a fed add may act on any instance of the classes the
+  call gives (conservative). Narrowing it to the instances the call sites hand needs the arguments' instance tokens in
+  the collected data.
+- **A call on a fed untyped receiver** (`$parent->attachChild($x)` where `attachChild()` adds) stays a call the syntax
+  cannot type: it counts for any class with the method, as before.
+- **The constructor's own parameters**: a constructor's untyped parameter is followed through `passedTo()` as before;
+  its second hop is not.
 

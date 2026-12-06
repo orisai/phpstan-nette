@@ -1507,14 +1507,11 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
     makes the removal one on that component's classes, the tip naming both sites ("the code at `Helper.php:10` (an
     untyped parameter given a component at `Caller.php:12`) may remove it"). One hop only: an untyped parameter passed
     on untyped is not followed further, and a closure's own parameter (its callers are not known) is not followed;
-  - the adds do not follow call sites into an untyped parameter of a method yet: they follow only the calls of a
-    first-party constructor (`passedTo()`) and otherwise require component evidence. That they should, as the removals
-    do, is OWNER-CONFIRMED 2026-12-06 ("Yes"); the design and the estimate are in follow-ups.md ("Closed project: class
-    hierarchy and removal indexes"), not implemented. The removals follow the calls of
-    methods and functions too, through collected data, so the judgement stays free of reflection. The trade-off as for
-    the adds: an untyped parameter fed a component through a value of no component type (an untyped variable, a
-    framework callback such as `onSuccess[]`, reflection) is not seen and the clone may stay certain — type the
-    parameter.
+  - the adds follow the same call sites (OWNER-CONFIRMED 2026-12-06, implemented the same day, [below](#adds-follow-call-sites-into-an-untyped-parameter-owners-ruling-of-2026-12-06)):
+    "implicit is followed, explicit is almost certainly data and is not followed; a call with something proved to be a
+    component is followed too". The trade-off for both: an untyped parameter fed a component through a value of no
+    component type (an untyped variable, a framework callback such as `onSuccess[]`, reflection) is not seen and the
+    finding may stay certain — type the parameter.
   The names a removal spells are not compared (owner, above): `unset($h['other'])` keeps a proof for `form` possible.
 - **A string naming a detaching method** (coordinator's default of 2026-12-06, OWNER-CONFIRMED 2026-12-06: "That's
   correct"): a bare string has no
@@ -1586,9 +1583,8 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   parameter gives, an element of it read into a variable, `$holders[0]` itself — waits for such a call, tip "(an
   untyped parameter given a collection of components at …)". A component given to such a parameter gives it its
   children as elements, of any class (a child between may be one), tip "(an untyped parameter given a component at
-  …)"; a collection given is no component, so a removal on the parameter itself does not wait for it. Not followed (assumed, as for the first order):
-  a deeper level (`array<string, list<IComponent>>` given and `$holders['a'][0]` removed), a variable copied from the
-  parameter first, `array_map()` over the parameter (its callback's parameter is untyped) — type the parameter.
+  …)"; a collection given is no component, so a removal on the parameter itself does not wait for it. What was not
+  followed here counts conservatively now (coordinator's default of 2026-12-06, owner to confirm, below).
 - **Recursive types end** (PHPStan 2.4 `RecursiveType`, `__recursive<…>`/`__recursion<N>`, and a recursive alias): the
   code walking what an iterable may hold (`ComponentTypes::mayContainComponent()`) keeps the types it has seen, by
   their cache description, and stops at 16 levels of different types (answering "may", the sound side); the other
@@ -1629,8 +1625,8 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   - **An untyped parameter written to the property** (`setHolder($holder) { $this->holder = $holder; }`, no component
     evidence in the method) is followed for the removals as the removals follow an untyped parameter
     (`ComponentArgumentCollector`, one hop): the removal through the property waits for a call giving the parameter a
-    component, tip "(an untyped parameter given a component at …)". The adds do not follow call sites into a method's
-    parameter (Task 2 of 2026-12-06, follow-ups.md), so for them such a property is data.
+    component, tip "(an untyped parameter given a component at …)". The adds follow it alike (below): an add through
+    such a property waits for a call giving the setter's parameter a component.
   - **The facts are read again, not stored**: the files read are value dependencies of the analysed file
     (`ComponentTreeValueExtension`, through `bodiesRead()`), so a write added in the class's file re-analyses the
     reader (`ComponentAddsUntypedSpawnTest::testAnUntypedPropertyIsDataUnlessItsWritesShowAComponent`, both tiers);
@@ -1639,6 +1635,55 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
     `UntypedDataProperties` certain, `UntypedComponentProperties` eight removals counted and the whole-array unset not,
     `UntypedPropertySetter` certain alone and possible with `GivesPropertyComponent`) and
     `testAnUntypedPromotedPropertyOfAComponentCounts`.
+
+## Adds follow call sites into an untyped parameter, owner's ruling of 2026-12-06
+
+- **The ruling** (owner, 2026-12-06): "Implicit is followed, explicit is almost certainly data and is not followed. If
+  we see the call with something that is proved to be a component, it is also followed." An add through an untyped
+  parameter of a method or a function whose body shows no component evidence (`attach($parent) { $parent['x'] =
+  $this->child; }`, `function fill($form) { $form->addText('x'); }`) is no longer dropped: it waits for a call proved to
+  give the parameter a component, exactly as the removals do (above), with the same data
+  (`ComponentArgumentCollector`, now registered with the component tree for the adds and the forms for the clone) and
+  the same matching: the method the call resolves to, its position, an override or an interface's implementation in
+  the class holding the add through the declaring class's ancestors, a static method, a function; a setter's untyped
+  parameter written to an untyped property; an element of the parameter (a foreach, `$p[0]`) given a collection of
+  components or a component. The reason names both sites: "`Helper::attach()` adds it (an untyped parameter given a
+  component in `src/Caller.php`)". A parameter declared `mixed`, by `@param mixed` included, stays data (explicit); a
+  parameter no analysed call gives a component adds nothing; one hop only.
+- **The fact and the judgement.** The untyped origin carries the method and the position (`['untyped', E, method,
+  position]`, `ComponentAddIndex::FORMAT_VERSION` 19, `TypedAddsCollector::FORMAT_VERSION` 14); the worker marks such an
+  add "fed" (index 15 of the Resolved tuple: method, position, the declaring class's ancestors, element, deep) instead
+  of dropping it, and the end of the run matches it against the collected arguments (`AddFacts::arguments()`,
+  `ComponentAdds::resolvedFedGiven()`), so the judgement stays free of reflection and a warm run computes nothing. The
+  reflection fallback (`fedGiven()`) reads the same arguments and, for files no worker analysed, the hand-over facts of
+  the index (a call whose argument types reach the parameter, an array literal's items as elements, origin `arr`), so
+  the syntactic tier keeps parity with the typed one. `Instances` keeps the untyped origin's token unknown (the add may
+  act on any instance), the conservative side.
+- **Every consumer of the adds is judged at the end of the run** (component existence, `{control}`, the Latte forms,
+  the forms instance reads), so a fed add reaches each of them; the form shapes open on the hand-over site as before.
+  The clone proof reads the removals, not the adds.
+- Pinned by `ComponentAddsUntypedSpawnTest::testAnUntypedParameterIsWhatTheCallsGiveIt` (both tiers),
+  `ComponentAddsCallSiteInvalidationTest` (a call added in another file re-analyses only that file, with and without
+  reused collected-data errors), `FormInstanceExistenceSpawnTest::testAFormFilledThroughAnUntypedParameterOfAnotherClass`
+  and `WarmRunCostSpawnTest` (a fed add, still no warm computation). Differential:
+  [adds-call-sites-differential.md](adds-call-sites-differential.md).
+
+## What a removal or an add reads of an untyped parameter, coordinator's default of 2026-12-06 (owner to confirm)
+
+- Where a call gives an untyped parameter a component or a collection of them, what the code reads of the parameter
+  beyond its exact value or its elements counts conservatively ("possibly", the tip naming both sites) instead of being
+  assumed:
+  - **a deeper level** (`foreach ($groups as $group) foreach ($group as $h) unset($h['form'])`): the collector also
+    keeps an argument that may contain a component deeper than one level, and a removal or an add two or more levels
+    below the parameter waits for any such call, on any class;
+  - **a variable copied from the parameter** (`$copy = $holder; unset($copy['form'])`): the extractor's origins follow
+    the assignment, so the copy is the parameter;
+  - **a callback of an array function over the parameter** (`array_map(fn ($h) => …, $holders)`, `array_filter()`,
+    `array_walk()`, `array_walk_recursive()`, `array_reduce()`, `usort()`, `uasort()`): the callback's parameter is an
+    element of the array the call gives it.
+- **Not followed, documented**: two hops (an untyped parameter passed on to another untyped parameter); an array of
+  components built in a variable before the call, for the syntactic tier only (the typed tier sees its type).
+- Pinned by `InferenceFormCloneRuleTest::testWhatARemovalReadsOfAnUntypedParameterCounts`.
 
 ## A project or a library is PHPStan's `projectType`, 2026-12-04
 
