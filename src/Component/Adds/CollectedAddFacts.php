@@ -2,12 +2,15 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
+use OriPhpstan\Nette\Component\Tree\ComponentArgumentCollector;
+use OriPhpstan\Nette\Component\Tree\ComponentRemovals;
 use OriPhpstan\Nette\Support\ConfiguredCalls;
 use PHPStan\Node\CollectedDataNode;
 use function array_fill_keys;
 use function in_array;
 use function is_array;
 use function strtolower;
+use function usort;
 
 /**
  * @phpstan-type TraitResolutions array<string, array<string, Resolved>>
@@ -21,6 +24,7 @@ use function strtolower;
  * @phpstan-import-type SubclassProfile from ComponentAdds
  * @phpstan-import-type FluentOverrides from ComponentAdds
  * @phpstan-import-type InstanceFacts from TypedAddsCollector
+ * @phpstan-import-type Argument from ComponentRemovals
  */
 // The facts of the files the run analysed as their workers collected them, typed, and those of every other first-party
 // file from the syntactic index, read on demand.
@@ -69,6 +73,9 @@ final class CollectedAddFacts implements AddFacts
 	private bool $judgesInstances;
 
 	private ?ConfiguredCalls $configured;
+
+	/** @var array<string, list<array{Argument, string}>> */
+	private array $arguments = [];
 
 	// Without $judgesInstances every fact may act on any object (Instances::incomplete()), as the syntactic index judges.
 	// A method a DI configuration may call counts as called (ruling of 2026-11-26).
@@ -132,6 +139,19 @@ final class CollectedAddFacts implements AddFacts
 					}
 				}
 			}
+		}
+
+		foreach ($node->get(ComponentArgumentCollector::class) as $file => $entries) {
+			foreach ($entries as $entry) {
+				foreach ($entry as $argument) {
+					$this->arguments[ComponentRemovals::argumentKey($argument[1], $argument[2])][] = [$argument, $file];
+				}
+			}
+		}
+
+		foreach ($this->arguments as $key => $list) {
+			usort($list, static fn (array $a, array $b): int => [$a[1], $a[0][4]] <=> [$b[1], $b[0][4]]);
+			$this->arguments[$key] = $list;
 		}
 
 		foreach ($node->get(PendingClassCollector::class) as $data) {
@@ -246,6 +266,11 @@ final class CollectedAddFacts implements AddFacts
 	public function typeAt(string $file, string $key): ?array
 	{
 		return $this->types[$file][$key] ?? null;
+	}
+
+	public function arguments(): array
+	{
+		return $this->arguments;
 	}
 
 	public function instances(): Instances

@@ -394,6 +394,95 @@ PHP);
 		);
 	}
 
+	// A form handed to an untyped parameter of another class's method showing no component, which adds to it: the call
+	// giving the parameter the form makes its add a reason (owner, 2026-12-06), for a read in PHP and in a template; a
+	// name nothing adds stays certain.
+	public function testAFormFilledThroughAnUntypedParameterOfAnotherClass(): void
+	{
+		$presenter = static fn (string $statement): string => <<<PHP
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Form;
+
+final class FedFormPresenter extends Nette\Application\UI\Presenter
+{
+
+	protected function createComponentForm(): Form
+	{
+		\$form = new Form();
+		\$form->addText('a');
+
+		return \$form;
+	}
+
+	public function actionDefault(): void
+	{
+		\$this['form']['fed']->getName();
+		\$this['form']['unfed']->getName();
+	}
+
+	public function renderDefault(): void
+	{
+		\$this->getTemplate()->setFile(__DIR__ . '/fed.latte');
+	}
+
+	public function handleFill(): void
+	{
+		$statement
+	}
+
+}
+
+PHP;
+		$this->project->write('src/fed.latte', "{form form}\n{input fed}\n{input unfed}\n{/form}\n");
+		$this->project->write('src/FedFiller.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FedFiller
+{
+
+	// @phpstan-ignore missingType.parameter
+	public function fill($form): void
+	{
+		$form->addText('fed');
+	}
+
+}
+
+PHP);
+		$php = static fn (array $findings): array => array_values(array_filter(
+			$findings,
+			static fn (string $finding): bool => strpos($finding, 'FedFormPresenter.php') === 0,
+		));
+		$template = static fn (array $findings): array => array_values(array_filter(
+			$findings,
+			static fn (string $finding): bool => strpos($finding, 'fed.latte') === 0,
+		));
+		$certain = [
+			"FedFormPresenter.php:18 Form component 'fed' does not exist. | ",
+			"FedFormPresenter.php:19 Form component 'unfed' does not exist. | ",
+		];
+		$this->project->write('src/FedFormPresenter.php', $presenter(''));
+		self::assertSame($certain, $php($this->findings([])));
+		self::assertSame(
+			[
+				"fed.latte:2 Control 'fed' does not exist on form 'form' (FedFormPresenter).",
+				"fed.latte:3 Control 'unfed' does not exist on form 'form' (FedFormPresenter).",
+			],
+			$template($this->findings([], true)),
+		);
+
+		$this->project->write('src/FedFormPresenter.php', $presenter('(new FedFiller())->fill($this[\'form\']);'));
+		$possibly = "FedFormPresenter.php:18 Form component 'fed' may not exist. | Code outside the method building the"
+			. ' form may add it: FedFiller::fill() adds it (an untyped parameter given a component in'
+			. ' src/FedFormPresenter.php). Check it with isset() or getComponent($name, false) first.';
+		self::assertSame([$possibly, $certain[1]], $php($this->findings([])));
+		self::assertSame(
+			["fed.latte:3 Control 'unfed' does not exist on form 'form' (FedFormPresenter)."],
+			$template($this->findings([], true)),
+		);
+	}
+
 	/**
 	 * @param list<string> $only
 	 * @return list<string>

@@ -335,6 +335,29 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
+	// What a removal reads of an untyped parameter it cannot follow exactly counts once a call gives the parameter a
+	// component or a collection of them (coordinator's default of 2026-12-06): a copy of the parameter as the parameter,
+	// an element of an element and a callback's parameter of array_map() over it as any object. A parameter given only
+	// its caller's untyped parameter (two hops) is not followed.
+	public function testWhatARemovalReadsOfAnUntypedParameterCounts(): void
+	{
+		$certain = [self::certain(Holding::class), 10, self::constructed(Holding::class)];
+		$this->analyse([self::typed('Cloning'), self::typed('DeepHelper')], [$certain]);
+		$this->analyse([self::typed('Cloning'), self::typed('DeepHelper'), self::typed('GivesForwarded')], [$certain]);
+		$this->analyse([self::typed('Cloning'), self::typed('DeepHelper'), self::typed('GivesDeep')], [
+			[
+				self::possible(Holding::class),
+				10,
+				self::removedAt(
+					'DeepHelper.php:13 (an untyped parameter given a component at ' . self::fixture(
+						'GivesDeep.php:14',
+					) . ')',
+					2,
+				),
+			],
+		]);
+	}
+
 	// A component given to a parameter whose element is removed: an element of a component is a child of it, of any
 	// class, so it may be a child between.
 	public function testAnElementOfAComponentGivenIsAnyChild(): void

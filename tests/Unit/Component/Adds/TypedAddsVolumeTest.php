@@ -46,7 +46,7 @@ final class TypedAddsVolumeTest extends RuleTestCase
 		$files = glob(self::Fixtures . '/*.php');
 		self::assertNotFalse($files);
 		$this->analyse($files, [
-			['TypedAddsControl.php: 6 facts, 14 types, TypedAddsControl()', -1],
+			['TypedAddsControl.php: 8 facts, 19 types, TypedAddsControl()', -1],
 			['TypedAddsHandler.php: 12 facts, 24 types, TypedAddsHandler()', -1],
 			['TypedAddsInput.php: 0 facts, 0 types, TypedAddsInput()', -1],
 			['TypedAddsPresenter.php: 0 facts, 0 types, TypedAddsPresenter()', -1],

@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
+use OriPhpstan\Nette\Component\Adds\ClassProfiles;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\IterableType;
@@ -11,16 +12,19 @@ use PHPStan\Type\ObjectWithoutClassType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use Traversable;
+use function array_diff;
 use function array_key_exists;
 use function array_map;
+use function array_values;
 use function in_array;
 use function strtolower;
 
 /**
  * @phpstan-type Described array{string, list<string>, int}
- * @phpstan-type Fed array{0: string, 1: int, 2: list<string>, 3?: true}
+ * @phpstan-type Fed array{0: string, 1: int, 2: list<string>|null, 3?: true, 4?: true}
  * @phpstan-type Removal array{self::REMOVE|self::UNSET|self::DETACH|self::DYNAMIC, int, list<Described>|null, list<Described>|null, string|null, Fed|null, Fed|null}
- * @phpstan-type Argument array{0: string|null, 1: string, 2: int, 3: list<Described>|null, 4: int, 5?: bool}
+ * @phpstan-type Argument array{0: string|null, 1: string, 2: int, 3: list<Described>|null, 4: int, 5?: bool, 6?: true}
+ * @phpstan-import-type Profile from ClassProfiles
  */
 // What an operation that may detach a component concerns, by the classes PHPStan's types allow (design-rulings.md,
 // the full typed-clone proof): a class described by its name, its ancestors and interfaces (lowercase, itself among
@@ -28,11 +32,12 @@ use function strtolower;
 // A list of described classes is what an object may be; null is any object. A removal is its kind, its line, the
 // receiver, the child (where removeComponent() names it), in a trait the trait's file, and for the receiver and the
 // child an untyped parameter they are where nothing else shows a component (Fed: the method or function, lowercase,
-// the position and the ancestors of the class declaring it, and whether they are an element of it), which only the
-// arguments of calls proved to be components make objects. An argument is the class declaring the callee (null for a
-// function), the callee, the position, the classes of the component given, the line, and, for an element of the
-// parameter, whether those are the elements of a collection given (an array or an iterable of components, one level
-// deep) or the children of a component given (any component).
+// the position and the ancestors of the class declaring it, null where a trait declares it, whether they are an element
+// of it and whether they are deeper in it, any object then), which only the arguments of calls proved to be components
+// make objects. An argument is the class declaring the callee (null for a function), the callee, the position, the
+// classes of the component given, the line, and, for an element of the parameter, whether those are the elements of a
+// collection given (an array or an iterable of components, one level deep) or the children of a component given (any
+// component), and whether the value may hold a component only deeper than that.
 final class ComponentRemovals
 {
 
@@ -72,6 +77,23 @@ final class ComponentRemovals
 			| ($class->isInterface() ? self::INTERFACE : 0);
 
 		return [$class->getName(), $ancestors, $flags];
+	}
+
+	// A described class as ClassProfiles profiles it, for the judgement of the adds at the end of the run.
+
+	/**
+	 * @param Described $described
+	 * @return Profile
+	 */
+	public static function profileOf(array $described): array
+	{
+		[$name, $ancestors, $flags] = $described;
+
+		return [
+			$name,
+			(($flags & self::INTERFACE) !== 0 ? 'i' : '') . (($flags & self::FINAL) !== 0 ? 'f' : ''),
+			array_values(array_diff($ancestors, [strtolower($name)])),
+		];
 	}
 
 	// The classes an object of the type may be: an empty list where it is no object, null where the type allows an
@@ -161,15 +183,12 @@ final class ComponentRemovals
 
 			$next = [];
 			foreach ($arguments[self::argumentKey($fed[0], $fed[1])] ?? [] as [$argument, $site]) {
-				if (
-					($argument[0] !== null ? !in_array($argument[0], $fed[2], true) : $fed[2] !== [])
-					|| isset($fed[3]) !== array_key_exists(5, $argument)
-				) {
+				if (!self::feeds($fed, $argument)) {
 					continue;
 				}
 
 				foreach ($variants as [$variant, $variantSite]) {
-					$variant[$objectsAt] = $argument[3];
+					$variant[$objectsAt] = isset($fed[4]) ? null : $argument[3];
 					$variant[$fedAt] = null;
 					$next[] = [$variant, $variantSite ?? $site];
 				}
@@ -179,6 +198,32 @@ final class ComponentRemovals
 		}
 
 		return $variants;
+	}
+
+	// Whether a call's argument is what an untyped parameter waits for: a call of the method or function declaring it,
+	// by the class the call resolves the method to (an ancestor of the class holding the parameter: an override or an
+	// implementation of an interface's method runs it; null for a parameter of a trait's method, of any class using
+	// it), the component itself for the parameter, the children of a component or the elements of a collection for an
+	// element of it, and any of them where it is read deeper (deep).
+
+	/**
+	 * @param array{0: string, 1: int, 2: list<string>|null, 3?: true, 4?: true} $fed
+	 * @param Argument $argument
+	 */
+	public static function feeds(array $fed, array $argument): bool
+	{
+		if (
+			$fed[2] !== null
+			&& ($argument[0] !== null ? !in_array($argument[0], $fed[2], true) : $fed[2] !== [])
+		) {
+			return false;
+		}
+
+		if (isset($fed[4])) {
+			return true;
+		}
+
+		return !isset($argument[6]) && isset($fed[3]) === array_key_exists(5, $argument);
 	}
 
 	public static function argumentKey(string $callee, int $position): string

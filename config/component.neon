@@ -163,6 +163,17 @@ services:
 		tags:
 			- phpstan.collector
 
+	# The components the analysed calls give, read by the typed-clone proof's removals and by the adds following an
+	# untyped parameter.
+	-
+		class: OriPhpstan\Nette\Component\Tree\ComponentArgumentCollector
+		arguments:
+			forms: @orisai.nette.configuration::get(forms.enabled)
+			component: @orisai.nette.configuration::get(component.enabled)
+			testCode: @orisai.nette.component.testCode
+		tags:
+			- phpstan.collector
+
 	orisai.nette.component.adds:
 		class: OriPhpstan\Nette\Component\Adds\ComponentAdds
 		arguments:
