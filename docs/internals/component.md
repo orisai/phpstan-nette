@@ -417,7 +417,9 @@ code doing that gets a false "does not exist" and must type the value. Both tier
    `new` of it, a union with one — counts as before; so do wide declared types that are not `mixed` (`IContainer`,
    `IComponent`, `object`, `ArrayAccess`).
 2. An untyped (`mixed`) value counts only in component context: produced by a call, a property or an element of a
-   receiver typed as an `IComponent` (`$this->getComponent($n)`, a `mixed` getter of a control), or — in the
+   receiver typed as an `IComponent` (`$this->getComponent($n)`, a `mixed` getter of a control) — a declared untyped
+   property only where a write of the code allowed to write it gives it a component (ruling 2026-12-06,
+   [design rulings](design-rulings.md#untyped-properties-owners-ruling-of-2026-12-06)) —, or — in the
    syntactic tier, which cannot tell where a value it cannot follow comes from — inside a method of a component class.
    A `mixed` parameter of a service, a variable of a legacy script (`$db->query($sql, $params)`), a database row is no
    container: it is no receiver of an add and handing it to unread code opens nothing. The typed tier leaves a
