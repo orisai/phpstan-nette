@@ -747,3 +747,23 @@ Both need a pre-analysis project-wide index; the design, the sites and the traps
   T1 first; N2, N3 and T1 also need the methods each subclass declares): needs a class hierarchy index (the direct
   subclasses of each class over the closed project's files), owned by the tracing core (orisai/phpstan-trace), which
   already wanted it for the side effects of overridable methods in closed projects.
+
+## Closed project: the class hierarchy's consumers (2026-12-06)
+
+The core's index and `Finality` (orisai/phpstan-trace `docs/internals/class-hierarchy.md`) and the four combinations
+measured in [closed-project-combinations.md](closed-project-combinations.md).
+
+- TODO **N11, N12, N15 conservative**: the forms, tree and Latte traces' `mayOverride()`, `static::` read as the
+  lexical class, `FormFactories::overridesPackage()`. Blocked on value dependencies in the persisted stores' envelopes
+  (FormShapeCache, the component tree store, the Latte stores), replayed to the file that reads a stored answer; the
+  open-project churn on the benchmark is 3 findings (closed-project-combinations.md).
+- TODO **`traceAt()` and `construction()` with the scope**: `ComponentExistenceRule` and the cloned-children proof call
+  the attachment tracer without a scope, so they keep the optimistic `mayOverride()` of first-party code; passing the
+  scope (and recording the dependency) makes them use `Finality` too. Not touched here: the cloned-children proof is
+  another branch's.
+- TODO **Fold `DeclaredHierarchy` and `SubclassUniverse` into the core's index**: both are collected over the analysed
+  set by different flows (collectors, the forms index); a later step once the stores carry dependencies.
+- TODO **The constructor of a generated double**: the core records that a counted generated double may skip the
+  constructor; no consumer reads it yet (N1 would).
+- Owner's decision open: whether test doubles count (`countTestDoubles`, experimental, default true), and whether
+  generated and hand-written doubles share the switch (the agent's recommendation in closed-project-combinations.md).
