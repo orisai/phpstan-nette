@@ -189,7 +189,11 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 	// Container::__clone() clones and nette/forms' Container::__clone() refuses (FormCloneVendorTest), with the classes of
 	// the children between, joined over the paths reaching it. A path it is proven on ends there by the throw, as the
 	// forms trace ends one at a clone of a form.
-	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?string
+
+	/**
+	 * @return non-empty-list<string>|null
+	 */
+	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?array
 	{
 		if (
 			$frame->getCallSite() !== ''
@@ -220,7 +224,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		$this->clones[$key] = $found;
 
 		return $proven !== null && $this->clonesChildrenOfAll($cloned, $proven[1], $frame, $state)
-			? NotImplementedException::class
+			? [NotImplementedException::class]
 			: null;
 	}
 
