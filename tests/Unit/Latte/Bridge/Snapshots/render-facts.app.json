@@ -7961,9 +7961,23 @@
         },
         "createTemplateControl": "self",
         "filters": [],
-        "openFilterSites": [],
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryStaticReturnBase.php",
+                "line": 12,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryStaticReturnBase::render()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "functions": [],
-        "openFunctionSites": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryStaticReturnBase.php",
+                "line": 12,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryStaticReturnBase::render()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "renderContexts": [
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryStaticReturnBase::render()",
@@ -7972,7 +7986,28 @@
                 "conventional": false,
                 "filters": [],
                 "functions": [],
-                "openings": [],
+                "openings": [
+                    {
+                        "type": "filter",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryStaticReturnBase::render()"
+                    },
+                    {
+                        "type": "function",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryStaticReturnBase::render()"
+                    },
+                    {
+                        "type": "tag",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryStaticReturnBase::render()"
+                    },
+                    {
+                        "type": "variable",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryStaticReturnBase::render()"
+                    }
+                ],
                 "lateFilters": [],
                 "lateFunctions": [],
                 "variables": [],
@@ -44769,9 +44804,47 @@
         },
         "createTemplateControl": "self",
         "filters": [],
-        "openFilterSites": [],
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 41,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::checkRequirements()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 48,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::checkRequirements()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 72,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::getInput()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "functions": [],
-        "openFunctionSites": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 41,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::checkRequirements()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 48,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::checkRequirements()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 72,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::getInput()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
@@ -44811,9 +44884,71 @@
         },
         "createTemplateControl": "self",
         "filters": [],
-        "openFilterSites": [],
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 41,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::checkRequirements()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 48,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::checkRequirements()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php",
+                "line": 35,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiSecuredPresenter::startup()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php",
+                "line": 40,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiSecuredPresenter::startup()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 72,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::getInput()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "functions": [],
-        "openFunctionSites": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 41,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::checkRequirements()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 48,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::checkRequirements()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php",
+                "line": 35,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiSecuredPresenter::startup()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php",
+                "line": 40,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiSecuredPresenter::startup()",
+                "reason": "renderer in unread call"
+            },
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
+                "line": 72,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\Api\\PrecisionApiResourcePresenter::getInput()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],
@@ -45718,9 +45853,23 @@
         },
         "createTemplateControl": "self",
         "filters": [],
-        "openFilterSites": [],
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionContentControl.php",
+                "line": 52,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionContentControl::renderSourced()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "functions": [],
-        "openFunctionSites": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionContentControl.php",
+                "line": 52,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionContentControl::renderSourced()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "renderContexts": [
             {
                 "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionContentControl::renderSourced()",
@@ -45729,7 +45878,28 @@
                 "conventional": false,
                 "filters": [],
                 "functions": [],
-                "openings": [],
+                "openings": [
+                    {
+                        "type": "filter",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionContentControl::renderSourced()"
+                    },
+                    {
+                        "type": "function",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionContentControl::renderSourced()"
+                    },
+                    {
+                        "type": "tag",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionContentControl::renderSourced()"
+                    },
+                    {
+                        "type": "variable",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionContentControl::renderSourced()"
+                    }
+                ],
                 "lateFilters": [],
                 "lateFunctions": [],
                 "variables": {
@@ -54923,9 +55093,23 @@
         },
         "createTemplateControl": "self",
         "filters": [],
-        "openFilterSites": [],
+        "openFilterSites": [
+            {
+                "file": "",
+                "line": -1,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringBasePresenter::signal()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "functions": [],
-        "openFunctionSites": [],
+        "openFunctionSites": [
+            {
+                "file": "",
+                "line": -1,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\WiringBasePresenter::signal()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],

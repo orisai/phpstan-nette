@@ -8,7 +8,6 @@ use OriPhpstan\Nette\Component\Adds\TypedAddSites;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Trace\Support\PackageType;
 use PHPStan\Analyser\CollectedDataEmitter;
-use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
 use function in_array;
@@ -90,11 +89,7 @@ final class ChildExistence
 			return null;
 		}
 
-		foreach ($answer->getReadFiles() as $file) {
-			if ($file !== $scope->getFile() && $scope instanceof DependencyTracker) {
-				$scope->trackValueDependency(ComponentTreeValueExtension::class, $file);
-			}
-		}
+		$answer->track($scope);
 
 		$answered = $answer->getPresence();
 		$closed = $answer->getPresenceIfClosed();
@@ -132,11 +127,7 @@ final class ChildExistence
 			return null;
 		}
 
-		foreach ($answer->getReadFiles() as $file) {
-			if ($file !== $scope->getFile() && $scope instanceof DependencyTracker) {
-				$scope->trackValueDependency(ComponentTreeValueExtension::class, $file);
-			}
-		}
+		$answer->track($scope);
 
 		$classes = $answer->getClasses();
 

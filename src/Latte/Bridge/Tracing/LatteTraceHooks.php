@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
+use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SmartObjectEvents;
@@ -103,6 +104,8 @@ final class LatteTraceHooks implements TraceHooks
 
 	private ?ReflectionMethod $createTemplate;
 
+	private ?HierarchyOverrides $overrides;
+
 	/** @var list<string> */
 	private array $readSet = [];
 
@@ -137,9 +140,11 @@ final class LatteTraceHooks implements TraceHooks
 		NetteModel $nette,
 		?ReflectionMethod $createTemplate,
 		SmartObjectEvents $events,
-		ComponentTreeModel $tree
+		ComponentTreeModel $tree,
+		?HierarchyOverrides $overrides = null
 	)
 	{
+		$this->overrides = $overrides;
 		$this->tree = $tree;
 		$this->events = $events;
 		$this->effects = $effects;
@@ -1051,7 +1056,7 @@ final class LatteTraceHooks implements TraceHooks
 
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
-		return false;
+		return $this->overrides !== null && $this->overrides->mayOverride($target, $receiver, $frame);
 	}
 
 	// A setFile() or a render with a file argument a running body holds past the point every path left it: the file

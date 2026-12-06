@@ -105,10 +105,16 @@ final class PrecisionTest extends PHPStanTestCase
 			[],
 		];
 
+		// The implementation of the hook is a subclass's, which the trace of the abstract class does not read.
 		yield 'an abstract hook of an abstract renderer' => [
 			PrecisionContentControl::class,
 			PrecisionContentControl::class . '::renderSourced()',
-			[],
+			[
+				'filter:renderer in unread call',
+				'function:renderer in unread call',
+				'tag:renderer in unread call',
+				'variable:renderer in unread call',
+			],
 			['sourced' => 'always'],
 			[],
 		];

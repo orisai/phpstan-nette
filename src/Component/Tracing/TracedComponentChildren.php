@@ -12,6 +12,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
+use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\Flow;
@@ -20,6 +21,7 @@ use OriPhpstan\Trace\Compose\PathState;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Dispatch\DeclarationMemo;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Ir\CallSite;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\Support\OpenQuestions;
@@ -38,6 +40,7 @@ use PHPStan\Type\TypeCombinator;
 use function array_keys;
 use function array_merge;
 use function array_slice;
+use function array_values;
 use function count;
 use function implode;
 use function in_array;
@@ -85,6 +88,8 @@ final class TracedComponentChildren implements ComponentChildren
 	/** @var list<string> */
 	private array $traced = [];
 
+	private ?Finality $finality;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -95,9 +100,11 @@ final class TracedComponentChildren implements ComponentChildren
 		array $firstPartyPaths,
 		array $earlyTerminatingMethodCalls = [],
 		?ChildAnswerStore $store = null,
-		?OpenQuestions $questions = null
+		?OpenQuestions $questions = null,
+		?Finality $finality = null
 	)
 	{
+		$this->finality = $finality;
 		$this->questions = $questions ?? new OpenQuestions();
 		$this->reflectionProvider = $reflectionProvider;
 		$this->store = $store;
@@ -198,11 +205,44 @@ final class TracedComponentChildren implements ComponentChildren
 		return $this->traced;
 	}
 
+	// The answer with the class hierarchy values its traces and the answers it read rest on.
+
 	/**
 	 * @param array<string, true> $files
 	 * @param array<string, true> $absent
 	 */
 	private function compute(string $ownerClass, string $path, array &$files, array &$absent): ?ChildAnswer
+	{
+		$values = [];
+		$answer = $this->computeAnswer($ownerClass, $path, $files, $absent, $values);
+		if ($answer === null || $values === []) {
+			return $answer;
+		}
+
+		return new ChildAnswer(
+			$answer->getClasses(),
+			$answer->getPresence(),
+			$answer->getOpenReasons(),
+			$answer->getReadFiles(),
+			$answer->getPresenceIfClosed(),
+			$answer->getInstanceClasses(),
+			$answer->isCreated(),
+			array_values($values),
+		);
+	}
+
+	/**
+	 * @param array<string, true> $files
+	 * @param array<string, true> $absent
+	 * @param array<string, array{string, string}> $values
+	 */
+	private function computeAnswer(
+		string $ownerClass,
+		string $path,
+		array &$files,
+		array &$absent,
+		array &$values
+	): ?ChildAnswer
 	{
 		if (!$this->reflectionProvider->hasClass($ownerClass)) {
 			$absent[$ownerClass] = true;
@@ -231,7 +271,7 @@ final class TracedComponentChildren implements ComponentChildren
 			return null;
 		}
 
-		$tree = $this->traced($class, $segments, $files);
+		$tree = $this->traced($class, $segments, $files, $values);
 		if ($tree === null) {
 			return new ChildAnswer([], Certainty::NEVER, [], $this->firstParty($files));
 		}
@@ -264,6 +304,9 @@ final class TracedComponentChildren implements ComponentChildren
 					$innerKey = $parentClass . "\0" . $innerPath;
 					$files += $this->dependencies[$innerKey][0] ?? [];
 					$absent += $this->dependencies[$innerKey][1] ?? [];
+					foreach ($inner === null ? [] : $inner->getValueDependencies() as $value) {
+						$values[$value[0] . "\0" . $value[1]] = $value;
+					}
 
 					if ($inner === null) {
 						return new ChildAnswer(
@@ -392,11 +435,27 @@ final class TracedComponentChildren implements ComponentChildren
 	/**
 	 * @param non-empty-list<string> $segments
 	 * @param array<string, true> $files
+	 * @param array<string, array{string, string}> $values
 	 */
-	private function traced(ClassReflection $class, array $segments, array &$files): ?ComponentTreeState
+	private function traced(
+		ClassReflection $class,
+		array $segments,
+		array &$files,
+		array &$values
+	): ?ComponentTreeState
 	{
 		$this->traced[] = $class->getName() . "\0" . implode('-', $segments);
-		$hooks = new ComponentTreeTraceHooks($this->reflectionProvider, $this->nette, [], $this->tree, $this->memo);
+		$overrides = new HierarchyOverrides($this->finality, $this->boundary);
+		$hooks = new ComponentTreeTraceHooks(
+			$this->reflectionProvider,
+			$this->nette,
+			[],
+			$this->tree,
+			$this->memo,
+			null,
+			null,
+			$overrides,
+		);
 		$composer = new Composer(
 			$this->reflectionProvider,
 			$this->summaries,
@@ -443,6 +502,10 @@ final class TracedComponentChildren implements ComponentChildren
 
 		foreach ([...$composer->getReadFiles(), ...$hooks->getReadFiles()] as $file) {
 			$files[$file] = true;
+		}
+
+		foreach ($overrides->getValueDependencies() as $value) {
+			$values[$value[0] . "\0" . $value[1]] = $value;
 		}
 
 		return $tree !== null && $composer->getSpent() !== null

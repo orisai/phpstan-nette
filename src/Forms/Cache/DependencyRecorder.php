@@ -3,11 +3,13 @@
 namespace OriPhpstan\Nette\Forms\Cache;
 
 use PHPStan\Analyser\DependencyTracker;
+use PHPStan\Analyser\ValueDependencyCollector;
 use PHPStan\Reflection\ReflectionProvider;
 use Throwable;
 use function array_key_exists;
 use function array_keys;
 use function array_pop;
+use function explode;
 use function is_file;
 use function ltrim;
 use function sha1_file;
@@ -25,6 +27,10 @@ final class DependencyRecorder
 
 	private const ABSENT_CLASS_PREFIX = "\0absentClass\x1f";
 
+	// A value a ResultCacheValueExtension answers (the class hierarchy's, Hierarchy\Finality::dependency()): the
+	// extension class and the key follow it, the value recorded is the one the computation saw.
+	private const VALUE_PREFIX = "\0value\x1f";
+
 	/** @var list<array<string, string>> */
 	private array $frames = [];
 
@@ -35,9 +41,18 @@ final class DependencyRecorder
 
 	private ?ReflectionProvider $reflectionProvider;
 
-	public function __construct(?ReflectionProvider $reflectionProvider = null)
+	private ?ValueDependencyCollector $values;
+
+	/** @var array<string, string|null> */
+	private array $currentValues = [];
+
+	public function __construct(
+		?ReflectionProvider $reflectionProvider = null,
+		?ValueDependencyCollector $values = null
+	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
+		$this->values = $values;
 	}
 
 	public function setFingerprintValidator(FingerprintValidator $fingerprintValidator): void
@@ -144,6 +159,19 @@ final class DependencyRecorder
 		}
 	}
 
+	public function recordValue(string $extension, string $key): void
+	{
+		if ($this->frames === []) {
+			return;
+		}
+
+		$dependency = self::VALUE_PREFIX . $extension . "\x1f" . $key;
+		$value = $this->currentValue($dependency) ?? '';
+		foreach ($this->frames as $index => $_) {
+			$this->frames[$index][$dependency] = $value;
+		}
+	}
+
 	/**
 	 * Record a key's contributor fingerprint into every active frame. An entry answered inside a frame
 	 * EMBEDS that answer, whose correctness depends on the key's contributor set (which sites register
@@ -179,6 +207,14 @@ final class DependencyRecorder
 			$absentClass = self::absentClassName($key);
 			if ($absentClass !== null) {
 				$tracker->trackClassDependency($absentClass);
+
+				continue;
+			}
+
+			$valueDependency = self::valueDependency($key);
+			if ($valueDependency !== null) {
+				// @phpstan-ignore argument.type (a class-string recorded by recordValue())
+				$tracker->trackValueDependency($valueDependency[0], $valueDependency[1]);
 
 				continue;
 			}
@@ -240,6 +276,14 @@ final class DependencyRecorder
 				continue;
 			}
 
+			if (self::valueDependency($file) !== null) {
+				if ($hash === '' || $this->currentValue($file) !== $hash) {
+					return false;
+				}
+
+				continue;
+			}
+
 			$absentClass = self::absentClassName($file);
 			if ($absentClass !== null) {
 				if ($this->reflectionProvider === null || $this->reflectionProvider->hasClass($absentClass)) {
@@ -264,6 +308,34 @@ final class DependencyRecorder
 		}
 
 		return (string) substr($dependencyKey, strlen(self::ABSENT_CLASS_PREFIX));
+	}
+
+	/**
+	 * @return array{string, string}|null
+	 */
+	private static function valueDependency(string $dependencyKey): ?array
+	{
+		if (strncmp($dependencyKey, self::VALUE_PREFIX, strlen(self::VALUE_PREFIX)) !== 0) {
+			return null;
+		}
+
+		$parts = explode("\x1f", (string) substr($dependencyKey, strlen(self::VALUE_PREFIX)), 2);
+
+		return [$parts[0], $parts[1] ?? ''];
+	}
+
+	// A value is the same for the whole run, as PHPStan reads it once per run too; null where no extension answers it,
+	// which no recorded value equals.
+	private function currentValue(string $dependencyKey): ?string
+	{
+		if (array_key_exists($dependencyKey, $this->currentValues)) {
+			return $this->currentValues[$dependencyKey];
+		}
+
+		[$extension, $key] = self::valueDependency($dependencyKey) ?? ['', ''];
+		$valueExtension = $this->values === null ? null : $this->values->getExtension($extension);
+
+		return $this->currentValues[$dependencyKey] = $valueExtension === null ? null : $valueExtension->getValue($key);
 	}
 
 	public function hash(string $file): ?string

@@ -470,9 +470,23 @@
         },
         "createTemplateControl": "self",
         "filters": [],
-        "openFilterSites": [],
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/LatteForms/Fixtures/Renderer/HookBaseControl.php",
+                "line": 12,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\HookBaseControl::createComponentHookForm()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "functions": [],
-        "openFunctionSites": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/LatteForms/Fixtures/Renderer/HookBaseControl.php",
+                "line": 12,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\LatteForms\\Fixtures\\Renderer\\HookBaseControl::createComponentHookForm()",
+                "reason": "renderer in unread call"
+            }
+        ],
         "renderContexts": [],
         "renderTargetOpeners": [],
         "endContexts": [],

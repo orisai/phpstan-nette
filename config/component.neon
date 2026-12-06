@@ -78,8 +78,10 @@ services:
 				parser: @orisai.trace.sharedRichParser
 				fileHashes: @orisai.trace.fileHashes
 				configSalt: @orisai.trace.phpstanConfigSalt
+				values: @PHPStan\Analyser\ValueDependencyCollector
 			)
 			questions: @orisai.trace.openQuestions
+			finality: @orisai.trace.finality
 		autowired: false
 
 	# Handlers first-party code appends to an event of an object of another class, read ahead per file and kept per

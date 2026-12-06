@@ -6,6 +6,7 @@ use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Trace\Compose\ArrayLocals;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
@@ -87,6 +88,8 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	/** @var array<string, true> */
 	private array $keptProperties = [];
 
+	private ?HierarchyOverrides $overrides;
+
 	/**
 	 * @param list<ContainerFactories> $factories
 	 */
@@ -97,9 +100,11 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		?ComponentTreeModel $tree = null,
 		?DeclarationMemo $memo = null,
 		?ExpressionTypes $types = null,
-		?VendorBoundary $boundary = null
+		?VendorBoundary $boundary = null,
+		?HierarchyOverrides $overrides = null
 	)
 	{
+		$this->overrides = $overrides;
 		$this->nette = $nette;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->tree = $tree ?? new ComponentTreeModel($reflectionProvider);
@@ -256,7 +261,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	{
 		return $this->nette->models($target)
 			|| ComponentTree::operation($target) !== null
-			|| (FormFactories::claims($target) && !FormFactories::overridesPackage($receiver->getNativeReflection()))
+			|| (FormFactories::claims($target) && !$this->overridesPackage($receiver, $frame))
 			|| $this->generated($target) !== null
 			|| $this->factoryOf($receiver, $target->getName(), $target) !== null;
 	}
@@ -634,8 +639,14 @@ final class ComponentTreeTraceHooks implements TraceHooks
 			return true;
 		}
 
-		return FormFactories::factory($method) !== null
-			&& !FormFactories::overridesPackage($owner->getNativeReflection());
+		return FormFactories::factory($method) !== null && !$this->overridesPackage($owner, $frame);
+	}
+
+	// The class overrides a method of nette/forms its bodies call on themselves, or a subclass may.
+	private function overridesPackage(ClassReflection $class, Frame $frame): bool
+	{
+		return FormFactories::overridesPackage($class->getNativeReflection())
+			|| ($this->overrides !== null && $this->overrides->mayOverridePackage($class, $frame));
 	}
 
 	// The class a generated factory's method constructs: an interface's only method `create()`, declaring one class
@@ -712,7 +723,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
-		return false;
+		return $this->overrides !== null && $this->overrides->mayOverride($target, $receiver, $frame);
 	}
 
 	/**

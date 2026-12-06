@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
+use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SignalArm;
@@ -27,6 +28,7 @@ use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\PathState;
 use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Ir\CallSite;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\VendorBoundary;
@@ -103,6 +105,8 @@ final class RenderContextTracer
 
 	private ?ValueDependencyLog $valueDependencies;
 
+	private ?Finality $finality;
+
 	private SmartObjectEvents $events;
 
 	private SignalWiring $wiring;
@@ -152,9 +156,11 @@ final class RenderContextTracer
 		?TemplateLocators $locators = null,
 		?FileTypeMapper $fileTypeMapper = null,
 		array $eventHandlerSources = [],
-		?ValueDependencyLog $valueDependencies = null
+		?ValueDependencyLog $valueDependencies = null,
+		?Finality $finality = null
 	)
 	{
+		$this->finality = $finality;
 		$this->valueDependencies = $valueDependencies;
 		$this->valueTyper = $valueTyper;
 		$this->locators = $locators;
@@ -176,10 +182,11 @@ final class RenderContextTracer
 		);
 	}
 
-	private function recordValueDependencies(LatteTraceHooks $hooks): void
+	private function recordValueDependencies(LatteTraceHooks $hooks, HierarchyOverrides $overrides): void
 	{
 		if ($this->valueDependencies !== null) {
 			$this->valueDependencies->record($hooks->getValueDependencies());
+			$this->valueDependencies->recordCurrent($overrides->getValueDependencies());
 		}
 	}
 
@@ -221,12 +228,14 @@ final class RenderContextTracer
 		$this->lifecycleSites = [];
 		$free = Composer::freeClass($this->reflectionProvider);
 		$effects = $this->effects();
+		$overrides = new HierarchyOverrides($this->finality, $this->boundary);
 		$hooks = new LatteTraceHooks(
 			$effects,
 			$this->nette,
 			null,
 			$this->events,
 			new ComponentTreeModel($this->reflectionProvider),
+			$overrides,
 		);
 		$composer = new Composer(
 			$this->reflectionProvider,
@@ -271,7 +280,7 @@ final class RenderContextTracer
 			$readSet[] = $read;
 		}
 
-		$this->recordValueDependencies($hooks);
+		$this->recordValueDependencies($hooks, $overrides);
 
 		$this->located = $effects->getLocated();
 
@@ -335,12 +344,14 @@ final class RenderContextTracer
 			? $native->getMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
 			: null;
 		$effects = $this->effects();
+		$overrides = new HierarchyOverrides($this->finality, $this->boundary);
 		$hooks = new LatteTraceHooks(
 			$effects,
 			$this->nette,
 			$createTemplate,
 			$this->events,
 			new ComponentTreeModel($this->reflectionProvider),
+			$overrides,
 		);
 		$composer = new Composer(
 			$this->reflectionProvider,
@@ -534,7 +545,7 @@ final class RenderContextTracer
 			$readSet[] = $file;
 		}
 
-		$this->recordValueDependencies($hooks);
+		$this->recordValueDependencies($hooks, $overrides);
 
 		$this->located = $effects->getLocated();
 		$this->lifecycleSites = $hooks->getSites();

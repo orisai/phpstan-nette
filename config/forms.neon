@@ -29,6 +29,7 @@ services:
 		class: OriPhpstan\Nette\Forms\Cache\DependencyRecorder
 		arguments:
 			reflectionProvider: @reflectionProvider
+			values: @PHPStan\Analyser\ValueDependencyCollector
 
 	formShapeDependencyCollector:
 		class: OriPhpstan\Nette\Forms\Cache\ShapeDependencyCollector
@@ -537,6 +538,7 @@ services:
 			earlyTerminatingMethodCalls: %earlyTerminatingMethodCalls%
 			types: @latteScopeValueTyper
 			questions: @orisai.trace.openQuestions
+			finality: @orisai.trace.finality
 		autowired: false
 
 	# The concrete first-party subclasses of a class, which an abstract class's traced form joins.

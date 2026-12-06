@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
+use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Trace\Compose\Flow;
@@ -25,7 +26,6 @@ use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Compose\Values;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
-use OriPhpstan\Trace\Hierarchy\FinalityAnswer;
 use OriPhpstan\Trace\Includes\IncludeAnswer;
 use OriPhpstan\Trace\Includes\IncludeReach;
 use OriPhpstan\Trace\Ir\Leaf;
@@ -108,8 +108,6 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 
 	private CallResolver $calls;
 
-	private VendorBoundary $boundary;
-
 	private MethodSummaries $summaries;
 
 	/** @var array<int, IncludeReach> */
@@ -139,13 +137,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 
 	private ComponentTreeModel $tree;
 
-	private ?Finality $finality;
-
-	/** @var array<string, array{string, string}> */
-	private array $valueDependencies = [];
-
-	/** @var array<string, string> */
-	private array $closedTips = [];
+	private HierarchyOverrides $overrides;
 
 	/** @param array<int, Stmt> $callStatements */
 	public function __construct(
@@ -160,11 +152,10 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		?Finality $finality = null
 	)
 	{
-		$this->finality = $finality;
+		$this->overrides = new HierarchyOverrides($finality, $boundary);
 		$this->reflectionProvider = $reflectionProvider;
 		$this->nette = $nette;
 		$this->calls = $calls;
-		$this->boundary = $boundary;
 		$this->summaries = $summaries;
 		$this->entryFile = $entryFile;
 		$this->entryPosition = $entryPosition;
@@ -179,7 +170,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 	 */
 	public function getValueDependencies(): array
 	{
-		return array_values($this->valueDependencies);
+		return $this->overrides->getValueDependencies();
 	}
 
 	// The tips of the closed-project answers the trace rests on.
@@ -189,7 +180,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 	 */
 	public function getClosedTips(): array
 	{
-		return array_values($this->closedTips);
+		return $this->overrides->getTips();
 	}
 
 	/**
@@ -1016,7 +1007,11 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 	{
 		return $this->nette->models($target)
 			|| ComponentTree::operation($target) !== null
-			|| (FormFactories::claims($target) && !FormFactories::overridesPackage($receiver->getNativeReflection()));
+			|| (
+				FormFactories::claims($target)
+				&& !FormFactories::overridesPackage($receiver->getNativeReflection())
+				&& !$this->overrides->mayOverridePackage($receiver, $frame)
+			);
 	}
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
@@ -1471,47 +1466,9 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		return false;
 	}
 
-	// Without the closed project's class hierarchy (no Finality), a first-party method of a non-final receiver may be
-	// overridden. With it, an override is ruled out where no scanned subclass declares the method (Hierarchy\Finality),
-	// and assumed, vendor methods included, where one does or a counted test double replaces it.
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
-		if (
-			$target->isPrivate()
-			|| $target->isFinal()
-			|| $receiver->isFinalByKeyword()
-			|| $receiver->isAnonymous()
-			|| $receiver->isEnum()
-		) {
-			return false;
-		}
-
-		$file = $target->getFileName();
-		$firstParty = $file !== false && $this->boundary->isFirstParty($file);
-		if ($this->finality === null) {
-			return $firstParty;
-		}
-
-		$dependency = $this->finality->dependency($receiver, $this->entryFile);
-		if ($dependency !== null) {
-			$this->valueDependencies[$dependency[0] . "\0" . $dependency[1]] = $dependency;
-		}
-
-		$answer = $this->finality->ofMethod($receiver, $target->getName(), $this->entryFile);
-		if ($answer->isFinal()) {
-			$tip = $answer->getTip();
-			if ($tip !== null) {
-				$this->closedTips[$tip] = $tip;
-			}
-
-			return false;
-		}
-
-		return $firstParty || in_array(
-			$answer->getReason(),
-			[FinalityAnswer::EXTENDED, FinalityAnswer::DOUBLED, FinalityAnswer::UNKNOWN_DOUBLES],
-			true,
-		);
+		return $this->overrides->mayOverride($target, $receiver, $frame);
 	}
 
 	private static function domain(PathState $state): AttachmentTraceState

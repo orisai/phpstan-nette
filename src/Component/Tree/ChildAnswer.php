@@ -3,7 +3,12 @@
 namespace OriPhpstan\Nette\Component\Tree;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use PHPStan\Analyser\DependencyTracker;
+use PHPStan\Analyser\Scope;
 
+/**
+ * @phpstan-type Data array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool, list<array{string, string}>}
+ */
 final class ChildAnswer
 {
 
@@ -27,6 +32,9 @@ final class ChildAnswer
 
 	private bool $created;
 
+	/** @var list<array{string, string}> */
+	private array $valueDependencies;
+
 	/**
 	 * @param list<string> $classes
 	 * @param Certainty::* $presence
@@ -34,6 +42,7 @@ final class ChildAnswer
 	 * @param list<string> $readFiles
 	 * @param Certainty::*|null $presenceIfClosed
 	 * @param list<string> $instanceClasses
+	 * @param list<array{string, string}> $valueDependencies
 	 */
 	public function __construct(
 		array $classes,
@@ -42,9 +51,11 @@ final class ChildAnswer
 		array $readFiles = [],
 		?string $presenceIfClosed = null,
 		array $instanceClasses = [],
-		bool $created = false
+		bool $created = false,
+		array $valueDependencies = []
 	)
 	{
+		$this->valueDependencies = $valueDependencies;
 		$this->classes = $classes;
 		$this->presence = $presence;
 		$this->openReasons = $openReasons;
@@ -57,11 +68,11 @@ final class ChildAnswer
 	// The classes the child may be; empty when the trace knows none.
 
 	/**
-	 * @param array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool} $data
+	 * @param Data $data
 	 */
 	public static function fromArray(array $data): self
 	{
-		return new self($data[0], $data[1], $data[2], $data[3], $data[4], $data[5], $data[6]);
+		return new self($data[0], $data[1], $data[2], $data[3], $data[4], $data[5], $data[6], $data[7]);
 	}
 
 	/**
@@ -129,8 +140,38 @@ final class ChildAnswer
 		return $this->created;
 	}
 
+	// The class hierarchy values the answer rests on (Hierarchy\Finality::dependency()): a subclass added or removed
+	// anywhere may change it.
+
 	/**
-	 * @return array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool}
+	 * @return list<array{string, string}>
+	 */
+	public function getValueDependencies(): array
+	{
+		return $this->valueDependencies;
+	}
+
+	// The analysed file depends on the files the answer was read from and on the class hierarchy values it rests on.
+	public function track(Scope $scope): void
+	{
+		if (!$scope instanceof DependencyTracker) {
+			return;
+		}
+
+		foreach ($this->readFiles as $file) {
+			if ($file !== $scope->getFile()) {
+				$scope->trackValueDependency(ComponentTreeValueExtension::class, $file);
+			}
+		}
+
+		foreach ($this->valueDependencies as [$extension, $key]) {
+			// @phpstan-ignore argument.type (a class-string of Finality::dependency())
+			$scope->trackValueDependency($extension, $key);
+		}
+	}
+
+	/**
+	 * @return Data
 	 */
 	public function toArray(): array
 	{
@@ -142,6 +183,7 @@ final class ChildAnswer
 			$this->presenceIfClosed,
 			$this->instanceClasses,
 			$this->created,
+			$this->valueDependencies,
 		];
 	}
 
