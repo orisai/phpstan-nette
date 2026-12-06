@@ -1513,7 +1513,8 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
     framework callback such as `onSuccess[]`, reflection) is not seen and the clone may stay certain — type the
     parameter.
   The names a removal spells are not compared (owner, above): `unset($h['other'])` keeps a proof for `form` possible.
-- **A string naming a detaching method** (coordinator's default of 2026-12-06, owner to confirm): a bare string has no
+- **A string naming a detaching method** (coordinator's default of 2026-12-06, OWNER-CONFIRMED 2026-12-06: "That's
+  correct"): a bare string has no
   receiver and calls nothing; every call it may name a method in has one and is judged there — `$x->$name()` (a
   method called by a name not known) and `[$x, $name]` (the array callable) — and a static callable string
   (`'X::removeComponent'`) cannot call these instance methods. It is counted only as an item of an array, or the value
