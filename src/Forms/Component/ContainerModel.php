@@ -61,6 +61,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\UnionType;
 use ReflectionMethod;
+use function array_key_exists;
 use function array_keys;
 use function array_merge;
 use function array_slice;
@@ -104,6 +105,9 @@ final class ContainerModel
 	/** @var array<int, array{m: ClassMethod, nodes: array<class-string<Node>, array<Node>>}> */
 	private array $methodBodyNodeCache = [];
 
+	/** @var array<string, array{0: Class_, 1: ClassMethod}|null> */
+	private array $ownerAndEnclosingCache = [];
+
 	private FormShapes $shapes;
 
 	private OpenQuestions $questions;
@@ -140,6 +144,7 @@ final class ContainerModel
 		$this->currentFile = $file;
 		$this->fileClassesCache = [];
 		$this->methodBodyNodeCache = [];
+		$this->ownerAndEnclosingCache = [];
 	}
 
 	/**
@@ -1899,17 +1904,24 @@ final class ContainerModel
 	 */
 	public function ownerAndEnclosing(Scope $scope): ?array
 	{
+		$this->evictOnFileChange($scope->getFile());
+		if (!$scope->isInClass()) {
+			return null;
+		}
+
+		$key = $scope->getClassReflection()->getName() . "\0" . $scope->getFunctionName();
+		if (array_key_exists($key, $this->ownerAndEnclosingCache)) {
+			$this->cache->recorder()->record($scope->getFile());
+
+			return $this->ownerAndEnclosingCache[$key];
+		}
+
 		$ownerNode = $this->ownerClassNode($scope);
-		if ($ownerNode === null) {
-			return null;
-		}
+		$enclosing = $ownerNode === null ? null : $this->enclosingMethod($ownerNode, $scope);
 
-		$enclosing = $this->enclosingMethod($ownerNode, $scope);
-		if ($enclosing === null) {
-			return null;
-		}
-
-		return [$ownerNode, $enclosing];
+		return $this->ownerAndEnclosingCache[$key] = $ownerNode === null || $enclosing === null
+			? null
+			: [$ownerNode, $enclosing];
 	}
 
 	private function eventCallbackFormParamShape(Variable $node, Scope $scope): ?FormShape
