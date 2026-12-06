@@ -181,7 +181,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   other methods calling an accessor included, and the `$presenter`, `$linkCurrent` and `$form` magic properties) — traced into the methods, classes and files it calls,
   vendor code included, and reported as possibly throwing where some path attaches it or code the analysis does not
   read may — and `action*()`/`render*()`/`handle*()` returning a value and `getComponents()` with arguments on
-  nette/component-model 4 reported
+  nette/component-model 4 reported; in a `closed` project a helper of a non-final class no scanned subclass overrides
+  (test doubles per the tracing core's `countTestDoubles`) is followed as final, so its certain finding stays certain,
+  the tip stating the assumption
 - Latte and components: a template's reads of its renderer's children (`$control['x']`, `$presenter['x']`,
   `getComponent('x')`, `{control x}`) are typed and judged per class rendering the template, so a
   subclass's factory override or a factory only some renderers declare is seen, while a read through a form keeps
