@@ -569,7 +569,7 @@ reasons left on a consumer application. Each is an assumption a certain finding 
   determines whether repeated method calls give the same result and which calls on the same object might cause the
   call result to change. But I don't expect it to work across method calls and it will never be completely reliable.
   If it is easy (and does not cost much), we might support it. But otherwise … this should be guarded with isset.").
-  The spike found it neither easy nor cheap within one body ([follow-ups](follow-ups.md#forms)), so a field added
+  The spike found it neither easy nor cheap within one body ([forms.md](forms.md#which-answer-a-read-takes)), so a field added
   under a condition and read under the same condition stays `possiblyNoSuchComponent` / `possiblyMissingValue`, and
   across methods it is not supported at all. The trade-off: such code needs an `isset()` the condition makes
   redundant at runtime.
@@ -1592,7 +1592,7 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
 - **Recursive types end** (PHPStan 2.4 `RecursiveType`, `__recursive<…>`/`__recursion<N>`, and a recursive alias): the
   code walking what an iterable may hold (`ComponentTypes::mayContainComponent()`) keeps the types it has seen, by
   their cache description, and stops at 16 levels of different types (answering "may", the sound side); the other
-  walks of types are listed with their verdicts in follow-ups.md ("Type traversals and recursive types").
+  walks of types are listed with their verdicts in phpstan-engine.md ("Type traversals and recursive types").
 - Pinned by `InferenceFormCloneRuleTest::testCollectionsOfComponentsAndTheirElements`,
   `ComponentTypesTest`, and `ComponentAddsUntypedSpawnTest::testAnElementOfACollectionOfComponentsIsAComponent` (both
   tiers).

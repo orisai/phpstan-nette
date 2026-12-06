@@ -2914,6 +2914,10 @@ the template's class is unknown (a renderer with the floor or a dynamic pairing,
 read of a variable the template itself assigned first (`{var $title = …}{$title}`) still counts, and so does a variable
 an include passes explicitly while the includer's template class also declares it.
 
+Consuming the detector's verdicts in turn (a template rendered only by dead PHP reported as orphaned) would yield little
+for presenters and controls: the detector's `NetteUsageProvider` marks their convention methods as used by name, by
+design.
+
 ## Recursive types (phpstan-src#7257)
 
 PHPStan 2.4.0 ships recursive types and type aliases referring to themselves. The library adopts no recursive type
