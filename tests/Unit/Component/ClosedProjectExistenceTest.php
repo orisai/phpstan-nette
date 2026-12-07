@@ -34,6 +34,7 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 	{
 		$this->analyse(
 			[
+				__DIR__ . '/ClosedProjectExistence/LoneBaseControl.php',
 				__DIR__ . '/ClosedProjectExistence/LoneControl.php',
 				__DIR__ . '/ClosedProjectExistence/ExtendedControl.php',
 				__DIR__ . '/ClosedProjectExistence/ExtendingControl.php',
@@ -43,6 +44,12 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 					"Component 'nope' does not exist on " . self::NS . 'ExtendedControl.',
 					13,
 					'No path holds it here, and ' . self::NS . 'ExtendedControl declares no createComponentNope().',
+				],
+				[
+					"Component 'nope' does not exist on " . self::NS . 'LoneBaseControl.',
+					13,
+					'No path holds it here, and ' . self::NS . 'LoneBaseControl declares no createComponentNope(). Closed'
+						. ' project: no class extends ' . self::NS . 'LoneBaseControl.',
 				],
 				[
 					"Component 'nope' does not exist on " . self::NS . 'LoneControl.',

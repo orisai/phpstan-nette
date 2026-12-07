@@ -74,10 +74,10 @@ final class ChildExistence
 		}
 	}
 
-	// Whether a subclass may declare the factory: of a class a scanned subclass of the closed project extends or a
-	// counted test double replaces (Finality, as HierarchyOverrides::subclassed()); where nothing is known of the
-	// subclasses (an open project, an abstract class), the class is read as written. With the tip of the closed
-	// project's answer where it rules a subclass out.
+	// Whether a subclass may declare the factory: of a class a scanned subclass of the closed project extends (an
+	// abstract one too) or a counted test double replaces (Finality, as HierarchyOverrides::subclassed()); where nothing
+	// is known of the subclasses (an open project, a class not scanned), the class is read as written. With the tip of
+	// the closed project's answer where it rules a subclass out.
 
 	/**
 	 * @return array{bool, string|null}

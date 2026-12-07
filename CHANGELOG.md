@@ -188,8 +188,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   read may — and `action*()`/`render*()`/`handle*()` returning a value and `getComponents()` with arguments on
   nette/component-model 4 reported; in a `closed` project a class no scanned subclass extends, or a helper no scanned
   subclass overrides (test doubles per the tracing core's `countTestDoubles`), is final for every domain: the
-  attachment, forms, component-tree and Latte traces follow the helper as final, `static::CONST` reads the class's
-  constant, a component read the class does not hold is certainly missing (the tip stating the assumption), a
+  attachment, forms, component-tree and Latte traces follow the helper as final (an abstract class's too, decided by
+  its subclasses), `static::CONST` reads the class's constant where no scanned subclass redeclares it, a component read the class does not hold is certainly missing (the tip stating the assumption), a
   protected form handler or property of the class is not written by other code, and a clone of the class copies what
   its constructor attached; where a scanned subclass overrides the helper or a counted test double replaces it, the
   findings resting on it are possible; an open project's code is read as written, a subclass in other code

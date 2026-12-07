@@ -17,7 +17,15 @@ final class OpenCountedTest extends ClosedProjectCombinationCase
 
 	protected static function expected(): array
 	{
-		return [self::certain(), self::certain(), self::certain(), self::certain(), self::certain()];
+		return [
+			self::certain(),
+			self::certain(),
+			self::certain(),
+			self::certain(),
+			self::certain(),
+			self::certain(),
+			self::certain(),
+		];
 	}
 
 }
