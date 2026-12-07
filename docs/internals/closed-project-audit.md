@@ -77,7 +77,7 @@ incomplete index in a closed one) the code is read as written
 
 | Site | Open project before (7e35b039..985550e4) | Open project now | Closed project |
 |---|---|---|---|
-| N1, `AttachmentTracer::constructedAsWritten()` | possible (not final) | unchanged: possible (own ruling, the narrow typed-clone proof) | unchanged |
+| N1, `AttachmentTracer::constructedClasses()` | possible (not final) | unchanged: possible (own ruling, the narrow typed-clone proof) | an extended class certain where every concrete scanned subclass runs its constructor and is proven itself (2026-12-07; was possible) |
 | N2, `HierarchyOverrides::mayOverride()` for the attachment trace | first-party helper may be overridden (since the trace's start, 2026-11-18) | followed as written | unchanged; an incomplete index now as written (was: may be overridden); an abstract class by its subclasses (2026-12-07) |
 | N3, `ReadPoint::finality()` | a helper counts as a certain add only private/final | counts unless a scanned subclass overrides it | unchanged |
 | N4, `ChildExistence::openness()` | reason "a subclass may declare its factory" for every non-final class | only for a class a scanned subclass extends or a counted double replaces | unchanged for a scanned class, an abstract one too (2026-12-07); an unscanned class now without the reason (the adds index's known subclasses stay reasons) |
@@ -90,8 +90,14 @@ An abstract method (or an interface's) called late-bound stays an opaque call in
 body to read (`HierarchyOverrides::mayOverride()`), as the attachment trace answered from its start.
 
 - **N1** built for a class nothing extends: `AttachmentTracer::constructedAsWritten()` (final by keyword, or `Finality`
-  final; a counted double keeps it open), the construction traced with the scope. An extended class needs the core to
-  record whether a subclass's constructor calls the parent's (follow-ups).
+  final; a counted double keeps it open), the construction traced with the scope. For an extended class (2026-12-07):
+  `AttachmentTracer::constructedClasses()` takes the class (unless abstract) and its concrete scanned subclasses
+  (`Finality::hierarchyOf()`, the dependency on the scope) where constructing each runs the class's constructor (the
+  core's `runsConstructor`: every constructor between calls `parent::__construct()`, an inherited one counts), no
+  counted generated double may skip it and no subclass is anonymous; each class is then proven as a final one is (its
+  construction traced, no escape, no detaching code in its hierarchy, `ClonedChildren::formsConstructed()`). Pinned by
+  the stores' `clone` (a subclass whose constructor skips the parent's: possible) and `clone kept` (a subclass calling
+  it: certain) in `ClosedProjectStoresInvalidationTest`.
 - **Abstract classes** (2026-12-07): the core's `Finality` answers an abstract class from its subclasses (it answered
   "not a class" before, which read an abstract control's helpers, `static::` constants and child reads as written in a
   closed project too, a certain finding where a scanned subclass overrides the helper). Pinned: the attachment rule's

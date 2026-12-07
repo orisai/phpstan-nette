@@ -78,10 +78,11 @@ final class ClonedChildren
 	}
 
 	// The classes of the forms containers the construction of each class attaches on every path, as children or under
-	// children, and of the children between, where each class is final (its constructor ran as written), the
-	// construction neither runs the clone nor lets the object escape, and no code of the class's hierarchy or of a
-	// child's between detaches a child or may detach one; null otherwise. Other code detaching one is not looked for
-	// (the narrow proof, design-rulings.md).
+	// children, and of the children between, where each class is constructed as written (final; in a closed project
+	// one nothing extends, or each of the concrete subclasses running its constructor, AttachmentTracer::
+	// constructedClasses()), the construction neither runs the clone nor lets the object escape, and no code of the
+	// class's hierarchy or of a child's between detaches a child or may detach one; null otherwise. Other code detaching
+	// one is not looked for (the narrow proof, design-rulings.md).
 
 	/**
 	 * @param non-empty-list<string> $classes
@@ -92,16 +93,24 @@ final class ClonedChildren
 		$forms = [];
 		$between = [];
 		$files = [];
+		$exact = [];
 		foreach ($classes as $class) {
 			if (!$this->reflectionProvider->hasClass($class)) {
 				return null;
 			}
 
-			$reflection = $this->reflectionProvider->getClass($class);
-			if (!$this->tracer->constructedAsWritten($reflection, $scope)) {
+			$constructed = $this->tracer->constructedClasses($this->reflectionProvider->getClass($class), $scope);
+			if ($constructed === null) {
 				return null;
 			}
 
+			foreach ($constructed as $reflection) {
+				$exact[$reflection->getName()] = $reflection;
+			}
+		}
+
+		foreach ($exact as $reflection) {
+			$class = $reflection->getName();
 			$construction = $this->tracer->construction($reflection, $scope);
 			$files = [...$files, ...$construction->getReadFiles()];
 			$constructed = $construction->getForms();
