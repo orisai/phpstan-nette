@@ -9,8 +9,8 @@ use Nette\Forms\Controls\TextInput;
 abstract class AttachmentBase extends Control
 {
 
-	// An override in a subclass may attach where this does not, so the access may throw, not always.
-	public function overridableHelperLeavesItPossiblyDetached(): void
+	// An open project reads the helper as written: a subclass overriding it is not assumed.
+	public function overridableHelperLeavesItDetached(): void
 	{
 		$input = new TextInput();
 		$this->prepare($input);
