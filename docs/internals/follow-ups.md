@@ -442,7 +442,8 @@ Implemented as designed (design-rulings.md, "Adds follow call sites into an unty
 
 - **Two hops**: an untyped parameter passed on to another untyped parameter (`forward($h) { $this->drop($h); }`) is not
   followed, for the adds and the removals; the finding stays certain. Following it needs the collector to record
-  arguments that are themselves fed parameters and a fixpoint at the end of the run.
+  arguments that are themselves fed parameters and a fixpoint at the end of the run. Deferred by the owner (2026-12-07)
+  until a real project shows the need.
 - **An array of components built in a variable before the call** (`$items = [$a, $b]; $helper->each($items);`) is
   seen by the typed tier only; the syntactic tier reads an array literal written in the call. A file no worker
   analysed is the reflection fallback, so the gap shows only where the index stands in for a file.
