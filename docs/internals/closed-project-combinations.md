@@ -115,21 +115,17 @@ findings, all in `scripts/forms/locals/main.php`: one `noSuchComponent` becomes 
 ## The consumers on this branch
 
 - N2, `AttachmentTraceHooks::mayOverride()`: asks `Finality::ofMethod()` when the trace is given the analysed scope
-  (`AttachmentTracer::trace(…, $scope)`, from `UnattachedParentAccessRule`); a final answer rules the override out and
-  its tip joins the certain finding; the answer's value dependency is tracked on the scope. `traceAt()` and
-  `construction()` (the typed-clone proof, `ComponentExistenceRule`) keep the previous behaviour: they have no scope to
-  record the dependency on.
+  (`AttachmentTracer::trace(…, $scope)`; `traceAt()` and `construction()` pass it too since 2026-12-07); a final answer
+  rules the override out and its tip joins the certain finding; the answer's value dependency is tracked on the scope.
 - The core's T1, `ScopeFeed::boundByCall()`: in phpstan-trace.
+- Since 2026-12-07 (closed-project-audit.md, "Status"): N1 for a class nothing extends, N3, N4 (with the tip), N10
+  (protected members), N11 and N12 (conservative without `Finality`, the stores carrying the hierarchy values), N15
+  (closed project only). N9 stays: `Forms\Index\SubclassUniverse` is collected over the analysed set, not the
+  scanned set (the fold-in follow-up).
 
-Listed with what blocks them (not changed):
-
-| Site | Today | Blocker |
-|---|---|---|
-| N11, forms / tree / Latte `mayOverride()` = false | optimistic in every project | the traces' answers are persisted across files (FormShapeCache, the component tree store, the Latte stores); a value dependency must be recorded in their envelopes and replayed to the asking file, which the stores do not carry yet; then the open-project churn above is the price (owner's call) |
-| N12, `static::` read as the lexical class (`ComponentTreeModel`, `LiteralTypes`, `ChoiceItemKeyResolver`, `LocalVariableClassTracker`) | optimistic | the same persisted stores; the core's own `static::` (ScopeFeed) is converted |
-| N15, `FormFactories::overridesPackage()` | checks the known receiver only | needs `Finality` in `FormFactories` and the store dependency above |
-| N9, non-abstract form factories traced exact | optimistic | `Forms\Index\SubclassUniverse` is collected data over the analysed set, not the scanned set; joining with the core's index is the fold-in follow-up |
-| N1, the typed-clone proof | not touched (owner) | — |
+Benchmark, 2026-12-07 (copy of phpstan-nette-benchmark, `make findings` against `expected/`): the findings of
+`wip/closed-sites` equal v1.x's in an open and in a closed project, and the closed project's equal the open one's —
+the generated application holds no non-final helper, `static::` constant or protected handler these sites decide.
 
 ## Summary
 

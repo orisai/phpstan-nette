@@ -1697,6 +1697,22 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   application to set `projectType: closed` once, for PHPStan and for this extension. The value is a PHPStan parameter,
   so it is part of PHPStan's result-cache key and every store's salt, and of the `PhpFactsCache` envelope as before.
 
+## No scanned subclass is `final`, the optimistic sites conservative, 2026-12-06 (implemented 2026-12-07)
+
+- **In a `closed` project a class no scanned subclass extends (a method no scanned subclass overrides) is `final`**
+  (owner, 2026-12-06), test doubles counted by default (`orisai.trace.countTestDoubles`, hand-written and generated);
+  the core's `Hierarchy\Finality` answers it, and every answer resting on it records the class's hierarchy value
+  (`Finality::dependency()`) on the reading file's scope or in the envelope of the store keeping it.
+- **The optimistic sites become conservative for an open project and for an extended class** (owner, 2026-12-06): the
+  forms, tree and Latte traces assume a first-party helper of a non-final class may be overridden (N11), `static::` may
+  name a subclass redeclaring the constant (N12); measured moves are in the fixtures (`MAbstractHookOverrideFollowed`,
+  `MLateStaticFieldName`, the Latte render-facts snapshots' "renderer in unread call" openings). One reading kept
+  optimistic in an open project on purpose: a nette/forms model of a receiver whose class may override a package
+  method (N15) — the package body followed instead would assume the same.
+- **Public properties, and protected ones of a non-final class, count as possibly components** (owner, 2026-12-06);
+  the hierarchy refines the protected ones of a class nothing extends (the forms trace's handlers and properties, N10).
+- Status per site: [closed-project-audit.md](closed-project-audit.md) ("Status").
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

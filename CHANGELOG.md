@@ -186,9 +186,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   other methods calling an accessor included, and the `$presenter`, `$linkCurrent` and `$form` magic properties) — traced into the methods, classes and files it calls,
   vendor code included, and reported as possibly throwing where some path attaches it or code the analysis does not
   read may — and `action*()`/`render*()`/`handle*()` returning a value and `getComponents()` with arguments on
-  nette/component-model 4 reported; in a `closed` project a helper of a non-final class no scanned subclass overrides
-  (test doubles per the tracing core's `countTestDoubles`) is followed as final, so its certain finding stays certain,
-  the tip stating the assumption
+  nette/component-model 4 reported; in a `closed` project a class no scanned subclass extends, or a helper no scanned
+  subclass overrides (test doubles per the tracing core's `countTestDoubles`), is final for every domain: the
+  attachment, forms, component-tree and Latte traces follow the helper as final, `static::CONST` reads the class's
+  constant, a component read the class does not hold is certainly missing (the tip stating the assumption), a
+  protected form handler or property of the class is not written by other code, and a clone of the class copies what
+  its constructor attached; in an open project or for an extended class a first-party helper may be overridden and
+  `static::` may name a subclass, and the findings resting on them are possible
 - Latte and components: a template's reads of its renderer's children (`$control['x']`, `$presenter['x']`,
   `getComponent('x')`, `{control x}`) are typed and judged per class rendering the template, so a
   subclass's factory override or a factory only some renderers declare is seen, while a read through a form keeps
