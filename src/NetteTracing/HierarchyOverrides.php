@@ -15,8 +15,9 @@ use function in_array;
 // Whether a late-bound call of a trace may run an override the trace does not read (TraceHooks::mayOverride()), one per
 // trace. A private or final method, a final receiver: never; an abstract first-party method: always. Otherwise only where
 // the closed project's class hierarchy knows a scanned subclass declaring the method or a counted test double replacing
-// it, vendor methods included. Where nothing is known of the subclasses (an open project, an abstract class, no
-// Finality), the code is read as written (design-rulings.md, 2026-12-07); where no subclass declares it, as final.
+// it, vendor methods included; an abstract class is answered from its subclasses as any class. Where nothing is known
+// of the subclasses (an open project, a class not scanned, an incomplete index, no Finality), the code is read as
+// written (design-rulings.md, 2026-12-07); where no subclass declares it, as final.
 // The question is asked for the code of the trace's entry class (a free trace's: the receiver's), so a stored answer
 // is the same whichever file asks it. The value dependencies of the answers and the tips of those widened are kept.
 final class HierarchyOverrides
@@ -131,8 +132,9 @@ final class HierarchyOverrides
 	}
 
 	// The class `static` names in the frame where what is read through it cannot differ in a subclass: its constant
-	// (private or final constants never do) or its name; null where a scanned subclass or a counted test double of the
-	// closed project may be the class. Where nothing is known of the subclasses, the class is read as written.
+	// (private or final constants never do) or its name; null where a scanned subclass of the closed project redeclaring
+	// the constant (for the name: any scanned subclass, or a counted test double) may be the class. Where nothing is known
+	// of the subclasses, the class is read as written.
 	public static function lateStatic(?self $overrides, Frame $frame, ?string $constant = null): ?ClassReflection
 	{
 		$lexical = $frame->getLexicalClass();
@@ -156,7 +158,9 @@ final class HierarchyOverrides
 
 		$consumer = self::consumer($class, $frame);
 		$overrides->depend($finality->dependency($class, $consumer));
-		$answer = $finality->ofClass($class, $consumer);
+		$answer = $constant === null
+			? $finality->ofClass($class, $consumer)
+			: $finality->ofConstant($class, $constant, $consumer);
 		if ($overrides->closed($answer)) {
 			return $class;
 		}

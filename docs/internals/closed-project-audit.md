@@ -70,19 +70,20 @@ The rulings of the owner ([closed-project-combinations.md](closed-project-combin
 scanned subclass is `final`; an open project read as written") applied; the remaining TODOs are in
 [follow-ups.md](follow-ups.md#closed-project). In a closed project the class hierarchy index decides from evidence: a
 scanned subclass overriding the method (redeclaring the constant, extending the class) or a counted test double keeps
-the answer possible, nothing extending it makes it final with a tip. Where nothing is known of the subclasses (an open
-project; an abstract class, a class not scanned or an incomplete index in a closed one) the code is read as written
+the answer possible, nothing extending it makes it final with a tip; an abstract class is answered from its subclasses
+as any class (2026-12-07). Where nothing is known of the subclasses (an open project; a class not scanned or an
+incomplete index in a closed one) the code is read as written
 (the owner's practical assumption of 2026-12-07; `HierarchyOverrides::subclassed()` tells the two apart).
 
 | Site | Open project before (7e35b039..985550e4) | Open project now | Closed project |
 |---|---|---|---|
 | N1, `AttachmentTracer::constructedAsWritten()` | possible (not final) | unchanged: possible (own ruling, the narrow typed-clone proof) | unchanged |
-| N2, `HierarchyOverrides::mayOverride()` for the attachment trace | first-party helper may be overridden (since the trace's start, 2026-11-18) | followed as written | unchanged; an abstract class or an incomplete index now as written (was: may be overridden) |
+| N2, `HierarchyOverrides::mayOverride()` for the attachment trace | first-party helper may be overridden (since the trace's start, 2026-11-18) | followed as written | unchanged; an incomplete index now as written (was: may be overridden); an abstract class by its subclasses (2026-12-07) |
 | N3, `ReadPoint::finality()` | a helper counts as a certain add only private/final | counts unless a scanned subclass overrides it | unchanged |
-| N4, `ChildExistence::openness()` | reason "a subclass may declare its factory" for every non-final class | only for a class a scanned subclass extends or a counted double replaces | unchanged for a concrete scanned class; an abstract or unscanned class now without the reason (the adds index's known subclasses stay reasons) |
+| N4, `ChildExistence::openness()` | reason "a subclass may declare its factory" for every non-final class | only for a class a scanned subclass extends or a counted double replaces | unchanged for a scanned class, an abstract one too (2026-12-07); an unscanned class now without the reason (the adds index's known subclasses stay reasons) |
 | N10, `TracedFormShapes::notExtended()` | protected members open | unchanged (rulings on what writes a property) | unchanged |
-| N11, forms / tree / Latte `mayOverride()` | first-party helper may be overridden | followed as written (as before 7e35b039) | unchanged; abstract class / incomplete index as for N2 |
-| N12, `HierarchyOverrides::lateStatic()` | `static::` may name a subclass | the class (as before a8f7a6e0) | unchanged; abstract class / incomplete index as for N2 |
+| N11, forms / tree / Latte `mayOverride()` | first-party helper may be overridden | followed as written (as before 7e35b039) | unchanged; incomplete index and abstract class as for N2 |
+| N12, `HierarchyOverrides::lateStatic()` | `static::` may name a subclass | the class (as before a8f7a6e0) | `static::CONST` possible only where a scanned subclass redeclares the constant (`Finality::ofConstant()`, 2026-12-07; was: any subclass); incomplete index and abstract class as for N2 |
 | N15, `HierarchyOverrides::mayOverridePackage()` | model claimed | unchanged | unchanged |
 
 An abstract method (or an interface's) called late-bound stays an opaque call in every trace and project: it has no
@@ -91,6 +92,15 @@ body to read (`HierarchyOverrides::mayOverride()`), as the attachment trace answ
 - **N1** built for a class nothing extends: `AttachmentTracer::constructedAsWritten()` (final by keyword, or `Finality`
   final; a counted double keeps it open), the construction traced with the scope. An extended class needs the core to
   record whether a subclass's constructor calls the parent's (follow-ups).
+- **Abstract classes** (2026-12-07): the core's `Finality` answers an abstract class from its subclasses (it answered
+  "not a class" before, which read an abstract control's helpers, `static::` constants and child reads as written in a
+  closed project too, a certain finding where a scanned subclass overrides the helper). Pinned: the attachment rule's
+  combination project (`tests/Unit/ClosedProject`, `HelperBaseControl` certain with the tip,
+  `OverriddenBaseControl` possible in a closed project, both certain in an open one), `ClosedProjectExistenceTest`
+  (`LoneBaseControl`), the stores' `forms abstract` and `tree abstract` (`ClosedProjectStoresInvalidationTest`).
+  The same test pins a counted generated double for the forms, tree and Latte traces (`forms double`, `tree double`,
+  `latte double`: a `createMock()` in a new test file turns the certain finding possible) and a subclass not
+  redeclaring the constant keeping `static::NAME` certain (`forms static kept`).
 - **N2, N11** built: every trace asks `HierarchyOverrides::mayOverride()`. Their stores carry the hierarchy values:
   `FormShapeCache` frames (`DependencyRecorder::recordValue()`), `ChildAnswerStore` (format 2, values checked on load,
   `ChildAnswer::track()`), the Latte facts (`ValueDependencyLog::recordCurrent()`).
@@ -101,7 +111,8 @@ body to read (`HierarchyOverrides::mayOverride()`), as the attachment trace answ
 - **N10** built for protected members of a class nothing extends (`TracedFormShapes::notExtended()`); public members
   and extended classes stay open.
 - **N12** built: `static::CONST` and `static::class` read through `HierarchyOverrides::lateStatic()` (the trace's
-  entry class where it is the lexical one's subclass; a private or final constant is exact) in `ComponentTreeModel`,
+  entry class where it is the lexical one's subclass; a private or final constant is exact; a constant no scanned
+  subclass redeclares is the class's, `Finality::ofConstant()`) in `ComponentTreeModel`,
   `LiteralTypes` and `setItems()` (`ChoiceItemKeyResolver`); `static::m()`'s single constant return was already sound
   (an override's return is covariant), and `LocalVariableClassTracker`'s declared return class is an upper bound.
 - **N15** built: `HierarchyOverrides::mayOverridePackage()` — in a closed project a model is not claimed for a receiver

@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Component\Invalidation;
 
+use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
@@ -13,6 +14,8 @@ use function explode;
 use function preg_match;
 use function sort;
 use function str_replace;
+use function strlen;
+use function substr;
 
 // The forms, tree and Latte traces follow a helper of a non-final class as final where no scanned subclass of the closed
 // project overrides it, read `static::NAME` as the class's own constant where no scanned subclass may redeclare it, and
@@ -20,7 +23,9 @@ use function str_replace;
 // their answers are kept across runs (FormShapeCache, ChildAnswerStore, PhpFactsCache). The stored answer carries the
 // class hierarchy value it rests on: a subclass (overriding the helper, redeclaring the constant), added in a new file
 // nothing else names, re-analyses the reader and the new file on the next warm run, and the reader is told what a cold
-// run tells; deleting it turns the finding back; an edit of an unrelated file re-analyses that file alone.
+// run tells; deleting it turns the finding back; an edit of an unrelated file re-analyses that file alone. The same holds
+// for an abstract class (answered from its subclasses), for a test double (counted) and, for a subclass not redeclaring
+// the constant, with the finding kept.
 final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 {
 
@@ -36,6 +41,10 @@ final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 		foreach (['forms', 'tree', 'latte', 'forms static', 'tree static', 'clone', 'forms property'] as $store) {
 			yield $store . ', forked workers' => [$store, false];
 			yield $store . ', spawned workers' => [$store, true];
+		}
+
+		foreach (['forms abstract', 'tree abstract', 'forms static kept', 'forms double', 'tree double', 'latte double'] as $store) {
+			yield $store . ', forked workers' => [$store, false];
 		}
 	}
 
@@ -58,10 +67,11 @@ final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 			$warm = $scenario->run();
 			self::assertSame(0, $warm->getReanalysedFiles(), $warm->getDiagnostics());
 
-			$scenario->write('Overriding.php', self::overriding($store));
+			$file = self::isDouble($store) ? 'tests/HolderTest.php' : 'Overriding.php';
+			$scenario->write($file, self::overriding($store));
 			$added = $scenario->run();
 			self::assertSame(
-				self::sorted([...$readers, 'Overriding.php']),
+				self::sorted([...$readers, $file]),
 				$added->getAnalysedFiles(),
 				$added->getDiagnostics(),
 			);
@@ -69,7 +79,7 @@ final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 			self::assertSame($possible, self::findings($settled), $settled->getErrorText());
 			self::assertSame(self::findings($settled), self::findings($scenario->cold()));
 
-			$scenario->delete('Overriding.php');
+			$scenario->delete($file);
 			$removed = $scenario->run();
 			self::assertSame($readers, $removed->getAnalysedFiles(), $removed->getDiagnostics());
 			$settled = $scenario->settle();
@@ -85,9 +95,21 @@ final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 		}
 	}
 
+	private static function isDouble(string $store): bool
+	{
+		return substr($store, -strlen(' double')) === ' double';
+	}
+
+	// The store a variant seeds and expects as: an abstract Holder as the plain one, a test double and a subclass not
+	// redeclaring the constant as the overriding one.
+	private static function base(string $store): string
+	{
+		return str_replace([' abstract', ' double', ' kept'], '', $store);
+	}
+
 	private function scenario(string $store): InvalidationScenario
 	{
-		if ($store === 'latte') {
+		if (self::base($store) === 'latte') {
 			return InvalidationScenario::create(
 				dirname(__DIR__, 4),
 				'closed-stores-latte',
@@ -118,6 +140,18 @@ final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 	}
 
 	private function seed(InvalidationScenario $scenario, string $store): void
+	{
+		$this->seedBase($scenario, self::base($store));
+		if (substr($store, -strlen(' abstract')) === ' abstract') {
+			$holder = $scenario->getSourceDir() . '/Holder.php';
+			FileSystem::write(
+				$holder,
+				str_replace("\nclass Holder ", "\nabstract class Holder ", FileSystem::read($holder)),
+			);
+		}
+	}
+
+	private function seedBase(InvalidationScenario $scenario, string $store): void
 	{
 		$scenario->write('tests/.keep', '');
 		$scenario->write('Unrelated.php', self::unrelated('1'));
@@ -340,6 +374,27 @@ PHP);
 	 */
 	private static function expectations(string $store): array
 	{
+		if ($store === 'forms static kept') {
+			[$readers, $certain] = self::expectations('forms static');
+
+			return [$readers, $certain, $certain];
+		}
+
+		if ($store === 'latte double') {
+			[$readers, $certain] = self::expectations('latte');
+
+			return [
+				$readers,
+				$certain,
+				[
+					'card.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $badge might not be defined. |'
+					. ' Its renderer Holder hands itself to code the trace does not read in Holder::render(), so the'
+					. ' variables of this template are not known completely.',
+				],
+			];
+		}
+
+		$store = self::base($store);
 		if ($store === 'forms property') {
 			return [
 				['Holder.php'],
@@ -404,6 +459,36 @@ PHP);
 
 	private static function overriding(string $store): string
 	{
+		if (self::isDouble($store)) {
+			return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class HolderTest extends PHPUnit\Framework\TestCase
+{
+
+	public function testIt(): void
+	{
+		$this->createMock(Holder::class);
+	}
+
+}
+
+PHP;
+		}
+
+		if ($store === 'forms static kept') {
+			return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Overriding extends Holder
+{
+
+}
+
+PHP;
+		}
+
+		$store = self::base($store);
 		if ($store === 'clone' || $store === 'forms property') {
 			return <<<'PHP'
 <?php declare(strict_types = 1);

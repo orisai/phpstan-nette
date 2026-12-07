@@ -17,11 +17,14 @@ final class ClosedCountedTest extends ClosedProjectCombinationCase
 
 	protected static function expected(): array
 	{
-		// BothControl, FakedControl, HelperControl, MockedControl, OverriddenControl.
+		// BothControl, FakedControl, HelperBaseControl, HelperControl, MockedControl, OverriddenBaseControl,
+		// OverriddenControl.
 		return [
 			self::possible(),
 			self::possible(),
+			self::certain(self::closedTip('HelperBaseControl')),
 			self::certain(self::closedTip('HelperControl')),
+			self::possible(),
 			self::possible(),
 			self::possible(),
 		];

@@ -8,7 +8,7 @@ the owner's decisions in [design-rulings.md](design-rulings.md). Work on the tra
 orisai/phpstan-trace `docs/internals/follow-ups.md` ("the core's follow-ups" below).
 
 - [Needs a look](#needs-a-look): results to confirm on a consumer application
-- [Closed project](#closed-project): abstract classes, tips, the class hierarchy at N1, N3, N4, N9, N10, N12,
+- [Closed project](#closed-project): tips, the class hierarchy at N1, N3, N4, N9, N10, N12,
   folding the area indexes into the core's
 - [Forms](#forms): values read in other methods, clones and copies, dynamic forms, the move onto the core, the read
   point, residuals
@@ -46,15 +46,11 @@ Design, sites and traps: [closed-project-audit.md](closed-project-audit.md); the
 [closed-project-combinations.md](closed-project-combinations.md); the core's index and `Finality`: orisai/phpstan-trace
 `docs/internals/class-hierarchy.md`. The owner's rulings: in a `closed` project "no scanned subclass of X (overriding
 m)" is equivalent to `final`, a scanned subclass or a counted test double keeps an answer possible, and an open
-project is read as written (the practical assumption of 2026-12-07, design-rulings.md). Built: the core's `ScopeFeed::boundByCall()` (T1), the attachment trace's `mayOverride()` (N2), N11, N12, N15
+project is read as written (the practical assumption of 2026-12-07, design-rulings.md). An abstract class of a closed
+project is answered from its subclasses as any class (the core's `Finality`, 2026-12-07). Built: the core's `ScopeFeed::boundByCall()` (T1), the attachment trace's `mayOverride()` (N2), N11, N12, N15
 with the stores carrying the hierarchy values, N3, N4, N10 (protected members of a class nothing extends), the
 attachment traces with the scope and N1 for a class nothing extends (status per site: closed-project-audit.md).
 
-- **Abstract classes in a closed project.** The core's `Finality` answers an abstract class (an interface, a trait)
-  "not a class" without reading its subclasses, so a helper of an abstract control, its `static::` constants and its
-  child reads are read as written in a closed project too (as in an open one), even where a scanned subclass overrides
-  the helper or redeclares the constant. Asking the index for the overriders of an abstract class's method (and the
-  subclasses declaring a factory) would make them evidence there; the core offers no such answer today.
 - **Tips of the forms, tree and Latte findings.** The traces of N11, N12 and N15 keep the tips of the answers that
   ruled an override out (`HierarchyOverrides::getTips()`), but no finding of those domains states them yet: the forms
   shapes, the stored tree answers (`ChildAnswer`) and the Latte render facts carry no tip channel. N4's tip and N2's are

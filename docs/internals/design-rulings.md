@@ -1710,8 +1710,8 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   components only when the package itself defines the component or its dependency does it. I'd revert to the
   optimistic approach and document it as a practical assumption."; it replaces the ruling of 2026-12-06 "the
   optimistic sites become conservative for an open project and for an extended class"). Where nothing is known of the
-  subclasses — an open project, and in a closed one an abstract class, a class the index did not scan or an incomplete
-  index (`Finality` answers open without a subclass) — a subclass in someone else's code overriding a helper,
+  subclasses — an open project, and in a closed one a class the index did not scan or an incomplete index (`Finality`
+  answers open without a subclass; an abstract class is answered from its subclasses since 2026-12-07) — a subclass in someone else's code overriding a helper,
   redeclaring a constant or a package method, or declaring a component factory is assumed not to change which named
   components exist: the attachment trace (N2), the forms, tree and Latte traces (N11) follow a first-party helper of a
   non-final class as written, `static::CONST`/`static::class` name the class (N12), a nette/forms model stays claimed
