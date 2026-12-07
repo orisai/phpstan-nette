@@ -448,8 +448,8 @@ call is handed — its receiver (`$this` for a call on `self`, `static` or `pare
 - `overridable`: the body is entered, but the hooks' `mayOverride()` says an override the trace does not read may
   run instead — a call on `$this` or `static::` in a body of the traced object, or on a receiver the domain typed
   (`receiverClass()`) rather than one the trace created; the paths running the read body and those handing the
-  call's values to the override join. The Latte domain never asks for it: each concrete renderer is traced for its
-  own class.
+  call's values to the override join. Each concrete renderer is traced for its own class, so for the Latte domain
+  it matters for an abstract renderer's abstract hook and a closed project's overridden helper.
 
 An internal function changes what it is handed only through a by-reference parameter or a callable it runs: only those
 arguments are handed, and every argument when it takes a callable (`array_map()`); `call_user_func()` and
@@ -873,7 +873,9 @@ state in which nothing is known of its parameters, `AttachmentTraceHooks` over t
 - `beforeCall()` records, for each accessor call of the traced body itself, what its receiver may be
   (`AttachmentVerdict`); `condition()` decides `$x !== null` for an object the trace knows, so the nullsafe
   `$parent?->addComponent($this)` in a constructor runs for a parent the caller passes;
-- `mayOverride()` is true for a first-party method that is neither private nor final on a class that is not final;
+- `mayOverride()` (`HierarchyOverrides`, shared by every trace) is true for an abstract first-party method, and for a
+  method a scanned subclass of a closed project overrides or a counted test double replaces; an open project is read
+  as written;
 - `models()` claims the component model's operations (`ComponentTree::operation()`), so their vendor bodies are not
   followed, also on a first-party class using the `ArrayAccess` trait; `boundaryCall()` records, for each read of a
   named child in the traced body itself, whether the receiver holds the child once the read has run

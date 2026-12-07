@@ -284,9 +284,13 @@ project gets the same treatment for now.
 In a closed project a class no class of your paths extends, and a method no subclass overrides, count as `final`
 (test doubles count as subclasses, see `countTestDoubles`): a helper `$this->build($form)` of a non-final control is
 followed as written, `static::NAME` is the class's own constant, a component the class does not hold certainly does
-not exist. A finding resting on it says so in its tip ("Closed project: no class extends App\HomeControl."). In an
-open project, or where a subclass exists, the same findings are possible: a subclass may override the helper or
-redeclare the constant. Declare such a class `final`, or set `projectType: closed`, to keep them certain.
+not exist. A finding resting on it says so in its tip ("Closed project: no class extends App\HomeControl."). Where a
+subclass of your paths overrides the helper or redeclares the constant, or a counted test double replaces it, the
+same findings are possible.
+
+An open project (a library) is read as written too, as a practical assumption: a subclass in someone else's code is
+assumed not to change which components exist by overriding a helper, redeclaring a constant or declaring a component
+factory. A library should work only with the components it or its dependencies define.
 
 ```neon
 parameters:
