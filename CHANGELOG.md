@@ -191,8 +191,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   attachment, forms, component-tree and Latte traces follow the helper as final, `static::CONST` reads the class's
   constant, a component read the class does not hold is certainly missing (the tip stating the assumption), a
   protected form handler or property of the class is not written by other code, and a clone of the class copies what
-  its constructor attached; in an open project or for an extended class a first-party helper may be overridden and
-  `static::` may name a subclass, and the findings resting on them are possible
+  its constructor attached; where a scanned subclass overrides the helper or a counted test double replaces it, the
+  findings resting on it are possible; an open project's code is read as written, a subclass in other code
+  overriding a helper, redeclaring a constant or declaring a component factory assumed not to change which components
+  exist (a practical assumption)
 - Latte and components: a template's reads of its renderer's children (`$control['x']`, `$presenter['x']`,
   `getComponent('x')`, `{control x}`) are typed and judged per class rendering the template, so a
   subclass's factory override or a factory only some renderers declare is seen, while a read through a form keeps

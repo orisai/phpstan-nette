@@ -66,30 +66,49 @@ often the widened answer would fire in an application (H/M/L).
 
 ### Status (2026-12-07)
 
-The rulings of the owner ([closed-project-combinations.md](closed-project-combinations.md)) applied; the remaining
-TODOs are in [follow-ups.md](follow-ups.md#closed-project).
+The rulings of the owner ([closed-project-combinations.md](closed-project-combinations.md); design-rulings.md "No
+scanned subclass is `final`; an open project read as written") applied; the remaining TODOs are in
+[follow-ups.md](follow-ups.md#closed-project). In a closed project the class hierarchy index decides from evidence: a
+scanned subclass overriding the method (redeclaring the constant, extending the class) or a counted test double keeps
+the answer possible, nothing extending it makes it final with a tip. Where nothing is known of the subclasses (an open
+project; an abstract class, a class not scanned or an incomplete index in a closed one) the code is read as written
+(the owner's practical assumption of 2026-12-07; `HierarchyOverrides::subclassed()` tells the two apart).
+
+| Site | Open project before (7e35b039..985550e4) | Open project now | Closed project |
+|---|---|---|---|
+| N1, `AttachmentTracer::constructedAsWritten()` | possible (not final) | unchanged: possible (own ruling, the narrow typed-clone proof) | unchanged |
+| N2, `HierarchyOverrides::mayOverride()` for the attachment trace | first-party helper may be overridden (since the trace's start, 2026-11-18) | followed as written | unchanged; an abstract class or an incomplete index now as written (was: may be overridden) |
+| N3, `ReadPoint::finality()` | a helper counts as a certain add only private/final | counts unless a scanned subclass overrides it | unchanged |
+| N4, `ChildExistence::openness()` | reason "a subclass may declare its factory" for every non-final class | only for a class a scanned subclass extends or a counted double replaces | unchanged for a concrete scanned class; an abstract or unscanned class now without the reason (the adds index's known subclasses stay reasons) |
+| N10, `TracedFormShapes::notExtended()` | protected members open | unchanged (rulings on what writes a property) | unchanged |
+| N11, forms / tree / Latte `mayOverride()` | first-party helper may be overridden | followed as written (as before 7e35b039) | unchanged; abstract class / incomplete index as for N2 |
+| N12, `HierarchyOverrides::lateStatic()` | `static::` may name a subclass | the class (as before a8f7a6e0) | unchanged; abstract class / incomplete index as for N2 |
+| N15, `HierarchyOverrides::mayOverridePackage()` | model claimed | unchanged | unchanged |
+
+An abstract method (or an interface's) called late-bound stays an opaque call in every trace and project: it has no
+body to read (`HierarchyOverrides::mayOverride()`), as the attachment trace answered from its start.
 
 - **N1** built for a class nothing extends: `AttachmentTracer::constructedAsWritten()` (final by keyword, or `Finality`
   final; a counted double keeps it open), the construction traced with the scope. An extended class needs the core to
   record whether a subclass's constructor calls the parent's (follow-ups).
-- **N2** built (`HierarchyOverrides::mayOverride()`, shared by every trace).
+- **N2, N11** built: every trace asks `HierarchyOverrides::mayOverride()`. Their stores carry the hierarchy values:
+  `FormShapeCache` frames (`DependencyRecorder::recordValue()`), `ChildAnswerStore` (format 2, values checked on load,
+  `ChildAnswer::track()`), the Latte facts (`ValueDependencyLog::recordCurrent()`).
 - **N3** built: `ReadPoint::addedBefore()` takes a `$final` callback (`ReadPoint::finality()`, `Finality::ofMethod()`
   on the scope's class, dependency on the scope) from `VisibleAdds` and `FormReadJudge`.
 - **N4** built: `ChildExistence::openness()` asks `Finality::ofClass()` (dependency on the scope); a closed answer
   drops `SUBCLASS` and its tip ends the certain finding (`ExistenceVerdict`, `TemplateExistenceVerdict`).
 - **N10** built for protected members of a class nothing extends (`TracedFormShapes::notExtended()`); public members
   and extended classes stay open.
-- **N11** built: the forms, tree and Latte traces ask `HierarchyOverrides::mayOverride()` — without `Finality` (an open
-  project) a first-party method may be overridden, with it as the attachment trace. Their stores carry the values:
-  `FormShapeCache` frames (`DependencyRecorder::recordValue()`), `ChildAnswerStore` (format 2, values checked on load,
-  `ChildAnswer::track()`), the Latte facts (`ValueDependencyLog::recordCurrent()`).
 - **N12** built: `static::CONST` and `static::class` read through `HierarchyOverrides::lateStatic()` (the trace's
   entry class where it is the lexical one's subclass; a private or final constant is exact) in `ComponentTreeModel`,
   `LiteralTypes` and `setItems()` (`ChoiceItemKeyResolver`); `static::m()`'s single constant return was already sound
   (an override's return is covariant), and `LocalVariableClassTracker`'s declared return class is an upper bound.
 - **N15** built: `HierarchyOverrides::mayOverridePackage()` — in a closed project a model is not claimed for a receiver
-  a scanned subclass extends overriding a method the package's bodies call on their object; in an open project the
-  claim stays (the body followed instead would assume no override too).
+  a scanned subclass extends overriding a method the package's bodies call on their object.
+- **T1** (the core, `ScopeFeed::boundByCall()`): a non-final method of a non-final class is bound only by a closed
+  `Finality` answer; in an open project PHPStan's side effects of such a call stay unused (conservative). It decides
+  call effects, not which components exist, so the practical assumption does not reach it; unchanged.
 - N5, N6, N8, N9, N14, N16, N17: not started (follow-ups).
 
 `PackageType` in nette today: `ComponentAdds` (N7) and `ChildExistence` (N4) branch on it; `Latte/Bridge/PhpFactsCache.php`
@@ -268,5 +287,9 @@ Built as option (a), the owner's choice of 2026-12-06 ("Let's prefer standard so
 4. For Fact 2: a collected-data rule (types, one run) or a syntactic pre-analysis index (no types)? Proposal: the
    collector, as removals are rare and their receivers' types matter. Answered 2026-12-06: the collector (built, above).
 5. Should the optimistic sites (N9, N11, N12, N15, N17) become conservative in a library or for an extended class once
-   the index exists? The owner's ruling: they become conservative for an open project and for an extended class
-   ([closed-project-combinations.md](closed-project-combinations.md)); what blocks each is in follow-ups.md.
+   the index exists? The owner's ruling of 2026-12-06 (conservative for an open project and for an extended class) was
+   replaced on 2026-12-07: "The conservative approach might be way too annoying. Removals almost never happen. And
+   generally, code should work with specific named components only when the package itself defines the component or
+   its dependency does it. I'd revert to the optimistic approach and document it as a practical assumption." An open
+   project is read as written; in a closed project a scanned subclass or a counted test double keeps an answer
+   possible (Status above).

@@ -123,8 +123,8 @@ under this weaker identifier; the tip says why (`AttachmentVerdict`):
   or a `catch` after an attach in the `try` attaches it;
 - **handed to or reachable by code the analysis does not read** — an opaque call (a dynamic name, an internal function
   keeping its argument, a body that cannot be read, the vendor budget), a method a subclass may override (a call on
-  `$this` or `static` of a first-party method that is neither private nor final, in a class that is not final), an
-  abstract hook, or a store out of the trace's sight (a property of an object the trace does not keep, an array, a
+  `$this` or `static` of a method a scanned subclass of a closed project overrides or a counted test double replaces;
+  an open project is read as written, design-rulings.md 2026-12-07), an abstract hook, or a store out of the trace's sight (a property of an object the trace does not keep, an array, a
   static property, a closure stored or kept by such code, a reference) followed by any call; a closure capturing the
   component and invoked in the body attaches it on some paths only, as its captured component is not known to be the
   only one;

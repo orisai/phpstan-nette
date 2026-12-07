@@ -1697,18 +1697,31 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   application to set `projectType: closed` once, for PHPStan and for this extension. The value is a PHPStan parameter,
   so it is part of PHPStan's result-cache key and every store's salt, and of the `PhpFactsCache` envelope as before.
 
-## No scanned subclass is `final`, the optimistic sites conservative, 2026-12-06 (implemented 2026-12-07)
+## No scanned subclass is `final`; an open project read as written, 2026-12-06/07
 
 - **In a `closed` project a class no scanned subclass extends (a method no scanned subclass overrides) is `final`**
   (owner, 2026-12-06), test doubles counted by default (`orisai.trace.countTestDoubles`, hand-written and generated);
   the core's `Hierarchy\Finality` answers it, and every answer resting on it records the class's hierarchy value
-  (`Finality::dependency()`) on the reading file's scope or in the envelope of the store keeping it.
-- **The optimistic sites become conservative for an open project and for an extended class** (owner, 2026-12-06): the
-  forms, tree and Latte traces assume a first-party helper of a non-final class may be overridden (N11), `static::` may
-  name a subclass redeclaring the constant (N12); measured moves are in the fixtures (`MAbstractHookOverrideFollowed`,
-  `MLateStaticFieldName`, the Latte render-facts snapshots' "renderer in unread call" openings). One reading kept
-  optimistic in an open project on purpose: a nette/forms model of a receiver whose class may override a package
-  method (N15) — the package body followed instead would assume the same.
+  (`Finality::dependency()`) on the reading file's scope or in the envelope of the store keeping it. A scanned subclass
+  overriding the method (redeclaring the constant, extending the class) or a counted test double keeps the answer
+  possible (`HierarchyOverrides::subclassed()`).
+- **An open project's code is read as written: a practical assumption** (owner, 2026-12-07: "The conservative approach
+  might be way too annoying. Removals almost never happen. And generally, code should work with specific named
+  components only when the package itself defines the component or its dependency does it. I'd revert to the
+  optimistic approach and document it as a practical assumption."; it replaces the ruling of 2026-12-06 "the
+  optimistic sites become conservative for an open project and for an extended class"). Where nothing is known of the
+  subclasses — an open project, and in a closed one an abstract class, a class the index did not scan or an incomplete
+  index (`Finality` answers open without a subclass) — a subclass in someone else's code overriding a helper,
+  redeclaring a constant or a package method, or declaring a component factory is assumed not to change which named
+  components exist: the attachment trace (N2), the forms, tree and Latte traces (N11) follow a first-party helper of a
+  non-final class as written, `static::CONST`/`static::class` name the class (N12), a nette/forms model stays claimed
+  (N15), `$this->m($form)` counts as a certain add (N3), and a child read of a class that holds no such child lacks
+  the reason "a subclass may declare its factory" (N4). A finding resting on it carries no tip (only the closed
+  project's answers do). Not an assumption: an abstract method (or an interface's) has no body to read, so its call
+  stays an opaque call of the trace. Kept as before, by their own rulings: the typed-clone proof (N1) needs a class
+  whose constructor ran as written (`final`, or nothing extends it in a closed project; the narrow proof of
+  2026-12-06), and a protected handler or property of a non-final class counts as written by other code (N10, the
+  rulings on untyped properties).
 - **Public properties, and protected ones of a non-final class, count as possibly components** (owner, 2026-12-06);
   the hierarchy refines the protected ones of a class nothing extends (the forms trace's handlers and properties, N10).
 - Status per site: [closed-project-audit.md](closed-project-audit.md) ("Status").

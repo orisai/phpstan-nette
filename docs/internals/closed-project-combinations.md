@@ -1,7 +1,9 @@
 # Closed project: the four combinations of project type and test doubles (2026-12-06)
 
-The owner's rulings: in a `closed` project "no scanned subclass of X (overriding m)" is equivalent to `final`; the
-optimistic sites become conservative for open projects and for extended classes. Undecided: whether test doubles count.
+The owner's rulings: in a `closed` project "no scanned subclass of X (overriding m)" is equivalent to `final`; an open
+project is read as written, a subclass in someone else's code assumed not to change which components exist (2026-12-07,
+replacing "the optimistic sites become conservative for open projects and for extended classes" of 2026-12-06); test
+doubles count by default.
 This page measures the four combinations of PHPStan's `projectType` (`closed`, `open`) and the tracing core's
 `orisai.trace.countTestDoubles` (`true`, `false`) on a fixture project and on the benchmark. The index and
 the decision are the core's: orisai/phpstan-trace `docs/internals/class-hierarchy.md`.
@@ -28,14 +30,15 @@ the two directories):
 
 | Class | closed, counted | closed, not counted | open, counted | open, not counted |
 |---|---|---|---|---|
-| `HelperControl` (nothing extends it) | always throws ¹ | always throws ¹ | may throw | may throw |
-| `OverriddenControl` (production subclass) | may throw | may throw | may throw | may throw |
-| `MockedControl` (generated doubles) | may throw | always throws ² | may throw | may throw |
-| `FakedControl` (hand-written double) | may throw | always throws ² | may throw | may throw |
-| `BothControl` (both kinds) | may throw | always throws ² | may throw | may throw |
+| `HelperControl` (nothing extends it) | always throws ¹ | always throws ¹ | always throws ³ | always throws ³ |
+| `OverriddenControl` (production subclass) | may throw | may throw | always throws ³ | always throws ³ |
+| `MockedControl` (generated doubles) | may throw | always throws ² | always throws ³ | always throws ³ |
+| `FakedControl` (hand-written double) | may throw | always throws ² | always throws ³ | always throws ³ |
+| `BothControl` (both kinds) | may throw | always throws ² | always throws ³ | always throws ³ |
 
 ¹ Tip: "… Closed project: no subclass of …\HelperControl overrides prepare()."
 ² Tip: the same, plus "Its test doubles are not counted."
+³ No tip: an open project reads `prepare()` as written (the practical assumption of 2026-12-07); until then "may throw".
 
 Runtime, pinned by `Tests\ClosedProjectRuntimeTest` (PHPUnit, the real nette classes):
 
@@ -107,10 +110,10 @@ Why nothing moves: the generated application extends only its abstract bases (`B
 so "counted" and "not counted" cannot differ. Its 2003 non-final classes are all "closed" in a closed project — the
 precision is available, the benchmark exercises no site that uses it.
 
-The optimistic sites made conservative, measured as a cost (not on this branch, see below): the forms, tree and Latte
-traces' `mayOverride()` (N11) answering true for every non-final method in an open project changes 3 benchmark
-findings, all in `scripts/forms/locals/main.php`: one `noSuchComponent` becomes `possiblyNoSuchComponent`, two
-`phpstan.dumpType` widen (`TextInput` to `IComponent`, `*ERROR*` to `IComponent`).
+The optimistic sites made conservative, measured as a cost before 7e35b039 (and reverted on 2026-12-07): the forms,
+tree and Latte traces' `mayOverride()` (N11) answering true for every non-final method in an open project changed 3
+benchmark findings, all in `scripts/forms/locals/main.php`: one `noSuchComponent` became `possiblyNoSuchComponent`,
+two `phpstan.dumpType` widened (`TextInput` to `IComponent`, `*ERROR*` to `IComponent`).
 
 ## The consumers on this branch
 
@@ -118,10 +121,11 @@ findings, all in `scripts/forms/locals/main.php`: one `noSuchComponent` becomes 
   (`AttachmentTracer::trace(…, $scope)`; `traceAt()` and `construction()` pass it too since 2026-12-07); a final answer
   rules the override out and its tip joins the certain finding; the answer's value dependency is tracked on the scope.
 - The core's T1, `ScopeFeed::boundByCall()`: in phpstan-trace.
-- Since 2026-12-07 (closed-project-audit.md, "Status"): N1 for a class nothing extends, N3, N4 (with the tip), N10
-  (protected members), N11 and N12 (conservative without `Finality`, the stores carrying the hierarchy values), N15
-  (closed project only). N9 stays: `Forms\Index\SubclassUniverse` is collected over the analysed set, not the
-  scanned set (the fold-in follow-up).
+- Since 2026-12-07 (closed-project-audit.md, "Status", with the table of each site in an open and a closed
+  project): N1 for a class nothing extends, N3, N4 (with the tip), N10 (protected members), N11 and N12 (the stores
+  carrying the hierarchy values), N15 (closed project only). An open project is read as written at N2, N3, N4, N11,
+  N12 and N15 (the owner's practical assumption of 2026-12-07). N9 stays: `Forms\Index\SubclassUniverse` is
+  collected over the analysed set, not the scanned set (the fold-in follow-up).
 
 Benchmark, 2026-12-07 (copy of phpstan-nette-benchmark, `make findings` against `expected/`): the findings of
 `wip/closed-sites` equal v1.x's in an open and in a closed project, and the closed project's equal the open one's —
