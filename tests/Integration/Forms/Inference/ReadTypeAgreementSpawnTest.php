@@ -82,7 +82,7 @@ final class ReadTypeAgreementSpawnTest extends BaseTestCase
 		}
 
 		self::assertSame([], $disagreed);
-		self::assertCount(107, $agreed);
+		self::assertCount(108, $agreed);
 		$doubled = [];
 		foreach ($followUps as $at => $messages) {
 			if (isset($agreed[$at])) {

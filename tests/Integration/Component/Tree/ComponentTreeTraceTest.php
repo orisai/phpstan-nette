@@ -63,9 +63,7 @@ final class ComponentTreeTraceTest extends PHPStanTestCase
 		yield 'kept where the container is in sight' => [TreeOwner::class, 'pruned-kept', 'TreeLeaf happens'];
 		yield 'added to each iterated child, maybe none' => [TreeOwner::class, 'swept-inner-mark', 'TreeLeaf maybe'];
 		yield 'no factory on a container in sight' => [TreeOwner::class, 'pruned-nope', ' maybe, never unless added later'];
-
-		// An open project: a subclass may override the factory, whose child is then of a class not known.
-		yield 'a factory adding the child itself' => [TreeOwner::class, 'selfAdding', ' happens'];
+		yield 'a factory adding the child itself' => [TreeOwner::class, 'selfAdding', 'TreeLeaf happens'];
 		yield 'a child added under a dynamic name' => [TreeOwner::class, 'dynamic-x', ' maybe'];
 		yield 'no factory, not added' => [TreeOwner::class, 'nope', ' maybe'];
 		yield 'added by a vendor helper handing the name on' => [TreeForm::class, 'title', 'TextInput happens'];

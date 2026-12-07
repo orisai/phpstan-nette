@@ -13,9 +13,10 @@ use function array_values;
 use function in_array;
 
 // Whether a late-bound call of a trace may run an override the trace does not read (TraceHooks::mayOverride()), one per
-// trace. A private or final method, a final receiver: never. Without the closed project's class hierarchy (no
-// Finality), a first-party method may be overridden; with it, an override is ruled out where no scanned subclass
-// declares the method, and assumed, vendor methods included, where one does or a counted test double replaces it.
+// trace. A private or final method, a final receiver: never; an abstract first-party method: always. Otherwise only where
+// the closed project's class hierarchy knows a scanned subclass declaring the method or a counted test double replacing
+// it, vendor methods included. Where nothing is known of the subclasses (an open project, an abstract class, no
+// Finality), the code is read as written (design-rulings.md, 2026-12-07); where no subclass declares it, as final.
 // The question is asked for the code of the trace's entry class (a free trace's: the receiver's), so a stored answer
 // is the same whichever file asks it. The value dependencies of the answers and the tips of those widened are kept.
 final class HierarchyOverrides
@@ -59,10 +60,14 @@ final class HierarchyOverrides
 			return false;
 		}
 
-		$file = $target->getFileName();
-		$firstParty = $file !== false && $this->boundary->isFirstParty($file);
+		if ($target->isAbstract()) {
+			$file = $target->getFileName();
+
+			return $file !== false && $this->boundary->isFirstParty($file);
+		}
+
 		if ($this->finality === null) {
-			return $firstParty;
+			return false;
 		}
 
 		$consumer = self::consumer($receiver, $frame);
@@ -72,7 +77,7 @@ final class HierarchyOverrides
 			return false;
 		}
 
-		return $firstParty || self::subclassed($answer);
+		return self::subclassed($answer);
 	}
 
 	// Whether a subclass of the receiver may override a method of nette/forms the package's own bodies call on their
@@ -126,8 +131,8 @@ final class HierarchyOverrides
 	}
 
 	// The class `static` names in the frame where what is read through it cannot differ in a subclass: its constant
-	// (private or final constants never do) or its name; null where a subclass may be the class. Without the hierarchy
-	// (null), only a class no subclass can extend is.
+	// (private or final constants never do) or its name; null where a scanned subclass or a counted test double of the
+	// closed project may be the class. Where nothing is known of the subclasses, the class is read as written.
 	public static function lateStatic(?self $overrides, Frame $frame, ?string $constant = null): ?ClassReflection
 	{
 		$lexical = $frame->getLexicalClass();
@@ -144,15 +149,9 @@ final class HierarchyOverrides
 			}
 		}
 
-		if ($overrides === null) {
-			return null;
-		}
-
-		$file = $class->getFileName();
-		$firstParty = $file !== null && $overrides->boundary->isFirstParty($file);
-		$finality = $overrides->finality;
-		if ($finality === null) {
-			return $firstParty ? null : $class;
+		$finality = $overrides === null ? null : $overrides->finality;
+		if ($overrides === null || $finality === null) {
+			return $class;
 		}
 
 		$consumer = self::consumer($class, $frame);
@@ -162,7 +161,7 @@ final class HierarchyOverrides
 			return $class;
 		}
 
-		return $firstParty || self::subclassed($answer) ? null : $class;
+		return self::subclassed($answer) ? null : $class;
 	}
 
 	private static function consumer(ClassReflection $receiver, ?Frame $frame): ?string
@@ -200,7 +199,8 @@ final class HierarchyOverrides
 		return true;
 	}
 
-	private static function subclassed(FinalityAnswer $answer): bool
+	// Whether the open answer rests on evidence of a subclass: a scanned one declaring it, or a counted test double.
+	public static function subclassed(FinalityAnswer $answer): bool
 	{
 		return in_array(
 			$answer->getReason(),

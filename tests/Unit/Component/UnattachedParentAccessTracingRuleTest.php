@@ -112,13 +112,13 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 		);
 	}
 
-	public function testACallAnOverrideMayReplaceLeavesItPossiblyDetached(): void
+	public function testAnOpenProjectFollowsAHelperAsWrittenAndAnAbstractHookAsUnread(): void
 	{
 		$unread = 'it is handed to or reachable by code the analysis does not read';
 		$this->analyse(
 			[self::Fixtures . '/AttachmentBase.php'],
 			[
-				[self::possibly(), 17, self::possiblyTip($unread)],
+				[self::certain('getForm'), 17, self::certainTip('getForm(false)')],
 				[self::possibly(), 25, self::possiblyTip($unread)],
 			],
 		);

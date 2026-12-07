@@ -10,6 +10,7 @@ use OriPhpstan\Trace\Facts\StatementPosition;
 use OriPhpstan\Trace\Facts\Structure;
 use OriPhpstan\Trace\Facts\VariableEffects;
 use OriPhpstan\Trace\Hierarchy\Finality;
+use OriPhpstan\Trace\Hierarchy\FinalityAnswer;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -31,6 +32,7 @@ use PHPStan\Analyser\Scope;
 use function array_reverse;
 use function array_values;
 use function count;
+use function in_array;
 use function is_array;
 use function is_string;
 use function strncmp;
@@ -290,15 +292,16 @@ final class ReadPoint
 			: null;
 	}
 
-	// Whether no subclass of the scope's class, the one holding the read, overrides its method in the closed project
-	// (Finality), the dependency of the answer recorded on the scope; null without the class hierarchy.
+	// Whether the method of the scope's class, the one holding the read, runs as written: unless a scanned subclass of
+	// the closed project overrides it or a counted test double replaces it (as HierarchyOverrides::subclassed()), the
+	// dependency of the answer recorded on the scope.
 
 	/**
 	 * @return (callable(ClassLike, string): bool)|null
 	 */
 	public static function finality(?Finality $finality, Scope $scope): ?callable
 	{
-		if ($finality === null || !$scope->isInClass()) {
+		if (!$scope->isInClass()) {
 			return null;
 		}
 
@@ -306,7 +309,14 @@ final class ReadPoint
 
 		return static fn (ClassLike $class, string $method): bool => $class instanceof Stmt\Class_
 			&& DeclaredNames::ofClass($class) === $reflection->getName()
-			&& $finality->ofMethod($reflection, $method, $scope->getFile(), $scope)->isFinal();
+			&& (
+				$finality === null
+				|| !in_array(
+					$finality->ofMethod($reflection, $method, $scope->getFile(), $scope)->getReason(),
+					[FinalityAnswer::EXTENDED, FinalityAnswer::DOUBLED, FinalityAnswer::UNKNOWN_DOUBLES],
+					true,
+				)
+			);
 	}
 
 	/**
