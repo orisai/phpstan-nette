@@ -46,29 +46,40 @@ Design, sites and traps: [closed-project-audit.md](closed-project-audit.md); the
 [closed-project-combinations.md](closed-project-combinations.md); the core's index and `Finality`: orisai/phpstan-trace
 `docs/internals/class-hierarchy.md`. The owner's rulings: in a `closed` project "no scanned subclass of X (overriding
 m)" is equivalent to `final`, and the optimistic sites become conservative for an open project and for an extended
-class. Built: the core's `ScopeFeed::boundByCall()` (T1) and the attachment trace's `mayOverride()` (N2).
+class. Built: the core's `ScopeFeed::boundByCall()` (T1), the attachment trace's `mayOverride()` (N2), N11, N12, N15
+with the stores carrying the hierarchy values, N3, N4, N10 (protected members of a class nothing extends), the
+attachment traces with the scope and N1 for a class nothing extends (status per site: closed-project-audit.md).
 
-- **N11, N12, N15 conservative.** The forms, tree and Latte traces' `mayOverride()` (false today), `static::` read as
-  the lexical class (`ComponentTreeModel`, `LiteralTypes`, `ChoiceItemKeyResolver`, `LocalVariableClassTracker`) and
-  `FormFactories::overridesPackage()` (the known receiver only). Blocked on value dependencies in the envelopes of the
-  persisted stores (`FormShapeCache`, the component tree store, the Latte stores), replayed to the file reading a
-  stored answer; the open-project churn on the benchmark is then 3 findings (an owner's call).
-- **N1, the typed-clone proof for a non-final class** (`ClonedChildren::formsConstructed()`): certain only for a final
-  class today; with `Finality`, also for a class nothing extends in a closed project. It must read the core's record
-  that a subclass may skip the parent's constructor (`HierarchyAnswer`, a counted generated double possibly does),
-  which no consumer reads yet.
-- **N3 and N4**: `ReadPoint::certainAdds()` counts `$this->m($r)` as a certain add only when `m` cannot be overridden;
-  `ChildExistence::isOpen()`/`resolved()` keep the `SUBCLASS` reason for a non-final class with add reasons. Both widen
-  with `Finality::ofMethod()`/`ofClass()`, N3 by "no subclass overrides m".
-- **`traceAt()` and `construction()` with the scope**: `ComponentExistenceRule` and the cloned-children proof call the
-  attachment tracer without a scope, so they keep `mayOverride()` without `Finality`; passing the scope (and recording
-  the dependency on it) lets them use it.
+- **Tips of the forms, tree and Latte findings.** The traces of N11, N12 and N15 keep the tips of the answers that
+  ruled an override out (`HierarchyOverrides::getTips()`), but no finding of those domains states them yet: the forms
+  shapes, the stored tree answers (`ChildAnswer`) and the Latte render facts carry no tip channel. N4's tip and N2's are
+  stated.
+- **Stores the hierarchy values do not reach.** `ResolvedAppendStore`/`CrossClassEventHandlers` (the handlers other
+  classes append) and the outer read of `ComponentExistenceRule::classLevel()` do not record the class hierarchy values
+  of the tree answers they read (nor their read files, a gap older than the closed project).
+- **N1 for an extended class.** The typed-clone proof holds for a class nothing extends in a closed project
+  (`AttachmentTracer::constructedAsWritten()`); for an extended class whose every subclass calls
+  `parent::__construct()` it needs the core's index to record whether a subclass's constructor calls the parent's (and
+  a counted generated double as possibly skipping it); the core offers no such record. No tip states the assumption on
+  the clone finding yet.
+- **N4 and test doubles.** The pending existence answer drops the `SUBCLASS` reason in a closed project where the adds
+  index found no reason (known subclasses declaring the factory are reasons); a counted test double replacing a
+  `createComponent<Name>()` is not counted there.
+- **N3 has no fixture of its own.** Where `ReadPoint` decides a read the forms trace already answers the same way (the
+  trace follows the helper as final by N11), so no finding moves by N3 alone in the fixtures written so far.
+- **N10 for public members and for an extended class.** A public handler method or property, and a protected one of an
+  extended class (only the subclasses writing it should count), stay open: they need a call index and the subclass
+  list of the core's index (`Finality` answers "extended", not by whom). The untyped-property judgement of the adds
+  (`ComponentAdds::untypedPropertyMayHold()`, protected of a non-final class counts) does not ask `Finality` yet: its
+  answers are read during the analysis of a file without a scope to record the dependency on.
+- **N12 in `LocalVariableClassTracker`**: `static::m()`'s declared return class is an upper bound (an override's
+  return is covariant) and is kept; a narrower override's control class may type its value differently.
 - **Fold `DeclaredHierarchy` and `SubclassUniverse` into the core's index.** Both are collected over the analysed set
   by flows of their own (collectors, the forms index); N9 (a non-abstract form factory traced as exact, its
-  subclasses' overrides ignored) needs the scanned set. After the stores carry dependencies.
-- **Protected members of non-final classes** (N10): a non-private handler method may be called, a non-private property
-  written, by other classes (`TracedFormShapes::handedByCall()`, `computeProperty()`); "not extended" closes the
-  protected case, the public one needs a call index (the core's follow-ups). The core's own property site is T4 there.
+  subclasses' overrides ignored) needs the scanned set. The core's `ClassHierarchy` answers per class "declared once
+  where, complete, subclasses (production and test), doubles"; folding needs from it the concrete subclasses of a class
+  with their files (`SubclassUniverse`'s join) and the methods each declares with visibility (`DeclaredHierarchy`'s
+  facts for `ComponentAdds`), as a public API with a per-class value dependency — not offered by the core today.
 - The lower-value sites of the audit: N5 (`ComponentAdds::implementationsOf()`), N6 (the fluent assumption of
   `returnsThis()`), N8 (`ClassProfiles::noContainer()`), N14 (dead-code `possibleDescendant`), N16
   (`MacroSuitability`, a non-final non-container).

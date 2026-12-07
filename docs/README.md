@@ -281,6 +281,13 @@ default `open` your tests count as usage: what they add to a component is a reas
 of a library may be called by a package depending on it, so it counts as a way to render even when nothing calls it; a
 project gets the same treatment for now.
 
+In a closed project a class no class of your paths extends, and a method no subclass overrides, count as `final`
+(test doubles count as subclasses, see `countTestDoubles`): a helper `$this->build($form)` of a non-final control is
+followed as written, `static::NAME` is the class's own constant, a component the class does not hold certainly does
+not exist. A finding resting on it says so in its tip ("Closed project: no class extends App\HomeControl."). In an
+open project, or where a subclass exists, the same findings are possible: a subclass may override the helper or
+redeclare the constant. Declare such a class `final`, or set `projectType: closed`, to keep them certain.
+
 ```neon
 parameters:
 	projectType: closed

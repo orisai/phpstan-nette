@@ -64,6 +64,34 @@ often the widened answer would fire in an application (H/M/L).
 | N16 | `LatteForms/MacroSuitability.php:32-35,77-90` | a definite "not a container" only; a class that could be subclassed into one stays silent | silent | report when nothing extends it | `{formContainer}` on a non-final non-container | L |
 | N17 | `Component/Tree/HandlerSenders.php:49-54` | a subclass's registrations are deliberately not read (owner, 2026-11-28/29) | subclasses ignored | sound when nothing extends it | — | L (soundness) |
 
+### Status (2026-12-07)
+
+The rulings of the owner ([closed-project-combinations.md](closed-project-combinations.md)) applied; the remaining
+TODOs are in [follow-ups.md](follow-ups.md#closed-project).
+
+- **N1** built for a class nothing extends: `AttachmentTracer::constructedAsWritten()` (final by keyword, or `Finality`
+  final; a counted double keeps it open), the construction traced with the scope. An extended class needs the core to
+  record whether a subclass's constructor calls the parent's (follow-ups).
+- **N2** built (`HierarchyOverrides::mayOverride()`, shared by every trace).
+- **N3** built: `ReadPoint::addedBefore()` takes a `$final` callback (`ReadPoint::finality()`, `Finality::ofMethod()`
+  on the scope's class, dependency on the scope) from `VisibleAdds` and `FormReadJudge`.
+- **N4** built: `ChildExistence::openness()` asks `Finality::ofClass()` (dependency on the scope); a closed answer
+  drops `SUBCLASS` and its tip ends the certain finding (`ExistenceVerdict`, `TemplateExistenceVerdict`).
+- **N10** built for protected members of a class nothing extends (`TracedFormShapes::notExtended()`); public members
+  and extended classes stay open.
+- **N11** built: the forms, tree and Latte traces ask `HierarchyOverrides::mayOverride()` — without `Finality` (an open
+  project) a first-party method may be overridden, with it as the attachment trace. Their stores carry the values:
+  `FormShapeCache` frames (`DependencyRecorder::recordValue()`), `ChildAnswerStore` (format 2, values checked on load,
+  `ChildAnswer::track()`), the Latte facts (`ValueDependencyLog::recordCurrent()`).
+- **N12** built: `static::CONST` and `static::class` read through `HierarchyOverrides::lateStatic()` (the trace's
+  entry class where it is the lexical one's subclass; a private or final constant is exact) in `ComponentTreeModel`,
+  `LiteralTypes` and `setItems()` (`ChoiceItemKeyResolver`); `static::m()`'s single constant return was already sound
+  (an override's return is covariant), and `LocalVariableClassTracker`'s declared return class is an upper bound.
+- **N15** built: `HierarchyOverrides::mayOverridePackage()` — in a closed project a model is not claimed for a receiver
+  a scanned subclass extends overriding a method the package's bodies call on their object; in an open project the
+  claim stays (the body followed instead would assume no override too).
+- N5, N6, N8, N9, N14, N16, N17: not started (follow-ups).
+
 `PackageType` in nette today: `ComponentAdds` (N7) and `ChildExistence` (N4) branch on it; `Latte/Bridge/PhpFactsCache.php`
 keys its envelope on it (no branch); `Trace\Support\TestCode` excludes test code in a project for
 `ComponentAdds`, `TypedAddsCollector`, `ComponentAddsValueExtension`, `TemplatePropertyJudge` and
