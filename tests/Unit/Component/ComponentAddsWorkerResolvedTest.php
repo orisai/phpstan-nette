@@ -87,7 +87,7 @@ final class ComponentAddsWorkerResolvedTest extends RuleTestCase
 				"Component 'called' may not exist on " . self::NS . 'CallingPresenter.',
 				12,
 				$open . self::NS . 'Calls::each() hands it to ' . self::VENDOR . 'EntityModel::each(), which the analysis '
-					. "does not read; a subclass may declare its factory. Check isset(\$container['called']) before reading it.",
+					. "does not read. Check isset(\$container['called']) before reading it.",
 			],
 			[
 				"Component 'conditioned' does not exist on " . self::NS . 'ConditionPresenter.',

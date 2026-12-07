@@ -60,7 +60,6 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		$control = 'Nette\\Application\\UI\\Control';
 		$never = 'No path holds it here, and no factory creates it.';
 		$subclassed = $namespace . 'SubclassedPresenter';
-		$subclass = 'a subclass may declare its factory';
 		$this->analyse(
 			[
 				self::Fixtures . '/ExistencePresenter.php',
@@ -75,7 +74,7 @@ class ComponentExistenceRuleTest extends RuleTestCase
 				[
 					"Component 'any' may not exist on {$namespace}OverriddenControl.",
 					12,
-					$open . "the subclass {$namespace}OverridingControl overrides createComponent(); $subclass" . self::check(
+					$open . "the subclass {$namespace}OverridingControl overrides createComponent()" . self::check(
 						'any',
 					),
 				],
@@ -94,7 +93,7 @@ class ComponentExistenceRuleTest extends RuleTestCase
 				[
 					"Component 'own' may not exist on $subclassed.",
 					12,
-					$open . "the subclass {$namespace}SubclassOwnFactory declares createComponentOwn(); $subclass"
+					$open . "the subclass {$namespace}SubclassOwnFactory declares createComponentOwn()"
 						. self::check('own'),
 				],
 				[
@@ -108,18 +107,18 @@ class ComponentExistenceRuleTest extends RuleTestCase
 					"Component 'inherited' may not exist on $subclassed.",
 					13,
 					$open . "the subclass {$namespace}SubclassFactoryBase declares createComponentInherited(); "
-						. "the subclass {$namespace}SubclassInheritedFactory declares createComponentInherited(); $subclass"
+						. "the subclass {$namespace}SubclassInheritedFactory declares createComponentInherited()"
 						. self::check('inherited'),
 				],
 				[
-					"Component 'nope' may not exist on {$namespace}ExistenceControl.",
+					"Component 'nope' does not exist on {$namespace}ExistenceControl.",
 					13,
-					$open . 'a subclass may declare its factory' . self::check('nope'),
+					"No path holds it here, and {$namespace}ExistenceControl declares no createComponentNope().",
 				],
 				[
 					"Component 'traited' may not exist on $subclassed.",
 					14,
-					$open . "the subclass {$namespace}SubclassTraitedFactory declares createComponentTraited(); $subclass"
+					$open . "the subclass {$namespace}SubclassTraitedFactory declares createComponentTraited()"
 						. self::check('traited'),
 				],
 				[

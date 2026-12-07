@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\Adds\PendingClassCollector;
 use OriPhpstan\Nette\Component\Adds\TypedAddSites;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Trace\Hierarchy\Finality;
+use OriPhpstan\Trace\Hierarchy\FinalityAnswer;
 use OriPhpstan\Trace\Support\PackageType;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\Scope;
@@ -73,8 +74,9 @@ final class ChildExistence
 		}
 	}
 
-	// Whether a subclass may declare the factory: of a class not final, unless no scanned subclass of the closed project
-	// extends it (Finality); with the tip of the closed project's answer where it rules a subclass out.
+	// Whether a subclass may declare the factory: of a class a scanned subclass of the closed project extends or a counted
+	// test double replaces (Finality, as HierarchyOverrides::subclassed()); where nothing is known of the subclasses (an open project, an abstract class), the
+	// class is read as written. With the tip of the closed project's answer where it rules a subclass out.
 
 	/**
 	 * @return array{bool, string|null}
@@ -91,12 +93,18 @@ final class ChildExistence
 		}
 
 		if ($this->finality === null) {
-			return [true, null];
+			return [false, null];
 		}
 
 		$answer = $this->finality->ofClass($class, $scope->getFile(), $scope);
 
-		return [!$answer->isFinal(), $answer->isFinal() ? $answer->getTip() : null];
+		$subclassed = in_array(
+			$answer->getReason(),
+			[FinalityAnswer::EXTENDED, FinalityAnswer::DOUBLED, FinalityAnswer::UNKNOWN_DOUBLES],
+			true,
+		);
+
+		return [$subclassed, $answer->isFinal() ? $answer->getTip() : null];
 	}
 
 	// The tree's answer of the path: its presence, the reasons the object may hold children the tree does not name, the
