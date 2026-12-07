@@ -107,7 +107,7 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		$this->overrides = $overrides;
 		$this->nette = $nette;
 		$this->reflectionProvider = $reflectionProvider;
-		$this->tree = $tree ?? new ComponentTreeModel($reflectionProvider);
+		$this->tree = $tree ?? new ComponentTreeModel($reflectionProvider, $overrides);
 		$this->declared = new DeclaredClasses($reflectionProvider, $memo, $types, $boundary);
 		$this->boundary = $boundary;
 		$this->factories = $factories;

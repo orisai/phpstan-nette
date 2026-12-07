@@ -21,6 +21,7 @@ use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesObjectShapeType;
 use OriPhpstan\Trace\Facts\VariableEffects;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
@@ -64,14 +65,18 @@ final class FormReadJudge
 
 	private ScopedBodies $scoped;
 
+	private ?Finality $finality;
+
 	public function __construct(
 		ContainerModel $model,
 		ReflectionProvider $reflectionProvider,
 		ChildExistence $existence,
 		FormShapes $shapes,
-		ScopedBodies $scoped
+		ScopedBodies $scoped,
+		?Finality $finality = null
 	)
 	{
+		$this->finality = $finality;
 		$this->scoped = $scoped;
 		$this->model = $model;
 		$this->reflectionProvider = $reflectionProvider;
@@ -677,6 +682,7 @@ final class FormReadJudge
 					$body,
 					$class,
 				),
+				ReadPoint::finality($this->finality, $scope),
 			);
 	}
 

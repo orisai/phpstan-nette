@@ -141,14 +141,15 @@ PHP);
 						self::subclassSource(),
 					),
 					'expect' => [self::POSSIBLY, self::UNUSED_TYPE],
-					'reanalysed' => ['ScratchAddSubclass.php'],
+					// The presenter's read rests on whether a class extends it (ChildExistence::openness()).
+					'reanalysed' => ['ScratchAddPresenter.php', 'ScratchAddSubclass.php'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete(
 						'ScratchAddSubclass.php',
 					),
 					'expect' => [self::CERTAIN, self::UNUSED_TYPE],
-					'reanalysed' => [],
+					'reanalysed' => ['ScratchAddPresenter.php'],
 				],
 			],
 			static function (InvalidationScenario $scenario): void {

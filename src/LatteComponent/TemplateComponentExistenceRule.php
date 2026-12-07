@@ -170,11 +170,13 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 				}
 			}
 
+			[$open, $closedTip] = $this->existence->openness($class, $scope);
 			$partial = $this->existence->partial(
 				$class,
 				$prefix === '' ? $name : $prefix . '-' . $name,
-				$this->existence->isOpen($class),
+				$open,
 				$scope,
+				$closedTip,
 			);
 			if ($partial === null) {
 				return [];
@@ -228,6 +230,9 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			$read->getVariable(),
 			$line,
 			$caught,
+			null,
+			null,
+			ChildExistence::closedTips(array_values($partials)),
 		);
 
 		return $error === null ? [] : [$error];

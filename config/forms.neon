@@ -116,6 +116,7 @@ services:
 			existence: @orisai.nette.component.childExistence
 			shapes: @orisai.nette.forms.tracedShapes
 			scoped: @orisai.nette.forms.scopedBodies
+			finality: @orisai.trace.finality
 		autowired: false
 
 	# The scope tier of the body holding a read, from the tracing core's whole-body pass (by-reference arguments).
@@ -186,6 +187,7 @@ services:
 			existence: @orisai.nette.component.childExistence
 			shapes: @orisai.nette.forms.tracedShapes
 			scoped: @orisai.nette.forms.scopedBodies
+			finality: @orisai.trace.finality
 		tags:
 			- phpstan.rules.rule
 
@@ -522,6 +524,7 @@ services:
 		class: OriPhpstan\Nette\Forms\Inference\VisibleAdds
 		arguments:
 			parser: @formShapeRecordingParser
+			finality: @orisai.trace.finality
 		autowired: false
 
 	# The form shapes on the tracing core, asked for every form read (docs/internals/forms.md).

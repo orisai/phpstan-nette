@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Tracing;
 
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
+use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Trace\Compose\Frame;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -42,10 +43,17 @@ final class LiteralTypes
 
 	private ?ExpressionDependencies $dependencies;
 
-	public function __construct(ReflectionProvider $reflectionProvider, ?ExpressionDependencies $dependencies = null)
+	private ?HierarchyOverrides $overrides;
+
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		?ExpressionDependencies $dependencies = null,
+		?HierarchyOverrides $overrides = null
+	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
 		$this->dependencies = $dependencies;
+		$this->overrides = $overrides;
 	}
 
 	public function of(Expr $expr, Frame $frame): ?Type
@@ -84,7 +92,9 @@ final class LiteralTypes
 				return $reflection === null ? null : new ConstantStringType($reflection, true);
 			}
 
-			$owner = $this->owner($expr->class, $frame);
+			$owner = $expr->class->toLowerString() === 'static'
+				? HierarchyOverrides::lateStatic($this->overrides, $frame, $expr->name->toString())
+				: $this->owner($expr->class, $frame);
 			if ($owner === null || !$owner->hasConstant($expr->name->toString())) {
 				return null;
 			}
@@ -169,7 +179,9 @@ final class LiteralTypes
 		}
 
 		if ($lower === 'static') {
-			return $frame->getEntryClass()->getName();
+			$class = HierarchyOverrides::lateStatic($this->overrides, $frame);
+
+			return $class === null ? null : $class->getName();
 		}
 
 		return $this->reflectionProvider->hasClass($name->toString())

@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Adds\PendingClassCollector;
 use OriPhpstan\Nette\Component\Adds\TypedAddSites;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Support\PackageType;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\Scope;
@@ -13,7 +14,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use function in_array;
 
 /**
- * @phpstan-type Partial array{0: Certainty::*, 1: list<string>, 2: Certainty::*|null, 3: bool, 4: string, 5: string, 6?: list<string>, 7?: true}
+ * @phpstan-type Partial array{0: Certainty::*, 1: list<string>, 2: Certainty::*|null, 3: bool, 4: string, 5: string, 6?: list<string>, 7?: true, 8?: string}
  * @phpstan-import-type PendingProfile from ComponentAdds
  */
 // Whether a read of a child path finds it on an object of a class after its constructor, as the component tree and the
@@ -36,6 +37,8 @@ final class ChildExistence
 
 	private TypedAddSites $sites;
 
+	private ?Finality $finality;
+
 	/** @var array<string, array{PendingProfile|null}> */
 	private array $profiles = [];
 
@@ -44,9 +47,11 @@ final class ChildExistence
 		ReflectionProvider $reflectionProvider,
 		PackageType $packageType,
 		ComponentAdds $adds,
-		TypedAddSites $sites
+		TypedAddSites $sites,
+		?Finality $finality = null
 	)
 	{
+		$this->finality = $finality;
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->project = $packageType->get() === PackageType::PROJECT;
@@ -68,11 +73,30 @@ final class ChildExistence
 		}
 	}
 
-	// A subclass of a class not final may declare the factory.
-	public function isOpen(string $className): bool
+	// Whether a subclass may declare the factory: of a class not final, unless no scanned subclass of the closed project
+	// extends it (Finality); with the tip of the closed project's answer where it rules a subclass out.
+
+	/**
+	 * @return array{bool, string|null}
+	 */
+	public function openness(string $className, Scope $scope): array
 	{
-		return !$this->reflectionProvider->hasClass($className)
-			|| !$this->reflectionProvider->getClass($className)->isFinalByKeyword();
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return [true, null];
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		if ($class->isFinalByKeyword()) {
+			return [false, null];
+		}
+
+		if ($this->finality === null) {
+			return [true, null];
+		}
+
+		$answer = $this->finality->ofClass($class, $scope->getFile(), $scope);
+
+		return [!$answer->isFinal(), $answer->isFinal() ? $answer->getTip() : null];
 	}
 
 	// The tree's answer of the path: its presence, the reasons the object may hold children the tree does not name, the
@@ -82,7 +106,13 @@ final class ChildExistence
 	/**
 	 * @return Partial|null
 	 */
-	public function partial(string $className, string $path, bool $open, Scope $scope): ?array
+	public function partial(
+		string $className,
+		string $path,
+		bool $open,
+		Scope $scope,
+		?string $closedTip = null
+	): ?array
 	{
 		$answer = $this->children->childOf($className, $path);
 		if ($answer === null) {
@@ -109,6 +139,10 @@ final class ChildExistence
 		$partial = [$answered, $answer->getOpenReasons(), $pending ? $closed : null, $open, $className, $path];
 		if ($pending && $instance !== []) {
 			$partial[6] = $instance;
+		}
+
+		if ($closedTip !== null) {
+			$partial[8] = $closedTip;
 		}
 
 		return $partial;
@@ -164,6 +198,24 @@ final class ChildExistence
 		}
 
 		return [$answered, $reasons];
+	}
+
+	// The tips of the closed project's answers that ruled a subclass declaring the factory out.
+
+	/**
+	 * @param list<Partial> $partials
+	 * @return list<string>
+	 */
+	public static function closedTips(array $partials): array
+	{
+		$tips = [];
+		foreach ($partials as $partial) {
+			if (isset($partial[8]) && !in_array($partial[8], $tips, true)) {
+				$tips[] = $partial[8];
+			}
+		}
+
+		return $tips;
 	}
 
 	// The answers of several classes the object may be of: one presence where they agree, maybe where they do not, and

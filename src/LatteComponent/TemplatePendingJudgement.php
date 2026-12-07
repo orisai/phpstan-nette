@@ -57,6 +57,7 @@ final class TemplatePendingJudgement implements PendingJudgement
 				$caught,
 				$tip,
 				$file,
+				ChildExistence::closedTips(array_values($partials)),
 			);
 			if ($error !== null) {
 				$errors[] = $error;

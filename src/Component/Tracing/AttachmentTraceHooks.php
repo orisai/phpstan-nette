@@ -160,7 +160,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 		$this->entryFile = $entryFile;
 		$this->entryPosition = $entryPosition;
 		$this->callStatements = $callStatements;
-		$this->tree = new ComponentTreeModel($reflectionProvider);
+		$this->tree = new ComponentTreeModel($reflectionProvider, $this->overrides);
 	}
 
 	// The class hierarchy values the closed-project answers of mayOverride() rest on.

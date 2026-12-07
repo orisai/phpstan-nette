@@ -298,6 +298,7 @@ services:
 			packageType: @orisai.trace.packageType
 			adds: @orisai.nette.component.adds
 			sites: @orisai.nette.component.typedAddSites
+			finality: @orisai.trace.finality
 		autowired: false
 
 	-

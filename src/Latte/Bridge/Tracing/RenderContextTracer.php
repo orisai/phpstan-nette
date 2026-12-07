@@ -234,7 +234,7 @@ final class RenderContextTracer
 			$this->nette,
 			null,
 			$this->events,
-			new ComponentTreeModel($this->reflectionProvider),
+			new ComponentTreeModel($this->reflectionProvider, $overrides),
 			$overrides,
 		);
 		$composer = new Composer(
@@ -350,7 +350,7 @@ final class RenderContextTracer
 			$this->nette,
 			$createTemplate,
 			$this->events,
-			new ComponentTreeModel($this->reflectionProvider),
+			new ComponentTreeModel($this->reflectionProvider, $overrides),
 			$overrides,
 		);
 		$composer = new Composer(

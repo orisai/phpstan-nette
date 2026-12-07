@@ -158,11 +158,12 @@ final class LayeringTest
 			->excluding(
 				Selector::inNamespace(self::TRACE . '\Support'),
 				Selector::inNamespace(self::TRACE . '\Facts'),
+				Selector::inNamespace(self::TRACE . '\Hierarchy'),
 			)
 			->because(
 				'forms build on components and are independent of Latte; the bridge builds on both, every store '
 					. 'shares the bookkeeping of the open questions, and the read point asks the general semantics of '
-					. 'variables of the tracing core\'s facts',
+					. 'variables of the tracing core\'s facts and the closed project\'s class hierarchy',
 			);
 	}
 
@@ -205,9 +206,13 @@ final class LayeringTest
 			->excluding(Selector::inNamespace(self::ROOT . '\Component\Tracing'))
 			->shouldNotDependOn()
 			->classes(Selector::inNamespace(self::TRACE), ...self::areas('NetteTracing'))
-			->excluding(Selector::inNamespace(self::TRACE . '\Support'))
+			->excluding(
+				Selector::inNamespace(self::TRACE . '\Support'),
+				Selector::inNamespace(self::TRACE . '\Hierarchy'),
+			)
 			->because(
-				'the attachment domain extends the tracing core; the rest of the component area reads its answers',
+				'the attachment domain extends the tracing core; the rest of the component area reads its answers (the class'
+				. ' hierarchy\'s among them)',
 			);
 	}
 

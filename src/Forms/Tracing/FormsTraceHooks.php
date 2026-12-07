@@ -37,6 +37,7 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
@@ -137,6 +138,8 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 	private LiteralTypes $literals;
 
+	private ?HierarchyOverrides $overrides;
+
 	/** @var array<string, non-empty-list<array{Expr, ClassReflection, string, ClassReflection}>> */
 	private array $rowFactories = [];
 
@@ -197,7 +200,8 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			$boundary,
 			$overrides,
 		);
-		$this->literals = new LiteralTypes($reflectionProvider, $dependencies);
+		$this->literals = new LiteralTypes($reflectionProvider, $dependencies, $overrides);
+		$this->overrides = $overrides;
 	}
 
 	/**
@@ -1216,10 +1220,20 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			case 'setitems':
 				$useKeys = isset($args[1]) ? $this->literals->of($args[1]->value, $frame) : null;
 
+				$lexical = $frame->getLexicalClass();
+				if (
+					$first instanceof ClassConstFetch
+					&& $first->class instanceof Name
+					&& $first->class->toLowerString() === 'static'
+					&& $first->name instanceof Identifier
+				) {
+					$lexical = HierarchyOverrides::lateStatic($this->overrides, $frame, $first->name->toString());
+				}
+
 				return $record->withItems(
-					$first,
+					$lexical === null ? null : $first,
 					!isset($args[1]) || ($useKeys !== null && !$useKeys->isFalse()->yes()),
-					$frame->getLexicalClass()->getName(),
+					$lexical === null ? '' : $lexical->getName(),
 				);
 			case 'checkdefaultvalue':
 				return $record->withUnchecked($this->switched($first, $frame, $exact, true));

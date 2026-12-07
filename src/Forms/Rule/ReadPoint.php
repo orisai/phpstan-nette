@@ -4,10 +4,12 @@ namespace OriPhpstan\Nette\Forms\Rule;
 
 use OriPhpstan\Nette\Forms\Rule\Effects\Bodies;
 use OriPhpstan\Nette\Forms\Rule\Effects\Selection;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Trace\Facts\Declaration;
 use OriPhpstan\Trace\Facts\StatementPosition;
 use OriPhpstan\Trace\Facts\Structure;
 use OriPhpstan\Trace\Facts\VariableEffects;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -25,6 +27,7 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\If_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\PrettyPrinter\Standard;
+use PHPStan\Analyser\Scope;
 use function array_reverse;
 use function array_values;
 use function count;
@@ -54,13 +57,15 @@ final class ReadPoint
 	 *
 	 * @param array<Stmt> $fileStmts
 	 * @param (callable(VariableEffects, ClassLike|null): bool)|null $complete
+	 * @param (callable(ClassLike, string): bool)|null $final
 	 */
 	public static function addedBefore(
 		array $fileStmts,
 		Expr $read,
 		Expr $receiver,
 		string $name,
-		?callable $complete = null
+		?callable $complete = null,
+		?callable $final = null
 	): bool
 	{
 		$point = self::point($fileStmts, $read);
@@ -92,7 +97,7 @@ final class ReadPoint
 
 		foreach ($chain as $position) {
 			foreach (self::before($position) as $stmt) {
-				$adds = self::certainAdds($stmt, $name, $class, 0);
+				$adds = self::certainAdds($stmt, $name, $class, 0, $final);
 				if ($adds === null) {
 					continue;
 				}
@@ -120,16 +125,30 @@ final class ReadPoint
 	/**
 	 * The receivers a statement certainly adds the name to once it completes: an add call (`$r->add…('name', …)…;`,
 	 * `$x = $r->add…('name', …)…;`, `$r->addComponent($c, 'name')`), a write of the child (`$r['name'] = $c;`), a call
-	 * `$this->m($r)` of a method of the class that cannot be overridden (private, final or of a final class) whose own
-	 * statements certainly add it to that parameter and write neither the parameter nor remove a child, and an `if`
-	 * with an `else` every arm of which adds it in a statement of its own or leaves the function.
+	 * `$this->m($r)` of a method of the class that cannot be overridden (private, final, of a final class, or one $final
+	 * tells no subclass overrides) whose own statements certainly add it to that parameter and write neither the
+	 * parameter nor remove a child, and an `if` with an `else` every arm of which adds it in a statement of its own or
+	 * leaves the function.
 	 *
+	 * @param (callable(ClassLike, string): bool)|null $final
 	 * @return non-empty-list<Expr>|null
 	 */
-	private static function certainAdds(Stmt $stmt, string $name, ?ClassLike $class, int $depth): ?array
+	private static function certainAdds(
+		Stmt $stmt,
+		string $name,
+		?ClassLike $class,
+		int $depth,
+		?callable $final
+	): ?array
 	{
 		if ($stmt instanceof Expression) {
-			$receiver = self::addedOn($stmt->expr, $name) ?? self::addedByCallee($stmt->expr, $name, $class, $depth);
+			$receiver = self::addedOn($stmt->expr, $name) ?? self::addedByCallee(
+				$stmt->expr,
+				$name,
+				$class,
+				$depth,
+				$final,
+			);
 
 			return $receiver === null ? null : [$receiver];
 		}
@@ -154,7 +173,7 @@ final class ReadPoint
 
 			$found = null;
 			foreach ($arm as $inner) {
-				$found = self::certainAdds($inner, $name, $class, $depth) ?? $found;
+				$found = self::certainAdds($inner, $name, $class, $depth, $final) ?? $found;
 			}
 
 			if ($found === null) {
@@ -174,7 +193,16 @@ final class ReadPoint
 		return count($printed) === 1 ? array_values($printed) : null;
 	}
 
-	private static function addedByCallee(Expr $expr, string $name, ?ClassLike $class, int $depth): ?Expr
+	/**
+	 * @param (callable(ClassLike, string): bool)|null $final
+	 */
+	private static function addedByCallee(
+		Expr $expr,
+		string $name,
+		?ClassLike $class,
+		int $depth,
+		?callable $final
+	): ?Expr
 	{
 		if (
 			$depth >= 3
@@ -192,7 +220,12 @@ final class ReadPoint
 		if (
 			$method === null
 			|| $method->stmts === null
-			|| !($method->isPrivate() || $method->isFinal() || ($class instanceof Stmt\Class_ && $class->isFinal()))
+			|| !(
+				$method->isPrivate()
+				|| $method->isFinal()
+				|| ($class instanceof Stmt\Class_ && $class->isFinal())
+				|| ($final !== null && $final($class, $method->name->toString()))
+			)
 		) {
 			return null;
 		}
@@ -216,7 +249,7 @@ final class ReadPoint
 
 			$returns = Selection::returnsIn($facts, array_values($method->stmts));
 			foreach (array_values($method->stmts) as $index => $inner) {
-				$adds = self::certainAdds($inner, $name, $class, $depth + 1);
+				$adds = self::certainAdds($inner, $name, $class, $depth + 1, $final);
 				if ($adds !== null && self::printed($adds[0]) === self::printed($param->var)) {
 					return $arg->value;
 				}
@@ -255,6 +288,25 @@ final class ReadPoint
 			&& $second->value->value === $name
 			? $expr->var
 			: null;
+	}
+
+	// Whether no subclass of the scope's class, the one holding the read, overrides its method in the closed project
+	// (Finality), the dependency of the answer recorded on the scope; null without the class hierarchy.
+
+	/**
+	 * @return (callable(ClassLike, string): bool)|null
+	 */
+	public static function finality(?Finality $finality, Scope $scope): ?callable
+	{
+		if ($finality === null || !$scope->isInClass()) {
+			return null;
+		}
+
+		$reflection = $scope->getClassReflection();
+
+		return static fn (ClassLike $class, string $method): bool => $class instanceof Stmt\Class_
+			&& DeclaredNames::ofClass($class) === $reflection->getName()
+			&& $finality->ofMethod($reflection, $method, $scope->getFile(), $scope)->isFinal();
 	}
 
 	/**

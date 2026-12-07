@@ -1,0 +1,105 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Component;
+
+use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Component\ComponentAddsJudgementRule;
+use OriPhpstan\Nette\Component\ComponentExistenceRule;
+use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
+use OriPhpstan\Nette\Component\Tree\ChildExistence;
+use OriPhpstan\Nette\Component\Tree\ComponentChildren;
+use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Rules\Rule;
+use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\JudgedRule;
+use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function assert;
+use function dirname;
+use function implode;
+
+// A read of a child a non-final class does not hold, in a closed project: where no class extends it, no subclass may
+// declare the factory and the finding tells so; where one does, the adds of the subclasses (none here) decide.
+/**
+ * @extends RuleTestCase<JudgedRule>
+ */
+final class ClosedProjectExistenceTest extends RuleTestCase
+{
+
+	use VersionGroupGate;
+
+	private const NS = 'Tests\\OriPhpstan\\Nette\\Unit\\Component\\ClosedProjectExistence\\';
+
+	public function testAReadOfAChildNoClassDeclaresNeverSucceeds(): void
+	{
+		$this->analyse(
+			[
+				__DIR__ . '/ClosedProjectExistence/LoneControl.php',
+				__DIR__ . '/ClosedProjectExistence/ExtendedControl.php',
+				__DIR__ . '/ClosedProjectExistence/ExtendingControl.php',
+			],
+			[
+				[
+					"Component 'nope' does not exist on " . self::NS . 'ExtendedControl.',
+					13,
+					'No path holds it here, and ' . self::NS . 'ExtendedControl declares no createComponentNope().',
+				],
+				[
+					"Component 'nope' does not exist on " . self::NS . 'LoneControl.',
+					13,
+					'No path holds it here, and ' . self::NS . 'LoneControl declares no createComponentNope(). Closed project: no'
+						. ' class extends ' . self::NS . 'LoneControl.',
+				],
+			],
+		);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public static function getAdditionalConfigFiles(): array
+	{
+		$file = dirname(__DIR__, 3) . '/var/tests/closed-project-existence.neon';
+		FileSystem::write($file, implode("\n", [
+			'parameters:',
+			"\tcustomRulesetUsed: true",
+			"\tprojectType: closed",
+			"\torisai:",
+			"\t\ttrace:",
+			"\t\t\ttestPaths:",
+			"\t\t\t\t- '" . __DIR__ . "/ClosedProjectExistence/Tests'",
+			"\tbootstrapFiles:",
+			"\t\t- '" . dirname(__DIR__, 2) . "/autoload.php'",
+			"\tpaths:",
+			"\t\t- '" . __DIR__ . "/ClosedProjectExistence'",
+			'includes:',
+			"\t- '" . dirname(__DIR__, 2) . "/extension.neon'",
+			'',
+		]));
+
+		return [$file];
+	}
+
+	protected function getRule(): Rule
+	{
+		$tracer = self::getContainer()->getService('orisai.nette.component.attachmentTracer');
+		assert($tracer instanceof AttachmentTracer);
+		$children = self::getContainer()->getService('orisai.nette.component.children');
+		assert($children instanceof ComponentChildren);
+		$existence = self::getContainer()->getService('orisai.nette.component.childExistence');
+		assert($existence instanceof ChildExistence);
+
+		return new JudgedRule(
+			new ComponentExistenceRule(
+				TestGuard::of(self::getContainer()),
+				$tracer,
+				$children,
+				self::getContainer()->getByType(ReflectionProvider::class),
+				$existence,
+				true,
+			),
+			self::getContainer()->getByType(ComponentAddsJudgementRule::class),
+		);
+	}
+
+}
