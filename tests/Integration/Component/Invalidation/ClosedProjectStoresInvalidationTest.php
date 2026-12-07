@@ -15,9 +15,10 @@ use function sort;
 use function str_replace;
 
 // The forms, tree and Latte traces follow a helper of a non-final class as final where no scanned subclass of the closed
-// project overrides it, and read `static::NAME` as the class's own constant where no scanned subclass may redeclare it;
+// project overrides it, read `static::NAME` as the class's own constant where no scanned subclass may redeclare it, and
+// prove a constructor ran as written and a protected property written by the class alone where nothing extends it;
 // their answers are kept across runs (FormShapeCache, ChildAnswerStore, PhpFactsCache). The stored answer carries the
-// class hierarchy value it rests on: a subclass overriding the helper or redeclaring the constant, added in a new file
+// class hierarchy value it rests on: a subclass (overriding the helper, redeclaring the constant), added in a new file
 // nothing else names, re-analyses the reader and the new file on the next warm run, and the reader is told what a cold
 // run tells; deleting it turns the finding back; an edit of an unrelated file re-analyses that file alone.
 final class ClosedProjectStoresInvalidationTest extends BaseTestCase
@@ -32,7 +33,7 @@ final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 	 */
 	public static function provideStores(): iterable
 	{
-		foreach (['forms', 'tree', 'latte', 'forms static', 'tree static'] as $store) {
+		foreach (['forms', 'tree', 'latte', 'forms static', 'tree static', 'clone', 'forms property'] as $store) {
 			yield $store . ', forked workers' => [$store, false];
 			yield $store . ', spawned workers' => [$store, true];
 		}
@@ -120,6 +121,63 @@ final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 	{
 		$scenario->write('tests/.keep', '');
 		$scenario->write('Unrelated.php', self::unrelated('1'));
+		if ($store === 'forms property') {
+			$scenario->write('Holder.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Form;
+
+class Holder extends Control
+{
+
+	protected Form $form;
+
+	public function __construct()
+	{
+		$this->form = new Form();
+		$this->form->addText('name');
+	}
+
+	public function handleRead(): void
+	{
+		$this->form['other']->getName();
+	}
+
+}
+
+PHP);
+
+			return;
+		}
+
+		if ($store === 'clone') {
+			$scenario->write('Holder.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Form;
+
+class Holder extends Control
+{
+
+	public function __construct()
+	{
+		$this->addComponent(new Form(), 'form');
+	}
+
+	public function copy(Holder $holder): void
+	{
+		$copy = clone $holder;
+	}
+
+}
+
+PHP);
+
+			return;
+		}
+
 		if ($store === 'forms static') {
 			$scenario->write('Holder.php', <<<'PHP'
 <?php declare(strict_types = 1);
@@ -282,6 +340,24 @@ PHP);
 	 */
 	private static function expectations(string $store): array
 	{
+		if ($store === 'forms property') {
+			return [
+				['Holder.php'],
+				['Holder.php:19 :: orisai.nette.component.noSuchComponent :: Form component \'other\' does not exist.'],
+				['Holder.php:19 :: orisai.nette.component.possiblyNoSuchComponent :: Form component \'other\' may not exist.'],
+			];
+		}
+
+		if ($store === 'clone') {
+			return [
+				['Holder.php'],
+				[
+					'Holder.php:16 :: orisai.nette.forms.cloneNotSupported :: Cloning Holder throws'
+					. ' Nette\\NotImplementedException: nette/forms does not support cloning a form or container.',
+				],
+				[],
+			];
+		}
 
 		if ($store === 'forms static') {
 			return [
@@ -328,6 +404,18 @@ PHP);
 
 	private static function overriding(string $store): string
 	{
+		if ($store === 'clone' || $store === 'forms property') {
+			return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Overriding extends Holder
+{
+
+}
+
+PHP;
+		}
+
 		if ($store === 'forms static' || $store === 'tree static') {
 			$name = $store === 'forms static' ? 'other' : 'missing';
 

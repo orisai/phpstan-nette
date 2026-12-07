@@ -98,11 +98,11 @@ final class ClonedChildren
 			}
 
 			$reflection = $this->reflectionProvider->getClass($class);
-			if (!$reflection->isFinalByKeyword() || $reflection->isAnonymous() || $reflection->isEnum()) {
+			if (!$this->tracer->constructedAsWritten($reflection, $scope)) {
 				return null;
 			}
 
-			$construction = $this->tracer->construction($reflection);
+			$construction = $this->tracer->construction($reflection, $scope);
 			$files = [...$files, ...$construction->getReadFiles()];
 			$constructed = $construction->getForms();
 			if (

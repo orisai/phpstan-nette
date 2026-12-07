@@ -1666,7 +1666,11 @@ final class TracedFormShapes implements FormShapes
 			return [null, [], []];
 		}
 
-		$exposed = !$private[$target];
+		$exposed = !$private[$target]
+			&& !(
+				$class->getNativeReflection()->getMethod($method)->isProtected()
+				&& $this->notExtended($class)
+			);
 
 		$roots = [];
 		$seen = [$target => true];
@@ -1802,6 +1806,22 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		return true;
+	}
+
+	// No scanned subclass of the closed project extends the class (Finality), so code of the class's own hierarchy alone
+	// calls its protected methods and writes its protected properties; the answer's dependency recorded.
+	private function notExtended(ClassReflection $class): bool
+	{
+		if ($this->finality === null) {
+			return false;
+		}
+
+		$dependency = $this->finality->dependency($class, $class->getFileName());
+		if ($dependency !== null) {
+			$this->cache->recorder()->recordValue($dependency[0], $dependency[1]);
+		}
+
+		return $this->finality->ofClass($class, $class->getFileName())->isFinal();
 	}
 
 	// Per method of the class read from first-party code (lowercased): the methods calling it on `$this`, the methods
@@ -2567,7 +2587,8 @@ final class TracedFormShapes implements FormShapes
 			return [null, $files, []];
 		}
 
-		$open = !$class->getNativeProperty($propertyName)->isPrivate();
+		$declared = $class->getNativeReflection()->getProperty($propertyName);
+		$open = $declared->isPublic() || ($declared->isProtected() && !$this->notExtended($class));
 		$binders = [];
 		$readers = [];
 		foreach ($class->getNativeReflection()->getMethods() as $method) {
