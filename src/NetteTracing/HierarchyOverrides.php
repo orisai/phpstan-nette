@@ -200,7 +200,7 @@ final class HierarchyOverrides
 	}
 
 	// Whether the open answer rests on evidence of a subclass: a scanned one declaring it, or a counted test double.
-	public static function subclassed(FinalityAnswer $answer): bool
+	private static function subclassed(FinalityAnswer $answer): bool
 	{
 		return in_array(
 			$answer->getReason(),
