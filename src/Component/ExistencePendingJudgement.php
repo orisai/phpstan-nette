@@ -77,6 +77,7 @@ final class ExistencePendingJudgement implements PendingJudgement
 					$file,
 					$line,
 					$followUp,
+					ChildExistence::closedTips($partials),
 				)
 				: ExistenceVerdict::check($name, $owner, $kind, $presence, $reasons, $file, $line);
 			if ($error !== null) {

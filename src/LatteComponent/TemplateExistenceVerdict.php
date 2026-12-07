@@ -26,6 +26,7 @@ final class TemplateExistenceVerdict
 	 * @param Certainty::* $presence
 	 * @param list<string> $reasons
 	 * @param array<string, array{Certainty::*, list<string>}> $answers
+	 * @param list<string> $closedTips
 	 */
 	public static function error(
 		string $name,
@@ -37,7 +38,8 @@ final class TemplateExistenceVerdict
 		int $line,
 		bool $caught,
 		?string $tip = null,
-		?string $file = null
+		?string $file = null,
+		array $closedTips = []
 	): ?IdentifierRuleError
 	{
 		$never = $presence === Certainty::NEVER && $reasons === [];
@@ -64,6 +66,7 @@ final class TemplateExistenceVerdict
 				->tip(
 					'No renderer of the template holds it, and none declares its factory.'
 						. ($several ? ' The template is rendered by ' . self::listed(array_keys($answers)) . '.' : '')
+						. ($closedTips === [] ? '' : ' ' . implode(' ', $closedTips))
 						. $provenance,
 				)
 				->line($line), $file);

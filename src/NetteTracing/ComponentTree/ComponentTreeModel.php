@@ -11,6 +11,7 @@ use Nette\Forms\Form;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\PathState;
@@ -83,15 +84,18 @@ final class ComponentTreeModel
 
 	private ReflectionProvider $reflectionProvider;
 
+	private ?HierarchyOverrides $overrides;
+
 	/** @var array<string, array{FunctionLike, bool}> */
 	private array $writes = [];
 
 	/** @var array<string, array{FunctionLike, list<Expr>|null}> */
 	private array $definitions = [];
 
-	public function __construct(ReflectionProvider $reflectionProvider)
+	public function __construct(ReflectionProvider $reflectionProvider, ?HierarchyOverrides $overrides = null)
 	{
 		$this->reflectionProvider = $reflectionProvider;
+		$this->overrides = $overrides;
 	}
 
 	public static function tree(PathState $state): ComponentTreeState
@@ -1111,13 +1115,15 @@ final class ComponentTreeModel
 
 		if ($expr instanceof ClassConstFetch && $expr->class instanceof Name && $expr->name instanceof Identifier) {
 			$class = strtolower($expr->class->toString());
-			$reflection = in_array($class, ['self', 'static'], true)
+			$reflection = $class === 'self'
 				? $frame->getLexicalClass()
-				: ($class === 'parent'
-					? $frame->getLexicalClass()->getParentClass()
-					: ($this->reflectionProvider->hasClass($expr->class->toString())
-						? $this->reflectionProvider->getClass($expr->class->toString())
-						: null));
+				: ($class === 'static'
+					? HierarchyOverrides::lateStatic($this->overrides, $frame, $expr->name->toString())
+					: ($class === 'parent'
+						? $frame->getLexicalClass()->getParentClass()
+						: ($this->reflectionProvider->hasClass($expr->class->toString())
+							? $this->reflectionProvider->getClass($expr->class->toString())
+							: null)));
 			$native = $reflection === null ? null : $reflection->getNativeReflection();
 			$value = $native !== null && $native->hasConstant($expr->name->toString())
 				? $native->getConstant($expr->name->toString())
@@ -1128,6 +1134,7 @@ final class ComponentTreeModel
 
 		if ($expr instanceof StaticCall && $expr->class instanceof Name && $expr->name instanceof Identifier) {
 			$class = strtolower($expr->class->toString());
+			// A late-bound override can only narrow the one constant value declared.
 			$reflection = in_array($class, ['self', 'static'], true)
 				? $frame->getLexicalClass()
 				: ($this->reflectionProvider->hasClass($expr->class->toString())

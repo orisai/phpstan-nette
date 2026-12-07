@@ -7,6 +7,7 @@ use Nette\Forms\Container as NetteContainer;
 use OriPhpstan\Nette\Forms\Rule\Effects\Bodies;
 use OriPhpstan\Nette\Forms\Rule\Effects\Selection;
 use OriPhpstan\Nette\Forms\Rule\ReadPoint;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -52,9 +53,12 @@ final class VisibleAdds
 	/** @var array<string, array<Node>> */
 	private array $bodies = [];
 
-	public function __construct(Parser $parser)
+	private ?Finality $finality;
+
+	public function __construct(Parser $parser, ?Finality $finality = null)
 	{
 		$this->parser = $parser;
+		$this->finality = $finality;
 	}
 
 	public function typeOf(Expr $read, Expr $receiverExpr, string $name, Type $receiver, Scope $scope): ?Type
@@ -68,9 +72,13 @@ final class VisibleAdds
 
 		[$key, $root] = $this->root($file, $ast, $receiverExpr->getStartFilePos());
 
-		if (!ReadPoint::addedBefore($ast, $read, $receiverExpr, $name)) {
+		$final = ReadPoint::finality($this->finality, $scope);
+		if (!ReadPoint::addedBefore($ast, $read, $receiverExpr, $name, null, $final)) {
 			$closure = self::innermostClosure($root, $read->getStartFilePos());
-			if ($closure === null || !ReadPoint::addedBefore($closure->stmts, $read, $receiverExpr, $name)) {
+			if (
+				$closure === null
+				|| !ReadPoint::addedBefore($closure->stmts, $read, $receiverExpr, $name, null, $final)
+			) {
 				return null;
 			}
 		}

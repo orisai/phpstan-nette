@@ -199,6 +199,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			null,
 			0,
 			ReadFollowUpNodeVisitor::followUp($node, $scope),
+			$judged[2] ?? [],
 		);
 
 		return $error === null ? [] : [$error];
@@ -250,12 +251,14 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 	/**
 	 * @param list<string> $classes
-	 * @return array{0: Certainty::*, 1: list<string>}|array{pending: non-empty-list<Partial>}|null
+	 * @return array{0: Certainty::*, 1: list<string>, 2?: list<string>}|array{pending: non-empty-list<Partial>}|null
 	 */
 	private function judged(Expr $receiver, string $name, array $classes, Scope $scope): ?array
 	{
 		$partials = $this->classLevel($receiver, $name, $classes, $scope);
-		$class = $partials === null || self::pending($partials) ? null : $this->resolved($partials);
+		$class = $partials === null || self::pending($partials)
+			? null
+			: [...$this->resolved($partials), ChildExistence::closedTips($partials)];
 		if ($class !== null && $class[0] === Certainty::HAPPENS) {
 			return $class;
 		}
@@ -391,16 +394,20 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 				}
 			}
 
-			$asks[] = [$class->getName(), $prefix === '' ? $name : $prefix . '-' . $name, !$class->isFinalByKeyword()];
+			$asks[] = [
+				$class->getName(),
+				$prefix === '' ? $name : $prefix . '-' . $name,
+				$this->existence->openness($class->getName(), $scope),
+			];
 		} else {
 			foreach ($classes as $class) {
-				$asks[] = [$class, $name, $this->existence->isOpen($class)];
+				$asks[] = [$class, $name, $this->existence->openness($class, $scope)];
 			}
 		}
 
 		$partials = [];
-		foreach ($asks as [$class, $path, $open]) {
-			$partial = $this->existence->partial($class, $path, $open, $scope);
+		foreach ($asks as [$class, $path, [$open, $closedTip]]) {
+			$partial = $this->existence->partial($class, $path, $open, $scope, $closedTip);
 			if ($partial === null) {
 				return null;
 			}

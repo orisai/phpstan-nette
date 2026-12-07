@@ -23,6 +23,7 @@ final class ExistenceVerdict
 	/**
 	 * @param Certainty::* $presence
 	 * @param list<string> $reasons
+	 * @param list<string> $closedTips
 	 */
 	public static function read(
 		string $name,
@@ -32,7 +33,8 @@ final class ExistenceVerdict
 		bool $caught,
 		?string $file = null,
 		int $line = 0,
-		?string $followUp = null
+		?string $followUp = null,
+		array $closedTips = []
 	): ?IdentifierRuleError
 	{
 		$never = $presence === Certainty::NEVER && $reasons === [];
@@ -51,7 +53,8 @@ final class ExistenceVerdict
 						($factory === null
 							? 'Nette resolves no factory for a capitalised name, and no path holds it here.'
 							: sprintf('No path holds it here, and %s declares no %s().', $owner, $factory))
-						. ($followUp === null ? '' : ' ' . ReadFollowUpNodeVisitor::tip($followUp)),
+						. ($followUp === null ? '' : ' ' . ReadFollowUpNodeVisitor::tip($followUp))
+						. ($closedTips === [] ? '' : ' ' . implode(' ', $closedTips)),
 					),
 				$file,
 				$line,

@@ -9,7 +9,6 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ChildAnswer;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
-use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
@@ -65,8 +64,6 @@ final class TracedComponentChildren implements ComponentChildren
 
 	private NetteModel $nette;
 
-	private ComponentTreeModel $tree;
-
 	private DeclarationMemo $memo;
 
 	/** @var array<string, ChildAnswer|false> */
@@ -112,7 +109,6 @@ final class TracedComponentChildren implements ComponentChildren
 		$this->calls = new CallResolver();
 		$this->boundary = VendorBoundary::ofPaths($firstPartyPaths);
 		$this->nette = new NetteModel($earlyTerminatingMethodCalls);
-		$this->tree = new ComponentTreeModel($reflectionProvider);
 		$this->memo = new DeclarationMemo();
 	}
 
@@ -450,7 +446,7 @@ final class TracedComponentChildren implements ComponentChildren
 			$this->reflectionProvider,
 			$this->nette,
 			[],
-			$this->tree,
+			null,
 			$this->memo,
 			null,
 			null,

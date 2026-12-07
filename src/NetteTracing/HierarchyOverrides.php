@@ -125,6 +125,46 @@ final class HierarchyOverrides
 		return $overrides;
 	}
 
+	// The class `static` names in the frame where what is read through it cannot differ in a subclass: its constant
+	// (private or final constants never do) or its name; null where a subclass may be the class. Without the hierarchy
+	// (null), only a class no subclass can extend is.
+	public static function lateStatic(?self $overrides, Frame $frame, ?string $constant = null): ?ClassReflection
+	{
+		$lexical = $frame->getLexicalClass();
+		$entry = $frame->isFree() ? $lexical : $frame->getEntryClass();
+		$class = $entry->is($lexical->getName()) ? $entry : $lexical;
+		if ($class->isFinalByKeyword() || $class->isAnonymous() || $class->isEnum()) {
+			return $class;
+		}
+
+		if ($constant !== null && $class->hasConstant($constant)) {
+			$reflection = $class->getConstant($constant);
+			if ($reflection->isPrivate() || $reflection->isFinal()) {
+				return $class;
+			}
+		}
+
+		if ($overrides === null) {
+			return null;
+		}
+
+		$file = $class->getFileName();
+		$firstParty = $file !== null && $overrides->boundary->isFirstParty($file);
+		$finality = $overrides->finality;
+		if ($finality === null) {
+			return $firstParty ? null : $class;
+		}
+
+		$consumer = self::consumer($class, $frame);
+		$overrides->depend($finality->dependency($class, $consumer));
+		$answer = $finality->ofClass($class, $consumer);
+		if ($overrides->closed($answer)) {
+			return $class;
+		}
+
+		return $firstParty || self::subclassed($answer) ? null : $class;
+	}
+
 	private static function consumer(ClassReflection $receiver, ?Frame $frame): ?string
 	{
 		return ($frame === null || $frame->isFree() ? null : $frame->getEntryClass()->getFileName())

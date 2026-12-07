@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\Effects\ScopedBodies;
 use OriPhpstan\Nette\Forms\Shapes\FormShapes;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -38,12 +39,13 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		ReflectionProvider $reflectionProvider,
 		ChildExistence $existence,
 		FormShapes $shapes,
-		ScopedBodies $scoped
+		ScopedBodies $scoped,
+		?Finality $finality = null
 	)
 	{
 		$guard->validate();
 		$this->enabled = $enabled;
-		$this->judge = new FormReadJudge($model, $reflectionProvider, $existence, $shapes, $scoped);
+		$this->judge = new FormReadJudge($model, $reflectionProvider, $existence, $shapes, $scoped, $finality);
 		$this->existence = $existence;
 	}
 
