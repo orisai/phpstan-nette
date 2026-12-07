@@ -19,13 +19,24 @@ final class AttachmentConstruction
 	/** @var list<string> */
 	private array $readFiles;
 
+	/** @var list<array{string, string}> */
+	private array $valueDependencies;
+
 	/**
 	 * @param array{non-empty-list<string>, list<string>}|null $forms
 	 * @param array<string, list<array{int, int}>> $reached
 	 * @param list<string> $readFiles
+	 * @param list<array{string, string}> $valueDependencies
 	 */
-	public function __construct(?array $forms, array $reached, bool $escaped, array $readFiles)
+	public function __construct(
+		?array $forms,
+		array $reached,
+		bool $escaped,
+		array $readFiles,
+		array $valueDependencies = []
+	)
 	{
+		$this->valueDependencies = $valueDependencies;
 		$this->forms = $forms;
 		$this->reached = $reached;
 		$this->escaped = $escaped;
@@ -49,6 +60,16 @@ final class AttachmentConstruction
 		}
 
 		return false;
+	}
+
+	// The class hierarchy values the construction's answers of a closed project rest on.
+
+	/**
+	 * @return list<array{string, string}>
+	 */
+	public function getValueDependencies(): array
+	{
+		return $this->valueDependencies;
 	}
 
 	public function hasEscaped(): bool

@@ -163,7 +163,7 @@ final class AttachmentTracer
 
 		return $node === null
 			? null
-			: $this->trace($scope->isInClass() ? $scope->getClassReflection() : null, $node, $scope->getFile());
+			: $this->trace($scope->isInClass() ? $scope->getClassReflection() : null, $node, $scope->getFile(), $scope);
 	}
 
 	// With a scope, a trace of a closed project rules out the overrides its class hierarchy rules out (Hierarchy\Finality)
@@ -245,12 +245,25 @@ final class AttachmentTracer
 	// The construction of an object of the class by `new` with no argument, traced as a script of its own followed by a
 	// clone of the object: what the clone copies of the forms attached by the constructor on every path, what the
 	// construction runs and whether the object escapes in it.
-	public function construction(ClassReflection $class): AttachmentConstruction
+	public function construction(ClassReflection $class, ?Scope $scope = null): AttachmentConstruction
 	{
 		$name = $class->getName();
-		if (isset($this->constructions[$name])) {
-			return $this->constructions[$name];
+		$finality = $scope !== null ? $this->finality : null;
+		$key = $name . ($finality !== null ? "\0closed" : '');
+		$construction = $this->constructions[$key] ?? $this->constructed($class, $key, $finality);
+		if ($scope instanceof DependencyTracker) {
+			foreach ($construction->getValueDependencies() as [$extension, $value]) {
+				// @phpstan-ignore argument.type (a class-string of Finality::dependency())
+				$scope->trackValueDependency($extension, $value);
+			}
 		}
+
+		return $construction;
+	}
+
+	private function constructed(ClassReflection $class, string $key, ?Finality $finality): AttachmentConstruction
+	{
+		$name = $class->getName();
 
 		$this->questions->computing('construction trace');
 		$file = "\0construction:" . $name;
@@ -275,6 +288,7 @@ final class AttachmentTracer
 			$file,
 			$main->getStartFilePos(),
 			[],
+			$finality,
 		);
 		$composer = new Composer(
 			$this->reflectionProvider,
@@ -295,12 +309,25 @@ final class AttachmentTracer
 			}
 		}
 
-		return $this->constructions[$name] = new AttachmentConstruction(
+		return $this->constructions[$key] = new AttachmentConstruction(
 			$hooks->getClones()[AttachmentTrace::cloneKey($clone)] ?? null,
 			$observer->getReached(),
 			$observer->hasEscaped(),
 			$readFiles,
+			$hooks->getValueDependencies(),
 		);
+	}
+
+	// Whether an object of the class ran its constructor as written: a final class, or in a closed project one no scanned
+	// subclass extends and no counted test double replaces (Hierarchy\Finality), the scope's file depending on the answer.
+	public function constructedAsWritten(ClassReflection $class, Scope $scope): bool
+	{
+		if ($class->isAnonymous() || $class->isEnum()) {
+			return false;
+		}
+
+		return $class->isFinalByKeyword()
+			|| ($this->finality !== null && $this->finality->ofClass($class, $scope->getFile(), $scope)->isFinal());
 	}
 
 	// The body of a method of the class, as the method summaries read it.
