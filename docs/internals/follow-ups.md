@@ -402,6 +402,23 @@ the generated application.
   largest item, 0.20–0.27 s (blocked on upstream, below); the reflection those two rules do (the paired form classes,
   the renderers and their template classes with ancestors) would go with a stored copy of the facts they read.
   `LatteFormsRule`'s finalizer ≈0.1 s, `DicUsageValueExtension` ≈0.1 s and `InjectionValueExtension` ≈0.09 s.
+  Measured again on 2026-12-07 ([performance.md](performance.md#expression-type-resolvers-on-a-cold-run)): the class
+  values PHPStan computes for the collected-data rules are 0.3 s of a 1.9 s warm run and 0.5 s cold.
+- **Forms' value dependencies per expression** ([measured](performance.md#expression-type-resolvers-on-a-cold-run)):
+  a cold run of the generated application makes 2.0 million `DependencyRecorder::capture()` frames and 3.1 million
+  `trackValueDependency()` calls, ≈1.4 keys per frame and mostly the scope's own file (`ContainerModel::fileClasses()`
+  records it on every answer). Their own cost is ≈2–3 % of a cold run: `track()` 1.3 s exclusive, `capture()` 0.3 s,
+  `record()` 0.4 s, PHPStan's `MutatingScope::trackValueDependency()` 1.2 s inclusive, of which 0.5 s is the
+  `getByType(ValueDependencyCollector::class)` it makes on every call (an upstream ask: resolve the collector once). On
+  our side `DependencyRecorder::track()` could skip the key of the file the scope analyses, whose change re-analyses
+  it anyway, and remember the keys it has handed over for the current file (PHPStan keeps the first id per file
+  only). Both change the stored dependencies: the self-edges of 2000 model files disappear, and a key recorded outside
+  the walk (a declaration's, where `ValueDependencyCollector` decides by its node callback) must still be handed over,
+  which PHPStan does not expose; to settle with the result-cache tests first.
+- **The two rule decorators** (`LatteProvenanceTipRule` over `LatteFixStrippingRule` over every rule): 12 million
+  `processNode()` calls on a cold run; each level costs ≈0.45 s (a micro-benchmark of the same chain), the sampler puts
+  3.2 % of the run on them because the turbo extension's native time lands on the next userland frame. One decorator
+  doing both would save one level, ≈0.4 % of a cold run, at the price of the tests of both.
 - **One hash per file**: the same files are hashed up to five times per run by separate memos
   (`RegistrationIndex::contentHash()` twice, `DependencyRecorder::hash()`, `ComponentAddIndex::entryOf()`,
   `SubclassUniverse`, `FileHashes`), ≈0.10–0.15 s per warm run; handing them the shared `orisai.trace.fileHashes`

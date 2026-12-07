@@ -177,6 +177,73 @@ only for the bodies whose source, own file outside other bodies, dependencies or
 entry costs a hash of each file it depends on (about 23 per body there) and one read of each declared value per run.
 PHP 7.4 runs it too, without the turbo extension (the `php74` profile).
 
+## Expression type resolvers on a cold run
+
+PHPStan 2.4 asks every `ExpressionTypeResolverExtension` about every expression, about 2.1 million times per extension
+in one cold run of the generated benchmark application (`120 200 60 120 2000`, one process, `--debug`). Four early
+exits, measured on 2026-12-07 with PHP 8.4, OPcache and the turbo extension, phpstan-trace b88c01a and
+phpstan-spaghetti 0b86098, the commit before (A, 51925ca6) and after them (B, b80abcda). Counts come from one process (a
+counter per call, the same in every run), times from `tools/bench.sh` of the benchmark (8 processes, A and B
+interleaved, started at a load average below 4):
+
+| commit | counter | A | B |
+|---|---|---:|---:|
+| `HandlerSenders::compute()` checks that the variable is a parameter before it reads the class node | `classNode()` calls | 569 | 499 |
+| `ContainerModel::ownerAndEnclosing()` keeps its answer per class and method of the current file | `ownerClassNode()`, `enclosingMethod()` calls | 1,346,181, 1,345,771 | 53,360, 52,950 |
+| `FormAccessExpressionTypeResolver` and `FormReadJudge` judge only `getComponent()` and `offsetGet()` among method calls | `certainlyMissing()`, `judge()` calls; `DependencyRecorder::capture()` | 223,534, 357,651; 2,216,094 | 16,625, 150,742; 2,009,185 |
+| `FormReadJudge` looks for an existence guard only on a receiver it has a shape for | `FormReadJudge::guarded()`, `ExistenceGuard::guarded()` calls | 14,025, 17,641 | 9,997, 13,613 |
+
+| kind | run | wall s A | user s A | wall s B | user s B | load A | load B |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| first | 1 | 41.80 | 256.16 | 38.37 | 233.61 | 3.60 | 7.81 |
+| first | 2 | 38.66 | 236.65 | 38.09 | 233.28 | 7.91 | 7.59 |
+| first | 3 | 40.31 | 241.44 | 37.97 | 231.42 | 6.76 | 7.99 |
+| cold | 1 | 23.63 | 159.30 | 22.55 | 152.72 | 8.38 | 13.18 |
+| cold | 2 | 20.81 | 141.50 | 19.85 | 133.91 | 14.19 | 13.96 |
+| cold | 3 | 19.17 | 129.90 | 18.36 | 124.73 | 13.01 | 10.97 |
+| warm | 1 | 2.14 | 1.97 | 2.17 | 1.89 | 10.46 | 9.71 |
+| warm | 2 | 2.15 | 1.87 | 2.13 | 1.86 | 9.71 | 9.01 |
+| warm | 3 | 2.17 | 1.90 | 2.19 | 1.92 | 9.01 | 9.01 |
+
+The load column includes the previous run's own 8 processes and the machine is shared, so only the pairs compare: B
+used 1–9 % less user time in every first and cold pair, warm runs are equal. The 666 findings are the benchmark's
+expected ones in every run, and the findings of single-process first and cold runs are byte-identical between A and B.
+So are the result cache's value dependencies with the first three commits; with the fourth, `scripts/bootstrap.php` and
+`scripts/includes/router.php` no longer depend on their own Forms source key (one first and one cold run each side,
+filled in one process, so the store's history is the same): an existence guard is no longer looked for on a receiver
+that is no form container, and that search was what recorded the file (bisected: the first three commits leave the
+dependencies identical). A self-dependency is redundant, the file's own change re-analyses it.
+
+The rest of the cold profile (one process, ≈129 s of samples, after the four commits): PHPStan alone 65 %, Latte's
+template files and compilation 9.5 % and 4.1 % (the template files' share is mostly PHPStan parsing PHP files under
+`LatteRoutingParser::parseFile()`, 5.3 of its 5.9 s inclusive), the Forms model 5.7 %, the two rule decorators 3.2 %
+of their own, Latte's component reads 2.7 %, the component tree's and the Forms' expression resolvers 2.5 % and 2.4 %,
+attachment 1.4 %, phpstan-spaghetti 1.0 %, the adds 0.9 %, DI 0.7 %. The finalizer is 0.7 s cold, of which the collected-data
+rules' class values are 0.5 s and the Latte rules' own processing 0.2 s; on a warm run (≈1.7 s of samples) it is 0.4 s
+of which the class values computed by PHPStan's `ClassResultCacheValueExtension` are 0.3 s.
+
+### PHPStan 2.4 against 2.3
+
+The libraries' last commits that still install on PHPStan 2.3 (phpstan-trace 0a37355, phpstan-nette a0a5412b,
+phpstan-spaghetti 04d25a3) over the same application on 2.4.0 (A) and 2.3.6 (B), and PHPStan alone over it (the same
+configuration without the libraries), cold, user seconds, A and B interleaved at a load average below 4:
+
+| run | trio, 8 processes A | B | trio, 1 process A | B | PHPStan alone, 8 processes A | B | PHPStan alone, 1 process A | B |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 125.75 | 107.97 | 149.63 | 130.69 | 76.52 | 61.20 | 99.73 | 77.69 |
+| 2 | 124.20 | 104.73 | 157.56 | 128.99 | 77.81 | 61.62 | 95.14 | 76.75 |
+| 3 | 123.21 | 107.33 | | | 77.79 | 61.95 | | |
+
+2.4.0 costs 17.7 s more user time with the libraries and 15.8 s more without them on 8 processes (23.8 s and 20.2 s
+in one process): about 2–4 s of the difference, within the spread of the runs, is the same library code being slower
+on 2.4, the rest is PHPStan's own. One cause is visible in its sources: 2.3.6 shadows the whole `TypeCombinator` with
+the turbo extension (`#[ShadowedByTurboExtension]`), 2.4.0 only its cache, and `TypeCombinator::union()` runs in PHP
+(13.6 s inclusive of a sampled single-process run). Sampled profiles do not compare across the two versions: the
+sampler's cost grows with the userland frames, and 2.3.6 runs the PHPDoc parser in PHP where 2.4.0 does not, so the
+sampled 2.3.6 run came out slower (122.8 s against 109.2 s user). The cost of what only the current code does on 2.4,
+the expression type resolvers PHPStan asks about every expression (5–7 % of a cold run above), has no 2.3 counterpart
+to compare with.
+
 ## Profiling with php-spx
 
 - `analyse <dir>` runs workers, so SPX sees only the idle main process. Add `--debug` for a single-process profile, and
