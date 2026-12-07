@@ -1584,7 +1584,7 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   untyped parameter given a collection of components at …)". A component given to such a parameter gives it its
   children as elements, of any class (a child between may be one), tip "(an untyped parameter given a component at
   …)"; a collection given is no component, so a removal on the parameter itself does not wait for it. What was not
-  followed here counts conservatively now (coordinator's default of 2026-12-06, owner to confirm, below).
+  followed here counts conservatively now (coordinator's default of 2026-12-06, OWNER-CONFIRMED 2026-12-07, below).
 - **Recursive types end** (PHPStan 2.4 `RecursiveType`, `__recursive<…>`/`__recursion<N>`, and a recursive alias): the
   code walking what an iterable may hold (`ComponentTypes::mayContainComponent()`) keeps the types it has seen, by
   their cache description, and stops at 16 levels of different types (answering "may", the sound side); the other
@@ -1668,7 +1668,7 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   and `WarmRunCostSpawnTest` (a fed add, still no warm computation). Differential:
   [adds-call-sites-differential.md](adds-call-sites-differential.md).
 
-## What a removal or an add reads of an untyped parameter, coordinator's default of 2026-12-06 (owner to confirm)
+## What a removal or an add reads of an untyped parameter, coordinator's default of 2026-12-06 (OWNER-CONFIRMED 2026-12-07: "Confirmed")
 
 - Where a call gives an untyped parameter a component or a collection of them, what the code reads of the parameter
   beyond its exact value or its elements counts conservatively ("possibly", the tip naming both sites) instead of being
@@ -1681,7 +1681,8 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   - **a callback of an array function over the parameter** (`array_map(fn ($h) => …, $holders)`, `array_filter()`,
     `array_walk()`, `array_walk_recursive()`, `array_reduce()`, `usort()`, `uasort()`): the callback's parameter is an
     element of the array the call gives it.
-- **Not followed, documented**: two hops (an untyped parameter passed on to another untyped parameter); an array of
+- **Two hops are not followed** (an untyped parameter passed on to another untyped parameter; OWNER-CONFIRMED
+  2026-12-07: left until a real project shows the need, the finding stays certain). Also not followed: an array of
   components built in a variable before the call, for the syntactic tier only (the typed tier sees its type).
 - Pinned by `InferenceFormCloneRuleTest::testWhatARemovalReadsOfAnUntypedParameterCounts`.
 
