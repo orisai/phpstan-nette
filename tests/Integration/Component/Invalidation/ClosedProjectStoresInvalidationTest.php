@@ -25,7 +25,7 @@ use function substr;
 // nothing else names, re-analyses the reader and the new file on the next warm run, and the reader is told what a cold
 // run tells; deleting it turns the finding back; an edit of an unrelated file re-analyses that file alone. The same holds
 // for an abstract class (answered from its subclasses), for a test double (counted) and, for a subclass not redeclaring
-// the constant, with the finding kept.
+// the constant or calling the parent's constructor, with the finding kept.
 final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 {
 
@@ -43,7 +43,10 @@ final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 			yield $store . ', spawned workers' => [$store, true];
 		}
 
-		foreach (['forms abstract', 'tree abstract', 'forms static kept', 'forms double', 'tree double', 'latte double'] as $store) {
+		foreach (
+			['forms abstract', 'tree abstract', 'forms static kept', 'clone kept', 'forms double', 'tree double', 'latte double']
+			as $store
+		) {
 			yield $store . ', forked workers' => [$store, false];
 		}
 	}
@@ -374,8 +377,8 @@ PHP);
 	 */
 	private static function expectations(string $store): array
 	{
-		if ($store === 'forms static kept') {
-			[$readers, $certain] = self::expectations('forms static');
+		if ($store === 'forms static kept' || $store === 'clone kept') {
+			[$readers, $certain] = self::expectations(self::base($store));
 
 			return [$readers, $certain, $certain];
 		}
@@ -488,8 +491,42 @@ final class Overriding extends Holder
 PHP;
 		}
 
+		if ($store === 'clone kept') {
+			return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Overriding extends Holder
+{
+
+	public function __construct()
+	{
+		parent::__construct();
+	}
+
+}
+
+PHP;
+		}
+
 		$store = self::base($store);
-		if ($store === 'clone' || $store === 'forms property') {
+		if ($store === 'clone') {
+			return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Overriding extends Holder
+{
+
+	// @phpstan-ignore constructor.missingParentCall
+	public function __construct()
+	{
+	}
+
+}
+
+PHP;
+		}
+
+		if ($store === 'forms property') {
 			return <<<'PHP'
 <?php declare(strict_types = 1);
 

@@ -330,6 +330,51 @@ final class AttachmentTracer
 			|| ($this->finality !== null && $this->finality->ofClass($class, $scope->getFile(), $scope)->isFinal());
 	}
 
+	// The classes an object of the class is exactly one of, each constructed as written: the class itself where it is
+	// constructedAsWritten(); in a closed project an extended class with its concrete scanned subclasses, where
+	// constructing each runs the class's constructor (every constructor between calls its parent's) and no counted
+	// test double may skip it; null otherwise (an anonymous subclass has no name to construct by).
+
+	/**
+	 * @return non-empty-list<ClassReflection>|null
+	 */
+	public function constructedClasses(ClassReflection $class, Scope $scope): ?array
+	{
+		if ($this->constructedAsWritten($class, $scope)) {
+			return [$class];
+		}
+
+		$answer = $this->finality === null || $class->isAnonymous() || $class->isEnum()
+			? null
+			: $this->finality->hierarchyOf($class, $scope->getFile(), $scope);
+		if (
+			$answer === null
+			|| $answer->getConstructorSkippers() !== []
+			|| (
+				$answer->countsTests()
+				&& ($answer->getConstructorSkippingDoubles() !== [] || $answer->getUnknownDoubles() !== [])
+			)
+		) {
+			return null;
+		}
+
+		$classes = $class->isAbstract() || $class->isInterface() ? [] : [$class];
+		foreach ($answer->getConcreteSubclasses() as $subclass) {
+			if ($subclass['name'] === 'class@anonymous' || !$this->reflectionProvider->hasClass($subclass['name'])) {
+				return null;
+			}
+
+			$reflection = $this->reflectionProvider->getClass($subclass['name']);
+			if ($reflection->isEnum()) {
+				return null;
+			}
+
+			$classes[] = $reflection;
+		}
+
+		return $classes === [] ? null : $classes;
+	}
+
 	// The body of a method of the class, as the method summaries read it.
 	public function methodNode(ReflectionMethod $method): ?ClassMethod
 	{

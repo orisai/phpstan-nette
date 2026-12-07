@@ -1719,8 +1719,8 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   the reason "a subclass may declare its factory" (N4). A finding resting on it carries no tip (only the closed
   project's answers do). Not an assumption: an abstract method (or an interface's) has no body to read, so its call
   stays an opaque call of the trace. Kept as before, by their own rulings: the typed-clone proof (N1) needs a class
-  whose constructor ran as written (`final`, or nothing extends it in a closed project; the narrow proof of
-  2026-12-06), and a protected handler or property of a non-final class counts as written by other code (N10, the
+  whose constructor ran as written (`final`, or nothing extends it in a closed project, or each concrete scanned
+  subclass runs its constructor and is proven itself, 2026-12-07; the narrow proof of 2026-12-06), and a protected handler or property of a non-final class counts as written by other code (N10, the
   rulings on untyped properties).
 - **Public properties, and protected ones of a non-final class, count as possibly components** (owner, 2026-12-06);
   the hierarchy refines the protected ones of a class nothing extends (the forms trace's handlers and properties, N10).
