@@ -22,7 +22,7 @@ abstract class MAbstractHookBaseStaysOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this['form']->getValues('array')); // => array{baseField: string, childField?: string, ...<string, mixed>}
+		dumpType($this['form']->getValues('array')); // => array{baseField: string, ...<string, mixed>}
 	}
 
 }

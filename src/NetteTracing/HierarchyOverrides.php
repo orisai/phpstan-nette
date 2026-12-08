@@ -14,10 +14,12 @@ use function in_array;
 
 // Whether a late-bound call of a trace may run an override the trace does not read (TraceHooks::mayOverride()), one per
 // trace. A private or final method, a final receiver: never; an abstract first-party method: always. Otherwise only where
-// the closed project's class hierarchy knows a scanned subclass declaring the method or a counted test double replacing
-// it, vendor methods included; an abstract class is answered from its subclasses as any class. Where nothing is known
-// of the subclasses (an open project, a class not scanned, an incomplete index, no Finality), the code is read as
-// written (design-rulings.md, 2026-12-07); where no subclass declares it, as final.
+// the class hierarchy knows a scanned subclass declaring the method or a counted test double replacing it, vendor methods
+// included, in either project type (design-rulings.md, 2026-12-08); an abstract class is answered from its subclasses as
+// any class. Where nothing is known of the subclasses (a class not scanned, an incomplete index, no Finality; in an open
+// project also no evidence), the code is read as written; in a closed project, where no subclass declares it, as final.
+// In an open project an override is read strictly (strict()): it may leave out what the overridden body adds, never add
+// a name the class itself does not.
 // The question is asked for the code of the trace's entry class (a free trace's: the receiver's), so a stored answer
 // is the same whichever file asks it. The value dependencies of the answers and the tips of those widened are kept.
 final class HierarchyOverrides
@@ -81,6 +83,13 @@ final class HierarchyOverrides
 		return self::subclassed($answer);
 	}
 
+	// Whether an override proven by a scanned subclass may only take away what the overridden body adds (an open project,
+	// design-rulings.md 2026-12-08: a parent reads only what it or its parents define), not open the values it is handed.
+	public function strict(): bool
+	{
+		return $this->finality !== null && !$this->finality->isClosedProject();
+	}
+
 	// Whether a subclass of the receiver may override a method of nette/forms the package's own bodies call on their
 	// object (FormFactories::SELF_CALLED), so that a body the forms model claims would run the override instead: where a
 	// scanned subclass of a closed project declares one of those methods or a counted test double replaces them. Where
@@ -117,7 +126,7 @@ final class HierarchyOverrides
 			foreach (FormFactories::SELF_CALLED as $method) {
 				if (
 					$receiver->hasNativeMethod($method)
-					&& !$this->finality->ofMethod($receiver, $method, $consumer)->isFinal()
+					&& self::subclassed($this->finality->ofMethod($receiver, $method, $consumer))
 				) {
 					$overrides = true;
 

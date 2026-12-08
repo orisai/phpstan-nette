@@ -22,7 +22,7 @@ abstract class MAbstractOwnerReadThroughConcrete extends Control
 	public function render(): void
 	{
 		dumpType($this->label); // => string
-		dumpType($this['form']->getValues('array')); // => array{widget_type: int|string|null, widget_view_type_id?: int|string|null, slide?: string, ...<string, mixed>}
+		dumpType($this['form']->getValues('array')); // => array<string, mixed>
 	}
 
 }

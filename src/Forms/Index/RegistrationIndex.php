@@ -78,8 +78,6 @@ class RegistrationIndex implements FingerprintValidator
 
 	private int $primed = 0;
 
-	private ?SubclassUniverse $subclasses = null;
-
 	/**
 	 * @param list<string> $analysedPaths
 	 */
@@ -87,11 +85,9 @@ class RegistrationIndex implements FingerprintValidator
 		array $analysedPaths,
 		FileFinder $fileFinder,
 		FileFactIndex $facts,
-		?FormShapeCache $cache = null,
-		?SubclassUniverse $subclasses = null
+		?FormShapeCache $cache = null
 	)
 	{
-		$this->subclasses = $subclasses;
 		$this->analysedPaths = $analysedPaths;
 		$this->fileFinder = $fileFinder;
 		$this->facts = $facts;
@@ -184,11 +180,6 @@ class RegistrationIndex implements FingerprintValidator
 	public function currentFingerprint(string $ipKey): ?string
 	{
 		try {
-			$abstract = SubclassUniverse::classOf($ipKey);
-			if ($abstract !== null) {
-				return $this->subclasses === null ? null : $this->subclasses->fingerprint($abstract);
-			}
-
 			return $this->fingerprint($ipKey);
 		} catch (Throwable $e) {
 			return null;

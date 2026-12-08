@@ -338,7 +338,11 @@ final class AttachmentTracer
 		}
 
 		return $class->isFinalByKeyword()
-			|| ($this->finality !== null && $this->finality->ofClass($class, $scope->getFile(), $scope)->isFinal());
+			|| (
+				$this->finality !== null
+				&& $this->finality->isClosedProject()
+				&& $this->finality->ofClass($class, $scope->getFile(), $scope)->isFinal()
+			);
 	}
 
 	// The classes an object of the class is exactly one of, each constructed as written: the class itself where it is
@@ -355,7 +359,10 @@ final class AttachmentTracer
 			return [$class];
 		}
 
-		$answer = $this->finality === null || $class->isAnonymous() || $class->isEnum()
+		$answer = $this->finality === null
+			|| !$this->finality->isClosedProject()
+			|| $class->isAnonymous()
+			|| $class->isEnum()
 			? null
 			: $this->finality->hierarchyOf($class, $scope->getFile(), $scope);
 		if (

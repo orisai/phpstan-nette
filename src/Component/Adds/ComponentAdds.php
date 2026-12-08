@@ -1308,7 +1308,8 @@ final class ComponentAdds implements ChildAdds
 			}
 		}
 
-		foreach ($created ? [] : $this->subclassReasons($class, $name) as $reason) {
+		$strict = $this->strict($className);
+		foreach ($created || $strict ? [] : $this->subclassReasons($class, $name) as $reason) {
 			$reasons[] = $reason;
 			$found[] = [$reason, null];
 		}
@@ -1341,7 +1342,7 @@ final class ComponentAdds implements ChildAdds
 				}
 
 				[$add, $value] = $record;
-				if ($this->actsElsewhere($add, $instance)) {
+				if ($this->actsElsewhere($add, $instance) || ($strict && $this->childOwn($add, $className))) {
 					continue;
 				}
 
@@ -1399,7 +1400,15 @@ final class ComponentAdds implements ChildAdds
 		$factory = ContainerLazyRead::factoryMethodFor($name);
 		$this->candidates ??= $this->source->subclassCandidates();
 		$class = null;
-		foreach ($created ? [] : $this->candidates as [$subclassName, $subclass]) {
+		$strict = !$this->project && strpos($profile[1], 'a') === false && strpos($profile[1], 'i') === false;
+		$ancestorsOf = [];
+		foreach ($strict ? $this->candidates : [] as [$subclassName, $subclass]) {
+			if ($subclass !== null) {
+				$ancestorsOf[$subclassName] = $subclass[0];
+			}
+		}
+
+		foreach ($created || $strict ? [] : $this->candidates as [$subclassName, $subclass]) {
 			if ($subclass === null) {
 				$this->reflecting();
 				$class ??= $this->reflected($className);
@@ -1452,7 +1461,13 @@ final class ComponentAdds implements ChildAdds
 			}
 
 			$add = $record[0];
-			if ($this->actsElsewhere($add, $instance)) {
+			if (
+				$this->actsElsewhere($add, $instance)
+				|| (
+					$strict
+					&& $this->resolvedChildOwn($add, $className, $ancestorsOf)
+				)
+			) {
 				continue;
 			}
 
@@ -2263,6 +2278,55 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		return $this->hierarchy;
+	}
+
+	// In an open project a concrete class is read strictly: only what it or its parents define holds a child, never what
+	// a subclass alone does (its factory, an add in its own body; design-rulings.md, 2026-12-08). An abstract class or an
+	// interface keeps them, a subclass declaring the factory being a reason there anyway.
+	private function strict(string $className): bool
+	{
+		if ($this->project || !$this->reflectionProvider->hasClass($className)) {
+			return false;
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+
+		return !$class->isAbstract() && !$class->isInterface();
+	}
+
+	// An add a subclass's own body makes to its own object (`$this->addComponent()` in a strict subclass).
+	private function childOwn(ComponentAdd $add, string $className): bool
+	{
+		$owner = $add->getClass();
+
+		return $add->getOrigins() === [['this']]
+			&& $owner !== null
+			&& $owner !== $className
+			&& $this->reflectionProvider->hasClass($owner)
+			&& $this->reflectionProvider->getClass($owner)->isSubclassOfClass(
+				$this->reflectionProvider->getClass($className),
+			);
+	}
+
+	// childOwn() from the ancestors the workers resolved of the first-party classes, by reflection where none did.
+
+	/**
+	 * @param array<string, list<string>> $ancestorsOf
+	 */
+	private function resolvedChildOwn(ComponentAdd $add, string $className, array $ancestorsOf): bool
+	{
+		$owner = $add->getClass();
+		if ($add->getOrigins() !== [['this']] || $owner === null || $owner === $className) {
+			return false;
+		}
+
+		if (isset($ancestorsOf[$owner])) {
+			return in_array(strtolower($className), $ancestorsOf[$owner], true);
+		}
+
+		$this->reflecting();
+
+		return $this->childOwn($add, $className);
 	}
 
 	/**

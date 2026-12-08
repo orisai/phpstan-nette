@@ -98,7 +98,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 				$this->existence->profile($class, $scope);
 			}
 
-			$partial = [Certainty::MAYBE, [], $closed, false, $owner, $path . '-' . $name, $classes];
+			$partial = [Certainty::MAYBE, [], $closed, [], $owner, $path . '-' . $name, $classes];
 			if ($created) {
 				$partial[7] = true;
 			}

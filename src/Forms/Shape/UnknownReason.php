@@ -86,6 +86,9 @@ final class UnknownReason
 	// questions of a cycle are unknown to each other, whichever is asked first, so the asker reads an open, empty form.
 	public const CYCLE = 'cycle';
 
+	// A subclass outside the scanned code (an open project) may build the form of an abstract class otherwise.
+	public const SUBCLASS = 'subclass';
+
 	public const LOST_FIELD_UNKNOWN_REASONS = [
 		self::CONTAINER_REFERENCE,
 		self::CONSTRUCTOR_BUILD,

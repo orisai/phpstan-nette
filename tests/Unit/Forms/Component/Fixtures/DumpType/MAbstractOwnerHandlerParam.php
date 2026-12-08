@@ -7,7 +7,7 @@ use Nette\Application\UI\Form;
 use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\Support\MNoLocalFormFactory;
 use function PHPStan\dumpType;
 
-// A handler of an abstract owner is given the form of each concrete subclass, joined.
+// A handler of an abstract owner in an open project reads what the owner itself adds (design-rulings.md 2026-12-08).
 abstract class MAbstractOwnerHandlerParam extends Control
 {
 
@@ -35,7 +35,7 @@ abstract class MAbstractOwnerHandlerParam extends Control
 	public function validateForm(Form $form): void
 	{
 		dumpType($form['id']); // => Nette\Forms\Controls\HiddenField
-		dumpType($form['section']['a']); // => Nette\Forms\Controls\TextInput
+		dumpType($form['section']['a']); // => Nette\ComponentModel\IComponent
 	}
 
 }

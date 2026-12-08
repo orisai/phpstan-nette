@@ -43,7 +43,8 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 				[
 					"Component 'nope' does not exist on " . self::NS . 'ExtendedControl.',
 					13,
-					'No path holds it here, and ' . self::NS . 'ExtendedControl declares no createComponentNope().',
+					'No path holds it here, and ' . self::NS . 'ExtendedControl declares no createComponentNope(). Closed'
+						. ' project: no subclass of ' . self::NS . 'ExtendedControl declares createComponentNope().',
 				],
 				[
 					"Component 'nope' does not exist on " . self::NS . 'LoneBaseControl.',

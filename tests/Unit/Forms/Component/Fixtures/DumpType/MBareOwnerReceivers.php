@@ -102,7 +102,7 @@ final class MBareOwnerReceiversReader
 
 	public function base(MBareOwnerReceiversBase $owner): void
 	{
-		dumpType($owner['form']->getValues('array')); // => array{title: string, note?: string, ico?: int|string|null, ...<string, mixed>}
+		dumpType($owner['form']->getValues('array')); // => array{title: string, ...<string, mixed>}
 		$owner['form']['nope']->getName(); // !! Form component 'nope' may not exist.
 	}
 

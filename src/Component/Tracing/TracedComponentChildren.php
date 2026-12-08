@@ -13,6 +13,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\NetteTracing\SubclassUniverse;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
@@ -44,6 +45,8 @@ use function count;
 use function implode;
 use function in_array;
 use function sort;
+use function sprintf;
+use function strtolower;
 
 // The component tree traced per class: an object of the class runs its constructor, then the read of the path runs as
 // the component model runs it, a name at a time (its factory, entered on the class asking, or an overriding
@@ -87,6 +90,8 @@ final class TracedComponentChildren implements ComponentChildren
 
 	private ?Finality $finality;
 
+	private SubclassUniverse $subclasses;
+
 	/**
 	 * @param list<string> $firstPartyPaths
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
@@ -102,6 +107,7 @@ final class TracedComponentChildren implements ComponentChildren
 	)
 	{
 		$this->finality = $finality;
+		$this->subclasses = new SubclassUniverse($finality);
 		$this->questions = $questions ?? new OpenQuestions();
 		$this->reflectionProvider = $reflectionProvider;
 		$this->store = $store;
@@ -211,6 +217,10 @@ final class TracedComponentChildren implements ComponentChildren
 	{
 		$values = [];
 		$answer = $this->computeAnswer($ownerClass, $path, $files, $absent, $values);
+		if ($answer !== null) {
+			$answer = $this->joinedWithSubclasses($ownerClass, $path, $answer, $files, $absent, $values);
+		}
+
 		if ($answer === null || $values === []) {
 			return $answer;
 		}
@@ -394,6 +404,190 @@ final class TracedComponentChildren implements ComponentChildren
 			[],
 			$created && $classes !== [],
 		);
+	}
+
+	// The class's answer joined with those of its concrete scanned subclasses that may answer the path's first name
+	// differently (declaring its factory, createComponent() or a constructor, themselves or through a class between;
+	// design-rulings.md 2026-12-08). In a closed project as they are: what a subclass holds the class may hold, what one
+	// lacks the class may lack; an abstract class answers the join of its concrete subclasses alone, every object of it
+	// being one of them. In an open project strictly: a parent reads only what it or its parents define, so a subclass
+	// may take a name away but never add one. The answer depends on the class's hierarchy value; a vendor class's
+	// subclasses are not joined (its answer would depend on every subclass's declarations).
+
+	/**
+	 * @param array<string, true> $files
+	 * @param array<string, true> $absent
+	 * @param array<string, array{string, string}> $values
+	 */
+	private function joinedWithSubclasses(
+		string $ownerClass,
+		string $path,
+		ChildAnswer $answer,
+		array &$files,
+		array &$absent,
+		array &$values
+	): ChildAnswer
+	{
+		$class = $this->reflectionProvider->getClass($ownerClass);
+		$file = $class->getFileName();
+		if (
+			$class->isFinalByKeyword()
+			|| $class->isAnonymous()
+			|| $class->isEnum()
+			|| $file === null
+			|| !$this->boundary->isFirstParty($file)
+		) {
+			return $answer;
+		}
+
+		$dependency = $this->subclasses->dependency($class);
+		if ($dependency === null) {
+			return $answer;
+		}
+
+		$values[$dependency[0] . "\0" . $dependency[1]] = $dependency;
+		$factory = ContainerLazyRead::factoryMethodFor(ComponentPath::split($path)[0]);
+		$methods = ['createcomponent', '__construct'];
+		if ($factory !== null) {
+			$methods[] = strtolower($factory);
+		}
+
+		$strict = !$this->subclasses->isClosedProject();
+		$joinsOnly = !$strict && $class->isAbstract();
+		$changing = $joinsOnly
+			? $this->subclasses->concreteSubclassesOf($class)
+			: $this->subclasses->changingSubclassesOf($class, $methods);
+		if ($changing === null || ($joinsOnly && $changing[0] === [] && !$changing[1])) {
+			return $answer;
+		}
+
+		$own = $answer->getPresence();
+		$classes = [];
+		foreach ($joinsOnly ? [] : $answer->getClasses() as $answerClass) {
+			$classes[$answerClass] = true;
+		}
+
+		$subclasses = [];
+		foreach ($changing[0] as $subclass) {
+			$inner = $this->childOf($subclass, $path);
+			$innerKey = $subclass . "\0" . $path;
+			$files += $this->dependencies[$innerKey][0] ?? [];
+			$absent += $this->dependencies[$innerKey][1] ?? [];
+			foreach ($inner === null ? [] : $inner->getValueDependencies() as $value) {
+				$values[$value[0] . "\0" . $value[1]] = $value;
+			}
+
+			foreach ($inner === null ? [] : $inner->getReadFiles() as $file) {
+				$files[$file] = true;
+			}
+
+			$subclasses[$subclass] = $inner;
+			foreach ($inner === null || $strict ? [] : $inner->getClasses() as $innerClass) {
+				$classes[$innerClass] = true;
+			}
+		}
+
+		if ($changing[1]) {
+			$subclasses['class@anonymous'] = null;
+		}
+
+		$presence = $joinsOnly ? null : $own;
+		$ifClosed = $joinsOnly ? null : self::closedOf($answer);
+		$closedKnown = true;
+		$instance = [];
+		foreach ($joinsOnly ? [] : $answer->getInstanceClasses() as $instanceClass) {
+			$instance[$instanceClass] = true;
+		}
+
+		$reasons = [];
+		$differs = $joinsOnly;
+		foreach ($subclasses as $subclass => $inner) {
+			$subclassPresence = $inner === null ? Certainty::UNKNOWN : $inner->getPresence();
+			$subclassIfClosed = $inner === null ? null : self::closedOf($inner);
+			foreach ($inner === null ? [] : $inner->getInstanceClasses() as $instanceClass) {
+				$instance[$instanceClass] = true;
+			}
+
+			if ($joinsOnly && $subclassIfClosed === null) {
+				$reasons = self::merged($reasons, $inner === null ? [] : $inner->getOpenReasons());
+			}
+
+			$closedKnown = $closedKnown && $subclassIfClosed !== null && ($presence === null || $ifClosed !== null);
+			if ($presence === null) {
+				$presence = $subclassPresence;
+				$ifClosed = $subclassIfClosed;
+
+				continue;
+			}
+
+			if ($closedKnown && $ifClosed !== null) {
+				$ifClosed = $strict
+					? self::strictlyJoined($ifClosed, $subclassIfClosed)
+					: self::joined($ifClosed, $subclassIfClosed);
+			}
+
+			$next = $strict
+				? self::strictlyJoined($presence, $subclassPresence)
+				: self::joined($presence, $subclassPresence);
+			if ($next === $presence && $subclassPresence === $presence) {
+				continue;
+			}
+
+			if ($next === $presence && $strict) {
+				continue;
+			}
+
+			$differs = true;
+			$reasons = self::merged($reasons, [
+				sprintf(
+					$presence === Certainty::HAPPENS ? 'the subclass %s may not hold it' : 'the subclass %s may hold it',
+					$subclass,
+				),
+			]);
+			$presence = $next;
+		}
+
+		if (!$differs || $presence === null) {
+			return $answer;
+		}
+
+		return new ChildAnswer(
+			self::sorted($classes),
+			$presence,
+			$presence === Certainty::HAPPENS || $presence === Certainty::NEVER ? [] : $reasons,
+			$this->firstParty($files),
+			$closedKnown && $presence === Certainty::MAYBE && ($ifClosed === Certainty::HAPPENS || $ifClosed === Certainty::NEVER)
+				? $ifClosed
+				: null,
+			self::sorted($instance),
+		);
+	}
+
+	// The presence were the map closed after the constructor: the answer's own where the adds decide, its presence where
+	// it is certain anyway; null otherwise. A joined answer keeps it only where certain: a subclass that may not hold the
+	// child is the reason told, not the adds.
+
+	/**
+	 * @return Certainty::*|null
+	 */
+	private static function closedOf(ChildAnswer $answer): ?string
+	{
+		$presence = $answer->getPresence();
+
+		return $answer->getPresenceIfClosed()
+			?? ($presence === Certainty::HAPPENS || $presence === Certainty::NEVER ? $presence : null);
+	}
+
+	// A subclass read strictly: it may take away what the class holds, never add what the class lacks.
+
+	/**
+	 * @param Certainty::* $own
+	 * @param Certainty::* $subclass
+	 * @return Certainty::*
+	 */
+	private static function strictlyJoined(string $own, string $subclass): string
+	{
+		return $own === Certainty::HAPPENS && $subclass !== Certainty::HAPPENS ? Certainty::MAYBE : $own;
 	}
 
 	/**

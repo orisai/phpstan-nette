@@ -36,7 +36,7 @@ use function sort;
 final class ChildAnswerStore
 {
 
-	public const FORMAT_VERSION = 2;
+	public const FORMAT_VERSION = 3;
 
 	private const CACHE_KEY = 'orisai-nette-component-children-';
 

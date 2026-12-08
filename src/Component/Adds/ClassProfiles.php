@@ -25,7 +25,7 @@ use function strtolower;
  */
 // What PHPStan's ObjectType::isSuperTypeOf() asks of two classes, read once by the worker that reflects them, so the
 // end of the run decides whether a type may be an object of a class without reflecting either: the class's name (null
-// where the class is not known), whether it is an interface, final by keyword, a trait, a container or invokable, and
+// where the class is not known), whether it is an interface, final by keyword, a trait, abstract, a container or invokable, and
 // its ancestors and interfaces, lowercase. A type is the classes its objects may be (atoms, CALLABLE for a parameter of
 // `callable`), true where it may be any object, or null
 // where it is none of the shapes below and its relation is left to PHPStan; a type resolved late (a conditional return
@@ -63,6 +63,7 @@ final class ClassProfiles
 		return [
 			$class->getName(),
 			($class->isInterface() ? 'i' : '') . ($class->isFinalByKeyword() ? 'f' : '') . ($class->isTrait() ? 't' : '')
+				. ($class->isAbstract() && !$class->isInterface() ? 'a' : '')
 				. ($class->is(IContainer::class) ? 'c' : '') . ($class->hasNativeMethod('__invoke') ? 'v' : ''),
 			$ancestors,
 		];

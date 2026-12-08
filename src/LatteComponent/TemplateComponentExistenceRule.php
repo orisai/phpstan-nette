@@ -160,7 +160,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			}
 
 			if ($prefix !== '') {
-				$outer = $this->existence->partial($class, $prefix, false, $scope);
+				$outer = $this->existence->partial($class, $prefix, [], $scope);
 				if (
 					$outer === null
 					|| ChildExistence::isPending($outer)
@@ -170,11 +170,15 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 				}
 			}
 
-			[$open, $closedTip] = $this->existence->openness($class, $scope);
+			[$subclassReasons, $closedTip] = $this->existence->openness(
+				$class,
+				$prefix === '' ? $name : $prefix,
+				$scope,
+			);
 			$partial = $this->existence->partial(
 				$class,
 				$prefix === '' ? $name : $prefix . '-' . $name,
-				$open,
+				$subclassReasons,
 				$scope,
 				$closedTip,
 			);

@@ -397,17 +397,17 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			$asks[] = [
 				$class->getName(),
 				$prefix === '' ? $name : $prefix . '-' . $name,
-				$this->existence->openness($class->getName(), $scope),
+				$this->existence->openness($class->getName(), $prefix === '' ? $name : $prefix, $scope),
 			];
 		} else {
 			foreach ($classes as $class) {
-				$asks[] = [$class, $name, $this->existence->openness($class, $scope)];
+				$asks[] = [$class, $name, $this->existence->openness($class, $name, $scope)];
 			}
 		}
 
 		$partials = [];
-		foreach ($asks as [$class, $path, [$open, $closedTip]]) {
-			$partial = $this->existence->partial($class, $path, $open, $scope, $closedTip);
+		foreach ($asks as [$class, $path, [$subclassReasons, $closedTip]]) {
+			$partial = $this->existence->partial($class, $path, $subclassReasons, $scope, $closedTip);
 			if ($partial === null) {
 				return null;
 			}

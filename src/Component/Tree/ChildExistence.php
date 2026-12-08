@@ -5,18 +5,22 @@ namespace OriPhpstan\Nette\Component\Tree;
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
 use OriPhpstan\Nette\Component\Adds\PendingClassCollector;
 use OriPhpstan\Nette\Component\Adds\TypedAddSites;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Trace\Hierarchy\Finality;
-use OriPhpstan\Trace\Hierarchy\FinalityAnswer;
-use OriPhpstan\Trace\Support\PackageType;
+use OriPhpstan\Trace\Hierarchy\HierarchyAnswer;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
 use function in_array;
+use function sprintf;
+use function strtolower;
 
 /**
- * @phpstan-type Partial array{0: Certainty::*, 1: list<string>, 2: Certainty::*|null, 3: bool, 4: string, 5: string, 6?: list<string>, 7?: true, 8?: string}
+ * @phpstan-type Partial array{0: Certainty::*, 1: list<string>, 2: Certainty::*|null, 3: list<string>, 4: string, 5: string, 6?: list<string>, 7?: true, 8?: string}
  * @phpstan-import-type PendingProfile from ComponentAdds
+ * @phpstan-import-type Subclass from HierarchyAnswer
  */
 // Whether a read of a child path finds it on an object of a class after its constructor, as the component tree and the
 // adds of first-party code answer it. The tree answers in the analysis, the files it read declared to the scope; where
@@ -32,8 +36,6 @@ final class ChildExistence
 
 	private ReflectionProvider $reflectionProvider;
 
-	private bool $project;
-
 	private ComponentAdds $adds;
 
 	private TypedAddSites $sites;
@@ -46,7 +48,6 @@ final class ChildExistence
 	public function __construct(
 		ComponentChildren $children,
 		ReflectionProvider $reflectionProvider,
-		PackageType $packageType,
 		ComponentAdds $adds,
 		TypedAddSites $sites,
 		?Finality $finality = null
@@ -55,7 +56,6 @@ final class ChildExistence
 		$this->finality = $finality;
 		$this->children = $children;
 		$this->reflectionProvider = $reflectionProvider;
-		$this->project = $packageType->get() === PackageType::PROJECT;
 		$this->adds = $adds;
 		$this->sites = $sites;
 	}
@@ -74,51 +74,96 @@ final class ChildExistence
 		}
 	}
 
-	// Whether a subclass may declare the factory: of a class a scanned subclass of the closed project extends (an
-	// abstract one too) or a counted test double replaces (Finality, as HierarchyOverrides::subclassed()); where nothing
-	// is known of the subclasses (an open project, a class not scanned), the class is read as written. With the tip of
-	// the closed project's answer where it rules a subclass out.
+	// The reasons a subclass may hold the path's first name, which its class does not hold (design-rulings.md,
+	// 2026-12-08), with the tip of the closed project's answer where it rules a subclass declaring the factory out. In a
+	// closed project, the counted scanned subclasses declaring its factory, overriding createComponent() or using a trait
+	// the index does not read (which may declare either), each named; in an open project a parent reads only what it or
+	// its parents define, so a concrete class has none, and an abstract class or an interface the generic one (a subclass
+	// elsewhere may declare the factory). Where the index does not answer (a class not scanned, an incomplete index), the
+	// class is read as written.
 
 	/**
-	 * @return array{bool, string|null}
+	 * @return array{list<string>, string|null}
 	 */
-	public function openness(string $className, Scope $scope): array
+	public function openness(string $className, string $path, Scope $scope): array
 	{
 		if (!$this->reflectionProvider->hasClass($className)) {
-			return [true, null];
+			return [[self::SUBCLASS], null];
 		}
 
 		$class = $this->reflectionProvider->getClass($className);
-		if ($class->isFinalByKeyword()) {
-			return [false, null];
+		if ($class->isFinalByKeyword() || $this->finality === null) {
+			return [[], null];
 		}
 
-		if ($this->finality === null) {
-			return [false, null];
+		if (!$this->finality->isClosedProject()) {
+			return [$class->isAbstract() || $class->isInterface() ? [self::SUBCLASS] : [], null];
 		}
 
-		$answer = $this->finality->ofClass($class, $scope->getFile(), $scope);
+		$hierarchy = $this->finality->hierarchyOf($class, $scope->getFile(), $scope);
+		if ($hierarchy === null) {
+			return [[], null];
+		}
 
-		$subclassed = in_array(
-			$answer->getReason(),
-			[FinalityAnswer::EXTENDED, FinalityAnswer::DOUBLED, FinalityAnswer::UNKNOWN_DOUBLES],
-			true,
-		);
+		$factory = ContainerLazyRead::factoryMethodFor(ComponentPath::split($path)[0]);
+		$reasons = self::declaring($hierarchy->getSubclasses(), $factory);
+		if ($reasons !== []) {
+			return [$reasons, null];
+		}
 
-		return [$subclassed, $answer->isFinal() ? $answer->getTip() : null];
+		$answer = $this->finality->ofClass($class, $scope->getFile());
+		if ($answer->isFinal()) {
+			return [[], $answer->getTip()];
+		}
+
+		$tip = $factory === null
+			? sprintf('Closed project: no subclass of %s overrides createComponent().', $className)
+			: sprintf('Closed project: no subclass of %s declares %s().', $className, $factory);
+		$uncounted = !$hierarchy->countsTests() && self::declaring($hierarchy->getTestSubclasses(), $factory) !== [];
+
+		return [[], $uncounted ? $tip . ' Its test doubles are not counted.' : $tip];
+	}
+
+	/**
+	 * @param list<Subclass> $subclasses
+	 * @return list<string>
+	 */
+	private static function declaring(array $subclasses, ?string $factory): array
+	{
+		$reasons = [];
+		foreach ($subclasses as $subclass) {
+			if ($factory !== null && isset($subclass['methods'][strtolower($factory)])) {
+				$reasons[] = sprintf('the subclass %s declares %s()', $subclass['name'], $factory);
+			}
+
+			if (isset($subclass['methods']['createcomponent'])) {
+				$reasons[] = sprintf('the subclass %s overrides createComponent()', $subclass['name']);
+			}
+
+			foreach ($subclass['foreignTraits'] as $trait) {
+				$reasons[] = sprintf(
+					'the subclass %s uses %s, which the analysis does not read',
+					$subclass['name'],
+					$trait,
+				);
+			}
+		}
+
+		return $reasons;
 	}
 
 	// The tree's answer of the path: its presence, the reasons the object may hold children the tree does not name, the
-	// presence were the map closed after the constructor where the adds decide (null otherwise), whether a subclass may
-	// declare the factory, and the class and path asked; null where the tree has no answer.
+	// presence were the map closed after the constructor where the adds decide (null otherwise), the reasons a subclass
+	// may hold it (openness()), and the class and path asked; null where the tree has no answer.
 
 	/**
+	 * @param list<string> $subclassReasons
 	 * @return Partial|null
 	 */
 	public function partial(
 		string $className,
 		string $path,
-		bool $open,
+		array $subclassReasons,
 		Scope $scope,
 		?string $closedTip = null
 	): ?array
@@ -145,7 +190,7 @@ final class ChildExistence
 			}
 		}
 
-		$partial = [$answered, $answer->getOpenReasons(), $pending ? $closed : null, $open, $className, $path];
+		$partial = [$answered, $answer->getOpenReasons(), $pending ? $closed : null, $subclassReasons, $className, $path];
 		if ($pending && $instance !== []) {
 			$partial[6] = $instance;
 		}
@@ -193,17 +238,18 @@ final class ChildExistence
 	 */
 	public function resolved(array $partial, ?ChildAdds $adds): array
 	{
-		[$answered, $reasons, $closed, $open, $className, $path] = $partial;
+		[$answered, $reasons, $closed, $subclassReasons, $className, $path] = $partial;
 		if ($closed !== null && $adds !== null) {
 			$reasons = $adds->reasons($className, $path, $partial[6] ?? [], isset($partial[7]));
 			if ($reasons === []) {
 				$answered = $closed;
-				$open = $open && !$this->project;
 			}
 		}
 
-		if ($open && $answered !== Certainty::HAPPENS && !in_array(self::SUBCLASS, $reasons, true)) {
-			$reasons[] = self::SUBCLASS;
+		foreach ($answered === Certainty::HAPPENS ? [] : $subclassReasons as $reason) {
+			if (!in_array($reason, $reasons, true)) {
+				$reasons[] = $reason;
+			}
 		}
 
 		return [$answered, $reasons];
