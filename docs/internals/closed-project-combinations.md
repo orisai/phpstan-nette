@@ -31,14 +31,17 @@ the two directories):
 | Class | closed, counted | closed, not counted | open, counted | open, not counted |
 |---|---|---|---|---|
 | `HelperControl` (nothing extends it) | always throws ¹ | always throws ¹ | always throws ³ | always throws ³ |
-| `OverriddenControl` (production subclass) | may throw | may throw | always throws ³ | always throws ³ |
-| `MockedControl` (generated doubles) | may throw | always throws ² | always throws ³ | always throws ³ |
-| `FakedControl` (hand-written double) | may throw | always throws ² | always throws ³ | always throws ³ |
-| `BothControl` (both kinds) | may throw | always throws ² | always throws ³ | always throws ³ |
+| `OverriddenControl` (production subclass) | may throw | may throw | may throw | may throw |
+| `MockedControl` (generated doubles) | may throw | always throws ² | may throw | always throws ³ |
+| `FakedControl` (hand-written double) | may throw | always throws ² | may throw | always throws ³ |
+| `BothControl` (both kinds) | may throw | always throws ² | may throw | always throws ³ |
 
 ¹ Tip: "… Closed project: no subclass of …\HelperControl overrides prepare()."
 ² Tip: the same, plus "Its test doubles are not counted."
-³ No tip: an open project reads `prepare()` as written (the practical assumption of 2026-12-07); until then "may throw".
+³ No tip: without evidence of a subclass an open project reads `prepare()` as written (the practical assumption of
+2026-12-07). Evidence counts in both project types since 2026-12-08 (design-rulings.md "Evidence of a subclass counts
+in every project type"): a scanned subclass or a counted double overriding `prepare()` makes the finding "may throw" in
+an open project too (it was "always throws" from 2026-12-07 to 2026-12-08, "may throw" for every class before).
 
 Runtime, pinned by `Tests\ClosedProjectRuntimeTest` (PHPUnit, the real nette classes):
 

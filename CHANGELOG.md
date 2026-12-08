@@ -136,7 +136,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   form, its container or its controls (a button's `onClick`) runs, so what it adds is possibly there from its
   registration on; a button's validation scope leaves the controls outside it possibly missing where it may have
   submitted the form, judged by its click handlers as before; an abstract owner's form joins what its concrete subclasses
-  build (open where it calls an abstract hook), a container read from a property the code never writes is one object per
+  build in a closed project (open where it calls an abstract hook), in an open one holds what its own builder adds, a container read from a property the code never writes is one object per
   property holding what the traced code adds, an `add*()` extension method a container does not declare adds a
   child of unknown class, the form of a class that is no container is what its `createComponent<Name>()` returns, a form
   kept in an array literal and read back by key, destructured or returned to a call destructuring it stays in sight, a
@@ -192,9 +192,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   its subclasses), `static::CONST` reads the class's constant where no scanned subclass redeclares it, a component read the class does not hold is certainly missing (the tip stating the assumption), a
   protected form handler or property of the class is not written by other code, and a clone of the class copies what
   its constructor attached (of an extended class too where each scanned subclass runs its constructor); where a scanned subclass overrides the helper or a counted test double replaces it, the
-  findings resting on it are possible; an open project's code is read as written, a subclass in other code
-  overriding a helper, redeclaring a constant or declaring a component factory assumed not to change which components
-  exist (a practical assumption)
+  findings resting on it are possible, in an open project too (the class hierarchy is read in every project type); an
+  open project's code is otherwise read as written, a subclass in other code overriding a helper, redeclaring a constant
+  or declaring a component factory assumed not to change which components exist (a practical assumption), and a class
+  reads only the components it or its parents define: a name only a subclass adds certainly does not exist on a
+  concrete class and may not exist on an abstract one; a component or form field a subclass's factory, constructor or
+  helper override leaves out is possibly missing in either project type, and in a closed project one only a subclass
+  adds possibly exists (the finding naming the subclass); an abstract factory's child exists, its children are what
+  every concrete subclass adds (closed) or what the declared class itself defines (open)
 - Latte and components: a template's reads of its renderer's children (`$control['x']`, `$presenter['x']`,
   `getComponent('x')`, `{control x}`) are typed and judged per class rendering the template, so a
   subclass's factory override or a factory only some renderers declare is seen, while a read through a form keeps
