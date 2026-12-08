@@ -46,7 +46,9 @@ Design, sites and traps: [closed-project-audit.md](closed-project-audit.md); the
 [closed-project-combinations.md](closed-project-combinations.md); the core's index and `Finality`: orisai/phpstan-trace
 `docs/internals/class-hierarchy.md`. The owner's rulings: in a `closed` project "no scanned subclass of X (overriding
 m)" is equivalent to `final`, a scanned subclass or a counted test double keeps an answer possible, and an open
-project is read as written (the practical assumption of 2026-12-07, design-rulings.md). An abstract class of a closed
+project is read as written where nothing is known of the subclasses (the practical assumption of 2026-12-07); since
+2026-12-08 evidence of a subclass counts in both project types and an open project reads a parent strictly
+(design-rulings.md). An abstract class of a closed
 project is answered from its subclasses as any class (the core's `Finality`, 2026-12-07). Built: the core's `ScopeFeed::boundByCall()` (T1), the attachment trace's `mayOverride()` (N2), N11, N12, N15
 with the stores carrying the hierarchy values, N3, N4, N10 (protected members of a class nothing extends), the
 attachment traces with the scope and N1 for a class nothing extends (status per site: closed-project-audit.md).
@@ -80,22 +82,33 @@ attachment traces with the scope and N1 for a class nothing extends (status per 
   `Finality` yet: its answers are read during the analysis of a file without a scope to record the dependency on.
 - **N12 in `LocalVariableClassTracker`**: `static::m()`'s declared return class is an upper bound (an override's
   return is covariant) and is kept; a narrower override's control class may type its value differently.
-- **Fold `DeclaredHierarchy` and `SubclassUniverse` into the core's index.** Both are collected over the analysed set
-  by flows of their own (collectors, the forms index); N9 (a non-abstract form factory traced as exact, its
-  subclasses' overrides ignored) needs the scanned set. The core offers what folding reads since 2026-12-07
-  (`Finality::hierarchyOf()`: the concrete subclasses with their files, the methods each declares with visibility, a
-  per-class value dependency), but only in a closed project: the index is prepared before analysis by the meta
-  extension in a closed project alone, and `hierarchyOf()` answers null in an open one, where both are used today.
-  Plan: (1) the core prepares the index whatever the project type (the warm cost is the hashing of the scanned files,
-  already paid in a closed project; measure the cold cost on phpstan-nette-benchmark first) and offers the subclass
-  answer of an open project under its own name (`ClassHierarchy::answer()` with `dependency()`, the finality answers
-  staying `LIBRARY`); (2) `SubclassUniverse::concreteSubclassesOf()` reads `getConcreteSubclasses()` and records the
-  class's dependency instead of its `fingerprint()`, the forms index's universe flow removed, its tests moved; (3) N9:
-  `computeFactoryMethod()` joins a non-abstract, non-final factory's trace with its concrete subclasses' as
-  `computeAbstract()` does (an answer change in both project types: a library's subclass overriding the factory turns
-  a certain finding possible, to be confirmed by the owner against the open project's practical assumption);
-  (4) `DeclaredHierarchy` keeps its collector until `ComponentAdds` reads per-class answers with a dependency (its
-  answers are read at the end of the run, without a scope).
+- **Fold `DeclaredHierarchy` into the core's index.** DONE 2026-12-08 for `SubclassUniverse` (the core builds the index
+  in every project type; `SubclassUniverse` reads `HierarchyAnswer::getConcreteSubclasses()` and records the class's
+  hierarchy value; the forms index's universe flow and its fingerprint are removed) and N9 (`computeFactoryMethod()`
+  and `compute()` join a non-final class's answer with its concrete scanned subclasses changing the factory, lax in a
+  closed project, strict in an open one; design-rulings.md 2026-12-08). Left: `DeclaredHierarchy` keeps its collector
+  until `ComponentAdds` reads per-class answers with a dependency (its answers are read at the end of the run, without a
+  scope). A consequence to keep in mind: an index incomplete for the whole scanned set (an `eval()`, a `class_alias()`
+  of names it cannot read) now answers no subclass to the forms join either, where the old universe (the analysed
+  files' facts) still joined an abstract class's subclasses.
+- **Row 6, open half: what the declared return type's class defines, through a deeper chain (STOPPED 2026-12-08).**
+  The ruling: for a class declaring an abstract `createComponentX(): T`, an open project reads as certain the children
+  of X only what `T` itself (or its parents) defines. Built: the forms join reads nothing certain (`Form` defines no
+  field) and the tree keeps what `T`'s constructor adds certain (`SubclassRowsOpenExistenceTest`, `own`). Not built: a `T` whose children come from its own
+  `createComponent<Name>()` factories or a form class whose constructor adds fields, read through the abstract
+  factory's declared return type. Design: `TracedComponentChildren::computeAnswer()` / `TracedFormShapes::computeAbstract()`
+  take, for an abstract factory in an open project, the answer of the declared return class as a fresh object (its
+  constructor and factories traced as for `new T()`, `ConstructedChildren`), each concrete scanned subclass's answer
+  restricted to it (`strictlyJoined()`, `FormShape::restrictedTo()`), and record `T`'s hierarchy value too (a subclass of
+  `T` returned by an implementation is the implementation's choice, read strictly); cost: one more trace per abstract
+  factory, cached in the same stores.
+- **Forms findings do not name the subclass.** The forms join's reason is the shape's unknown reason or a branch
+  without the name (`Form component 'note' may not exist.` with "on some paths only"); the shapes carry no tip channel
+  (the same gap as "Tips of the forms, tree and Latte findings" above).
+- **A removal in a subclass's overriding helper is not traced.** The strict reading of an override in an open project
+  keeps the values handed to it as the class's own code leaves them (`HierarchyOverrides::strict()`); a removal the
+  override makes (`unset($form['x'])` in the subclass's helper) is ignored, as a removal by code the analysis does not
+  read is (R4). Reading it needs the override traced for removals only.
 - The lower-value sites of the audit: N5 (`ComponentAdds::implementationsOf()`), N6 (the fluent assumption of
   `returnsThis()`), N8 (`ClassProfiles::noContainer()`), N14 (dead-code `possibleDescendant`), N16
   (`MacroSuitability`, a non-final non-container).

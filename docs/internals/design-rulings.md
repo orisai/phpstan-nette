@@ -1705,7 +1705,9 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   (`Finality::dependency()`) on the reading file's scope or in the envelope of the store keeping it. A scanned subclass
   overriding the method (redeclaring the constant, extending the class) or a counted test double keeps the answer
   possible (`HierarchyOverrides::subclassed()`).
-- **An open project's code is read as written: a practical assumption** (owner, 2026-12-07: "The conservative approach
+- **An open project's code is read as written: a practical assumption** (SUPERSEDED 2026-12-08 where the scanned code
+  holds evidence of a subclass, and for a read of a name only a subclass defines: see the next section; the absence of
+  evidence is still read as written) (owner, 2026-12-07: "The conservative approach
   might be way too annoying. Removals almost never happen. And generally, code should work with specific named
   components only when the package itself defines the component or its dependency does it. I'd revert to the
   optimistic approach and document it as a practical assumption."; it replaces the ruling of 2026-12-06 "the
@@ -1725,6 +1727,60 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
 - **Public properties, and protected ones of a non-final class, count as possibly components** (owner, 2026-12-06);
   the hierarchy refines the protected ones of a class nothing extends (the forms trace's handlers and properties, N10).
 - Status per site: [closed-project-audit.md](closed-project-audit.md) ("Status").
+
+## Evidence of a subclass counts in every project type; a parent reads only what it defines, 2026-12-08
+
+- **R1: the class hierarchy index is built in every project type** (owner, 2026-12-08: "Build the index in every
+  project type, so evidence found in the project always counts, and only the absence of evidence differs."). Evidence
+  is a scanned subclass declaring the member, extending the class, or a counted test double (`Finality` reasons
+  `EXTENDED`, `DOUBLED`, `UNKNOWN_DOUBLES`; `HierarchyOverrides::subclassed()`): it answers the same in both types.
+  Its absence: a closed project reads the class as `final`, an open one as written (`Finality` answers `OPEN` /
+  `LIBRARY`). A counted double is evidence in an open project too (coordinator's reading, accepted). The core's
+  `ScopeFeed::boundByCall` (T1) stays keyword-only in an open project, where no evidence proves an override absent.
+- **R2: a certain "does not exist" stays for a concrete class in an open project; an abstract class or an interface
+  gives "may not exist"** (owner: "If there is an abstract method createComponentMenu in the BasePresenter, then
+  existence is certain. What is uncertain is existence of subcomponents of the menu component…"). An abstract class
+  stays "may not exist" in an open project even where a scanned subclass declares the factory (coordinator's reading,
+  accepted).
+- **R3: in a closed project a scanned subclass keeps a read of name X possible only where it declares
+  `createComponent<X>()`** (or overrides `createComponent()`, or uses a trait the index does not read, which counts the
+  same; a generated double does not).
+- **R4: the factory/helper join is lax in a closed project, strict in an open one** (owner: "For closed projects, lax
+  approach to LSP is likely the best. For open projects, strict is safer but it has to read in parent class only what
+  the class itself or its parents define, never what child defines (because no interface or phpdoc can describe the
+  dynamic shape, without createComponent() methods)."; on removals across packages: "package A should provide a method
+  to remove its component; direct calls to methods for removing components is possible only in scope of a package
+  (practically a Friend concept, considering everything inside a package a Friend)."). A removal by code the analysis
+  does not read is ignored; one a scanned subclass provably makes counts in both types.
+- **A read in class C of name X** (the coordinator's table; the same for components and forms):
+
+  | Row | Situation | Closed (lax) | Open (strict) |
+  |---|---|---|---|
+  | 1 | C or its parents define X, no scanned subclass changes it | exists (certain) | exists (certain) |
+  | 2 | C/parents define X, a scanned subclass provably does not add it (overrides the factory or helper without the parent's add, a constructor not running the parent's) or removes it | possibly missing | possibly missing |
+  | 3 | only a scanned subclass defines X (its own `createComponentX()`, or an override adding it) | "may not exist", naming the subclass | "does not exist" (certain) |
+  | 4 | nobody scanned defines X, C concrete | does not exist (certain) | does not exist (certain) |
+  | 5 | nobody scanned defines X, C abstract or an interface | does not exist (certain, as `final`) | "may not exist" (R2) |
+  | 6 | C declares an abstract `createComponentX()` | X exists (certain); its children: certain what every concrete scanned subclass adds, possibly what some add | X exists (certain); its children: only what the declared return type's class defines, the rest possibly |
+
+  Row 3 in an open project also covers an add in a subclass's own body (`$this->addComponent()` in the subclass): not
+  a reason for a read in a concrete parent (coordinator's reading of the strict ruling, OWNER TO CONFIRM). Row 6's open
+  half holds where the return type's class defines nothing (the forms case: a `Form` defines no field) or what its own
+  constructor adds; reading what the return type's own class defines through a deeper factory chain is stopped
+  ([follow-ups.md](follow-ups.md)).
+- **Implementation.** `TracedComponentChildren` and `TracedFormShapes` join a class's answer with those of its concrete
+  scanned subclasses declaring the path's factory, `createComponent()` or a constructor (themselves or through a class
+  between, `SubclassUniverse` over the core's `HierarchyAnswer::getConcreteSubclasses()`): lax in a closed project, in an
+  open one each subclass may only take a name away (`FormShape::restrictedTo()`; a tree presence `HAPPENS` becomes
+  `MAYBE`, never the reverse). A closed abstract class answers the join of its concrete subclasses alone; an open one its
+  own answer, open for a subclass elsewhere (`UnknownReason::SUBCLASS`). An override proven by a scanned subclass is
+  read strictly in an open project: the tree trace does not open the values handed to it
+  (`HierarchyOverrides::strict()`). The adds index skips, in an open project, the subclass reasons and the `$this` adds
+  of a subclass's own body for a read in a concrete class (`ComponentAdds::strict()`). Every such answer records the
+  class's hierarchy value, so a subclass appearing, leaving or changing re-analyses the readers alone.
+- Fixtures per row in both project types: `tests/Unit/Component/SubclassRows{Open,Closed}ExistenceTest.php`,
+  `tests/Unit/Forms/Component/ComponentSubclass{Open,Closed}DumpTypeTest.php`; invalidation:
+  `tests/Integration/Component/Invalidation/SubclassExistenceInvalidationTest.php`.
 
 ## The tracing core's public API, 2026-11-29
 

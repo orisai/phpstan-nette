@@ -64,6 +64,24 @@ often the widened answer would fire in an application (H/M/L).
 | N16 | `LatteForms/MacroSuitability.php:32-35,77-90` | a definite "not a container" only; a class that could be subclassed into one stays silent | silent | report when nothing extends it | `{formContainer}` on a non-final non-container | L |
 | N17 | `Component/Tree/HandlerSenders.php:49-54` | a subclass's registrations are deliberately not read (owner, 2026-11-28/29) | subclasses ignored | sound when nothing extends it | — | L (soundness) |
 
+### Status (2026-12-08)
+
+The class hierarchy index is built in every project type (design-rulings.md "Evidence of a subclass counts in every
+project type; a parent reads only what it defines"): evidence of a subclass (a scanned subclass declaring the member or
+extending the class, a counted test double) answers the same in an open project as in a closed one; only its absence
+differs (closed: `final` with a tip; open: as written, no tip). The "Open project now" column below is superseded:
+
+| Site | Open project (2026-12-08) |
+|---|---|
+| N1, `AttachmentTracer::constructedClasses()` | unchanged: possible unless `final` by keyword (`isClosedProject()` guards the proof of an extended class) |
+| N2, N11, `HierarchyOverrides::mayOverride()` | a helper a scanned subclass overrides (a counted double replaces) may be overridden, as in a closed project; the tree trace reads such an override strictly (`strict()`: the values handed to it stay as the class's own code leaves them) |
+| N3, `ReadPoint::finality()` | as in a closed project (it read evidence only) |
+| N4, `ChildExistence::openness()` | a concrete class: no reason (a parent reads only what it defines, row 3); an abstract class or an interface: "a subclass may declare its factory" (R2); the adds index skips the subclass reasons and a subclass's own `$this` adds for a concrete class (`ComponentAdds::strict()`) |
+| N10, `TracedFormShapes::notExtended()` | unchanged: protected members of a non-final class open (`isClosedProject()` guard) |
+| N12, `HierarchyOverrides::lateStatic()` | `static::CONST` possible where a scanned subclass redeclares the constant, as in a closed project |
+| N15, `HierarchyOverrides::mayOverridePackage()` | a model stays claimed unless a scanned subclass overrides one of the package's self-called methods (`subclassed()`) |
+| factory join (new) | `TracedComponentChildren` and `TracedFormShapes` join a class's answer with its concrete scanned subclasses changing the path's factory: lax in a closed project, strict in an open one (the table of the ruling) |
+
 ### Status (2026-12-07)
 
 The rulings of the owner ([closed-project-combinations.md](closed-project-combinations.md); design-rulings.md "No

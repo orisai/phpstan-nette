@@ -288,9 +288,27 @@ not exist. A finding resting on it says so in its tip ("Closed project: no class
 subclass of your paths overrides the helper or redeclares the constant, or a counted test double replaces it, the
 same findings are possible.
 
-An open project (a library) is read as written too, as a practical assumption: a subclass in someone else's code is
-assumed not to change which components exist by overriding a helper, redeclaring a constant or declaring a component
-factory. A library should work only with the components it or its dependencies define.
+Evidence found in your paths counts in an open project (a library) as well: a subclass of your paths overriding a
+helper or a factory, or a counted test double, keeps the findings resting on it possible. Without such evidence a
+library is read as written, a practical assumption: a subclass in someone else's code is assumed not to change which
+components exist by overriding a helper, redeclaring a constant or declaring a component factory.
+
+A library is read strictly: a class reads only the components it or its parents define, never one only a subclass adds
+(no interface or PHPDoc can describe that dynamic shape). So, as a library author:
+
+- Read only the components your class or its parents define. A read of a name only a subclass adds is reported as a
+  component that does not exist (on an abstract class, one that may not exist); a component or form field a subclass
+  of your paths leaves out (its factory override does not add it, its constructor does not run the parent's) is
+  possibly missing.
+- To state that a child exists while a subclass builds it, declare its factory abstract:
+  `abstract protected function createComponentMenu(): Menu;` makes `$this['menu']` certain in the base class; what the
+  menu holds is what `Menu` itself defines.
+- Remove a component of another package through a method that package provides; only the package defining a
+  component removes it directly (`removeComponent()`, `unset($this['x'])`). A removal by code the analysis does not read
+  is not counted.
+
+A project (`projectType: closed`) reads the other way: what a scanned subclass adds possibly exists in the parent too
+(the finding names the subclass), and what no scanned subclass declares certainly does not.
 
 ```neon
 parameters:
