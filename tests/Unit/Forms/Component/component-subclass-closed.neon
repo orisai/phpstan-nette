@@ -1,0 +1,11 @@
+includes:
+	- component-real.neon
+
+# The fixtures are the whole scanned code: the class hierarchy index over the test paths is incomplete (eval).
+parameters:
+	projectType: closed
+	paths!:
+		- Fixtures/DumpTypeSubclassClosed
+	orisai:
+		trace:
+			testPaths!: []

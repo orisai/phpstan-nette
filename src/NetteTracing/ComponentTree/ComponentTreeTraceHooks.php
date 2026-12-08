@@ -404,6 +404,14 @@ final class ComponentTreeTraceHooks implements TraceHooks
 
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
 	{
+		if (
+			$call->getReason() === OpaqueCall::OVERRIDABLE
+			&& $this->overrides !== null
+			&& $this->overrides->strict()
+		) {
+			return $state;
+		}
+
 		$ids = [];
 		foreach ($call->getHanded() as $expr) {
 			$ids += Values::of($expr, $frame, $state, $this);

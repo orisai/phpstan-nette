@@ -24,7 +24,7 @@ use function substr;
 // class hierarchy value it rests on: a subclass (overriding the helper, redeclaring the constant), added in a new file
 // nothing else names, re-analyses the reader and the new file on the next warm run, and the reader is told what a cold
 // run tells; deleting it turns the finding back; an edit of an unrelated file re-analyses that file alone. The same holds
-// for an abstract class (answered from its subclasses), for a test double (counted) and, for a subclass not redeclaring
+// for an abstract class (answered from its subclasses: the only one adding the child, the finding goes), for a test double (counted) and, for a subclass not redeclaring
 // the constant or calling the parent's constructor, with the finding kept.
 final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 {
@@ -381,6 +381,14 @@ PHP);
 			[$readers, $certain] = self::expectations(self::base($store));
 
 			return [$readers, $certain, $certain];
+		}
+
+		if ($store === 'forms abstract' || $store === 'tree abstract') {
+			// Every object of the abstract class is one of its concrete subclasses, the override adding the child
+			// (design-rulings.md 2026-12-08, row 6).
+			[$readers, $certain] = self::expectations(self::base($store));
+
+			return [$readers, $certain, []];
 		}
 
 		if ($store === 'latte double') {

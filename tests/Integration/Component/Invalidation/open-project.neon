@@ -1,0 +1,13 @@
+includes:
+	- ../Fixtures/invalidation.neon
+
+parameters:
+	projectType: open
+
+services:
+	-
+		class: Tests\OriPhpstan\Nette\Integration\Component\Invalidation\HierarchyStatsRule
+		arguments:
+			hierarchy: @orisai.trace.classHierarchy
+		tags:
+			- phpstan.rules.rule

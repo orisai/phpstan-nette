@@ -22,7 +22,6 @@ use OriPhpstan\Nette\Forms\Component\InterproceduralShapeKey;
 use OriPhpstan\Nette\Forms\Graph\PropertyFormAccess;
 use OriPhpstan\Nette\Forms\Index\RegistrationFact;
 use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
-use OriPhpstan\Nette\Forms\Index\SubclassUniverse;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use OriPhpstan\Nette\Forms\Shape\SlotInterner;
@@ -34,6 +33,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeModel;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\NetteTracing\SubclassUniverse;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Flow;
@@ -117,7 +117,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 33;
+	private const FORMAT_VERSION = 34;
 
 	private const QUESTION = "forms\0";
 
@@ -1808,11 +1808,15 @@ final class TracedFormShapes implements FormShapes
 		return true;
 	}
 
-	// No scanned subclass of the closed project extends the class (Finality), so code of the class's own hierarchy alone
+	// The class is final, or no scanned subclass of the closed project extends it (Finality), so code of the class's own hierarchy alone
 	// calls its protected methods and writes its protected properties; the answer's dependency recorded.
 	private function notExtended(ClassReflection $class): bool
 	{
-		if ($this->finality === null) {
+		if ($class->isFinalByKeyword()) {
+			return true;
+		}
+
+		if ($this->finality === null || !$this->finality->isClosedProject()) {
 			return false;
 		}
 
@@ -2288,9 +2292,73 @@ final class TracedFormShapes implements FormShapes
 				: [null, $files, []];
 		}
 
-		return $class->isAbstract()
-			? $this->computeAbstract($class, $path, $segments, $files)
-			: $this->computeTraced($class, $segments, $files);
+		if ($class->isAbstract()) {
+			return $this->computeAbstract($class, $path, $segments, $files);
+		}
+
+		return $this->joinedWithSubclasses(
+			$class,
+			$this->computeTraced($class, $segments, $files),
+			$segments === [] ? [] : ['createcomponent' . strtolower($segments[0]), 'createcomponent', '__construct'],
+			fn (string $subclass): array => $this->compute($subclass, $path),
+		);
+	}
+
+	// A class's answer joined with those of its concrete scanned subclasses that may answer differently (declaring one of
+	// the methods, themselves or through a class between, design-rulings.md 2026-12-08): in a closed project as they are,
+	// in an open one strictly, each taking away what the class holds but adding nothing (a parent reads only what it or
+	// its parents define). A subclass with no answer, or an anonymous one, is a branch the trace cannot read. The answer
+	// of a first-party class depends on its hierarchy value; a vendor class's subclasses are not joined.
+
+	/**
+	 * @param array{FormShape|null, list<string>, list<string>} $own
+	 * @param list<string> $methods
+	 * @param callable(string): array{FormShape|null, list<string>, list<string>} $of
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function joinedWithSubclasses(ClassReflection $class, array $own, array $methods, callable $of): array
+	{
+		[$shape, $read, $absent] = $own;
+		$file = $class->getFileName();
+		if (
+			$shape === null
+			|| $methods === []
+			|| $class->isFinalByKeyword()
+			|| $file === null
+			|| !$this->boundary->isFirstParty($file)
+		) {
+			return $own;
+		}
+
+		$this->recordSubclasses($class);
+		$changing = $this->subclasses->changingSubclassesOf($class, $methods);
+		if ($changing === null) {
+			return $own;
+		}
+
+		$strict = !$this->subclasses->isClosedProject();
+		$unread = FormShape::empty($shape->getClassName())->withUnknownReason(UnknownReason::UNFOLLOWED_CALL);
+		foreach ($changing[0] as $subclass) {
+			[$one, $oneRead, $oneAbsent] = $of($subclass);
+			$read = array_merge($read, $oneRead);
+			$absent = array_merge($absent, $oneAbsent);
+			$one ??= $unread;
+			$shape = $shape->joinBranch($strict ? $one->restrictedTo($shape) : $one);
+		}
+
+		if ($changing[1]) {
+			$shape = $shape->joinBranch($strict ? $unread->restrictedTo($shape) : $unread);
+		}
+
+		return [$shape, $read, $absent];
+	}
+
+	private function recordSubclasses(ClassReflection $class): void
+	{
+		$dependency = $this->subclasses->dependency($class);
+		if ($dependency !== null) {
+			$this->cache->recorder()->recordValue($dependency[0], $dependency[1]);
+		}
 	}
 
 	/**
@@ -2561,10 +2629,16 @@ final class TracedFormShapes implements FormShapes
 
 		$class = $this->reflectionProvider->getClass($className);
 		$files = self::ancestry($class);
+		if ($class->isAbstract() || $class->isInterface()) {
+			return [null, $files, []];
+		}
 
-		return $class->isAbstract() || $class->isInterface()
-			? [null, $files, []]
-			: $this->computeDirect($class, $methodName, "\0method\0" . $methodName, $files);
+		return $this->joinedWithSubclasses(
+			$class,
+			$this->computeDirect($class, $methodName, "\0method\0" . $methodName, $files),
+			[strtolower($methodName), '__construct'],
+			fn (string $subclass): array => $this->computeFactoryMethod($subclass, $methodName),
+		);
 	}
 
 	// A property holds what a method of the class binding it with a plain assignment leaves in it, each binder run on a
@@ -2696,10 +2770,13 @@ final class TracedFormShapes implements FormShapes
 		) !== null;
 	}
 
-	// A first-party abstract class holds what one of its concrete subclasses holds: the join of what the first-party ones hold,
-	// each traced with the hook methods it implements, and of what the class's own builder holds without them. Its own
-	// trace runs no abstract method, so a class declaring one is open for what a subclass the analysis does not read
-	// adds there. The answer depends on the set of subclasses (SubclassUniverse::fingerprint()).
+	// A first-party abstract class holds what one of its concrete subclasses holds (the class hierarchy index's,
+	// SubclassUniverse), each traced with the methods it implements. In a closed project with such a subclass, the join
+	// of theirs: every object of the class is one of them. Otherwise also what the class's own builder holds without them,
+	// open where it declares an abstract method its own trace does not run; in an open project the subclasses are read
+	// strictly (taking away, adding nothing; where the class's own trace has no answer, an abstract factory, nothing is
+	// certain) and the answer is open for what a subclass elsewhere adds (R2, design-rulings.md 2026-12-08). The answer
+	// depends on the class's hierarchy value.
 
 	/**
 	 * @param list<string> $segments
@@ -2713,22 +2790,34 @@ final class TracedFormShapes implements FormShapes
 			return [null, $files, []];
 		}
 
-		$this->cache->recorder()->recordFingerprint(
-			SubclassUniverse::key($class->getName()),
-			$this->subclasses->fingerprint($class->getName()),
-		);
-		$shape = null;
-		$read = $files;
-		$absent = [];
-		foreach ([$this->computeTraced($class, $segments, []), ...$this->subclassAnswers(
-			$class,
-			$path,
-		)] as [$one, $oneRead, $oneAbsent]) {
+		$this->recordSubclasses($class);
+		$subclasses = $this->subclasses->concreteSubclassesOf($class);
+		$closed = $this->subclasses->isClosedProject();
+		$joinsOnly = $closed && $subclasses !== null && ($subclasses[0] !== [] || $subclasses[1]);
+		[$own, $read, $absent] = $this->computeTraced($class, $segments, $files);
+		$shape = $joinsOnly ? null : $own;
+		if ($shape === null && !$closed && ($subclasses[0] ?? []) !== []) {
+			$shape = FormShape::empty(null)->withUnknownReason(UnknownReason::UNFOLLOWED_CALL);
+		}
+
+		foreach ($subclasses[0] ?? [] as $subclass) {
+			[$one, $oneRead, $oneAbsent] = $this->compute($subclass, $path);
 			$read = array_merge($read, $oneRead);
 			$absent = array_merge($absent, $oneAbsent);
-			if ($one !== null) {
-				$shape = $shape === null ? $one : $shape->joinBranch($one);
+			if ($one === null && $joinsOnly) {
+				$one = FormShape::empty($own === null ? null : $own->getClassName())
+					->withUnknownReason(UnknownReason::UNFOLLOWED_CALL);
 			}
+
+			if ($one !== null) {
+				$shape = $shape === null ? $one : $shape->joinBranch($closed ? $one : $one->restrictedTo($shape));
+			}
+		}
+
+		if ($shape !== null && ($subclasses[1] ?? false)) {
+			$shape = $shape->joinBranch(
+				FormShape::empty($shape->getClassName())->withUnknownReason(UnknownReason::UNFOLLOWED_CALL),
+			);
 		}
 
 		$abstractMethods = false;
@@ -2736,11 +2825,15 @@ final class TracedFormShapes implements FormShapes
 			$abstractMethods = $abstractMethods || $method->isAbstract();
 		}
 
-		return [
-			$shape !== null && $abstractMethods ? $shape->withUnknownReason(UnknownReason::UNFOLLOWED_CALL) : $shape,
-			$read,
-			$absent,
-		];
+		if ($shape !== null && !$joinsOnly && $abstractMethods) {
+			$shape = $shape->withUnknownReason(UnknownReason::UNFOLLOWED_CALL);
+		}
+
+		if ($shape !== null && !$closed) {
+			$shape = $shape->withUnknownReason(UnknownReason::SUBCLASS);
+		}
+
+		return [$shape, $read, $absent];
 	}
 
 	// An abstract class's handler is given what it is given on each of its concrete subclasses, joined.
@@ -2756,14 +2849,11 @@ final class TracedFormShapes implements FormShapes
 			return [null, $files, []];
 		}
 
-		$this->cache->recorder()->recordFingerprint(
-			SubclassUniverse::key($class->getName()),
-			$this->subclasses->fingerprint($class->getName()),
-		);
+		$this->recordSubclasses($class);
 		$shape = null;
 		$read = $files;
 		$absent = [];
-		foreach ($this->subclasses->concreteSubclassesOf($class->getName()) as $subclass) {
+		foreach ($this->subclasses->concreteSubclassesOf($class)[0] ?? [] as $subclass) {
 			[$one, $oneRead, $oneAbsent] = $this->computeHandler($subclass, $method, $index);
 			$read = array_merge($read, $oneRead);
 			$absent = array_merge($absent, $oneAbsent);
@@ -2773,19 +2863,6 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		return [$shape, $read, $absent];
-	}
-
-	/**
-	 * @return list<array{FormShape|null, list<string>, list<string>}>
-	 */
-	private function subclassAnswers(ClassReflection $class, string $path): array
-	{
-		$answers = [];
-		foreach ($this->subclasses->concreteSubclassesOf($class->getName()) as $subclass) {
-			$answers[] = $this->compute($subclass, $path);
-		}
-
-		return $answers;
 	}
 
 	/**

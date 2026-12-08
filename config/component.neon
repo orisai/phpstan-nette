@@ -295,7 +295,6 @@ services:
 		class: OriPhpstan\Nette\Component\Tree\ChildExistence
 		arguments:
 			children: @orisai.nette.component.children
-			packageType: @orisai.trace.packageType
 			adds: @orisai.nette.component.adds
 			sites: @orisai.nette.component.typedAddSites
 			finality: @orisai.trace.finality

@@ -72,11 +72,10 @@ class ComponentExistenceRuleTest extends RuleTestCase
 			],
 			[
 				[
-					"Component 'any' may not exist on {$namespace}OverriddenControl.",
+					// An open project reads a concrete class strictly: what only a subclass declares is not its child.
+					"Component 'any' does not exist on {$namespace}OverriddenControl.",
 					12,
-					$open . "the subclass {$namespace}OverridingControl overrides createComponent()" . self::check(
-						'any',
-					),
+					"No path holds it here, and {$namespace}OverriddenControl declares no createComponentAny().",
 				],
 				[
 					"Component 'dynamic' may not exist on $dynamic.",
@@ -91,10 +90,9 @@ class ComponentExistenceRuleTest extends RuleTestCase
 					$open . $namespace . 'OutsideAdder::wire() adds it' . self::check('outside'),
 				],
 				[
-					"Component 'own' may not exist on $subclassed.",
+					"Component 'own' does not exist on $subclassed.",
 					12,
-					$open . "the subclass {$namespace}SubclassOwnFactory declares createComponentOwn()"
-						. self::check('own'),
+					"No path holds it here, and $subclassed declares no createComponentOwn().",
 				],
 				[
 					"Component 'formed' may not exist on $outside.",
@@ -104,11 +102,9 @@ class ComponentExistenceRuleTest extends RuleTestCase
 					),
 				],
 				[
-					"Component 'inherited' may not exist on $subclassed.",
+					"Component 'inherited' does not exist on $subclassed.",
 					13,
-					$open . "the subclass {$namespace}SubclassFactoryBase declares createComponentInherited(); "
-						. "the subclass {$namespace}SubclassInheritedFactory declares createComponentInherited()"
-						. self::check('inherited'),
+					"No path holds it here, and $subclassed declares no createComponentInherited().",
 				],
 				[
 					"Component 'nope' does not exist on {$namespace}ExistenceControl.",
@@ -116,10 +112,9 @@ class ComponentExistenceRuleTest extends RuleTestCase
 					"No path holds it here, and {$namespace}ExistenceControl declares no createComponentNope().",
 				],
 				[
-					"Component 'traited' may not exist on $subclassed.",
+					"Component 'traited' does not exist on $subclassed.",
 					14,
-					$open . "the subclass {$namespace}SubclassTraitedFactory declares createComponentTraited()"
-						. self::check('traited'),
+					"No path holds it here, and $subclassed declares no createComponentTraited().",
 				],
 				[
 					"Component 'never' does not exist on $outside.",

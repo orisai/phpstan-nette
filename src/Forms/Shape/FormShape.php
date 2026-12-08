@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\VerbosityLevel;
 use function array_diff_key;
+use function array_intersect_key;
 use function array_keys;
 use function array_unique;
 use function array_values;
@@ -487,6 +488,34 @@ final class FormShape
 		}
 
 		return $outside;
+	}
+
+	// This shape with only the names $other holds, a container's own children likewise, and open for nothing: a branch
+	// that may take away what $other holds but adds no name to it (a subclass read strictly, design-rulings.md
+	// 2026-12-08).
+	public function restrictedTo(self $other): self
+	{
+		$containers = [];
+		foreach (array_intersect_key($this->containers, $other->containers) as $name => $container) {
+			$containers[$name] = $container->restrictedTo($other->containers[$name]);
+		}
+
+		$held = $other->slots + $other->containers + $other->replicators + $other->componentTypes;
+
+		return new self(
+			$this->className,
+			array_intersect_key($this->slots, $held),
+			$containers + array_intersect_key($this->containers, $held),
+			array_intersect_key($this->replicators, $held),
+			new UnknownInfo(),
+			$this->originNodeIds,
+			array_intersect_key($this->containerPresence, $held),
+			array_intersect_key($this->replicatorPresence, $held),
+			array_intersect_key($this->componentTypes, $held),
+			array_intersect_key($this->componentTypePresence, $held),
+			$this->mappedType,
+			array_intersect_key($this->outside, $held),
+		);
 	}
 
 	private function holds(string $name): bool
