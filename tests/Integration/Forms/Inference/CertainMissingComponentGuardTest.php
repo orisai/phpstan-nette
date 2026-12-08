@@ -86,7 +86,6 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/PlainFileVariableClassScoping.php:42' => self::TRACED,
 		'Unit/Forms/Component/Fixtures/DumpType/PlainFileVariableClassScoping.php:56' => self::TRACED,
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:73' => self::NO_OUTSIDE_ADD,
-		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:74' => self::NO_OUTSIDE_ADD,
 		'Unit/Forms/Component/Fixtures/DumpType/TwoFormsOneFactory.php:31' => self::TRACED,
 		'Unit/Forms/Component/Fixtures/DumpType/UndeclaredFactoryReturnStaysIComponent.php:35' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/InvalidCode.php:114' => self::BUILDER,
