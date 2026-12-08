@@ -63,6 +63,16 @@ final class AttachmentTracer
 	/** @var array<string, AttachmentConstruction> */
 	private array $constructions = [];
 
+	// The construction scripts traced, kept alive: the method summaries know a body by its node's identity, which a node
+	// created later would take once the script is freed, and get the script's summary.
+
+	/**
+	 * @var array<string, Function_>
+	 *
+	 * @phpstan-ignore shipmonk.deadProperty.neverRead (kept for its nodes' identities only)
+	 */
+	private array $scripts = [];
+
 	private ?Finality $finality;
 
 	/**
@@ -300,6 +310,7 @@ final class AttachmentTracer
 		);
 		$observer = new ConstructionObserver($after, 'constructed', $hooks);
 		$composer->observe($observer);
+		$this->scripts[$key] = $main;
 		$composer->invokeScript($main, $file, $file, [new PathState([], AttachmentTraceState::initial())]);
 		$composer->observe(null);
 		$readFiles = [];

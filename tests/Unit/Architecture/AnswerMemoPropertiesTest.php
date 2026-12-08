@@ -87,7 +87,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			'Component/Tracing/AttachmentTracer.php' => array_fill_keys(
 				['traces', 'judged', 'constructions'],
 				'traces of the attachment domain, which asks no question (audit of 2026-11-29)',
-			),
+			) + ['scripts' => 'input-only: the construction scripts kept alive for the method summaries keyed by node identity'],
 			'Component/Tracing/ChildAnswerStore.php' => [
 				'currentValues' => 'the values of the run, as PHPStan reads them once per run (ValueDependencyLog\'s current)',
 				'absentNamed' => self::INPUT_ONLY,
