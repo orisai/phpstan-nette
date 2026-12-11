@@ -74,6 +74,9 @@ final class FileUses
 	/** @var array<int, list<string>> */
 	private array $attachedTo = [];
 
+	/** @var list<array{class: string|null, method: string|null, variable: string, line: int}> */
+	private array $variableWrites = [];
+
 	/** @var array<int, true> */
 	private array $classFilters = [];
 
@@ -121,6 +124,17 @@ final class FileUses
 	public function uses(): array
 	{
 		return $this->uses;
+	}
+
+	// The lines a method or function assigns a local variable on: an attached variable assigned again renders another
+	// value.
+
+	/**
+	 * @return list<array{class: string|null, method: string|null, variable: string, line: int}>
+	 */
+	public function variableWrites(): array
+	{
+		return $this->variableWrites;
 	}
 
 	/**
@@ -304,6 +318,14 @@ final class FileUses
 
 		if ($node instanceof Expr\Assign || $node instanceof Expr\AssignRef || $node instanceof Expr\AssignOp) {
 			$this->writeTargets[spl_object_id($node->var)] = true;
+			if ($node->var instanceof Expr\Variable && is_string($node->var->name)) {
+				$this->variableWrites[] = [
+					'class' => $class,
+					'method' => $method,
+					'variable' => $node->var->name,
+					'line' => $node->getStartLine(),
+				];
+			}
 		}
 
 		if (
