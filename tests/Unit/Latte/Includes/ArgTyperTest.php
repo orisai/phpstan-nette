@@ -6,7 +6,6 @@ use OriPhpstan\Nette\Latte\Includes\ArgTyper;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
-use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function array_map;
 use function str_replace;
@@ -150,7 +149,6 @@ final class ArgTyperTest extends BaseTestCase
 	public function testLiteralsAndTheirAssignmentsAreProvenByTheirType(): void
 	{
 		$context = TemplateContext::root(['k' => "'a'", 'args' => 'array{b: string}', 'n' => 'int']);
-		$spread = InstalledVersionsGuard::latteMajor() === 2 ? '' : '...';
 
 		self::assertSame(
 			['vars' => ['a' => 'int', 'b' => 'string', 'c' => 'int', 'd' => 'mixed', 'e' => 'bool'], 'maybe' => [], 'open' => false, 'opener' => null],
@@ -169,7 +167,7 @@ final class ArgTyperTest extends BaseTestCase
 			[
 				'vars' => ['b' => 'int|string'],
 				'maybe' => [
-					'a' => ['int', "unpacks {$spread}\$n ? ['a' => 1, 'b' => 2] : \$args (array{'a': int, 'b': int}|array{b: string}), which might not have the key 'a'"],
+					'a' => ['int', "unpacks \$n ? ['a' => 1, 'b' => 2] : \$args (array{'a': int, 'b': int}|array{b: string}), which might not have the key 'a'"],
 					'c' => ['int', "names a key by \$n ? 'c' : 'd' ('c'|'d'), which might be another one"],
 					'd' => ['int', "names a key by \$n ? 'c' : 'd' ('c'|'d'), which might be another one"],
 				],

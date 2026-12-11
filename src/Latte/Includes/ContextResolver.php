@@ -5,10 +5,13 @@ namespace OriPhpstan\Nette\Latte\Includes;
 use function array_intersect_key;
 use function array_key_exists;
 use function array_keys;
+use function array_map;
 use function array_merge;
+use function array_pop;
 use function array_values;
 use function count;
 use function ksort;
+use function sort;
 use function sprintf;
 use function strpos;
 use const SORT_STRING;
@@ -66,7 +69,7 @@ final class ContextResolver
 	{
 		$this->index = $index;
 		$this->universe = $universe;
-		$this->argTyper = new ArgTyper($index->getAdapterAccessor());
+		$this->argTyper = new ArgTyper($index->getAdapterAccessor(), $index->getTemplateClassProperties());
 		$this->declaredVarsResolver = new DeclaredVarsResolver($index);
 		$this->capturedOverlay = $capturedOverlay;
 		$this->includeIsolation = $includeIsolation;
@@ -81,6 +84,44 @@ final class ContextResolver
 	public function contextsFor(string $projectRelativePath): array
 	{
 		return $this->resolveContexts($projectRelativePath);
+	}
+
+	// The classes whose declared method returns typed an unpacked or key argument of an edge reaching this template,
+	// at any include hop above it: the template's contexts depend on them as on the templates (ArgTyper::callClasses()).
+
+	/**
+	 * @return list<string>
+	 */
+	public function argumentCallClasses(string $projectRelativePath): array
+	{
+		$classes = [];
+		$visited = [$projectRelativePath => true];
+		$queue = [$projectRelativePath];
+		while ($queue !== []) {
+			$rel = array_pop($queue);
+			foreach ($this->index->incomingEdges($rel) as $edge) {
+				if ($edge['site']->getKind() === IncludeTarget::KIND_DISCOVERY) {
+					continue;
+				}
+
+				$includerRel = $edge['includer'];
+				foreach (array_merge($this->resolveContexts($includerRel), [TemplateContext::root([])]) as $context) {
+					foreach ($this->argTyper->callClasses($edge['site'], $context) as $class) {
+						$classes[$class] = true;
+					}
+				}
+
+				if (!isset($visited[$includerRel])) {
+					$visited[$includerRel] = true;
+					$queue[] = $includerRel;
+				}
+			}
+		}
+
+		$classes = array_map('strval', array_keys($classes));
+		sort($classes, SORT_STRING);
+
+		return $classes;
 	}
 
 	/**

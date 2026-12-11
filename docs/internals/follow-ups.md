@@ -313,9 +313,10 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
   as the factory's `templateClass` without a container loader is not found (a scan of `.neon` files would); a template
   stored in a property and rendered in another method is an end context (tracing the property within the class would
   let it count).
-- **Unpacked and keyed include arguments** ([latte.md](latte.md#unpacked-and-keyed-arguments)): an unpacked or key
-  expression reading anything but the includer context's variables and literals (a call, a constant, a property)
-  opens the set although PHPStan's scope at the site may know its type (the edge-scope capture could carry it); a
+- **Unpacked and keyed include arguments** ([latte.md](latte.md#unpacked-and-keyed-arguments)): a method call is typed
+  by its declared return since 2026-12-11; a function call (`...array_merge($a, $b)`: its declared return is a general
+  array, PHPStan's dynamic return needs the scope), a call on a union or nullable receiver, a constant or a property
+  still open the set although PHPStan's scope at the site may know its type (the edge-scope capture could carry it); a
   shape with an integer key opens the set for a block too.
 - **Dead-code usages of templates** (`TemplateUsageProvider`, [latte.md](latte.md#dead-code-usages)): a read is not
   related to the include passing the variable, so a variable an include passes explicitly, or the template assigns

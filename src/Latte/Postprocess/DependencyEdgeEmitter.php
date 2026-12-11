@@ -69,6 +69,19 @@ final class DependencyEdgeEmitter
 		return $this->emitClassRefs($stmts, $classNames);
 	}
 
+	// The classes whose declared method returns typed an include argument reaching the template
+	// (ContextResolver::argumentCallClasses()), reflected and so existing.
+
+	/**
+	 * @param array<Stmt> $stmts
+	 * @param list<string> $classNames
+	 * @return array<Stmt>
+	 */
+	public function emitArgumentCallRefs(array $stmts, array $classNames): array
+	{
+		return $this->emitClassRefs($stmts, $classNames);
+	}
+
 	/**
 	 * @param array<Stmt> $stmts
 	 * @param list<string> $classNames

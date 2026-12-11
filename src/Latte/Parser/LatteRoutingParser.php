@@ -327,6 +327,7 @@ final class LatteRoutingParser implements Parser
 			$emitted,
 			$this->narrowingEnabled ? $this->incomingIncluderRelsWithSlice($relativePath) : [],
 		);
+		$emitted = $emitter->emitArgumentCallRefs($emitted, $this->contextResolver->argumentCallClasses($relativePath));
 		$emitted = $emitter->emitTemplateTypeRef(
 			$emitted,
 			$scopeClasses,

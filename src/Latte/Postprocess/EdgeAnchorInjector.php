@@ -77,7 +77,7 @@ final class EdgeAnchorInjector
 		$this->edgeIndex = $edgeIndex;
 		$this->declaredVarsResolver = new DeclaredVarsResolver($edgeIndex);
 		$this->universe = $universe;
-		$this->argTyper = new ArgTyper($edgeIndex->getAdapterAccessor());
+		$this->argTyper = new ArgTyper($edgeIndex->getAdapterAccessor(), $edgeIndex->getTemplateClassProperties());
 		$this->phpParser = $phpParser;
 		$this->includeIsolation = $includeIsolation;
 	}
