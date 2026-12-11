@@ -82,6 +82,31 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 		]);
 	}
 
+	// A container written into an array or a static property may get children through the copy.
+	public function testAContainerStoredInAnArrayOrAStaticPropertyMayGetChildren(): void
+	{
+		$lone = self::NS . 'LoneControl';
+		$this->analyse([__DIR__ . '/ClosedProjectExistence/StoredContainerControl.php'], [
+			[
+				"Component 'set' may not exist on $lone.",
+				26,
+				'The container may hold children the analysis does not name: the container is handed to code the trace does'
+					. " not read. Check isset(\$container['set']) before reading it.",
+			],
+			[
+				"Component 'added' may not exist on $lone.",
+				34,
+				'The container may hold children the analysis does not name: the container is handed to code the trace does'
+					. " not read. Check isset(\$container['added']) before reading it.",
+			],
+			[
+				"Component 'nope' does not exist on $lone.",
+				42,
+				"No path holds it here, and $lone declares no createComponentNope().",
+			],
+		]);
+	}
+
 	/**
 	 * @return list<string>
 	 */

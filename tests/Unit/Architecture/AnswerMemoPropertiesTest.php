@@ -218,11 +218,11 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			'LatteForms/FormMacroCollector.php' => ['sitesByPath' => self::INPUT_ONLY],
 			'LatteForms/FormMacroTypeResolver.php' => ['resolving' => self::IN_PROGRESS],
 			'NetteTracing/ComponentTree/ComponentTreeModel.php' => array_fill_keys(
-				['writes', 'definitions'],
+				['writes', 'definitions', 'stores'],
 				self::PER_TRACE,
 			),
 			'NetteTracing/ComponentTree/ComponentTreeTraceHooks.php' => array_fill_keys(
-				['constructions', 'stores', 'generated', 'keptProperties'],
+				['constructions', 'generated', 'keptProperties'],
 				self::PER_TRACE,
 			),
 			'NetteTracing/HierarchyOverrides.php' => array_fill_keys(

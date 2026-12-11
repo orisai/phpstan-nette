@@ -435,6 +435,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, C
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
+		$state = $this->tree->stored($stmt, $frame, $state, $this);
 		$domain = self::domain($state);
 		$activation = $frame->activation();
 		$mentions = $this->mentions($stmt);

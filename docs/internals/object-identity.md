@@ -61,7 +61,7 @@ and fails on a call not listed (or listed and gone) and on any `spl_object_hash(
 | `Latte/Postprocess/ImplicitBindingPruner::collect` ×4, `readNames` ×4 | nodes | one call | c ×6; a ×2 (`$candidates` keeps the node) |
 | `Latte/Postprocess/ImplicitBindingPruner::leaveNode` ×2, `expression` | nodes | one prune | b: the tree pruned |
 | `NetteTracing/ComponentTree/ComponentTreeModel::definitions`, `writes` | function-like | the hooks' | a |
-| `NetteTracing/ComponentTree/ComponentTreeTraceHooks::stores` ×2 | statement | trace | a |
+| `NetteTracing/ComponentTree/ComponentTreeModel::stores` ×2 | statement | trace | a |
 | `NetteTracing/ComponentTree/ComponentTreeTraceHooks::construction` | call | trace | b: summaries / the composer |
 | `NetteTracing/SignalWiring::of` ×2 | method | one call | c |
 
