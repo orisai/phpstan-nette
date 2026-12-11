@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`orisai.nette.forms.cloneNotSupported`); a value that may be one, or a control whose factories may attach a form,
   possibly (`orisai.nette.forms.possiblyCloneNotSupported`), and such a control certainly where the method holding the
   clone added, assigned or created through its factory a form on it, or under its children, before the clone on every path
-  (a constructor of an object it creates included), or inside a guard proving the form its child
+  (a constructor of an object it creates included; through a factory declaring a component return, on a name no method
+  running before may have added another component to), or inside a guard proving the form its child
   (`$form->getParent() === $c`, an early return on `!==`, `assert()`, an `&&` chain) or a presence check of a name added
   on some paths of a container the method creates (`isset($c['form'])`, `getComponent('form', false) !== null`), until a
   removal, a detach or code the analysis does not read may undo it, and where a `monitor()` callback of a form of `$this` clones the `$this` it
@@ -113,7 +114,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   is part of the form when the handler takes the form at another position than the first, as nette/forms 3.3 gives it
   to `function (array $values, Form $form)`, and never through a parameter given the values; `$form->values` read as
   `getValues()`; a modifier read by its argument, `setFormat()`, called on some paths only widens the value): a form built by a trait method, a helper, a static factory or a
-  generated factory's product has its full shape, as do aliases, rebinds, constructor builds, `addDynamic()` chains, a
+  generated factory's product (an interface no scanned class or counted test double implements) has its full shape, a
+  form copied into an array, a property, a static property or a closure's result is read through the copy as its
+  class, as do aliases, rebinds, constructor builds, `addDynamic()` chains, a
   removal under a dynamic name, custom button classes and names held in locals (a literal, a class constant or a
   concatenation of them in every write of the local, an iterated array literal; several names each possibly added, while
   a `foreach` over an array literal of up to eight items whose body leaves early nowhere and writes neither loop
