@@ -48,7 +48,7 @@ final class GetComponentPresence extends Control
 	public function read(): void
 	{
 		dumpType($this->getComponent('made', false)); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\PresenceLeaf
-		dumpType($this->getComponent('optional', false)); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\PresenceLeaf
+		dumpType($this->getComponent('optional', false)); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\PresenceLeaf|null
 		dumpType($this->getComponent('always', false)); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\PresenceLeaf
 		dumpType($this->getComponent('sometimes', false)); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\PresenceLeaf|null
 		dumpType($this->getComponent('unknown', false)); // => Nette\ComponentModel\IComponent|null

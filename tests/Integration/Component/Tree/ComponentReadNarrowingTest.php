@@ -80,7 +80,7 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:59:1250-1262' => 'Nette\\Application\\UI\\Component -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild',
 		'Unit/Component/ClosedProjectExistence/HelperControl.php:18:350-363' => 'mixed~null -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',
 		'Unit/Component/ClosedProjectExistence/HelperControl.php:25:484-497' => 'Nette\\ComponentModel\\IComponent -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',
-		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:53:1341-1379' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf|null',
+		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:53:1346-1384' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf|null',
 		// A handler's parameter read as the path of the object it was registered on.
 		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:61:1387-1401' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderOtherLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:66:1568-1585' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderLeaf',
@@ -91,6 +91,10 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:92:2725-2743' => 'Nette\\Forms\\Form{application?: string, raw?: string} -> ~Doubles\\Forms\\Form\\ApplicationForm{application?: string, raw?: string}|~Doubles\\Forms\\Form\\RawForm{application?: string, raw?: string}',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:93:2802-2816' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedLeaf|~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedOtherLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:83:1601-1635' => 'Nette\\ComponentModel\\IComponent -> HiddenField',
+		// A factory declaring a nullable return adds the child on some paths only.
+		'Unit/Forms/Component/FormCloneVendorTest.php:280:9373-9410' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
+		'Unit/Forms/Component/FormCloneVendorTest.php:285:9555-9585' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
+		'Unit/Forms/Inference/Fixtures/Rule/FormCloneGuarded.php:22:405-438' => 'Nette\\Application\\UI\\Form{} -> Nette\\Application\\UI\\Form{}|null',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 

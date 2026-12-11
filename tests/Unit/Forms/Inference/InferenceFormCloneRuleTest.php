@@ -27,6 +27,7 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstruct
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructing;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneGuarded;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneHolding;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneLaterAdd;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneMonitored;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneParentForm;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneUnderChild;
@@ -134,8 +135,8 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneAttached.php'], [
 			[$certain(FormCloneAttached::class), 15, $attached],
 			[$certain(FormCloneAttached::class), 21, $attached],
-			[$certain(FormCloneAttached::class), 28, $attached],
-			[$certain(FormCloneAttached::class), 34, $attached],
+			[$possible(FormCloneAttached::class), 28, $mayHold],
+			[$possible(FormCloneAttached::class), 34, $mayHold],
 			[$certain(FormCloneHolding::class), 41, $attached],
 			[$possible(FormCloneAttached::class), 46, $mayHold],
 			[$possible(FormCloneAttached::class), 55, $mayHold],
@@ -150,8 +151,8 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 	public function testAControlIsCertainWhereTheTraceProvesAFormUnderItsChildren(): void
 	{
 		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneUnderChild.php'], [
-			[self::certain(FormCloneUnderChild::class), 14, self::attached()],
-			[self::certain(FormCloneUnderChild::class), 20, self::attached()],
+			[self::possible(FormCloneUnderChild::class), 14, self::mayHold()],
+			[self::possible(FormCloneUnderChild::class), 20, self::mayHold()],
 			[self::possible(FormCloneUnderChild::class), 26, self::mayHold()],
 			[self::possible(FormCloneUnderChild::class), 32, self::mayHold()],
 		]);
@@ -160,12 +161,20 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 	public function testAGuardReadingTheChildProvesItThroughTheFactory(): void
 	{
 		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneGuarded.php'], [
-			[self::certain(FormCloneGuarded::class), 16, self::attached()],
-			[self::certain(FormCloneGuarded::class), 23, self::attached()],
-			[self::certain(FormCloneGuarded::class), 30, self::attached()],
+			[self::possible(FormCloneGuarded::class), 16, self::mayHold()],
+			[self::possible(FormCloneGuarded::class), 23, self::mayHold()],
+			[self::possible(FormCloneGuarded::class), 30, self::mayHold()],
 			[self::possible(FormCloneGuarded::class), 40, self::mayHold()],
 			[self::possible(FormCloneGuarded::class), 47, self::mayHold()],
 			[self::possible(FormCloneGuarded::class), 54, self::mayHold()],
+		]);
+	}
+
+	public function testAReadOnThisGivesWhatAMethodRunningBeforeMayHaveAdded(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneLaterAdd.php'], [
+			[self::possible(FormCloneLaterAdd::class), 20, self::mayHold()],
+			[self::possible(FormCloneLaterAdd::class), 26, self::mayHold()],
 		]);
 	}
 
