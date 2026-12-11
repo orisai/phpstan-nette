@@ -2836,7 +2836,8 @@ final class TracedFormShapes implements FormShapes
 		return [$shape, $read, $absent];
 	}
 
-	// An abstract class's handler is given what it is given on each of its concrete subclasses, joined.
+	// An abstract class's handler is given what it is given on each of its concrete subclasses, joined, in a closed
+	// project; in an open one the class reads only what it adds itself (R4, design-rulings.md 2026-12-08): no answer here.
 
 	/**
 	 * @param list<string> $files
@@ -2845,7 +2846,7 @@ final class TracedFormShapes implements FormShapes
 	private function abstractHandler(ClassReflection $class, string $method, int $index, array $files): array
 	{
 		$file = $class->getFileName();
-		if ($file === null || !$this->boundary->isFirstParty($file)) {
+		if ($file === null || !$this->boundary->isFirstParty($file) || !$this->subclasses->isClosedProject()) {
 			return [null, $files, []];
 		}
 
