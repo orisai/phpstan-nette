@@ -111,6 +111,13 @@ attachment traces with the scope and N1 for a class nothing extends (status per 
   `returnsThis()`), N8 (`ClassProfiles::noContainer()`), N14 (dead-code `possibleDescendant`), N16
   (`MacroSuitability`, a non-final non-container).
 
+- **Aliases and declarations that never run (2026-12-11).** The class-keyed lookups resolve a literal
+  `class_alias()` of the scanned code through `Finality::canonicalName()` (design-rulings.md 2026-12-11). Left: the
+  resolver records no dependency, so an alias added or removed in another file re-analyses a reader only where its
+  answer records the class's hierarchy value; `DeclaredHierarchy` still keeps a dead declaration without an alias (its
+  collector reads the AST, which does not say the code cannot run); the other class-name entry points (the
+  `getObjectClassNames()` sites of the rules, ~90) reach the routed stores and are not resolved themselves.
+
 ## Forms
 
 - **Missing form values read in other methods** (ruling R3 of 2026-11-22): a read of a possibly missing field is judged

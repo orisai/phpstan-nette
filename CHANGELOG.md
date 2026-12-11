@@ -193,7 +193,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   protected form handler or property of the class is not written by other code, and a clone of the class copies what
   its constructor attached (of an extended class too where each scanned subclass runs its constructor); where a scanned subclass overrides the helper or a counted test double replaces it, the
   findings resting on it are possible, in an open project too (the class hierarchy is read in every project type; an
-  `eval()` or a `class_alias()` of names it cannot read is not read); an
+  `eval()` or a `class_alias()` of names it cannot read is not read, nor a declaration that cannot run, and an alias
+  answers as its original under either name); an
   open project's code is otherwise read as written, a subclass in other code overriding a helper, redeclaring a constant
   or declaring a component factory assumed not to change which components exist (a practical assumption), and a class
   reads only the components it or its parents define: a name only a subclass adds (its factory or an add in its own
