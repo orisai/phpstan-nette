@@ -1879,6 +1879,30 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   moving for the aliases of a name too (the coordinator's design) re-analyses the file declaring the original along
   with the reader (its adds facts resolve the name it declares; the dead declaration declares none).
 
+## Test doubles on the pending existence path, coordinator's defaults of 2026-12-11 (owner to confirm)
+
+- **A counted hand-written double declaring `createComponent<X>()` is a reason a read of X may not exist** in a closed
+  project, an uncounted one is not, and neither is a generated double (it replaces methods, it declares no factory of
+  its own; R3 of 2026-12-08). Built so since 2026-12-08 through `ChildExistence::openness()` (the core's counted
+  subclasses, test-declared ones included when the doubles count); the follow-up "N4 and test doubles" described the
+  older code. One gap was left: test code inside the analysed `paths` reached the adds index's subclass candidates and
+  `DeclaredHierarchy` whatever `countTestDoubles` said, so with the doubles uncounted a hand-written double still made
+  the read "may not exist". The adds index now counts a test file's declarations only where the class hierarchy counts
+  the doubles (`ComponentAdds::runningDeclarations()`). An open project reads a concrete class strictly, doubles or not
+  (R4).
+- **A generated double keeps what the trace makes of it** (owner, 2026-12-06: "counted never contradicts any object at
+  runtime, and any class with a mock or a fake falls back to may"): it may replace every non-final method the trace of
+  the class calls, so a counted `createMock()` of a class whose constructor calls an overridable method opens its map
+  ("handed to code the trace does not read"), as `ClosedProjectStoresInvalidationTest` (`tree double`) pins. It never
+  names a component.
+- **Not counted, for the owner to decide**: a counted generated double replacing the class's own
+  `createComponent<X>()` (its stub returns null, so X does not exist on a partial mock keeping the reading method) does
+  not make a read of X possible: the tree reads the factory as declared. Counting it would make every factory read of a
+  mocked control possible.
+- Fixtures, generated and hand-written doubles, counted and uncounted, both project types:
+  `tests/Unit/Component/DoubleExistence{Closed,Open}{Counted,Uncounted}Test.php` (`FakedControl` doubled by
+  `FakeFakedControl`, `MockedControl` by `createMock()`; the test code inside the analysed paths).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction
