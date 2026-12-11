@@ -29,7 +29,8 @@
                 "rawTarget": "parent.latte",
                 "resolvedPath": "fixtures/parent.latte",
                 "argsSource": "",
-                "latteLine": 1
+                "latteLine": 1,
+                "block": null
             }
         ],
         "blockNames": [

@@ -218,7 +218,28 @@ final class TemplateFactExtractor
 			$isBlockMode = false;
 		}
 
+		// BlockMacros::macroInclude(): `{include block from file}` renders the block of a new template of the file.
+		$from = null;
+		if ($tag === 'include' && $isBlockMode && $tokens->nextToken('from') !== null) {
+			$tokens->nextToken(MacroTokens::T_WHITESPACE);
+			$from = $tokens->fetchWord();
+			if ($from === null) {
+				return null;
+			}
+		}
+
 		$argsSource = trim($tokens->joinAll());
+
+		if ($from !== null) {
+			return $this->blockFromSite(
+				$tag,
+				trim($name),
+				trim($from),
+				$argsSource,
+				$token->line,
+				$projectRelativePath,
+			);
+		}
 
 		if (strpos($name, '$') !== false || strpos($name, '(') !== false) {
 			return new IncludeTarget($tag, IncludeTarget::KIND_DYNAMIC, trim($name), null, $argsSource, $token->line);
@@ -247,6 +268,32 @@ final class TemplateFactExtractor
 			$resolvedPath,
 			$argsSource,
 			$token->line,
+		);
+	}
+
+	private function blockFromSite(
+		string $tag,
+		string $block,
+		string $file,
+		string $argsSource,
+		int $line,
+		string $projectRelativePath
+	): IncludeTarget
+	{
+		if (strpos($block . $file, '$') !== false || strpos($block . $file, '(') !== false) {
+			return new IncludeTarget($tag, IncludeTarget::KIND_DYNAMIC, $file, null, $argsSource, $line);
+		}
+
+		$literal = $this->dequote($file);
+
+		return new IncludeTarget(
+			$tag,
+			IncludeTarget::KIND_STATIC_FILE,
+			$literal,
+			IncludePath::normalize($projectRelativePath, $literal),
+			$argsSource,
+			$line,
+			ltrim($this->dequote($block), '#'),
 		);
 	}
 

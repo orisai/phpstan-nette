@@ -25,7 +25,8 @@
                 "rawTarget": "layout-drift-lay.latte",
                 "resolvedPath": "tree/layout-drift-lay.latte",
                 "argsSource": "",
-                "latteLine": 6
+                "latteLine": 6,
+                "block": null
             }
         ],
         "blockNames": [],

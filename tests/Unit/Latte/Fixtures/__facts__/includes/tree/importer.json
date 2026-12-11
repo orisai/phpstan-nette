@@ -21,7 +21,8 @@
                 "rawTarget": "blocks.latte",
                 "resolvedPath": "tree/blocks.latte",
                 "argsSource": "",
-                "latteLine": 2
+                "latteLine": 2,
+                "block": null
             },
             {
                 "tag": "include",
@@ -29,7 +30,8 @@
                 "rawTarget": "imported",
                 "resolvedPath": null,
                 "argsSource": "",
-                "latteLine": 3
+                "latteLine": 3,
+                "block": null
             },
             {
                 "tag": "embed",
@@ -37,7 +39,8 @@
                 "rawTarget": "blocks.latte",
                 "resolvedPath": "tree/blocks.latte",
                 "argsSource": "",
-                "latteLine": 4
+                "latteLine": 4,
+                "block": null
             },
             {
                 "tag": "sandbox",
@@ -45,7 +48,8 @@
                 "rawTarget": "blocks.latte",
                 "resolvedPath": "tree/blocks.latte",
                 "argsSource": "",
-                "latteLine": 5
+                "latteLine": 5,
+                "block": null
             }
         ],
         "blockNames": [],

@@ -25,7 +25,8 @@
                 "rawTarget": "sandbox-drift-target.latte",
                 "resolvedPath": "tree/sandbox-drift-target.latte",
                 "argsSource": "",
-                "latteLine": 5
+                "latteLine": 5,
+                "block": null
             }
         ],
         "blockNames": [],

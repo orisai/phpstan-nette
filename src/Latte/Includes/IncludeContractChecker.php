@@ -135,7 +135,53 @@ final class IncludeContractChecker
 			];
 		}
 
+		if ($site->getBlock() !== null) {
+			return array_merge(
+				$this->checkDeclaredVars($projectRelativePath, $site, $contexts),
+				$this->checkBlockFrom($projectRelativePath, $site, $contexts),
+			);
+		}
+
 		return $this->checkDeclaredVars($projectRelativePath, $site, $contexts);
+	}
+
+	// `{include block from file}`: the block of a new template of the file, whatever includes or extends the includer.
+
+	/**
+	 * @param list<TemplateContext> $contexts
+	 * @return list<Diagnostic>
+	 */
+	private function checkBlockFrom(string $projectRelativePath, IncludeTarget $site, array $contexts): array
+	{
+		$targetRel = (string) $site->getResolvedPath();
+		$blockName = (string) $site->getBlock();
+		$table = $this->index->fileBlockOrigins($targetRel);
+		$origins = $table['origins'][$blockName] ?? [];
+		if ($origins !== []) {
+			return $this->checkBlockContract($projectRelativePath, $site, $contexts, $blockName, $origins, false);
+		}
+
+		if ($table['open']) {
+			return [
+				new Diagnostic(
+					'orisai.nette.latte.possiblyUnknownBlock',
+					sprintf("Block '%s' might not exist.", $blockName),
+					$site->getLatteLine(),
+					sprintf(
+						"It is not reachable from '%s', which takes blocks from a template known only at runtime.",
+						$targetRel,
+					),
+				),
+			];
+		}
+
+		return [
+			new Diagnostic(
+				'orisai.nette.latte.unknownBlock',
+				sprintf("Block '%s' is not reachable from '%s'.", $blockName, $targetRel),
+				$site->getLatteLine(),
+			),
+		];
 	}
 
 	// A target outside the analysed paths is read for its header (TemplateEdgeIndex::headerFile()); one PHPStan's
@@ -239,6 +285,24 @@ final class IncludeContractChecker
 		// against - never guess which one applies (OPEN, the same "ambiguous target" discipline
 		// checkDeclaredVar's own per-context valve already applies one dimension over).
 		$origins = $this->index->reachableBlockOrigins($projectRelativePath)[$blockName] ?? [];
+
+		return $this->checkBlockContract($projectRelativePath, $site, $contexts, $blockName, $origins, true);
+	}
+
+	/**
+	 * @param list<TemplateContext> $contexts
+	 * @param list<string> $origins
+	 * @return list<Diagnostic>
+	 */
+	private function checkBlockContract(
+		string $projectRelativePath,
+		IncludeTarget $site,
+		array $contexts,
+		string $blockName,
+		array $origins,
+		bool $local
+	): array
+	{
 		if (count($origins) !== 1) {
 			return [];
 		}
@@ -249,7 +313,12 @@ final class IncludeContractChecker
 			return [];
 		}
 
-		$resolved = $this->blockContract($targetAbsolute, $blockName, $site, $targetRel === $projectRelativePath);
+		$resolved = $this->blockContract(
+			$targetAbsolute,
+			$blockName,
+			$site,
+			$local && $targetRel === $projectRelativePath,
+		);
 		if ($resolved['contract'] === []) {
 			return [];
 		}

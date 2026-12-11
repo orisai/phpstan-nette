@@ -530,6 +530,7 @@ behavior by paired execute-and-compare tests):
 | `{include block}` (same-file block, no params) | caller's locals |
 | `{include block}` (imported block) | importer's template params only — never the caller's locals, even though same-file blocks get them |
 | `{include block}` (block with params) | declared params from the call's args only |
+| `{include block from file}` | the file's edge with `{include file}`'s context; the block's params take the args and the includer's params |
 | `{extends}` / `{layout}` | layout is analyzed per extender, with the child's finished main scope |
 | block override body | owning template's scope merged with the render site's scope |
 | `{import file}` | importer's params; imported blocks join the importer's block table |
@@ -574,7 +575,20 @@ Before 2026-12-11 such a target was `unknownInclude` ("exists but is outside the
 excluded from scanning was read as an analysed one. A target only known at runtime
 (`{include $x->getTemplate()}`, `{extends $originalTemplate}`) → `orisai.nette.latte.dynamicInclude` /
 `orisai.nette.latte.dynamicExtends`; the site's own argument expressions are still analyzed, the target itself
-is not followed. `{include #block}` against a block absent from every reachable block table →
+is not followed. `{include block from 'file'}` (Latte 2.11, 3.0 and 3.1, also `#block` and `block block`) renders the
+named block of a new template of the file, with the arguments and the includer's parameters (`args + $this->params`,
+as a file include): the site is an edge of the file (`IncludeTarget::getBlock()` names the block), so the file is
+reached, analysed in that context, read for its header outside the analysed paths and `unknownInclude` when absent or
+excluded, and the file's declarations are its contract as for `{include file}`; the block is looked up in the file's
+own block table — its blocks and those its imports and layouts give it (`TemplateEdgeIndex::fileBlockOrigins()`),
+never the includer's — and its parameters are checked as for a local block call (`includeTypeMismatch`,
+`includeMissingVariable`, at `'file#block'`). A block the table lacks is `orisai.nette.latte.unknownBlock` ("is not
+reachable from 'file'"), `possiblyUnknownBlock` when the table takes blocks from a dynamic `{import}` or `{layout}`; a
+dynamic block name or file is `dynamicInclude`. Like `{import}`, the edge analyses the file's main body in its context
+although the runtime renders the block only, and an edge back to the includer is an include cycle. Before 2026-12-11 the
+site was read as a block of the includer (`possiblyUnknownBlock`, or `unknownBlock` where the includer is reached) and
+its arguments, starting with `from`, proved nothing.
+`{include #block}` against a block absent from every reachable block table →
 `orisai.nette.latte.unknownBlock` (with the suppression carve-outs below); `{ifset #block}`/`{elseifset #block}`
 are guards and never error, and an include of that block inside the guarded branch is not checked either —
 `{ifset #name}`, `{ifset block name}`, `{elseifset #name}`, `n:ifset="#name"` and Latte 3's `{if hasBlock(name)}`

@@ -21,7 +21,8 @@
                 "rawTarget": "importer.latte",
                 "resolvedPath": "tree/importer.latte",
                 "argsSource": "",
-                "latteLine": 2
+                "latteLine": 2,
+                "block": null
             }
         ],
         "blockNames": [],

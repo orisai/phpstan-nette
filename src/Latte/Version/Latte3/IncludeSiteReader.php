@@ -80,6 +80,10 @@ final class IncludeSiteReader
 			return null;
 		}
 
+		if ($node instanceof IncludeBlockNode && $node->from !== null) {
+			return self::readBlockFrom($node, $record, $source, $projectRelativePath, $word);
+		}
+
 		$argsSource = $span === null ? '' : self::argsSource($node, $record, $source, $span[1]);
 
 		if ($node instanceof IncludeFileNode && $node->mode === 'includeblock') {
@@ -111,6 +115,49 @@ final class IncludeSiteReader
 			IncludePath::normalize($projectRelativePath, $literal),
 			$argsSource,
 			$record->getLine(),
+		);
+	}
+
+	// `{include block from file}` renders the block of a new template of the file: the site is the file's edge.
+	private static function readBlockFrom(
+		IncludeBlockNode $node,
+		TagRecord $record,
+		string $source,
+		string $projectRelativePath,
+		string $blockWord
+	): IncludeTarget
+	{
+		$prefix = self::prefixFor($node);
+		$span = $record->measureNameExpression(static function (TagParser $parser) use ($prefix): void {
+			$prefix($parser);
+			$parser->parseUnquotedStringOrExpression();
+			$parser->stream->tryConsume('from');
+		});
+		$from = $node->from;
+		$fileWord = SourceText::slice($source, $span) ?? ($from === null ? '' : $from->print(new PrintContext()));
+		$argsSource = $span === null ? '' : self::argsSource($node, $record, $source, $span[1]);
+
+		if (strpos($blockWord . $fileWord, '$') !== false || strpos($blockWord . $fileWord, '(') !== false) {
+			return new IncludeTarget(
+				$record->getName(),
+				IncludeTarget::KIND_DYNAMIC,
+				$fileWord,
+				null,
+				$argsSource,
+				$record->getLine(),
+			);
+		}
+
+		$literal = self::dequote($fileWord);
+
+		return new IncludeTarget(
+			$record->getName(),
+			IncludeTarget::KIND_STATIC_FILE,
+			$literal,
+			IncludePath::normalize($projectRelativePath, $literal),
+			$argsSource,
+			$record->getLine(),
+			ltrim(self::dequote($blockWord), '#'),
 		);
 	}
 

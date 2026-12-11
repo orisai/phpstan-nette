@@ -31,7 +31,8 @@
                 "rawTarget": "parent.latte",
                 "resolvedPath": "fixtures/parent.latte",
                 "argsSource": "",
-                "latteLine": 2
+                "latteLine": 2,
+                "block": null
             },
             {
                 "tag": "import",
@@ -39,7 +40,8 @@
                 "rawTarget": "blocks-snippets.latte",
                 "resolvedPath": "fixtures/blocks-snippets.latte",
                 "argsSource": "",
-                "latteLine": 3
+                "latteLine": 3,
+                "block": null
             },
             {
                 "tag": "include",
@@ -47,7 +49,8 @@
                 "rawTarget": "typed",
                 "resolvedPath": null,
                 "argsSource": "'value'",
-                "latteLine": 10
+                "latteLine": 10,
+                "block": null
             }
         ],
         "blockNames": [

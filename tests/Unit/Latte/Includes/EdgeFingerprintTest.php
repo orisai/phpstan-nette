@@ -228,7 +228,7 @@ final class EdgeFingerprintTest extends BaseTestCase
 	}
 
 	/**
-	 * @return array{sites: list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}>, fingerprint: string}
+	 * @return array{sites: list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}>, fingerprint: string}
 	 */
 	private function outgoingFingerprintFor(string $dir, string $projectRoot, string $basename): array
 	{

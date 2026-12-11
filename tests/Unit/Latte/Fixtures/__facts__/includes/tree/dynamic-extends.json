@@ -21,7 +21,8 @@
                 "rawTarget": "$x",
                 "resolvedPath": null,
                 "argsSource": "",
-                "latteLine": 2
+                "latteLine": 2,
+                "block": null
             }
         ],
         "blockNames": [],

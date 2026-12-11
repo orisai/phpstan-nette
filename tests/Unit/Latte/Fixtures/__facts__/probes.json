@@ -33,7 +33,8 @@
                 "rawTarget": "blocks-snippets.latte",
                 "resolvedPath": "fixtures/blocks-snippets.latte",
                 "argsSource": "",
-                "latteLine": 1
+                "latteLine": 1,
+                "block": null
             },
             {
                 "tag": "include",
@@ -41,7 +42,8 @@
                 "rawTarget": "parent",
                 "resolvedPath": null,
                 "argsSource": "",
-                "latteLine": 8
+                "latteLine": 8,
+                "block": null
             },
             {
                 "tag": "sandbox",
@@ -49,7 +51,8 @@
                 "rawTarget": "declarations.latte",
                 "resolvedPath": "fixtures/declarations.latte",
                 "argsSource": "flag => true",
-                "latteLine": 13
+                "latteLine": 13,
+                "block": null
             }
         ],
         "blockNames": [

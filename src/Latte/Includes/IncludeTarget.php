@@ -30,13 +30,16 @@ final class IncludeTarget
 
 	private int $latteLine;
 
+	private ?string $block;
+
 	public function __construct(
 		string $tag,
 		string $kind,
 		string $rawTarget,
 		?string $resolvedPath,
 		string $argsSource,
-		int $latteLine
+		int $latteLine,
+		?string $block = null
 	)
 	{
 		$this->tag = $tag;
@@ -45,10 +48,11 @@ final class IncludeTarget
 		$this->resolvedPath = $resolvedPath;
 		$this->argsSource = $argsSource;
 		$this->latteLine = $latteLine;
+		$this->block = $block;
 	}
 
 	/**
-	 * @param array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int} $data
+	 * @param array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null} $data
 	 */
 	public static function fromArray(array $data): self
 	{
@@ -59,6 +63,7 @@ final class IncludeTarget
 			$data['resolvedPath'],
 			$data['argsSource'],
 			$data['latteLine'],
+			$data['block'],
 		);
 	}
 
@@ -92,8 +97,15 @@ final class IncludeTarget
 		return $this->latteLine;
 	}
 
+	// The block of the target file `{include block from file}` renders: the site is the file's edge, the block's
+	// contract is checked against the file's block table.
+	public function getBlock(): ?string
+	{
+		return $this->block;
+	}
+
 	/**
-	 * @return array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}
+	 * @return array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}
 	 */
 	public function toArray(): array
 	{
@@ -104,6 +116,7 @@ final class IncludeTarget
 			'resolvedPath' => $this->resolvedPath,
 			'argsSource' => $this->argsSource,
 			'latteLine' => $this->latteLine,
+			'block' => $this->block,
 		];
 	}
 

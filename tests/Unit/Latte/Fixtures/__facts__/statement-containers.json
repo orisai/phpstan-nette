@@ -37,7 +37,8 @@
                 "rawTarget": "sub",
                 "resolvedPath": null,
                 "argsSource": "",
-                "latteLine": 20
+                "latteLine": 20,
+                "block": null
             }
         ],
         "blockNames": [

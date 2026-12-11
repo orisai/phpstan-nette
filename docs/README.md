@@ -2003,7 +2003,8 @@ template's lines. PHPStan's own rules (`variable.undefined`, `method.notFound`, 
   a `{templateType}` class's properties are read with the `use` statements of the file declaring each property (the
   class, its parent or a trait), so imported and same-namespace class names work
 - `{include}`, `{extends}`, `{layout}`, `{import}` and `{embed}` pass types between templates, checked against what the
-  target declares; an unpacked argument (`...$args`, `...['a' => 1]`) provides the keys its array shape proves and a key
+  target declares (`{include block from 'file'}` against the file's declarations and the block's parameters, a block
+  the file lacks reported); an unpacked argument (`...$args`, `...['a' => 1]`) provides the keys its array shape proves and a key
   expression (`$k => …`, `($k = 'a') => …`) the constant string its type proves, a later argument overriding an earlier
   one as in Latte, and arguments whose names their types do not prove make a declared variable possibly missing
 - filters and functions are checked against their real signatures, including your own
@@ -2047,7 +2048,7 @@ PHPDoc of anonymous classes from a later full run.
 | Include target not statically known                                      | `orisai.nette.latte.dynamicInclude`              |                                                    |
 | Extends or layout target not statically known                            | `orisai.nette.latte.dynamicExtends`              |                                                    |
 | Included file does not exist, or `excludePaths` exclude it              | `orisai.nette.latte.unknownInclude`              | a template outside `paths` is read for its declarations and blocks, never reported in |
-| Included block exists in no reachable template                           | `orisai.nette.latte.unknownBlock`                |                                                    |
+| Included block exists in no reachable template                           | `orisai.nette.latte.unknownBlock`                | `{include block from 'file'}`: not in the file, its imports or its layouts |
 | Included block a template outside the analysis may define               | `orisai.nette.latte.possiblyUnknownBlock`        | an unreached template or an `@` layout             |
 | Include cycle                                                            | `orisai.nette.latte.includeCycle`                |                                                    |
 | Include passes a type the target does not accept                         | `orisai.nette.latte.includeTypeMismatch`         |                                                    |

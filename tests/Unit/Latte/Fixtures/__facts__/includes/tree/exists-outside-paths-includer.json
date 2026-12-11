@@ -21,7 +21,8 @@
                 "rawTarget": "../outside/target.latte",
                 "resolvedPath": "outside/target.latte",
                 "argsSource": "",
-                "latteLine": 2
+                "latteLine": 2,
+                "block": null
             }
         ],
         "blockNames": [],

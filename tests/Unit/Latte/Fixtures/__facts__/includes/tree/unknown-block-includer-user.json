@@ -21,7 +21,8 @@
                 "rawTarget": "unknown-block-includer.latte",
                 "resolvedPath": "tree/unknown-block-includer.latte",
                 "argsSource": "",
-                "latteLine": 3
+                "latteLine": 3,
+                "block": null
             }
         ],
         "blockNames": [],

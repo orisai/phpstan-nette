@@ -29,7 +29,8 @@
                 "rawTarget": "content",
                 "resolvedPath": null,
                 "argsSource": "",
-                "latteLine": 7
+                "latteLine": 7,
+                "block": null
             }
         ],
         "blockNames": [
