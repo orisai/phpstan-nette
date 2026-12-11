@@ -2,15 +2,13 @@
 
 namespace OriPhpstan\Nette\Forms\Index;
 
-use OriPhpstan\Nette\Forms\Graph\ClosureScope;
+use OriPhpstan\Nette\Forms\Graph\FunctionNodes;
 use OriPhpstan\Nette\Forms\Graph\RegisteringMethodName;
 use OriPhpstan\Nette\Forms\Inference\EventPropertyName;
 use OriPhpstan\Nette\Support\DeclaredNames;
-use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
-use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast;
@@ -31,8 +29,6 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Function_;
-use PhpParser\Node\Stmt\Return_;
-use PhpParser\NodeFinder;
 use function array_keys;
 use function count;
 use function in_array;
@@ -45,17 +41,21 @@ final class RegistrationRecognizer
 
 	public const BUTTON_EVENT = 'onClick';
 
+	private ?FunctionLike $nodesFunction = null;
+
+	private ?FunctionNodes $nodes = null;
+
 	/**
 	 * @return list<RegistrationFact>
 	 */
 	public function eventRegistrations(ClassMethod $method, string $className, string $returnedVarName): array
 	{
-		$stmts = $method->getStmts() ?? [];
+		$nodes = $this->nodesOf($method);
 		$registeringMethod = $method->name->toString();
-		$closureInnerIds = ClosureScope::innerNodeIds($stmts);
+		$closureInnerIds = $nodes->innerIds;
 
 		$facts = [];
-		foreach ((new NodeFinder())->findInstanceOf($stmts, Assign::class) as $assign) {
+		foreach ($nodes->assigns as $assign) {
 			if (isset($closureInnerIds[spl_object_id($assign)])) {
 				continue;
 			}
@@ -119,12 +119,12 @@ final class RegistrationRecognizer
 			return [];
 		}
 
-		$stmts = $method->getStmts() ?? [];
-		$closureInnerIds = ClosureScope::innerNodeIds($stmts);
-		$returnedVars = $this->returnedVariableNamesForStmts($stmts, $closureInnerIds);
+		$nodes = $this->nodesOf($method);
+		$closureInnerIds = $nodes->innerIds;
+		$returnedVars = self::returnedVariableNamesOf($nodes);
 
 		$facts = [];
-		foreach ((new NodeFinder())->findInstanceOf($stmts, Assign::class) as $assign) {
+		foreach ($nodes->assigns as $assign) {
 			if (isset($closureInnerIds[spl_object_id($assign)])) {
 				continue;
 			}
@@ -191,8 +191,8 @@ final class RegistrationRecognizer
 	 */
 	public function eventReceiverRoot(Expr $expr, ClassMethod $method, array $stopAt): ?string
 	{
-		$stmts = $method->getStmts() ?? [];
-		$closureInnerIds = ClosureScope::innerNodeIds($stmts);
+		$nodes = $this->nodesOf($method);
+		$closureInnerIds = $nodes->innerIds;
 		$seen = [];
 		while (true) {
 			if ($expr instanceof Variable) {
@@ -207,7 +207,7 @@ final class RegistrationRecognizer
 
 				$seen[$name] = true;
 				$assigns = [];
-				foreach ((new NodeFinder())->findInstanceOf($stmts, Assign::class) as $assign) {
+				foreach ($nodes->assigns as $assign) {
 					if ($assign->var instanceof Variable && $assign->var->name === $name) {
 						$assigns[] = $assign;
 					}
@@ -261,13 +261,13 @@ final class RegistrationRecognizer
 	 */
 	public function passThroughEdges(ClassMethod $method, string $className): array
 	{
-		$stmts = $method->getStmts() ?? [];
+		$nodes = $this->nodesOf($method);
 		$callerMethod = $method->name->toString();
-		$closureInnerIds = ClosureScope::innerNodeIds($stmts);
+		$closureInnerIds = $nodes->innerIds;
 		$paramIndexes = $this->classTypedParamIndexes($method);
 
 		$edges = [];
-		foreach ((new NodeFinder())->findInstanceOf($stmts, MethodCall::class) as $call) {
+		foreach ($nodes->methodCalls as $call) {
 			if (isset($closureInnerIds[spl_object_id($call)])) {
 				continue;
 			}
@@ -357,14 +357,13 @@ final class RegistrationRecognizer
 	 */
 	public function componentMutations(ClassMethod $method, string $className, array $selfDispatchProperties): array
 	{
-		$stmts = $method->getStmts() ?? [];
-		$finder = new NodeFinder();
+		$nodes = $this->nodesOf($method);
 		$methodName = $method->name->toString();
 
-		$aliases = $this->localAliases($finder, $stmts);
+		$aliases = $this->localAliases($nodes);
 
 		$facts = [];
-		foreach ($finder->findInstanceOf($stmts, Assign::class) as $assign) {
+		foreach ($nodes->assigns as $assign) {
 			// `$this['a']['b']['x'] = $control` is an offsetSet on the component the last-but-one
 			// offset names, so the mutated component is the assignment target's own receiver.
 			if (!$assign->var instanceof ArrayDimFetch || self::isNeverComponent($assign->expr)) {
@@ -377,7 +376,7 @@ final class RegistrationRecognizer
 			}
 		}
 
-		foreach ($finder->findInstanceOf($stmts, MethodCall::class) as $call) {
+		foreach ($nodes->methodCalls as $call) {
 			if (!$call->name instanceof Identifier || $call->isPartialFunctionApplication()) {
 				continue;
 			}
@@ -421,7 +420,7 @@ final class RegistrationRecognizer
 			}
 		}
 
-		foreach ($this->handedOverAccesses($finder, $stmts, $selfDispatchProperties) as $handOver) {
+		foreach ($this->handedOverAccesses($nodes, $selfDispatchProperties) as $handOver) {
 			$facts[] = $this->mutationFact($className, $handOver['access'], $handOver['callee'], $methodName);
 		}
 
@@ -503,12 +502,11 @@ final class RegistrationRecognizer
 			return [];
 		}
 
-		$stmts = $function->getStmts() ?? [];
-		$finder = new NodeFinder();
-		$bindings = $this->paramBindings($finder, $stmts, $components, $arrays);
+		$nodes = $this->nodesOf($function);
+		$bindings = $this->paramBindings($nodes, $components, $arrays);
 
 		$sites = [];
-		foreach ($finder->findInstanceOf($stmts, Assign::class) as $assign) {
+		foreach ($nodes->assigns as $assign) {
 			if (!$assign->var instanceof ArrayDimFetch || self::isNeverComponent($assign->expr)) {
 				continue;
 			}
@@ -518,7 +516,7 @@ final class RegistrationRecognizer
 			}
 		}
 
-		foreach ($finder->findInstanceOf($stmts, MethodCall::class) as $call) {
+		foreach ($nodes->methodCalls as $call) {
 			if (!$call->name instanceof Identifier || $call->isPartialFunctionApplication()) {
 				continue;
 			}
@@ -543,7 +541,7 @@ final class RegistrationRecognizer
 			}
 		}
 
-		foreach ($finder->findInstanceOf($stmts, CallLike::class) as $call) {
+		foreach ($nodes->callLikes as $call) {
 			if ($call->isPartialFunctionApplication()) {
 				continue;
 			}
@@ -571,12 +569,11 @@ final class RegistrationRecognizer
 	 * foreach. Without the copy closure a callee that assigns its parameter to a local before
 	 * registering reads as non-mutating, which leaves the handed-over component wrongly closed.
 	 *
-	 * @param array<Node> $stmts
 	 * @param array<string, int> $components
 	 * @param array<string, int> $arrays
 	 * @return array<string, array<int, true>>
 	 */
-	private function paramBindings(NodeFinder $finder, array $stmts, array $components, array $arrays): array
+	private function paramBindings(FunctionNodes $nodes, array $components, array $arrays): array
 	{
 		$bindings = [];
 		foreach ($components as $name => $idx) {
@@ -584,10 +581,7 @@ final class RegistrationRecognizer
 		}
 
 		$copies = [];
-		foreach ($finder->find(
-			$stmts,
-			static fn (Node $node): bool => $node instanceof Assign || $node instanceof Foreach_,
-		) as $node) {
+		foreach ($nodes->assignsAndForeaches as $node) {
 			if ($node instanceof Foreach_) {
 				if ($node->valueVar instanceof Variable && is_string($node->valueVar->name)) {
 					foreach ($this->arrayIndexesOf($node->expr, $arrays) as $idx) {
@@ -598,7 +592,7 @@ final class RegistrationRecognizer
 				continue;
 			}
 
-			if (!$node instanceof Assign || !$node->var instanceof Variable || !is_string($node->var->name)) {
+			if (!$node->var instanceof Variable || !is_string($node->var->name)) {
 				continue;
 			}
 
@@ -673,14 +667,13 @@ final class RegistrationRecognizer
 	 * edge count, which also terminates a cyclic pair of assignments; a variable rebound to several
 	 * accesses keeps all of them, since the fold is flow-insensitive and every binding is a candidate.
 	 *
-	 * @param array<Node> $stmts
 	 * @return array<string, array<string, array{scope: string, owner: string, name: string}>>
 	 */
-	private function localAliases(NodeFinder $finder, array $stmts): array
+	private function localAliases(FunctionNodes $nodes): array
 	{
 		$aliases = [];
 		$copies = [];
-		foreach ($finder->findInstanceOf($stmts, Assign::class) as $assign) {
+		foreach ($nodes->assigns as $assign) {
 			if (!$assign->var instanceof Variable || !is_string($assign->var->name)) {
 				continue;
 			}
@@ -731,14 +724,13 @@ final class RegistrationRecognizer
 	 * read ($row['name']), where an add*() receiver would have been the evidence that the offset names
 	 * a component.
 	 *
-	 * @param array<Node> $stmts
 	 * @param array<string, true> $selfDispatchProperties
 	 * @return list<array{access: array{scope: string, owner: string, name: string}, callee: string|null}>
 	 */
-	private function handedOverAccesses(NodeFinder $finder, array $stmts, array $selfDispatchProperties): array
+	private function handedOverAccesses(FunctionNodes $nodes, array $selfDispatchProperties): array
 	{
 		$handOvers = [];
-		foreach ($finder->findInstanceOf($stmts, CallLike::class) as $call) {
+		foreach ($nodes->callLikes as $call) {
 			if ($call->isPartialFunctionApplication()) {
 				continue;
 			}
@@ -904,21 +896,28 @@ final class RegistrationRecognizer
 	 */
 	public function returnedVariableNames(ClassMethod $method): array
 	{
-		$stmts = $method->getStmts() ?? [];
+		return self::returnedVariableNamesOf($this->nodesOf($method));
+	}
 
-		return $this->returnedVariableNamesForStmts($stmts, ClosureScope::innerNodeIds($stmts));
+	// The function the recognizer read last: FileFactIndex asks every recognition of a method in a row.
+	private function nodesOf(FunctionLike $function): FunctionNodes
+	{
+		if ($this->nodes === null || $this->nodesFunction !== $function) {
+			$this->nodesFunction = $function;
+			$this->nodes = new FunctionNodes($function->getStmts() ?? []);
+		}
+
+		return $this->nodes;
 	}
 
 	/**
-	 * @param array<Node> $stmts
-	 * @param array<int, true> $closureInnerIds
 	 * @return array<string, true>
 	 */
-	private function returnedVariableNamesForStmts(array $stmts, array $closureInnerIds): array
+	private static function returnedVariableNamesOf(FunctionNodes $nodes): array
 	{
 		$names = [];
-		foreach ((new NodeFinder())->findInstanceOf($stmts, Return_::class) as $ret) {
-			if (isset($closureInnerIds[spl_object_id($ret)])) {
+		foreach ($nodes->returns as $ret) {
+			if (isset($nodes->innerIds[spl_object_id($ret)])) {
 				continue;
 			}
 
