@@ -69,8 +69,6 @@ final class HeaderExpressionAdds
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
 			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  b?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  c?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -89,6 +87,22 @@ final class HeaderExpressionAdds
 			  a?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  b?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  d?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			}
+			OUTPUT);
+	}
+
+	public function forStepAndBodyUnderACondition(bool $c): void
+	{
+		$form = new AppForm();
+		for ($form->addText('a'); $c; $form->addText('b')) {
+			$form->addText('c');
+		}
+
+		assertComponent($form, <<<'OUTPUT'
+			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  b?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  c?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
