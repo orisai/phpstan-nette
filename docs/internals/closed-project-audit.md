@@ -89,14 +89,15 @@ scanned subclass is `final`; an open project read as written") applied; the rema
 [follow-ups.md](follow-ups.md#closed-project). In a closed project the class hierarchy index decides from evidence: a
 scanned subclass overriding the method (redeclaring the constant, extending the class) or a counted test double keeps
 the answer possible, nothing extending it makes it final with a tip; an abstract class is answered from its subclasses
-as any class (2026-12-07). Where nothing is known of the subclasses (an open project; a class not scanned or an
-incomplete index in a closed one) the code is read as written
+as any class (2026-12-07). Where nothing is known of the subclasses (an open project; a class not scanned in a closed
+one; until 2026-12-11 also an index an `eval` or an unreadable `class_alias()` made incomplete) the code is read as
+written
 (the owner's practical assumption of 2026-12-07; `HierarchyOverrides::subclassed()` tells the two apart).
 
 | Site | Open project before (7e35b039..985550e4) | Open project now | Closed project |
 |---|---|---|---|
 | N1, `AttachmentTracer::constructedClasses()` | possible (not final) | unchanged: possible (own ruling, the narrow typed-clone proof) | an extended class certain where every concrete scanned subclass runs its constructor and is proven itself (2026-12-07; was possible) |
-| N2, `HierarchyOverrides::mayOverride()` for the attachment trace | first-party helper may be overridden (since the trace's start, 2026-11-18) | followed as written | unchanged; an incomplete index now as written (was: may be overridden); an abstract class by its subclasses (2026-12-07) |
+| N2, `HierarchyOverrides::mayOverride()` for the attachment trace | first-party helper may be overridden (since the trace's start, 2026-11-18) | followed as written | unchanged; an incomplete index as written (was: may be overridden; no index is incomplete since 2026-12-11); an abstract class by its subclasses (2026-12-07) |
 | N3, `ReadPoint::finality()` | a helper counts as a certain add only private/final | counts unless a scanned subclass overrides it | unchanged |
 | N4, `ChildExistence::openness()` | reason "a subclass may declare its factory" for every non-final class | only for a class a scanned subclass extends or a counted double replaces | unchanged for a scanned class, an abstract one too (2026-12-07); an unscanned class now without the reason (the adds index's known subclasses stay reasons) |
 | N10, `TracedFormShapes::notExtended()` | protected members open | unchanged (rulings on what writes a property) | unchanged |
@@ -221,13 +222,14 @@ body edit changes nothing (the token digest separates them, as `ComponentTreeVal
   subclass of X exists" (`ClassLikeDeclarations` skips them today).
 - *`class_alias()`*: an alias is another name for the same class, harmless for "extends" — but `class_alias()` of a
   generated or conditional class makes the target unknown: a file calling `class_alias()` with a non-literal argument
-  makes the index incomplete (refuse the equivalence for the aliased base, or for everything if unknown).
+  makes the index incomplete (refuse the equivalence for the aliased base, or for everything if unknown). SUPERSEDED
+  2026-12-11: not read (design-rulings.md "An eval and an unreadable class_alias() are not read").
 - *`eval()`, generated classes* (Nette DI's generated container and factories, Doctrine/ORM proxies, Latte's compiled
   templates extending `Latte\Runtime\Template`, Nette's generated accessors): code that does not exist as a file in the
   scanned set extends project classes (ORM proxies extend entities, generated factories implement interfaces). Rule:
   any `eval` in project code, and known generators (configurable list of base classes generated code extends), keep
   the equivalence off for the classes they may extend; the DI container extends `Nette\DI\Container`, a vendor class,
-  harmless.
+  harmless. SUPERSEDED 2026-12-11 for `eval`: not read (design-rulings.md, as above).
 - *Enums* are final; *traits* are not classes (a trait "extended" means used: a trait's methods run in every user,
   which the index lists); *interfaces* have implementers, not subclasses (an interface-typed value is never closed by
   this index unless all implementers are listed and each qualifies).

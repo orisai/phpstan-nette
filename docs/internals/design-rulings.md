@@ -1712,7 +1712,7 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   components only when the package itself defines the component or its dependency does it. I'd revert to the
   optimistic approach and document it as a practical assumption."; it replaces the ruling of 2026-12-06 "the
   optimistic sites become conservative for an open project and for an extended class"). Where nothing is known of the
-  subclasses — an open project, and in a closed one a class the index did not scan or an incomplete index (`Finality`
+  subclasses — an open project, and in a closed one a class the index did not scan (until 2026-12-11 also an incomplete index; `Finality`
   answers open without a subclass; an abstract class is answered from its subclasses since 2026-12-07) — a subclass in someone else's code overriding a helper,
   redeclaring a constant or a package method, or declaring a component factory is assumed not to change which named
   components exist: the attachment trace (N2), the forms, tree and Latte traces (N11) follow a first-party helper of a
@@ -1764,7 +1764,8 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   | 6 | C declares an abstract `createComponentX()` | X exists (certain); its children: certain what every concrete scanned subclass adds, possibly what some add | X exists (certain); its children: only what the declared return type's class defines, the rest possibly |
 
   Row 3 in an open project also covers an add in a subclass's own body (`$this->addComponent()` in the subclass): not
-  a reason for a read in a concrete parent (coordinator's reading of the strict ruling, OWNER TO CONFIRM). Row 6's open
+  a reason for a read in a concrete parent (coordinator's reading of the strict ruling, OWNER-CONFIRMED 2026-12-11: see
+  the next section). Row 6's open
   half holds where the return type's class defines nothing (the forms case: a `Form` defines no field) or what its own
   constructor adds; reading what the return type's own class defines through a deeper factory chain is stopped
   ([follow-ups.md](follow-ups.md)).
@@ -1781,6 +1782,39 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
 - Fixtures per row in both project types: `tests/Unit/Component/SubclassRows{Open,Closed}ExistenceTest.php`,
   `tests/Unit/Forms/Component/ComponentSubclass{Open,Closed}DumpTypeTest.php`; invalidation:
   `tests/Integration/Component/Invalidation/SubclassExistenceInvalidationTest.php`.
+
+## An eval and an unreadable class_alias() are not read; a subclass's own add is its factory, 2026-12-11
+
+- **The class hierarchy index reads neither an `eval` nor a `class_alias()` whose arguments it cannot read** (owner,
+  2026-12-11: "I'd just ignore eval because it is almost never used and frowned upon and I doubt it would be used for
+  components. Unreadable class_alias can be ignored as well."), in every project type: a class declared through either
+  is not in the index, every other class keeps its answer. Until then either made the index incomplete for every class
+  (the core's `Finality` reason `INCOMPLETE`, `hierarchyOf()` null), so one `eval` in the scanned code (a test's too)
+  turned the subclass evidence off everywhere: no join of the subclasses for the forms and the tree, no "as final" in a
+  closed project. A readable `class_alias('A', 'B')` keeps its meaning: `B` names `A`, a class extending `B` is a
+  subclass of `A`. Nothing makes the index incomplete for every class any more; what stays unknown is per class (a
+  class not declared once in the scanned set, a trait the index does not know, an unknown test double): the core's
+  `docs/internals/class-hierarchy.md` "What the index does not read". Fixtures: an `eval` declaring a subclass in the
+  scanned code of `tests/Unit/Component/SubclassRows/RowsEval.php` (tree, both project types) and
+  `tests/Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MSubclassRows.php` (forms); the rows answer as without
+  it, the subclasses joined, the abstract class's missing name certain with the closed project's tip.
+- **The abstract-class rule holds for a vendor abstract class too** (OWNER-CONFIRMED 2026-12-11): in an open project
+  `$presenter['crumbs']` on `Nette\Application\UI\Presenter` may not exist (owner: "because it exists on a subclass.
+  True fix would be in the code, to type presenter only as the subclass that has it."). The tip of a read whose reasons
+  include "a subclass may declare its factory" ends "Check isset($container['crumbs']) before reading it, or type the
+  value as the subclass declaring it." (`ExistenceVerdict`, `TemplateExistenceVerdict` with `{ifset ...}`); the user
+  documentation says the same. In a closed project the same read is "may not exist" naming each scanned subclass
+  declaring the factory (the adds index's subclass reasons), "does not exist" where none does.
+- **An add in a subclass's own body is the subclass's factory** (owner: "It looks to me like a createComponent*, it
+  just has more conditions under which it is 'maybe', even under the child context"; confirms the coordinator's reading
+  of row 3): `$this->addComponent(new Summary(), 'summary')` in a subclass's constructor or method, for a read in its
+  concrete parent, answers as a `createComponentSummary()` the subclass declared: a closed project "may not exist",
+  naming the subclass ("the subclass X may hold it"), an open project "does not exist" (a parent reads only what it or
+  its parents define). Within the subclass's own context the add is judged by its own conditions, as any add (a
+  constructor's add: certain). Verified as built, no change: `tests/Unit/Component/SubclassRows{Closed,Open}ExistenceTest`
+  rows 19 (the factory, `RowsExtendedOrderControl::createComponentEmail()`) and 21 (the own-body add,
+  `RowsSummaryOrderControl`'s constructor), the subclass's own read (`RowsSummaryOrderControl::renderSummary()`) not
+  reported.
 
 ## The tracing core's public API, 2026-11-29
 
