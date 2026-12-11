@@ -13,6 +13,9 @@ use OriPhpstan\Trace\Hierarchy\HierarchyAnswer;
 use PHPStan\Analyser\CollectedDataEmitter;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
+use function array_unique;
+use function array_values;
+use function implode;
 use function in_array;
 use function sprintf;
 use function strtolower;
@@ -198,8 +201,9 @@ final class ChildExistence
 			$partial[6] = $instance;
 		}
 
-		if ($closedTip !== null) {
-			$partial[8] = $closedTip;
+		$tips = $closedTip === null ? $answer->getClosedTips() : [$closedTip, ...$answer->getClosedTips()];
+		if ($tips !== []) {
+			$partial[8] = implode(' ', array_values(array_unique($tips)));
 		}
 
 		return $partial;

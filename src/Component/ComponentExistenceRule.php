@@ -359,10 +359,11 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	}
 
 	// What the trace of the body holding the read found the receiver holding there, unless the receiver is $this and
-	// the body did not add the child itself: the class answers that.
+	// the body did not add the child itself: the class answers that. With the tips of the closed project's answers the
+	// trace rests on.
 
 	/**
-	 * @return array{Certainty::*, list<string>}|null
+	 * @return array{Certainty::*, list<string>, list<string>}|null
 	 */
 	private function observed(Expr $receiver, string $name, Scope $scope): ?array
 	{
@@ -388,7 +389,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 		[$presence, $reasons, $onThis] = $read;
 
-		return $presence !== Certainty::MAYBE || !$onThis ? [$presence, $reasons] : null;
+		return $presence !== Certainty::MAYBE || !$onThis ? [$presence, $reasons, $trace->getClosedTips()] : null;
 	}
 
 	/**
