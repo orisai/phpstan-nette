@@ -156,19 +156,17 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		self::assertNotContains('orisai.nette.latte.dynamicInclude', $ids);
 	}
 
-	public function testUnknownIncludeMessageDistinguishesMissingFromOutsidePaths(): void
+	public function testUnknownIncludeIsAMissingTargetNotOneOutsidePaths(): void
 	{
 		$missingMessage = $this->unknownIncludeMessageFor('missing.latte');
 		self::assertStringContainsString(
 			"'Unit/Latte/Includes/Fixtures/tree/nope.latte' does not exist.",
 			$missingMessage,
 		);
-		self::assertStringNotContainsString('outside the analysed paths', $missingMessage);
 
-		$outsideMessage = $this->unknownIncludeMessageFor('exists-outside-paths-includer.latte');
-		self::assertStringContainsString(
-			"'Unit/Latte/Includes/Fixtures/outside/target.latte' exists but is outside the analysed paths.",
-			$outsideMessage,
+		self::assertNotContains(
+			'orisai.nette.latte.unknownInclude',
+			$this->idsFor('exists-outside-paths-includer.latte'),
 		);
 	}
 

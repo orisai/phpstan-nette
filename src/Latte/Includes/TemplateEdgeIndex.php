@@ -24,6 +24,7 @@ use function sort;
 use function strlen;
 use function substr;
 use function usort;
+use const SORT_STRING;
 
 final class TemplateEdgeIndex
 {
@@ -232,6 +233,72 @@ final class TemplateEdgeIndex
 		$absolute = $this->absoluteFor($resolvedPath);
 
 		return $absolute !== null && $this->universe->contains($absolute);
+	}
+
+	// The file whose header a static file site reads: an analysed template, or one outside the analysed paths the
+	// universe lets be read (LatteUniverse::outsideFile()). Only its declarations and block tables are read of it.
+	public function headerFile(IncludeTarget $site): ?string
+	{
+		if ($site->getKind() !== IncludeTarget::KIND_STATIC_FILE) {
+			return null;
+		}
+
+		$resolvedPath = $site->getResolvedPath();
+		if ($resolvedPath === null) {
+			return null;
+		}
+
+		return $this->readableFile($resolvedPath);
+	}
+
+	public function readableFile(string $relativePath): ?string
+	{
+		$absolute = $this->absoluteFor($relativePath);
+		if ($absolute !== null && $this->universe->contains($absolute)) {
+			return $absolute;
+		}
+
+		return $this->universe->outsideFile($relativePath);
+	}
+
+	// The templates outside the analysed universe this one reads the header of: its own static targets (existing,
+	// absent or excluded, so that creating one counts as an edit) and those its block tables reach through layouts
+	// and imports, transitively.
+
+	/**
+	 * @return list<string>
+	 */
+	public function outsideReads(string $projectRelativePath): array
+	{
+		$this->build();
+
+		$outside = [];
+		foreach ($this->outgoingSites($projectRelativePath) as $site) {
+			$resolvedPath = $site->getResolvedPath();
+			if (
+				$site->getKind() === IncludeTarget::KIND_STATIC_FILE
+				&& $resolvedPath !== null
+				&& !$this->targetExists($site)
+			) {
+				$outside[$resolvedPath] = true;
+			}
+		}
+
+		$visited = [];
+		$this->collectReachableBlockOrigins($projectRelativePath, $visited);
+		foreach (array_keys($visited) as $rel) {
+			$absolute = $this->absoluteFor((string) $rel);
+			if ($absolute !== null && $this->universe->contains($absolute)) {
+				continue;
+			}
+
+			$outside[$rel] = true;
+		}
+
+		$outside = array_map('strval', array_keys($outside));
+		sort($outside, SORT_STRING);
+
+		return $outside;
 	}
 
 	public function manifest(): string
@@ -484,8 +551,8 @@ final class TemplateEdgeIndex
 
 		$visited[$rel] = true;
 
-		$absolute = $this->absoluteFor($rel);
-		if ($absolute === null || !$this->universe->contains($absolute)) {
+		$absolute = $this->readableFile($rel);
+		if ($absolute === null) {
 			return [];
 		}
 

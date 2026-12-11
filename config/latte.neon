@@ -553,10 +553,9 @@ services:
 			store: @latteDiscoveryStore
 			recordSource: @latteDiscoveryRecordSource
 			reflectionProvider: @reflectionProvider
-			# The template half of that same universe. The excluder is layered on top of it HERE and
-			# not inside LatteUniverse itself: that service also feeds TemplateEdgeIndex and
-			# ContextResolver, which answer "which .latte files exist as include targets", and an
-			# analysed template including an excluded one must keep resolving it.
+			# The template half of that same universe. The analyse excluder is layered on top of it HERE:
+			# LatteUniverse leaves out only what PHPStan excludes from scanning, so a template excluded
+			# from analysing alone stays an include target whose header is read.
 			universe: @latteUniverse
 			# The other half of "the configured universe": the writer this replaces derived its
 			# universe from the ANALYSED set, so an excluded fixture class never reached it. PHPStan's
@@ -663,12 +662,14 @@ services:
 		autowired: false
 
 	# Shared %paths% .latte enumeration; a single instance so every consumer agrees on the same
-	# sorted file list and content hashes.
+	# sorted file list and content hashes. A template PHPStan excludes from scanning is not read at
+	# all, as PHPStan reads no file it excludes; one outside the paths is read for its header only.
 	latteUniverse:
 		class: OriPhpstan\Nette\Latte\Includes\LatteUniverse
 		arguments:
 			paths: %paths%
 			projectRoot: %currentWorkingDirectory%
+			scanExcluder: @fileExcluderScan
 		autowired: false
 
 	# OptimizedDirectorySourceLocator (the phar's directory-mode reflector) builds its class->file

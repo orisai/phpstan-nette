@@ -28,6 +28,8 @@ final class LatteTemplateValueExtension implements ResultCacheValueExtension
 
 	private const HARVEST_HOST_PREFIX = "harvestHost\0";
 
+	private const OUTSIDE_PREFIX = "outside\0";
+
 	private ConfigurationGuard $guard;
 
 	private TemplateNeighbourhood $neighbourhood;
@@ -63,6 +65,11 @@ final class LatteTemplateValueExtension implements ResultCacheValueExtension
 		return self::HARVEST_HOST_PREFIX . $relativePath;
 	}
 
+	public static function outsideKey(string $relativePath): string
+	{
+		return self::OUTSIDE_PREFIX . $relativePath;
+	}
+
 	public function getValue(string $key): string
 	{
 		PhpstanRuntimeStubs::ensureLoaded();
@@ -87,6 +94,10 @@ final class LatteTemplateValueExtension implements ResultCacheValueExtension
 
 		if (strncmp($key, self::NEIGHBOURHOOD_PREFIX, strlen(self::NEIGHBOURHOOD_PREFIX)) === 0) {
 			return $this->neighbourhood->digest(substr($key, strlen(self::NEIGHBOURHOOD_PREFIX)));
+		}
+
+		if (strncmp($key, self::OUTSIDE_PREFIX, strlen(self::OUTSIDE_PREFIX)) === 0) {
+			return $this->neighbourhood->outsideDigest(substr($key, strlen(self::OUTSIDE_PREFIX)));
 		}
 
 		if (strncmp($key, self::HARVEST_HOST_PREFIX, strlen(self::HARVEST_HOST_PREFIX)) === 0) {

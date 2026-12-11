@@ -6,6 +6,8 @@ use LogicException;
 use Nette\Utils\Finder;
 use OriPhpstan\Nette\Latte\Compile\ProjectRelativePath;
 use OriPhpstan\Nette\Latte\TemplatePath;
+use PHPStan\File\FileExcluder;
+use function array_key_exists;
 use function in_array;
 use function is_dir;
 use function is_file;
@@ -23,6 +25,8 @@ final class LatteUniverse
 
 	private string $projectRoot;
 
+	private ?FileExcluder $scanExcluder;
+
 	/** @var list<string>|null */
 	private ?array $files = null;
 
@@ -32,13 +36,17 @@ final class LatteUniverse
 	/** @var array<string, string>|null */
 	private ?array $absolutePaths = null;
 
+	/** @var array<string, string|null> */
+	private array $outsideFiles = [];
+
 	/**
 	 * @param list<string> $paths
 	 */
-	public function __construct(array $paths, string $projectRoot)
+	public function __construct(array $paths, string $projectRoot, ?FileExcluder $scanExcluder = null)
 	{
 		$this->paths = $paths;
 		$this->projectRoot = $projectRoot;
+		$this->scanExcluder = $scanExcluder;
 	}
 
 	/**
@@ -98,6 +106,43 @@ final class LatteUniverse
 		return in_array($file, $this->files(), true);
 	}
 
+	// A template outside the analysed paths whose header an analysed template may read: it exists, lies inside the
+	// project root and is not excluded from scanning, as PHPStan reads a class outside its paths but never one it
+	// excludes.
+	public function outsideFile(string $relativePath): ?string
+	{
+		if (array_key_exists($relativePath, $this->outsideFiles)) {
+			return $this->outsideFiles[$relativePath];
+		}
+
+		$absolute = $this->projectRoot . '/' . $relativePath;
+		$readable = TemplatePath::is($absolute)
+			&& is_file($absolute)
+			&& !$this->contains($absolute)
+			&& !$this->isExcluded($absolute);
+
+		return $this->outsideFiles[$relativePath] = $readable ? $absolute : null;
+	}
+
+	public function isExcluded(string $absoluteFile): bool
+	{
+		return $this->scanExcluder !== null && $this->scanExcluder->isExcludedFromAnalysing($absoluteFile);
+	}
+
+	// What an analysed template read of an outside template, for the result cache: its content, its absence, or that
+	// it is excluded.
+	public function outsideDigest(string $relativePath): string
+	{
+		$absolute = $this->projectRoot . '/' . $relativePath;
+		if ($this->isExcluded($absolute)) {
+			return 'excluded';
+		}
+
+		$hash = is_file($absolute) ? sha1_file($absolute) : false;
+
+		return $hash === false ? 'absent' : $hash;
+	}
+
 	/**
 	 * @return list<string>
 	 */
@@ -106,7 +151,7 @@ final class LatteUniverse
 		$files = [];
 		foreach ($this->paths as $path) {
 			if (is_file($path)) {
-				if (TemplatePath::is($path)) {
+				if (TemplatePath::is($path) && !$this->isExcluded($path)) {
 					$files[] = $path;
 				}
 
@@ -118,6 +163,10 @@ final class LatteUniverse
 			}
 
 			foreach (Finder::findFiles('*.latte')->from($path) as $pathname => $fileInfo) {
+				if ($this->isExcluded($pathname)) {
+					continue;
+				}
+
 				$files[] = $pathname;
 			}
 		}

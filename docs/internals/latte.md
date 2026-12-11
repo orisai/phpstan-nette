@@ -553,7 +553,25 @@ reach the edge — if even one reachable context satisfies the declaration, the 
   identically from every compatible caller (one instantiation, not one per caller).
 
 Static include/extends targets are resolved relative to the referring template's directory. A
-target that doesn't exist on disk → `orisai.nette.latte.unknownInclude`. A target only known at runtime
+target that doesn't exist on disk → `orisai.nette.latte.unknownInclude`.
+
+**Targets outside the analysed paths** (a shared layout in another directory, a vendor template) are read for their
+header only (`LatteUniverse::outsideFile()`, `TemplateEdgeIndex::headerFile()`): their `{parameters}`, `{varType}`,
+`{templateType}`, their blocks and the blocks' parameters, and their own `{import}`/`{layout}` chain, so an include,
+embed, import, layout or a block reached through one is checked against what the target declares exactly as for an
+analysed target. Nothing inside such a template is analysed or reported, it gets no contexts, no edge anchor and no
+narrowing slice, and its own include sites create no incoming edge of an analysed template. Only a `.latte` file
+inside the project root qualifies (a path Latte resolves above the root is clamped to it, as before). PHPStan's
+`excludePaths` decide as they decide for classes: a template excluded from scanning (`analyseAndScan`, or the plain
+list) is not read at all — it is left out of `LatteUniverse` and its include is `unknownInclude` ("is excluded from
+the analysis") —, one excluded from analysing only stays an include target of the universe. What a template reads of
+templates outside the analysed paths (`TemplateEdgeIndex::outsideReads()`: its own static targets outside the
+universe, present or not, and those its block tables reach through layouts and imports) is a value of its result
+cache (`LatteTemplateValueExtension::outsideKey()`, the file's content hash, `absent` or `excluded`), as PHPStan
+tracks no file outside the analysed paths: an edit, creation or deletion re-analyses exactly the templates reading it
+(`OutsideHeaderInvalidationTest`), an edit of the body too, as the content hash cannot tell the header from the body.
+Before 2026-12-11 such a target was `unknownInclude` ("exists but is outside the analysed paths") and a template
+excluded from scanning was read as an analysed one. A target only known at runtime
 (`{include $x->getTemplate()}`, `{extends $originalTemplate}`) → `orisai.nette.latte.dynamicInclude` /
 `orisai.nette.latte.dynamicExtends`; the site's own argument expressions are still analyzed, the target itself
 is not followed. `{include #block}` against a block absent from every reachable block table →

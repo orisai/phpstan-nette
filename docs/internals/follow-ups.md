@@ -14,8 +14,7 @@ orisai/phpstan-trace `docs/internals/follow-ups.md` ("the core's follow-ups" bel
   point, residuals
 - [Component tree](#component-tree): outside adds, template reads, the nette/forms model
 - [Component attachment](#component-attachment)
-- [Latte](#latte): template headers outside the analysed paths, template properties, dead-code usages, form macros in
-  rows
+- [Latte](#latte): template properties, dead-code usages, form macros in rows, templates outside the analysed paths
 - [DI](#di)
 - [Tracing](#tracing): includes inside the including frame, `dumpTrace()`, receivers through the scope
 - [Architecture](#architecture)
@@ -301,10 +300,12 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
 
 ## Latte
 
-- **Template files outside the analysed paths**: an include of one is `orisai.nette.latte.unknownInclude` and its
-  header (`{templateType}`, `{varType}`, `{parameters}`) is not read, as the edge index holds analysed files only.
-  Reading it for the include contract (the owner's principle: "check the header of files outside analysed paths")
-  needs a compile of the file outside the universe.
+- **Template files outside the analysed paths, what is left** (headers read since 2026-12-11,
+  [latte.md](latte.md#cross-file-model--includes-layout-import-embed)): a non-`.latte` target (`{include 'x.html'}`) and
+  a path Latte resolves above the project root stay unknown; an outside template's own include sites create no
+  incoming edge, so an analysed partial only an outside layout includes stays unreached; a body-only edit of an
+  outside template re-analyses its readers (the value is the content hash, a header digest would need the facts parse
+  on every warm run).
 - **Template properties** ([latte.md](latte.md#template-properties)): a presenter's per-action template classes
   (`formatTemplateClass()` with the action) are left to PHPStan instead of judging each action's contexts against its
   own class; the `addComponent()` attachment matches a variable by name and line order (a reassignment between the
