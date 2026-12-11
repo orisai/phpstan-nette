@@ -16,6 +16,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Support\MagicProperties;
+use OriPhpstan\Trace\Compose\ConditionOutcomes;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\OpaqueCall;
@@ -78,10 +79,18 @@ use function strtolower;
 // The component attachment domain on the Nette model: a `new` of a component creates a detached object, the
 // component model's calls attach and detach it (`AttachmentTransitions`), a value the trace loses sight of may be
 // attached by anyone, and each parent accessor called in the traced body records what its receiver may be there.
-final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
+final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, ConditionOutcomes
 {
 
 	private const CALL_RESULT = "\0call:";
+
+	private const UNDER = 'under';
+
+	private const NOT_UNDER = 'notUnder';
+
+	private const NO_PARENT = 'noParent';
+
+	private const NOT_UNDER_CLASS = 'notUnderClass';
 
 	// Internal functions invoking the callable they are given with the other arguments, which the core follows.
 	private const INVOKING_FUNCTIONS = ['call_user_func', 'call_user_func_array'];
@@ -929,13 +938,218 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 
 		$domain = self::domain($state);
 		$changed = $domain;
+		$escaped = [];
 		foreach ($domain->objects() as $object => $attachment) {
 			if (($attachment & AttachmentTraceState::ESCAPED) !== 0) {
 				$changed = $changed->withAttachment($object, $attachment | AttachmentTraceState::UNKNOWN);
+				$escaped[$object] = true;
 			}
 		}
 
+		// Code holding an escaped child or container may detach the child a guard proved.
+		$tree = $changed->getComponentTree();
+		$guarded = $tree->withGuardsOfWeakened($escaped);
+		foreach ($tree->parents() as $parent) {
+			if (in_array(ComponentTreeState::ESCAPED, $tree->openReasons($parent), true)) {
+				$guarded = $guarded->withGuardsWeakened($parent);
+			}
+		}
+
+		$changed = $guarded === $tree ? $changed : $changed->withComponentTree($guarded);
+
 		return $changed === $domain ? $state : $state->withDomain($changed);
+	}
+
+	/**
+	 * @param array<string, true> $objects
+	 */
+	private function guardsWeakened(array $objects, PathState $state): PathState
+	{
+		$domain = self::domain($state);
+		$tree = $domain->getComponentTree();
+		$weakened = $tree->withGuardsOfWeakened($objects);
+
+		return $weakened === $tree ? $state : $state->withDomain($domain->withComponentTree($weakened));
+	}
+
+	// What a guard on a component's parent proves, the path entering code on its outcome
+	// (`$form->getParent() === $c`, `!==`, `==`, `instanceof`, `lookup(X::class, false)` compared or tested): the one
+	// container `$c` is holds one of the objects `$form` may be as a child under a name not known, or the one object
+	// `$form` is is no child of the containers the outcome rules out; null where the tree holds it there for certain.
+	// Then what a check of a child by name proves (ComponentTreeModel::assumed()).
+	public function assume(Expr $condition, bool $outcome, Frame $frame, PathState $state): ?PathState
+	{
+		$guard = self::parentGuard($condition, $outcome);
+		if ($guard === null) {
+			return $this->tree->assumed($condition, $outcome, $frame, $state, $this);
+		}
+
+		[$child, $kind, $other] = $guard;
+		$children = Values::of($child, $frame, $state, $this);
+		unset($children[ValueId::UNKNOWN]);
+		if ($children === []) {
+			return $state;
+		}
+
+		$tree = ComponentTreeModel::tree($state);
+		if ($kind === self::UNDER) {
+			assert($other instanceof Expr);
+			$parents = Values::of($other, $frame, $state, $this);
+			$parent = count($parents) === 1 ? array_key_first($parents) : null;
+
+			return $parent === null || !$tree->tracks($parent)
+				? $state
+				: ComponentTreeModel::withTree($state, $tree->withGuardedChild($parent, $children));
+		}
+
+		if (count($children) !== 1) {
+			return $state;
+		}
+
+		$object = array_key_first($children);
+		if ($kind === self::NOT_UNDER) {
+			assert($other instanceof Expr);
+			$parents = Values::of($other, $frame, $state, $this);
+			$candidates = count($parents) === 1 ? [array_key_first($parents)] : [];
+		} else {
+			$candidates = $tree->parents();
+		}
+
+		foreach ($candidates as $parent) {
+			if (is_string($other) && !$this->isOfClass($parent, $other, $frame)) {
+				continue;
+			}
+
+			$without = $tree->withoutChild($parent, $object);
+			if ($without === null) {
+				return null;
+			}
+
+			$tree = $without;
+		}
+
+		return ComponentTreeModel::withTree($state, $tree);
+	}
+
+	// The component a guard reads the parent of, and what the outcome proves: UNDER the container the expression is,
+	// NOT_UNDER it, NO_PARENT at all, or NOT_UNDER_CLASS a container of the class; null for any other condition or an
+	// outcome proving nothing.
+
+	/**
+	 * @return array{Expr, self::UNDER|self::NOT_UNDER|self::NO_PARENT, Expr|null}|array{Expr, self::NOT_UNDER_CLASS, string}|null
+	 */
+	private static function parentGuard(Expr $condition, bool $outcome): ?array
+	{
+		if ($condition instanceof Expr\Instanceof_) {
+			$parentOf = self::parentRead($condition->expr);
+
+			return $parentOf !== null && !$outcome && $condition->class instanceof Name
+				? [$parentOf, self::NOT_UNDER_CLASS, $condition->class->toString()]
+				: null;
+		}
+
+		$tested = self::parentRead($condition) ?? self::lookupRead($condition);
+		if ($tested !== null) {
+			// A parent or an ancestor is an object, so a falsy outcome is null.
+			return $outcome ? null : self::noAncestor($condition, $tested);
+		}
+
+		if (
+			!$condition instanceof Identical
+			&& !$condition instanceof NotIdentical
+			&& !$condition instanceof Equal
+			&& !$condition instanceof NotEqual
+		) {
+			return null;
+		}
+
+		$identity = $condition instanceof Identical || $condition instanceof NotIdentical;
+		$same = $condition instanceof Identical || $condition instanceof Equal ? $outcome : !$outcome;
+		foreach ([[$condition->left, $condition->right], [$condition->right, $condition->left]] as [$read, $other]) {
+			$parentOf = self::parentRead($read);
+			$lookedUp = $parentOf === null ? self::lookupRead($read) : null;
+			if ($parentOf === null && $lookedUp === null) {
+				continue;
+			}
+
+			if (self::isNull($other)) {
+				return $same ? self::noAncestor($read, $parentOf ?? $lookedUp) : null;
+			}
+
+			if ($same) {
+				return $identity && $parentOf !== null ? [$parentOf, self::UNDER, $other] : null;
+			}
+
+			return $parentOf !== null ? [$parentOf, self::NOT_UNDER, $other] : null;
+		}
+
+		return null;
+	}
+
+	/**
+	 * @return array{Expr, self::NO_PARENT, null}|array{Expr, self::NOT_UNDER_CLASS, string}|null
+	 */
+	private static function noAncestor(Expr $read, Expr $child): ?array
+	{
+		if (self::parentRead($read) !== null) {
+			return [$child, self::NO_PARENT, null];
+		}
+
+		assert($read instanceof MethodCall);
+		$class = $read->getArgs()[0]->value;
+
+		return $class instanceof Expr\ClassConstFetch
+			&& $class->class instanceof Name
+			&& $class->name instanceof Identifier
+			&& $class->name->toLowerString() === 'class'
+			? [$child, self::NOT_UNDER_CLASS, $class->class->toString()]
+			: null;
+	}
+
+	// The component whose parent `$component->getParent()` reads.
+	private static function parentRead(Expr $expr): ?Expr
+	{
+		return $expr instanceof MethodCall
+			&& $expr->name instanceof Identifier
+			&& $expr->name->toLowerString() === 'getparent'
+			&& !$expr->isPartialFunctionApplication()
+			&& $expr->getArgs() === []
+			? $expr->var
+			: null;
+	}
+
+	// The component whose nearest ancestor of a class `$component->lookup(X::class, false)` reads, starting at its parent.
+	private static function lookupRead(Expr $expr): ?Expr
+	{
+		return $expr instanceof MethodCall
+			&& $expr->name instanceof Identifier
+			&& $expr->name->toLowerString() === 'lookup'
+			&& !$expr->isPartialFunctionApplication()
+			&& count($expr->getArgs()) === 2
+			&& $expr->getArgs()[0]->name === null
+			&& $expr->getArgs()[1]->name === null
+			&& !$expr->getArgs()[0]->unpack
+			&& $expr->getArgs()[1]->value instanceof ConstFetch
+			&& $expr->getArgs()[1]->value->name->toLowerString() === 'false'
+			? $expr->var
+			: null;
+	}
+
+	private function isOfClass(string $id, string $class, Frame $frame): bool
+	{
+		$lower = strtolower($class);
+		$named = $lower === 'self' || $lower === 'static'
+			? ($frame->isFree() ? null : $frame->getLexicalClass()->getName())
+			: ($this->reflectionProvider->hasClass($class) ? $this->reflectionProvider->getClass(
+				$class,
+			)->getName() : null);
+		$held = $id === ValueId::ENTRY
+			? $frame->getEntryClass()
+			: (ValueId::isAllocation($id) && $this->reflectionProvider->hasClass(ValueId::allocatedClass($id))
+				? $this->reflectionProvider->getClass(ValueId::allocatedClass($id))
+				: null);
+
+		return $named !== null && $held !== null && $held->is($named);
 	}
 
 	/**
@@ -1200,9 +1414,17 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 			return $state;
 		}
 
-		$domain = self::domain($state);
 		$receiver = $call instanceof StaticCall ? new Variable('this') : $call->var;
 		[$kind, $subject] = $transition;
+		$moved = $subject === null ? $receiver : self::argument($call, $subject[0], $subject[1]);
+		if ($kind !== AttachmentTransitions::CREATES_CHILD && $moved !== null) {
+			$state = $this->guardsWeakened(
+				Values::of($moved instanceof Arg ? $moved->value : $moved, $frame, $state, $this),
+				$state,
+			);
+		}
+
+		$domain = self::domain($state);
 		if ($kind === AttachmentTransitions::CREATES_CHILD) {
 			foreach (Values::of($receiver, $frame, $state, $this) as $id => $_) {
 				if (ComponentTreeModel::tree($state)->tracks($id)) {
@@ -1351,7 +1573,9 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 			$ids += Values::of($expr, $frame, $state, $this);
 		}
 
-		return self::followsAny($ids, $state);
+		// Code given a container or a child a guard proved may detach the child.
+		return self::followsAny($ids, $state)
+			|| ComponentTreeModel::tree($state)->guards(Values::reachable($ids, $state));
 	}
 
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array

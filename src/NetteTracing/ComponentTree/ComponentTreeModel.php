@@ -29,10 +29,16 @@ use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp\Concat;
+use PhpParser\Node\Expr\BinaryOp\Equal;
+use PhpParser\Node\Expr\BinaryOp\Identical;
+use PhpParser\Node\Expr\BinaryOp\NotEqual;
+use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Instanceof_;
+use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
@@ -106,7 +112,7 @@ final class ComponentTreeModel
 		return $domain->getComponentTree();
 	}
 
-	private static function withTree(PathState $state, ComponentTreeState $tree): PathState
+	public static function withTree(PathState $state, ComponentTreeState $tree): PathState
 	{
 		$domain = $state->getDomain();
 		assert($domain instanceof ComponentTreeHolder);
@@ -157,7 +163,17 @@ final class ComponentTreeModel
 		$tree = self::tree($state);
 		$parents = $this->parents($call, $frame, $state, $tree, $hooks);
 		if ($parents === []) {
-			return null;
+			// A container the tree does not follow may be the parent a guard proved.
+			$weakened = $tree;
+			foreach (in_array(
+				$kind,
+				[ComponentTree::REMOVE, ComponentTree::UNSET],
+				true,
+			) ? $tree->parents() : [] as $parent) {
+				$weakened = $weakened->withGuardsWeakened($parent);
+			}
+
+			return $weakened === $tree ? null : [Flow::NEXT, self::withTree($state, $weakened)];
 		}
 
 		$args = $call->getArgs();
@@ -207,6 +223,11 @@ final class ComponentTreeModel
 					}
 				}
 
+				// A joined name removes a child of a child.
+				foreach ($name === null ? [] : $tree->parents() as $parent) {
+					$tree = $tree->withGuardsWeakened($parent);
+				}
+
 				return [Flow::NEXT, self::withTree($state, $tree)];
 			}
 
@@ -238,6 +259,7 @@ final class ComponentTreeModel
 			}
 
 			if ($kind === ComponentTree::UNSET) {
+				$tree = $tree->withGuardsWeakenedByRemoval($parent, $name);
 				$tree = $exact ? $tree->withAbsent($parent, $name) : $tree->withMaybeAbsent($parent, $name);
 			}
 		}
@@ -1061,11 +1083,142 @@ final class ComponentTreeModel
 			return $state;
 		}
 
-		foreach (Values::reachable($ids, $state) as $id => $_) {
+		$reachable = Values::reachable($ids, $state);
+		foreach ($reachable as $id => $_) {
 			$tree = $tree->withOpened($id, ComponentTreeState::ESCAPED);
 		}
 
-		return self::withTree($state, $tree);
+		return self::withTree($state, $tree->withGuardsOfWeakened($reachable));
+	}
+
+	// The path entering code on the outcome of a check of a child by a literal name on the one container the receiver
+	// is (`isset($c['x'])`, `$c->offsetExists('x')`, `$c->getComponent('x', false)` truthy, compared with null or checked
+	// by `instanceof`), its lazy read already run: the child held as the adds held it, or absent; null where the tree
+	// holds the other outcome for certain. The path unchanged for any other condition.
+	public function assumed(
+		Expr $condition,
+		bool $outcome,
+		Frame $frame,
+		PathState $state,
+		TraceHooks $hooks
+	): ?PathState
+	{
+		$checked = $this->checkedChild($condition, $outcome);
+		if ($checked === null) {
+			return $state;
+		}
+
+		[$read, $present] = $checked;
+		$child = $this->childRead($read, $frame);
+		if ($child === null || $child[1] === null || ComponentTree::isJoined($child[1])) {
+			return $state;
+		}
+
+		$tree = self::tree($state);
+		$parents = Values::of($child[0], $frame, $state, $hooks);
+		$parent = count($parents) === 1 ? array_key_first($parents) : null;
+		if ($parent === null || !$tree->tracks($parent)) {
+			return $state;
+		}
+
+		$name = $child[1];
+		$presence = $tree->presence($parent, $name);
+		if ($presence === ($present ? Certainty::NEVER : Certainty::HAPPENS)) {
+			return null;
+		}
+
+		if ($presence === ($present ? Certainty::HAPPENS : Certainty::NEVER)) {
+			return $state;
+		}
+
+		// An open container may hold an object the path does not know under the name.
+		$held = $tree->held($parent, $name);
+		if ($held === [] || $tree->openReasons($parent) !== []) {
+			$held += self::unknownChild($parent, $name);
+		}
+
+		return self::withTree($state, $present
+			? $tree->withPresent($parent, $name, $held)
+			: $tree->withAbsent($parent, $name));
+	}
+
+	// The read of a child a condition checks and whether the outcome holds the child present; null for null outcomes
+	// (`instanceof` false) and any other condition.
+
+	/**
+	 * @return array{Expr, bool}|null
+	 */
+	private function checkedChild(Expr $condition, bool $outcome): ?array
+	{
+		if ($condition instanceof Assign) {
+			$condition = $condition->expr;
+		}
+
+		if (
+			$condition instanceof Isset_
+			&& count($condition->vars) === 1
+			&& $condition->vars[0] instanceof ArrayDimFetch
+		) {
+			return [$condition->vars[0], $outcome];
+		}
+
+		if (
+			$condition instanceof MethodCall
+			&& $condition->name instanceof Identifier
+			&& $condition->name->toLowerString() === 'offsetexists'
+			&& !$condition->isPartialFunctionApplication()
+			&& isset($condition->getArgs()[0])
+			&& !$condition->getArgs()[0]->unpack
+		) {
+			return [new ArrayDimFetch($condition->var, $condition->getArgs()[0]->value), $outcome];
+		}
+
+		if (self::isNonThrowingRead($condition)) {
+			return [$condition, $outcome];
+		}
+
+		if ($condition instanceof Instanceof_) {
+			return $outcome && self::isNonThrowingRead($condition->expr) ? [$condition->expr, true] : null;
+		}
+
+		if (
+			$condition instanceof Identical
+			|| $condition instanceof NotIdentical
+			|| $condition instanceof Equal
+			|| $condition instanceof NotEqual
+		) {
+			$read = self::isNull($condition->right)
+				? $condition->left
+				: (self::isNull($condition->left) ? $condition->right : null);
+			$read = $read instanceof Assign ? $read->expr : $read;
+			if ($read === null || !self::isNonThrowingRead($read)) {
+				return null;
+			}
+
+			$null = $condition instanceof Identical || $condition instanceof Equal ? $outcome : !$outcome;
+
+			return [$read, !$null];
+		}
+
+		return null;
+	}
+
+	// `getComponent($name, false)`: null for a child it does not hold.
+	private static function isNonThrowingRead(Expr $expr): bool
+	{
+		return $expr instanceof MethodCall
+			&& $expr->name instanceof Identifier
+			&& $expr->name->toLowerString() === 'getcomponent'
+			&& !$expr->isPartialFunctionApplication()
+			&& count($expr->getArgs()) === 2
+			&& !$expr->getArgs()[0]->unpack
+			&& $expr->getArgs()[1]->name === null
+			&& self::isFalse($expr->getArgs()[1]);
+	}
+
+	private static function isNull(Expr $expr): bool
+	{
+		return $expr instanceof ConstFetch && $expr->name->toLowerString() === 'null';
 	}
 
 	// A literal name: a string, a class constant or a concatenation of them, a parameter handed one down unchanged
