@@ -296,10 +296,12 @@ components exist by overriding a helper, redeclaring a constant or declaring a c
 A library is read strictly: a class reads only the components it or its parents define, never one only a subclass adds
 (no interface or PHPDoc can describe that dynamic shape). So, as a library author:
 
-- Read only the components your class or its parents define. A read of a name only a subclass adds is reported as a
-  component that does not exist (on an abstract class, one that may not exist); a component or form field a subclass
-  of your paths leaves out (its factory override does not add it, its constructor does not run the parent's) is
-  possibly missing.
+- Read only the components your class or its parents define. A read of a name only a subclass adds (by its factory or
+  by an add in its own body) is reported as a component that does not exist (on an abstract class, a vendor one
+  included, one that may not exist); a component or form field a subclass of your paths leaves out (its factory
+  override does not add it, its constructor does not run the parent's) is possibly missing.
+- Type a value whose component only a subclass declares as that subclass: `$presenter['crumbs']` on a
+  `Nette\Application\UI\Presenter` may not exist, on your `BasePresenter` declaring `createComponentCrumbs()` it does.
 - To state that a child exists while a subclass builds it, declare its factory abstract:
   `abstract protected function createComponentMenu(): Menu;` makes `$this['menu']` certain in the base class; what the
   menu holds is what `Menu` itself defines.

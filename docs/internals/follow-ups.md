@@ -88,9 +88,7 @@ attachment traces with the scope and N1 for a class nothing extends (status per 
   and `compute()` join a non-final class's answer with its concrete scanned subclasses changing the factory, lax in a
   closed project, strict in an open one; design-rulings.md 2026-12-08). Left: `DeclaredHierarchy` keeps its collector
   until `ComponentAdds` reads per-class answers with a dependency (its answers are read at the end of the run, without a
-  scope). A consequence to keep in mind: an index incomplete for the whole scanned set (an `eval()`, a `class_alias()`
-  of names it cannot read) now answers no subclass to the forms join either, where the old universe (the analysed
-  files' facts) still joined an abstract class's subclasses.
+  scope).
 - **Row 6, open half: what the declared return type's class defines, through a deeper chain (STOPPED 2026-12-08).**
   The ruling: for a class declaring an abstract `createComponentX(): T`, an open project reads as certain the children
   of X only what `T` itself (or its parents) defines. Built: the forms join reads nothing certain (`Form` defines no

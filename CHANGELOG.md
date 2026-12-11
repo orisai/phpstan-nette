@@ -192,11 +192,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   its subclasses), `static::CONST` reads the class's constant where no scanned subclass redeclares it, a component read the class does not hold is certainly missing (the tip stating the assumption), a
   protected form handler or property of the class is not written by other code, and a clone of the class copies what
   its constructor attached (of an extended class too where each scanned subclass runs its constructor); where a scanned subclass overrides the helper or a counted test double replaces it, the
-  findings resting on it are possible, in an open project too (the class hierarchy is read in every project type); an
+  findings resting on it are possible, in an open project too (the class hierarchy is read in every project type; an
+  `eval()` or a `class_alias()` of names it cannot read is not read); an
   open project's code is otherwise read as written, a subclass in other code overriding a helper, redeclaring a constant
   or declaring a component factory assumed not to change which components exist (a practical assumption), and a class
-  reads only the components it or its parents define: a name only a subclass adds certainly does not exist on a
-  concrete class and may not exist on an abstract one; a component or form field a subclass's factory, constructor or
+  reads only the components it or its parents define: a name only a subclass adds (its factory or an add in its own
+  body) certainly does not exist on a concrete class and may not exist on an abstract one, a vendor one too (the tip
+  suggesting to type the value as the subclass declaring it); a component or form field a subclass's factory, constructor or
   helper override leaves out is possibly missing in either project type, and in a closed project one only a subclass
   adds possibly exists (the finding naming the subclass); an abstract factory's child exists, its children are what
   every concrete subclass adds (closed) or what the declared class itself defines (open)
