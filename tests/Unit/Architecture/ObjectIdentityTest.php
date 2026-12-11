@@ -160,18 +160,18 @@ final class ObjectIdentityTest extends BaseTestCase
 				'returnsVariable' => 'c',
 			],
 			'Forms/Component/FormControlGetValueTypeResolver.php' => ['getTypeUntracked' => 'c'],
-			'Forms/Graph/ClosureScope.php' => ['innerNodeIds' => 'c'],
 			'Forms/Graph/ContainerRegistrationDetector.php' => [
 				'branchInnerNodeIds' => 'c',
 				'registrations' => 'cc',
 			],
+			'Forms/Graph/FunctionNodes.php' => ['visit' => 'b'],
 			'Forms/Graph/PropertyFormAccess.php' => ['onlyReadsProperty' => 'cccc'],
 			'Forms/Index/RegistrationRecognizer.php' => [
 				'arrayCallableRegistrations' => 'c',
 				'eventReceiverRoot' => 'c',
 				'eventRegistrations' => 'c',
 				'passThroughEdges' => 'c',
-				'returnedVariableNamesForStmts' => 'c',
+				'returnedVariableNamesOf' => 'b',
 			],
 			'Forms/Inference/EventContextLocator.php' => [
 				'enclosingEventName' => 'b',
