@@ -37,7 +37,7 @@ final class ReadPointByReferenceTest extends PHPStanTestCase
 		[$stmts, $reads] = $this->parse();
 		$scoped = self::getContainer()->getService('orisai.nette.forms.scopedBodies');
 		self::assertInstanceOf(ScopedBodies::class, $scoped);
-		$scopeTier = static fn (VariableEffects $body, ?ClassLike $class): bool => $scoped->complete(
+		$scopeTier = static fn (VariableEffects $body, ?ClassLike $class, ?string $context): bool => $scoped->complete(
 			self::FILE,
 			$body,
 			$class,

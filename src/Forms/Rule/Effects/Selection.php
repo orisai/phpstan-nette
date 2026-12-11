@@ -248,17 +248,18 @@ final class Selection
 	/**
 	 * The variables passed by reference that a call may write (`fill($form)` taking `Form &$form`), each at the
 	 * argument with the span of the body passing it (the whole file for the body asked about): at the scope tier where
-	 * a whole-body pass completed the body (a by-value parameter writes nothing), else at the syntax tier (every
-	 * variable argument may be written).
+	 * a whole-body pass completed the body in the context (a trait method's: as the class using it walked it; a
+	 * by-value parameter writes nothing), else at the syntax tier (every variable argument may be written).
 	 *
 	 * @return list<array{int, int, string, int, int}>
 	 */
-	public static function byReferenceWrites(VariableEffects $facts): array
+	public static function byReferenceWrites(VariableEffects $facts, string $context = ''): array
 	{
 		$changes = [];
 		foreach (self::region($facts) as $index => [$body]) {
 			[$bodyStart, $bodyEnd] = self::span($index, $body);
-			$effects = $body->scope()->isComplete('') ? $body->scope()->effects() : $body->effects();
+			$tier = $body->scope()->inContext($context);
+			$effects = $tier !== null ? $tier->effects() : $body->effects();
 			foreach ($effects as $effect) {
 				$variable = $effect->getVariable();
 				$name = $effect->getName();
