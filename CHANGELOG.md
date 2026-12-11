@@ -295,8 +295,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   of their consistency (`latte.templateTypeRequired`, `latte.allowNarrowingOverride`,
   `latte.reportWrongPhpDocTypeInVarType`, `latte.reportAnyTypeWideningInVarType`)
 - Latte: `{include}`, `{extends}`, `{layout}`, `{import}` and `{embed}` pass types between templates and are checked
-  against what the target declares; missing files and blocks, cycles and dynamic targets reported
-  (`latte.includeIsolation`); an unpacked argument (`...$args`, `(expand) $args`, `...['a' => 1]`) provides the keys
+  against what the target declares, a target outside the analysed paths (a shared layout, a vendor template) read for
+  its declarations and blocks only; missing files and blocks, targets `excludePaths` exclude, cycles and dynamic
+  targets reported (`latte.includeIsolation`); an unpacked argument (`...$args`, `(expand) $args`, `...['a' => 1]`) provides the keys
   its array shape proves and a key expression (`'a' => …`, `$k => …`, `($k = 'a') => …`) the constant string its type
   proves (a literal array or string, an assignment or a ternary of them typed as written), in Latte's order (a later
   item overrides an earlier one), and anything else they may provide leaves a declared variable possibly missing

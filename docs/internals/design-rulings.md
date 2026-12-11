@@ -2044,6 +2044,23 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   field re-analyses the parent and the subclass, a sibling appearing the parent and the sibling; open: the edited file
   alone).
 
+## Templates outside the analysed paths, 2026-12-11
+
+The owner's principle: "check the header of files outside analysed paths"; on exclusion: "phpstan completely ignores
+excluded paths, we should do so too". The rest are coordinator's defaults (owner to confirm).
+
+- **A reachable template outside `paths` is read for its header**, never analysed: its declarations, blocks and their
+  parameters, and its `{import}`/`{layout}` chain make the include contract as for an analysed target; nothing inside
+  it is reported. Vendor templates the same, read-only (no store is written for them).
+- **An excluded template is not read**: PHPStan's scan excluder decides (`excludePaths.analyseAndScan` and the plain
+  list); the include is `orisai.nette.latte.unknownInclude`, "is excluded from the analysis", as a class in such a path
+  is unknown to PHPStan (owner to confirm the identifier: it is not "does not exist"). A template excluded from
+  analysing only (`excludePaths.analyse`) is scanned by PHPStan, so it stays an include target whose header is read.
+- **Unknown stays unknown**: a target that does not exist, is not a `.latte` file, or lies above the project root is
+  not guessed.
+- **Invalidation by content** (owner to confirm): the readers track the outside file's content hash, so a body-only
+  edit re-analyses them too; a header digest would parse the file on every warm run.
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

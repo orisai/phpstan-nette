@@ -2046,7 +2046,7 @@ PHPDoc of anonymous classes from a later full run.
 | Unknown class in `{templateType}` or `{varType}`                         | `orisai.nette.latte.unknownType`                 |                                                    |
 | Include target not statically known                                      | `orisai.nette.latte.dynamicInclude`              |                                                    |
 | Extends or layout target not statically known                            | `orisai.nette.latte.dynamicExtends`              |                                                    |
-| Included file does not exist                                             | `orisai.nette.latte.unknownInclude`              |                                                    |
+| Included file does not exist, or `excludePaths` exclude it              | `orisai.nette.latte.unknownInclude`              | a template outside `paths` is read for its declarations and blocks, never reported in |
 | Included block exists in no reachable template                           | `orisai.nette.latte.unknownBlock`                |                                                    |
 | Included block a template outside the analysis may define               | `orisai.nette.latte.possiblyUnknownBlock`        | an unreached template or an `@` layout             |
 | Include cycle                                                            | `orisai.nette.latte.includeCycle`                |                                                    |

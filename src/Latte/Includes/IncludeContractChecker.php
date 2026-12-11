@@ -125,7 +125,7 @@ final class IncludeContractChecker
 			);
 		}
 
-		if (!$this->index->targetExists($site)) {
+		if ($this->index->headerFile($site) === null) {
 			return [
 				new Diagnostic(
 					'orisai.nette.latte.unknownInclude',
@@ -138,17 +138,19 @@ final class IncludeContractChecker
 		return $this->checkDeclaredVars($projectRelativePath, $site, $contexts);
 	}
 
-	// targetExists() only answers "in the analysed universe" (paths:) - a target can legitimately
-	// exist on disk (e.g. a vendor/ template) while sitting outside it. The filesystem check below is
-	// itself the input for this diagnostic's wording; deterministic per run since filesystem state
-	// doesn't change mid-analysis.
+	// A target outside the analysed paths is read for its header (TemplateEdgeIndex::headerFile()); one PHPStan's
+	// excludePaths leave out is not read at all, as PHPStan reads no file it excludes.
 	private function unknownIncludeMessage(IncludeTarget $site): string
 	{
 		$resolvedPath = (string) $site->getResolvedPath();
 		$absolute = $this->universe->projectRoot() . '/' . $resolvedPath;
 
+		if (file_exists($absolute) && $this->universe->isExcluded($absolute)) {
+			return sprintf("Include target '%s' is excluded from the analysis.", $resolvedPath);
+		}
+
 		if (file_exists($absolute)) {
-			return sprintf("Include target '%s' exists but is outside the analysed paths.", $resolvedPath);
+			return sprintf("Include target '%s' exists but is not a .latte file.", $resolvedPath);
 		}
 
 		return sprintf("Include target '%s' does not exist.", $resolvedPath);
@@ -660,7 +662,7 @@ final class IncludeContractChecker
 			$this->relativeToAbsolute = $map;
 		}
 
-		return $this->relativeToAbsolute[$projectRelativePath] ?? null;
+		return $this->relativeToAbsolute[$projectRelativePath] ?? $this->universe->outsideFile($projectRelativePath);
 	}
 
 }

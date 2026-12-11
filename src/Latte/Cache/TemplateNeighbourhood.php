@@ -150,6 +150,21 @@ final class TemplateNeighbourhood
 		return ['ancestors' => $ancestors, 'records' => array_values($records)];
 	}
 
+	// The templates outside the analysed paths this one reads the header of (TemplateEdgeIndex::outsideReads()).
+
+	/**
+	 * @return list<string>
+	 */
+	public function outsideReads(string $relativePath): array
+	{
+		return $this->edgeIndex->outsideReads($relativePath);
+	}
+
+	public function outsideDigest(string $relativePath): string
+	{
+		return $this->universe->outsideDigest($relativePath);
+	}
+
 	public function digest(string $relativePath): string
 	{
 		$component = $this->componentOf()[$relativePath] ?? null;
