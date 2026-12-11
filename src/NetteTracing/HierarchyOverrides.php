@@ -97,6 +97,20 @@ final class HierarchyOverrides
 		return self::subclassed($answer);
 	}
 
+	// Whether code the scanned set holds may implement the interface's method: a scanned class implementing it, or a
+	// counted test double. Then a call of the method may run that code instead of a generated factory's.
+	public function implemented(ClassReflection $interface, string $method, ?Frame $frame): bool
+	{
+		if ($this->finality === null) {
+			return false;
+		}
+
+		$consumer = self::consumer($interface, $frame);
+		$this->depend($this->finality->dependency($interface, $consumer));
+
+		return self::subclassed($this->finality->ofMethod($interface, $method, $consumer));
+	}
+
 	// Whether an override proven by a scanned subclass may only take away what the overridden body adds (an open project,
 	// design-rulings.md 2026-12-08: a parent reads only what it or its parents define), not open the values it is handed.
 	public function strict(): bool
