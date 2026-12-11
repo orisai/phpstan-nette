@@ -21,7 +21,8 @@
                 "rawTarget": "strict-partial.latte",
                 "resolvedPath": "tree/strict-partial.latte",
                 "argsSource": "",
-                "latteLine": 2
+                "latteLine": 2,
+                "block": null
             }
         ],
         "blockNames": [],

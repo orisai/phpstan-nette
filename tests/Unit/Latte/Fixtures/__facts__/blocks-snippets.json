@@ -36,7 +36,8 @@
                 "rawTarget": "content",
                 "resolvedPath": null,
                 "argsSource": "",
-                "latteLine": 11
+                "latteLine": 11,
+                "block": null
             },
             {
                 "tag": "include",
@@ -44,7 +45,8 @@
                 "rawTarget": "typed",
                 "resolvedPath": null,
                 "argsSource": "'value'",
-                "latteLine": 13
+                "latteLine": 13,
+                "block": null
             }
         ],
         "blockNames": [

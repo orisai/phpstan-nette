@@ -21,7 +21,8 @@
                 "rawTarget": "blocks.latte",
                 "resolvedPath": "tree/blocks.latte",
                 "argsSource": "",
-                "latteLine": 3
+                "latteLine": 3,
+                "block": null
             },
             {
                 "tag": "include",
@@ -29,7 +30,8 @@
                 "rawTarget": "missingBlock",
                 "resolvedPath": null,
                 "argsSource": "",
-                "latteLine": 4
+                "latteLine": 4,
+                "block": null
             }
         ],
         "blockNames": [],

@@ -21,7 +21,8 @@
                 "rawTarget": "nope.latte",
                 "resolvedPath": "tree/nope.latte",
                 "argsSource": "",
-                "latteLine": 2
+                "latteLine": 2,
+                "block": null
             }
         ],
         "blockNames": [],

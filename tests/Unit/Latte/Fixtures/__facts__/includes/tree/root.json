@@ -27,7 +27,8 @@
                 "rawTarget": "partial.latte",
                 "resolvedPath": "tree/partial.latte",
                 "argsSource": "extra => $count",
-                "latteLine": 4
+                "latteLine": 4,
+                "block": null
             },
             {
                 "tag": "include",
@@ -35,7 +36,8 @@
                 "rawTarget": "_menu.latte",
                 "resolvedPath": "tree/_menu.latte",
                 "argsSource": "",
-                "latteLine": 5
+                "latteLine": 5,
+                "block": null
             }
         ],
         "blockNames": [],

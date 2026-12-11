@@ -25,7 +25,8 @@
                 "rawTarget": "cycle-b.latte",
                 "resolvedPath": "tree/cycle-b.latte",
                 "argsSource": "",
-                "latteLine": 3
+                "latteLine": 3,
+                "block": null
             }
         ],
         "blockNames": [],

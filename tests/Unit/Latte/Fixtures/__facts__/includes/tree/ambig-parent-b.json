@@ -21,7 +21,8 @@
                 "rawTarget": "ambig-mid.latte",
                 "resolvedPath": "tree/ambig-mid.latte",
                 "argsSource": "",
-                "latteLine": 3
+                "latteLine": 3,
+                "block": null
             },
             {
                 "tag": "include",
@@ -29,7 +30,8 @@
                 "rawTarget": "ambig-mid-solo.latte",
                 "resolvedPath": "tree/ambig-mid-solo.latte",
                 "argsSource": "",
-                "latteLine": 4
+                "latteLine": 4,
+                "block": null
             }
         ],
         "blockNames": [],

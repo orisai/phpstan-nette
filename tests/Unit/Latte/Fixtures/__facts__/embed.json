@@ -31,7 +31,8 @@
                 "rawTarget": "blocks-snippets.latte",
                 "resolvedPath": "fixtures/blocks-snippets.latte",
                 "argsSource": "mode => $mode",
-                "latteLine": 5
+                "latteLine": 5,
+                "block": null
             },
             {
                 "tag": "embed",
@@ -39,7 +40,8 @@
                 "rawTarget": "sub",
                 "resolvedPath": null,
                 "argsSource": "",
-                "latteLine": 11
+                "latteLine": 11,
+                "block": null
             }
         ],
         "blockNames": [

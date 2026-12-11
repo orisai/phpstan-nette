@@ -105,7 +105,7 @@ final class TemplateEdgeIndex
 			fn (): array => $this->readAndExtract($absoluteFile)->toArray(),
 		);
 
-		/** @var array{includeSites: list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}>, blockNames: list<string>, defineNames: list<string>, topLevelVars: array<string, string>, topLevelDefaults: list<string>, blockDeclaredVars: array<string, array<string, string>>, blockDeclaredVarLines: array<string, array<string, int>>, lineMacros: array<int, list<array{name: string, column: int}>>, layoutMode: TemplateFacts::LAYOUT_MODE_*|null} $data */
+		/** @var array{includeSites: list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}>, blockNames: list<string>, defineNames: list<string>, topLevelVars: array<string, string>, topLevelDefaults: list<string>, blockDeclaredVars: array<string, array<string, string>>, blockDeclaredVarLines: array<string, array<string, int>>, lineMacros: array<int, list<array{name: string, column: int}>>, layoutMode: TemplateFacts::LAYOUT_MODE_*|null} $data */
 		return TemplateFacts::fromArray($data);
 	}
 
@@ -219,6 +219,44 @@ final class TemplateEdgeIndex
 		return $origins;
 	}
 
+	// The blocks a new template of the file has (`{include block from file}`): its own and those its layouts and
+	// imports give it. `open` when a layout or an import of that chain is known at runtime only.
+
+	/**
+	 * @return array{origins: array<string, list<string>>, open: bool}
+	 */
+	public function fileBlockOrigins(string $projectRelativePath): array
+	{
+		$this->build();
+
+		$visited = [];
+		$origins = $this->collectReachableBlockOrigins($projectRelativePath, $visited);
+		foreach ($origins as $name => $files) {
+			$unique = array_values(array_unique($files));
+			sort($unique);
+			$origins[$name] = $unique;
+		}
+
+		$open = false;
+		foreach (array_map('strval', array_keys($visited)) as $rel) {
+			$absolute = $this->readableFile($rel);
+			if ($absolute === null) {
+				continue;
+			}
+
+			foreach ($this->factsFor($absolute)->getIncludeSites() as $site) {
+				if (
+					$site->getKind() === IncludeTarget::KIND_DYNAMIC
+					&& in_array($site->getTag(), self::LAYOUT_CHAIN_TAGS, true)
+				) {
+					$open = true;
+				}
+			}
+		}
+
+		return ['origins' => $origins, 'open' => $open];
+	}
+
 	public function targetExists(IncludeTarget $site): bool
 	{
 		if ($site->getKind() !== IncludeTarget::KIND_STATIC_FILE) {
@@ -286,6 +324,17 @@ final class TemplateEdgeIndex
 
 		$visited = [];
 		$this->collectReachableBlockOrigins($projectRelativePath, $visited);
+		foreach ($this->outgoingSites($projectRelativePath) as $site) {
+			$resolvedPath = $site->getResolvedPath();
+			if (
+				$site->getBlock() !== null
+				&& $site->getKind() === IncludeTarget::KIND_STATIC_FILE
+				&& $resolvedPath !== null
+			) {
+				$this->collectReachableBlockOrigins($resolvedPath, $visited);
+			}
+		}
+
 		foreach (array_map('strval', array_keys($visited)) as $rel) {
 			$absolute = $this->absoluteFor($rel);
 			if ($absolute !== null && $this->universe->contains($absolute)) {
@@ -325,7 +374,7 @@ final class TemplateEdgeIndex
 			? $this->fold()
 			: $this->cache->rememberByManifest('latte-edgeidx', $this->manifest(), fn (): array => $this->fold());
 
-		/** @var array{incoming: array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}}>>, outgoing: array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}>>} $maps */
+		/** @var array{incoming: array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}}>>, outgoing: array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}>>} $maps */
 		$this->incoming = $this->hydrateIncoming($maps['incoming']);
 		$this->outgoing = $this->hydrateOutgoing($maps['outgoing']);
 
@@ -336,7 +385,7 @@ final class TemplateEdgeIndex
 	}
 
 	/**
-	 * @return array{incoming: array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}}>>, outgoing: array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}>>}
+	 * @return array{incoming: array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}}>>, outgoing: array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}>>}
 	 */
 	private function fold(): array
 	{
@@ -691,7 +740,7 @@ final class TemplateEdgeIndex
 
 	/**
 	 * @param array<string, list<array{includer: string, site: IncludeTarget}>> $incoming
-	 * @return array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}}>>
+	 * @return array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}}>>
 	 */
 	private function lowerIncoming(array $incoming): array
 	{
@@ -708,7 +757,7 @@ final class TemplateEdgeIndex
 
 	/**
 	 * @param array<string, list<IncludeTarget>> $outgoing
-	 * @return array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}>>
+	 * @return array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}>>
 	 */
 	private function lowerOutgoing(array $outgoing): array
 	{
@@ -721,7 +770,7 @@ final class TemplateEdgeIndex
 	}
 
 	/**
-	 * @param array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}}>> $lowered
+	 * @param array<string, list<array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}}>> $lowered
 	 * @return array<string, list<array{includer: string, site: IncludeTarget}>>
 	 */
 	private function hydrateIncoming(array $lowered): array
@@ -735,7 +784,7 @@ final class TemplateEdgeIndex
 	}
 
 	/**
-	 * @param array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}} $edge
+	 * @param array{includer: string, site: array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}} $edge
 	 * @return array{includer: string, site: IncludeTarget}
 	 */
 	private function hydrateEdge(array $edge): array
@@ -744,7 +793,7 @@ final class TemplateEdgeIndex
 	}
 
 	/**
-	 * @param array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int}>> $lowered
+	 * @param array<string, list<array{tag: string, kind: string, rawTarget: string, resolvedPath: string|null, argsSource: string, latteLine: int, block: string|null}>> $lowered
 	 * @return array<string, list<IncludeTarget>>
 	 */
 	private function hydrateOutgoing(array $lowered): array

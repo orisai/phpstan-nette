@@ -1,0 +1,5 @@
+{include blk from 'parts/blocks.latte', a: 1}
+{include #blk from parts/blocks.latte}
+{include block blk from '../blocks.latte', ...$args}
+{include blk from $file, a: 1}
+{include blk, a: 1}

@@ -25,7 +25,8 @@
                 "rawTarget": "narrowing-target.latte",
                 "resolvedPath": "NarrowingConsume/narrowing-target.latte",
                 "argsSource": "",
-                "latteLine": 4
+                "latteLine": 4,
+                "block": null
             }
         ],
         "blockNames": [],

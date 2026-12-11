@@ -21,7 +21,8 @@
                 "rawTarget": "malformed-type-target.latte",
                 "resolvedPath": "tree/malformed-type-target.latte",
                 "argsSource": "bad => 1",
-                "latteLine": 3
+                "latteLine": 3,
+                "block": null
             }
         ],
         "blockNames": [],

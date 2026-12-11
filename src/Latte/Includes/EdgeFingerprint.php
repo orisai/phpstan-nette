@@ -86,7 +86,12 @@ final class EdgeFingerprint
 				return $byKind;
 			}
 
-			return strcmp($a->getResolvedPath() ?? "\x00", $b->getResolvedPath() ?? "\x00");
+			$byResolvedPath = strcmp($a->getResolvedPath() ?? "\x00", $b->getResolvedPath() ?? "\x00");
+			if ($byResolvedPath !== 0) {
+				return $byResolvedPath;
+			}
+
+			return strcmp($a->getBlock() ?? "\x00", $b->getBlock() ?? "\x00");
 		});
 
 		$lines = [];
@@ -97,6 +102,7 @@ final class EdgeFingerprint
 				$site->getRawTarget(),
 				$site->getResolvedPath() ?? "\x00",
 				$site->getArgsSource(),
+				$site->getBlock() ?? "\x00",
 			]);
 		}
 

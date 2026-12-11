@@ -27,7 +27,8 @@
                 "rawTarget": "partial.latte",
                 "resolvedPath": "tree/partial.latte",
                 "argsSource": "extra => $count",
-                "latteLine": 4
+                "latteLine": 4,
+                "block": null
             }
         ],
         "blockNames": [],

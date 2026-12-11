@@ -182,7 +182,15 @@ final class TemplateNeighbourhood
 				$site = $edge['site'];
 				$lines[] = implode(
 					"\x1f",
-					['in', $member, $edge['includer'], $site->getTag(), $site->getKind(), $site->getRawTarget()],
+					[
+						'in',
+						$member,
+						$edge['includer'],
+						$site->getTag(),
+						$site->getKind(),
+						$site->getRawTarget(),
+						$site->getBlock() ?? '',
+					],
 				);
 			}
 

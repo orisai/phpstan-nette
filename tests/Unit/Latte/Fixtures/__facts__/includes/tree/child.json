@@ -25,7 +25,8 @@
                 "rawTarget": "@layout.latte",
                 "resolvedPath": "tree/@layout.latte",
                 "argsSource": "",
-                "latteLine": 4
+                "latteLine": 4,
+                "block": null
             }
         ],
         "blockNames": [],

@@ -21,7 +21,8 @@
                 "rawTarget": "partial.latte",
                 "resolvedPath": "tree/partial.latte",
                 "argsSource": "extra => 'txt'",
-                "latteLine": 2
+                "latteLine": 2,
+                "block": null
             }
         ],
         "blockNames": [],

@@ -25,7 +25,8 @@
                 "rawTarget": "maybe-mismatch-target.latte",
                 "resolvedPath": "tree/maybe-mismatch-target.latte",
                 "argsSource": "v => $x",
-                "latteLine": 4
+                "latteLine": 4,
+                "block": null
             }
         ],
         "blockNames": [],

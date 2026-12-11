@@ -25,7 +25,8 @@
                 "rawTarget": "localBlock",
                 "resolvedPath": null,
                 "argsSource": "",
-                "latteLine": 4
+                "latteLine": 4,
+                "block": null
             },
             {
                 "tag": "embed",
@@ -33,7 +34,8 @@
                 "rawTarget": "missingBlock",
                 "resolvedPath": null,
                 "argsSource": "",
-                "latteLine": 5
+                "latteLine": 5,
+                "block": null
             }
         ],
         "blockNames": [

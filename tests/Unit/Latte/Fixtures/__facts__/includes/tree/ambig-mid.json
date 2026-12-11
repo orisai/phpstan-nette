@@ -21,7 +21,8 @@
                 "rawTarget": "ambig-target.latte",
                 "resolvedPath": "tree/ambig-target.latte",
                 "argsSource": "",
-                "latteLine": 5
+                "latteLine": 5,
+                "block": null
             }
         ],
         "blockNames": [],

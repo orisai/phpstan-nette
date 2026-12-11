@@ -1325,6 +1325,21 @@ the extension that follows them.
 
 ## A clone of a control is certain where attachment is provable, 2026-12-04
 
+## The block of another file, coordinator's defaults of 2026-12-11 (owner to confirm)
+
+- **`{include block from 'file'}` is an include of the file** (applying "What the trace proves is certain" and the
+  2026-12-11 rulings on templates outside the analysed paths): Latte 2.11, 3.0 and 3.1 compile it to
+  `createTemplate(file, args + $this->params, "include")->renderToContentType(…, block)`, so the file is an edge with a
+  file include's context (reached, analysed in it, its header read outside the paths, `unknownInclude` when absent,
+  not a `.latte` file or excluded), its declarations are the edge's contract, and the block's parameters are checked
+  as a local block call's (identifiers reused: the meaning matches).
+- **The block is looked up in the file, certainly**: a new template of the file has its own blocks and those its
+  imports and layouts give it, never the includer's, its extenders' or the analysed graph's, so a block none of them
+  declares is `unknownBlock` whether the includer or the file is reached or not; only a dynamic `{import}`/`{layout}`
+  in that chain makes it `possiblyUnknownBlock`. A dynamic block name or file is `dynamicInclude`.
+- **The file's main body is analysed in the edge's context**, as for `{import}`, though the runtime renders the block
+  only (a model of a block-only edge would keep the main body out); an edge back to the includer is an include cycle.
+
 - **A control's clone is possible unless the attachment of a form at the clone is provable** (owner, 2026-12-04: "Keep
   it as possible unless attachment is provable - monitor, isAttached, etc"). A component-model container's
   `__clone()` clones the children attached at that moment and nette/forms' `Container::__clone()` throws, so a control
