@@ -71,6 +71,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use WeakReference;
 use function array_key_exists;
 use function array_merge;
 use function array_values;
@@ -129,10 +130,10 @@ final class AssignedValueTyper
 	/** @var PhpClosure(string): bool */
 	private PhpClosure $isFirstParty;
 
-	/** @var array<string, array<string, list<array{self::SOURCE_*, Expr, Type|null}>|null>> */
+	/** @var array<string, array{WeakReference<ClassMethod|Function_|Closure|ArrowFunction>, array<string, list<array{self::SOURCE_*, Expr, Type|null}>|null>}> */
 	private array $locals = [];
 
-	/** @var array<string, array<string, Type>> */
+	/** @var array<string, array{WeakReference<ClassMethod|Function_|Closure|ArrowFunction>, array<string, Type>}> */
 	private array $declared = [];
 
 	private ?FileTypeMapper $fileTypeMapper;
@@ -650,12 +651,13 @@ final class AssignedValueTyper
 	 */
 	private function assignmentsOf(Frame $frame): array
 	{
-		$key = $frame->getKey() . "\0" . spl_object_id($frame->getNode());
-		if (isset($this->locals[$key])) {
-			return $this->locals[$key];
+		$node = $frame->getNode();
+		$key = $frame->getKey() . "\0" . spl_object_id($node);
+		$known = $this->locals[$key] ?? null;
+		if ($known !== null && $known[0]->get() === $node) {
+			return $known[1];
 		}
 
-		$node = $frame->getNode();
 		$stmts = $node instanceof ArrowFunction ? [$node->expr] : ($node->stmts ?? []);
 		$locals = [];
 		$nested = [];
@@ -720,7 +722,9 @@ final class AssignedValueTyper
 			}
 		}
 
-		return $this->locals[$key] = $locals;
+		$this->locals[$key] = [WeakReference::create($node), $locals];
+
+		return $locals;
 	}
 
 	// A closure's by-value `use` and an arrow function's free variable hold what the enclosing body binds them to.
@@ -833,15 +837,18 @@ final class AssignedValueTyper
 	 */
 	private function declaredOf(Frame $frame): array
 	{
-		$key = $frame->getKey() . "\0" . spl_object_id($frame->getNode());
-		if (isset($this->declared[$key])) {
-			return $this->declared[$key];
+		$node = $frame->getNode();
+		$key = $frame->getKey() . "\0" . spl_object_id($node);
+		$known = $this->declared[$key] ?? null;
+		if ($known !== null && $known[0]->get() === $node) {
+			return $known[1];
 		}
 
 		$declared = [];
-		$node = $frame->getNode();
 		if ($this->fileTypeMapper === null || $node instanceof ArrowFunction) {
-			return $this->declared[$key] = $declared;
+			$this->declared[$key] = [WeakReference::create($node), $declared];
+
+			return $declared;
 		}
 
 		$className = $frame->isFree() ? null : $frame->getLexicalClass()->getName();
@@ -875,7 +882,9 @@ final class AssignedValueTyper
 			}
 		}
 
-		return $this->declared[$key] = $declared;
+		$this->declared[$key] = [WeakReference::create($node), $declared];
+
+		return $declared;
 	}
 
 	/**

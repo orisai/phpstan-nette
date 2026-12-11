@@ -244,7 +244,7 @@ final class ComponentAddExtractor
 	/** @var array<int, true> */
 	private array $widening = [];
 
-	/** @var array<int, string> */
+	/** @var array<int, array{AddContext, string}> */
 	private array $evidence = [];
 
 	private bool $evidencing = false;
@@ -2228,8 +2228,9 @@ final class ComponentAddExtractor
 	private function evidenceOf(AddContext $context): string
 	{
 		$id = spl_object_id($context);
-		if (isset($this->evidence[$id])) {
-			return $this->evidence[$id];
+		$known = $this->evidence[$id] ?? null;
+		if ($known !== null && $known[0] === $context) {
+			return $known[1];
 		}
 
 		$this->evidencing = true;
@@ -2252,7 +2253,9 @@ final class ComponentAddExtractor
 			$this->following = $following;
 		}
 
-		return $this->evidence[$id] = $evidence;
+		$this->evidence[$id] = [$context, $evidence];
+
+		return $evidence;
 	}
 
 	/**

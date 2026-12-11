@@ -7,7 +7,6 @@ use function array_keys;
 use function count;
 use function explode;
 use function in_array;
-use function spl_object_id;
 use function strncmp;
 use function strpos;
 use function strtolower;
@@ -55,14 +54,8 @@ final class Instances
 	/** @var array<string, bool> */
 	private array $tokensElsewhere = [];
 
-	/** @var array<int, list<string>> */
-	private array $tokens = [];
-
 	/** @var array<string, list<string>> */
 	private array $handed = [];
-
-	/** @var array<int, bool> */
-	private array $happening = [];
 
 	/**
 	 * @param array<string, true> $named
@@ -148,19 +141,14 @@ final class Instances
 			return true;
 		}
 
-		$id = spl_object_id($add);
-		if (isset($this->happening[$id])) {
-			return $this->happening[$id];
-		}
-
 		$key = ComponentAddExtractor::key($add->getClass(), $add->getMember());
 		if ($key === '') {
-			return $this->happening[$id] = true;
+			return true;
 		}
 
 		[$class, $method] = explode('::', $key, 2);
 
-		return $this->happening[$id] = !$this->eligible($class, $method) || $this->isCalled($class, $method, true);
+		return !$this->eligible($class, $method) || $this->isCalled($class, $method, true);
 	}
 
 	// Whether every object the fact may act on is another than the child at the path of an object of the root class:
@@ -176,7 +164,7 @@ final class Instances
 			return false;
 		}
 
-		$tokens = $this->tokens[spl_object_id($add)] ??= self::tokensOf($add);
+		$tokens = self::tokensOf($add);
 		if ($tokens === []) {
 			return false;
 		}
