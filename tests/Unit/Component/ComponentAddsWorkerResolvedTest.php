@@ -114,7 +114,8 @@ final class ComponentAddsWorkerResolvedTest extends RuleTestCase
 			[
 				"Component 'refreshed' does not exist on " . self::NS . 'RefreshedPresenter.',
 				12,
-				'No path holds it here, and ' . self::NS . 'RefreshedPresenter declares no createComponentRefreshed().',
+				'No path holds it here, and ' . self::NS . 'RefreshedPresenter declares no createComponentRefreshed().'
+					. ' Closed project: no class extends ' . self::NS . 'RefreshedPresenter.',
 			],
 			[
 				"Component 'selected' does not exist on " . self::NS . 'SelectingPresenter.',

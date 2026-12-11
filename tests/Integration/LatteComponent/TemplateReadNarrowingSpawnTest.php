@@ -29,9 +29,6 @@ final class TemplateReadNarrowingSpawnTest extends BaseTestCase
 	private const DIFFERENCES = [
 		// A renderer's override of the factory its base declares, which the read on the base's class does not see.
 		'shared.latte:1' => 'SharedChild -> SharedChild|SharedSpecialChild',
-		// A child only the renderers declare, each the same class: the scanned subclasses count in an open project too
-		// (design-rulings.md 2026-12-08).
-		'shared.latte:2' => 'mixed~null -> SharedChild',
 	];
 
 	/** @var list<ScratchProject> */

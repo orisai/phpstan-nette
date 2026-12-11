@@ -1798,6 +1798,14 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   scanned code of `tests/Unit/Component/SubclassRows/RowsEval.php` (tree, both project types) and
   `tests/Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MSubclassRows.php` (forms); the rows answer as without
   it, the subclasses joined, the abstract class's missing name certain with the closed project's tip.
+  Suites whose scanned set holds the library's own tests (an `eval` among them) now read the subclass evidence too:
+  an open project's handler of an abstract owner was the lax join of its concrete subclasses' handlers, hidden until
+  then by the incomplete index; it now gives no answer there, the owner reading only what it adds itself (R4,
+  `TracedFormShapes::abstractHandler()`, `MAbstractOwnerHandlerParam`). Moved expectations, each the rows of 2026-12-08
+  applied: a subclass's override leaving a field out makes it optional (`MAbstractHookOverrideFollowed`, row 2), the
+  closed project's tip on a class nothing extends (`ComponentAddsWorkerResolvedTest`), a read narrowed by the class's
+  own factory (`ComponentReadNarrowingTest`, `TreeOwner.php:59`), and a template read the analysis without the bridge
+  now types as the bridge does (`TemplateReadNarrowingSpawnTest`, `shared.latte:2`).
 - **The abstract-class rule holds for a vendor abstract class too** (OWNER-CONFIRMED 2026-12-11): in an open project
   `$presenter['crumbs']` on `Nette\Application\UI\Presenter` may not exist (owner: "because it exists on a subclass.
   True fix would be in the code, to type presenter only as the subclass that has it."). The tip of a read whose reasons

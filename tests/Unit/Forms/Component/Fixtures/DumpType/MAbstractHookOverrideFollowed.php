@@ -16,9 +16,10 @@ class MAbstractHookOverrideFollowed extends AbstractHookBaseControl
 
 	public function go(): void
 	{
-		// Not final, in an open project: the hooks are read as written, MAbstractHookOverrideFollowedDeeper's override aside.
+		// Not final, in an open project: the hooks are read as written; MAbstractHookOverrideFollowedDeeper's override of
+		// buildFooter() leaves 'footer' out (design-rulings.md 2026-12-08, row 2).
 		dumpType($this['form']['typeField']); // => Nette\Forms\Controls\TextInput
-		dumpType($this['form']->getValues('array')); // => array{baseField: string, typeField: int|string|null, footer: string}
+		dumpType($this['form']->getValues('array')); // => array{baseField: string, typeField: int|string|null, footer?: string}
 		$this['form']['otherField']->setRequired(); // !! Form component 'otherField' does not exist.
 	}
 

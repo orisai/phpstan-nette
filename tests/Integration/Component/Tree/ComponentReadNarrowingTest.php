@@ -52,6 +52,7 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		// not null where it holds it on every path.
 		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:195:6844-6883' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
+		'Integration/Component/Tree/Fixtures/TreeOwner.php:59:1250-1262' => 'Nette\\Application\\UI\\Component -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild',
 		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:53:1341-1379' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf|null',
 		// A handler's parameter read as the path of the object it was registered on.
 		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:61:1387-1401' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderOtherLeaf',
