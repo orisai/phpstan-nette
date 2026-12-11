@@ -120,6 +120,8 @@ final class TracedComponentChildren implements ComponentChildren
 
 	public function childOf(string $ownerClass, string $path): ?ChildAnswer
 	{
+		$ownerClass = $this->subclasses->canonical($ownerClass);
+
 		return $this->questions->settling(fn (): array => $this->childOfOnce($ownerClass, $path));
 	}
 

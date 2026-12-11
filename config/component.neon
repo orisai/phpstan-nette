@@ -189,6 +189,7 @@ services:
 			testCode: @orisai.nette.component.testCode
 			parser: @orisai.trace.sharedRichParser
 			questions: @orisai.trace.openQuestions
+			finality: @orisai.trace.finality
 		autowired: false
 
 	# Whether the adds of test code count (component.adds.fromTests) and which files are test code.

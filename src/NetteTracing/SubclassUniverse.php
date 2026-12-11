@@ -36,6 +36,13 @@ final class SubclassUniverse
 		return $this->finality === null ? null : $this->finality->dependency($class, $class->getFileName());
 	}
 
+	// The class a name stands for: the original of a literal class_alias() of the scanned code (Finality::canonicalName()),
+	// so an alias and its original share every answer keyed by class name.
+	public function canonical(string $class): string
+	{
+		return $this->finality === null ? $class : $this->finality->canonicalName($class);
+	}
+
 	public function isClosedProject(): bool
 	{
 		return $this->finality !== null && $this->finality->isClosedProject();
@@ -83,7 +90,7 @@ final class SubclassUniverse
 		$names = [];
 		$anonymous = false;
 		foreach ($answer->getConcreteSubclasses() as $subclass) {
-			if ($methods !== null && !self::changes($subclass, $byName, $methods)) {
+			if ($methods !== null && !$this->changes($subclass, $byName, $methods)) {
 				continue;
 			}
 
@@ -104,7 +111,7 @@ final class SubclassUniverse
 	 * @param array<string, Subclass> $byName
 	 * @param list<string> $methods
 	 */
-	private static function changes(array $subclass, array $byName, array $methods): bool
+	private function changes(array $subclass, array $byName, array $methods): bool
 	{
 		$seen = [];
 		$current = $subclass;
@@ -119,7 +126,7 @@ final class SubclassUniverse
 				}
 			}
 
-			$parent = $current['parent'] === null ? null : strtolower($current['parent']);
+			$parent = $current['parent'] === null ? null : strtolower($this->canonical($current['parent']));
 			if ($parent === null || isset($seen[$parent])) {
 				return false;
 			}

@@ -1009,7 +1009,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations
 			|| ComponentTree::operation($target) !== null
 			|| (
 				FormFactories::claims($target)
-				&& !FormFactories::overridesPackage($receiver->getNativeReflection())
+				&& !FormFactories::overridesPackage($this->overrides->canonical($receiver)->getNativeReflection())
 				&& !$this->overrides->mayOverridePackage($receiver, $frame)
 			);
 	}

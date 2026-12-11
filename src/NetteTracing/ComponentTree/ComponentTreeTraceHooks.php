@@ -653,6 +653,8 @@ final class ComponentTreeTraceHooks implements TraceHooks
 	// The class overrides a method of nette/forms its bodies call on themselves, or a subclass may.
 	private function overridesPackage(ClassReflection $class, Frame $frame): bool
 	{
+		$class = $this->overrides === null ? $class : $this->overrides->canonical($class);
+
 		return FormFactories::overridesPackage($class->getNativeReflection())
 			|| ($this->overrides !== null && $this->overrides->mayOverridePackage($class, $frame));
 	}

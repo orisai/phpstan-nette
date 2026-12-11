@@ -87,6 +87,7 @@ final class ChildExistence
 	 */
 	public function openness(string $className, string $path, Scope $scope): array
 	{
+		$className = $this->canonical($className);
 		if (!$this->reflectionProvider->hasClass($className)) {
 			return [[self::SUBCLASS], null];
 		}
@@ -168,6 +169,7 @@ final class ChildExistence
 		?string $closedTip = null
 	): ?array
 	{
+		$className = $this->canonical($className);
 		$answer = $this->children->childOf($className, $path);
 		if ($answer === null) {
 			return null;
@@ -294,6 +296,12 @@ final class ChildExistence
 		}
 
 		return [$presence === Certainty::UNKNOWN ? Certainty::MAYBE : $presence, $reasons];
+	}
+
+	// The class a name stands for (an alias of the scanned code is its original), so both names answer alike.
+	private function canonical(string $className): string
+	{
+		return $this->finality === null ? $className : $this->finality->canonicalName($className);
 	}
 
 	// An anonymous class is known only where its declaration is analysed, not at the end of the run.

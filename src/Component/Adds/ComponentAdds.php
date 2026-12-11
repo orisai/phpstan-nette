@@ -15,6 +15,7 @@ use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Component\Tree\ComponentRemovals;
 use OriPhpstan\Nette\Support\ComponentModelPackages;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
 use OriPhpstan\Trace\Support\TestCode;
@@ -199,6 +200,8 @@ final class ComponentAdds implements ChildAdds
 
 	private ?OpenQuestions $questions;
 
+	private ?Finality $finality;
+
 	/** @var list<array{string, SubclassProfile|null}>|null */
 	private ?array $candidates = null;
 
@@ -264,10 +267,12 @@ final class ComponentAdds implements ChildAdds
 		ComponentModelPackages $packages,
 		TestCode $testCode,
 		Parser $parser,
-		?OpenQuestions $questions = null
+		?OpenQuestions $questions = null,
+		?Finality $finality = null
 	)
 	{
 		$this->questions = $questions;
+		$this->finality = $finality;
 		$this->parser = $parser;
 		$this->project = $packageType->get() === PackageType::PROJECT;
 		$this->packages = $packages;
@@ -873,6 +878,8 @@ final class ComponentAdds implements ChildAdds
 	 */
 	public function pendingProfile(string $className): ?array
 	{
+		$className = $this->canonical($className);
+
 		$profile = ClassProfiles::of($this->reflectionProvider, $className, true);
 		if (!$this->reflectionProvider->hasClass($className)) {
 			return [$profile, false, [], []];
@@ -922,6 +929,8 @@ final class ComponentAdds implements ChildAdds
 	 */
 	public function methodEntries(string $className): ?array
 	{
+		$className = $this->canonical($className);
+
 		if (!$this->reflectionProvider->hasClass($className)) {
 			return null;
 		}
@@ -1036,6 +1045,8 @@ final class ComponentAdds implements ChildAdds
 	 */
 	public function subclassProfile(string $className): ?array
 	{
+		$className = $this->canonical($className);
+
 		if (!$this->reflectionProvider->hasClass($className)) {
 			return null;
 		}
@@ -1132,6 +1143,8 @@ final class ComponentAdds implements ChildAdds
 	 */
 	public function reasons(string $className, string $name, array $instanceClasses = [], bool $created = false): array
 	{
+		$className = $this->canonical($className);
+
 		if ($instanceClasses === []) {
 			return $this->answer($className, $name, null)[0];
 		}
@@ -1160,6 +1173,8 @@ final class ComponentAdds implements ChildAdds
 	 */
 	public function allReasons(string $className, string $name): array
 	{
+		$className = $this->canonical($className);
+
 		return $this->collect($className, $name, null, null);
 	}
 
@@ -2267,6 +2282,12 @@ final class ComponentAdds implements ChildAdds
 		return pack('N', strlen($name)) . $name;
 	}
 
+	// The class a name stands for: an alias of the scanned code is its original (Finality::canonicalName()).
+	private function canonical(string $className): string
+	{
+		return $this->finality === null ? $className : $this->finality->canonicalName($className);
+	}
+
 	private function hierarchy(): DeclaredHierarchy
 	{
 		if ($this->local) {
@@ -2274,7 +2295,11 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		if ($this->hierarchy === null) {
-			$this->hierarchy = new DeclaredHierarchy($this->reflectionProvider, $this->source->declarations());
+			$this->hierarchy = new DeclaredHierarchy(
+				$this->reflectionProvider,
+				$this->source->declarations(),
+				fn (string $class): string => $this->canonical($class),
+			);
 		}
 
 		return $this->hierarchy;
@@ -4343,6 +4368,8 @@ final class ComponentAdds implements ChildAdds
 	 */
 	public function fluentOverridesOf(string $className): ?array
 	{
+		$className = $this->canonical($className);
+
 		if (!$this->reflectionProvider->hasClass($className)) {
 			return null;
 		}
