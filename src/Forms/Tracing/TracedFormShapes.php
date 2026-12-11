@@ -7,6 +7,7 @@ use Nette\ComponentModel\IContainer;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Form;
+use Nette\SmartObject;
 use OriPhpstan\Nette\Component\Model\EventSenders;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
@@ -34,6 +35,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\NetteTracing\SubclassUniverse;
+use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Flow;
@@ -73,6 +75,7 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
+use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -117,7 +120,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 34;
+	private const FORMAT_VERSION = 35;
 
 	private const QUESTION = "forms\0";
 
@@ -2706,7 +2709,11 @@ final class TracedFormShapes implements FormShapes
 
 		$class = $this->reflectionProvider->getClass($className);
 		$files = self::ancestry($class);
-		if (!$class->hasNativeProperty($propertyName) || $class->getNativeProperty($propertyName)->isStatic()) {
+		if (!$class->hasNativeProperty($propertyName)) {
+			return $this->subclassProperty($class, $propertyName, $files);
+		}
+
+		if ($class->getNativeProperty($propertyName)->isStatic()) {
 			return [null, $files, []];
 		}
 
@@ -2805,6 +2812,139 @@ final class TracedFormShapes implements FormShapes
 			array_merge($files, $this->takeRowFiles()),
 			[],
 		];
+	}
+
+	// A property the class reads but does not declare, its subclasses do (design-rulings.md 2026-12-11), as PHPStan types
+	// it through a `@property` tag. A closed project reads it laxly, as the join of the class's concrete scanned subclasses:
+	// each declaring it accessibly holds what its own answer says, one not declaring it (and the class's own objects)
+	// holds no form, its read failing. An open project reads strictly what the class itself defines: an abstract class's
+	// may hold anything a subclass elsewhere puts there, a concrete class's holds nothing (the components' rows 3 and 4
+	// of 2026-12-08), opened where its own code may change the form. Where `__get()` may answer the read, no answer.
+
+	/**
+	 * @param list<string> $files
+	 * @return array{FormShape|null, list<string>, list<string>}
+	 */
+	private function subclassProperty(ClassReflection $class, string $property, array $files): array
+	{
+		$file = $class->getFileName();
+		if (
+			$class->isFinalByKeyword()
+			|| $file === null
+			|| !$this->boundary->isFirstParty($file)
+			|| $this->readsMagically($class, $property)
+		) {
+			return [null, $files, []];
+		}
+
+		$typed = $class->hasInstanceProperty($property)
+			? $class->getInstanceProperty($property, new OutOfClassScope())->getReadableType()->getObjectClassNames()
+			: [];
+		$typedClass = count($typed) === 1 && $this->isA($typed[0], Container::class) ? $typed[0] : null;
+		if (!$this->subclasses->isClosedProject()) {
+			if ($class->isAbstract()) {
+				return [FormShape::empty($typedClass)->withUnknownReason(UnknownReason::SUBCLASS), $files, []];
+			}
+
+			$changed = false;
+			foreach ($class->getNativeReflection()->getMethods() as $method) {
+				$methodFile = $method->getFileName();
+				$line = $method->getStartLine();
+				$node = $method->isStatic() || $methodFile === false || $line === false
+					|| !$this->boundary->isFirstParty($methodFile)
+					? null
+					: $this->summaries->methodNode($methodFile, $line, $method->getName());
+				$changed = $changed || ($node !== null && !PropertyFormAccess::onlyReadsProperty($node, $property));
+			}
+
+			$shape = FormShape::empty($typedClass);
+
+			return [$changed ? $shape->withUnknownReason(
+				UnknownReason::PROPERTY_WRITE_UNMODELLED,
+			) : $shape, $files, []];
+		}
+
+		$this->recordSubclasses($class);
+		$subclasses = $this->subclasses->concreteSubclassesOf($class);
+		if ($subclasses === null) {
+			return [null, $files, []];
+		}
+
+		[$names, $unknown] = $subclasses;
+		$none = !$class->isAbstract();
+		$shape = null;
+		$absent = [];
+		foreach ($names as $name) {
+			if (!$this->reflectionProvider->hasClass($name)) {
+				$unknown = true;
+
+				continue;
+			}
+
+			$subclass = $this->reflectionProvider->getClass($name);
+			$files = array_merge($files, self::ancestry($subclass));
+			if (
+				!$subclass->hasNativeProperty($property)
+				|| $subclass->getNativeReflection()->getProperty($property)->isPrivate()
+			) {
+				if ($this->readsMagically($subclass, $property)) {
+					$unknown = true;
+				} else {
+					$none = true;
+				}
+
+				continue;
+			}
+
+			[$one, $oneRead, $oneAbsent] = $this->computeProperty($name, $property);
+			$files = array_merge($files, $oneRead);
+			$absent = array_merge($absent, $oneAbsent);
+			if ($one === null) {
+				$unknown = true;
+			} else {
+				$shape = $shape === null ? $one : $shape->joinBranch($one);
+			}
+		}
+
+		$className = $shape === null ? $typedClass : $shape->getClassName();
+		foreach (
+			[
+				$none ? FormShape::empty($className) : null,
+				$unknown ? FormShape::empty($className)->withUnknownReason(UnknownReason::UNFOLLOWED_CALL) : null,
+			] as $branch
+		) {
+			if ($branch !== null) {
+				$shape = $shape === null ? $branch : $shape->joinBranch($branch);
+			}
+		}
+
+		return [$shape, $files, $absent];
+	}
+
+	// Whether reading the property the object does not declare (or declares private in a subclass) may run code: a
+	// `__get()` other than nette/utils' SmartObject's, or SmartObject's reaching a getter.
+	private function readsMagically(ClassReflection $class, string $property): bool
+	{
+		$native = $class->getNativeReflection();
+		if (!$native->hasMethod('__get')) {
+			return false;
+		}
+
+		$smartObject = $this->reflectionProvider->hasClass(SmartObject::class)
+			? $this->reflectionProvider->getClass(SmartObject::class)->getFileName()
+			: null;
+		if ($smartObject === null || $native->getMethod('__get')->getFileName() !== $smartObject) {
+			return true;
+		}
+
+		foreach (['get', 'is'] as $prefix) {
+			$method = $prefix . ucfirst($property);
+			if ($native->hasMethod($method) && $native->getMethod($method)->isPublic()) {
+				return true;
+			}
+		}
+
+		return MagicProperties::getter($class, $property) !== null;
 	}
 
 	// The property read on another object of the class (`$other->form`), which code there may change.
