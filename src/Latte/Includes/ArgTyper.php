@@ -10,7 +10,9 @@ use PhpParser\ErrorHandler\Collecting;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\BinaryOp\Plus;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
@@ -412,6 +414,10 @@ final class ArgTyper
 
 		if ($expr instanceof MethodCall || $expr instanceof StaticCall) {
 			return $this->callReturn($expr, $vars);
+		}
+
+		if ($expr instanceof FuncCall || $expr instanceof Plus) {
+			return $this->classes !== null ? $this->classes->builtinCallType($expr, $vars) : null;
 		}
 
 		if ($expr instanceof Assign) {
