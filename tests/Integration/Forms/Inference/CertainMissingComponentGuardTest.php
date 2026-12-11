@@ -138,6 +138,7 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/ReadPointEffects.php:54' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/ReadPointEffects.php:67' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/ReadPointEffects.php:79' => self::TRACED,
+		'Unit/Forms/Inference/Fixtures/Rule/ReadPointFilledForm.php:20' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:15' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/TracedLocalFormPositions.php:59' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:51' => self::TRACED,

@@ -55,10 +55,11 @@ final class ReadPoint
 	 * a container of it (`$c = $form->addContainer('c'); $c->addText('x'); … $form['c']['x']`), with neither the
 	 * receiver's variables written nor a child removed in between. Whatever the shape the receiver had before, the name is
 	 * there after such an add. With $complete (which completes the scope tier of the body holding the read, when it
-	 * can), a variable passed by reference in between that the call may write changes it too.
+	 * can), a variable passed by reference in between that the call may write changes it too; a trait method's tier is
+	 * the one of the class the read is in ($context), none without it.
 	 *
 	 * @param array<Stmt> $fileStmts
-	 * @param (callable(VariableEffects, ClassLike|null): bool)|null $complete
+	 * @param (callable(VariableEffects, ClassLike|null, string|null): bool)|null $complete
 	 * @param (callable(ClassLike, string): bool)|null $final
 	 */
 	public static function addedBefore(
@@ -67,7 +68,8 @@ final class ReadPoint
 		Expr $receiver,
 		string $name,
 		?callable $complete = null,
-		?callable $final = null
+		?callable $final = null,
+		?string $context = null
 	): bool
 	{
 		$point = self::point($fileStmts, $read);
@@ -112,7 +114,8 @@ final class ReadPoint
 
 				return !self::changedBetween(
 					$scope,
-					$complete !== null ? static fn (VariableEffects $body): bool => $complete($body, $class) : null,
+					$complete !== null ? static fn (VariableEffects $body): bool => $complete($body, $class, $context) : null,
+					$context,
 					$stmt instanceof Expression ? $stmt->getEndFilePos() : $stmt->getStartFilePos(),
 					$read->getStartFilePos(),
 					$receiver,
@@ -796,6 +799,7 @@ final class ReadPoint
 	private static function changedBetween(
 		?VariableEffects $scope,
 		?callable $complete,
+		?string $context,
 		int $from,
 		int $to,
 		Expr ...$receivers
@@ -846,7 +850,7 @@ final class ReadPoint
 			return true;
 		}
 
-		$scoped = Selection::byReferenceWrites($scope);
+		$scoped = Selection::byReferenceWrites($scope, $context ?? '');
 
 		return self::changes($scoped, $names, $from, $to);
 	}

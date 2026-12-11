@@ -700,12 +700,14 @@ final class FormReadJudge
 				$read,
 				$read->var,
 				$name,
-				fn (VariableEffects $body, ?ClassLike $class): bool => $this->scoped->complete(
+				fn (VariableEffects $body, ?ClassLike $class, ?string $context): bool => $this->scoped->complete(
 					$scope->getFile(),
 					$body,
 					$class,
+					$context,
 				),
 				ReadPoint::finality($this->finality, $scope),
+				$scope->isInTrait() && $scope->isInClass() ? $scope->getClassReflection()->getName() : null,
 			);
 	}
 
