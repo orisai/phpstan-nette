@@ -19,13 +19,26 @@ final class SubclassRowsClosedExistenceTest extends SubclassRowsExistenceCase
 		$extended = self::NS . 'RowsExtendedOrderControl';
 		$summary = self::NS . 'RowsSummaryOrderControl';
 		$abstract = self::NS . 'RowsAbstractControl';
+		$renamed = self::NS . 'RowsRenamedControl';
+		$old = self::NS . 'RowsRenamedOldControl';
+		$renamedChild = self::NS . 'RowsRenamedChild';
+		$extra = $open . "the subclass $renamedChild may hold it; the subclass $renamedChild declares createComponentExtra()"
+			. $check('extra');
+		$oldTip = static fn (string $factory): string => "No path holds it here, and $old declares no $factory()."
+			. " Closed project: no subclass of $renamed declares $factory().";
 		$tip = static fn (string $class, string $factory): string => "No path holds it here, and $class declares no $factory()."
 			. " Closed project: no subclass of $class declares $factory().";
 
 		// Row 6: the children of an abstract factory's child are what every concrete subclass's factory adds ('inner'),
 		// possibly what some add ('some').
+		// RowsRenamedOldControl is an alias of RowsRenamedControl, its declaration under `if (false)` (declaring
+		// createComponentGhost()) never runs: both names answer alike (design-rulings.md 2026-12-11).
 		return [
+			["Component 'extra' may not exist on $renamed.", 11, $extra],
+			["Component 'ghost' does not exist on $renamed.", 12, $tip($renamed, 'createComponentGhost')],
 			["Component 'nope' does not exist on $abstract.", 12, $tip($abstract, 'createComponentNope')],
+			["Component 'nope' does not exist on $renamed.", 13, $tip($renamed, 'createComponentNope')],
+			["Component 'extra' may not exist on $old.", 15, $extra],
 			[
 				"Component 'some' may not exist on $child.",
 				15,
@@ -33,6 +46,8 @@ final class SubclassRowsClosedExistenceTest extends SubclassRowsExistenceCase
 					. 'RowsFactoryOne declares createComponentGrid(); the subclass ' . self::NS
 					. 'RowsFactoryTwo declares createComponentGrid()' . $check('some'),
 			],
+			["Component 'ghost' does not exist on $old.", 16, $oldTip('createComponentGhost')],
+			["Component 'nope' does not exist on $old.", 17, $oldTip('createComponentNope')],
 			[
 				"Component 'note' may not exist on $order.",
 				18,

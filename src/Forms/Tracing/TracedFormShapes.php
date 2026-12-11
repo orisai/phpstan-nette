@@ -259,6 +259,8 @@ final class TracedFormShapes implements FormShapes
 
 	public function shapeOf(string $ownerClass, string $path): ShapeAnswer
 	{
+		$ownerClass = $this->subclasses->canonical($ownerClass);
+
 		return $this->answer(
 			"shape\0" . $ownerClass . "\0" . $path,
 			fn (): array => $this->compute($ownerClass, $path),
@@ -270,6 +272,8 @@ final class TracedFormShapes implements FormShapes
 	// what code it reaches later adds is not read (REGISTERED_OUTSIDE_FACTORY, a name reason).
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer
 	{
+		$class = $this->subclasses->canonical($class);
+
 		return $this->answer(
 			"handler\0" . $class . "\0" . $method . "\0" . $index,
 			fn (): array => $this->computeHandler($class, $method, $index),
@@ -278,6 +282,8 @@ final class TracedFormShapes implements FormShapes
 
 	public function property(string $class, string $property): ShapeAnswer
 	{
+		$class = $this->subclasses->canonical($class);
+
 		return $this->answer(
 			"property\0" . $class . "\0" . $property,
 			fn (): array => $this->computeProperty($class, $property),
@@ -286,6 +292,8 @@ final class TracedFormShapes implements FormShapes
 
 	public function factoryMethod(string $class, string $method): ShapeAnswer
 	{
+		$class = $this->subclasses->canonical($class);
+
 		return $this->answer(
 			"factory\0" . $class . "\0" . $method,
 			fn (): array => $this->computeFactoryMethod($class, $method),
@@ -294,6 +302,8 @@ final class TracedFormShapes implements FormShapes
 
 	public function buttonForm(string $class, string $method): ShapeAnswer
 	{
+		$class = $this->subclasses->canonical($class);
+
 		return $this->answer(
 			"button\0" . $class . "\0" . $method,
 			fn (): array => $this->computeButton($class, $method),

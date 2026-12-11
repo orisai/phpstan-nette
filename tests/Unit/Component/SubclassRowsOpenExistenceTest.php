@@ -20,13 +20,23 @@ final class SubclassRowsOpenExistenceTest extends SubclassRowsExistenceCase
 		$order = self::NS . 'RowsOrderControl';
 		$extended = self::NS . 'RowsExtendedOrderControl';
 		$abstract = self::NS . 'RowsAbstractControl';
+		$renamed = self::NS . 'RowsRenamedControl';
+		$old = self::NS . 'RowsRenamedOldControl';
+		$none = static fn (string $class, string $factory): string => "No path holds it here, and $class declares no $factory().";
 		$subclass = 'a method running after the constructor may add a child; a subclass may declare its factory';
 
 		// Row 6: a parent reads only what the declared return type's class defines ('own', RowsChild's constructor).
+		// RowsRenamedOldControl is an alias of RowsRenamedControl: both names answer alike (design-rulings.md 2026-12-11).
 		return [
+			["Component 'extra' does not exist on $renamed.", 11, $none($renamed, 'createComponentExtra')],
+			["Component 'ghost' does not exist on $renamed.", 12, $none($renamed, 'createComponentGhost')],
 			["Component 'nope' may not exist on $abstract.", 12, $open . 'a subclass may declare its factory' . $typed('nope')],
+			["Component 'nope' does not exist on $renamed.", 13, $none($renamed, 'createComponentNope')],
 			["Component 'inner' may not exist on $child.", 14, $open . $subclass . $typed('inner')],
+			["Component 'extra' does not exist on $old.", 15, $none($old, 'createComponentExtra')],
 			["Component 'some' may not exist on $child.", 15, $open . $subclass . $typed('some')],
+			["Component 'ghost' does not exist on $old.", 16, $none($old, 'createComponentGhost')],
+			["Component 'nope' does not exist on $old.", 17, $none($old, 'createComponentNope')],
 			["Component 'note' may not exist on $order.", 18, $open . "the subclass $extended may not hold it" . $check('note')],
 			[
 				"Component 'email' does not exist on $order.",

@@ -44,13 +44,27 @@ final class DeclaredHierarchy
 	/** @var array<string, bool> */
 	private array $has = [];
 
+	/** @var callable(string): string */
+	private $canonical;
+
 	/**
 	 * @param list<Declaration> $declarations
+	 * @param (callable(string): string)|null $canonical
 	 */
-	public function __construct(ReflectionProvider $reflectionProvider, array $declarations)
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		array $declarations,
+		?callable $canonical = null
+	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
+		$this->canonical = $canonical ?? static fn (string $class): string => $class;
 		foreach ($declarations as [$kind, $name, $supertypes, $traits, $methods]) {
+			// A declaration of an alias's name never runs (`if (false)` beside class_alias()): the name is its original.
+			if (strtolower(($this->canonical)($name)) !== strtolower($name)) {
+				continue;
+			}
+
 			$this->declarations[strtolower($name)][] = [$kind, $supertypes, $traits, $methods];
 			if ($kind === self::CLASS_) {
 				$this->classes[] = $name;
@@ -70,6 +84,7 @@ final class DeclaredHierarchy
 
 	public function declaresOnce(string $class, string $method): bool
 	{
+		$class = ($this->canonical)($class);
 		$declarations = $this->declarations[strtolower($class)] ?? [];
 
 		return count($declarations) === 1
@@ -79,6 +94,15 @@ final class DeclaredHierarchy
 
 	public function mayDerive(string $name, ClassReflection $ancestor): bool
 	{
+		$name = ($this->canonical)($name);
+		$ancestorName = ($this->canonical)($ancestor->getName());
+		if (
+			strtolower($ancestorName) !== strtolower($ancestor->getName())
+			&& $this->reflectionProvider->hasClass($ancestorName)
+		) {
+			$ancestor = $this->reflectionProvider->getClass($ancestorName);
+		}
+
 		$lower = strtolower($name);
 		$key = $lower . "\0" . strtolower($ancestor->getName());
 		if (isset($this->derives[$key])) {
@@ -115,6 +139,7 @@ final class DeclaredHierarchy
 	// A method other than createComponent() counts wherever it is declared, createComponent() outside nette/*.
 	public function mayHaveFactory(string $name, ?string $factory): bool
 	{
+		$name = ($this->canonical)($name);
 		$lower = strtolower($name);
 		$key = $lower . "\0" . strtolower((string) $factory);
 		if (isset($this->has[$key])) {
@@ -146,6 +171,7 @@ final class DeclaredHierarchy
 
 	public function mayUse(string $name, string $trait): bool
 	{
+		$name = ($this->canonical)($name);
 		$lower = strtolower($name);
 		$key = $lower . "\0" . strtolower($trait);
 		if (isset($this->uses[$key])) {
