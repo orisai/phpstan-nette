@@ -28,7 +28,7 @@ final class FormComponentTypeNarrowing implements ComponentTypeNarrowing
 		}
 
 		if ($type instanceof FormShapeType) {
-			return new FormShapeType($class, $type->getFormShape(), $type->isValidated());
+			return new FormShapeType($class, $type->getFormShape(), $type->isValidated(), $type->isPositional());
 		}
 
 		return null;

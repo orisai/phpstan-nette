@@ -11,6 +11,7 @@ use PHPStan\Type\IsSuperTypeOfResult;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeTraverser;
 use PHPStan\Type\VerbosityLevel;
 use function count;
 use function sha1;
@@ -22,13 +23,87 @@ final class FormShapeType extends ObjectType
 
 	private bool $validated;
 
+	private bool $positional;
+
 	private ?string $cacheDescription = null;
 
-	public function __construct(string $className, FormShape $shape, bool $validated = false)
+	public function __construct(string $className, FormShape $shape, bool $validated = false, bool $positional = false)
 	{
 		$this->shape = $shape;
 		$this->validated = $validated;
+		$this->positional = $positional;
 		parent::__construct($className);
+	}
+
+	// The shape is the form where one expression of a body is read (a local, a call's result, a child of either): a copy
+	// PHPStan keeps elsewhere goes stale when the object changes through another name.
+	public function isPositional(): bool
+	{
+		return $this->positional;
+	}
+
+	// The type with every form shape it holds read at one point of a body.
+	public static function positioned(Type $type): Type
+	{
+		return TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
+			if ($type instanceof self) {
+				return $type->positional
+					? $type
+					: new self($type->getClassName(), $type->shape, $type->validated, true);
+			}
+
+			if ($type instanceof FormReplicatorType) {
+				return $type->withPositional();
+			}
+
+			return $traverse($type);
+		});
+	}
+
+	// The type with every form shape read at one point of a body replaced by the form's class.
+	public static function unpositioned(Type $type): Type
+	{
+		return TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
+			if (
+				(
+					$type instanceof self
+					&& $type->positional
+				)
+				|| (
+					$type instanceof FormReplicatorType
+					&& $type->isPositional()
+				)
+			) {
+				return new ObjectType($type->getClassName());
+			}
+
+			return $type instanceof self || $type instanceof FormReplicatorType ? $type : $traverse($type);
+		});
+	}
+
+	public static function isPositionalIn(Type $type): bool
+	{
+		$positional = false;
+		TypeTraverser::map($type, static function (Type $type, callable $traverse) use (&$positional): Type {
+			if (
+				(
+					$type instanceof self
+					&& $type->positional
+				)
+				|| (
+					$type instanceof FormReplicatorType
+					&& $type->isPositional()
+				)
+			) {
+				$positional = true;
+
+				return $type;
+			}
+
+			return $type instanceof self || $type instanceof FormReplicatorType ? $type : $traverse($type);
+		});
+
+		return $positional;
 	}
 
 	public function getFormShape(): FormShape
@@ -130,6 +205,7 @@ final class FormShapeType extends ObjectType
 		}
 
 		return $this->validated === $type->validated
+			&& $this->positional === $type->positional
 			&& parent::equals($type)
 			&& $this->describe(VerbosityLevel::cache()) === $type->describe(VerbosityLevel::cache());
 	}
@@ -141,7 +217,7 @@ final class FormShapeType extends ObjectType
 		if ($level->isCache()) {
 			return $this->cacheDescription ??= parent::describe($level) . '{' . sha1(
 				$this->shape->describe(VerbosityLevel::cache(), true),
-			) . ($this->validated ? ',validated' : '') . '}';
+			) . ($this->validated ? ',validated' : '') . ($this->positional ? ',positional' : '') . '}';
 		}
 
 		if ($level->isPrecise()) {

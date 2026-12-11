@@ -579,6 +579,16 @@ final class ContainerModel
 		return $root instanceof Variable ? [$root, $chain] : null;
 	}
 
+	// A child of a form read at one point of a body is read there too.
+
+	/**
+	 * @param FormShapeType|FormReplicatorType $root
+	 */
+	private static function positionedLike(Type $root, ?Type $child): ?Type
+	{
+		return $child !== null && $root->isPositional() ? FormShapeType::positioned($child) : $child;
+	}
+
 	/**
 	 * @param list<string> $chain
 	 */
@@ -596,7 +606,7 @@ final class ContainerModel
 
 		$type = $scope->getType($node);
 		if ($type instanceof FormShapeType) {
-			return $this->walk($type->getFormShape(), array_merge([''], $chain), $scope);
+			return self::positionedLike($type, $this->walk($type->getFormShape(), array_merge([''], $chain), $scope));
 		}
 
 		if ($type instanceof FormReplicatorType) {
@@ -608,7 +618,9 @@ final class ContainerModel
 				);
 			}
 
-			return in_array(self::REPLICATOR_OFFSET_SENTINEL, $chain, true) ? null : $type->pathType($chain);
+			return in_array(self::REPLICATOR_OFFSET_SENTINEL, $chain, true)
+				? null
+				: self::positionedLike($type, $type->pathType($chain));
 		}
 
 		// A component owner the variable holds, never a form: a form's components are its own shape, not a component of it.
