@@ -382,6 +382,24 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
 
 ## Tracing
 
+- **The owner's branch-outcome rulings A and B of 2026-12-11** (design-rulings.md, "The outcome a branch is entered
+  on"; not implemented, each more than one change):
+  - A, an arm proven unreachable: `AttachmentTraceHooks` records per condition and outcome whether `assume()` was
+    handed paths and refused all of them, next to the arms some path entered (a per-trace record beside the clone
+    proofs, its own reads recorded); `ClonedChildren` gains a question "the clone is reached by no path and lies in an
+    arm only refused" (the AST arm of an `if`/`elseif`/`else`, a ternary, `&&`/`||` and the rest of a block after an
+    early return or `assert()`, mapped from the condition the hook was handed); `FormCloneRule` returns no finding
+    there instead of the class-level `mayHoldForm()` "possibly"; the component existence rule the same for a read in
+    such an arm. Fixtures: `notUnderIt` (112) and `withoutParent` (121) leave `testAGuardProvesWhatTheBranchIsEnteredOn`,
+    an arm refused on one path and entered on another stays, a body not followed and a spent budget stay.
+  - B, `$this` outside the constructor: `ComponentTreeTraceHooks::assume()` of a presence check on `$this` (`ENTRY`)
+    in a method that is not the constructor holds the name with the objects `TracedComponentChildren` answers for the
+    class (the factory's return classes, every add under the name, the subclass overrides of a closed project, open
+    where the class is open for the name) instead of an object the path does not know; the clone proof then reads it
+    as for a container the trace created. The answer's dependencies (the files read, `SubclassUniverse` values) are
+    recorded through the trace's read files; a spawn test edits the factory and counts the reanalysed files. Fixtures:
+    a factory returning a form, a non-form, a union, a dynamic add under the name, a subclass override closed and
+    open, an abstract class (`FormCloneGuarded::addedOnSomePaths()` and the `?UiForm` factory rows move).
 - **Per-position domain hooks** (owner agreed 2026-12-11; [design-rulings.md](design-rulings.md#the-order-within-a-statement-per-position-owner-agreed-2026-12-11)):
   blocked on the core, which asks no domain at an `Ir\Assignment` position and asks `TraceHooks::leaf()` for a split
   statement at its end. The patch (orisai/phpstan-trace, not applied): an optional `Compose\PositionEffects` on a
@@ -403,7 +421,12 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
     a local into the property does not carry what is added through the local afterwards;
   - a child added on some paths in a method other than the constructor of test code a project does not count
     (`fromTests`), read after the add in that method, is the certain "does not exist": the trace's MAYBE carries the open
-    reason "a method running after the constructor may add a child", which the judgement resolves to no adder.
+    reason "a method running after the constructor may add a child", which the judgement resolves to no adder;
+  - forms: a local or a call result holding the form of an interface method (`$o = $this->outside->create(); $o['x']`,
+    `$this->outside->create()['x']`, the property typed by the interface) is the closed `Form{}` and `'x'` the certain
+    "does not exist" in the open and the closed project, even where the one implementation adds `x`: the component
+    tree's made container of the declared class (`ComponentTreeTraceHooks::madeValue()`) stands for the result and no
+    unfollowed call opens it (reproduced on 05c8f21b for the local, 2026-12-11).
 
 The domain side; the core's own work is in its follow-ups.
 

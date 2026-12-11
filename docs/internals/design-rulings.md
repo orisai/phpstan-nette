@@ -1644,6 +1644,16 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   the read or before it with an early return) and `FormReadJudge::guarded()` stay: they guard reads of forms shapes,
   template reads and reads the trace does not observe, which the hook does not reach; no case moved, nothing was
   deleted. The hook adds what the scope loses (a call between the guard and the read) and the false arm.
+- **An arm the trace proves unreachable** (OWNER-CONFIRMED 2026-12-11, not implemented yet: follow-ups.md): the
+  trace stays as it is; a finding inside the arm that rests on the fact the arm contradicts is not reported (the clone
+  rule's class-level "possibly" in `FormCloneBranchOutcomes::notUnderIt()`/`withoutParent()` reports nothing), other
+  rules' findings stay, the arm is never reported as dead. Only proven unreachability counts: `assume()` refused every
+  path entering the arm, never an arm no path reached for another reason (a body not followed, a spent budget).
+- **A presence check on `$this` outside the constructor** (OWNER-CONFIRMED 2026-12-11, not implemented yet:
+  follow-ups.md): inside the arm of `isset($this['form'])`, `getComponent('x', false)` truthy or `offsetExists('x')`
+  the clone asks the class answer of the component tree (`TracedComponentChildren`, `ChildAnswer`): certain only where
+  every object the name can hold is a form and the container is not open for it, else "possibly"; never decided by the
+  name; the class answer's dependencies (the files and the hierarchy values) are recorded.
 
 ## The order within a statement, per position (owner agreed 2026-12-11)
 
