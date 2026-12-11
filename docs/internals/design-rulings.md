@@ -1323,9 +1323,12 @@ the extension that follows them.
   depending on the arguments (a template, a conditional type) or a receiver that is not one class opens the set
   ("possibly", as ruled). The call is not re-evaluated and its effects are not modelled: only the return is typed.
 - **Function calls stay open** (`array_merge()` declares a general array; its precise return is PHPStan's dynamic
-  extension, which needs the scope at the site).
-
-## A clone of a control is certain where attachment is provable, 2026-12-04
+  extension, which needs the scope at the site). Superseded on 2026-12-11 (coordinator's default, owner to confirm):
+  a PHP function call, or an array union, on literals and the context's variables is typed as PHPStan types it in a
+  scope holding the context's variables, so its dynamic return type extensions answer (`array_merge($a, $b)` of two
+  sealed shapes provides their keys certainly, an optional key possibly, a general array opens the set, "possibly" as
+  ruled); a project function (a dependency the edge does not track) and a function reading the calling scope
+  (`compact()`) stay open.
 
 ## The block of another file, coordinator's defaults of 2026-12-11 (owner to confirm)
 
@@ -1341,6 +1344,8 @@ the extension that follows them.
   in that chain makes it `possiblyUnknownBlock`. A dynamic block name or file is `dynamicInclude`.
 - **The file's main body is analysed in the edge's context**, as for `{import}`, though the runtime renders the block
   only (a model of a block-only edge would keep the main body out); an edge back to the includer is an include cycle.
+
+## A clone of a control is certain where attachment is provable, 2026-12-04
 
 - **A control's clone is possible unless the attachment of a form at the clone is provable** (owner, 2026-12-04: "Keep
   it as possible unless attachment is provable - monitor, isAttached, etc"). A component-model container's

@@ -2004,7 +2004,8 @@ template's lines. PHPStan's own rules (`variable.undefined`, `method.notFound`, 
   class, its parent or a trait), so imported and same-namespace class names work
 - `{include}`, `{extends}`, `{layout}`, `{import}` and `{embed}` pass types between templates, checked against what the
   target declares (`{include block from 'file'}` against the file's declarations and the block's parameters, a block
-  the file lacks reported); an unpacked argument (`...$args`, `...['a' => 1]`) provides the keys its array shape proves and a key
+  the file lacks reported); an unpacked argument (`...$args`, `...['a' => 1]`, `...array_merge($a, $b)`) provides the
+  keys its array shape proves and a key
   expression (`$k => …`, `($k = 'a') => …`) the constant string its type proves, a later argument overriding an earlier
   one as in Latte, and arguments whose names their types do not prove make a declared variable possibly missing
 - filters and functions are checked against their real signatures, including your own

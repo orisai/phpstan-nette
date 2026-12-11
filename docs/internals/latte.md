@@ -610,13 +610,21 @@ method call its declared return (`ArgTyper::callReturn()`, `TemplateClassPropert
 of a variable whose context type is one class (`...$control->args()`), or a static method of a named class
 (`...Helpers::args()`), with one signature whose return does not depend on its arguments (no template or conditional
 type). The call runs once, where PHP evaluates the argument array; only its declared return is read, never what it does.
-Anything else (a function call, a call on a union or a nullable receiver, a constant, a property, an integer key, a key
-with a quote or a backslash, Latte syntax PHP does not parse) proves nothing:
+A call of a PHP function, or an array union `+`, whose arguments read nothing but literals, array literals, the
+context's variables and such calls (`...array_merge($a, $b)`, `...array_filter([…])`, `...['a' => 1] + $rest`,
+`(strtolower('A')) => …`) is typed as PHPStan types it in a scope holding the context's variables with their types
+(`TemplateClassProperties::builtinCallType()`, a scope of the container's `ScopeFactory`, so PHPStan's own dynamic
+return type extensions answer); a function of the project (its declaration would be a dependency of the template), one
+reading the calling scope (`compact()`, `extract()`, `get_defined_vars()`, `func_get_args()`: the includer's locals are
+no context variables) and a variable no context defines prove nothing. Since 2026-12-11; before, every function call
+opened the set.
+Anything else (a call of a project function, a call on a union or a nullable receiver, a constant, a property, an
+integer key, a key with a quote or a backslash, Latte syntax PHP does not parse) proves nothing:
 
 | Item | Provides |
 |---|---|
 | `name: expr`, `name => expr`, `'name' => expr` | `name`, the expression's type |
-| `...$args` / `(expand) $args` of a sealed `array{…}` shape, `...['a' => …]`, `...($x = ['a' => …])`, `...$c->args()` / `...Helpers::args()` declared to return one | each string key; an optional one possibly |
+| `...$args` / `(expand) $args` of a sealed `array{…}` shape, `...['a' => …]`, `...($x = ['a' => …])`, `...$c->args()` / `...Helpers::args()` declared to return one, `...array_merge($a, ['b' => …])` / `...['b' => …] + $a` PHPStan types as one | each string key; an optional one possibly |
 | the same of a union of such shapes | a key in every member certainly, in some possibly, with the union of its types |
 | `$k => expr` with `$k` of a constant string type, `($k = 'a') => expr` | that name; of a union of constant strings (`($c ? 'a' : 'b') => …`) each possibly |
 | a spread of any other type (a general array, `mixed`, an unsealed or a list shape, an expression proving nothing), a key of any other type | the set opens: any name possibly, the names provided so far and the target's inherited variables with an unknown type |

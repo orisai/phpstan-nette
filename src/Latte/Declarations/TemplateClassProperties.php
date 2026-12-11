@@ -4,16 +4,32 @@ namespace OriPhpstan\Nette\Latte\Declarations;
 
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Trace\Support\RuntimeClasses;
+use PhpParser\Node\Arg;
+use PhpParser\Node\ArrayItem;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\BinaryOp\Plus;
+use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar;
 use PHPStan\Analyser\OutOfClassScope;
+use PHPStan\Analyser\ScopeContext;
+use PHPStan\Analyser\ScopeFactory;
 use PHPStan\DependencyInjection\Container;
+use PHPStan\Node\Expr\TypeExpr;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionException;
 use ReflectionProperty;
+use Throwable;
 use function array_key_exists;
 use function array_keys;
 use function assert;
 use function count;
+use function in_array;
+use function is_string;
 use function ltrim;
 use function strtolower;
 
@@ -25,6 +41,9 @@ use function strtolower;
 // a consumer by hand) the class is read the way PHP loads it.
 final class TemplateClassProperties
 {
+
+	// The template's locals are not the context's variables, so a function reading the calling scope is not typed.
+	private const SCOPE_READING_FUNCTIONS = ['compact', 'extract', 'get_defined_vars', 'func_get_args', 'func_get_arg'];
 
 	private ?Container $container;
 
@@ -148,6 +167,112 @@ final class TemplateClassProperties
 			),
 			'classes' => array_keys($classes),
 		];
+	}
+
+	// The type PHPStan gives a call of a PHP function, or an array union, whose arguments read nothing but literals and
+	// the given variables (array_merge(), array_filter(), `+`), the variables typed as given, described as a PHPDoc type
+	// of the template's global namespace; null for anything else, a project function included (its declaration would be
+	// read). Without a container nothing is known.
+
+	/**
+	 * @param array<string, string> $vars
+	 */
+	public function builtinCallType(Expr $expr, array $vars): ?string
+	{
+		if ($this->container === null || (!$expr instanceof FuncCall && !$expr instanceof Plus)) {
+			return null;
+		}
+
+		try {
+			$typed = $this->typedExpression($expr, $vars);
+			if ($typed === null) {
+				return null;
+			}
+
+			$type = $this->container->getByType(ScopeFactory::class)
+				->create(ScopeContext::create('template.latte'))
+				->getType($typed);
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		return PhpDocTypeQualifier::qualify(
+			ScopeValueTyper::describe($type, $this->typeStringResolver()),
+			ClassNameScope::global(),
+		);
+	}
+
+	// The expression with each variable replaced by its type; null where it reads anything but literals, the variables
+	// and calls of PHP functions not reading the calling scope.
+
+	/**
+	 * @param array<string, string> $vars
+	 */
+	private function typedExpression(Expr $expr, array $vars): ?Expr
+	{
+		if ($expr instanceof Variable) {
+			return is_string($expr->name) && isset($vars[$expr->name])
+				? new TypeExpr($this->typeStringResolver()->resolve($vars[$expr->name]))
+				: null;
+		}
+
+		if (
+			$expr instanceof Scalar\String_
+			|| $expr instanceof Scalar\Int_
+			|| $expr instanceof Scalar\Float_
+			|| $expr instanceof ConstFetch && in_array($expr->name->toLowerString(), ['true', 'false', 'null'], true)
+		) {
+			return $expr;
+		}
+
+		if ($expr instanceof Plus) {
+			$left = $this->typedExpression($expr->left, $vars);
+			$right = $this->typedExpression($expr->right, $vars);
+
+			return $left !== null && $right !== null ? new Plus($left, $right) : null;
+		}
+
+		if ($expr instanceof Array_) {
+			$items = [];
+			foreach ($expr->items as $item) {
+				$key = $item->key === null ? null : $this->typedExpression($item->key, $vars);
+				$value = $this->typedExpression($item->value, $vars);
+				if ($item->byRef || $value === null || ($item->key !== null && $key === null)) {
+					return null;
+				}
+
+				$items[] = new ArrayItem($value, $key, false, [], $item->unpack);
+			}
+
+			return new Array_($items);
+		}
+
+		if (!$expr instanceof FuncCall || !$expr->name instanceof Name || !$this->isBuiltinFunction($expr->name)) {
+			return null;
+		}
+
+		$args = [];
+		foreach ($expr->args as $arg) {
+			$value = $arg instanceof Arg && !$arg->byRef && $arg->name === null
+				? $this->typedExpression($arg->value, $vars)
+				: null;
+			if ($value === null) {
+				return null;
+			}
+
+			$args[] = new Arg($value, false, $arg->unpack);
+		}
+
+		return new FuncCall($expr->name, $args);
+	}
+
+	private function isBuiltinFunction(Name $name): bool
+	{
+		$reflectionProvider = $this->reflectionProvider();
+
+		return !in_array($name->toLowerString(), self::SCOPE_READING_FUNCTIONS, true)
+			&& $reflectionProvider->hasFunction($name, null)
+			&& $reflectionProvider->getFunction($name, null)->isBuiltin();
 	}
 
 	private function typeStringResolver(): TypeStringResolver
