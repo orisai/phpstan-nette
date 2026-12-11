@@ -263,13 +263,13 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		return $this->nette->models($target)
 			|| ComponentTree::operation($target) !== null
 			|| (FormFactories::claims($target) && !$this->overridesPackage($receiver, $frame))
-			|| $this->generated($target) !== null
+			|| $this->generated($target, $frame) !== null
 			|| $this->factoryOf($receiver, $target->getName(), $target) !== null;
 	}
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
-		if ($this->generated($target) !== null) {
+		if ($this->generated($target, $frame) !== null) {
 			return null;
 		}
 
@@ -314,7 +314,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
 	{
-		$generated = $this->generated($target);
+		$generated = $this->generated($target, $frame);
 		if ($generated !== null) {
 			return [[$this->construction($generated, $call), '', [], true]];
 		}
@@ -669,15 +669,26 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	}
 
 	// The class a generated factory's method constructs: an interface's only method `create()`, declaring one class
-	// that can be instantiated.
-	private function generated(ReflectionMethod $target): ?string
+	// that can be instantiated, which no code of the scanned set implements (a class or a counted test double): code the
+	// trace does not read may run instead.
+	private function generated(ReflectionMethod $target, Frame $frame): ?string
 	{
 		$key = $target->getDeclaringClass()->getName() . '::' . $target->getName();
 		if (!array_key_exists($key, $this->generated)) {
 			$this->generated[$key] = $this->generatedClass($target);
 		}
 
-		return $this->generated[$key];
+		$class = $this->generated[$key];
+
+		return $class !== null
+			&& $this->overrides !== null
+			&& $this->overrides->implemented(
+				$this->reflectionProvider->getClass($target->getDeclaringClass()->getName()),
+				$target->getName(),
+				$frame,
+			)
+			? null
+			: $class;
 	}
 
 	private function generatedClass(ReflectionMethod $target): ?string

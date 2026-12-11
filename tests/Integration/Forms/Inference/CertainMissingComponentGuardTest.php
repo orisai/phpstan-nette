@@ -83,6 +83,7 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperDynamicContainerKeepsFormsSeparate.php:53' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperKeepsFormsSeparate.php:54' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MSharedHelperKeepsFormsSeparate.php:55' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MUnfollowedFactoryResult.php:71' => self::TRACED,
 		'Unit/Forms/Component/Fixtures/DumpType/PlainFileVariableClassScoping.php:42' => self::TRACED,
 		'Unit/Forms/Component/Fixtures/DumpType/PlainFileVariableClassScoping.php:56' => self::TRACED,
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypesOnlyNarrow.php:73' => self::NO_OUTSIDE_ADD,
