@@ -24,12 +24,10 @@ final class SubclassRowsClosedExistenceTest extends SubclassRowsExistenceCase
 		$renamedChild = self::NS . 'RowsRenamedChild';
 		$extra = $open . "the subclass $renamedChild may hold it; the subclass $renamedChild declares createComponentExtra()"
 			. $check('extra');
-		$adds = static fn (string $class): string => " Closed project: no subclass of $class overrides addComponent().";
 		$oldTip = static fn (string $factory): string => "No path holds it here, and $old declares no $factory()."
-			. " Closed project: no subclass of $renamed declares $factory()." . $adds($renamed);
-		$tip = static fn (string $class, string $factory, bool $traced = true): string => 'No path holds it here, and'
-			. " $class declares no $factory(). Closed project: no subclass of $class declares $factory()."
-			. ($traced ? $adds($class) : '');
+			. " Closed project: no subclass of $renamed declares $factory().";
+		$tip = static fn (string $class, string $factory): string => "No path holds it here, and $class declares no"
+			. " $factory(). Closed project: no subclass of $class declares $factory().";
 
 		// Row 6: the children of an abstract factory's child are what every concrete subclass's factory adds ('inner'),
 		// possibly what some add ('some').
@@ -38,7 +36,7 @@ final class SubclassRowsClosedExistenceTest extends SubclassRowsExistenceCase
 		return [
 			["Component 'extra' may not exist on $renamed.", 11, $extra],
 			["Component 'ghost' does not exist on $renamed.", 12, $tip($renamed, 'createComponentGhost')],
-			["Component 'nope' does not exist on $abstract.", 12, $tip($abstract, 'createComponentNope', false)],
+			["Component 'nope' does not exist on $abstract.", 12, $tip($abstract, 'createComponentNope')],
 			["Component 'nope' does not exist on $renamed.", 13, $tip($renamed, 'createComponentNope')],
 			["Component 'extra' may not exist on $old.", 15, $extra],
 			[

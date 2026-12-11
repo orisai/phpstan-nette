@@ -89,7 +89,8 @@ final class HierarchyOverrides
 		$consumer = self::consumer($receiver, $frame);
 		$this->depend($this->finality->dependency($receiver, $consumer));
 		$answer = $this->finality->ofMethod($receiver, $target->getName(), $consumer);
-		if ($this->closed($answer)) {
+		$file = $target->getFileName();
+		if ($this->closed($answer, $file !== false && $this->boundary->isFirstParty($file))) {
 			return false;
 		}
 
@@ -130,7 +131,7 @@ final class HierarchyOverrides
 		$dependency = $this->finality->dependency($receiver, $consumer);
 		$this->depend($dependency);
 		$answer = $this->finality->ofClass($receiver, $consumer);
-		if ($this->closed($answer)) {
+		if ($this->closed($answer, false)) {
 			$overrides = false;
 		} elseif ($answer->getReason() !== FinalityAnswer::EXTENDED) {
 			$overrides = self::subclassed($answer);
@@ -183,7 +184,8 @@ final class HierarchyOverrides
 		$answer = $constant === null
 			? $finality->ofClass($class, $consumer)
 			: $finality->ofConstant($class, $constant, $consumer);
-		if ($overrides->closed($answer)) {
+		$file = $class->getFileName();
+		if ($overrides->closed($answer, $file !== null && $overrides->boundary->isFirstParty($file))) {
 			return $class;
 		}
 
@@ -211,13 +213,15 @@ final class HierarchyOverrides
 		}
 	}
 
-	private function closed(FinalityAnswer $answer): bool
+	// A tip names only first-party code (owner, 2026-12-11): an answer about a member of the framework or a vendor
+	// package rules the same, silently.
+	private function closed(FinalityAnswer $answer, bool $stated): bool
 	{
 		if (!$answer->isFinal()) {
 			return false;
 		}
 
-		$tip = $answer->getTip();
+		$tip = $stated ? $answer->getTip() : null;
 		if ($tip !== null) {
 			$this->tips[$tip] = $tip;
 		}
