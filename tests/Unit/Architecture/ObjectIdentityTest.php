@@ -243,12 +243,10 @@ final class ObjectIdentityTest extends BaseTestCase
 			'LatteForms/FormMacroTypeResolver.php' => ['offsetType' => 'c'],
 			'NetteTracing/ComponentTree/ComponentTreeModel.php' => [
 				'definitions' => 'a',
+				'stores' => 'aa',
 				'writes' => 'a',
 			],
-			'NetteTracing/ComponentTree/ComponentTreeTraceHooks.php' => [
-				'construction' => 'b',
-				'stores' => 'aa',
-			],
+			'NetteTracing/ComponentTree/ComponentTreeTraceHooks.php' => ['construction' => 'b'],
 			'NetteTracing/SignalWiring.php' => ['of' => 'cc'],
 		];
 	}

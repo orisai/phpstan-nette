@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
+use OriPhpstan\Trace\Compose\ArrayLocals;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\PathState;
@@ -43,6 +44,8 @@ use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
@@ -51,9 +54,12 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\StaticVar;
+use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Catch_;
+use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Global_;
+use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
@@ -98,6 +104,9 @@ final class ComponentTreeModel
 	/** @var array<string, array{FunctionLike, list<Expr>|null}> */
 	private array $definitions = [];
 
+	/** @var array<int, array{Stmt, list<Assign>}> */
+	private array $stores = [];
+
 	public function __construct(ReflectionProvider $reflectionProvider, ?HierarchyOverrides $overrides = null)
 	{
 		$this->reflectionProvider = $reflectionProvider;
@@ -123,6 +132,145 @@ final class ComponentTreeModel
 	public static function holdsFields(string $id): bool
 	{
 		return ComponentTree::isChild($id);
+	}
+
+	// A container stored where the trace does not keep it - in an array, a property of the traced object, a static
+	// property - is out of sight from there on: what is added through the copy is not seen. A property of the traced
+	// object whose form is asked (kept) and an array local the core keeps by key keep it in sight.
+
+	/**
+	 * @param array<string, true> $kept
+	 */
+	public function stored(Stmt $stmt, Frame $frame, PathState $state, TraceHooks $hooks, array $kept = []): PathState
+	{
+		if (!$stmt instanceof Expression && !$stmt instanceof Return_) {
+			return $state;
+		}
+
+		$stored = [];
+		foreach ($this->stores($stmt) as $assign) {
+			if (
+				ArrayLocals::literal($assign->expr) !== null
+				&& (ArrayLocals::targets($assign->var) !== null || (
+					$assign->var instanceof Variable
+					&& is_string($assign->var->name)
+					&& ArrayLocals::isKept($frame->getNode(), $assign->var->name)
+				))
+			) {
+				continue;
+			}
+
+			$held = self::held($assign->expr, $frame, $state, $hooks);
+			if ($held === []) {
+				continue;
+			}
+
+			$target = $assign->var;
+			$tree = self::tree($state);
+			$added = false;
+			if ($target instanceof ArrayDimFetch) {
+				foreach (Values::of($target->var, $frame, $state, $hooks) as $id => $_) {
+					$added = $added || $tree->tracks($id);
+				}
+			}
+
+			while ($target instanceof ArrayDimFetch) {
+				$target = $target->var;
+			}
+
+			$keeps = $added
+				|| ($target instanceof Variable && is_string($target->name) && $target === $assign->var)
+				|| ($target === $assign->var && self::keepsProperty($target, $frame, $kept))
+				|| (($target instanceof PropertyFetch || $target instanceof NullsafePropertyFetch)
+					&& self::allHolders(Values::of($target->var, $frame, $state, $hooks)));
+			if (!$keeps || $assign->expr instanceof Array_) {
+				$stored += $held;
+			}
+		}
+
+		return $stored === [] ? $state : self::opened($stored, $state);
+	}
+
+	/**
+	 * @param array<string, true> $kept
+	 */
+	private static function keepsProperty(Expr $target, Frame $frame, array $kept): bool
+	{
+		return $target instanceof PropertyFetch
+			&& !$frame->isForeign()
+			&& !$frame->isFree()
+			&& $target->var instanceof Variable
+			&& $target->var->name === 'this'
+			&& $target->name instanceof Identifier
+			&& isset($kept[$target->name->toString()]);
+	}
+
+	// The assignments of a statement that may store a value elsewhere than in a local.
+
+	/**
+	 * @param Expression|Return_ $stmt
+	 * @return list<Assign>
+	 */
+	private function stores(Stmt $stmt): array
+	{
+		$known = $this->stores[spl_object_id($stmt)] ?? null;
+		if ($known !== null && $known[0] === $stmt) {
+			return $known[1];
+		}
+
+		$stores = [];
+		foreach (BodyNodes::find([$stmt], static fn (Node $node): bool => $node instanceof Assign, true) as $assign) {
+			if (
+				$assign instanceof Assign
+				&& (!$assign->var instanceof Variable || !is_string(
+					$assign->var->name,
+				) || $assign->expr instanceof Array_)
+			) {
+				$stores[] = $assign;
+			}
+		}
+
+		$this->stores[spl_object_id($stmt)] = [$stmt, $stores];
+
+		return $stores;
+	}
+
+	/**
+	 * @return array<string, true>
+	 */
+	private static function held(Expr $expr, Frame $frame, PathState $state, TraceHooks $hooks): array
+	{
+		if (!$expr instanceof Array_) {
+			$ids = Values::of($expr, $frame, $state, $hooks);
+			unset($ids[ValueId::ENTRY]);
+
+			return $ids;
+		}
+
+		$ids = [];
+		foreach ($expr->items as $item) {
+			$ids += self::held($item->value, $frame, $state, $hooks);
+		}
+
+		return $ids;
+	}
+
+	/**
+	 * @param array<string, true> $ids
+	 */
+	private static function allHolders(array $ids): bool
+	{
+		if ($ids === []) {
+			return false;
+		}
+
+		foreach ($ids as $id => $_) {
+			if (!ValueId::isHolder($id) && !ComponentTree::isChild($id)) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	// A container a `new` creates is followed from there on, holding no child.

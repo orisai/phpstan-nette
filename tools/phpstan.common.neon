@@ -497,7 +497,7 @@ parameters:
 			identifier: phpat.testTheAreasUseOnlyTheTracingCoresPublicApi
 			message: '#depend on OriPhpstan\\Trace\\Compose\\ArrayLocals$#'
 			count: 3
-			path: ../src/NetteTracing/ComponentTree/ComponentTreeTraceHooks.php
+			path: ../src/NetteTracing/ComponentTree/ComponentTreeModel.php
 		-
 			identifier: phpat.testTheAreasUseOnlyTheTracingCoresPublicApi
 			message: '#depend on OriPhpstan\\Trace\\Summary\\ScopeAccess$#'

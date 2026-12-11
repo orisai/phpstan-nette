@@ -8,7 +8,6 @@ use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
-use OriPhpstan\Trace\Compose\ArrayLocals;
 use OriPhpstan\Trace\Compose\ConditionOutcomes;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Flow;
@@ -20,13 +19,8 @@ use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Compose\Values;
 use OriPhpstan\Trace\Dispatch\DeclarationMemo;
 use OriPhpstan\Trace\Dispatch\DeclaredClasses;
-use OriPhpstan\Trace\Summary\BodyNodes;
 use OriPhpstan\Trace\VendorBoundary;
-use PhpParser\Node;
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\Array_;
-use PhpParser\Node\Expr\ArrayDimFetch;
-use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\CallLike;
@@ -34,8 +28,6 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
-use PhpParser\Node\Expr\NullsafePropertyFetch;
-use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
@@ -43,8 +35,6 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
-use PhpParser\Node\Stmt\Expression;
-use PhpParser\Node\Stmt\Return_;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\TypeCombinator;
@@ -53,7 +43,6 @@ use function array_key_exists;
 use function assert;
 use function count;
 use function in_array;
-use function is_string;
 use function spl_object_id;
 use function strtolower;
 
@@ -79,9 +68,6 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 	/** @var array<int, New_> */
 	private array $constructions = [];
-
-	/** @var array<int, array{Stmt, list<Assign>}> */
-	private array $stores = [];
 
 	/** @var array<string, string|null> */
 	private array $generated = [];
@@ -120,135 +106,10 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		$this->keptProperties[$name] = true;
 	}
 
-	private function keepsProperty(Expr $target, Frame $frame): bool
-	{
-		return $target instanceof PropertyFetch
-			&& !$frame->isForeign()
-			&& !$frame->isFree()
-			&& $target->var instanceof Variable
-			&& $target->var->name === 'this'
-			&& $target->name instanceof Identifier
-			&& isset($this->keptProperties[$target->name->toString()]);
-	}
-
-	// A container stored where the trace does not keep it - in an array, a property of the traced object, a static
-	// property - is out of sight from there on: what is added through the copy is not seen.
+	// A container stored where the trace does not keep it is out of sight from there on (ComponentTreeModel::stored()).
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
-		if (!$stmt instanceof Expression && !$stmt instanceof Return_) {
-			return $state;
-		}
-
-		$stored = [];
-		foreach ($this->stores($stmt) as $assign) {
-			if (
-				ArrayLocals::literal($assign->expr) !== null
-				&& (ArrayLocals::targets($assign->var) !== null || (
-					$assign->var instanceof Variable
-					&& is_string($assign->var->name)
-					&& ArrayLocals::isKept($frame->getNode(), $assign->var->name)
-				))
-			) {
-				continue;
-			}
-
-			$held = $this->held($assign->expr, $frame, $state);
-			if ($held === []) {
-				continue;
-			}
-
-			$target = $assign->var;
-			$tree = ComponentTreeModel::tree($state);
-			$added = false;
-			if ($target instanceof ArrayDimFetch) {
-				foreach (Values::of($target->var, $frame, $state, $this) as $id => $_) {
-					$added = $added || $tree->tracks($id);
-				}
-			}
-
-			while ($target instanceof ArrayDimFetch) {
-				$target = $target->var;
-			}
-
-			$kept = $added
-				|| ($target instanceof Variable && is_string($target->name) && $target === $assign->var)
-				|| ($target === $assign->var && $this->keepsProperty($target, $frame))
-				|| (($target instanceof PropertyFetch || $target instanceof NullsafePropertyFetch)
-					&& self::allHolders(Values::of($target->var, $frame, $state, $this)));
-			if (!$kept || $assign->expr instanceof Array_) {
-				$stored += $held;
-			}
-		}
-
-		return $stored === [] ? $state : ComponentTreeModel::opened($stored, $state);
-	}
-
-	// The assignments of a statement that may store a value elsewhere than in a local.
-
-	/**
-	 * @param Expression|Return_ $stmt
-	 * @return list<Assign>
-	 */
-	private function stores(Stmt $stmt): array
-	{
-		$known = $this->stores[spl_object_id($stmt)] ?? null;
-		if ($known !== null && $known[0] === $stmt) {
-			return $known[1];
-		}
-
-		$stores = [];
-		foreach (BodyNodes::find([$stmt], static fn (Node $node): bool => $node instanceof Assign, true) as $assign) {
-			if (
-				$assign instanceof Assign
-				&& (!$assign->var instanceof Variable || !is_string(
-					$assign->var->name,
-				) || $assign->expr instanceof Array_)
-			) {
-				$stores[] = $assign;
-			}
-		}
-
-		$this->stores[spl_object_id($stmt)] = [$stmt, $stores];
-
-		return $stores;
-	}
-
-	/**
-	 * @return array<string, true>
-	 */
-	private function held(Expr $expr, Frame $frame, PathState $state): array
-	{
-		if (!$expr instanceof Array_) {
-			$ids = Values::of($expr, $frame, $state, $this);
-			unset($ids[ValueId::ENTRY]);
-
-			return $ids;
-		}
-
-		$ids = [];
-		foreach ($expr->items as $item) {
-			$ids += $this->held($item->value, $frame, $state);
-		}
-
-		return $ids;
-	}
-
-	/**
-	 * @param array<string, true> $ids
-	 */
-	private static function allHolders(array $ids): bool
-	{
-		if ($ids === []) {
-			return false;
-		}
-
-		foreach ($ids as $id => $_) {
-			if (!ValueId::isHolder($id) && !ComponentTree::isChild($id)) {
-				return false;
-			}
-		}
-
-		return true;
+		return $this->tree->stored($stmt, $frame, $state, $this, $this->keptProperties);
 	}
 
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool
