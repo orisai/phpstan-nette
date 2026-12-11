@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Architecture;
 use OriPhpstan\Trace\Compose\BudgetListener;
 use OriPhpstan\Trace\Compose\CallableTarget;
 use OriPhpstan\Trace\Compose\Composer;
+use OriPhpstan\Trace\Compose\ConditionOutcomes;
 use OriPhpstan\Trace\Compose\ConvergingState;
 use OriPhpstan\Trace\Compose\DomainState;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
@@ -94,6 +95,7 @@ final class TracingApiTest
 				Selector::classname(BudgetListener::class),
 				Selector::classname(CallableTarget::class),
 				Selector::classname(Composer::class),
+				Selector::classname(ConditionOutcomes::class),
 				Selector::classname(ConvergingState::class),
 				Selector::classname(DomainState::class),
 				Selector::classname(ExpressionTypes::class),

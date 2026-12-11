@@ -22,6 +22,7 @@ use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\JudgedRule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneAttached;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneBranchOutcomes;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructed;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructing;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneGuarded;
@@ -165,6 +166,37 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[self::possible(FormCloneGuarded::class), 40, self::mayHold()],
 			[self::possible(FormCloneGuarded::class), 47, self::mayHold()],
 			[self::possible(FormCloneGuarded::class), 54, self::mayHold()],
+		]);
+	}
+
+	public function testAGuardProvesWhatTheBranchIsEnteredOn(): void
+	{
+		$certain = self::certain(FormCloneBranchOutcomes::class);
+		$possible = self::possible(FormCloneBranchOutcomes::class);
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneBranchOutcomes.php'], [
+			[$certain, 21, self::attached()],
+			[$certain, 33, self::attached()],
+			[$certain, 45, self::attached()],
+			[$certain, 56, self::attached()],
+			[$certain, 68, self::attached()],
+			[$certain, 80, self::attached()],
+			[$possible, 91, self::mayHold()],
+			[$possible, 103, self::mayHold()],
+			[$possible, 112, self::mayHold()],
+			[$possible, 121, self::mayHold()],
+			[$possible, 134, self::mayHold()],
+			[$possible, 147, self::mayHold()],
+			[$certain, 161, self::attached()],
+			[$possible, 174, self::mayHold()],
+			[$possible, 187, self::mayHold()],
+			[$possible, 200, self::mayHold()],
+			[$possible, 213, self::mayHold()],
+			[$certain, 226, self::attached()],
+			[self::certain(FormCloneHolding::class), 238, self::attached()],
+			[self::certain(FormCloneHolding::class), 250, self::attached()],
+			[$possible, 261, self::mayHold()],
+			[self::possible(FormCloneHolding::class), 273, self::mayHold()],
+			[self::possible(FormCloneHolding::class), 286, self::mayHold()],
 		]);
 	}
 

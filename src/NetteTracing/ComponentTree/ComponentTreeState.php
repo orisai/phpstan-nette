@@ -5,9 +5,13 @@ namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Trace\Compose\DomainState;
 use OriPhpstan\Trace\Compose\ValueId;
+use function array_intersect_key;
 use function array_keys;
 use function assert;
+use function implode;
 use function ksort;
+use function strlen;
+use function strncmp;
 
 // The children each container a path follows holds, by parent: per name whether the container holds it (a certainty,
 // conditional is maybe) and the objects it may be, and the reasons a container may hold children the path does not
@@ -26,6 +30,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 	public const UNREAD_CREATOR = 'the container is created by code the trace does not read';
 
 	public const BUDGET = 'the trace spent its budget, so it did not read all code that may add a child';
+
+	// The name of a child a guard on the child's parent proved (`$form->getParent() === $c`), its own name not known.
+	private const GUARDED = "\0parentOf:";
 
 	/** @var array<string, array<int|string, array{Certainty::*, array<string, true>}>> */
 	private array $children;
@@ -286,16 +293,148 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return new self($children, $this->open);
 	}
 
-	// The container may hold any child from here on, one removed before included.
+	// The container holds one of the objects as a child under a name not known, as a guard on the object's parent proved.
+
+	/**
+	 * @param non-empty-array<string, true> $held
+	 */
+	public function withGuardedChild(string $parent, array $held): self
+	{
+		if (!isset($this->open[$parent])) {
+			return $this;
+		}
+
+		ksort($held);
+		$children = $this->children;
+		$children[$parent][self::GUARDED . implode(',', array_keys($held))] = [Certainty::HAPPENS, $held];
+
+		return new self($children, $this->open);
+	}
+
+	// The object is no child of the container, as a guard on its parent proved: no name holds it, so a name holding only
+	// it is absent where the container is closed (an open one may hold an object the path does not know under it); null
+	// where the container holds it for certain.
+	public function withoutChild(string $parent, string $object): ?self
+	{
+		if (!isset($this->open[$parent])) {
+			return $this;
+		}
+
+		$children = $this->children;
+		foreach ($children[$parent] as $name => [$presence, $held]) {
+			if (!isset($held[$object])) {
+				continue;
+			}
+
+			if ($held === [$object => true] && $presence === Certainty::HAPPENS) {
+				return null;
+			}
+
+			if ($held === [$object => true] && $this->open[$parent] === []) {
+				$children[$parent][$name] = [Certainty::NEVER, []];
+
+				continue;
+			}
+
+			unset($held[$object]);
+			$children[$parent][$name] = [$presence, $held];
+		}
+
+		return new self($children, $this->open);
+	}
+
+	// What the guards proved of the container's children may no longer hold: a child may have been detached.
+	public function withGuardsWeakened(string $parent): self
+	{
+		$children = $this->children;
+		foreach ($children[$parent] ?? [] as $name => [$presence, $held]) {
+			if ($presence === Certainty::HAPPENS && self::isGuarded((string) $name)) {
+				$children[$parent][$name] = [Certainty::MAYBE, $held];
+			}
+		}
+
+		return $children === $this->children ? $this : new self($children, $this->open);
+	}
+
+	// What the guards proved of the objects' parents may no longer hold: one of them may have been detached.
+
+	/**
+	 * @param array<string, true> $objects
+	 */
+	public function withGuardsOfWeakened(array $objects): self
+	{
+		$children = $this->children;
+		foreach ($children as $parent => $names) {
+			foreach ($names as $name => [$presence, $held]) {
+				if (
+					$presence === Certainty::HAPPENS
+					&& self::isGuarded((string) $name)
+					&& array_intersect_key($held, $objects) !== []
+				) {
+					$children[$parent][$name] = [Certainty::MAYBE, $held];
+				}
+			}
+		}
+
+		return $children === $this->children ? $this : new self($children, $this->open);
+	}
+
+	// A name taken out of the container may have been a guarded child, unless every object it may be is one the trace
+	// knows and none a guard proved.
+	public function withGuardsWeakenedByRemoval(string $parent, string $name): self
+	{
+		$held = $this->held($parent, $name);
+		foreach ($held as $object => $_) {
+			if (!ValueId::isAllocation($object)) {
+				return $this->withGuardsWeakened($parent);
+			}
+		}
+
+		return $held === [] ? $this->withGuardsWeakened($parent) : $this->withGuardsOfWeakened($held);
+	}
+
+	// Whether a guard proved a child of one of the objects or one of them a child.
+
+	/**
+	 * @param array<string, true> $objects
+	 */
+	public function guards(array $objects): bool
+	{
+		foreach ($this->children as $parent => $names) {
+			foreach ($names as $name => [$presence, $held]) {
+				if (
+					$presence === Certainty::HAPPENS
+					&& self::isGuarded((string) $name)
+					&& (isset($objects[$parent]) || array_intersect_key($held, $objects) !== [])
+				) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	public static function isGuarded(string $name): bool
+	{
+		return strncmp($name, self::GUARDED, strlen(self::GUARDED)) === 0;
+	}
+
+	// The container may hold any child from here on, one removed before included; what code reaching it may have
+	// detached, a guarded child among them, no longer held for certain.
 	public function withOpened(string $parent, string $reason): self
 	{
-		if (!isset($this->open[$parent]) || isset($this->open[$parent][$reason])) {
+		if (!isset($this->open[$parent])) {
 			return $this;
+		}
+
+		if (isset($this->open[$parent][$reason])) {
+			return $this->withGuardsWeakened($parent);
 		}
 
 		$open = $this->open;
 		$open[$parent][$reason] = true;
-		$children = $this->children;
+		$children = $this->withGuardsWeakened($parent)->children;
 		foreach ($children[$parent] as $name => [$presence]) {
 			if ($presence === Certainty::NEVER) {
 				unset($children[$parent][$name]);
