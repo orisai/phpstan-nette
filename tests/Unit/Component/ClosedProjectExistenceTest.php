@@ -62,6 +62,7 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 		);
 	}
 
+	// A tip names the first-party helper build() the answer rests on, never the framework's offsetSet() it rests on too.
 	public function testTheTipsOfTheTracesBehindTheTreesAnswerAreStated(): void
 	{
 		$helper = self::NS . 'HelperControl';
@@ -76,8 +77,7 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 				"Component 'nope' does not exist on $helper.",
 				19,
 				"No path holds it here, and $helper declares no createComponentNope(). Closed project: no class extends"
-					. " $helper. Closed project: no subclass of $helper overrides offsetSet(). Closed project: no subclass of"
-					. " $helper overrides build().",
+					. " $helper. Closed project: no subclass of $helper overrides build().",
 			],
 		]);
 	}
