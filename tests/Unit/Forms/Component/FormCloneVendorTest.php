@@ -273,7 +273,6 @@ final class FormCloneVendorTest extends BaseTestCase
 		};
 
 		$checked = $create(new UiForm());
-		// @phpstan-ignore orisai.nette.component.constantExistenceCheck (the factory runs, what the test pins)
 		self::assertTrue(isset($checked['form']));
 		self::assertCloneThrows($checked);
 
@@ -282,9 +281,7 @@ final class FormCloneVendorTest extends BaseTestCase
 		self::assertCloneThrows($nullable);
 
 		foreach ([
-			// @phpstan-ignore orisai.nette.component.constantExistenceCheck (the factory returns none, what the test pins)
 			static fn (Control $c): bool => isset($c['form']),
-			// @phpstan-ignore notIdentical.alwaysTrue (the factory returns none, what the test pins)
 			static fn (Control $c): bool => $c->getComponent('form', false) !== null,
 		] as $guard) {
 			try {

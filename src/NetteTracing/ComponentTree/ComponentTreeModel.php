@@ -68,6 +68,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionClass;
 use ReflectionMethod;
+use ReflectionNamedType;
 use function array_key_first;
 use function array_keys;
 use function array_map;
@@ -98,6 +99,8 @@ final class ComponentTreeModel
 
 	private ?HierarchyOverrides $overrides;
 
+	private bool $lazyReadsYieldLaterAdds;
+
 	/** @var array<string, array{FunctionLike, bool}> */
 	private array $writes = [];
 
@@ -107,10 +110,17 @@ final class ComponentTreeModel
 	/** @var array<int, array{Stmt, list<Assign>}> */
 	private array $stores = [];
 
-	public function __construct(ReflectionProvider $reflectionProvider, ?HierarchyOverrides $overrides = null)
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		?HierarchyOverrides $overrides = null,
+		bool $lazyReadsYieldLaterAdds = false
+	)
 	{
+		// A lazy read on a container a method running after the constructor may have added the child to gives that
+		// child: the factory runs only where the name is free.
 		$this->reflectionProvider = $reflectionProvider;
 		$this->overrides = $overrides;
+		$this->lazyReadsYieldLaterAdds = $lazyReadsYieldLaterAdds;
 	}
 
 	public static function tree(PathState $state): ComponentTreeState
@@ -392,14 +402,31 @@ final class ComponentTreeModel
 			$read = ComponentTree::lazyRead(self::tree($state), $parent, $name, $class);
 			if ($read === ComponentTree::FACTORY || $read === ComponentTree::OVERRIDDEN) {
 				$throws = false;
+				// A factory that may return no component adds none: the read throws, a check finds none.
+				$noneReturned = $read === ComponentTree::FACTORY
+					&& $tree->presence($parent, $name) !== Certainty::HAPPENS
+					&& self::factoryMayReturnNone($class, $name);
+				$mayThrow = $mayThrow || $noneReturned;
+				$absentOnSome = $noneReturned && !$throwing;
+				$later = $this->lazyReadsYieldLaterAdds
+					&& $read === ComponentTree::FACTORY
+					&& $tree->presence($parent, $name) !== Certainty::HAPPENS
+					&& in_array(ComponentTreeState::LATER, $tree->openReasons($parent), true)
+					&& !($parent === ValueId::ENTRY && self::inFinalConstructor($frame))
+						? self::unknownChild($parent, $name)
+						: [];
 				if ($returned !== [] && $returned !== [ValueId::UNKNOWN => true]) {
 					// A child some joined path holds is what the read gives there: the factory runs only where it is absent.
 					$prior = isset($tree->children($parent)[$name]) ? $tree->held($parent, $name) : [];
-					$tree = $tree->withPresent($parent, $name, $returned + $prior);
-					$held += $prior;
+					$tree = $absentOnSome
+						? $tree->withMaybePresent($parent, $name, $returned + $prior + $later)
+						: $tree->withPresent($parent, $name, $returned + $prior + $later);
+					$held += $prior + $later;
 				} elseif ($tree->presence($parent, $name) !== Certainty::HAPPENS) {
 					$tree = $read === ComponentTree::FACTORY
-						? $tree->withPresent($parent, $name, self::unknownChild($parent, $name))
+						? ($absentOnSome
+							? $tree->withMaybePresent($parent, $name, self::unknownChild($parent, $name))
+							: $tree->withPresent($parent, $name, self::unknownChild($parent, $name)))
 						: $tree->withOpened($parent, ComponentTreeState::OVERRIDE);
 				}
 			} elseif ($read === ComponentTree::NO_FACTORY) {
@@ -648,6 +675,40 @@ final class ComponentTreeModel
 
 	// A child whose object the trace does not know, named for its parent and name, so a join with a path holding a known
 	// object keeps that it may be another one.
+
+	// The trace runs the constructor of a final class: no code ran on the object before it.
+	private static function inFinalConstructor(Frame $frame): bool
+	{
+		$root = $frame;
+		while ($root->getCaller() !== null) {
+			$root = $root->getCaller();
+		}
+
+		return strtolower($root->getMethodName()) === '__construct' && $root->getEntryClass()->isFinal();
+	}
+
+	// The factory of the name declares a return that may be no component (none declared, a nullable one, void).
+
+	/**
+	 * @param ReflectionClass<covariant object> $class
+	 */
+	private static function factoryMayReturnNone(ReflectionClass $class, string $name): bool
+	{
+		$factory = ContainerLazyRead::factoryMethodFor($name);
+		if ($factory === null || !$class->hasMethod($factory)) {
+			return true;
+		}
+
+		$type = $class->getMethod($factory)->getReturnType();
+
+		return $type === null
+			|| $type->allowsNull()
+			|| ($type instanceof ReflectionNamedType && in_array(
+				strtolower($type->getName()),
+				['void', 'never'],
+				true,
+			));
+	}
 
 	/**
 	 * @return array<string, true>

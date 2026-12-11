@@ -455,8 +455,8 @@ abstract class CloneBaseControl extends Control
 PHP;
 	}
 
-	// A clone after the form of the factory in another file was created: certain through the component trace, whose read
-	// of the factory's file is a dependency of the clone's file.
+	// A clone in the constructor after the form of the factory in another file was created: certain through the component
+	// trace, whose read of the factory's file is a dependency of the clone's file.
 	private static function cloneControl(): string
 	{
 		return <<<'PHP'
@@ -465,11 +465,11 @@ PHP;
 final class CloneControl extends CloneBaseControl
 {
 
-	public function copy(): self
+	public function __construct()
 	{
 		$this['form'];
 
-		return clone $this;
+		$copy = clone $this;
 	}
 
 }
@@ -490,8 +490,8 @@ final class CloneHoldingControl extends CloneBaseControl
 PHP;
 	}
 
-	// A clone after the form of a child's factory in other files was created: certain through the component trace
-	// reading under the child.
+	// A clone in the constructor after the form of a child's factory in other files was created: certain through the
+	// component trace reading under the child.
 	private static function cloneNested(): string
 	{
 		return <<<'PHP'
@@ -502,11 +502,11 @@ use Nette\Application\UI\Control;
 final class CloneNestedControl extends Control
 {
 
-	public function copy(): self
+	public function __construct()
 	{
 		$this['holding']['form'];
 
-		return clone $this;
+		$copy = clone $this;
 	}
 
 	protected function createComponentHolding(): CloneHoldingControl
@@ -528,13 +528,11 @@ PHP;
 final class CloneGuardedControl extends CloneBaseControl
 {
 
-	public function copy(): ?self
+	public function __construct()
 	{
 		if (isset($this['form'])) {
-			return clone $this;
+			$copy = clone $this;
 		}
-
-		return null;
 	}
 
 }

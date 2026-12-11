@@ -160,8 +160,9 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 				[self::certain('getPresenter'), 20, $certain],
 				// aRemovedChildReadByNameIsDetached(): possibly before, the read was not the one object
 				[self::certain('getPresenter'), 29, $certain],
-				// aChildItsFactoryCreatedIsDetachedByTheUnset(): silent before
-				[self::certain('getPresenter'), 37, $certain],
+				// aChildItsFactoryCreatedIsDetachedByTheUnset(): a method running before may have added another child under
+				// the name, which the read gives instead
+				[$possibly, 37, $prefix . 'it is attached on some paths reaching it; the receiver may be another component' . $advice],
 				[$possibly, 49, $prefix . 'it is attached on some paths reaching it' . $advice],
 				// iteratedChildrenAreTheHeldOnes(): silent before, the loop variable held nothing; each run may yield a
 				// child an earlier run removed
