@@ -229,12 +229,12 @@ final class CollectedAddFacts implements AddFacts
 		return $overrides;
 	}
 
-	public function declarations(): array
+	public function declarationsByFile(): array
 	{
 		$declarations = [];
-		foreach ($this->entries() as [, $fileDeclarations]) {
-			foreach ($fileDeclarations as $declaration) {
-				$declarations[] = $declaration;
+		foreach ($this->entries() as $file => [, $fileDeclarations]) {
+			if ($fileDeclarations !== []) {
+				$declarations[$file] = $fileDeclarations;
 			}
 		}
 

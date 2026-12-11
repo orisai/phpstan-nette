@@ -1860,8 +1860,13 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   `get_class($x) === OldName::class` is never true; a class-string keyed map (DI metadata by type, a Latte template
   class) holds the original's name. None of these is resolved: they are strings, read as written.
 - **A dead declaration without an alias** is no class for the index (it never exists at runtime); PHPStan may still
-  reflect it, and the nette lookups read it as written (`DeclaredHierarchy` keeps it: its collector sees the AST, not
-  the index). Kept as a follow-up.
+  reflect it. Since later the same day the adds index agrees (coordinator's default, owner to confirm): the
+  declarations it reads from the syntax tree keep only those the core's index reads as code that may run
+  (`Finality::declaredIn()`, `ComponentAdds::running()`, in the adds facts of the file and in `DeclaredHierarchy`), and
+  a name only such declarations declare is no subclass candidate, so PHPStan's reflection of it gives no reason either
+  (`tests/Unit/Component/SubclassRows/RowsDeadOrderControl.php`: its `createComponentNope()` made RowsOrderControl's
+  `nope` "may not exist" in a closed project, now certain as in an open one). A file the index did not read keeps its
+  declarations as written.
 - **Dependencies** (later the same day): every routed lookup records the resolution of the name it was asked (the
   core's `Finality::aliasDependency()`, its digest moving when an alias for or of the name appears or goes): the tree's
   `TracedComponentChildren::childOf()` on its answer, `TracedFormShapes`' entry points in the shape store's recorder
@@ -1872,7 +1877,7 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   value, and its removal not at all (`AliasResolutionInvalidationTest`: adding the alias file re-analysed the reader and
   the alias file alone and settled on a stale "may not exist" from the dead declaration's adds facts). The digest
   moving for the aliases of a name too (the coordinator's design) re-analyses the file declaring the original along
-  with the reader and the dead declaration's file.
+  with the reader (its adds facts resolve the name it declares; the dead declaration declares none).
 
 ## The tracing core's public API, 2026-11-29
 

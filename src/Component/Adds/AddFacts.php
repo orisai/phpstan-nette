@@ -20,9 +20,9 @@ interface AddFacts
 {
 
 	/**
-	 * @return list<Declaration>
+	 * @return array<string, list<Declaration>>
 	 */
-	public function declarations(): array;
+	public function declarationsByFile(): array;
 
 	/**
 	 * @return array<string, string>
