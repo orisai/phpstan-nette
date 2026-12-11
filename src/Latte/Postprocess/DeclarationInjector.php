@@ -134,7 +134,7 @@ final class DeclarationInjector
 		$this->phpParser = $phpParser;
 		$this->edgeIndex = $edgeIndex;
 		$this->universe = $universe;
-		$this->argTyper = new ArgTyper($edgeIndex->getAdapterAccessor());
+		$this->argTyper = new ArgTyper($edgeIndex->getAdapterAccessor(), $edgeIndex->getTemplateClassProperties());
 		$this->capturedOverlay = $capturedOverlay;
 		$this->declaredVarsResolver = new DeclaredVarsResolver($edgeIndex);
 	}

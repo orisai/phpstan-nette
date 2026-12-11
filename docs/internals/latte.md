@@ -591,14 +591,18 @@ overrides an earlier one, a written `a: …` after `...$args` wins and before it
 its type proves: of a lone variable the includer context's type; of an expression reading nothing but literals and
 the context's variables the type PHP evaluates it to (`ArgTyper::evaluated()`): an array literal whose keys are
 constant strings a sealed shape (its values typed as written arguments are, a repeated key taking the last value), a
-string literal that constant string, an assignment `($x = …)` its value, a ternary the union of its results. Anything
-else (a call, a constant, a property, an integer key, a key with a quote or a backslash, Latte syntax PHP does not
-parse) proves nothing:
+string literal that constant string, an assignment `($x = …)` its value, a ternary the union of its results, and a
+method call its declared return (`ArgTyper::callReturn()`, `TemplateClassProperties::methodReturn()`): a public method
+of a variable whose context type is one class (`...$control->args()`), or a static method of a named class
+(`...Helpers::args()`), with one signature whose return does not depend on its arguments (no template or conditional
+type). The call runs once, where PHP evaluates the argument array; only its declared return is read, never what it does.
+Anything else (a function call, a call on a union or a nullable receiver, a constant, a property, an integer key, a key
+with a quote or a backslash, Latte syntax PHP does not parse) proves nothing:
 
 | Item | Provides |
 |---|---|
 | `name: expr`, `name => expr`, `'name' => expr` | `name`, the expression's type |
-| `...$args` / `(expand) $args` of a sealed `array{…}` shape, `...['a' => …]`, `...($x = ['a' => …])` | each string key; an optional one possibly |
+| `...$args` / `(expand) $args` of a sealed `array{…}` shape, `...['a' => …]`, `...($x = ['a' => …])`, `...$c->args()` / `...Helpers::args()` declared to return one | each string key; an optional one possibly |
 | the same of a union of such shapes | a key in every member certainly, in some possibly, with the union of its types |
 | `$k => expr` with `$k` of a constant string type, `($k = 'a') => expr` | that name; of a union of constant strings (`($c ? 'a' : 'b') => …`) each possibly |
 | a spread of any other type (a general array, `mixed`, an unsealed or a list shape, an expression proving nothing), a key of any other type | the set opens: any name possibly, the names provided so far and the target's inherited variables with an unknown type |
@@ -609,7 +613,11 @@ undefined variable of the target `orisai.nette.latte.possiblyUndefinedVariable`,
 parameters take a key by name (Latte binds `$ʟ_args[N] ?? $ʟ_args['name']`), so a shape provides them as well; an
 integer key would bind one by position, so a shape with one opens the set. The rows are pinned at runtime per Latte
 line by `UnpackedArgumentsParityTest`; PHP before 8.1 throws on unpacking string keys, which PHPStan itself reports on
-the compiled array (`arrayUnpacking.stringOffset`).
+the compiled array (`arrayUnpacking.stringOffset`). The classes whose declared returns typed an argument on an edge reaching a template, at
+any hop above it, are referenced from the template's compiled code (`ContextResolver::argumentCallClasses()`,
+`DependencyEdgeEmitter::emitArgumentCallRefs()`): the includer calls the method itself, but the included template's
+contexts depend on the declaration too, and PHPStan's result cache propagates one hop only
+(`CalledArgumentInvalidationTest`).
 
 A same-file block include becomes a direct call of the block method (`BlockDispatchEliminator`). Arguments unpacking an
 array or keyed by an expression have no position or name the syntax tells, so they are evaluated once into

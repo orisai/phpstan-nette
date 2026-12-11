@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Includes;
 
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
+use OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties;
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use PhpParser\ErrorHandler\Collecting;
@@ -10,8 +11,12 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Float_;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
@@ -30,9 +35,11 @@ use function implode;
 use function is_string;
 use function preg_match;
 use function preg_replace;
+use function sort;
 use function sprintf;
 use function strpbrk;
 use function strtolower;
+use const SORT_STRING;
 
 // Reads an include-family site's argument list through the installed adapter, so no consumer
 // tokenizes Latte syntax itself.
@@ -41,11 +48,34 @@ final class ArgTyper
 
 	private LatteVersionAdapterAccessor $adapterAccessor;
 
+	private ?TemplateClassProperties $classes;
+
 	private ?Parser $parser = null;
 
-	public function __construct(LatteVersionAdapterAccessor $adapterAccessor)
+	/** @var array<string, true> */
+	private array $classesRead = [];
+
+	public function __construct(LatteVersionAdapterAccessor $adapterAccessor, ?TemplateClassProperties $classes = null)
 	{
 		$this->adapterAccessor = $adapterAccessor;
+		$this->classes = $classes;
+	}
+
+	// The classes whose declared method returns typed the site's unpacked and key expressions in this context: what the
+	// provided names depend on besides the templates.
+
+	/**
+	 * @return list<string>
+	 */
+	public function callClasses(IncludeTarget $site, TemplateContext $context): array
+	{
+		$this->classesRead = [];
+		$this->typeArgs($site, $context);
+		$classes = array_map('strval', array_keys($this->classesRead));
+		$this->classesRead = [];
+		sort($classes, SORT_STRING);
+
+		return $classes;
 	}
 
 	// What the arguments provide in Latte's order (a later item overrides an earlier one, as in the PHP array the tag
@@ -70,7 +100,9 @@ final class ArgTyper
 					? $context->getVars()[$arg->getVariable()] ?? 'mixed'
 					: $this->evaluated($arg->getSource(), $context, false) ?? 'mixed';
 				$shapes = self::shapes($type);
-				$unpacked = $arg->getVariable() !== null ? '$' . $arg->getVariable() : $arg->getSource();
+				$unpacked = $arg->getVariable() !== null
+					? '$' . $arg->getVariable()
+					: (string) preg_replace('~^\s*(?:\.\.\.|\(expand\))\s*~', '', $arg->getSource());
 				if ($shapes === null) {
 					$opener ??= sprintf('unpacks %s (%s), whose keys are not known', $unpacked, $type);
 					self::openUp($vars, $maybe);
@@ -322,32 +354,32 @@ final class ArgTyper
 		}
 
 		return $key
-			? self::keyType($stmts[0]->expr, $context->getVars())
-			: self::arrayType($stmts[0]->expr, $context->getVars());
+			? $this->keyType($stmts[0]->expr, $context->getVars())
+			: $this->arrayType($stmts[0]->expr, $context->getVars());
 	}
 
 	/**
 	 * @param array<string, string> $vars
 	 */
-	private static function keyType(Expr $expr, array $vars): ?string
+	private function keyType(Expr $expr, array $vars): ?string
 	{
 		if ($expr instanceof String_) {
 			return self::quoted($expr->value);
 		}
 
-		return self::evaluatedThrough($expr, $vars, static fn (Expr $inner): ?string => self::keyType($inner, $vars));
+		return $this->evaluatedThrough($expr, $vars, fn (Expr $inner): ?string => $this->keyType($inner, $vars));
 	}
 
 	/**
 	 * @param array<string, string> $vars
 	 */
-	private static function arrayType(Expr $expr, array $vars): ?string
+	private function arrayType(Expr $expr, array $vars): ?string
 	{
 		if (!$expr instanceof Array_) {
-			return self::evaluatedThrough(
+			return $this->evaluatedThrough(
 				$expr,
 				$vars,
-				static fn (Expr $inner): ?string => self::arrayType($inner, $vars),
+				fn (Expr $inner): ?string => $this->arrayType($inner, $vars),
 			);
 		}
 
@@ -372,10 +404,14 @@ final class ArgTyper
 	 * @param array<string, string> $vars
 	 * @param callable(Expr): (string|null) $evaluate
 	 */
-	private static function evaluatedThrough(Expr $expr, array $vars, callable $evaluate): ?string
+	private function evaluatedThrough(Expr $expr, array $vars, callable $evaluate): ?string
 	{
 		if ($expr instanceof Variable) {
 			return is_string($expr->name) ? $vars[$expr->name] ?? null : null;
+		}
+
+		if ($expr instanceof MethodCall || $expr instanceof StaticCall) {
+			return $this->callReturn($expr, $vars);
 		}
 
 		if ($expr instanceof Assign) {
@@ -390,6 +426,52 @@ final class ArgTyper
 		}
 
 		return null;
+	}
+
+	// A call evaluates once, where PHP evaluates the argument array; only its declared return is read, never what the
+	// call does: a public method of a variable of one class type, or a static method of a named class.
+
+	/**
+	 * @param array<string, string> $vars
+	 * @param MethodCall|StaticCall $call
+	 */
+	private function callReturn(Expr $call, array $vars): ?string
+	{
+		if ($this->classes === null || !$call->name instanceof Identifier) {
+			return null;
+		}
+
+		if ($call instanceof MethodCall) {
+			$class = $call->var instanceof Variable && is_string($call->var->name)
+				? self::className($vars[$call->var->name] ?? null)
+				: null;
+		} else {
+			$class = $call->class instanceof Name && !$call->class->isSpecialClassName()
+				? $call->class->toString()
+				: null;
+		}
+
+		if ($class === null) {
+			return null;
+		}
+
+		$return = $this->classes->methodReturn($class, $call->name->toString(), $call instanceof StaticCall);
+		if ($return === null) {
+			return null;
+		}
+
+		foreach ($return['classes'] as $read) {
+			$this->classesRead[$read] = true;
+		}
+
+		return $return['type'];
+	}
+
+	private static function className(?string $type): ?string
+	{
+		$node = $type !== null ? PhpDocTypeQualifier::parse($type) : null;
+
+		return $node instanceof IdentifierTypeNode ? $node->name : null;
 	}
 
 	// A value is typed as a written argument's: a literal by its kind, a variable by the context.

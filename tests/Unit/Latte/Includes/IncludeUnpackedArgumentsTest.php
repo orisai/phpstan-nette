@@ -12,7 +12,6 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
-use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_map;
@@ -212,7 +211,7 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 		self::assertSame(
 			[
 				"2 orisai.nette.latte.includePossiblyMissingVariable Include target 'part.latte' requires variable \$a (int)"
-				. " that might not be provided. | This include unpacks {$this->spread()}\$n ? ['a' => 1] : [] (array{'a': int}|array{}), which might"
+				. " that might not be provided. | This include unpacks \$n ? ['a' => 1] : [] (array{'a': int}|array{}), which might"
 				. " not have the key 'a', and it has no default.",
 			],
 			$this->diagnostics("{varType int \$n}\n{include 'part.latte', ...\$n ? ['a' => 1] : []}\n"),
@@ -224,7 +223,7 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 		self::assertSame(
 			[
 				"1 orisai.nette.latte.includePossiblyMissingVariable Include target 'part.latte' requires variable \$a (int)"
-				. " that might not be provided. | This include unpacks {$this->spread()}array_merge(['a' => 1]) (mixed), whose keys are not known,"
+				. " that might not be provided. | This include unpacks array_merge(['a' => 1]) (mixed), whose keys are not known,"
 				. ' and it has no default.',
 			],
 			$this->diagnostics("{include 'part.latte', ...array_merge(['a' => 1])}\n"),
@@ -315,11 +314,6 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 				. ($d->getTip() !== null ? ' | ' . $d->getTip() : ''),
 			$checker->check('page.latte', $resolver->contextsFor('page.latte')),
 		);
-	}
-
-	private function spread(): string
-	{
-		return InstalledVersionsGuard::latteMajor() === 2 ? '' : '...';
 	}
 
 	private function resolver(): ContextResolver

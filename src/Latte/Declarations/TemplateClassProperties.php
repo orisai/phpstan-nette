@@ -4,13 +4,18 @@ namespace OriPhpstan\Nette\Latte\Declarations;
 
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
 use OriPhpstan\Trace\Support\RuntimeClasses;
+use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionException;
 use ReflectionProperty;
 use function array_key_exists;
+use function array_keys;
 use function assert;
+use function count;
+use function ltrim;
+use function strtolower;
 
 // The variables a template class declares, as a template rendered with it has them (Template::getParameters(): every
 // public property, static, inherited and trait ones included, no @property tag), read through PHPStan's reflection
@@ -29,6 +34,9 @@ final class TemplateClassProperties
 
 	/** @var array<string, array<string, string>|null> */
 	private array $read = [];
+
+	/** @var array<string, array{type: string, classes: list<string>}|null> */
+	private array $returns = [];
 
 	public function __construct(?Container $container)
 	{
@@ -89,6 +97,57 @@ final class TemplateClassProperties
 		}
 
 		return $this->read[$class] = $types;
+	}
+
+	// The declared return type of a public method a template calls, described as a PHPDoc type of the template's global
+	// namespace, with the classes it was read from (the receiver's and the declaring one); null for an unknown class
+	// or method, a static call of an instance method, a method of several signatures or one whose return depends on
+	// its arguments (templates, conditional types). Without a container nothing is known.
+
+	/**
+	 * @return array{type: string, classes: list<string>}|null
+	 */
+	public function methodReturn(string $class, string $method, bool $static): ?array
+	{
+		$class = ltrim($class, '\\');
+		$key = strtolower($class) . '::' . strtolower($method) . ($static ? '::static' : '');
+		if (array_key_exists($key, $this->returns)) {
+			return $this->returns[$key];
+		}
+
+		if ($this->container === null || !$this->reflectionProvider()->hasClass($class)) {
+			return $this->returns[$key] = null;
+		}
+
+		$reflection = $this->reflectionProvider()->getClass($class);
+		if (!$reflection->hasMethod($method)) {
+			return $this->returns[$key] = null;
+		}
+
+		$methodReflection = $reflection->getMethod($method, new OutOfClassScope());
+		$variants = $methodReflection->getVariants();
+		if (
+			!$methodReflection->isPublic()
+			|| ($static && !$methodReflection->isStatic())
+			|| count($variants) !== 1
+		) {
+			return $this->returns[$key] = null;
+		}
+
+		$returnType = $variants[0]->getReturnType();
+		if ($returnType->hasTemplateOrLateResolvableType()) {
+			return $this->returns[$key] = null;
+		}
+
+		$classes = [$reflection->getName() => true, $methodReflection->getDeclaringClass()->getName() => true];
+
+		return $this->returns[$key] = [
+			'type' => PhpDocTypeQualifier::qualify(
+				ScopeValueTyper::describe($returnType, $this->typeStringResolver()),
+				ClassNameScope::global(),
+			),
+			'classes' => array_keys($classes),
+		];
 	}
 
 	private function typeStringResolver(): TypeStringResolver

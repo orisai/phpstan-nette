@@ -1313,6 +1313,16 @@ the extension that follows them.
   throws on unpacking an array with string keys, and PHPStan's own `arrayUnpacking.stringOffset` reports it on the
   compiled array; the include contract does not duplicate that, it takes the keys as provided on every PHP version.
 
+## A called include argument, coordinator's defaults of 2026-12-11 (owner to confirm)
+
+- **A method call proves what its declared return proves**, applying "A literal spread or a computed key is proven from
+  its type at the include" (2026-12-06): `...$c->args()` of a variable typed as one class and `...Helpers::args()`
+  provide the keys of the declared sealed shape certainly, its optional keys possibly; a general array, a return
+  depending on the arguments (a template, a conditional type) or a receiver that is not one class opens the set
+  ("possibly", as ruled). The call is not re-evaluated and its effects are not modelled: only the return is typed.
+- **Function calls stay open** (`array_merge()` declares a general array; its precise return is PHPStan's dynamic
+  extension, which needs the scope at the site).
+
 ## A clone of a control is certain where attachment is provable, 2026-12-04
 
 - **A control's clone is possible unless the attachment of a form at the clone is provable** (owner, 2026-12-04: "Keep

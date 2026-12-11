@@ -57,7 +57,7 @@ final class IncludeContractChecker
 		$this->universe = $universe;
 		$this->contextResolver = $contextResolver;
 		$this->typeStringResolver = $typeStringResolver;
-		$this->argTyper = new ArgTyper($index->getAdapterAccessor());
+		$this->argTyper = new ArgTyper($index->getAdapterAccessor(), $index->getTemplateClassProperties());
 		$this->declaredVarsResolver = new DeclaredVarsResolver($index);
 		$this->capturedOverlay = $capturedOverlay;
 		$this->includeIsolation = $includeIsolation;
