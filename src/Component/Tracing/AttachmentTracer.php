@@ -35,6 +35,7 @@ use ReflectionMethod;
 use function in_array;
 use function is_array;
 use function realpath;
+use function sprintf;
 use function strtolower;
 
 // Traces a body on its own, from a state in which nothing is known of its parameters, as the component attachment
@@ -391,6 +392,21 @@ final class AttachmentTracer
 		}
 
 		return $classes === [] ? null : $classes;
+	}
+
+	// The closed project's assumption constructedClasses() rests on for the class, null where it rests on none (a final
+	// class): no class extends it, or each of its subclasses runs its constructor.
+	public function constructionTip(ClassReflection $class, Scope $scope): ?string
+	{
+		if ($class->isFinalByKeyword() || $this->finality === null || !$this->finality->isClosedProject()) {
+			return null;
+		}
+
+		$answer = $this->finality->ofClass($class, $scope->getFile(), $scope);
+
+		return $answer->isFinal()
+			? $answer->getTip()
+			: sprintf('Closed project: every subclass of %s runs its constructor.', $class->getName());
 	}
 
 	// The body of a method of the class, as the method summaries read it.
