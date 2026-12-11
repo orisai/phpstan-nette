@@ -896,7 +896,9 @@ final class ComponentTreeModel
 			$factory = ContainerLazyRead::factoryOf($class, $segment);
 			$held = ContainerLazyRead::holdsChildAfterRead($segment, $tree->presence($id, $segment), $factory);
 			$presence = $presence === null || $presence === $held ? $held : Certainty::MAYBE;
-			foreach ($tree->openReasons($id) as $reason) {
+			// A name the path took out or a check found absent is absent whatever else the container may hold.
+			$taken = $held === Certainty::NEVER && isset($tree->children($id)[$segment]);
+			foreach ($taken ? [] : $tree->openReasons($id) as $reason) {
 				$reasons[$reason] = true;
 			}
 
