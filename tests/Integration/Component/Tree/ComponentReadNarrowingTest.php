@@ -33,6 +33,23 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 
 	private const NARROWINGS = [
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
+		// A child a check holds in the branch it is entered on, and one the constructor adds on some paths.
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:13:252-269' => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:16:318-333' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:17:342-357' => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:20:399-435' => 'Nette\\ComponentModel\\IComponent|null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:27:556-571' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:28:587-602' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:29:618-635' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:34:712-729' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:36:759-776' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:42:860-877' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:43:886-903' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:49:982-1020' => 'Nette\\ComponentModel\\IComponent|null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild|null',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:54:1072-1089' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:59:1168-1185' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:60:1217-1234' => 'Nette\\ComponentModel\\IComponent -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/BranchOutcomes/BranchOutcomesControl.php:61:1241-1258' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
 		// A child the constructor adds, on every path or on some.
 		'Doubles/Component/Existence/CaughtReadPresenter.php:31:648-667' => 'mixed~null -> Nette\\Application\\UI\\Control',
 		'Doubles/Component/Existence/CaughtReadPresenter.php:36:744-777' => 'Nette\\ComponentModel\\IComponent -> Nette\\Application\\UI\\Control',
@@ -53,6 +70,8 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:195:6844-6883' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:59:1250-1262' => 'Nette\\Application\\UI\\Component -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild',
+		'Unit/Component/ClosedProjectExistence/HelperControl.php:18:350-363' => 'mixed~null -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',
+		'Unit/Component/ClosedProjectExistence/HelperControl.php:25:484-497' => 'Nette\\ComponentModel\\IComponent -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',
 		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:53:1341-1379' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf|null',
 		// A handler's parameter read as the path of the object it was registered on.
 		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:61:1387-1401' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderOtherLeaf',
