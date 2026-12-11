@@ -6,7 +6,6 @@ use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\Class_;
-use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\NodeFinder;
@@ -98,16 +97,29 @@ final class FileFactIndex
 	{
 		$ast = $this->parseFile($file);
 
+		$functions = [];
+		$classLikes = [];
+		foreach ((new NodeFinder())->find(
+			$ast,
+			static fn (Node $node): bool => $node instanceof Function_ || $node instanceof Class_ || $node instanceof Trait_,
+		) as $node) {
+			if ($node instanceof Function_) {
+				$functions[] = $node;
+			} elseif ($node instanceof Class_ || $node instanceof Trait_) {
+				$classLikes[] = $node;
+			}
+		}
+
 		$facts = [];
 		// A free function is a callee like any other - the callee key is a bare name - and a hand-over
 		// to one is dropped for want of a param fact unless its body is read here too.
-		foreach ((new NodeFinder())->findInstanceOf($ast, Function_::class) as $function) {
+		foreach ($functions as $function) {
 			foreach ($this->recognizer->freeFunctionParamMutations($function) as $fact) {
 				$facts[] = $fact;
 			}
 		}
 
-		foreach ($this->fileClassLikes($ast) as $classLike) {
+		foreach ($classLikes as $classLike) {
 			$className = DeclaredNames::ofClass($classLike);
 			if ($className === null) {
 				continue;
@@ -170,22 +182,6 @@ final class FileFactIndex
 		} catch (ParserErrorsException $e) {
 			return [];
 		}
-	}
-
-	/**
-	 * @param array<Node> $ast
-	 * @return list<Class_|Trait_>
-	 */
-	private function fileClassLikes(array $ast): array
-	{
-		$classLikes = [];
-		foreach ((new NodeFinder())->findInstanceOf($ast, ClassLike::class) as $node) {
-			if ($node instanceof Class_ || $node instanceof Trait_) {
-				$classLikes[] = $node;
-			}
-		}
-
-		return $classLikes;
 	}
 
 }

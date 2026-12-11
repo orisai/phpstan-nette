@@ -403,6 +403,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
+- Forms: the registration facts of a file are read off one walk of each function body (`Forms\Graph\FunctionNodes`) and
+  one walk of the file, instead of a walk per recognition and per closure
 - Tests: the tests pinning template property findings switch off shipmonk/dead-code-detector 1.5's Latte usage
   provider (`Toolkit\DetectorLatteProvider`), so those findings come from the library's provider alone
 - Forms: the read point (`ReadPoint`), the event locator and the visible adds ask the tracing core's variable effects
