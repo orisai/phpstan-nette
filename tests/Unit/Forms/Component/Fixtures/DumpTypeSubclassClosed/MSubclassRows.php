@@ -111,3 +111,65 @@ final class MSubclassRowsFactoryTwo extends MSubclassRowsAbstractFactoryControl
 $evaluated = 'namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeSubclassClosed;'
 	. ' final class MSubclassRowsEvaluated extends MSubclassRowsAbstractControl {}';
 eval($evaluated);
+
+// A protected property holding a form (design-rulings.md 2026-12-11): no subclass accesses $held, one adds to $touched, the abstract class's subclass does not touch its form.
+class MSubclassRowsHolderControl extends Control
+{
+
+	protected Form $held;
+
+	protected Form $touched;
+
+	public function __construct()
+	{
+		$this->held = new Form();
+		$this->held->addText('name');
+		$this->touched = new Form();
+		$this->touched->addText('name');
+	}
+
+	public function render(): void
+	{
+		dumpType($this->held->getValues('array')); // => array{name: string}
+		dumpType($this->touched->getValues('array')); // => array{name: string, ...<string, mixed>}
+	}
+
+}
+
+final class MSubclassRowsHolderExtendedControl extends MSubclassRowsHolderControl
+{
+
+	public function handleTouch(): void
+	{
+		$this->touched->addText('extra');
+	}
+
+}
+
+abstract class MSubclassRowsAbstractHolderControl extends Control
+{
+
+	protected Form $held;
+
+	public function __construct()
+	{
+		$this->held = new Form();
+		$this->held->addText('name');
+	}
+
+	public function render(): void
+	{
+		dumpType($this->held->getValues('array')); // => array{name: string}
+	}
+
+}
+
+final class MSubclassRowsConcreteHolderControl extends MSubclassRowsAbstractHolderControl
+{
+
+	public function handleRead(): void
+	{
+		$this->getName();
+	}
+
+}

@@ -1903,6 +1903,24 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   `tests/Unit/Component/DoubleExistence{Closed,Open}{Counted,Uncounted}Test.php` (`FakedControl` doubled by
   `FakeFakedControl`, `MockedControl` by `createMock()`; the test code inside the analysed paths).
 
+## A protected property holding a form, coordinator's defaults of 2026-12-11 (owner to confirm)
+
+- **Closed project: closed where no counted subclass accesses the property.** A subclass may change what the property
+  holds without writing it (`$this->form->addText('x')` reads `form`), so counting the writers
+  (`Finality::writersOf()`) is not enough: `TracedFormShapes::subclassMayAccess()` asks `Finality::accessorsOf()`, the
+  counted subclasses whose code names the property at all (`->p`, `?->p`, `::$p` that is no method call; a dynamic
+  name and a trait the index does not know count for every property; a generated double has no code of the project
+  and accesses nothing). The dependency is the writes key (`dependency($class, $file, true)`): an edit of a subclass
+  body starting or stopping to access the property re-analyses the reader
+  (`PropertyAccessInvalidationTest`). Where the index does not answer, the property stays open.
+- **Open project: the strict reading** (R4, 2026-12-08): a protected property of a concrete class holds what the class
+  and its parents write, subclasses known or not; one of an abstract class stays open (its objects are subclasses the
+  project may not see, R2). Moved: `PropertyFormVisibilityOpens.php` (the protected form of a concrete class is no
+  longer open in the default open project).
+- **Public properties stay as ruled**: open, code outside the class may write them.
+- Fixtures: `DumpTypeSubclass{Closed,Open}/MSubclassRows.php` (`MSubclassRowsHolderControl`: `$held` no subclass
+  accesses, `$touched` one adds to; `MSubclassRowsAbstractHolderControl`).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

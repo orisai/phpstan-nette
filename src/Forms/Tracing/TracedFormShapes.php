@@ -1850,6 +1850,33 @@ final class TracedFormShapes implements FormShapes
 		return $this->finality->ofClass($class, $class->getFileName())->isFinal();
 	}
 
+	// Whether code of a subclass may change what the protected property holds: a final class has none. An open project
+	// reads a concrete class strictly, as only what it and its parents do, an abstract one as extended by code it does
+	// not see (design-rulings.md 2026-12-08). A closed project counts the subclasses: one whose code accesses the
+	// property, read or written (`$this->form->addText('x')` changes the form without writing the property); a generated
+	// double has no code of the project. Where the class hierarchy index does not answer, a subclass is not ruled out.
+	private function subclassMayAccess(ClassReflection $class, string $property): bool
+	{
+		if ($class->isFinalByKeyword()) {
+			return false;
+		}
+
+		if ($this->finality === null) {
+			return true;
+		}
+
+		if (!$this->finality->isClosedProject()) {
+			return $class->isAbstract();
+		}
+
+		$dependency = $this->finality->dependency($class, $class->getFileName(), true);
+		if ($dependency !== null) {
+			$this->cache->recorder()->recordValue($dependency[0], $dependency[1]);
+		}
+
+		return $this->finality->accessorsOf($class, $property, $class->getFileName()) !== [];
+	}
+
 	// Per method of the class read from first-party code (lowercased): the methods calling it on `$this`, the methods
 	// named as a callable (`[$this, 'm']`, `$this->m(...)`), and whether each is private.
 
@@ -2684,7 +2711,7 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		$declared = $class->getNativeReflection()->getProperty($propertyName);
-		$open = $declared->isPublic() || ($declared->isProtected() && !$this->notExtended($class));
+		$open = $declared->isPublic() || ($declared->isProtected() && $this->subclassMayAccess($class, $propertyName));
 		$binders = [];
 		$readers = [];
 		foreach ($class->getNativeReflection()->getMethods() as $method) {

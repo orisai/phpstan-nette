@@ -10,11 +10,9 @@ class PropertyFormVisibilityHeldForm extends Form
 
 }
 
-/**
- * The SAME constructor body as the private row, differing only in the properties' visibility. A
- * public property is writable by any caller and a protected one by any subclass body, neither of
- * which the per-class fold enumerates, so both stay OPEN — the visible controls still resolve.
- */
+// The same constructor body as the private row, differing only in the properties' visibility. A public property is
+// writable by any caller, so it stays open; a protected one of a concrete class in an open project reads as the class
+// writes it (design-rulings.md 2026-12-08), the closed project's subclass rows in DumpTypeSubclassClosed.
 class PropertyFormVisibilityOpens
 {
 
@@ -34,7 +32,7 @@ class PropertyFormVisibilityOpens
 	public function go(): void
 	{
 		dumpType($this->publicForm->getValues()); // => Nette\Utils\ArrayHash{name: string, ...<mixed>}
-		dumpType($this->protectedForm->getValues()); // => Nette\Utils\ArrayHash{name: string, ...<mixed>}
+		dumpType($this->protectedForm->getValues()); // => Nette\Utils\ArrayHash{name: string}
 		dumpType($this->publicForm['name']); // => Nette\Forms\Controls\TextInput
 	}
 

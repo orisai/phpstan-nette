@@ -541,6 +541,11 @@ PHP;
 final class Overriding extends Holder
 {
 
+	public function handleTouch(): void
+	{
+		$this->form->addText('other');
+	}
+
 }
 
 PHP;

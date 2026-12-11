@@ -190,7 +190,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   subclass overrides (test doubles per the tracing core's `countTestDoubles`), is final for every domain: the
   attachment, forms, component-tree and Latte traces follow the helper as final (an abstract class's too, decided by
   its subclasses), `static::CONST` reads the class's constant where no scanned subclass redeclares it, a component read the class does not hold is certainly missing (the tip stating the assumption), a
-  protected form handler or property of the class is not written by other code, and a clone of the class copies what
+  protected form handler or property of the class is not written by other code (a protected property of an extended
+  class holds what the class writes where no scanned subclass accesses it; in an open project a concrete class's
+  always, an abstract one's never), and a clone of the class copies what
   its constructor attached (of an extended class too where each scanned subclass runs its constructor); where a scanned subclass overrides the helper or a counted test double replaces it, the
   findings resting on it are possible, in an open project too (the class hierarchy is read in every project type; an
   `eval()` or a `class_alias()` of names it cannot read is not read, nor a declaration that cannot run, and an alias
