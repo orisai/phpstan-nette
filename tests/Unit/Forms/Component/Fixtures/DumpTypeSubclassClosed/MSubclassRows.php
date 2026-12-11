@@ -106,3 +106,8 @@ final class MSubclassRowsFactoryTwo extends MSubclassRowsAbstractFactoryControl
 	}
 
 }
+
+// Not read by the class hierarchy index (design-rulings.md 2026-12-11): the rows answer as without it.
+$evaluated = 'namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeSubclassClosed;'
+	. ' final class MSubclassRowsEvaluated extends MSubclassRowsAbstractControl {}';
+eval($evaluated);

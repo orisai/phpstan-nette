@@ -42,7 +42,7 @@ final class SubclassUniverse
 	}
 
 	// The named concrete subclasses, sorted, and whether an anonymous one exists; null where the index does not answer
-	// (no Finality, a final class, a class not scanned, an incomplete index).
+	// (no Finality, a final class, a class not scanned).
 
 	/**
 	 * @return array{list<string>, bool}|null
