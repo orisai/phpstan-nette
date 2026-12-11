@@ -192,6 +192,34 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		]);
 	}
 
+	// A component container's offsetGet() never gives null: the right operand of `$this['x'] ?? …` and a `$this['x'] ===
+	// null` arm do not run where the child is held; a foreign ArrayAccess, an array and a child held on some paths
+	// may still fall through.
+	public function testAReadOfAHeldChildNeverGivesNull(): void
+	{
+		$control = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\BranchOutcomes\\CoalescedReadControl';
+		$never = static fn (string $factory): string => "No path holds it here, and $control declares no $factory().";
+		$this->analyse([__DIR__ . '/../../Doubles/Component/BranchOutcomes/CoalescedReadControl.php'], [
+			["Component 'fallback' does not exist on $control.", 38, $never('createComponentFallback')],
+			["Component 'impossible' does not exist on $control.", 39, $never('createComponentImpossible')],
+			[
+				"Component 'someFallback' may not exist on $control.",
+				40,
+				'It is added on some paths only' . self::check('someFallback'),
+			],
+			[
+				"Component 'foreignFallback' may not exist on $control.",
+				41,
+				'It is added on some paths only' . self::check('foreignFallback'),
+			],
+			[
+				"Component 'arrayFallback' may not exist on $control.",
+				42,
+				'It is added on some paths only' . self::check('arrayFallback'),
+			],
+		]);
+	}
+
 	public function testAReadInsideATryCatchingWhatAMissingChildThrows(): void
 	{
 		$presenter = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\CaughtReadPresenter';
