@@ -1878,6 +1878,13 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   the alias file alone and settled on a stale "may not exist" from the dead declaration's adds facts). The digest
   moving for the aliases of a name too (the coordinator's design) re-analyses the file declaring the original along
   with the reader (its adds facts resolve the name it declares; the dead declaration declares none).
+- **The rules' own class-name entry points need no resolver** (later the same day; the ~76 `getObjectClassNames()`
+  sites): a name taken from a type either feeds a routed lookup (the existence, tree, form-shape and override
+  answers resolve and record it) or asks PHPStan's reflection, which reads an alias's members and ancestry as the
+  original's and a dead declaration as written, as above. No choke point narrower than the routed lookups exists:
+  wrapping the names at each site would duplicate what the lookups do. Pinned by `AliasResolutionInvalidationTest`,
+  whose reader reaches the lookups through an array access and through `getComponent()`, on the control and on its
+  form.
 
 ## Test doubles on the pending existence path, coordinator's defaults of 2026-12-11 (owner to confirm)
 
