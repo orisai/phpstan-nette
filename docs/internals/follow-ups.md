@@ -400,6 +400,16 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
     recorded through the trace's read files; a spawn test edits the factory and counts the reanalysed files. Fixtures:
     a factory returning a form, a non-form, a union, a dynamic add under the name, a subclass override closed and
     open, an abstract class (`FormCloneGuarded::addedOnSomePaths()` and the `?UiForm` factory rows move).
+    The sound half is in (2026-12-11): the attachment trace's lazy read on a container a method running after the
+    constructor may have added to (anywhere but in a final class's constructor) gives an object the path does not know
+    under the name besides the factory's, and a
+    factory declaring a return that may be no component (none, nullable, `void`) adds the child on some paths only
+    (`FormCloneLaterAdd`; `FormCloneAttached` 28/34, `FormCloneUnderChild` 14/20, `FormCloneGuarded` 16/23/30 and
+    `NamedChildrenFixture` 37 moved to possibly; the clones `WarmRunCostSpawnTest` proves run in constructors now). What
+    is left is the precision: the adds under the name need every
+    file, which the trace at the clone does not have, so the clone is to be pended with the names it waits on and
+    judged at the end of the run (as `TypedCloneJudgementRule` judges the typed clone), certain where the factory's
+    return classes and every add under the name are forms and nothing opens the name.
 - **Per-position domain hooks** (owner agreed 2026-12-11; [design-rulings.md](design-rulings.md#the-order-within-a-statement-per-position-owner-agreed-2026-12-11)):
   blocked on the core, which asks no domain at an `Ir\Assignment` position and asks `TraceHooks::leaf()` for a split
   statement at its end. The patch (orisai/phpstan-trace, not applied): an optional `Compose\PositionEffects` on a
