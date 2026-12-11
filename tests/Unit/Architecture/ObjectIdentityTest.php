@@ -179,8 +179,8 @@ final class ObjectIdentityTest extends BaseTestCase
 				'isInRuleCallback' => 'b',
 			],
 			'Forms/Inference/FormAccessExpressionTypeResolver.php' => [
+				'answered' => 'c',
 				'certainlyMissing' => 'c',
-				'getType' => 'c',
 				'getValueType' => 'c',
 				'getValuesType' => 'c',
 				'heldType' => 'c',

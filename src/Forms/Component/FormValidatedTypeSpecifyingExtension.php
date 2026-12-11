@@ -119,7 +119,12 @@ final class FormValidatedTypeSpecifyingExtension implements MethodTypeSpecifying
 			return new SpecifiedTypes();
 		}
 
-		$validated = new FormShapeType($className, $shape, true);
+		$validated = new FormShapeType(
+			$className,
+			$shape,
+			true,
+			FormShapeType::isPositionalIn($scope->getType($node->var)),
+		);
 
 		return $this->typeSpecifier->create($node->var, $validated, TypeSpecifierContext::createTruthy(), $scope);
 	}

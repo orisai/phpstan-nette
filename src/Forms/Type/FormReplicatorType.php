@@ -26,6 +26,8 @@ final class FormReplicatorType extends ObjectType
 
 	private FormShape $own;
 
+	private bool $positional;
+
 	private ?string $cacheDescription = null;
 
 	/**
@@ -40,13 +42,28 @@ final class FormReplicatorType extends ObjectType
 		string $replicatorClass,
 		string $innerRowClass,
 		FormShape $innerRowShape,
-		FormShape $ownShape
+		FormShape $ownShape,
+		bool $positional = false
 	)
 	{
 		$this->innerRow = new FormShapeType($innerRowClass, $innerRowShape);
 		$this->innerRowShape = $innerRowShape;
 		$this->own = $ownShape;
+		$this->positional = $positional;
 		parent::__construct($replicatorClass);
+	}
+
+	// Its own children are the replicator where one expression of a body is read (FormShapeType::isPositional()).
+	public function isPositional(): bool
+	{
+		return $this->positional;
+	}
+
+	public function withPositional(): self
+	{
+		return $this->positional
+			? $this
+			: new self($this->getClassName(), $this->innerRow->getClassName(), $this->innerRowShape, $this->own, true);
 	}
 
 	/**
@@ -66,7 +83,13 @@ final class FormReplicatorType extends ObjectType
 
 	public function withClass(string $replicatorClass): self
 	{
-		return new self($replicatorClass, $this->innerRow->getClassName(), $this->innerRowShape, $this->own);
+		return new self(
+			$replicatorClass,
+			$this->innerRow->getClassName(),
+			$this->innerRowShape,
+			$this->own,
+			$this->positional,
+		);
 	}
 
 	public function isOffsetAccessible(): TrinaryLogic
@@ -217,6 +240,7 @@ final class FormReplicatorType extends ObjectType
 	public function equals(Type $type): bool
 	{
 		return $type instanceof self
+			&& $this->positional === $type->positional
 			&& parent::equals($type)
 			&& $this->innerRow->describe(VerbosityLevel::cache()) === $type->innerRow->describe(VerbosityLevel::cache())
 			&& $this->own->describe(VerbosityLevel::cache()) === $type->own->describe(VerbosityLevel::cache());
@@ -227,7 +251,9 @@ final class FormReplicatorType extends ObjectType
 	{
 		if ($level->isCache()) {
 			return $this->cacheDescription ??= parent::describe($level) . '<' . $this->innerRow->describe($level) . ', '
-				. sha1($this->own->describe(VerbosityLevel::cache(), true)) . '>';
+				. sha1(
+					$this->own->describe(VerbosityLevel::cache(), true),
+				) . ($this->positional ? ',positional' : '') . '>';
 		}
 
 		return 'array<int|string, ' . $this->innerRow->describe($level) . '>';

@@ -18,7 +18,7 @@ final class MVariableChaseFromReplicatorOffset extends Control
 		});
 
 		$row = $form['rep'][0];
-		dumpType($row['username']); // => Nette\Forms\Controls\TextInput
+		dumpType($row['username']); // => Nette\ComponentModel\IComponent
 
 		return $form;
 	}
