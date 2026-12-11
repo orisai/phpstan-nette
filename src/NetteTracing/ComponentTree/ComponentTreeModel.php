@@ -387,12 +387,16 @@ final class ComponentTreeModel
 			&& ($throwAt === null || !self::isFalse($args[$throwAt] ?? null));
 		$mayThrow = false;
 		$throws = $exact;
+		$held = $returned;
 		foreach ($parents as $parent => $class) {
 			$read = ComponentTree::lazyRead(self::tree($state), $parent, $name, $class);
 			if ($read === ComponentTree::FACTORY || $read === ComponentTree::OVERRIDDEN) {
 				$throws = false;
 				if ($returned !== [] && $returned !== [ValueId::UNKNOWN => true]) {
-					$tree = $tree->withPresent($parent, $name, $returned);
+					// A child some joined path holds is what the read gives there: the factory runs only where it is absent.
+					$prior = isset($tree->children($parent)[$name]) ? $tree->held($parent, $name) : [];
+					$tree = $tree->withPresent($parent, $name, $returned + $prior);
+					$held += $prior;
 				} elseif ($tree->presence($parent, $name) !== Certainty::HAPPENS) {
 					$tree = $read === ComponentTree::FACTORY
 						? $tree->withPresent($parent, $name, self::unknownChild($parent, $name))
@@ -412,7 +416,7 @@ final class ComponentTreeModel
 			}
 		}
 
-		$changed = self::withTree($state, $tree);
+		$changed = self::withResult($call, $frame, self::withTree($state, $tree), $held === $returned ? [] : $held);
 
 		return $throwing && ($throws || $mayThrow) ? [Flow::THROW, $changed, $changed] : [Flow::NEXT, $changed];
 	}
@@ -983,8 +987,8 @@ final class ComponentTreeModel
 
 	// What a read of a child by a literal name finds on the path before it runs: whether each container the receiver may
 	// be holds the child once the lazy read has run, the reasons one may hold children the path does not name, whether
-	// the receiver is the traced object alone, and the name; UNKNOWN for a receiver the tree does not follow, null for a
-	// call that reads no named child.
+	// the receiver is the traced object alone and the path did nothing under the name (the class answers that read), and
+	// the name; UNKNOWN for a receiver the tree does not follow, null for a call that reads no named child.
 
 	/**
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
@@ -1054,7 +1058,7 @@ final class ComponentTreeModel
 				$reasons[ComponentTreeState::OVERRIDE] = true;
 			}
 
-			$onThis = $onThis && $id === ValueId::ENTRY;
+			$onThis = $onThis && $id === ValueId::ENTRY && !isset($tree->children($id)[$segment]);
 		}
 
 		return $presence === null

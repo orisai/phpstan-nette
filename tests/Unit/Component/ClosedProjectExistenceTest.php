@@ -82,6 +82,59 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 		]);
 	}
 
+	// A child a method running after the constructor adds on one path is possibly there after the join, in test code too.
+	public function testAChildAddedOnOnePathOfAMethodMayExist(): void
+	{
+		$source = self::NS . 'ConditionalAddControl';
+		$test = self::NS . 'Tests\\ConditionalAddControlTest';
+		$this->analyse([
+			__DIR__ . '/ClosedProjectExistence/ConditionalAddControl.php',
+			__DIR__ . '/ClosedProjectExistence/Tests/ConditionalAddControlTest.php',
+		], [
+			[
+				"Component 'maybe' may not exist on $source.",
+				17,
+				'The container may hold children the analysis does not name: a method running after the constructor may add'
+					. " a child. Check isset(\$container['maybe']) before reading it.",
+			],
+			[
+				"Component 'maybe' may not exist on $test.",
+				18,
+				'The container may hold children the analysis does not name: a method running after the constructor may add'
+					. " a child. Check isset(\$container['maybe']) before reading it.",
+			],
+			[
+				"Component 'nope' does not exist on $source.",
+				20,
+				"No path holds it here, and $source declares no createComponentNope().",
+			],
+			[
+				"Component 'nope' does not exist on $test.",
+				21,
+				"No path holds it here, and $test declares no createComponentNope().",
+			],
+		]);
+	}
+
+	// A read of a child a factory creates, on a path joined with one that read it before, gives the child read there.
+	public function testALazyReadAfterAJoinKeepsTheChildReadBefore(): void
+	{
+		$control = self::NS . 'LazyReadJoinControl';
+		$this->analyse([__DIR__ . '/ClosedProjectExistence/LazyReadJoinControl.php'], [
+			[
+				"Component 'other' may not exist on $control.",
+				23,
+				'The container may hold children the analysis does not name: a method running after the constructor may add'
+					. " a child. Check isset(\$container['other']) before reading it.",
+			],
+			[
+				"Component 'nope' does not exist on $control.",
+				24,
+				"No path holds it here, and $control declares no createComponentNope().",
+			],
+		]);
+	}
+
 	// A container written into an array or a static property may get children through the copy.
 	public function testAContainerStoredInAnArrayOrAStaticPropertyMayGetChildren(): void
 	{
