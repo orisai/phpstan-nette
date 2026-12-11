@@ -2802,7 +2802,9 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   `typeError` finding, since then nothing assigned), maybe is unknown. `$presenter` of a control: `attachment()` — every
   use of the control (and of the classes whose non-component-factory methods return it, one hop per factory) in
   first-party non-test files: `render*()` called on it is `outside` (the site), unless the same method or function
-  attached the same variable by `addComponent()` on an earlier line (`FileUses` kind `attach`, the receiver a creator);
+  attached the same variable by `addComponent()` on an earlier line and assigns it on no line in between (`FileUses`
+  kind `attach`, the receiver a creator; `FileUses::variableWrites()`, since 2026-12-11: before, a reassigned variable
+  counted as attached);
   a return in `createComponent*()` names a creator, a pass to a call, a return elsewhere, `::class` or a static call is
   unknown; creators must be presenters or attached controls (recursive, a cycle is unknown). A `::class` argument of
   `getComponents()`, `lookup()`, `lookupPath()`, `monitor()` or `unmonitor()` selects existing components and is no

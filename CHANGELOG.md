@@ -348,7 +348,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   instead of PHPStan's `property.uninitialized`; test code (unless `component.adds.fromTests` counts it) and files only
   reading a template's properties leave no template class to PHPStan; a control's `$presenter` is initialised where
   every creation of the control is a component factory of a presenter or an attached control (or an `addComponent()`
-  of one, a `render()` after it in the same body included; selecting children by class, `getComponents(false,
+  of one, a `render()` after it in the same body included unless the variable is assigned again in between; selecting children by class, `getComponents(false,
   X::class)`, creates none), and possibly uninitialised where first-party code renders the control outside one; a
   property a shared base template class declares is judged for each concrete template class extending it, and PHPStan's
   report on the base class is replaced only when every concrete class is answered; where a template class stays with

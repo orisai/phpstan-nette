@@ -42,6 +42,9 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 					. ' assign it.',
 				'LooseRenderTemplate.php:10 :: property.uninitialized :: Class LooseRenderTemplate has an uninitialized'
 					. ' property $presenter. Give it default value or assign it in the constructor.',
+				'ReassignedControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
+					. ' ReassignedTemplate::$presenter might not be assigned: render path ReassignedControl::render() does'
+					. ' not always assign it.',
 				'ShopDetailTemplate.php:10 :: property.uninitialized :: Class ShopDetailTemplate has an uninitialized property'
 					. ' $item. Give it default value or assign it in the constructor.',
 				'ShopPresenter.php:7 :: orisai.nette.latte.templatePropertiesNotFollowed :: Template properties of the'
@@ -90,6 +93,8 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 				. ' of type OtherControl.';
 		}
 
+		$tips[] = 'ReassignedControl::$presenter Reassigner.php:15 renders ReassignedControl outside a presenter, where'
+			. ' the template factory assigns no $presenter.';
 		$tips[] = 'ShopPresenter::$perAction ';
 		$tips[] = 'StandaloneControl::$presenter LegacyRunner.php:13 renders StandaloneControl outside a presenter, where'
 			. ' the template factory assigns no $presenter.';
@@ -573,6 +578,73 @@ final class MismatchControl extends Control
 
 }
 PHP,
+				'ReassignedControl' => <<<'PHP'
+/**
+ * @property-read ReassignedTemplate $template
+ */
+final class ReassignedControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/reassigned.latte');
+	}
+
+}
+PHP,
+				'ReassignedTemplate' => <<<'PHP'
+final class ReassignedTemplate extends Template
+{
+
+	public Presenter $presenter;
+
+}
+PHP,
+				'ReattachedControl' => <<<'PHP'
+/**
+ * @property-read ReattachedTemplate $template
+ */
+final class ReattachedControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/reattached.latte');
+	}
+
+}
+PHP,
+				'ReattachedTemplate' => <<<'PHP'
+final class ReattachedTemplate extends Template
+{
+
+	public Presenter $presenter;
+
+}
+PHP,
+				'Reassigner' => <<<'PHP'
+final class Reassigner
+{
+
+	public function swap(HostPresenter $presenter): void
+	{
+		$control = new ReassignedControl();
+		$presenter->addComponent($control, 'swapped');
+		$control = new ReassignedControl();
+		$control->render();
+	}
+
+	public function reattach(HostPresenter $presenter): void
+	{
+		$control = new ReattachedControl();
+		$presenter->addComponent($control, 'first');
+		$control = new ReattachedControl();
+		$presenter->addComponent($control, 'second');
+		$control->render();
+	}
+
+}
+PHP,
 				'UserEntity' => <<<'PHP'
 final class UserEntity
 {
@@ -669,7 +741,7 @@ PHP);
 
 		$corpus['templates/Account/default.latte'] = "ok\n";
 		$corpus['templates/Shop/detail.latte'] = "ok\n";
-		foreach (['chat', 'fragment', 'attached', 'nested', 'standalone', 'loose-render', 'mounted', 'early-render', 'headline', 'hinted', 'mismatch'] as $template) {
+		foreach (['chat', 'fragment', 'attached', 'nested', 'standalone', 'loose-render', 'mounted', 'early-render', 'headline', 'hinted', 'mismatch', 'reassigned', 'reattached'] as $template) {
 			$corpus[$template . '.latte'] = "ok\n";
 		}
 

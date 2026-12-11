@@ -1041,7 +1041,9 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"): `$c = new X; $presenter->addComponent($c, 'x');
   $c->render();` — an `addComponent()` of a value of the control is a creation by the receiver (a presenter or an
   attached control, as for a component factory; a receiver of unknown class is no claim), and a `render*()` of the same
-  variable in the same method or function on a later line is no render outside a presenter (`FileUses` kind `attach`).
+  variable in the same method or function on a later line is no render outside a presenter (`FileUses` kind `attach`);
+  one assigning the variable again on a line in between renders another object, outside a presenter (2026-12-11,
+  owner to confirm).
 - **The factory's variables follow the installed nette/application line** (owner, 2026-11-29: "take into account these
   variables might be assigned manually and newer TemplateFactory versions skip them (via try + TypeError catch) when type
   in Template class does not match, therefore e.g. $user can be an entity instead of nette/security's User class").

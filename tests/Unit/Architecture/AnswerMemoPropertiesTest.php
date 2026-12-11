@@ -170,6 +170,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 					'methodReturns',
 					'writeTargets',
 					'attachedTo',
+					'variableWrites',
 					'classFilters',
 				],
 				self::INPUT_ONLY,

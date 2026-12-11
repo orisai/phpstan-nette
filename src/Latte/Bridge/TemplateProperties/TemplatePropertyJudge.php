@@ -43,7 +43,6 @@ use function implode;
 use function in_array;
 use function ksort;
 use function ltrim;
-use function min;
 use function preg_match;
 use function preg_quote;
 use function preg_replace;
@@ -1566,8 +1565,7 @@ final class TemplatePropertyJudge
 						continue;
 					}
 
-					$key = $use['class'] . '::' . $use['method'] . '$' . $use['variable'];
-					$attachedAt[$key] = min($attachedAt[$key] ?? $use['line'], $use['line']);
+					$attachedAt[$use['class'] . '::' . $use['method'] . '$' . $use['variable']][] = $use['line'];
 					foreach ($this->resolved($use['receivers']) as $receiver) {
 						if ($receiver === FileUses::UNKNOWN || $receiver === FileUses::TEMPLATE) {
 							$unknown = true;
@@ -1577,6 +1575,11 @@ final class TemplatePropertyJudge
 					}
 				}
 
+				$writtenAt = [];
+				foreach ($uses->variableWrites() as $write) {
+					$writtenAt[$write['class'] . '::' . $write['method'] . '$' . $write['variable']][] = $write['line'];
+				}
+
 				foreach ($uses->uses() as $use) {
 					if ($use['kind'] === 'attach' || !in_array($lower, $this->resolved($use['classes']), true)) {
 						continue;
@@ -1584,10 +1587,12 @@ final class TemplatePropertyJudge
 
 					$method = $use['method'] ?? '';
 					if ($use['kind'] === 'call' && strncmp((string) $use['member'], 'render', 6) === 0) {
-						$attached = $use['variable'] === null
-							? null
-							: $attachedAt[$use['class'] . '::' . $use['method'] . '$' . $use['variable']] ?? null;
-						if ($attached === null || $attached >= $use['line']) {
+						$key = $use['class'] . '::' . $use['method'] . '$' . $use['variable'];
+						if ($use['variable'] === null || !self::attachedBefore(
+							$attachedAt[$key] ?? [],
+							$writtenAt[$key] ?? [],
+							$use['line'],
+						)) {
 							$outside[] = sprintf('%s:%d', basename($file), $use['line']);
 						}
 					} elseif (
@@ -1646,6 +1651,31 @@ final class TemplatePropertyJudge
 		}
 
 		return $this->attachments[$control] = [self::ATTACHED, null, $roots];
+	}
+
+	// A variable attached on an earlier line of the method and not assigned again between the attach and the line.
+
+	/**
+	 * @param list<int> $attaches
+	 * @param list<int> $writes
+	 */
+	private static function attachedBefore(array $attaches, array $writes, int $line): bool
+	{
+		foreach ($attaches as $attach) {
+			if ($attach >= $line) {
+				continue;
+			}
+
+			foreach ($writes as $write) {
+				if ($write > $attach && $write < $line) {
+					continue 2;
+				}
+			}
+
+			return true;
+		}
+
+		return false;
 	}
 
 	private static function isComponentFactory(string $method): bool

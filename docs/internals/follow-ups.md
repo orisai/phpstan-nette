@@ -313,7 +313,8 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
 - **Template properties** ([latte.md](latte.md#template-properties)): a presenter's per-action template classes
   (`formatTemplateClass()` with the action) are left to PHPStan instead of judging each action's contexts against its
   own class; the `addComponent()` attachment matches a variable by name and line order (a reassignment between the
-  attach and the render, or a closure defined before and run after, is not told apart); a template class configured
+  attach and the render makes the render one outside a presenter since 2026-12-11; a closure defined before the attach
+  and run after it is not told apart, as the line order cannot say when a closure runs); a template class configured
   as the factory's `templateClass` without a container loader is not found (a scan of `.neon` files would); a template
   stored in a property and rendered in another method is an end context (tracing the property within the class would
   let it count).
