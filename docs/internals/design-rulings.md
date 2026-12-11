@@ -1619,6 +1619,19 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   into the closed tip a finding prints, so a class-level read (PHP or template, decided at once or at the end of the
   run) states them; a read the attachment trace observes states the trace's own tips (`AttachmentTrace::
   getClosedTips()`). The forms shapes and the Latte render facts carry none yet (follow-ups.md, design written).
+- **A tip names only a helper of the analysed code** (OWNER-CONFIRMED 2026-12-11: "Limit them"): an answer about a
+  method declared in vendor code (nette's `addComponent()`, `offsetSet()`) is ruled the same, its dependency recorded
+  the same, and adds no tip; one about a first-party method does ("Closed project: no subclass of X overrides
+  build()."). The rule is in `HierarchyOverrides::closed()`: `mayOverride()` states the tip where the target method's
+  file is first-party, `lateStatic()` where the class is, `mayOverridePackage()` (nette/forms' self-called methods)
+  never. A finding resting only on framework methods keeps what it printed before the tips channel (b49047a6,
+  74b34eb3): the component reads their generic closed-project tip (`ChildExistence::openness()`, "no subclass of X
+  declares createComponentX()" or "no class extends X"), the attachment trace's findings none. The stored tree answers
+  carry the tips, so `ChildAnswerStore` format 5. Moved: `SubclassRowsClosedExistenceTest` (" Closed project: no
+  subclass of X overrides addComponent()." gone from every row); pinned both ways by `ClosedProjectExistenceTest::
+  testTheTipsOfTheTracesBehindTheTreesAnswerAreStated` (`HelperControl`: its `build()` named, `offsetSet()` not).
+- **The forms and Latte tip channel waits** (OWNER-CONFIRMED 2026-12-11, deferred by the owner): the forms shapes and
+  the Latte render facts carry no tips; the design stays in follow-ups.md.
 
 ## Collections of components, coordinator's defaults of 2026-12-06 (owner to confirm)
 
@@ -1919,13 +1932,26 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   `get_class($x) === OldName::class` is never true; a class-string keyed map (DI metadata by type, a Latte template
   class) holds the original's name. None of these is resolved: they are strings, read as written.
 - **A dead declaration without an alias** is no class for the index (it never exists at runtime); PHPStan may still
-  reflect it. Since later the same day the adds index agrees (coordinator's default, owner to confirm): the
+  reflect it. Since later the same day the adds index agrees (OWNER-CONFIRMED 2026-12-11: "Drop is fine"): the
   declarations it reads from the syntax tree keep only those the core's index reads as code that may run
   (`Finality::declaredIn()`, `ComponentAdds::running()`, in the adds facts of the file and in `DeclaredHierarchy`), and
   a name only such declarations declare is no subclass candidate, so PHPStan's reflection of it gives no reason either
   (`tests/Unit/Component/SubclassRows/RowsDeadOrderControl.php`: its `createComponentNope()` made RowsOrderControl's
   `nope` "may not exist" in a closed project, now certain as in an open one). A file the index did not read keeps its
   declarations as written.
+- **A guard in another file never makes a declaration dead** (the owner's question of 2026-12-11: "what if it is dead
+  due to a guard in another file, when the guard changes — does the declaration go back?"). Verified in the core's
+  `DeclarationScanner` (`deadBlockEnd()`, the top-level stop) and its `class-hierarchy.md`: a declaration is dead only
+  by the literal syntax of its own file, the block of `if (false)` / `if (0)` (`FALSE`, `\false`; the braced form,
+  the literal alone between the parentheses; its `elseif`/`else` is read) and what follows a `return`, `exit` or `die`
+  starting a statement at the top level of the file. Any other condition is read as code that may run: a constant or
+  a function defined elsewhere (`if (SOME_CONST)`, `if (!class_exists(X::class))`, `if (PHP_VERSION_ID > 0)`),
+  `if (!true)`, `if (false && $x)`, a conditional `return`. So no other file can make a declaration dead or bring it
+  back; editing the declaring file re-reads its own facts and moves the class hierarchy digests of what it declares.
+  Pinned: `tests/Unit/Component/SubclassRows/RowsGuardedChild.php` (`if (!class_exists(…))`) and
+  `RowsConstantGuardedChild.php` (`if (PHP_VERSION_ID > 0)`) are subclasses of `RowsGuardedControl` declaring
+  factories: its reads of them "may not exist" in a closed project naming them, "does not exist" in an open one (row
+  3), as for any live subclass; `RowsDeadOrderControl` stays the dead contrast.
 - **Dependencies** (later the same day): every routed lookup records the resolution of the name it was asked (the
   core's `Finality::aliasDependency()`, its digest moving when an alias for or of the name appears or goes): the tree's
   `TracedComponentChildren::childOf()` on its answer, `TracedFormShapes`' entry points in the shape store's recorder
@@ -1961,7 +1987,7 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   the class calls, so a counted `createMock()` of a class whose constructor calls an overridable method opens its map
   ("handed to code the trace does not read"), as `ClosedProjectStoresInvalidationTest` (`tree double`) pins. It never
   names a component.
-- **Not counted, for the owner to decide**: a counted generated double replacing the class's own
+- **Not counted** (OWNER-CONFIRMED 2026-12-11: "Keep it"): a counted generated double replacing the class's own
   `createComponent<X>()` (its stub returns null, so X does not exist on a partial mock keeping the reading method) does
   not make a read of X possible: the tree reads the factory as declared. Counting it would make every factory read of a
   mocked control possible.
@@ -1979,13 +2005,44 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   and accesses nothing). The dependency is the writes key (`dependency($class, $file, true)`): an edit of a subclass
   body starting or stopping to access the property re-analyses the reader
   (`PropertyAccessInvalidationTest`). Where the index does not answer, the property stays open.
-- **Open project: the strict reading** (R4, 2026-12-08): a protected property of a concrete class holds what the class
+- **Open project: the strict reading** (R4, 2026-12-08; OWNER-CONFIRMED 2026-12-11: "Ok. But still cover protected
+  property defined in a child and read by a parent", below): a protected property of a concrete class holds what the class
   and its parents write, subclasses known or not; one of an abstract class stays open (its objects are subclasses the
   project may not see, R2). Moved: `PropertyFormVisibilityOpens.php` (the protected form of a concrete class is no
   longer open in the default open project).
 - **Public properties stay as ruled**: open, code outside the class may write them.
 - Fixtures: `DumpTypeSubclass{Closed,Open}/MSubclassRows.php` (`MSubclassRowsHolderControl`: `$held` no subclass
   accesses, `$touched` one adds to; `MSubclassRowsAbstractHolderControl`).
+- **A property declared in a subclass and read by its parent** (the owner's coverage request, 2026-12-11). PHP lets the
+  parent read a protected property a subclass declares; PHPStan types the read only through a `@property` tag of the
+  parent, otherwise it reports `Access to an undefined property` and the value is no form, so nothing of the form is
+  answered (unchanged, `MChildPropertyUndeclaredParent`). Where the tag types it, the read was
+  unanswered before (no finding, values `array<string, mixed>`); now `TracedFormShapes::subclassProperty()`
+  (`computeProperty()` for a class not declaring the property) applies the table of 2026-12-08:
+  - closed project, lax: the join of the concrete scanned subclasses (`SubclassUniverse`), each declaring the property
+    accessibly (itself, a class between, a trait) giving its own answer (`computeProperty()`, whose
+    `subclassMayAccess()`/`Finality::accessorsOf()` judge that subclass's own subclasses; the parent's methods are among
+    its methods, so what they add counts), one not declaring it (or declaring it private) and the class's own objects
+    of a concrete class giving no form (the read fails there), an anonymous subclass or one without an answer an open
+    branch. One subclass: its fields certain, others "does not exist"; two: the common fields certain, the others "may
+    not exist"; a sibling without it: every field "may not exist". The forms findings name no subclass (the shapes
+    carry no reasons naming one, as for the component rows of forms). The answer records the class's hierarchy value and
+    reads every subclass's files;
+  - open project, strict (the components' rows mirrored exactly: R2 and row 5 for an abstract class, rows 3 and 4 for a
+    concrete one): an abstract class's property may hold anything a subclass elsewhere puts there (open, `SUBCLASS`:
+    every field "may not exist"); a concrete class's holds nothing it does not define, every field "does not exist" as
+    a component only a subclass adds does, opened (`PROPERTY_WRITE_UNMODELLED`) where the class's own code may change
+    the form (`PropertyFormAccess::onlyReadsProperty()`: anything but a read by name, `->values` or a reading method);
+  - no answer where `__get()` may answer the read: a `__get()` other than SmartObject's, or SmartObject's reaching a
+    getter (`get<Name>()`/`is<Name>()`, `MagicProperties::getter()`), in the class or, closed, in a subclass not
+    declaring the property (an open branch then); nor for a final or a vendor class. An abstract getter
+    (`abstract public function getForm(): Form`, the contrast) stays unanswered in both project types: the read of
+    `$this->form` through it and `$this->getForm()['x']` report nothing.
+  `TracedFormShapes` format 35. Fixtures `DumpTypeSubclass{Closed,Open}/MChildProperty.php` (one subclass, two
+  assigning different forms, a subclass and a sibling without it, a trait, a concrete parent, a concrete parent adding
+  a field itself, the getter); invalidation `ChildPropertyInvalidationTest` (closed: an edit of the subclass adding the
+  field re-analyses the parent and the subclass, a sibling appearing the parent and the sibling; open: the edited file
+  alone).
 
 ## The tracing core's public API, 2026-11-29
 

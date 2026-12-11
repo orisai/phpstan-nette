@@ -165,6 +165,7 @@ final class ObjectIdentityTest extends BaseTestCase
 				'branchInnerNodeIds' => 'c',
 				'registrations' => 'cc',
 			],
+			'Forms/Graph/PropertyFormAccess.php' => ['onlyReadsProperty' => 'cccc'],
 			'Forms/Index/RegistrationRecognizer.php' => [
 				'arrayCallableRegistrations' => 'c',
 				'eventReceiverRoot' => 'c',

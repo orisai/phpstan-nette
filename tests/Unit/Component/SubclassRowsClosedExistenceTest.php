@@ -22,6 +22,9 @@ final class SubclassRowsClosedExistenceTest extends SubclassRowsExistenceCase
 		$renamed = self::NS . 'RowsRenamedControl';
 		$old = self::NS . 'RowsRenamedOldControl';
 		$renamedChild = self::NS . 'RowsRenamedChild';
+		$guarded = self::NS . 'RowsGuardedControl';
+		$guardedChild = self::NS . 'RowsGuardedChild';
+		$constant = self::NS . 'RowsConstantGuardedChild';
 		$extra = $open . "the subclass $renamedChild may hold it; the subclass $renamedChild declares createComponentExtra()"
 			. $check('extra');
 		$oldTip = static fn (string $factory): string => "No path holds it here, and $old declares no $factory()."
@@ -38,6 +41,19 @@ final class SubclassRowsClosedExistenceTest extends SubclassRowsExistenceCase
 			["Component 'ghost' does not exist on $renamed.", 12, $tip($renamed, 'createComponentGhost')],
 			["Component 'nope' does not exist on $abstract.", 12, $tip($abstract, 'createComponentNope')],
 			["Component 'nope' does not exist on $renamed.", 13, $tip($renamed, 'createComponentNope')],
+			// A guard that is no literal is read as code that may run (RowsGuardedChild, RowsConstantGuardedChild).
+			[
+				"Component 'guarded' may not exist on $guarded.",
+				14,
+				$open . "the subclass $guardedChild may hold it; the subclass $guardedChild declares"
+					. ' createComponentGuarded()' . $check('guarded'),
+			],
+			[
+				"Component 'constant' may not exist on $guarded.",
+				15,
+				$open . "the subclass $constant may hold it; the subclass $constant declares createComponentConstant()"
+					. $check('constant'),
+			],
 			["Component 'extra' may not exist on $old.", 15, $extra],
 			[
 				"Component 'some' may not exist on $child.",
