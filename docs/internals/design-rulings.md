@@ -1824,6 +1824,47 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   `RowsSummaryOrderControl`'s constructor), the subclass's own read (`RowsSummaryOrderControl::renderSummary()`) not
   reported.
 
+## A declaration that never runs beside a class_alias() is the alias's original, 2026-12-11
+
+- **The pattern** of nette's compatibility files and of any library renaming a class:
+  `class_alias(NewName::class, OldName::class); if (false) { /** @deprecated */ class OldName extends NewName {} }`.
+  The owner (2026-12-11): "the if(false) with class alias and dead class definition. phpstan races in that case but for
+  our analysis it might create a lot of random positive reports so we might need our own wrapper for that. Nette
+  packages use it." and "Technically alias is not extends and it might lead to different results but if it is the
+  only option, then ok."
+- **The core reads no code that cannot run and resolves aliases** (its `docs/internals/class-hierarchy.md`
+  "Declarations that never run, and aliases"): `Finality::canonicalName()` / `canonicalClass()`. Before, the dead
+  declaration was a subclass of `NewName` (extended, its body's factories and overrides counted), and `OldName`
+  answered as another class.
+- **What differed here before** (`tests/Unit/Component/SubclassRows/RowsRenamed*`, a first-party compat file whose
+  dead declaration declares `createComponentGhost()`, a real subclass of the old name declaring
+  `createComponentExtra()`, reads through both names): a read of `ghost` on `NewName` was "may not exist" in a closed
+  project, naming the dead declaration (and the real subclass, through it) as declaring the factory; on `OldName` it was
+  no finding at all, in both project types (the trace read the dead declaration's factory as `OldName`'s); `nope` on
+  `OldName` lacked the closed project's tip. Which declaration PHPStan reflects for `OldName` (the dead one, or the
+  original when the file ran) decided the answers.
+- **Now both names answer alike, whichever declaration is reflected**: the class-keyed lookups take the name through
+  the core's resolver: `TracedComponentChildren::childOf()`, `TracedFormShapes` (`shapeOf()`, `handlerParam()`,
+  `property()`, `factoryMethod()`, `buttonForm()`), `ChildExistence` (`openness()`, `partial()`), `ComponentAdds`
+  (`reasons()`, `allReasons()`, `pendingProfile()`, `subclassProfile()`, `methodEntries()`, `fluentOverridesOf()`),
+  `DeclaredHierarchy` (a declaration of an alias's name is dropped, names and ancestors resolved),
+  `SubclassUniverse::changes()` (a parent named by an alias), `FormFactories::overridesPackage()` (its callers pass the
+  original's reflection, `HierarchyOverrides::canonical()`). A finding names the class as the code types it.
+- **Vendor**: the index does not scan vendor, so a vendor alias resolves to itself. nette's own compatibility
+  declarations are empty interfaces extending the original (`ITemplate extends Template`, `IControl extends Control`):
+  whichever is reflected, the members and the ancestry are the original's, so nothing needs the resolver there; a
+  vendor dead declaration with a body of its own would still be read as written.
+- **The caveat (an alias is not `extends`)**: at runtime `OldName::class` is the string `'OldName'`, while
+  `get_class()`, `static::class` and `$object::class` give `NewName`. Where we read names as strings it can matter: a
+  component named by `OldName::class` is another name than one added under `get_class($x)`; a comparison
+  `get_class($x) === OldName::class` is never true; a class-string keyed map (DI metadata by type, a Latte template
+  class) holds the original's name. None of these is resolved: they are strings, read as written.
+- **A dead declaration without an alias** is no class for the index (it never exists at runtime); PHPStan may still
+  reflect it, and the nette lookups read it as written (`DeclaredHierarchy` keeps it: its collector sees the AST, not
+  the index). Kept as a follow-up.
+- **Dependencies**: the resolver records no dependency; an alias appearing or leaving in another file than the reader's
+  re-analyses the reader only through the class's own hierarchy value where an answer records it (follow-ups.md).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction
