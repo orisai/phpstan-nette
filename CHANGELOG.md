@@ -229,7 +229,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   guarded by `isset()`, `offsetExists()`, a
   checked `getComponent('x', false)` and, where it may exist, a `try` (`{try}` in a template) catching what a missing
   component throws (`Nette\InvalidArgumentException` or a supertype), and an `isset()` whose answer the tree proves (always with a factory, never on a
-  container the method creates or on a class nothing adds the child to); the existence
+  container the method creates or on a class nothing adds the child to); the right operand of `$c['x'] ?? …` and a
+  `$c['x'] === null` arm do not run where the container holds the child, as a component container's read never gives
+  null; the existence
   findings of forms share the identifiers (`orisai.nette.component.noSuchComponent`,
   `orisai.nette.component.possiblyNoSuchComponent`, `orisai.nette.component.constantExistenceCheck`,
   `orisai.nette.component.shapeInvalidComponentName`)
@@ -407,7 +409,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   proof, a property store, a write in another closure's body and `unset()` of another variable do not; a variable
   passed by reference to a call that may write it ends it too, as the scope tier of the tracing core's whole-body pass
   of the body says (`Forms\Rule\Effects\ScopedBodies`: a by-value argument or another variable passed by reference
-  does not; where the body has no scope tier, a trait's method or a file's top level, any variable argument may)
+  does not; a trait's method answers at the scope tier of the class using it, `ScopeFacts::inContext()`; where the
+  body has no scope tier, a trait's method read without its class or a file's top level, any variable argument may)
 - Component and forms: a pending read carries what PHPStan reports next on its `IComponent` type
   (`ReadFollowUpNodeVisitor`, a rich-parser visitor; the pending entries of `PendingExistenceCollector` and
   `FormPendingExistenceCollector` gain the follow-up), named in the tip of a certain `noSuchComponent`; the component
@@ -526,7 +529,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`Composer::ANALYSIS_ONLY_FUNCTIONS`)
 - Latte: template values are typed by a per-body PHPStan scope pass (`ScopeValueTyper`, through the tracing core's
   scope walk, `Facts\ScopeWalks`, run by its `ScopePass`, which feeds the body's scope tier from the same walk and keeps
-  it only for a pass no open question cut; the PHPStan internals guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
+  it only for a pass no open question cut, a script's top level included, the body located by the core's
+  `VariableEffects::declarationsAt()`; the PHPStan internals guarded by a test), kept per body under PHPStan's configuration salt, with PHPStan's dependencies of the pass and the
   values extensions declare in the facts' read set and envelope; `AssignedValueTyper` types only what the trace needs a
   class or a constant of, and a parameter its body reassigns is no longer typed as its declaration; joined type
   descriptions go through `TypeDescriptionUnion` (PHPStan's union of the parsed types), and `SignalWiring` runs a
