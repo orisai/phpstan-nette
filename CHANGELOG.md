@@ -67,7 +67,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   container creates counts as injected, and a service another service's method makes by the setups compiled for it; in a project an object created in test code (`testPaths`) is no sign of a
   creation nothing injects
 - DI: usage provider for shipmonk/dead-code-detector 0.15 and 1.x (`config/dic-dead-code.neon`) marking constructors
-  and methods the containers call
+  and methods the containers call, read from the compiled containers once per run by the main process before the
+  workers start and kept per container content in PHPStan's cache, which a spawned worker reads
 - Dead code: usage providers for shipmonk/dead-code-detector 0.15 and 1.x (`config/dead-code.neon`) marking template
   class properties a template reads as read, those the template factory, `setParameters()` and `render()` set as
   written, SmartObject event properties a call fires as read, persistent parameters as read and written, and

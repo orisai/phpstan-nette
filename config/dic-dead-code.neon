@@ -4,8 +4,10 @@ services:
 	-
 		class: OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor
 
-	-
+	orisai.nette.dic.deadCodeUsages:
 		class: OriPhpstan\Nette\Dic\DeadCode\DicUsageProvider
+		arguments:
+			questions: @orisai.trace.openQuestions
 		tags:
 			- shipmonk.deadCode.memberUsageProvider
 
@@ -13,3 +15,10 @@ services:
 		class: OriPhpstan\Nette\Dic\DeadCode\DicUsageValueExtension
 		tags:
 			- phpstan.resultCacheValueExtension
+
+	-
+		class: OriPhpstan\Nette\Dic\DeadCode\DicUsageMetaExtension
+		arguments:
+			provider: @orisai.nette.dic.deadCodeUsages
+		tags:
+			- phpstan.resultCacheMetaExtension

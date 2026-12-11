@@ -338,6 +338,13 @@ marks as used:
   ($service) { $service->__construct(...); $service->setBar(...); })`);
 - static calls (`Foo::method(...)`), skipping special class names (`self`/`static`/`parent`).
 
+The containers are read once per run, in the main process before any worker starts (`DicUsageMetaExtension`, a
+`ResultCacheMetaExtension` like the other pre-analysis builds): a forked worker inherits the usages, a spawned one reads
+them from PHPStan's cache, where they are kept per container file under the file's content hash, the extractor's sources
+(`Dic/DeadCode`), `DicUsageProvider::FORMAT_VERSION`, the host PHP version and the PHPStan and nikic/php-parser
+versions. A later run reads them there too, a warm run included, whose main process values every class's usage
+(`DicUsageValueExtension`). `DicUsagesSpawnTest` counts the extractions (`dic usages`) per process, forked and spawned.
+
 shipmonk/dead-code-detector's own `NetteUsageProvider` (1.2+) can also mark the constructors of the services it finds
 in NEON files (its `containerNeonPaths` option), and from 1.5 the classes a NEON statement creates (`App\Foo(…)`)
 and the static methods a factory or setup calls (`App\Foo::create()`); with both on, such a member is marked used

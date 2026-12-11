@@ -6,7 +6,10 @@ use OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor;
 use OriPhpstan\Nette\Dic\DeadCode\DicUsageProvider;
 use OriPhpstan\Nette\Dic\DeadCode\DicUsageValueExtension;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use PhpParser\Node\Stmt\Class_;
+use PHPStan\Cache\Cache;
+use PHPStan\Cache\MemoryCacheStorage;
 use PHPStan\Node\InClassNode;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
@@ -14,6 +17,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\ChildService;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\FooService;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\ParentService;
+use function count;
 use function sort;
 
 final class DicUsageProviderTest extends PHPStanTestCase
@@ -53,10 +57,7 @@ final class DicUsageProviderTest extends PHPStanTestCase
 	// leaves the called methods as they were re-analyses nothing.
 	public function testTheAnswerIsTrackedPerClassAndValuedByTheCalledMethods(): void
 	{
-		$provider = new DicUsageProvider(
-			new MultiContainerRegistry(__DIR__ . '/../Fixtures/fixture-container-loader.php'),
-			new ContainerUsageExtractor(),
-		);
+		$provider = self::provider(__DIR__ . '/../Fixtures/fixture-container-loader.php');
 		$scope = $this->createMock(TrackingScope::class);
 		$scope->expects(self::once())->method('trackValueDependency')->with(
 			DicUsageValueExtension::class,
@@ -81,6 +82,57 @@ final class DicUsageProviderTest extends PHPStanTestCase
 		self::assertSame([], $this->usagesFor(ChildService::class, null));
 	}
 
+	// Kept per container content and code version: a provider of a later process reads what an earlier one extracted.
+	public function testTheUsagesAreExtractedOncePerContainerContentAndCodeVersion(): void
+	{
+		$loader = __DIR__ . '/../Fixtures/fixture-container-loader.php';
+		$cache = new Cache(new MemoryCacheStorage());
+		$counts = [];
+		foreach (['a', 'a', 'b', 'b'] as $codeVersion) {
+			$questions = new OpenQuestions();
+			$provider = new DicUsageProvider(
+				new MultiContainerRegistry($loader),
+				new ContainerUsageExtractor(),
+				$cache,
+				$questions,
+				$codeVersion,
+			);
+			$provider->prepare();
+			self::assertSame(
+				['__construct' => true, 'configureparent' => true],
+				$provider->calledMethodNames(ChildService::class),
+			);
+			$counts[] = $questions->computations()['dic usages'] ?? 0;
+		}
+
+		$files = count((new MultiContainerRegistry($loader))->getContainerFilePaths());
+		self::assertGreaterThan(1, $files);
+		self::assertSame([$files, 0, $files, 0], $counts);
+	}
+
+	public function testPreparingWithoutALoaderReadsNothing(): void
+	{
+		$questions = new OpenQuestions();
+		(new DicUsageProvider(
+			new MultiContainerRegistry(null),
+			new ContainerUsageExtractor(),
+			new Cache(new MemoryCacheStorage()),
+			$questions,
+		))->prepare();
+
+		self::assertSame([], $questions->computations());
+	}
+
+	private static function provider(?string $loaderFile): DicUsageProvider
+	{
+		return new DicUsageProvider(
+			new MultiContainerRegistry($loaderFile),
+			new ContainerUsageExtractor(),
+			new Cache(new MemoryCacheStorage()),
+			new OpenQuestions(),
+		);
+	}
+
 	/**
 	 * @return list<string>
 	 */
@@ -89,10 +141,7 @@ final class DicUsageProviderTest extends PHPStanTestCase
 		?string $loaderFile = __DIR__ . '/../Fixtures/fixture-container-loader.php'
 	): array
 	{
-		$provider = new DicUsageProvider(
-			new MultiContainerRegistry($loaderFile),
-			new ContainerUsageExtractor(),
-		);
+		$provider = self::provider($loaderFile);
 
 		// Built by hand so the provider's real entry point is exercised without a collector round-trip
 		$node = new InClassNode( // @phpstan-ignore phpstanApi.constructor
