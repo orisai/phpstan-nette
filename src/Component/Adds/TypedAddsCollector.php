@@ -217,6 +217,12 @@ final class TypedAddsCollector implements Collector
 				continue;
 			}
 
+			$aliases = $local->aliasDependency($name);
+			if ($aliases !== null) {
+				// @phpstan-ignore argument.type (a class-string of Finality::aliasDependency())
+				$scope->trackValueDependency($aliases[0], $aliases[1]);
+			}
+
 			$subclass = $local->subclassProfile($name);
 			if ($subclass !== null) {
 				$subclasses[$name] = $subclass;

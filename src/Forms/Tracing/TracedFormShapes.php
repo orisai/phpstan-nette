@@ -259,7 +259,7 @@ final class TracedFormShapes implements FormShapes
 
 	public function shapeOf(string $ownerClass, string $path): ShapeAnswer
 	{
-		$ownerClass = $this->subclasses->canonical($ownerClass);
+		$ownerClass = $this->canonical($ownerClass);
 
 		return $this->answer(
 			"shape\0" . $ownerClass . "\0" . $path,
@@ -272,7 +272,7 @@ final class TracedFormShapes implements FormShapes
 	// what code it reaches later adds is not read (REGISTERED_OUTSIDE_FACTORY, a name reason).
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer
 	{
-		$class = $this->subclasses->canonical($class);
+		$class = $this->canonical($class);
 
 		return $this->answer(
 			"handler\0" . $class . "\0" . $method . "\0" . $index,
@@ -282,7 +282,7 @@ final class TracedFormShapes implements FormShapes
 
 	public function property(string $class, string $property): ShapeAnswer
 	{
-		$class = $this->subclasses->canonical($class);
+		$class = $this->canonical($class);
 
 		return $this->answer(
 			"property\0" . $class . "\0" . $property,
@@ -292,7 +292,7 @@ final class TracedFormShapes implements FormShapes
 
 	public function factoryMethod(string $class, string $method): ShapeAnswer
 	{
-		$class = $this->subclasses->canonical($class);
+		$class = $this->canonical($class);
 
 		return $this->answer(
 			"factory\0" . $class . "\0" . $method,
@@ -302,12 +302,24 @@ final class TracedFormShapes implements FormShapes
 
 	public function buttonForm(string $class, string $method): ShapeAnswer
 	{
-		$class = $this->subclasses->canonical($class);
+		$class = $this->canonical($class);
 
 		return $this->answer(
 			"button\0" . $class . "\0" . $method,
 			fn (): array => $this->computeButton($class, $method),
 		);
+	}
+
+	// The class a name stands for (an alias of the scanned code is its original); the answer depends on the resolution,
+	// recorded outside the answer's memo so every reader replays it.
+	private function canonical(string $class): string
+	{
+		$dependency = $this->subclasses->aliasDependency($class);
+		if ($dependency !== null) {
+			$this->cache->recorder()->recordValue($dependency[0], $dependency[1]);
+		}
+
+		return $this->subclasses->canonical($class);
 	}
 
 	public function computedAnswers(): int

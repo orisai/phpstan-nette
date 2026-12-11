@@ -43,6 +43,16 @@ final class SubclassUniverse
 		return $this->finality === null ? $class : $this->finality->canonicalName($class);
 	}
 
+	// The value an answer resolving the name rests on (Finality::aliasDependency()); null without the index.
+
+	/**
+	 * @return array{string, string}|null
+	 */
+	public function aliasDependency(string $class): ?array
+	{
+		return $this->finality === null ? null : $this->finality->aliasDependency($class);
+	}
+
 	public function isClosedProject(): bool
 	{
 		return $this->finality !== null && $this->finality->isClosedProject();

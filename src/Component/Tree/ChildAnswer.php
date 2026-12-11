@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Tree;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
+use function in_array;
 
 /**
  * @phpstan-type Data array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool, list<array{string, string}>}
@@ -149,6 +150,21 @@ final class ChildAnswer
 	public function getValueDependencies(): array
 	{
 		return $this->valueDependencies;
+	}
+
+	/**
+	 * @param array{string, string} $dependency
+	 */
+	public function withValueDependency(array $dependency): self
+	{
+		if (in_array($dependency, $this->valueDependencies, true)) {
+			return $this;
+		}
+
+		$answer = clone $this;
+		$answer->valueDependencies[] = $dependency;
+
+		return $answer;
 	}
 
 	// The analysed file depends on the files the answer was read from and on the class hierarchy values it rests on.

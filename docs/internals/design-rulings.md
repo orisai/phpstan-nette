@@ -1862,8 +1862,17 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
 - **A dead declaration without an alias** is no class for the index (it never exists at runtime); PHPStan may still
   reflect it, and the nette lookups read it as written (`DeclaredHierarchy` keeps it: its collector sees the AST, not
   the index). Kept as a follow-up.
-- **Dependencies**: the resolver records no dependency; an alias appearing or leaving in another file than the reader's
-  re-analyses the reader only through the class's own hierarchy value where an answer records it (follow-ups.md).
+- **Dependencies** (later the same day): every routed lookup records the resolution of the name it was asked (the
+  core's `Finality::aliasDependency()`, its digest moving when an alias for or of the name appears or goes): the tree's
+  `TracedComponentChildren::childOf()` on its answer, `TracedFormShapes`' entry points in the shape store's recorder
+  (outside the answer's memo, so every reader replays it), `ChildExistence` (`openness()`, `partial()`, `profile()`)
+  on the scope, `HierarchyOverrides::canonical()` with the trace's hierarchy values, and the adds facts
+  (`TypedAddsCollector`) for each class a file declares; `ComponentAdds`' end-of-run answers are recomputed on every
+  run. Until then an alias appearing in another file re-analysed the reader only through the class's own hierarchy
+  value, and its removal not at all (`AliasResolutionInvalidationTest`: adding the alias file re-analysed the reader and
+  the alias file alone and settled on a stale "may not exist" from the dead declaration's adds facts). The digest
+  moving for the aliases of a name too (the coordinator's design) re-analyses the file declaring the original along
+  with the reader and the dead declaration's file.
 
 ## The tracing core's public API, 2026-11-29
 
