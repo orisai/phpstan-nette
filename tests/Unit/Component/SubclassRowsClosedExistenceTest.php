@@ -17,6 +17,7 @@ final class SubclassRowsClosedExistenceTest extends SubclassRowsExistenceCase
 		$child = self::NS . 'RowsChild';
 		$order = self::NS . 'RowsOrderControl';
 		$extended = self::NS . 'RowsExtendedOrderControl';
+		$summary = self::NS . 'RowsSummaryOrderControl';
 		$abstract = self::NS . 'RowsAbstractControl';
 		$tip = static fn (string $class, string $factory): string => "No path holds it here, and $class declares no $factory()."
 			. " Closed project: no subclass of $class declares $factory().";
@@ -32,7 +33,11 @@ final class SubclassRowsClosedExistenceTest extends SubclassRowsExistenceCase
 					. 'RowsFactoryOne declares createComponentGrid(); the subclass ' . self::NS
 					. 'RowsFactoryTwo declares createComponentGrid()' . $check('some'),
 			],
-			["Component 'note' may not exist on $order.", 18, $open . "the subclass $extended may not hold it" . $check('note')],
+			[
+				"Component 'note' may not exist on $order.",
+				18,
+				$open . "the subclass $extended may not hold it; the subclass $summary may hold it" . $check('note'),
+			],
 			[
 				"Component 'email' may not exist on $order.",
 				19,
@@ -40,6 +45,8 @@ final class SubclassRowsClosedExistenceTest extends SubclassRowsExistenceCase
 					. $check('email'),
 			],
 			["Component 'nope' does not exist on $order.", 20, $tip($order, 'createComponentNope')],
+			// An add in a subclass's own body counts as its createComponentSummary() would (design-rulings.md 2026-12-11).
+			["Component 'summary' may not exist on $order.", 21, $open . "the subclass $summary may hold it" . $check('summary')],
 		];
 	}
 

@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use function implode;
+use function in_array;
 use function sprintf;
 
 // The findings of a read and of an existence check of a child in PHP, from the joined answer of the classes the receiver
@@ -44,7 +45,9 @@ final class ExistenceVerdict
 		}
 
 		$factory = ContainerLazyRead::factoryMethodFor(ComponentPath::split($name)[0]);
-		$guard = "Check isset(\$container['$name']) before reading it.";
+		$typed = in_array(ChildExistence::SUBCLASS, $reasons, true);
+		$guard = "Check isset(\$container['$name']) before reading it"
+			. ($typed ? ', or type the value as the subclass declaring it.' : '.');
 		if ($never) {
 			return self::at(
 				RuleErrorBuilder::message(sprintf("Component '%s' does not exist on %s.", $name, $owner))

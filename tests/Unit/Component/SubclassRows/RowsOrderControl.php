@@ -18,6 +18,7 @@ class RowsOrderControl extends Control
 		$this['note']->getName();
 		$this['email']->getName();
 		$this['nope']->getName();
+		$this['summary']->getName();
 	}
 
 	protected function createComponentName(): RowsLeaf

@@ -16,8 +16,8 @@ use function in_array;
 // trace. A private or final method, a final receiver: never; an abstract first-party method: always. Otherwise only where
 // the class hierarchy knows a scanned subclass declaring the method or a counted test double replacing it, vendor methods
 // included, in either project type (design-rulings.md, 2026-12-08); an abstract class is answered from its subclasses as
-// any class. Where nothing is known of the subclasses (a class not scanned, an incomplete index, no Finality; in an open
-// project also no evidence), the code is read as written; in a closed project, where no subclass declares it, as final.
+// any class. Where nothing is known of the subclasses (a class not scanned, no Finality; in an open project also no
+// evidence), the code is read as written; in a closed project, where no subclass declares it, as final.
 // In an open project an override is read strictly (strict()): it may leave out what the overridden body adds, never add
 // a name the class itself does not.
 // The question is asked for the code of the trace's entry class (a free trace's: the receiver's), so a stored answer

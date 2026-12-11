@@ -39,7 +39,7 @@ final class AbstractOwnerInvalidationTest extends FormsInvalidationMatrixCase
 	public function testANewSubclassMovesTheAbstractOwnersForm(): void
 	{
 		$this->setParameter('projectType', 'closed');
-		// The library's own tests (an eval among them) would leave the class hierarchy index incomplete.
+		// The library's own tests are not the scenario's code.
 		$this->setParameter('orisai.trace.testPaths', []);
 		$this->assertScenario(
 			'abstract-subclasses',

@@ -79,8 +79,8 @@ final class ChildExistence
 	// closed project, the counted scanned subclasses declaring its factory, overriding createComponent() or using a trait
 	// the index does not read (which may declare either), each named; in an open project a parent reads only what it or
 	// its parents define, so a concrete class has none, and an abstract class or an interface the generic one (a subclass
-	// elsewhere may declare the factory). Where the index does not answer (a class not scanned, an incomplete index), the
-	// class is read as written.
+	// elsewhere may declare the factory). Where the index does not answer (a class not scanned), the class is read as
+	// written.
 
 	/**
 	 * @return array{list<string>, string|null}

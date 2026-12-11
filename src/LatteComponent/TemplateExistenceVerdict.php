@@ -3,12 +3,14 @@
 namespace OriPhpstan\Nette\LatteComponent;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_keys;
 use function array_slice;
 use function count;
 use function implode;
+use function in_array;
 use function sprintf;
 
 // The finding of a template's read of a child of its renderers, from each renderer's answer and their join: shared by
@@ -98,7 +100,9 @@ final class TemplateExistenceVerdict
 			$why[] = 'It is added on some paths only.';
 		}
 
-		$why[] = sprintf("Check {ifset \$%s['%s']} before reading it.", $variable, $name);
+		$typed = in_array(ChildExistence::SUBCLASS, $reasons, true);
+		$why[] = sprintf("Check {ifset \$%s['%s']} before reading it", $variable, $name)
+			. ($typed ? ', or type the value as the subclass declaring it.' : '.');
 
 		return self::at(RuleErrorBuilder::message(sprintf("Component '%s' may not exist on %s.", $name, $owner))
 			->identifier('orisai.nette.component.possiblyNoSuchComponent')
