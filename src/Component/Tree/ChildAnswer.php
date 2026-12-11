@@ -8,7 +8,7 @@ use PHPStan\Analyser\Scope;
 use function in_array;
 
 /**
- * @phpstan-type Data array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool, list<array{string, string}>}
+ * @phpstan-type Data array{list<string>, Certainty::*, list<string>, list<string>, Certainty::*|null, list<string>, bool, list<array{string, string}>, list<string>}
  */
 final class ChildAnswer
 {
@@ -36,6 +36,9 @@ final class ChildAnswer
 	/** @var list<array{string, string}> */
 	private array $valueDependencies;
 
+	/** @var list<string> */
+	private array $closedTips;
+
 	/**
 	 * @param list<string> $classes
 	 * @param Certainty::* $presence
@@ -44,6 +47,7 @@ final class ChildAnswer
 	 * @param Certainty::*|null $presenceIfClosed
 	 * @param list<string> $instanceClasses
 	 * @param list<array{string, string}> $valueDependencies
+	 * @param list<string> $closedTips
 	 */
 	public function __construct(
 		array $classes,
@@ -53,10 +57,12 @@ final class ChildAnswer
 		?string $presenceIfClosed = null,
 		array $instanceClasses = [],
 		bool $created = false,
-		array $valueDependencies = []
+		array $valueDependencies = [],
+		array $closedTips = []
 	)
 	{
 		$this->valueDependencies = $valueDependencies;
+		$this->closedTips = $closedTips;
 		$this->classes = $classes;
 		$this->presence = $presence;
 		$this->openReasons = $openReasons;
@@ -73,7 +79,7 @@ final class ChildAnswer
 	 */
 	public static function fromArray(array $data): self
 	{
-		return new self($data[0], $data[1], $data[2], $data[3], $data[4], $data[5], $data[6], $data[7]);
+		return new self($data[0], $data[1], $data[2], $data[3], $data[4], $data[5], $data[6], $data[7], $data[8]);
 	}
 
 	/**
@@ -167,6 +173,16 @@ final class ChildAnswer
 		return $answer;
 	}
 
+	// The tips of the closed project's answers the traces behind the answer rest on (HierarchyOverrides::getTips()).
+
+	/**
+	 * @return list<string>
+	 */
+	public function getClosedTips(): array
+	{
+		return $this->closedTips;
+	}
+
 	// The analysed file depends on the files the answer was read from and on the class hierarchy values it rests on.
 	public function track(Scope $scope): void
 	{
@@ -200,6 +216,7 @@ final class ChildAnswer
 			$this->instanceClasses,
 			$this->created,
 			$this->valueDependencies,
+			$this->closedTips,
 		];
 	}
 

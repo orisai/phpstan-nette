@@ -62,6 +62,26 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 		);
 	}
 
+	public function testTheTipsOfTheTracesBehindTheTreesAnswerAreStated(): void
+	{
+		$helper = self::NS . 'HelperControl';
+		$this->analyse([__DIR__ . '/ClosedProjectExistence/HelperControl.php'], [
+			[
+				"Component 'built' may not exist on $helper.",
+				18,
+				"The container may hold children the analysis does not name: {$helper}::build() adds it. Check"
+					. " isset(\$container['built']) before reading it.",
+			],
+			[
+				"Component 'nope' does not exist on $helper.",
+				19,
+				"No path holds it here, and $helper declares no createComponentNope(). Closed project: no class extends"
+					. " $helper. Closed project: no subclass of $helper overrides offsetSet(). Closed project: no subclass of"
+					. " $helper overrides build().",
+			],
+		]);
+	}
+
 	/**
 	 * @return list<string>
 	 */

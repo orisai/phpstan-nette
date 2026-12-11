@@ -221,12 +221,13 @@ final class TracedComponentChildren implements ComponentChildren
 	private function compute(string $ownerClass, string $path, array &$files, array &$absent): ?ChildAnswer
 	{
 		$values = [];
-		$answer = $this->computeAnswer($ownerClass, $path, $files, $absent, $values);
+		$tips = [];
+		$answer = $this->computeAnswer($ownerClass, $path, $files, $absent, $values, $tips);
 		if ($answer !== null) {
-			$answer = $this->joinedWithSubclasses($ownerClass, $path, $answer, $files, $absent, $values);
+			$answer = $this->joinedWithSubclasses($ownerClass, $path, $answer, $files, $absent, $values, $tips);
 		}
 
-		if ($answer === null || $values === []) {
+		if ($answer === null || ($values === [] && $tips === [])) {
 			return $answer;
 		}
 
@@ -239,6 +240,7 @@ final class TracedComponentChildren implements ComponentChildren
 			$answer->getInstanceClasses(),
 			$answer->isCreated(),
 			array_values($values),
+			array_values($tips),
 		);
 	}
 
@@ -246,13 +248,15 @@ final class TracedComponentChildren implements ComponentChildren
 	 * @param array<string, true> $files
 	 * @param array<string, true> $absent
 	 * @param array<string, array{string, string}> $values
+	 * @param array<string, string> $tips
 	 */
 	private function computeAnswer(
 		string $ownerClass,
 		string $path,
 		array &$files,
 		array &$absent,
-		array &$values
+		array &$values,
+		array &$tips
 	): ?ChildAnswer
 	{
 		if (!$this->reflectionProvider->hasClass($ownerClass)) {
@@ -282,7 +286,7 @@ final class TracedComponentChildren implements ComponentChildren
 			return null;
 		}
 
-		$tree = $this->traced($class, $segments, $files, $values);
+		$tree = $this->traced($class, $segments, $files, $values, $tips);
 		if ($tree === null) {
 			return new ChildAnswer([], Certainty::NEVER, [], $this->firstParty($files));
 		}
@@ -317,6 +321,10 @@ final class TracedComponentChildren implements ComponentChildren
 					$absent += $this->dependencies[$innerKey][1] ?? [];
 					foreach ($inner === null ? [] : $inner->getValueDependencies() as $value) {
 						$values[$value[0] . "\0" . $value[1]] = $value;
+					}
+
+					foreach ($inner === null ? [] : $inner->getClosedTips() as $tip) {
+						$tips[$tip] = $tip;
 					}
 
 					if ($inner === null) {
@@ -423,6 +431,7 @@ final class TracedComponentChildren implements ComponentChildren
 	 * @param array<string, true> $files
 	 * @param array<string, true> $absent
 	 * @param array<string, array{string, string}> $values
+	 * @param array<string, string> $tips
 	 */
 	private function joinedWithSubclasses(
 		string $ownerClass,
@@ -430,7 +439,8 @@ final class TracedComponentChildren implements ComponentChildren
 		ChildAnswer $answer,
 		array &$files,
 		array &$absent,
-		array &$values
+		array &$values,
+		array &$tips
 	): ChildAnswer
 	{
 		$class = $this->reflectionProvider->getClass($ownerClass);
@@ -480,6 +490,10 @@ final class TracedComponentChildren implements ComponentChildren
 			$absent += $this->dependencies[$innerKey][1] ?? [];
 			foreach ($inner === null ? [] : $inner->getValueDependencies() as $value) {
 				$values[$value[0] . "\0" . $value[1]] = $value;
+			}
+
+			foreach ($inner === null ? [] : $inner->getClosedTips() as $tip) {
+				$tips[$tip] = $tip;
 			}
 
 			foreach ($inner === null ? [] : $inner->getReadFiles() as $file) {
@@ -631,12 +645,14 @@ final class TracedComponentChildren implements ComponentChildren
 	 * @param non-empty-list<string> $segments
 	 * @param array<string, true> $files
 	 * @param array<string, array{string, string}> $values
+	 * @param array<string, string> $tips
 	 */
 	private function traced(
 		ClassReflection $class,
 		array $segments,
 		array &$files,
-		array &$values
+		array &$values,
+		array &$tips
 	): ?ComponentTreeState
 	{
 		$this->traced[] = $class->getName() . "\0" . implode('-', $segments);
@@ -701,6 +717,10 @@ final class TracedComponentChildren implements ComponentChildren
 
 		foreach ($overrides->getValueDependencies() as $value) {
 			$values[$value[0] . "\0" . $value[1]] = $value;
+		}
+
+		foreach ($overrides->getTips() as $tip) {
+			$tips[$tip] = $tip;
 		}
 
 		return $tree !== null && $composer->getSpent() !== null
