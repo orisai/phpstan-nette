@@ -64,19 +64,12 @@ attachment traces with the scope and N1 for a class nothing extends (status per 
   concrete subclasses all running the constructor).
 - **N3 has no fixture of its own.** Where `ReadPoint` decides a read the forms trace already answers the same way (the
   trace follows the helper as final by N11), so no finding moves by N3 alone in the fixtures written so far.
-- **N10 for public members and for an extended class.** A public handler method or property, and a protected one of an
-  extended class, stay open. Public members need a call index. For a protected property of an extended class the core
-  now offers the subclasses that may write it (`Finality::writersOf()`, 2026-12-07), but counting writers only is not
-  sound: a subclass reading the property mutates the form it holds (`$this->form->addText('x')`), which the property's
-  trace (`TracedFormShapes::computeProperty()`, reading the class's own methods) does not see. Plan: the core records
-  per class the properties its body accesses at all (the scanner already collects every `->p` / `::$p` access per
-  bracket frame for the destructuring rule, `DeclarationScanner::propertyWrites()`; keeping them as `accesses` beside
-  `writes` is a few lines and a format bump), offered as `Finality::accessorsOf()` under the writes key (an access
-  changes with a body edit); `computeProperty()` then keeps a protected property closed where no counted subclass
-  accesses it (`*`, unknown traits and the dynamic name counting), and a protected handler method (`handedByCall()`)
-  where no subclass declares or calls it (`getOverriders()` plus a call scan of the same kind). The untyped-property
-  judgement of the adds (`ComponentAdds::untypedPropertyMayHold()`, protected of a non-final class counts) does not ask
-  `Finality` yet: its answers are read during the analysis of a file without a scope to record the dependency on.
+- **N10 for public members and for protected handlers of an extended class.** A public handler method or property,
+  and a protected handler method of an extended class, stay open. Public members need a call index. A protected
+  handler (`handedByCall()`) could stay closed where no subclass declares or calls it (`getOverriders()` plus a call
+  scan of the kind `Finality::accessorsOf()` reads for properties, 2026-12-11). The untyped-property judgement of the
+  adds (`ComponentAdds::untypedPropertyMayHold()`, protected of a non-final class counts) does not ask `Finality` yet:
+  its answers are read during the analysis of a file without a scope to record the dependency on.
 - **N12 in `LocalVariableClassTracker`**: `static::m()`'s declared return class is an upper bound (an override's
   return is covariant) and is kept; a narrower override's control class may type its value differently.
 - **Fold `DeclaredHierarchy` into the core's index.** DONE 2026-12-08 for `SubclassUniverse` (the core builds the index

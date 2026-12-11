@@ -133,8 +133,9 @@ body to read (`HierarchyOverrides::mayOverride()`), as the attachment trace answ
   on the scope's class, dependency on the scope) from `VisibleAdds` and `FormReadJudge`.
 - **N4** built: `ChildExistence::openness()` asks `Finality::ofClass()` (dependency on the scope); a closed answer
   drops `SUBCLASS` and its tip ends the certain finding (`ExistenceVerdict`, `TemplateExistenceVerdict`).
-- **N10** built for protected members of a class nothing extends (`TracedFormShapes::notExtended()`); public members
-  and extended classes stay open.
+- **N10** built for protected members of a class nothing extends (`TracedFormShapes::notExtended()`), and for a
+  protected property of an extended class no counted subclass accesses (`TracedFormShapes::subclassMayAccess()`,
+  `Finality::accessorsOf()`, 2026-12-11); public members and the protected handlers of an extended class stay open.
 - **N12** built: `static::CONST` and `static::class` read through `HierarchyOverrides::lateStatic()` (the trace's
   entry class where it is the lexical one's subclass; a private or final constant is exact; a constant no scanned
   subclass redeclares is the class's, `Finality::ofConstant()`) in `ComponentTreeModel`,
