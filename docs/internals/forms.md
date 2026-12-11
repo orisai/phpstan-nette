@@ -1661,6 +1661,14 @@ reads a chain off a `FormReplicatorType` root (a row for a computed offset, `pat
 `resolveReplicatorInnerObject()` takes a bare `FormReplicatorType` receiver's row (`getRowType()`), so
 `ReplicatorMethodReturnTypeExtension` and `replicatorComponents()` answer the local (see "A local's read").
 
+A replicator a method creates and adds without keeping it — `$form->addDynamic('rows', …)` whose result nothing holds,
+`$rows = new Replicator(…)` added by `addComponent()` in a helper taking the form, a factory service's `create()` — is
+held by the form in the trace's tree, so its rows are the factory closure's shape wherever the form is read
+(`$this['form']['rows'][$id]['x']` in another method, a local of `create()`'s result, a handler's form), and a name the
+row lacks is `noSuchComponent`. Established 2026-12-11 (`MUnheldLocalReplicator`): no gap was left for this shape. An
+offset read straight on a call's result (`$factory->create()['rows']`, `$this->create()['t']`, without a local) is not
+typed from the trace at all, for any child (follow-ups.md).
+
 Rows are keyed `int|string` (2026-11-28): Kdyby creates a row under any name its defaults, a read or the submitted
 data give — `attached()` runs `loadHttpData()`, which creates a row for every key of the submitted data
 (`KdybyReplicatorRowKeysTest`) — and only `createOne()` keys by integer. The dumps spell a replicator

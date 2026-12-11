@@ -166,6 +166,10 @@ attachment traces with the scope and N1 for a class nothing extends (status per 
     answered by the local rule; a local holding a row (`$row = $form['rows'][0]`) keeps PHPStan's offset type;
   - template variables assigned from such a local (`$this->template->rows = $rows`) take the local's PHPStan type at
     the assignment; no Latte 2/3 fixture pins it.
+- **An offset read straight on a call's result** (`$factory->create()['t']`, `$this->create()['c']['y']`, no local in
+  between) is PHPStan's `IComponent` (then `mixed` and `offsetAccess` findings below it), while the same read through a
+  local (`$form = $factory->create(); $form['t']`) is typed from the trace: the local rule asks for variables only.
+  Found 2026-12-11 while pinning the unheld replicator (`MUnheldLocalReplicator`).
 - **A replicator held in a local the body creates with `new`** and no container holds (`$rows = new Replicator($f);
   $rows[0]`) is PHPStan's plain object type: phpstan/phpstan-nette's `Container.stub` reports an integer offset as
   `offsetAccess.notFound`. Rows are projected under the parent holding the replicator
