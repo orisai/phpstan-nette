@@ -53,7 +53,8 @@ project is answered from its subclasses as any class (the core's `Finality`, 202
 with the stores carrying the hierarchy values, N3, N4, N10 (protected members of a class nothing extends), the
 attachment traces with the scope and N1 for a class nothing extends (status per site: closed-project-audit.md).
 
-- **Tips of the forms and Latte findings** (the tree's DONE 2026-12-11: `ChildAnswer` carries the tips of the traces
+- **Tips of the forms and Latte findings** (DEFERRED by the owner 2026-12-11, the design kept; tips name first-party
+  helpers only, design-rulings.md) (the tree's DONE 2026-12-11: `ChildAnswer` carries the tips of the traces
   behind it, `ChildAnswerStore` format 4, `ChildExistence::partial()` joins them into the closed tip; the reads the
   attachment trace observes state its tips). The forms traces of N11/N15 and the Latte render facts still keep their
   tips to themselves. Design (not built, the stores make it large): `FormShape` gains a list of tips (`toArray()` and
