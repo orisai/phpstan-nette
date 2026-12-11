@@ -2347,7 +2347,8 @@ final class ComponentAdds implements ChildAdds
 
 	// The declarations that count, and the names only declarations that do not count declare: no class, so neither a
 	// subclass candidate nor one PHPStan's reflection of such a declaration may stand for. A declaration that cannot run
-	// never counts.
+	// never counts; one in test code (a hand-written double) only where the class hierarchy counts the test doubles, as
+	// ChildExistence::openness() reads them.
 
 	/**
 	 * @return array{list<Declaration>, array<string, true>}
@@ -2361,8 +2362,9 @@ final class ComponentAdds implements ChildAdds
 		$declarations = [];
 		$declared = [];
 		$dead = [];
+		$tests = $this->finality === null || $this->finality->countsTestDoubles();
 		foreach ($this->source->declarationsByFile() as $file => $fileDeclarations) {
-			$running = $this->running($file, $fileDeclarations);
+			$running = $tests || !$this->testCode->isTest($file) ? $this->running($file, $fileDeclarations) : [];
 			foreach ($running as $declaration) {
 				$declarations[] = $declaration;
 				$declared[strtolower($declaration[1])] = true;

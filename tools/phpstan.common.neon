@@ -18,6 +18,7 @@ parameters:
 			- ../tests/Doubles
 			- ../tests/Unit/ClosedProject/App
 			- ../tests/Unit/Component/ClosedProjectExistence
+			- ../tests/Unit/Component/DoubleExistence
 			- ../tests/Unit/Component/SubclassRows
 			- ../tests/Unit/Forms/Support
 			- ../tests/Unit/Component/Fixtures

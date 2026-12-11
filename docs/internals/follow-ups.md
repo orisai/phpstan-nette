@@ -62,9 +62,6 @@ attachment traces with the scope and N1 for a class nothing extends (status per 
   of the tree answers they read (nor their read files, a gap older than the closed project).
 - **N1: no tip.** No tip states the closed project's assumption on the clone finding (a class nothing extends, or the
   concrete subclasses all running the constructor).
-- **N4 and test doubles.** The pending existence answer drops the `SUBCLASS` reason in a closed project where the adds
-  index found no reason (known subclasses declaring the factory are reasons); a counted test double replacing a
-  `createComponent<Name>()` is not counted there.
 - **N3 has no fixture of its own.** Where `ReadPoint` decides a read the forms trace already answers the same way (the
   trace follows the helper as final by N11), so no finding moves by N3 alone in the fixtures written so far.
 - **N10 for public members and for an extended class.** A public handler method or property, and a protected one of an
