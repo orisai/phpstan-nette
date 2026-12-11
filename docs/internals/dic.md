@@ -343,7 +343,8 @@ The containers are read once per run, in the main process before any worker star
 them from PHPStan's cache, where they are kept per container file under the file's content hash, the extractor's sources
 (`Dic/DeadCode`), `DicUsageProvider::FORMAT_VERSION`, the host PHP version and the PHPStan and nikic/php-parser
 versions. A later run reads them there too, a warm run included, whose main process values every class's usage
-(`DicUsageValueExtension`). `DicUsagesSpawnTest` counts the extractions (`dic usages`) per process, forked and spawned.
+(`DicUsageValueExtension`). `DicPreAnalysisSpawnTest` counts the extractions (`dic usages`) per process, forked and
+spawned.
 
 shipmonk/dead-code-detector's own `NetteUsageProvider` (1.2+) can also mark the constructors of the services it finds
 in NEON files (its `containerNeonPaths` option), and from 1.5 the classes a NEON statement creates (`App\Foo(…)`)
@@ -445,6 +446,13 @@ for a creation with `callInjects()`, and where no container creates an object of
 is the value of `InjectionValueExtension`, keyed by the class: the creations with their members, or the reason; so the
 file of a class whose answer a container edit, a subclass's `extends` or a new `callInjects()` moves is analysed again,
 as `InjectNotConfiguredSpawnTest` pins on a warm run against a cold one (`inject: true` added to a service).
+
+What every answer reads, the `callInjects()` facts and each container's sites, is read once per run, in the main process
+before any worker starts (`InjectionsMetaExtension`, a pre-analysis `ResultCacheMetaExtension`): a forked worker
+inherits it. The sites of a container are kept in PHPStan's cache per container file under the file's content hash, the
+`Dic/Inject` sources and `ContainerInjections::FORMAT_VERSION`, so a spawned worker and a later run read them there
+(`inject sites` counts an extraction, `DicPreAnalysisSpawnTest`); a spawned worker still reads every `%paths%` file for
+the `callInjects()` facts, whose extraction is kept per file.
 
 Uses:
 

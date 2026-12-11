@@ -237,6 +237,9 @@ parameters:
 		-
 			identifier: phpstanApi.method
 			path: ../src/Dic/DeadCode/DicUsageProvider.php
+		-
+			identifier: phpstanApi.method
+			path: ../src/Dic/Inject/ContainerInjections.php
 
 		# What a type may be an object of mirrors ObjectType::isSuperTypeOf(), which asks of the type's own class.
 		-

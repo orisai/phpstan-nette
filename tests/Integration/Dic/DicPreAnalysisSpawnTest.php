@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Integration\Dic\DeadCode;
+namespace Tests\OriPhpstan\Nette\Integration\Dic;
 
 use Nette\Neon\Neon;
 use Nette\Utils\FileSystem;
@@ -9,6 +9,7 @@ use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ComputationLogRule;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use function array_slice;
 use function array_unique;
 use function count;
 use function dirname;
@@ -20,12 +21,15 @@ use function range;
 use function str_replace;
 use function strpos;
 
-// The compiled container is read for the dead-code usages once per run, by the main process before any worker starts:
-// a forked worker inherits the usages, a spawned one reads them from the cache, and a later run reads them there too.
-final class DicUsagesSpawnTest extends BaseTestCase
+// The compiled container is read for the dead-code usages and for the inject sites once per run, by the main process
+// before any worker starts: a forked worker inherits what it read, a spawned one reads it from the cache, and a later
+// run reads it there too.
+final class DicPreAnalysisSpawnTest extends BaseTestCase
 {
 
 	private const SERVICES = 12;
+
+	private const KINDS = ['dic usages', 'inject sites'];
 
 	/**
 	 * @return iterable<string, array{bool}>
@@ -53,36 +57,42 @@ final class DicUsagesSpawnTest extends BaseTestCase
 			$first = $scenario->pristine();
 			$workers = ComputationLogRule::read($log);
 			$dump = $first->getErrorText() . print_r($workers, true);
-			self::assertSame(1, self::mainCount($first), $dump);
 			self::assertGreaterThan(1, count($workers), $dump);
-			$filesPerWorker = [];
-			foreach ($workers as $lines) {
-				$filesPerWorker[] = count($lines);
-				$counts = [];
-				foreach ($lines as $computations) {
-					$counts[] = $computations['dic usages'] ?? 0;
+			foreach (self::KINDS as $kind) {
+				self::assertSame(1, self::mainCount($first, $kind), $dump);
+				$filesPerWorker = [];
+				foreach ($workers as $lines) {
+					$filesPerWorker[] = count($lines);
+					$counts = [];
+					foreach ($lines as $computations) {
+						$counts[] = $computations[$kind] ?? 0;
+					}
+
+					self::assertSame([$spawned ? 0 : 1], array_unique($counts), $kind . $dump);
 				}
 
-				self::assertSame([$spawned ? 0 : 1], array_unique($counts), $dump);
+				self::assertGreaterThan(1, max($filesPerWorker), $dump);
 			}
-
-			self::assertGreaterThan(1, max($filesPerWorker), $dump);
 
 			FileSystem::delete($log);
 			$warm = $scenario->run();
-			self::assertSame(0, self::mainCount($warm), $warm->getErrorText());
-
 			$cold = $scenario->cold();
-			self::assertSame(0, self::mainCount($cold), $cold->getErrorText());
-			foreach (ComputationLogRule::read($log) as $lines) {
-				foreach ($lines as $computations) {
-					self::assertArrayNotHasKey('dic usages', $computations);
+			foreach (self::KINDS as $kind) {
+				self::assertSame(0, self::mainCount($warm, $kind), $warm->getErrorText());
+				self::assertSame(0, self::mainCount($cold, $kind), $cold->getErrorText());
+				foreach (ComputationLogRule::read($log) as $lines) {
+					foreach ($lines as $computations) {
+						self::assertArrayNotHasKey($kind, $computations);
+					}
 				}
 			}
 
 			$findings = self::findings($first);
-			self::assertCount(self::SERVICES, $findings, $dump);
-			self::assertStringContainsString('Unused Service1::unused', $findings[0], $dump);
+			self::assertSame([
+				'Service1.php:14 :: shipmonk.deadMethod :: Unused Service1::unused',
+				'Service1.php:7 :: shipmonk.deadProperty.neverWritten :: Property Service1::$peer is never written',
+			], array_slice($findings, 0, 2), $dump);
+			self::assertCount(2 * self::SERVICES, $findings, $dump);
 			self::assertSame($findings, self::findings($warm));
 			self::assertSame($findings, self::findings($cold));
 		} finally {
@@ -105,10 +115,10 @@ final class DicUsagesSpawnTest extends BaseTestCase
 		return $findings;
 	}
 
-	private static function mainCount(AnalysisRun $run): int
+	private static function mainCount(AnalysisRun $run, string $kind): int
 	{
 		foreach (explode("\n", $run->getErrorText()) as $line) {
-			if (preg_match('~' . ComputationCountRule::PREFIX . '\|dic usages\|(\d+)~', $line, $match) === 1) {
+			if (preg_match('~' . ComputationCountRule::PREFIX . '\|' . $kind . '\|(\d+)~', $line, $match) === 1) {
 				return (int) $match[1];
 			}
 		}
@@ -119,8 +129,8 @@ final class DicUsagesSpawnTest extends BaseTestCase
 	private function newScenario(): InvalidationScenario
 	{
 		return InvalidationScenario::create(
-			dirname(__DIR__, 4),
-			'dic-usages',
+			dirname(__DIR__, 3),
+			'dic-pre-analysis',
 			static function (array $paths, string $tmpDir): string {
 				$scratchDir = dirname($tmpDir);
 				FileSystem::createDir($tmpDir);
@@ -140,8 +150,8 @@ PHP);
 				FileSystem::write($configPath, Neon::encode(
 					[
 						'includes' => [
-							dirname(__DIR__, 4) . '/tests/extension.neon',
-							dirname(__DIR__, 4) . '/config/dic-dead-code.neon',
+							dirname(__DIR__, 3) . '/tests/extension.neon',
+							dirname(__DIR__, 3) . '/config/dic-dead-code.neon',
 						],
 						'parameters' => [
 							'tmpDir' => $tmpDir,
@@ -190,8 +200,12 @@ PHP);
 final class Service$i
 {
 
+	/** @inject */
+	public Service$i \$peer;
+
 	public function setUp(): void
 	{
+		echo get_class(\$this->peer);
 	}
 
 	public function unused(): void
@@ -201,7 +215,7 @@ final class Service$i
 }
 
 PHP);
-			$services .= "\ts$i:\n\t\tfactory: Service$i\n\t\tsetup:\n\t\t\t- setUp\n";
+			$services .= "\ts$i:\n\t\tfactory: Service$i\n\t\tinject: true\n\t\tsetup:\n\t\t\t- setUp\n";
 		}
 
 		$projectRoot = dirname($scenario->getScratchDir(), 3);
@@ -222,9 +236,10 @@ spl_autoload_register($autoloader);
 $loader = new Nette\DI\ContainerLoader($dir . '/cache', true);
 $className = $loader->load(
 	static function (Nette\DI\Compiler $compiler) use ($dir): void {
+		$compiler->addExtension('inject', new Nette\DI\Extensions\InjectExtension());
 		$compiler->loadConfig($dir . '/config.neon');
 	},
-	'dic-usages',
+	'dic-pre-analysis',
 );
 spl_autoload_unregister($autoloader);
 

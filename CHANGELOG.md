@@ -65,7 +65,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`orisai.nette.dic.injectNotConfigured`, possibly where only some services or first-party `new` miss it:
   `orisai.nette.dic.possiblyInjectNotConfigured`); a presenter is judged by its service like any class, one no
   container creates counts as injected, and a service another service's method makes by the setups compiled for it; in a project an object created in test code (`testPaths`) is no sign of a
-  creation nothing injects
+  creation nothing injects; the containers and the `callInjects()` calls are read once per run by the main process
+  before the workers start, the containers' inject sites kept per container content in PHPStan's cache
 - DI: usage provider for shipmonk/dead-code-detector 0.15 and 1.x (`config/dic-dead-code.neon`) marking constructors
   and methods the containers call, read from the compiled containers once per run by the main process before the
   workers start and kept per container content in PHPStan's cache, which a spawned worker reads
