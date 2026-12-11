@@ -140,6 +140,34 @@ from 39.6 s to 33.4 s, peak memory 730 → 738 MB; the remaining second parses a
 after its cache evicted the file), and the shared parse's own limit did not change them or the peak (64, 256, 1024 files
 or unbounded all measured the same), which is why it keeps PHPStan's limits rather than a larger one.
 
+## Work repeated per worker
+
+PHPStan 2.4 forks its workers from the main process (`ForkParallelChecker`: the phar's turbo extension, JIT off) and
+spawns them otherwise (PHP 7.4, JIT on, no `pcntl_fork`; tests force it with `InvalidationScenario::spawnWorkers()`).
+What the main process computes before the workers start is inherited by a forked worker for free; a spawned one reads
+it from a store keyed by its inputs. The pre-analysis seam is a `ResultCacheMetaExtension`, which
+`ResultCacheManager::restore()` calls once in the main process on every run.
+
+Counted by a scratch harness that is not committed: a counter per process (main, worker, a tracing fork) inserted at
+the entry of each computation, and `NodeFinder` replaced by a subclass counting searches and visited nodes per call
+site, on the benchmark application, first run, 8 workers. The tests pin the result by counts, never by time
+(`OpenQuestions::computing()` read through `ComputationCountRule` in the main process and `ComputationLogRule` per
+worker): `DicPreAnalysisSpawnTest`, `RegistrationIndexSpawnTest`, `FunctionNodesTest`.
+
+| computation | forked before | forked after | spawned after |
+|---|---|---|---|
+| DI dead-code usages, container read | 1 per worker | main 1 | main 1, workers read the cache |
+| DI inject sites + `callInjects()` scan | 1 per worker | main 1 | main 1; sites read from the cache, the `callInjects()` scan still 1 per worker |
+| container metadata load (`MultiContainerRegistry`) | main 1 + 8 tracing forks | main 1 | main 1 + 1 per worker |
+| Forms registration index fold | 1 worker, every worker hashes the universe | main 1 | main 1, every worker hashes the universe and reads the fold |
+| Forms registration facts, walked nodes in main | 12.8 M (`NodeFinder`) | 1.65 M + 1.12 M (`FunctionNodes`) | same |
+
+The walk counts: `ClosureScope::innerNodeIds()` 2.43 M nodes in 118 k calls, `FileFactIndex` two file walks of 1.57 M
+each and the recognizer's walks of each method body (about 1.12 M per walk, ten walks) became one walk per function
+body and one per file. User CPU of the whole run did not move measurably on the benchmark (first run 288.0 / 288.9 s
+before, 289.8 / 287.5 s after; cold 172.6 / 167.7 before, 170.2 / 168.5 after; A, B, A, B at load 5–7): its compiled
+container is small and the walks ran in the main process's pre-analysis, which overlaps nothing.
+
 ## The render facts without the class-wide walk
 
 The render facts were taken from the trace in three steps, each measured on the fixture corpora (`App`, `Fleet`,
