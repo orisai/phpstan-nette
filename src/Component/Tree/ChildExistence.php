@@ -68,6 +68,7 @@ final class ChildExistence
 			return;
 		}
 
+		$this->canonical($className, $scope);
 		$profile = ($this->profiles[$className] ??= [$this->adds->pendingProfile($className)])[0];
 		if ($profile !== null) {
 			$scope->emitCollectedData(PendingClassCollector::class, [$className, $profile]);
@@ -87,7 +88,7 @@ final class ChildExistence
 	 */
 	public function openness(string $className, string $path, Scope $scope): array
 	{
-		$className = $this->canonical($className);
+		$className = $this->canonical($className, $scope);
 		if (!$this->reflectionProvider->hasClass($className)) {
 			return [[self::SUBCLASS], null];
 		}
@@ -169,7 +170,7 @@ final class ChildExistence
 		?string $closedTip = null
 	): ?array
 	{
-		$className = $this->canonical($className);
+		$className = $this->canonical($className, $scope);
 		$answer = $this->children->childOf($className, $path);
 		if ($answer === null) {
 			return null;
@@ -299,9 +300,9 @@ final class ChildExistence
 	}
 
 	// The class a name stands for (an alias of the scanned code is its original), so both names answer alike.
-	private function canonical(string $className): string
+	private function canonical(string $className, Scope $scope): string
 	{
-		return $this->finality === null ? $className : $this->finality->canonicalName($className);
+		return $this->finality === null ? $className : $this->finality->canonicalName($className, $scope);
 	}
 
 	// An anonymous class is known only where its declaration is analysed, not at the end of the run.

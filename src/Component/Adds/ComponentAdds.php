@@ -2282,6 +2282,16 @@ final class ComponentAdds implements ChildAdds
 		return pack('N', strlen($name)) . $name;
 	}
 
+	// The value a fact resolving the name rests on (Finality::aliasDependency()); null without the index.
+
+	/**
+	 * @return array{string, string}|null
+	 */
+	public function aliasDependency(string $className): ?array
+	{
+		return $this->finality === null ? null : $this->finality->aliasDependency($className);
+	}
+
 	// The class a name stands for: an alias of the scanned code is its original (Finality::canonicalName()).
 	private function canonical(string $className): string
 	{

@@ -118,11 +118,14 @@ final class TracedComponentChildren implements ComponentChildren
 		$this->memo = new DeclarationMemo();
 	}
 
+	// The answer depends on the resolution of the name asked, whichever name it resolves to.
 	public function childOf(string $ownerClass, string $path): ?ChildAnswer
 	{
+		$aliases = $this->subclasses->aliasDependency($ownerClass);
 		$ownerClass = $this->subclasses->canonical($ownerClass);
+		$answer = $this->questions->settling(fn (): array => $this->childOfOnce($ownerClass, $path));
 
-		return $this->questions->settling(fn (): array => $this->childOfOnce($ownerClass, $path));
+		return $answer === null || $aliases === null ? $answer : $answer->withValueDependency($aliases);
 	}
 
 	/**

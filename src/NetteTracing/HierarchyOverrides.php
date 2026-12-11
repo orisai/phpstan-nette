@@ -52,10 +52,16 @@ final class HierarchyOverrides
 	}
 
 	// The class an alias of the scanned code stands for (Finality::canonicalClass()): PHPStan may reflect the declaration
-	// of the alias's name that never runs.
+	// of the alias's name that never runs. The trace depends on the resolution.
 	public function canonical(ClassReflection $class): ClassReflection
 	{
-		return $this->finality === null ? $class : $this->finality->canonicalClass($class);
+		if ($this->finality === null || $class->isAnonymous()) {
+			return $class;
+		}
+
+		$this->depend($this->finality->aliasDependency($class->getName()));
+
+		return $this->finality->canonicalClass($class);
 	}
 
 	public function mayOverride(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
