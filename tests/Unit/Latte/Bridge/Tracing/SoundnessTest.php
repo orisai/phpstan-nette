@@ -23,6 +23,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ReferencesContro
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeReachControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeTypingControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeTypingRow;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\StatementOrderControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\Suit;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\TypingControl;
 use function realpath;
@@ -49,6 +50,21 @@ final class SoundnessTest extends PHPStanTestCase
 			FirstClassCallableControl::class . '::renderInvoked() Soundness/t.latte: assigned',
 			FirstClassCallableControl::class . '::renderLater() Soundness/t.latte: ; late: late',
 		], $this->described(FirstClassCallableControl::class));
+	}
+
+	// A statement's effects are read at its end (TraceHooks::leaf()), after the render calls in it ran: a variable or a
+	// file the statement sets before its render is missing there (wrong, until the core asks a domain at an
+	// assignment's position), one it sets after is no late variable either; through a local the template is open.
+	public function testAStatementsEffectsAreReadAtItsEnd(): void
+	{
+		$class = StatementOrderControl::class;
+		self::assertSame([
+			$class . '::renderAssignedEarlier() Soundness/t.latte: ',
+			$class . '::renderAssignedLater() Soundness/t.latte: ',
+			$class . '::renderFileSetEarlier() : ',
+			$class . '::renderThroughALocal() Soundness/t.latte: ; open: filter:unread call, function:unread call, '
+				. 'tag:unread call, variable:unread call',
+		], $this->described($class));
 	}
 
 	// The condition of an elseif, a later match arm or a later case runs only when no earlier one matched; the first

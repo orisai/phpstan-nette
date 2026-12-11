@@ -80,6 +80,20 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 		);
 	}
 
+	// A statement's assignments are read at its end (TraceHooks::leaf(), the core asks no domain at an assignment's
+	// position): a later call in the statement is answered less precisely than in the separate statements.
+	public function testAStatementsAssignmentsAreReadAtItsEnd(): void
+	{
+		$unread = 'it is handed to or reachable by code the analysis does not read';
+		$this->analyse([self::Fixtures . '/StatementOrderAttachment.php'], [
+			[self::possibly(), 16, self::possiblyTip($unread)],
+			[self::possibly(), 29, self::possiblyTip($unread)],
+			[self::possibly(), 34, self::possiblyTip('the receiver may be another component')],
+			[self::certain(), 40, self::certainTip()],
+			[self::possibly(), 46, self::possiblyTip($unread)],
+		]);
+	}
+
 	// An exception no catch of the inner try matches leaves by a throw, which the outer catch takes: the component the
 	// inner catch would attach is detached there, attached only on the paths the catch widening adds. A closure bound to
 	// another object is not run as written, and a string conversion runs __toString().
