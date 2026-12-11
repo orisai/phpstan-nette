@@ -3067,7 +3067,11 @@ The per-file registration facts the fold reads are content-addressed entries of 
 (`FileFactIndex::factsFor()`). The coordinator's Latte discovery build reads them in its pass over the first-party
 files ([parses](tracing.md#parses)) through `RegistrationFactsReader` and `RegistrationIndex::prime()`, in the fold's
 order, from the parse the pass holds, so a fold during the build, and a worker's, finds them instead of parsing every
-file; a file the pass does not reach (a `.latte` file of the universe) is read by the fold as before.
+file; a file the pass does not reach (a `.latte` file of the universe) is read by the fold as before. At the end of the
+pass the main process builds the index (`RegistrationFactsReader::finish()`, `RegistrationIndex::prepare()`), reusing
+the content hashes the priming took: a forked worker inherits the built index, a spawned one hashes the universe for the
+manifest and reads the fold the main process kept under it (`registration fold` counts a fold,
+`RegistrationIndexSpawnTest`).
 
 - a **missing class** is handed to PHPStan as `trackClassDependency()`, whose value moves when the class is created.
 

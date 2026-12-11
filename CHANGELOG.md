@@ -619,7 +619,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   once the build is over, so they no longer grow its memory with the project nor raise it for the rest of the run; whether
   a class renders is read off one pass over its file's methods instead of three; the build reads every first-party file
   once ahead of its walks, finding there the facts of what renders nothing and Forms' registration facts, so a fold of
-  the registration index during the build no longer parses every file again; validating the kept facts and the kept
+  the registration index during the build no longer parses every file again, and the index is built there at the end
+  of the pass, so a forked worker inherits it and a spawned one reads its fold from the store; validating the kept facts and the kept
   classes of event appends hashes each file once per run (`Tracing\Support\FileHashes`)
 - A warm run no longer tokenises unchanged files: what a file's tokens say (the layout-free token digest the forms and
   component tree values compare, the class-likes it declares for the Latte discovery build, the names it mentions) is

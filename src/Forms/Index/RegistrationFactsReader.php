@@ -26,7 +26,9 @@ final class RegistrationFactsReader implements FirstPartyFileReader
 
 	public function finish(): void
 	{
-		// The index keeps each file's facts as it reads them.
+		if ($this->enabled) {
+			$this->index->prepare();
+		}
 	}
 
 }
