@@ -18,8 +18,13 @@ final class ContainerUsageExtractor
 	 */
 	public function extractFromFile(string $containerFile): array
 	{
+		return $this->extract($this->read($containerFile), $containerFile);
+	}
+
+	public function read(string $containerFile): string
+	{
 		try {
-			$code = FileSystem::read($containerFile);
+			return FileSystem::read($containerFile);
 		} catch (IOException $e) {
 			throw new LogicException(
 				sprintf('Cannot read compiled container file "%s": %s', $containerFile, $e->getMessage()),
@@ -27,7 +32,13 @@ final class ContainerUsageExtractor
 				$e,
 			);
 		}
+	}
 
+	/**
+	 * @return array<string, array<string, true>>
+	 */
+	public function extract(string $code, string $containerFile): array
+	{
 		$parser = (new ParserFactory())->createForHostVersion();
 
 		try {
