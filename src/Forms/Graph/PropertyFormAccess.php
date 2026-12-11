@@ -3,16 +3,23 @@
 namespace OriPhpstan\Nette\Forms\Graph;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
+use function in_array;
+use function spl_object_id;
+use function strtolower;
 
 /**
  * A form held in `$this->prop`, said in the only vocabulary the shape walk speaks.
@@ -36,6 +43,20 @@ use PhpParser\NodeFinder;
  */
 final class PropertyFormAccess
 {
+
+	private const READING_METHODS = [
+		'getvalues',
+		'getuntrustedvalues',
+		'getcomponent',
+		'getcomponents',
+		'offsetget',
+		'offsetexists',
+		'issubmitted',
+		'issuccess',
+		'isvalid',
+		'haserrors',
+		'geterrors',
+	];
 
 	private function __construct()
 	{
@@ -97,6 +118,53 @@ final class PropertyFormAccess
 				&& $node->expr !== null
 				&& self::namesProperty($node->expr, $propertyName);
 		});
+	}
+
+	// Whether the method only reads what the property holds: every `$this->prop` is read by name (`[…]` not written to),
+	// by a property (`->values`) or by a method of a form that changes nothing.
+	public static function onlyReadsProperty(ClassMethod $method, string $propertyName): bool
+	{
+		$fetches = [];
+		$reads = [];
+		$writes = [];
+		foreach ((new NodeFinder())->find($method->getStmts() ?? [], static fn (): bool => true) as $node) {
+			if (self::namesProperty($node, $propertyName)) {
+				$fetches[spl_object_id($node)] = true;
+			}
+
+			if (
+				($node instanceof MethodCall || $node instanceof NullsafeMethodCall)
+				&& $node->name instanceof Identifier
+				&& in_array(strtolower($node->name->toString()), self::READING_METHODS, true)
+			) {
+				$reads[spl_object_id($node->var)] = true;
+			}
+
+			if (
+				$node instanceof ArrayDimFetch
+				|| $node instanceof PropertyFetch
+				|| $node instanceof NullsafePropertyFetch
+			) {
+				$reads[spl_object_id($node->var)] = true;
+			}
+
+			$targets = $node instanceof Unset_
+				? $node->vars
+				: ($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp ? [$node->var] : []);
+			foreach ($targets as $target) {
+				if ($target instanceof ArrayDimFetch) {
+					$writes[spl_object_id($target->var)] = true;
+				}
+			}
+		}
+
+		foreach ($fetches as $id => $_) {
+			if (!isset($reads[$id]) || isset($writes[$id])) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**
