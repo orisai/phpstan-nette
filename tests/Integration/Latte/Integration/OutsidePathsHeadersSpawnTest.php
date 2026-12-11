@@ -10,7 +10,7 @@ use function str_replace;
 
 // A template outside the analysed paths that an analysed one includes, extends, imports or embeds is read for its
 // header - its parameters, its varTypes, its blocks and their parameters -, never analysed itself; one PHPStan's
-// excludePaths leave out of scanning is not read at all, and one excluded from analysing only stays an include target.
+// excludePaths leave out of scanning is not read at all, and one excluded from analysing only stays an include target. A package's template is one outside the paths.
 final class OutsidePathsHeadersSpawnTest extends BaseTestCase
 {
 
@@ -60,10 +60,10 @@ final class OutsidePathsHeadersSpawnTest extends BaseTestCase
 			'src/excluded.latte',
 			"{include 'scanExcluded/part.latte', a: 1}\n{include 'analyseExcluded/part.latte', a: 1}\n",
 		);
-		$p->write('vendor/pkg/tpl.latte', "{parameters string \$a}\n");
+		$p->write('packages/pkg/tpl.latte', "{parameters string \$a}\n");
 		$p->write(
-			'src/vendor.latte',
-			"{include '../vendor/pkg/tpl.latte', a: 1}\n{include '../vendor/pkg/absent.latte', a: 1}\n",
+			'src/package.latte',
+			"{include '../packages/pkg/tpl.latte', a: 1}\n{include '../packages/pkg/absent.latte', a: 1}\n",
 		);
 
 		self::assertSame(
@@ -77,8 +77,8 @@ final class OutsidePathsHeadersSpawnTest extends BaseTestCase
 				"include.latte:2 orisai.nette.latte.includeMissingVariable Include target 'shared/part.latte' requires variable \$a (string) that is not provided and has no default.",
 				"layout.latte:2 orisai.nette.latte.includeTypeMismatch Variable \$a provided as string does not match declared type int in 'shared/blocks.latte#blk'.",
 				"layout.latte:2 orisai.nette.latte.includeTypeMismatch Variable \$n provided as string does not match declared type int in 'shared/@layout.latte#helper'.",
-				"vendor.latte:1 orisai.nette.latte.includeTypeMismatch Variable \$a provided as int does not match declared type string in 'vendor/pkg/tpl.latte'.",
-				"vendor.latte:2 orisai.nette.latte.unknownInclude Include target 'vendor/pkg/absent.latte' does not exist.",
+				"package.latte:1 orisai.nette.latte.includeTypeMismatch Variable \$a provided as int does not match declared type string in 'packages/pkg/tpl.latte'.",
+				"package.latte:2 orisai.nette.latte.unknownInclude Include target 'packages/pkg/absent.latte' does not exist.",
 			],
 			$this->analyse(),
 		);
