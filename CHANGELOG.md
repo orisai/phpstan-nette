@@ -14,7 +14,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`orisai.nette.forms.cloneNotSupported`); a value that may be one, or a control whose factories may attach a form,
   possibly (`orisai.nette.forms.possiblyCloneNotSupported`), and such a control certainly where the method holding the
   clone added, assigned or created through its factory a form on it, or under its children, before the clone on every path
-  (a constructor of an object it creates included), and where a `monitor()` callback of a form of `$this` clones the `$this` it
+  (a constructor of an object it creates included), or inside a guard proving the form its child
+  (`$form->getParent() === $c`, an early return on `!==`, `assert()`, an `&&` chain) or a presence check of a name added
+  on some paths of a container the method creates (`isset($c['form'])`, `getComponent('form', false) !== null`), until a
+  removal, a detach or code the analysis does not read may undo it, and where a `monitor()` callback of a form of `$this` clones the `$this` it
   receives (possibly where the ancestor it receives may be further up), and where the value is of a final class whose
   constructor attaches a form on every path and whose own code removes no child (`clone $this` in it included, unless the
   constructor may run the clone), judged at the end of the run: possibly where any analysed code may remove the form from
@@ -193,7 +196,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   protected form handler or property of the class is not written by other code (a protected property of an extended
   class holds what the class writes where no scanned subclass accesses it; in an open project a concrete class's
   always, an abstract one's never), and a clone of the class copies what
-  its constructor attached (of an extended class too where each scanned subclass runs its constructor); where a scanned subclass overrides the helper or a counted test double replaces it, the
+  its constructor attached (of an extended class too where each scanned subclass runs its constructor), the tips of
+  these findings stating the closed project's assumption (the component tree's answers carry the assumptions of the
+  traces behind them); where a scanned subclass overrides the helper or a counted test double replaces it, the
   findings resting on it are possible, in an open project too (the class hierarchy is read in every project type; an
   `eval()` or a `class_alias()` of names it cannot read is not read, nor a declaration that cannot run, and an alias
   answers as its original under either name, an alias added or removed in another file re-analysing the files

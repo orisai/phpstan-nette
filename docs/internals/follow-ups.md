@@ -53,15 +53,20 @@ project is answered from its subclasses as any class (the core's `Finality`, 202
 with the stores carrying the hierarchy values, N3, N4, N10 (protected members of a class nothing extends), the
 attachment traces with the scope and N1 for a class nothing extends (status per site: closed-project-audit.md).
 
-- **Tips of the forms, tree and Latte findings.** The traces of N11, N12 and N15 keep the tips of the answers that
-  ruled an override out (`HierarchyOverrides::getTips()`), but no finding of those domains states them yet: the forms
-  shapes, the stored tree answers (`ChildAnswer`) and the Latte render facts carry no tip channel. N4's tip and N2's are
-  stated.
+- **Tips of the forms and Latte findings** (the tree's DONE 2026-12-11: `ChildAnswer` carries the tips of the traces
+  behind it, `ChildAnswerStore` format 4, `ChildExistence::partial()` joins them into the closed tip; the reads the
+  attachment trace observes state its tips). The forms traces of N11/N15 and the Latte render facts still keep their
+  tips to themselves. Design (not built, the stores make it large): `FormShape` gains a list of tips (`toArray()` and
+  `FormShapeCache` format bumped, excluded from the shape's equality where answers are compared for convergence, so a
+  tip never changes which answer settles), `TracedFormShapes` sets it from the trace's `HierarchyOverrides::getTips()`,
+  every derivation of a shape (`joinedWith()`, `restrictedTo()`, the projections, `withUnknownReason()`) unions or keeps
+  it, and `FormReadVerdict`/`ControlExistence` and the values rules append it to their tips; the Latte render facts
+  (`LatteRenderFacts` and its store) carry the tips of the render trace the same way, appended by
+  `TemplateExistenceVerdict` and the variable rules. Each is a format bump of its store and a field threaded through
+  the joins, in files the hierarchy work owns (`TracedFormShapes`).
 - **Stores the hierarchy values do not reach.** `ResolvedAppendStore`/`CrossClassEventHandlers` (the handlers other
   classes append) and the outer read of `ComponentExistenceRule::classLevel()` do not record the class hierarchy values
   of the tree answers they read (nor their read files, a gap older than the closed project).
-- **N1: no tip.** No tip states the closed project's assumption on the clone finding (a class nothing extends, or the
-  concrete subclasses all running the constructor).
 - **N3 has no fixture of its own.** Where `ReadPoint` decides a read the forms trace already answers the same way (the
   trace follows the helper as final by N11), so no finding moves by N3 alone in the fixtures written so far.
 - **N10 for public members and for protected handlers of an extended class.** A public handler method or property,
@@ -92,7 +97,7 @@ attachment traces with the scope and N1 for a class nothing extends (status per 
   factory, cached in the same stores.
 - **Forms findings do not name the subclass.** The forms join's reason is the shape's unknown reason or a branch
   without the name (`Form component 'note' may not exist.` with "on some paths only"); the shapes carry no tip channel
-  (the same gap as "Tips of the forms, tree and Latte findings" above).
+  (the same gap as "Tips of the forms and Latte findings" above).
 - **A removal in a subclass's overriding helper is not traced.** The strict reading of an override in an open project
   keeps the values handed to it as the class's own code leaves them (`HierarchyOverrides::strict()`); a removal the
   override makes (`unset($form['x'])` in the subclass's helper) is ignored, as a removal by code the analysis does not
@@ -116,8 +121,9 @@ attachment traces with the scope and N1 for a class nothing extends (status per 
     a forms container's attached handler receives (`$form->monitor(Presenter::class, function () { clone
     $this->getPresenter(); })`, a handler that is a method or first-class callable, a call before the clone in the
     handler; an ancestor through a longer chain needs the tree's children between it and the form); a guard on the
-    attachment (`if ($form->getParent() === $this) { clone $this; }`, a presence guard of a name added on some paths),
-    which needs the core's hook for the outcome a branch is entered on; the life cycle (a signal handler of the form's
+    attachment of a form the trace holds no object of (a parameter, `if ($form->getParent() === $this)`), of an ancestor
+    (`lookup(X::class, false) === $c`), or a presence guard of a name on `$this` (open for what ran before the method;
+    the guards on the branch outcome, design-rulings.md 2026-12-11); the life cycle (a signal handler of the form's
     own child, a presenter's `render*()` after `{control form}`); a clone inside another expression (`[clone $this]`,
     which the trace answers before the statement: the core's order within a statement); a parameter or property the
     method holds no creation in (`function (Holding $c) { $c['form']; clone $c; }`). The core's two items are in its

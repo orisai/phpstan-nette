@@ -1354,16 +1354,14 @@ the extension that follows them.
     factory and attaches what it returns whatever the guard's outcome; a factory returning nothing makes
     `createComponent()` throw `UnexpectedValueException` from both. So the component tree's creation proves the clone
     after either, inside the guard or not (`FormCloneGuarded`, a factory that may return null): no condition is read;
-  - `$form->getParent() === $c` proves `$form` a direct child of `$c`, whose clone copies it: a proof, not built — the
-    outcome a branch is entered on is no fact on the trace's path (`TraceHooks::condition()` decides a condition,
-    nothing assumes one) and `ScopeFacts::conditionAt()` answers only what PHPStan's types decide; a new syntax walk
-    of conditions is not taken (follow-ups.md);
+  - `$form->getParent() === $c` proves `$form` a direct child of `$c`, whose clone copies it: built on the core's
+    branch-outcome hook since 2026-12-11 (below, "The outcome a branch is entered on");
   - `$form->lookup(X::class, false) === $c` / `lookupPath()` prove `$c` an ancestor, whose clone reaches the form
     only through children keeping the deep clone, which nothing names: no proof;
   - `hasPresenter()`, `getPresenterIfExists() !== null`, `isAnchored()` of an application form prove it under a
     presenter, and `getComponents()`/`getComponentTree()` children of classes not named: no proof for `$c`;
-  - a presence guard of a name added on some paths (`if (isset($this['added']))` after a conditional add, no factory)
-    needs the branch's outcome as `getParent()` does: stays possible.
+  - a presence guard of a name added on some paths (`if (isset($c['added']))` after a conditional add, no factory):
+    proven on a container the trace created since 2026-12-11; on `$this` it stays possible (below).
 - **A constructor attaching a form proves the clone of an object the body creates.** For `$this` and a typed
   parameter or property, the owner's ruling of 2026-12-06 below (the narrow proof for a final class) replaces what
   this bullet says of them. `$c = new X(); clone $c;` where `X`'s constructor adds, assigns or fetches a form,
@@ -1560,6 +1558,67 @@ points are the coordinator's defaults of 2026-12-06 unless marked owner-confirme
   the judgement runs over the cached and the fresh data on every run, so a removal added to or dropped from file B
   changes the finding in file A re-analysing only B (`TypedCloneInvalidationTest`, with and without reused
   collected-data errors); a warm run analyses nothing and computes nothing (`WarmRunCostSpawnTest`).
+
+## The outcome a branch is entered on, coordinator's defaults of 2026-12-11 (owner to confirm)
+
+The core's `Compose\ConditionOutcomes` hook (orisai/phpstan-trace `general-semantics.md`, "The outcome a branch is
+entered on") hands a domain each condition code is entered on, after it ran, the core splitting `!`, `&&`, `||`,
+`isset()` of several and comparisons with `true`/`false`, so an early return, an `assert()` and a chain need nothing of
+their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads the attachment trace observes) and
+`ComponentTreeTraceHooks` (the class answers of the tree).
+
+- **A guard on a component's parent** (`AttachmentTraceHooks::assume()`), `$form` holding objects the trace follows:
+  - `$form->getParent() === $c` (either side; `!==` entered false) proves the one object `$c` is holding one of the
+    objects `$form` may be as a child under a name not known (`ComponentTreeState::withGuardedChild()`, a synthetic name
+    the clone proof reads as any child), so `clone $c` in that arm is `cloneNotSupported` where every object `$form` may
+    be is a form the trace created (`FormCloneBranchOutcomes`). `==` entered true proves nothing (a loose comparison of
+    objects compares their properties); a guard naming another object than the one cloned proves nothing for it;
+  - entered false (`!==` true, `==` false, `=== null` true, `instanceof X` false, `lookup(X::class, false) === null`
+    true, a falsy `getParent()`/`lookup()`), with `$form` one object: no name of the containers ruled out (`$c`, every
+    container, the containers of class X, the parent being the first one `lookup()` tries) holds it; a name holding it
+    for certain makes the arm unreachable (null), a name holding only it on a closed container (one the trace created)
+    is absent, an open one keeps the name possible (it may hold an object the path does not know);
+  - `lookup(X::class, false) === $c` entered true and `getParent() !== null`/`instanceof X` entered true prove no
+    parent by name: no proof (an ancestor, or some parent).
+- **A check of a child by a literal name** (`ComponentTreeModel::assumed()`, both domains): `isset($c['x'])`,
+  `$c->offsetExists('x')`, `$c->getComponent('x', false)` truthy, compared with null, assigned in the condition, or
+  `instanceof` true, on the one container `$c` is: entered true the name is present, held by what the adds held
+  (plus an object the path does not know where the container is open), entered false it is absent; an outcome the
+  tree contradicts for certain makes the arm unreachable. So on a container the trace created `if (isset($c['added']))
+  { clone $c; }` after a conditional add is proven, on `$this` (open for what ran before the method) it stays
+  possible; in a constructor `if (!isset($this['x'])) { $this['x'] = …; }` leaves `x` certain, and a read under
+  `if (!isset($this['x']))` is the certain `does not exist` where the trace observes it: a name the path took out or a
+  check found absent is absent whatever else an open container may hold (its open reasons are not joined in). The
+  class answer, what the constructor leaves, does not judge an `isset($this['x'])` inside the constructor (`always
+  exists` there would contradict the check that adds it).
+- **What undoes what a guard taught** (the core leaves invalidation to the domain; each pinned in
+  `FormCloneBranchOutcomes`): `removeComponent()` of the child or of an object not known (`ComponentTreeModel::
+  removed()`), an `unset()`/`offsetUnset()` of a name that may hold it (any name whose objects are not all known and
+  others), of a joined name, or of anything on a container the tree does not follow; `setParent()`, `addComponent()`
+  or `removeComponent()` naming the child (`AttachmentTraceHooks::transition()`); the container or the child handed to
+  code the trace does not read (an opaque call, an escape: `opened()`; a call handing either is handed over so its
+  body or its opacity is seen), and every later call while either has escaped (`beforeCall()`); the container opened
+  for any reason. A body the trace reads is followed (a helper removing the form undoes it, one not removing keeps it).
+- **What stays with PHPStan's narrowing**: `ExistenceGuard` (the scope's own `isset()` and non-throwing read, around
+  the read or before it with an early return) and `FormReadJudge::guarded()` stay: they guard reads of forms shapes,
+  template reads and reads the trace does not observe, which the hook does not reach; no case moved, nothing was
+  deleted. The hook adds what the scope loses (a call between the guard and the read) and the false arm.
+
+## The closed project's tips reach the clone and the tree's findings, coordinator's defaults of 2026-12-11 (owner to confirm)
+
+- **The typed clone states the assumption it rests on** (N1): a clone of a value of a class the closed project reads as
+  constructed as written ends its tip with the core's `FinalityAnswer` tip ("Closed project: no class extends X."), or,
+  for an extended class whose concrete subclasses all run its constructor, "Closed project: every subclass of X runs its
+  constructor." (`AttachmentTracer::constructionTip()`, carried in `PendingTypedCloneCollector`'s data to
+  `TypedCloneJudgementRule`, certain and possible alike); a final class states none.
+- **The tree's answers carry the tips of the traces behind them**: `ChildAnswer` keeps the tips of the closed project's
+  answers its traces rested on (`HierarchyOverrides::getTips()`, a helper followed as final by N11, joined over the
+  inner answers and the subclasses' answers), stored with it (`ChildAnswerStore` format 4: an answer stored without
+  them is not read). The tips are no part of the answer's identity: the store's key and its validation are unchanged,
+  and the tips rest on the class hierarchy values the answer already records. `ChildExistence::partial()` joins them
+  into the closed tip a finding prints, so a class-level read (PHP or template, decided at once or at the end of the
+  run) states them; a read the attachment trace observes states the trace's own tips (`AttachmentTrace::
+  getClosedTips()`). The forms shapes and the Latte render facts carry none yet (follow-ups.md, design written).
 
 ## Collections of components, coordinator's defaults of 2026-12-06 (owner to confirm)
 
