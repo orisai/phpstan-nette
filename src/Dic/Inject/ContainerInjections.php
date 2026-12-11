@@ -7,13 +7,18 @@ use Nette\DI\Container;
 use OriPhpstan\Nette\Dic\Metadata\ContainerMetadata;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
+use OriPhpstan\Trace\Support\OpenQuestions;
+use OriPhpstan\Trace\Support\SourceTreeDigest;
+use PHPStan\Cache\Cache;
 use PHPStan\Reflection\ReflectionProvider;
 use Throwable;
 use function array_keys;
 use function file_get_contents;
 use function get_class;
 use function in_array;
+use function is_array;
 use function is_string;
+use function sha1;
 use function strpos;
 use function strtolower;
 use function substr;
@@ -32,14 +37,26 @@ use function version_compare;
 // one no container creates is injected by the presenter factory on nette/application 3.1 and 3.2 and cannot be created
 // on 3.3. Without a container loader, for a class a first-party callInjects() may reach, and where a container does not
 // create the object itself, every member counts as injected.
+// What every answer reads is read once per run, in the main process ahead of the workers (InjectionsMetaExtension): a
+// forked worker inherits it, a spawned one reads the sites of each container from the cache, kept per container content.
 final class ContainerInjections
 {
+
+	public const FORMAT_VERSION = 1;
+
+	private const CACHE_KEY = 'orisai-nette-inject-sites-';
 
 	private MultiContainerRegistry $registry;
 
 	private CallInjectsIndex $calls;
 
 	private ReflectionProvider $reflectionProvider;
+
+	private Cache $cache;
+
+	private OpenQuestions $questions;
+
+	private ?string $identity;
 
 	/** @var array<string, Index> */
 	private array $index = [];
@@ -53,17 +70,39 @@ final class ContainerInjections
 	public function __construct(
 		MultiContainerRegistry $registry,
 		CallInjectsIndex $calls,
-		ReflectionProvider $reflectionProvider
+		ReflectionProvider $reflectionProvider,
+		Cache $cache,
+		OpenQuestions $questions,
+		?string $codeVersion = null
 	)
 	{
 		$this->registry = $registry;
 		$this->calls = $calls;
 		$this->reflectionProvider = $reflectionProvider;
+		$this->cache = $cache;
+		$this->questions = $questions;
+		$this->identity = $codeVersion === null ? null : self::FORMAT_VERSION . '|' . $codeVersion;
 	}
 
 	public function isActive(): bool
 	{
 		return $this->registry->isActive();
+	}
+
+	public function prepare(): void
+	{
+		if (!$this->registry->isActive()) {
+			return;
+		}
+
+		try {
+			$this->calls->facts();
+			foreach ($this->registry->getMetadataByProfile() as $metadata) {
+				$this->indexOf($metadata);
+			}
+		} catch (Throwable $e) {
+			// The answers report the failure (answerFor()).
+		}
 	}
 
 	public function answerFor(string $className): InjectAnswer
@@ -170,7 +209,7 @@ final class ContainerInjections
 		}
 
 		$code = @file_get_contents($file);
-		[$services, $products] = is_string($code) ? InjectionSites::extract($code) : [[], []];
+		[$services, $products] = is_string($code) ? $this->sitesOf($file, $code) : [[], []];
 		$names = [];
 		$sites = [];
 		$others = [];
@@ -232,6 +271,31 @@ final class ContainerInjections
 		}
 
 		return $this->index[$file] = [$wired, $sites, $others, $made];
+	}
+
+	/**
+	 * @return array{array<string, Site>, list<Site>}
+	 */
+	private function sitesOf(string $file, string $code): array
+	{
+		$key = self::CACHE_KEY . sha1($file);
+		$variableKey = $this->identity() . '|' . sha1($code);
+		/** @var array{array<string, Site>, list<Site>}|null $stored */
+		$stored = $this->cache->load($key, $variableKey);
+		if (is_array($stored)) {
+			return $stored;
+		}
+
+		$this->questions->computing('inject sites');
+		$sites = InjectionSites::extract($code);
+		$this->cache->save($key, $variableKey, $sites);
+
+		return $sites;
+	}
+
+	private function identity(): string
+	{
+		return $this->identity ??= self::FORMAT_VERSION . '|' . sha1(SourceTreeDigest::of(['Dic/Inject' => __DIR__]));
 	}
 
 	private function isA(string $object, string $className): bool

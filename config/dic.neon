@@ -41,7 +41,15 @@ services:
 		arguments:
 			registry: @dicContainerRegistry
 			calls: @orisai.nette.dic.callInjects
+			questions: @orisai.trace.openQuestions
 		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Dic\Inject\InjectionsMetaExtension
+		arguments:
+			injections: @orisai.nette.dic.injections
+		tags:
+			- phpstan.resultCacheMetaExtension
 
 	-
 		class: OriPhpstan\Nette\Dic\Inject\InjectionValueExtension
