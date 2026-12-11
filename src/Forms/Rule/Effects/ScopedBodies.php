@@ -42,7 +42,14 @@ final class ScopedBodies
 			&& $class !== null
 			&& !$class instanceof Trait_
 			&& DeclaredNames::ofClass($class) !== null;
-		if (!$method && !($node instanceof Function_ && $class === null && $node->name->toString() !== '{main}')) {
+		if (
+			!$method
+			&& !(
+				$node instanceof Function_
+				&& $class === null
+				&& $node->name->toString() !== VariableEffects::STATEMENTS_NAME
+			)
+		) {
 			return false;
 		}
 

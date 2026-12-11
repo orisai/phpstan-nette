@@ -551,33 +551,23 @@ final class ScopeValueTyper implements ExpressionTypes
 	}
 
 	/**
-	 * @param array<Node> $ast
+	 * @param array<Stmt> $ast
 	 * @return array{string, ClassLike|null, ClassMethod|Function_|null}
 	 */
 	private static function locate(array $ast, int $start, int $end): array
 	{
-		$best = null;
-		$bestClass = null;
-		foreach ((new NodeFinder())->findInstanceOf($ast, ClassLike::class) as $classLike) {
-			foreach ($classLike->getMethods() as $method) {
-				if ($method->getAttribute('startFilePos') <= $start && $method->getAttribute('endFilePos') >= $end) {
-					$best = $method;
-					$bestClass = $classLike;
-				}
+		$method = null;
+		$function = null;
+		foreach (VariableEffects::ofStatements($ast)->declarationsAt($start, $end) as $declaration) {
+			$node = $declaration->getNode();
+			if ($node instanceof ClassMethod && $declaration->getClass() !== null) {
+				$method = [self::METHOD, $declaration->getClass(), $node];
+			} elseif ($node instanceof Function_) {
+				$function = [self::FUNCTION, null, $node];
 			}
 		}
 
-		if ($best !== null) {
-			return [self::METHOD, $bestClass, $best];
-		}
-
-		foreach ((new NodeFinder())->findInstanceOf($ast, Function_::class) as $function) {
-			if ($function->getAttribute('startFilePos') <= $start && $function->getAttribute('endFilePos') >= $end) {
-				$best = $function;
-			}
-		}
-
-		return $best === null ? [self::SCRIPT, null, null] : [self::FUNCTION, null, $best];
+		return $method ?? $function ?? [self::SCRIPT, null, null];
 	}
 
 	// The core's scope walk of the body (ScopeWalks), run once: it types the wanted expressions and feeds the body's
@@ -622,16 +612,16 @@ final class ScopeValueTyper implements ExpressionTypes
 
 		$saved = $this->detachCollector();
 		$this->valueDependencyCollector->startFile($file);
-		$stage = null;
 		try {
 			if ($top === null) {
 				$walk = $this->walks->ofFile($file, $ast);
-				$dependencies = $walk->walk($callback);
+				$stage = $this->pass->stage(VariableEffects::ofStatements($ast), $walk, null, $callback);
 			} else {
 				$walk = $this->walks->ofBody($file, $top, $classLike, $usingClass);
 				$stage = $this->pass->stage(VariableEffects::of($top), $walk, $usingClass, $callback);
-				$dependencies = $stage !== null ? $stage->dependencies() : null;
 			}
+
+			$dependencies = $stage !== null ? $stage->dependencies() : null;
 
 			if ($dependencies === null) {
 				$this->valueDependencyCollector->finishFile();
