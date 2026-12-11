@@ -147,6 +147,7 @@ final class TypedAddsCollector implements Collector
 		$scope->trackValueDependency(ComponentAddsValueExtension::class, ComponentAddsValueExtension::PACKAGES);
 		[$adds, $declarations, $sites, $widening, $references] = $this->extracted($file, $node);
 		$local = $this->local ??= $this->adds->local();
+		$declarations = $local->running($file, $declarations);
 		$kept = [];
 		$keptSites = [];
 		$resolved = [];

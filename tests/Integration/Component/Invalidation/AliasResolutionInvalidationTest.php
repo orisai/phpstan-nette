@@ -12,8 +12,8 @@ use function preg_match;
 
 // The class-keyed lookups resolve a name through a literal class_alias() of the scanned code (Finality::canonicalName());
 // each records the resolution of the name it was asked (Finality::aliasDependency()). A file adding the alias of a
-// declaration that never runs re-analyses the files resolving either name: the reader, the dead declaration's file and
-// the original's (their adds facts resolve the names they declare), and the alias file; the reads of the old name
+// declaration that never runs re-analyses the files resolving either name: the reader, the original's file (its adds
+// facts resolve the name it declares; a dead declaration declares none) and the alias file; the reads of the old name
 // become the original's; deleting the alias file moves them back; an edit of an unrelated file re-analyses that file
 // alone.
 final class AliasResolutionInvalidationTest extends BaseTestCase
@@ -25,7 +25,7 @@ final class AliasResolutionInvalidationTest extends BaseTestCase
 	private const EXTRA = 'Reader.php:11 :: orisai.nette.component.noSuchComponent :: '
 		. "Form component 'extra' does not exist.";
 
-	private const READERS = ['NewName.php', 'OldName.php', 'Reader.php'];
+	private const READERS = ['NewName.php', 'Reader.php'];
 
 	/**
 	 * @return iterable<string, array{string, bool}>

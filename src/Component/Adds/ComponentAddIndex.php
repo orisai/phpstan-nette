@@ -133,6 +133,18 @@ final class ComponentAddIndex implements AddFacts
 		return $declarations;
 	}
 
+	public function declarationsByFile(): array
+	{
+		$declarations = [];
+		foreach ($this->entries() as $file => [, $fileDeclarations]) {
+			if ($fileDeclarations !== []) {
+				$declarations[$file] = $fileDeclarations;
+			}
+		}
+
+		return $declarations;
+	}
+
 	/**
 	 * The facts of each file holding any, encoded (decode()).
 	 *

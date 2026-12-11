@@ -41,6 +41,7 @@ use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionType;
 use Throwable;
+use function array_diff_key;
 use function array_filter;
 use function array_key_exists;
 use function array_keys;
@@ -95,6 +96,7 @@ use const PHP_VERSION_ID;
  * @phpstan-import-type AddData from ComponentAdd
  * @phpstan-import-type PropertyWrite from ComponentAddExtractor
  * @phpstan-import-type Argument from ComponentRemovals
+ * @phpstan-import-type Declaration from DeclaredHierarchy
  */
 // Whether first-party code can add a child of a name to an object that may be of a class after its constructor: an add
 // of that name or of a name that is not a literal on a receiver that may be of the class (one of its ancestors or
@@ -204,6 +206,9 @@ final class ComponentAdds implements ChildAdds
 
 	/** @var list<array{string, SubclassProfile|null}>|null */
 	private ?array $candidates = null;
+
+	/** @var array{list<Declaration>, array<string, true>}|null */
+	private ?array $running = null;
 
 	/** @var array{array<string, list<array{int, int}>>, list<array{int, int}>}|null */
 	private ?array $atomIndex = null;
@@ -330,6 +335,7 @@ final class ComponentAdds implements ChildAdds
 		$adds->passed = [];
 		$adds->local = false;
 		$adds->candidates = null;
+		$adds->running = null;
 		$adds->atomIndex = null;
 		$adds->brokenHops = [];
 		$adds->overrides = null;
@@ -1413,7 +1419,7 @@ final class ComponentAdds implements ChildAdds
 		}
 
 		$factory = ContainerLazyRead::factoryMethodFor($name);
-		$this->candidates ??= $this->source->subclassCandidates();
+		$this->candidates ??= $this->withoutDead($this->source->subclassCandidates());
 		$class = null;
 		$strict = !$this->project && strpos($profile[1], 'a') === false && strpos($profile[1], 'i') === false;
 		$ancestorsOf = [];
@@ -2292,6 +2298,30 @@ final class ComponentAdds implements ChildAdds
 		return $this->finality === null ? null : $this->finality->aliasDependency($className);
 	}
 
+	// The declarations of the file that may run, as the class hierarchy index reads it (Finality::declaredIn()): one under
+	// `if (false)` or after a top-level `return` declares no class. All of them where the index did not read the file.
+
+	/**
+	 * @param list<Declaration> $declarations
+	 * @return list<Declaration>
+	 */
+	public function running(string $file, array $declarations): array
+	{
+		$declared = $this->finality === null ? null : $this->finality->declaredIn($file);
+		if ($declared === null) {
+			return $declarations;
+		}
+
+		$running = [];
+		foreach ($declarations as $declaration) {
+			if (in_array(strtolower($declaration[1]), $declared, true)) {
+				$running[] = $declaration;
+			}
+		}
+
+		return $running;
+	}
+
 	// The class a name stands for: an alias of the scanned code is its original (Finality::canonicalName()).
 	private function canonical(string $className): string
 	{
@@ -2307,12 +2337,69 @@ final class ComponentAdds implements ChildAdds
 		if ($this->hierarchy === null) {
 			$this->hierarchy = new DeclaredHierarchy(
 				$this->reflectionProvider,
-				$this->source->declarations(),
+				$this->runningDeclarations()[0],
 				fn (string $class): string => $this->canonical($class),
 			);
 		}
 
 		return $this->hierarchy;
+	}
+
+	// The declarations that count, and the names only declarations that do not count declare: no class, so neither a
+	// subclass candidate nor one PHPStan's reflection of such a declaration may stand for. A declaration that cannot run
+	// never counts.
+
+	/**
+	 * @return array{list<Declaration>, array<string, true>}
+	 */
+	private function runningDeclarations(): array
+	{
+		if ($this->running !== null) {
+			return $this->running;
+		}
+
+		$declarations = [];
+		$declared = [];
+		$dead = [];
+		foreach ($this->source->declarationsByFile() as $file => $fileDeclarations) {
+			$running = $this->running($file, $fileDeclarations);
+			foreach ($running as $declaration) {
+				$declarations[] = $declaration;
+				$declared[strtolower($declaration[1])] = true;
+			}
+
+			if (count($running) === count($fileDeclarations)) {
+				continue;
+			}
+
+			foreach ($fileDeclarations as $declaration) {
+				$dead[strtolower($declaration[1])] = true;
+			}
+		}
+
+		return $this->running = [$declarations, array_diff_key($dead, $declared)];
+	}
+
+	/**
+	 * @template T
+	 * @param list<array{string, T}> $named
+	 * @return list<array{string, T}>
+	 */
+	private function withoutDead(array $named): array
+	{
+		$dead = $this->runningDeclarations()[1];
+		if ($dead === []) {
+			return $named;
+		}
+
+		$kept = [];
+		foreach ($named as $entry) {
+			if (!isset($dead[strtolower($entry[0])])) {
+				$kept[] = $entry;
+			}
+		}
+
+		return $kept;
 	}
 
 	// In an open project a concrete class is read strictly: only what it or its parents define holds a child, never what
@@ -4350,7 +4437,7 @@ final class ComponentAdds implements ChildAdds
 	private function breaks(string $hop): bool
 	{
 		[$class, $method] = explode("\t", $hop);
-		$this->overrides ??= $this->source->fluentOverrides();
+		$this->overrides ??= $this->withoutDead($this->source->fluentOverrides());
 		foreach ($this->overrides as [$name, $overrides]) {
 			if ($overrides === null) {
 				$this->reflecting();

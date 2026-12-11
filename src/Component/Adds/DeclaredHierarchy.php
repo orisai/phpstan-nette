@@ -17,7 +17,8 @@ use function strtolower;
 // class outside first-party code it reaches does by reflection; it may have a method only if such a declaration, a
 // first-party trait it uses or a class outside first-party code it reaches declares it, or it uses a trait outside
 // first-party code. A name declared twice counts with each declaration. A class declared once declares a method where
-// its declaration does.
+// its declaration does. A declaration that cannot run is none (ComponentAdds::running()); one of an alias's name is its
+// original.
 final class DeclaredHierarchy
 {
 
