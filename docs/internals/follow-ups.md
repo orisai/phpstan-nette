@@ -101,11 +101,6 @@ attachment traces with the scope and N1 for a class nothing extends (status per 
   `returnsThis()`), N8 (`ClassProfiles::noContainer()`), N14 (dead-code `possibleDescendant`), N16
   (`MacroSuitability`, a non-final non-container).
 
-- **Aliases and declarations that never run (2026-12-11).** The class-keyed lookups resolve a literal
-  `class_alias()` of the scanned code through `Finality::canonicalName()` and record the resolution as a dependency
-  (design-rulings.md 2026-12-11); the adds index drops the declarations that cannot run. Left: the other class-name
-  entry points (the `getObjectClassNames()` sites of the rules, ~90) reach the routed stores and are not resolved
-  themselves.
 
 ## Forms
 

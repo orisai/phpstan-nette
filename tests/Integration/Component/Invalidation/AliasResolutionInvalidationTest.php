@@ -14,7 +14,7 @@ use function preg_match;
 // each records the resolution of the name it was asked (Finality::aliasDependency()). A file adding the alias of a
 // declaration that never runs re-analyses the files resolving either name: the reader, the original's file (its adds
 // facts resolve the name it declares; a dead declaration declares none) and the alias file; the reads of the old name
-// become the original's; deleting the alias file moves them back; an edit of an unrelated file re-analyses that file
+// become the original's, through an array access and getComponent() alike; deleting the alias file moves them back; an edit of an unrelated file re-analyses that file
 // alone.
 final class AliasResolutionInvalidationTest extends BaseTestCase
 {
@@ -23,6 +23,12 @@ final class AliasResolutionInvalidationTest extends BaseTestCase
 		. "Component 'ghost' does not exist on OldName.";
 
 	private const EXTRA = 'Reader.php:11 :: orisai.nette.component.noSuchComponent :: '
+		. "Form component 'extra' does not exist.";
+
+	private const GHOST_BY_METHOD = 'Reader.php:12 :: orisai.nette.component.noSuchComponent :: '
+		. "Component 'ghost' does not exist on OldName.";
+
+	private const EXTRA_BY_METHOD = 'Reader.php:13 :: orisai.nette.component.noSuchComponent :: '
 		. "Form component 'extra' does not exist.";
 
 	private const READERS = ['NewName.php', 'Reader.php'];
@@ -73,7 +79,10 @@ final class AliasResolutionInvalidationTest extends BaseTestCase
 			$added = $scenario->run();
 			self::assertSame(['Compat.php', ...self::READERS], $added->getAnalysedFiles());
 			$settled = $scenario->settle();
-			self::assertSame([self::EXTRA, self::GHOST], self::findings($settled));
+			self::assertSame(
+				[self::EXTRA, self::GHOST_BY_METHOD, self::EXTRA_BY_METHOD, self::GHOST],
+				self::findings($settled),
+			);
 			self::assertSame(self::findings($settled), self::findings($scenario->cold()));
 
 			$scenario->delete('Compat.php');
@@ -192,6 +201,8 @@ final class Reader
 		$old['ghost']->getName();
 		$old['form']->getValues();
 		$old['form']['extra']->getValue();
+		$old->getComponent('ghost')->getName();
+		$old->getComponent('form')->getComponent('extra')->getName();
 	}
 
 }
