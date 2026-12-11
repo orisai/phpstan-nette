@@ -65,6 +65,30 @@ final class InferenceUnknownRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAReadOfACallsResultIsTheFormItsTracedBodyReturns(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/CallResultReads.php', __DIR__ . '/Fixtures/Rule/CallResultReadsFactory.php'],
+			[
+				["Form component 'nope' does not exist.", 27],
+				["Form component 'nope' does not exist.", 29],
+				["Form component 'nope' does not exist.", 31],
+				["Form component 'nope' does not exist.", 33],
+				[
+					"Form component 'm' may not exist.",
+					35,
+					'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.',
+				],
+				[
+					"Form component 'nope' may not exist.",
+					36,
+					'The form shape is open. Form shape opened by: unresolved_origin. Check it with isset() or getComponent($name, false) first.',
+				],
+				["Form component 'nope' does not exist.", 40],
+			],
+		);
+	}
+
 	public function testAnOffsetWriteOfAnUnknownValueNamesItsReason(): void
 	{
 		$this->analyse(

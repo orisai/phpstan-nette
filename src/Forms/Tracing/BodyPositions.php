@@ -6,6 +6,9 @@ use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\PathObserver;
 use OriPhpstan\Trace\Compose\PathState;
 use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt;
 
 // The paths of one trace reaching each statement and call of a body and leaving it, with the activation whose locals
@@ -24,6 +27,9 @@ final class BodyPositions implements PathObserver
 
 	/** @var array<string, array{int, int, list<array{string, PathState}>, Stmt|CallLike}> */
 	private array $reached = [];
+
+	/** @var array<string, array{CallLike, list<array{string, PathState}>}> */
+	private array $results = [];
 
 	/** @var list<array{string, PathState}> */
 	private array $returned = [];
@@ -55,6 +61,22 @@ final class BodyPositions implements PathObserver
 			|| $frame->getNode()->getStartFilePos() !== $this->node
 		) {
 			return;
+		}
+
+		$receiver = $node instanceof MethodCall || $node instanceof NullsafeMethodCall ? $node->var : null;
+		// A write of an offset of the result is the write's own (`$this->create()['x'] = $control`).
+		if (
+			$receiver instanceof CallLike
+			&& !($node->name instanceof Identifier && $node->name->toLowerString() === 'offsetset')
+		) {
+			$called = $receiver->getStartFilePos() . ':' . $receiver->getEndFilePos();
+			$this->results[$called] ??= [$receiver, []];
+			$this->results[$called][1][] = [$frame->activation(), $state];
+			// A magic call on the result (an offset read, written, tested or unset) spans the call: the paths reaching
+			// it are not the paths reaching the call.
+			if ($receiver->getStartFilePos() === $start && $receiver->getEndFilePos() === $end) {
+				return;
+			}
 		}
 
 		$key = $start . ':' . $end;
@@ -90,6 +112,17 @@ final class BodyPositions implements PathObserver
 		}
 
 		return $best === null ? null : [$best[3], $best[2]];
+	}
+
+	// The call a method is called on (`$this->create()['x']`, the core's offsetGet() on the call, or
+	// `$this->create()->getValues()`) with the paths reaching the methods called on its result.
+
+	/**
+	 * @return array<string, array{CallLike, list<array{string, PathState}>}>
+	 */
+	public function results(): array
+	{
+		return $this->results;
 	}
 
 	// The paths returning from the body; where none does, those leaving it otherwise (a read throwing on every path).
