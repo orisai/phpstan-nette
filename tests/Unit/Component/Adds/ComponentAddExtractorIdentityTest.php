@@ -9,14 +9,14 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Param;
 use PhpParser\Node\Stmt\ClassMethod;
-use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\FreedIds;
 use function gc_collect_cycles;
 use function spl_object_id;
 
 // The walk makes a context per body and drops one it did not memoise after the body: a context whose evidence was asked
 // stays alive for the walk, so none made later takes its identity and its evidence.
-final class ComponentAddExtractorIdentityTest extends TestCase
+final class ComponentAddExtractorIdentityTest extends BaseTestCase
 {
 
 	public function testAContextWhoseEvidenceWasAskedKeepsItsIdentityForTheWalk(): void
