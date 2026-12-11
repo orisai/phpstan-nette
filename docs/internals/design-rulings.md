@@ -1623,6 +1623,15 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   check found absent is absent whatever else an open container may hold (its open reasons are not joined in). The
   class answer, what the constructor leaves, does not judge an `isset($this['x'])` inside the constructor (`always
   exists` there would contradict the check that adds it).
+- **The `??` fallback arm: "not set, or set but the read gave null"** (OWNER-CONFIRMED 2026-12-11: "yes"). The core
+  enters the right operand of `$c['x'] ?? y` (and `??=`'s write) on `!isset($c['x']) || $c['x'] === null`, split into
+  the test false and the test true with the read null. A component container's read never gives null: its class's
+  `offsetGet()` declares a return that is no null (the component model's `ArrayAccess`, `: IComponent` on every
+  supported line, which an override keeps by covariance), so `ComponentTreeModel::assumed()` refuses `$c['x'] === null`
+  true on the one container the trace follows (any condition comparing such a read with null, not only the core's),
+  and holds nothing on it false. A plain array, a foreign `ArrayAccess` and a container the trace does not follow are
+  not refused. So the fallback of a child held for certain never runs (`CoalescedReadControl`: what only the fallback
+  adds is the certain "does not exist").
 - **What undoes what a guard taught** (the core leaves invalidation to the domain; each pinned in
   `FormCloneBranchOutcomes`): `removeComponent()` of the child or of an object not known (`ComponentTreeModel::
   removed()`), an `unset()`/`offsetUnset()` of a name that may hold it (any name whose objects are not all known and
@@ -1635,6 +1644,33 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   the read or before it with an early return) and `FormReadJudge::guarded()` stay: they guard reads of forms shapes,
   template reads and reads the trace does not observe, which the hook does not reach; no case moved, nothing was
   deleted. The hook adds what the scope loses (a call between the guard and the read) and the false arm.
+
+## The order within a statement, per position (owner agreed 2026-12-11)
+
+The owner agreed that a domain's state follows PHP's order within a statement (the core composes clones, includes and
+nested assignments as positions since orisai/phpstan-trace `general-semantics.md`, "The order of effects within a
+statement"). The core still asks `TraceHooks::leaf()` once, at the statement's end, and has no hook at an assignment
+position, so no domain can move yet; what each would gain, established with fixtures of the statement shapes
+(pinned: `StatementOrderAttachment` in the attachment soundness test, `StatementOrderControl` in the Latte bridge's;
+probed and not kept: reads of a child added, removed or tested earlier in the statement, and a form's values read
+after an add, a reassignment or an offset write earlier in the statement):
+
+- **Attachment** gains precision only: an attachment by `$c['x'] = $component` or through a local assigned earlier in
+  the statement is seen at the statement's end, so a `getForm()` later in the same statement is "possibly" (handed to
+  code not read / another component) where the separate statements answer nothing or the certain finding; no certain
+  finding is wrong.
+- **Latte** answers wrongly: a template variable assigned in the statement before the render in it
+  (`$this->seen($this->template->a = 1, $this->template->render())`) is missing from the render context, which then
+  reads `$a` as undefined; a `setFile()` before the render in the same statement leaves the render without a file.
+- **Component tree** and **forms shapes** have nothing to gain on these shapes: their effects are calls the core
+  already orders (`offsetSet()`, `addComponent()`, `removeComponent()`, `offsetExists()`), and their `leaf()` work
+  (a container escaping into an array or a property) answered the same as the separate statements in every probe.
+- The 17 statements that split on this suite are the framework's own (`Container::__clone()`, `Component::lookup()`,
+  `Presenter::changeAction()`, …) and two fixtures (`DeleteGroupControl`, PHP 8.5 `clone()` with properties); no
+  domain answer depends on their order.
+
+The core change it needs (an optional `PositionEffects` hook asked at `Ir\Assignment` and instead of `leaf()` for a
+split leaf) is written in follow-ups.md; until it lands the domains stay on `leaf()`.
 
 ## The closed project's tips reach the clone and the tree's findings, coordinator's defaults of 2026-12-11 (owner to confirm)
 
@@ -2048,7 +2084,8 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
 - **A property declared in a subclass and read by its parent** (the owner's coverage request, 2026-12-11). PHP lets the
   parent read a protected property a subclass declares; PHPStan types the read only through a `@property` tag of the
   parent, otherwise it reports `Access to an undefined property` and the value is no form, so nothing of the form is
-  answered (unchanged, `MChildPropertyUndeclaredParent`). Where the tag types it, the read was
+  answered (unchanged, `MChildPropertyUndeclaredParent`; OWNER-CONFIRMED 2026-12-11 for both project types:
+  "Acceptable"). Where the tag types it, the read was
   unanswered before (no finding, values `array<string, mixed>`); now `TracedFormShapes::subclassProperty()`
   (`computeProperty()` for a class not declaring the property) applies the table of 2026-12-08:
   - closed project, lax: the join of the concrete scanned subclasses (`SubclassUniverse`), each declaring the property
@@ -2061,7 +2098,8 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
     carry no reasons naming one, as for the component rows of forms). The answer records the class's hierarchy value and
     reads every subclass's files;
   - open project, strict (the components' rows mirrored exactly: R2 and row 5 for an abstract class, rows 3 and 4 for a
-    concrete one): an abstract class's property may hold anything a subclass elsewhere puts there (open, `SUBCLASS`:
+    concrete one; OWNER-CONFIRMED 2026-12-11, the concrete parent's fields certain "does not exist" as the component
+    rows are): an abstract class's property may hold anything a subclass elsewhere puts there (open, `SUBCLASS`:
     every field "may not exist"); a concrete class's holds nothing it does not define, every field "does not exist" as
     a component only a subclass adds does, opened (`PROPERTY_WRITE_UNMODELLED`) where the class's own code may change
     the form (`PropertyFormAccess::onlyReadsProperty()`: anything but a read by name, `->values` or a reading method);
@@ -2086,12 +2124,14 @@ excluded paths, we should do so too". The rest are coordinator's defaults (owner
   it is reported. Vendor templates the same, read-only (no store is written for them).
 - **An excluded template is not read**: PHPStan's scan excluder decides (`excludePaths.analyseAndScan` and the plain
   list); the include is `orisai.nette.latte.unknownInclude`, "is excluded from the analysis", as a class in such a path
-  is unknown to PHPStan (owner to confirm the identifier: it is not "does not exist"). A template excluded from
-  analysing only (`excludePaths.analyse`) is scanned by PHPStan, so it stays an include target whose header is read.
+  is unknown to PHPStan (OWNER-CONFIRMED 2026-12-11, the finding kept: "I'd rather still warn about the blind spot (you
+  would get a report of usage of an unknown class from excluded file as well)"). A template excluded from analysing
+  only (`excludePaths.analyse`) is scanned by PHPStan, so it stays an include target whose header is read
+  (OWNER-CONFIRMED 2026-12-11: "Agreed").
 - **Unknown stays unknown**: a target that does not exist, is not a `.latte` file, or lies above the project root is
   not guessed.
-- **Invalidation by content** (owner to confirm): the readers track the outside file's content hash, so a body-only
-  edit re-analyses them too; a header digest would parse the file on every warm run.
+- **Invalidation by content** (OWNER-CONFIRMED 2026-12-11: "Keep the hash"): the readers track the outside file's
+  content hash, so a body-only edit re-analyses them too; a header digest would parse the file on every warm run.
 
 ## The tracing core's public API, 2026-11-29
 

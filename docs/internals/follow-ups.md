@@ -180,8 +180,6 @@ attachment traces with the scope and N1 for a class nothing extends (status per 
 - **The read point on the core's facts** (`ReadPoint`, `VisibleAdds`):
   - `changedBetween()` is to become the core's `ControlFlow::changedBetween()` (path-sensitive: a write after the read
     in a loop);
-  - a trait's method takes the syntax tier (the core's scope tier joins the using classes walked so far, the core's
-    follow-ups, "Scope tier and scope pass");
   - `VisibleAdds` asks without the scope tier (by-reference arguments between an add and the read not asked) and its
     `addsIn()`/`root()` still walk the syntax for adds (`calls()` and the assignment effects could give them);
   - a `removeComponent()` (or `unset()` of the child) inside a closure that is only created between an add and the
@@ -383,6 +381,29 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
 - Rename `MultiContainerRegistry::resolveProfiles()` to `resolveReceiver()`.
 
 ## Tracing
+
+- **Per-position domain hooks** (owner agreed 2026-12-11; [design-rulings.md](design-rulings.md#the-order-within-a-statement-per-position-owner-agreed-2026-12-11)):
+  blocked on the core, which asks no domain at an `Ir\Assignment` position and asks `TraceHooks::leaf()` for a split
+  statement at its end. The patch (orisai/phpstan-trace, not applied): an optional `Compose\PositionEffects` on a
+  domain's hooks, `assigned(Expr $assignment, Frame, PathState): PathState` asked in `Composer::assignment()` after
+  `Values::assignment()`, and `splitLeaf(Ir\Leaf, Frame, PathState): PathState` asked instead of `leaf()` where
+  `Leaf::isSplit()` (the leaf's `getCompleted()` the assignments left to it; `Ir\Leaf` made public). Then
+  `LatteTraceHooks` reads a template variable's or file's assignment where it runs (`StatementOrderControl` flips to the
+  separate statements' answers) and `AttachmentTraceHooks` attaches and sets a local's exact object there
+  (`StatementOrderAttachment` likewise); the component tree and the forms shapes stay on `leaf()`.
+- **Wrong certain answers found while probing the statement order** (2026-12-11, not order-related, reproduced with
+  separate statements; not fixed):
+  - an add through an array element holding a component (`$list = [$box]; $list[0]['w'] = new C(); $box['w']`) is
+    lost: `$box['w']` is the certain "does not exist" (`$list[0]->addComponent()` and a local `$e = $list[0]` are seen);
+  - a container stored in a static property and added to through it (`self::$kept = $box; self::$kept['z'] = new C();
+    $box['z']`) is the certain "does not exist" even with the property typed: the add through `self::$kept` is no outside
+    add and the trace does not see it;
+  - forms: `$f = new Form(); $this->form = $f; $f->addText('a'); $this->form->getValues()` is the closed `ArrayHash{}`
+    where another method of the class writes `$this->form = new Form()` (alone the property is unresolved): the write of
+    a local into the property does not carry what is added through the local afterwards;
+  - a child added on some paths in a method other than the constructor of test code a project does not count
+    (`fromTests`), read after the add in that method, is the certain "does not exist": the trace's MAYBE carries the open
+    reason "a method running after the constructor may add a child", which the judgement resolves to no adder.
 
 The domain side; the core's own work is in its follow-ups.
 
