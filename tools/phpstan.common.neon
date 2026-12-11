@@ -421,6 +421,10 @@ parameters:
 		-
 			identifier: phpstanApi.method
 			path: ../src/Latte/Bridge/Discovery/PreAnalysisIndexBuilder.php
+		# The template universe reuses PHPStan's own scan excluder.
+		-
+			identifier: phpstanApi.method
+			path: ../src/Latte/Includes/LatteUniverse.php
 		-
 			identifiers: [phpstanApi.constructor, phpstanApi.classConstant]
 			path: ../tests/Unit/Latte/Reflection/LatteTemplateSourceLocatorTest.php

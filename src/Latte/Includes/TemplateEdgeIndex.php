@@ -286,8 +286,8 @@ final class TemplateEdgeIndex
 
 		$visited = [];
 		$this->collectReachableBlockOrigins($projectRelativePath, $visited);
-		foreach (array_keys($visited) as $rel) {
-			$absolute = $this->absoluteFor((string) $rel);
+		foreach (array_map('strval', array_keys($visited)) as $rel) {
+			$absolute = $this->absoluteFor($rel);
 			if ($absolute !== null && $this->universe->contains($absolute)) {
 				continue;
 			}
