@@ -1110,7 +1110,7 @@ final class ComponentTreeModel
 			return $state;
 		}
 
-		[$read, $present] = $checked;
+		[$read, $present, $comparedRead] = $checked;
 		$child = $this->childRead($read, $frame);
 		if ($child === null || $child[1] === null || ComponentTree::isJoined($child[1])) {
 			return $state;
@@ -1121,6 +1121,11 @@ final class ComponentTreeModel
 		$parent = count($parents) === 1 ? array_key_first($parents) : null;
 		if ($parent === null || !$tree->tracks($parent)) {
 			return $state;
+		}
+
+		// `$c['x']` compared with null: offsetGet() of a component container throws or gives a component, never null.
+		if ($comparedRead) {
+			return $present || !$this->offsetGetGivesNoNull($parent, $frame) ? $state : null;
 		}
 
 		$name = $child[1];
@@ -1144,11 +1149,11 @@ final class ComponentTreeModel
 			: $tree->withAbsent($parent, $name));
 	}
 
-	// The read of a child a condition checks and whether the outcome holds the child present; null for null outcomes
-	// (`instanceof` false) and any other condition.
+	// The read of a child a condition checks, whether the outcome holds the child present and whether it is a read that
+	// throws for a missing child compared with null; null for null outcomes (`instanceof` false) and any other condition.
 
 	/**
-	 * @return array{Expr, bool}|null
+	 * @return array{Expr, bool, bool}|null
 	 */
 	private function checkedChild(Expr $condition, bool $outcome): ?array
 	{
@@ -1161,7 +1166,7 @@ final class ComponentTreeModel
 			&& count($condition->vars) === 1
 			&& $condition->vars[0] instanceof ArrayDimFetch
 		) {
-			return [$condition->vars[0], $outcome];
+			return [$condition->vars[0], $outcome, false];
 		}
 
 		if (
@@ -1172,15 +1177,15 @@ final class ComponentTreeModel
 			&& isset($condition->getArgs()[0])
 			&& !$condition->getArgs()[0]->unpack
 		) {
-			return [new ArrayDimFetch($condition->var, $condition->getArgs()[0]->value), $outcome];
+			return [new ArrayDimFetch($condition->var, $condition->getArgs()[0]->value), $outcome, false];
 		}
 
 		if (self::isNonThrowingRead($condition)) {
-			return [$condition, $outcome];
+			return [$condition, $outcome, false];
 		}
 
 		if ($condition instanceof Instanceof_) {
-			return $outcome && self::isNonThrowingRead($condition->expr) ? [$condition->expr, true] : null;
+			return $outcome && self::isNonThrowingRead($condition->expr) ? [$condition->expr, true, false] : null;
 		}
 
 		if (
@@ -1193,16 +1198,30 @@ final class ComponentTreeModel
 				? $condition->left
 				: (self::isNull($condition->left) ? $condition->right : null);
 			$read = $read instanceof Assign ? $read->expr : $read;
-			if ($read === null || !self::isNonThrowingRead($read)) {
+			if ($read === null || (!self::isNonThrowingRead($read) && !$read instanceof ArrayDimFetch)) {
 				return null;
 			}
 
 			$null = $condition instanceof Identical || $condition instanceof Equal ? $outcome : !$outcome;
 
-			return [$read, !$null];
+			return [$read, !$null, $read instanceof ArrayDimFetch];
 		}
 
 		return null;
+	}
+
+	// The class of the container declares offsetGet() returning no null (the component model's ArrayAccess), which every
+	// subclass keeps (a covariant return).
+	private function offsetGetGivesNoNull(string $parent, Frame $frame): bool
+	{
+		$class = $this->classOf($parent, $frame);
+		if ($class === null || !$class->isSubclassOf(Container::class) || !$class->hasMethod('offsetGet')) {
+			return false;
+		}
+
+		$type = $class->getMethod('offsetGet')->getReturnType();
+
+		return $type !== null && !$type->allowsNull();
 	}
 
 	// `getComponent($name, false)`: null for a child it does not hold.
