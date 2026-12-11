@@ -237,11 +237,25 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			}
 
 			$judged = $this->resolved($partials);
+			if ($judged[0] === Certainty::HAPPENS && self::inConstructor($receiver, $scope)) {
+				// The class answers what the constructor leaves, not what it holds while it runs.
+				return [];
+			}
 		}
 
 		$error = ExistenceVerdict::check($name, $owner, $spelling, $judged[0], $judged[1]);
 
 		return $error === null ? [] : [$error];
+	}
+
+	private static function inConstructor(Expr $receiver, Scope $scope): bool
+	{
+		$function = $scope->getFunction();
+
+		return $receiver instanceof Variable
+			&& $receiver->name === 'this'
+			&& $function !== null
+			&& strtolower($function->getName()) === '__construct';
 	}
 
 	// The class answers first: a child it holds after the read on every path is there whatever the body did, and only

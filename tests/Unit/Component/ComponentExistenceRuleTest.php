@@ -175,6 +175,23 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		);
 	}
 
+	public function testAGuardOfAChildHoldsItInTheBranchEnteredOnItsOutcome(): void
+	{
+		$control = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\BranchOutcomes\\BranchOutcomesControl';
+		$never = "No path holds it here, and $control declares no createComponentSometimes().";
+		// The constructor's `if (!isset(...))` adds leave both names held; a guard holds across a call PHPStan forgets
+		// it at; the false arm and a removal after the guard leave the name absent.
+		$this->analyse([__DIR__ . '/../../Doubles/Component/BranchOutcomes/BranchOutcomesControl.php'], [
+			[
+				"Component 'sometimes' may not exist on $control.",
+				29,
+				'It is added on some paths only' . self::check('sometimes'),
+			],
+			["Component 'sometimes' does not exist on $control.", 43, $never],
+			["Component 'sometimes' does not exist on $control.", 61, $never],
+		]);
+	}
+
 	public function testAReadInsideATryCatchingWhatAMissingChildThrows(): void
 	{
 		$presenter = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\CaughtReadPresenter';

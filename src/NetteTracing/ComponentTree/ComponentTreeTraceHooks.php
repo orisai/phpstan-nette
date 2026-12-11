@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Trace\Compose\ArrayLocals;
+use OriPhpstan\Trace\Compose\ConditionOutcomes;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
@@ -60,7 +61,7 @@ use function strtolower;
 // container is followed into its body, and one whose body is not entered creates an open container of the class it
 // declares. A generated factory (an interface declaring only `create()`, returning a class) constructs that class.
 // Factories an area declares (ContainerFactories) add their child as nette/forms' do.
-final class ComponentTreeTraceHooks implements TraceHooks
+final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 {
 
 	private NetteModel $nette;
@@ -472,6 +473,13 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		$null = $this->tree->boundToNull($variable, $frame);
 
 		return $null === null ? null : ($condition instanceof Identical ? $null : !$null);
+	}
+
+	// A check of a child by a literal name holds it present or absent in the code entered on its outcome
+	// (ComponentTreeModel::assumed()).
+	public function assume(Expr $condition, bool $outcome, Frame $frame, PathState $state): ?PathState
+	{
+		return $this->tree->assumed($condition, $outcome, $frame, $state, $this);
 	}
 
 	private static function isNull(Expr $expr): bool
