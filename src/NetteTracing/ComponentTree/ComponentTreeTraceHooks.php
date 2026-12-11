@@ -602,8 +602,9 @@ final class ComponentTreeTraceHooks implements TraceHooks
 		}
 
 		$class = $this->declared->rememberedName(
-			'made' . "\0" . DeclaredClasses::frameKey($frame) . "\0" . spl_object_id($call),
+			'made',
 			$call,
+			$frame,
 			fn (): ?string => $this->madeClass($call, $frame),
 		);
 
