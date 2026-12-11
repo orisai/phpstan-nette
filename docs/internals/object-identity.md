@@ -1,12 +1,13 @@
 # Object identity
 
-The rule and its classes are the tracing core's (orisai/phpstan-trace `docs/internals/object-identity.md`): an object's
+The rule, its classes, the allowed patterns and how to test them are the core's
+[object identity guide](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/object-identity.md): an object's
 id is used only within one process run and only while the object is provably alive — **a** the entry keeps the object
 (or a `WeakReference`) and compares it on read, **b** the map's owner holds the objects for the map's lifetime, **c**
 the map lives within a call holding the objects, or is looked up only by objects alive when every entry was made. Never
 **d** (nothing keeps the object alive) or **e** (the id leaves the process: a persisted cache, a stored answer, a
-message, an output order). `spl_object_hash()` is not called (`AttachmentTraceHooks` names it only as a function that
-never detaches a component).
+message, an output order). `spl_object_hash()` is not called: it is the same identity, reused the same way, as a
+longer string (`AttachmentTraceHooks` names it only as a function that never detaches a component).
 
 `Unit\Architecture\ObjectIdentityTest` lists every `spl_object_id()` call of `src/` by file and method with its class
 and fails on a call not listed (or listed and gone) and on any `spl_object_hash()` call.

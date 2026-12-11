@@ -31,7 +31,8 @@ final class ObjectIdentityTest extends TestCase
 	private const Message = 'Classify every spl_object_id() call in docs/internals/object-identity.md and list it here:'
 		. ' a - the entry keeps the object and compares it on read, b - the map\'s owner holds the objects for the'
 		. ' map\'s lifetime, c - the map lives within a call holding the object. An object\'s id must never leave the'
-		. ' process, key a persisted cache or order output; spl_object_hash() is not used.';
+		. ' process, key a persisted cache or order output. spl_object_hash() is the same identity, reused the same way after'
+		. ' the object is freed, as a longer string: use spl_object_id() only.';
 
 	public function testEveryObjectIdOfTheExtensionIsClassified(): void
 	{
@@ -48,7 +49,7 @@ final class ObjectIdentityTest extends TestCase
 		self::assertSame($listed, $found, self::Message);
 	}
 
-	public function testNoObjectHashIsUsed(): void
+	public function testObjectIdIsTheOnlyFormOfIdentity(): void
 	{
 		self::assertSame([], self::calls(__DIR__ . '/../../../src', 'spl_object_hash'), self::Message);
 	}
