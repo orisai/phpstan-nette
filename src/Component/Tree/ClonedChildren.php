@@ -143,6 +143,25 @@ final class ClonedChildren
 		return [array_values(array_unique($forms)), array_values(array_unique($between))];
 	}
 
+	// The closed project's assumptions the construction of the classes rests on (AttachmentTracer::constructionTip()).
+
+	/**
+	 * @param non-empty-list<string> $classes known to reflection
+	 * @return list<string>
+	 */
+	public function constructionTips(array $classes, Scope $scope): array
+	{
+		$tips = [];
+		foreach ($classes as $class) {
+			$tip = $this->tracer->constructionTip($this->reflectionProvider->getClass($class), $scope);
+			if ($tip !== null) {
+				$tips[$tip] = $tip;
+			}
+		}
+
+		return array_values($tips);
+	}
+
 	// Whether code of the class's hierarchy (its methods, inherited or from traits, and property hooks) detaches a child
 	// or may detach one, with the files declaring the hierarchy.
 

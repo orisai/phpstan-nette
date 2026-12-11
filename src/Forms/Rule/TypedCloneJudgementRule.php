@@ -45,7 +45,7 @@ final class TypedCloneJudgementRule implements Rule
 		ksort($clones);
 		$errors = [];
 		foreach ($clones as $file => $entries) {
-			foreach ($entries as [$line, $described, $forms, $classes, $holders, $held]) {
+			foreach ($entries as [$line, $described, $forms, $classes, $holders, $held, $tips]) {
 				$sites = ClonedChildren::removedAt($removals, $holders, $held);
 
 				$attached = sprintf(
@@ -62,7 +62,8 @@ final class TypedCloneJudgementRule implements Rule
 					))
 						->identifier('orisai.nette.forms.cloneNotSupported')
 						->tip(
-							$attached . ', and no analysed code may remove it; assumes code outside the analysed files, reflection and eval() neither remove it nor create the object without its constructor.',
+							$attached . ', and no analysed code may remove it; assumes code outside the analysed files, reflection and eval() neither remove it nor create the object without its constructor.'
+							. ($tips === [] ? '' : ' ' . implode(' ', $tips)),
 						)
 						->file($file)
 						->line($line)
@@ -78,10 +79,11 @@ final class TypedCloneJudgementRule implements Rule
 				))
 					->identifier('orisai.nette.forms.possiblyCloneNotSupported')
 					->tip(sprintf(
-						'%s, but the code at %s%s may remove it.',
+						'%s, but the code at %s%s may remove it.%s',
 						$attached,
 						$sites[0],
 						count($sites) > 1 ? sprintf(' (and %d more)', count($sites) - 1) : '',
+						$tips === [] ? '' : ' ' . implode(' ', $tips),
 					))
 					->file($file)
 					->line($line)

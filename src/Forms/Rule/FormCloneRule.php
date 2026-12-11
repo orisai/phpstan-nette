@@ -255,6 +255,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 				$classes,
 				$this->clonedChildren->described([...$classes, ...$between]),
 				$this->clonedChildren->described([...$forms, ...$between]),
+				$classes === [] ? [] : $this->clonedChildren->constructionTips($classes, $scope),
 			],
 		);
 	}
