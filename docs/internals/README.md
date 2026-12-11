@@ -24,6 +24,8 @@ Architecture, invariants, cache design, test layout and known limitations, for s
   rule and extension dispatch
 - [invalidation.md](invalidation.md) – keeping a warm run equal to a cold one: the defect class, where an input goes,
   the scenario template
+- [object-identity.md](object-identity.md) – every `spl_object_id()` of the extension and what keeps its object alive;
+  the rules and patterns are the core's [object identity guide](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/object-identity.md)
 - [testing.md](testing.md) – fixtures, shape snapshots, traps of PHPStan's test harnesses, coverage of the spawned
   analyses, the coding standard
 - [performance.md](performance.md) – measuring and profiling without fooling yourself, debugging a segfault
