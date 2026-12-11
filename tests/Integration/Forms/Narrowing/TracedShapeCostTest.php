@@ -37,9 +37,9 @@ final class TracedShapeCostTest extends BaseTestCase
 	// The reads of locals PHPStan types as a forms container (every one asks the trace for the body's answer at the read)
 	// and the bodies traced for them: each body once, and none on a second analysis, which reads the bodies' answers from
 	// the shape store.
-	private const LOCAL = [82, 7];
+	private const LOCAL = [87, 7];
 
-	private const LOCAL_AGAIN = [82, 0];
+	private const LOCAL_AGAIN = [87, 0];
 
 	public function testAStoredAnswerIsReadAndNeverComputedAgain(): void
 	{
