@@ -2,10 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Architecture;
 
-use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function count;
 use function file_get_contents;
 use function is_array;
@@ -25,7 +25,7 @@ use const T_WHITESPACE;
 // An object's id is another object's once the object is freed: every spl_object_id() call of the extension is listed with
 // what keeps the object alive while its id is used, as docs/internals/object-identity.md classifies it. A new call, or
 // one removed, fails until it is classified there and here.
-final class ObjectIdentityTest extends TestCase
+final class ObjectIdentityTest extends BaseTestCase
 {
 
 	private const Message = 'Classify every spl_object_id() call in docs/internals/object-identity.md and list it here:'

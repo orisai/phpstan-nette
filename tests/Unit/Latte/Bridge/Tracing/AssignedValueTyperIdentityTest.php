@@ -22,6 +22,7 @@ use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\VerbosityLevel;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\FreedIds;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function gc_collect_cycles;
 use function spl_object_id;
@@ -31,6 +32,8 @@ use function spl_object_id;
 // share one key.
 final class AssignedValueTyperIdentityTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testABodyTakingTheIdentityOfAFreedOneIsTypedForItself(): void
 	{

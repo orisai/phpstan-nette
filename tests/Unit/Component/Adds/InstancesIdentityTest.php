@@ -4,14 +4,14 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\Adds;
 
 use OriPhpstan\Nette\Component\Adds\ComponentAdd;
 use OriPhpstan\Nette\Component\Adds\Instances;
-use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\FreedIds;
 use function gc_collect_cycles;
 use function spl_object_id;
 
 // The facts are decoded again where they are asked about, so a fact freed after its answer gives its id to one decoded
 // later: each fact is answered for itself.
-final class InstancesIdentityTest extends TestCase
+final class InstancesIdentityTest extends BaseTestCase
 {
 
 	public function testAFactTakingTheIdOfAFreedOneIsAnsweredForItself(): void
