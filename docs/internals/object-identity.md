@@ -41,7 +41,8 @@ and fails on a call not listed (or listed and gone) and on any `spl_object_hash(
 | `Component/Tree/ComponentReadTypeResolver::getType`, `LatteComponent/RendererReadTypeResolver::getType`, `LatteForms/FormMacroTypeResolver::offsetType`, `Forms/Component/ComponentAccessTypeResolver::getTypeUntracked`, `Forms/Component/FormControlGetValueTypeResolver::getTypeUntracked`, `Forms/Inference/FormAccessExpressionTypeResolver::*` ×7 | expression | one call (a guard set and unset in `finally`) | c |
 | `Component/Tree/HandlerSenders::compute` ×2 | expression | one call | c |
 | `Dic/DeadCode/ContainerUsageVisitor::enterNode`, `recordGhostInitializer` | closure | one traversal | b: the statements traversed |
-| `Forms/Analyzer/*` ×3, `Forms/Component/ContainerModel::returnsVariable`, `Forms/Graph/*` ×4, `Forms/Index/RegistrationRecognizer::*` ×5 | nodes | one call | c |
+| `Forms/Analyzer/*` ×3, `Forms/Component/ContainerModel::returnsVariable`, `Forms/Graph/*` ×3, `Forms/Index/RegistrationRecognizer::*` ×4 | nodes | one call | c |
+| `Forms/Graph/FunctionNodes::visit`, `Forms/Index/RegistrationRecognizer::returnedVariableNamesOf` | nodes of a body | the `FunctionNodes` | b: the body, held by the `ClosureScope` caller for its call, by `RegistrationRecognizer` next to its last `FunctionNodes` |
 | `Forms/Component/ContainerModel::nodesInMethodBody` | method | process, cleared on a file change | a: the entry keeps the method |
 | `Forms/Inference/EventContextLocator::*` ×3, `Forms/Rule/Effects/Selection::handlers` ×2 | closure | the body's attribute | b: the body |
 | `Forms/Rule/Effects/Selection::changes`, `handlers` ×2, `variables`, `writes` | nodes | one call | c (`variables` sorts by position after) |
@@ -64,7 +65,7 @@ and fails on a call not listed (or listed and gone) and on any `spl_object_hash(
 | `NetteTracing/ComponentTree/ComponentTreeTraceHooks::construction` | call | trace | b: summaries / the composer |
 | `NetteTracing/SignalWiring::of` ×2 | method | one call | c |
 
-Counts: 123 calls; a 15, b 46, c 62; no d, no e. No id orders output: a map keyed by ids is iterated in insertion
+Counts: 123 calls; a 15, b 48, c 60; no d, no e. No id orders output: a map keyed by ids is iterated in insertion
 order, `LifecycleSiteFacts` sorts sites by file, line and kind, `Selection::variables()` by position.
 
 ## Fixed with this audit (2026-12-11)
