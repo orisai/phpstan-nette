@@ -183,9 +183,9 @@ final class ObjectIdentityTest extends BaseTestCase
 				'getType' => 'c',
 				'getValueType' => 'c',
 				'getValuesType' => 'c',
+				'heldType' => 'c',
 				'offsetType' => 'c',
 				'valuesPropertyType' => 'c',
-				'variableType' => 'c',
 			],
 			'Forms/Rule/Effects/Selection.php' => [
 				'changes' => 'c',

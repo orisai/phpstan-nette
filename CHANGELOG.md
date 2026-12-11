@@ -151,7 +151,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   returns to a caller (`$form = $builder->createForm()`) are traced, and a local of a method, a function or a script
   PHPStan types as a form is the trace's at the read in any file (a form from `$this->formFactory->createForm()` in a
   file with no `new Form()` included) and, read by a closure capturing it or as the target of an assignment, the form
-  where the body is left; a read of a form the body created before the add of the name, which throws on every path,
+  where the body is left; a method, `?->`, static or function call of first-party code whose result is read where it
+  is made (`$this->create()['x']`, `$factory->create()['c']['n']`, `make()->getValues()`, and the write, `isset()` and
+  `unset()` of such an offset) is typed as such a local holding the result there (`FormShapes::RESULT`); a read of a form the body created before the add of the name, which throws on every path,
   reports the name as not existing; a local holding a container, a control or a Kdyby replicator of a form the method,
   function or script created (`$c = $form->addContainer('a')`, `$input = $form->addText('a')`,
   `$rows = $form->addDynamic('rows', …)`), or a closure capturing it, is typed as that object of the traced form: a
@@ -666,8 +668,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   kept no stored answer (`WarmRunCostSpawnTest`, counted by `OpenQuestions::computations()`, which also counts the
   templates compiled, the templates scanned for form macros, the first-party adds judged, the component traces and the
   files parsed in the main process, for a project and a library (`projectType` closed and open), with the classes the rules PHPStan runs on every run reflect read from the result cache;
-  `TracedFormShapes::FORMAT_VERSION` 30, a body answer also holding the rows of a replicator local and the name a
-  container holds a control local under, `LocalAnswer::getRows()`/`getControl()`); the readers' re-entry guards are
+  `TracedFormShapes::FORMAT_VERSION` 36, a body answer also holding the rows of a replicator local, the name a
+  container holds a control local under and the forms of call results read where they are made, `LocalAnswer::getRows()`/`getControl()`); the readers' re-entry guards are
   guards of the same bookkeeping (`OpenQuestions::guard()`), cut for themselves only where they re-enter with no
   question in between, what is computed with one cut provisional while it is open; every array property of the answering namespaces is decided in an allow-list
   (`AnswerMemoPropertiesTest`)

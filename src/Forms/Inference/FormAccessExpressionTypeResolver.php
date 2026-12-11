@@ -24,16 +24,24 @@ use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
+use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\NodeFinder;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\MethodReflection;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\MixedType;
@@ -42,6 +50,7 @@ use PHPStan\Type\NullType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use function assert;
 use function count;
 use function in_array;
 use function is_string;
@@ -77,6 +86,11 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	private FormReadJudge $judge;
 
+	private ReflectionProvider $reflectionProvider;
+
+	/** @var array<string, array<string, true>> */
+	private array $receiverCalls = [];
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		bool $enabled,
@@ -86,10 +100,12 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		ContainerModel $model,
 		FormShapes $shapes,
 		VisibleAdds $visible,
-		FormReadJudge $judge
+		FormReadJudge $judge,
+		ReflectionProvider $reflectionProvider
 	)
 	{
 		$this->judge = $judge;
+		$this->reflectionProvider = $reflectionProvider;
 		$this->catalog = $catalogReader;
 		$this->shapes = $shapes;
 		$this->submitters = new SubmitterContext($model);
@@ -174,7 +190,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return $this->valuesPropertyType($expr, $scope);
 		}
 
-		return null;
+		return $expr instanceof CallLike ? $this->callResultType($expr, $scope) : null;
 	}
 
 	// A read FormShapeUnknownAccessRule reports as certainly missing at the read is PHPStan's error type, decided by the
@@ -242,7 +258,123 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return null;
 		}
 
-		$type = $scope->getVariableType($name);
+		return $this->heldType($expr, $scope->getVariableType($name), $scope, fn (): ?LocalAnswer => $this->tracedLocal(
+			$expr,
+			$name,
+			$scope,
+		));
+	}
+
+	// The object a call gives where the body reads it (`$this->create()['x']`), as the body's trace holds the call's
+	// result: a call whose body the trace does not follow gives nothing of the trace. A read by name is the component
+	// tree's.
+
+	/**
+	 * @param Scope&DependencyTracker $scope
+	 */
+	private function callResultType(CallLike $expr, Scope $scope): ?Type
+	{
+		if (
+			$expr->isFirstClassCallable()
+			|| (($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall)
+				&& (!$expr->name instanceof Identifier
+					|| in_array($expr->name->toLowerString(), ['getcomponent', 'offsetget'], true)))
+			|| ($expr instanceof StaticCall && (!$expr->class instanceof Name || !$expr->name instanceof Identifier))
+			|| ($expr instanceof FuncCall && !$expr->name instanceof Name)
+			|| (!$expr instanceof MethodCall && !$expr instanceof NullsafeMethodCall && !$expr instanceof StaticCall
+				&& !$expr instanceof FuncCall)
+		) {
+			return null;
+		}
+
+		$type = $this->isReceiver($expr, $scope) ? $this->declaredReturn($expr, $scope) : null;
+
+		return $type === null ? null : $this->heldType($expr, $type, $scope, fn (): ?LocalAnswer => $this->tracedRead(
+			FormShapes::RESULT,
+			$expr->getStartFilePos(),
+			$scope,
+		));
+	}
+
+	// Only a call a method or an offset is called on reads its result where it is made: the body's trace is asked for
+	// no other call.
+	private function isReceiver(CallLike $expr, Scope $scope): bool
+	{
+		$file = $scope->getFile();
+		if (!isset($this->receiverCalls[$file])) {
+			$calls = [];
+			foreach ((new NodeFinder())->find(
+				$this->parser->parseFile($file),
+				static fn (Node $node): bool => ($node instanceof MethodCall || $node instanceof NullsafeMethodCall
+						|| $node instanceof ArrayDimFetch)
+					&& $node->var instanceof CallLike,
+			) as $node) {
+				assert(
+					$node instanceof MethodCall || $node instanceof NullsafeMethodCall || $node instanceof ArrayDimFetch,
+				);
+				$calls[$node->var->getStartFilePos() . ':' . $node->var->getEndFilePos()] = true;
+			}
+
+			$this->receiverCalls[$file] = $calls;
+		}
+
+		return isset($this->receiverCalls[$file][$expr->getStartFilePos() . ':' . $expr->getEndFilePos()]);
+	}
+
+	// The type a first-party callee declares, as the variants of its signature give it: the call's own type is the one
+	// this resolver gives, and asking the scope for it inside its resolution keeps the type without the trace's answer.
+	// A method of a package is typed by the package's model (`addText()`, `addContainer()`).
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall|FuncCall $expr
+	 */
+	private function declaredReturn(CallLike $expr, Scope $scope): ?Type
+	{
+		if ($expr instanceof FuncCall) {
+			assert($expr->name instanceof Name);
+			if (!$this->reflectionProvider->hasFunction($expr->name, $scope)) {
+				return null;
+			}
+
+			$function = $this->reflectionProvider->getFunction($expr->name, $scope);
+			$file = $function->getFileName();
+			$variants = $function->getVariants();
+		} else {
+			assert($expr->name instanceof Identifier);
+			if ($expr instanceof StaticCall) {
+				assert($expr->class instanceof Name);
+				$receiver = new ObjectType($scope->resolveName($expr->class));
+			} else {
+				$receiver = $scope->getType($expr->var);
+			}
+
+			$method = $scope->getMethodReflection($receiver, $expr->name->toString());
+			if ($method === null) {
+				return null;
+			}
+
+			$file = $method->getDeclaringClass()->getFileName();
+			$variants = $method->getVariants();
+		}
+
+		if ($file === null || !$this->shapes->isFirstParty($file)) {
+			return null;
+		}
+
+		$returns = [];
+		foreach ($variants as $variant) {
+			$returns[] = $variant->getReturnType();
+		}
+
+		return TypeCombinator::union(...$returns);
+	}
+
+	/**
+	 * @param Scope&DependencyTracker $scope
+	 * @param callable(): (LocalAnswer|null) $traced
+	 */
+	private function heldType(Expr $expr, Type $type, Scope $scope, callable $traced): ?Type
+	{
 		if (
 			$type->getObjectClassNames() === []
 			|| (!$this->container->isSuperTypeOf($type)->yes() && !$this->control->isSuperTypeOf($type)->yes())
@@ -258,10 +390,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		$this->resolving[$guardKey] = true;
 		try {
 			$this->guard->validate();
-			$answer = $this->cache->trackDependencies(
-				$scope,
-				fn (): ?LocalAnswer => $this->tracedLocal($expr, $name, $scope),
-			);
+			$answer = $this->cache->trackDependencies($scope, $traced);
 			$shape = $answer === null || !$answer->isCreated() ? null : $answer->getShape();
 			$className = $shape === null ? null : $shape->getClassName();
 			if ($shape === null || ReturnShapeSupport::isClassNameUnresolved($className)) {
@@ -299,20 +428,27 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 	private function tracedLocal(Variable $expr, string $name, Scope $scope): ?LocalAnswer
 	{
-		if (!$scope->isInClass()) {
-			$function = $scope->getFunction();
-			if ($function === null) {
-				return $this->replayed($this->shapes->script($scope->getFile(), $name, $expr->getStartFilePos()));
-			}
-
+		$function = $scope->getFunction();
+		if ($function !== null) {
 			foreach ($function->getVariants()[0]->getParameters() as $parameter) {
 				if ($parameter->getName() === $name) {
 					return null;
 				}
 			}
+		}
+
+		return $this->tracedRead($name, $expr->getStartFilePos(), $scope);
+	}
+
+	private function tracedRead(string $name, int $at, Scope $scope): ?LocalAnswer
+	{
+		if (!$scope->isInClass()) {
+			$function = $scope->getFunction();
 
 			return $this->replayed(
-				$this->shapes->functionLocal($scope->getFile(), $function->getName(), $name, $expr->getStartFilePos()),
+				$function === null
+					? $this->shapes->script($scope->getFile(), $name, $at)
+					: $this->shapes->functionLocal($scope->getFile(), $function->getName(), $name, $at),
 			);
 		}
 
@@ -322,15 +458,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return null;
 		}
 
-		foreach ($function->getVariants()[0]->getParameters() as $parameter) {
-			if ($parameter->getName() === $name) {
-				return null;
-			}
-		}
-
-		return $this->replayed(
-			$this->shapes->local($class->getName(), $function->getName(), $name, $expr->getStartFilePos()),
-		);
+		return $this->replayed($this->shapes->local($class->getName(), $function->getName(), $name, $at));
 	}
 
 	// The object at the read is taken where the body created it or a container it created holds it (an object read

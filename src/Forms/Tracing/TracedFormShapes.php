@@ -120,7 +120,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 35;
+	private const FORMAT_VERSION = 36;
 
 	private const QUESTION = "forms\0";
 
@@ -360,6 +360,11 @@ final class TracedFormShapes implements FormShapes
 			$rows === null ? null : $body['shapes'][$rows],
 			$body['controls'][$variable][$at] ?? null,
 		);
+	}
+
+	public function isFirstParty(string $file): bool
+	{
+		return $this->boundary->isFirstParty($file);
 	}
 
 	// The statements a file runs at its top level, as local() answers a method's body.
@@ -764,6 +769,30 @@ final class TracedFormShapes implements FormShapes
 				if ($this->createdHere($paths, $variable)) {
 					$value['created'][$variable][$at] = true;
 				}
+			}
+		}
+
+		foreach ($positions->results() as [$call, $paths]) {
+			$result = ValueId::result($call);
+			[$shape, $rows, $control] = $this->held($hooks, $paths, $result);
+			$read = $keep($shape);
+			if ($read === null) {
+				continue;
+			}
+
+			$at = $call->getStartFilePos();
+			$value['reads'][FormShapes::RESULT][$at] = $read;
+			$rows = $keep($rows);
+			if ($rows !== null) {
+				$value['rows'][FormShapes::RESULT][$at] = $rows;
+			}
+
+			if ($control !== null) {
+				$value['controls'][FormShapes::RESULT][$at] = $control;
+			}
+
+			if ($this->createdHere($paths, $result)) {
+				$value['created'][FormShapes::RESULT][$at] = true;
 			}
 		}
 

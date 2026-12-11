@@ -23,6 +23,20 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAnIssetOfACallsResultIsJudgedOnTheFormItsTracedBodyReturns(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/CallResultReads.php', __DIR__ . '/Fixtures/Rule/CallResultReadsFactory.php'],
+			[
+				[
+					"Form component 'nope' in isset() never exists.",
+					43,
+					'The form declares no createComponentNope(), so the check cannot build one either.',
+				],
+			],
+		);
+	}
+
 	public function testConstantExistenceChecks(): void
 	{
 		$noFactoryTip = 'The form declares no createComponentNope(), so the check cannot build one either.';

@@ -77,6 +77,11 @@ final class CountingFormShapes implements FormShapes
 		return $this->traced->local($class, $method, $variable, $at);
 	}
 
+	public function isFirstParty(string $file): bool
+	{
+		return $this->traced->isFirstParty($file);
+	}
+
 	public function getLocalReads(): int
 	{
 		return $this->localReads;

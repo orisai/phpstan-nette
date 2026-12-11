@@ -8,6 +8,9 @@ namespace OriPhpstan\Nette\Forms\Shapes;
 interface FormShapes
 {
 
+	// The variable name local() answers a call's result under, at the call's offset (`$this->create()['x']`).
+	public const RESULT = "\0result";
+
 	public function shapeOf(string $ownerClass, string $path): ShapeAnswer;
 
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer;
@@ -25,6 +28,9 @@ interface FormShapes
 
 	// The form a local of a method holds at a read (a file offset inside the method's body) and where the body is left.
 	public function local(string $class, string $method, string $variable, int $at): LocalAnswer;
+
+	// Whether the trace reads the bodies of the file (a call result is answered only of a callee it reads).
+	public function isFirstParty(string $file): bool;
 
 	// The same for a local of the statements a file runs at its top level.
 	public function script(string $file, string $variable, int $at): LocalAnswer;
