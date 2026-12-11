@@ -498,6 +498,7 @@ services:
 			# Persists the built reverse maps content-addressed by the universe manifest, so the
 			# whole-universe fold runs once per manifest per run instead of once per demanding worker.
 			cache: @formShapeCache
+			questions: @orisai.trace.openQuestions
 		setup:
 			# Push this index into the recorder as the fingerprint validator from THIS service's setup,
 			# not the recorder's: the recorder is a construction dependency of formShapeCache (hence of

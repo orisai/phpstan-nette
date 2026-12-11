@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Index;
 use OriPhpstan\Nette\Forms\Cache\FingerprintValidator;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\InterproceduralShapeKey;
+use OriPhpstan\Trace\Support\OpenQuestions;
 use PHPStan\File\FileFinder;
 use Throwable;
 use function array_keys;
@@ -44,7 +45,12 @@ class RegistrationIndex implements FingerprintValidator
 
 	private ?FormShapeCache $cache;
 
+	private ?OpenQuestions $questions;
+
 	private bool $built = false;
+
+	/** @var array<string, string> */
+	private array $primedHashes = [];
 
 	/** @var array<string, list<array{file: string, fact: RegistrationFact}>> */
 	private array $handlerContrib = [];
@@ -85,7 +91,8 @@ class RegistrationIndex implements FingerprintValidator
 		array $analysedPaths,
 		FileFinder $fileFinder,
 		FileFactIndex $facts,
-		?FormShapeCache $cache = null
+		?FormShapeCache $cache = null,
+		?OpenQuestions $questions = null
 	)
 	{
 		$this->analysedPaths = $analysedPaths;
@@ -94,6 +101,7 @@ class RegistrationIndex implements FingerprintValidator
 		// Production wires the shared cache so the fold persists once per universe manifest; direct
 		// unit construction omits it to drive the raw fold.
 		$this->cache = $cache;
+		$this->questions = $questions;
 	}
 
 	/**
@@ -198,8 +206,16 @@ class RegistrationIndex implements FingerprintValidator
 		$count = count($this->unprimed);
 		while ($this->primed < $count && strcmp($this->unprimed[$this->primed], $file) <= 0) {
 			$next = $this->unprimed[$this->primed++];
-			$this->facts->factsFor($next, self::contentHash($next));
+			$this->primedHashes[$next] = self::contentHash($next);
+			$this->facts->factsFor($next, $this->primedHashes[$next]);
 		}
+	}
+
+	// Builds the index in the main process once the pre-analysis pass read every file: a forked worker inherits it, a
+	// spawned one reads the fold this process kept under the universe manifest.
+	public function prepare(): void
+	{
+		$this->build();
 	}
 
 	/**
@@ -221,13 +237,7 @@ class RegistrationIndex implements FingerprintValidator
 
 		$this->built = true;
 
-		// Enumerate + hash the universe up front (sha1_file is cheap, ~0.05s for the whole tree) to yield
-		// the manifest keying the persisted fold below. A missing file falls back to hashing its path so
-		// its later appearance still moves the manifest.
-		$hashes = [];
-		foreach ($this->enumerateUniverse() as $file) {
-			$hashes[$file] = self::contentHash($file);
-		}
+		$hashes = $this->hashes();
 
 		// The fold is a pure function of the universe's file set + contents; the manifest is the sorted
 		// file => content-hash digest, so any added/removed/edited file moves it. The persisted blob
@@ -243,11 +253,29 @@ class RegistrationIndex implements FingerprintValidator
 	}
 
 	/**
+	 * @return array<string, string> file => content hash, in enumeration order
+	 */
+	private function hashes(): array
+	{
+		// A missing file falls back to hashing its path so its later appearance still moves the manifest.
+		$hashes = [];
+		foreach ($this->unprimed ?? $this->enumerateUniverse() as $file) {
+			$hashes[$file] = $this->primedHashes[$file] ?? self::contentHash($file);
+		}
+
+		return $hashes;
+	}
+
+	/**
 	 * @param array<string, string> $hashes file => content hash, in enumeration order
 	 * @return array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>}
 	 */
 	private function fold(array $hashes): array
 	{
+		if ($this->questions !== null) {
+			$this->questions->computing('registration fold');
+		}
+
 		foreach ($hashes as $file => $hash) {
 			foreach ($this->facts->factsFor($file, $hash) as $fact) {
 				$this->collect($file, $fact);

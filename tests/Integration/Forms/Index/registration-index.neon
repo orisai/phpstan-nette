@@ -1,0 +1,11 @@
+includes:
+	- ../Tracing/computation-count.neon
+
+services:
+	-
+		class: Tests\OriPhpstan\Nette\Toolkit\ComputationLogRule
+		arguments:
+			questions: @orisai.trace.openQuestions
+			log: %tmpDir%/computations.log
+		tags:
+			- phpstan.rules.rule
