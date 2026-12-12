@@ -473,6 +473,10 @@ final class RendererVariables
 			return 'stores itself where the trace does not follow it';
 		}
 
+		if ($reason === CallableFact::OPEN_REPLACED) {
+			return 'replaces its template with one the trace does not follow';
+		}
+
 		return $reason === CallableFact::OPEN_INCLUDE
 			? 'includes a file the trace does not follow'
 			: 'assigns template variables with a dynamic name';

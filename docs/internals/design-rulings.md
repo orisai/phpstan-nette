@@ -2279,6 +2279,29 @@ of its renders (certain findings, false).
   generic class, a template, `static`, `self`), `DumpTypePhp84/FactoryDeclaredNativeUnion.php`; the parity exception
   of `CheckedUnion.php:16` is gone (`ComponentTreeParityTest`).
 
+## A class without a lifecycle, coordinator's defaults of 2026-12-12 (owner to confirm)
+
+A class rendering a template that is neither a control nor a presenter has no lifecycle: an outside caller may run
+any of its public methods after the constructor, in any order and any number of times. Each public method was a way
+in of its own, so a render did not see what another method registered on the own template, and a variable only
+that method assigned was certainly undefined (false).
+
+- **What any public method registers is possible at every render** (`RenderContextTracer::contextsFor()`, joined as
+  `withExternal()` joins a control's methods no lifecycle path calls): the rendering method's own registrations too,
+  as it may run again; what the constructor registers on every path stays defined, what nothing registers undefined.
+  A private or protected method counts through the public methods calling it. The cost stays one join per path
+  returning from a way in.
+- **A public static method creating an object of the class is a way in** (`new self`, `new static`, the class's name),
+  and the template of that object is the renderer's own there (no other renderer object exists in a static method),
+  so a static factory's `$created->template->x = …` is possible at a render; in a control or a presenter such a
+  method is one no lifecycle path calls.
+- **A store into the own template property in a method run from outside replaces the template before any render may
+  come** (`LatteTraceHooks::getReplacements()`): nothing registered is certain at a render of the class. An object
+  the trace does not follow stored into the property (a setter's parameter) opens the template from the store on
+  (`CallableFact::OPEN_REPLACED`) and leaves what was registered before possible only; a template the trace follows
+  is adopted as the ruling above says. The replacing method's own render after the store is lowered too (sound, not
+  precise).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

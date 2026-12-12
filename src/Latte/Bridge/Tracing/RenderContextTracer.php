@@ -38,9 +38,11 @@ use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
@@ -55,6 +57,7 @@ use function is_array;
 use function is_string;
 use function ksort;
 use function lcfirst;
+use function ltrim;
 use function preg_match;
 use function serialize;
 use function sort;
@@ -409,6 +412,7 @@ final class RenderContextTracer
 		$presenter = $class->is(UiPresenter::class);
 		$anywhere = null;
 		$failed = [];
+		$entries = [];
 
 		if ($presenter) {
 			$final = Lifecycle::presenter(
@@ -424,7 +428,7 @@ final class RenderContextTracer
 		} else {
 			$final = [];
 			$anywhere = [];
-			foreach ($this->publicMethods($methods) as $method) {
+			foreach ($this->publicMethods($methods, $class) as $method) {
 				$returned = [];
 				foreach (Lifecycle::external(
 					$composer,
@@ -439,6 +443,7 @@ final class RenderContextTracer
 
 				foreach ($returned as $state) {
 					$anywhere[] = $state;
+					$entries[] = [$method, $state];
 				}
 			}
 		}
@@ -454,9 +459,8 @@ final class RenderContextTracer
 
 		$external = TemplateRegistry::empty();
 		$this->bodiesEntered += $composer->getBodiesEntered();
-		$entered = $composer->getEntered();
 		$runs = [];
-		foreach ($this->unreachedMethods($methods, $entered, $createTemplate) as $method) {
+		foreach ($this->unreachedMethods($methods, $composer->getEntered(), $createTemplate, $class) as $method) {
 			$returned = [];
 			$runFailed = [];
 			$runs[] = [
@@ -536,6 +540,29 @@ final class RenderContextTracer
 			}
 		}
 
+		// A class without a lifecycle runs its public methods in any order, any number of times: what one registers on
+		// the renderer's template another may render.
+		foreach ($entries as [$method, $state]) {
+			$domain = $state->getDomain();
+			if ($domain instanceof TemplateTraceState) {
+				$external = self::withExternal(
+					$external,
+					$domain->registry(TemplateTraceState::OWN),
+					$creation,
+					sprintf(
+						'in %s::%s(), which a caller may run before',
+						$method->getDeclaringClass()->getName(),
+						$method->getName(),
+					),
+				);
+			}
+		}
+
+		$replacements = $hooks->getReplacements();
+		$replaced = $replacements === []
+			? null
+			: sprintf('before %s replaces the template, which a caller may run before', $replacements[0]);
+
 		foreach ($composer->getReadFiles() as $file) {
 			$readSet[] = $file;
 		}
@@ -552,7 +579,7 @@ final class RenderContextTracer
 		$this->classWide = $this->classWide($anywhere, $creation, $hooks);
 		$this->endContexts = $this->endContexts($class, $presenter, $anywhere, $relativize);
 
-		return $this->facts($contexts, $external, $relativize, $presenter);
+		return $this->facts($contexts, $external, $relativize, $presenter, $replaced);
 	}
 
 	/**
@@ -953,13 +980,22 @@ final class RenderContextTracer
 	 * @param PhpClosure(string): string $relativize
 	 * @return list<RenderContextFact>
 	 */
-	private function facts(array $contexts, TemplateRegistry $external, PhpClosure $relativize, bool $presenter): array
+	private function facts(
+		array $contexts,
+		TemplateRegistry $external,
+		PhpClosure $relativize,
+		bool $presenter,
+		?string $replaced = null
+	): array
 	{
 		$facts = [];
 		foreach ($contexts as [$observation, $label]) {
 			$registry = $observation->getRegistry();
 			if ($observation->getIdentity() === TemplateTraceState::OWN) {
-				$registry = self::withMaybe($registry, $external);
+				$registry = self::withMaybe(
+					$replaced === null ? $registry : $registry->loweredAll($replaced),
+					$external,
+				);
 			}
 
 			$file = $observation->getFile();
@@ -1249,14 +1285,14 @@ final class RenderContextTracer
 	 * @param list<ReflectionMethod> $all
 	 * @return list<ReflectionMethod>
 	 */
-	private function publicMethods(array $all): array
+	private function publicMethods(array $all, ClassReflection $class): array
 	{
 		$methods = [];
 		foreach ($all as $method) {
 			$file = $method->getFileName();
 			if (
 				$method->isPublic()
-				&& !$method->isStatic()
+				&& (!$method->isStatic() || $this->createsItsClass($method, $class))
 				&& !$method->isAbstract()
 				&& !$method->isConstructor()
 				&& $file !== false
@@ -1269,6 +1305,28 @@ final class RenderContextTracer
 		usort($methods, static fn (ReflectionMethod $a, ReflectionMethod $b): int => $a->getName() <=> $b->getName());
 
 		return $methods;
+	}
+
+	// A static method creating an object of the class (`new self`, `new static`, `new` of its name), whose template is
+	// the renderer's (TemplateEffects::isCreatedRenderer()).
+	private function createsItsClass(ReflectionMethod $method, ClassReflection $class): bool
+	{
+		$file = $method->getFileName();
+		$line = $method->getStartLine();
+		$node = $file === false || $line === false ? null : $this->summaries->methodNodesByLine($file)[$line] ?? null;
+		if ($node === null) {
+			return false;
+		}
+
+		return (new NodeFinder())->findFirst(
+			$node->stmts ?? [],
+			static fn (Node $candidate): bool => $candidate instanceof New_
+				&& $candidate->class instanceof Name
+				&& (
+					in_array($candidate->class->toLowerString(), ['self', 'static'], true)
+					|| strtolower(ltrim($candidate->class->toString(), '\\')) === strtolower($class->getName())
+				),
+		) !== null;
 	}
 
 	// A method no outside code can call - not public, and named by no callable in its file - runs only where a traced
@@ -1315,7 +1373,12 @@ final class RenderContextTracer
 	 * @param array<string, true> $entered
 	 * @return list<ReflectionMethod>
 	 */
-	private function unreachedMethods(array $all, array $entered, ?ReflectionMethod $createTemplate): array
+	private function unreachedMethods(
+		array $all,
+		array $entered,
+		?ReflectionMethod $createTemplate,
+		ClassReflection $class
+	): array
 	{
 		$methods = [];
 		foreach ($all as $method) {
@@ -1323,7 +1386,7 @@ final class RenderContextTracer
 			if (
 				$file === false
 				|| !$this->boundary->isFirstParty($file)
-				|| $method->isStatic()
+				|| ($method->isStatic() && !$this->createsItsClass($method, $class))
 				|| $method->isAbstract()
 				|| isset($entered[Composer::methodKey($method->getDeclaringClass()->getName(), $method->getName())])
 				|| ($createTemplate !== null && $method->getName() === $createTemplate->getName())

@@ -39,6 +39,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use function array_key_exists;
+use function array_keys;
 use function array_values;
 use function assert;
 use function count;
@@ -46,8 +47,10 @@ use function in_array;
 use function is_array;
 use function is_string;
 use function preg_match;
+use function sort;
 use function spl_object_id;
 use function strtolower;
+use const SORT_STRING;
 
 // The Latte domain on top of the Nette model: statements register filters and functions on template objects and
 // render them; calls change the action and view or end the request.
@@ -96,6 +99,13 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		'render',
 	];
 
+	private const REGISTRY_TYPES = [
+		TemplateRegistry::VARIABLE,
+		TemplateRegistry::FILTER,
+		TemplateRegistry::FUNCTION,
+		TemplateRegistry::TAG,
+	];
+
 	private TemplateEffects $effects;
 
 	private NetteModel $nette;
@@ -136,6 +146,9 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 
 	/** @var array<string, array{kind: MutationFact::KIND_*|self::SITE_RENDER|self::SITE_ASSIGN|self::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}> */
 	private array $sites = [];
+
+	/** @var array<string, true> */
+	private array $replacements = [];
 
 	public function __construct(
 		TemplateEffects $effects,
@@ -288,6 +301,13 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 			}
 
 			if (
+				$effect['kind'] === 'adopt'
+				&& $state->getVar(NetteModel::VAR_PHASE) === Lifecycle::PHASE_EXTERNAL
+			) {
+				$this->replacements[$frame->label()] = true;
+			}
+
+			if (
 				$effect['kind'] === 'assign'
 				&& $effect['identity'] === TemplateTraceState::OWN
 				&& is_string($effect['name'])
@@ -424,6 +444,15 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 			case 'adopt':
 				$from = $effect['from'];
 				assert(is_array($from));
+				if ($from === []) {
+					$registry = $registry->loweredAll(self::replacedReason($frame));
+					foreach (self::REGISTRY_TYPES as $type) {
+						$registry = $registry->withOpening($type, CallableFact::OPEN_REPLACED, $frame->label());
+					}
+
+					return $domain->withRegistry($identity, $registry);
+				}
+
 				$adopted = null;
 				foreach ($from as $member) {
 					assert(is_string($member));
@@ -431,8 +460,6 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 						? $domain->registry($member)
 						: $adopted->joinedWith($domain->registry($member), 'conditionally');
 				}
-
-				assert($adopted instanceof TemplateRegistry);
 
 				return $domain->withRegistry($identity, $registry->orWith($adopted));
 			case 'callable':
@@ -1034,6 +1061,25 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return array_values($this->bodies);
 	}
 
+	// The methods storing into the renderer's own template property where they are run from outside, at a time nothing
+	// proves: any render may come after one.
+
+	/**
+	 * @return list<string>
+	 */
+	public function getReplacements(): array
+	{
+		$labels = array_keys($this->replacements);
+		sort($labels, SORT_STRING);
+
+		return $labels;
+	}
+
+	public static function replacedReason(Frame $frame): string
+	{
+		return 'before ' . $frame->label() . ' replaces the template';
+	}
+
 	public static function siteKey(string $id, string $phase): string
 	{
 		return $id . "\0" . $phase;
@@ -1099,8 +1145,8 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 	): ?PathState
 	{
 		// a first-party object firing events is followed, so a handler code the trace reads appends to it runs where it
-		// fires
-		return $this->events->declaresFirstPartyEvents($class)
+		// fires; so is an object of the traced class a static method of it creates, whose template is the renderer's
+		return $this->events->declaresFirstPartyEvents($class) || TemplateEffects::createsTheRenderer($class, $frame)
 			? ComponentTreeModel::allocated($class, $id, $state)
 			: null;
 	}

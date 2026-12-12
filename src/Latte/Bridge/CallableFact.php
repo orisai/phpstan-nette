@@ -55,6 +55,9 @@ final class CallableFact
 	// The renderer holding its template stored where the trace does not follow it.
 	public const OPEN_RENDERER_STORED = 'renderer stored';
 
+	// The renderer's template property given an object the trace does not follow.
+	public const OPEN_REPLACED = 'replaced';
+
 	// The template class declaring the variables, which PHPStan's reflection does not know (the method of
 	// the opening names the class).
 	public const OPEN_UNLOADABLE_TEMPLATE_CLASS = 'unloadable template class';

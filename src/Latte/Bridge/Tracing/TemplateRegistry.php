@@ -261,6 +261,25 @@ final class TemplateRegistry
 		return $left;
 	}
 
+	// Everything registered, only maybe: what a replaced template object held.
+	public function loweredAll(string $reason): self
+	{
+		$callables = [];
+		foreach ($this->callables as $type => $registrations) {
+			$callables[$type] = [];
+			foreach ($registrations as $name => $registration) {
+				$callables[$type][$name] = self::lowered($registration, $reason);
+			}
+		}
+
+		$variables = [];
+		foreach ($this->variables as $name => $assignment) {
+			$variables[$name] = self::loweredAssignment($assignment, $reason);
+		}
+
+		return new self($callables, $variables, $this->openings, $this->file, $this->creations);
+	}
+
 	// Registered on a path where the other lacks it, or only maybe: maybe, keeping the first reason.
 
 	/**

@@ -92,7 +92,7 @@ use function substr;
 // A template object is named by where it comes from: the renderer's own template, the one createTemplate() builds
 // (inside an override), one a local holds, or one created in place.
 /**
- * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'adopt', identity: string, from: non-empty-list<string>}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument?: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
+ * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'adopt', identity: string, from: list<string>}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument?: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
  * @phpstan-import-type Creation from TemplateRegistry
  */
 final class TemplateEffects
@@ -1761,10 +1761,11 @@ final class TemplateEffects
 
 	// A template object stored into the renderer's own template property is the renderer's template from there on: what
 	// the path registered on it the renderer's template has too (what it registered before on the replaced one stays,
-	// as the property's reads always answered the renderer's template).
+	// as the property's reads always answered the renderer's template). An object the trace does not follow replaces
+	// the renderer's template with one it knows nothing of.
 
 	/**
-	 * @return array{kind: 'adopt', identity: string, from: non-empty-list<string>}|null
+	 * @return array{kind: 'adopt', identity: string, from: list<string>}|null
 	 */
 	private function adopted(Assign $assign, Frame $frame, PathState $state): ?array
 	{
@@ -1776,13 +1777,16 @@ final class TemplateEffects
 		}
 
 		$from = [];
+		$own = false;
 		foreach (self::identities(Values::of($assign->expr, $frame, $state, $this->hooks())) as [$identity, $engine]) {
-			if (!$engine && $identity !== TemplateTraceState::OWN) {
+			if ($identity === TemplateTraceState::OWN) {
+				$own = true;
+			} elseif (!$engine) {
 				$from[] = $identity;
 			}
 		}
 
-		return $from === [] ? null : ['kind' => 'adopt', 'identity' => TemplateTraceState::OWN, 'from' => $from];
+		return $own && $from === [] ? null : ['kind' => 'adopt', 'identity' => TemplateTraceState::OWN, 'from' => $from];
 	}
 
 	/**
@@ -2154,7 +2158,10 @@ final class TemplateEffects
 
 		if ($holder !== null) {
 			$onThis = $holder instanceof Variable && $holder->name === 'this';
-			if ((!$onThis || $frame->isForeign()) && $this->isRenderer($holder, $frame, $state)) {
+			if (
+				(!$onThis || $frame->isForeign())
+				&& ($this->isRenderer($holder, $frame, $state) || $this->isCreatedRenderer($holder, $frame, $state))
+			) {
 				return TemplateTraceState::OWN;
 			}
 
@@ -2217,6 +2224,36 @@ final class TemplateEffects
 	private function isRenderer(Expr $expr, Frame $frame, PathState $state): bool
 	{
 		return isset(Values::of($expr, $frame, $state, $this->hooks())[ValueId::ENTRY]);
+	}
+
+	// An object of the traced class a static method of it creates: no other renderer object exists there, so its
+	// template is the renderer's own.
+	private function isCreatedRenderer(Expr $expr, Frame $frame, PathState $state): bool
+	{
+		if (!self::isStaticFrame($frame)) {
+			return false;
+		}
+
+		$ids = Values::of($expr, $frame, $state, $this->hooks());
+		foreach ($ids as $id => $_) {
+			if (!ValueId::isAllocation($id) || ValueId::allocatedClass($id) !== $frame->getEntryClass()->getName()) {
+				return false;
+			}
+		}
+
+		return $ids !== [];
+	}
+
+	public static function createsTheRenderer(ClassReflection $class, Frame $frame): bool
+	{
+		return self::isStaticFrame($frame) && $class->getName() === $frame->getEntryClass()->getName();
+	}
+
+	private static function isStaticFrame(Frame $frame): bool
+	{
+		$node = $frame->getNode();
+
+		return !$frame->isForeign() && !$frame->isFree() && $node instanceof ClassMethod && $node->isStatic();
 	}
 
 	// The template objects a value may be or hold: a template or engine, the renderer holding its own template, an

@@ -1890,7 +1890,13 @@
                 "openings": [],
                 "lateFilters": [],
                 "lateFunctions": [],
-                "variables": [],
+                "variables": {
+                    "caption1": {
+                        "always": false,
+                        "type": "'origin-01'",
+                        "reason": "in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate01Control::renderCaption(), which a caller may run before"
+                    }
+                },
                 "lateVariables": [],
                 "alternatives": [],
                 "engine": false,
@@ -2016,7 +2022,13 @@
                 "openings": [],
                 "lateFilters": [],
                 "lateFunctions": [],
-                "variables": [],
+                "variables": {
+                    "caption2": {
+                        "always": false,
+                        "type": "'origin-02'",
+                        "reason": "in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate02Control::renderCaption(), which a caller may run before"
+                    }
+                },
                 "lateVariables": [],
                 "alternatives": [],
                 "engine": false,
@@ -2142,7 +2154,13 @@
                 "openings": [],
                 "lateFilters": [],
                 "lateFunctions": [],
-                "variables": [],
+                "variables": {
+                    "caption3": {
+                        "always": false,
+                        "type": "'origin-03'",
+                        "reason": "in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate03Control::renderCaption(), which a caller may run before"
+                    }
+                },
                 "lateVariables": [],
                 "alternatives": [],
                 "engine": false,
@@ -2268,7 +2286,13 @@
                 "openings": [],
                 "lateFilters": [],
                 "lateFunctions": [],
-                "variables": [],
+                "variables": {
+                    "caption4": {
+                        "always": false,
+                        "type": "'origin-04'",
+                        "reason": "in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate04Control::renderCaption(), which a caller may run before"
+                    }
+                },
                 "lateVariables": [],
                 "alternatives": [],
                 "engine": false,
@@ -2394,7 +2418,13 @@
                 "openings": [],
                 "lateFilters": [],
                 "lateFunctions": [],
-                "variables": [],
+                "variables": {
+                    "caption5": {
+                        "always": false,
+                        "type": "'origin-05'",
+                        "reason": "in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\FleetGetTemplate05Control::renderCaption(), which a caller may run before"
+                    }
+                },
                 "lateVariables": [],
                 "alternatives": [],
                 "engine": false,

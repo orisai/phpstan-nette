@@ -194,7 +194,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::PER_TRACE,
 			),
 			'Latte/Bridge/Tracing/LatteTraceHooks.php' => array_fill_keys(
-				['readSet', 'valueDependencies', 'memo', 'opaque', 'handsOver', 'anywhereSites', 'renderSites', 'bodies', 'sites'],
+				['readSet', 'valueDependencies', 'memo', 'opaque', 'handsOver', 'anywhereSites', 'renderSites', 'bodies', 'sites', 'replacements'],
 				self::PER_TRACE,
 			),
 			'Latte/Bridge/Tracing/RenderContextTracer.php' => array_fill_keys(

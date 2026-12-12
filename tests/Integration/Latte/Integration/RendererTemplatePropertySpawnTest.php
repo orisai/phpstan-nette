@@ -219,12 +219,219 @@ PHP);
 				'filled-view.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $a might not be defined. |'
 					. ' Its renderer Filled stores the template where the trace does not follow it in'
 					. ' Filled::__construct(), so the variables of this template are not known completely.',
-				// Every public method of a class other than a control or a presenter is a way into it on its own, so a
-				// render does not see what another method registered (follow-ups.md, "A renderer's other ways in").
-				'plain-prepared-view.latte:1 variable.undefined Undefined variable: $a',
+				'plain-prepared-view.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $a might not be'
+					. ' defined. | PlainPrepared::render() assigns it only in PlainPrepared::prepare(), which a caller may'
+					. ' run before.',
 				'prepared-view.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $a might not be defined. |'
 					. ' Prepared::render() assigns it only in Prepared::prepare(), which no lifecycle path of Prepared'
 					. ' calls.',
+			],
+			$this->analyse(),
+		);
+	}
+
+	// A class without a lifecycle may have its public methods run in any order, any number of times: what one registers
+	// on the own template is possible at a render of another, what the constructor registers on every path stays
+	// defined unless a method replaces the template, and what nothing registers stays undefined.
+	public function testWhatAnotherPublicMethodOfAPlainClassRegistersIsPossible(): void
+	{
+		$this->project->write('src/PlainBase.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+abstract class PlainBase
+{
+
+	/** @var Nette\Application\UI\Template */
+	public $template;
+
+	protected Nette\Application\UI\TemplateFactory $factory;
+
+	public function __construct(Nette\Application\UI\TemplateFactory $templateFactory, bool $flag)
+	{
+		$this->factory = $templateFactory;
+		$this->template = $this->factory->createTemplate();
+		$this->template->always = 'a';
+		if ($flag) {
+			$this->template->sometimes = 's';
+		}
+	}
+
+	public function fillFromParent(): void
+	{
+		$this->template->parent = 'p';
+	}
+
+	public function render(): void
+	{
+		$this->template->render();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/Filling.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+trait Filling
+{
+
+	public function fillFromTrait(): void
+	{
+		$this->template->trait = 't';
+	}
+
+}
+
+PHP);
+		$this->project->write('src/PlainEntries.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PlainEntries extends PlainBase
+{
+
+	use Filling;
+
+	public function __construct(Nette\Application\UI\TemplateFactory $templateFactory, bool $flag)
+	{
+		parent::__construct($templateFactory, $flag);
+		$this->template->setFile(__DIR__ . '/plain-entries.latte');
+	}
+
+	public function fill(): void
+	{
+		$this->template->other = 'o';
+		$this->fillPrivately();
+	}
+
+	private function fillPrivately(): void
+	{
+		$this->template->private = 'p';
+	}
+
+	public function renderTwice(): void
+	{
+		$this->template->render();
+		$this->template->late = 'l';
+	}
+
+	public static function create(Nette\Application\UI\TemplateFactory $templateFactory): self
+	{
+		$created = new self($templateFactory, true);
+		$created->template->static = 's';
+
+		return $created;
+	}
+
+}
+
+PHP);
+		$this->project->write(
+			'src/plain-entries.latte',
+			"{\$always}{\$sometimes}{\$parent}{\$trait}{\$other}{\$private}{\$late}{\$static}{\$nobody}\n",
+		);
+		$this->project->write('src/PlainReplaced.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PlainReplaced extends PlainBase
+{
+
+	public function __construct(Nette\Application\UI\TemplateFactory $templateFactory, bool $flag)
+	{
+		parent::__construct($templateFactory, $flag);
+		$this->template->setFile(__DIR__ . '/plain-replaced.latte');
+	}
+
+	public function setTemplate(Nette\Application\UI\Template $template): void
+	{
+		$this->template = $template;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/plain-replaced.latte', "{\$always}{\$nobody}\n");
+		$this->project->write('src/PlainRecreated.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PlainRecreated extends PlainBase
+{
+
+	public function __construct(Nette\Application\UI\TemplateFactory $templateFactory, bool $flag)
+	{
+		parent::__construct($templateFactory, $flag);
+		$this->template->setFile(__DIR__ . '/plain-recreated.latte');
+	}
+
+	public function reset(): void
+	{
+		$this->template = $this->factory->createTemplate();
+		$this->template->setFile(__DIR__ . '/plain-recreated.latte');
+		$this->template->fresh = 'f';
+	}
+
+}
+
+PHP);
+		$this->project->write('src/plain-recreated.latte', "{\$always}{\$fresh}{\$nobody}\n");
+		$this->project->write('src/PlainRunner.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PlainRunner
+{
+
+	public function run(PlainEntries $entries, PlainReplaced $replaced, PlainRecreated $recreated, Nette\Application\UI\TemplateFactory $factory): void
+	{
+		$entries->fill();
+		$entries->fillFromParent();
+		$entries->fillFromTrait();
+		$entries->render();
+		$entries->renderTwice();
+		PlainEntries::create($factory)->render();
+		$replaced->setTemplate($factory->createTemplate());
+		$replaced->render();
+		$recreated->reset();
+		$recreated->render();
+	}
+
+}
+
+PHP);
+
+		self::assertSame(
+			[
+				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $late might not be defined. |'
+					. ' PlainBase::render() assigns it only in PlainEntries::renderTwice(), which a caller may run before.',
+				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $other might not be'
+					. ' defined. | PlainBase::render() assigns it only in PlainEntries::fill(), which a caller may run'
+					. ' before.',
+				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $parent might not be'
+					. ' defined. | PlainBase::render() assigns it only in PlainBase::fillFromParent(), which a caller may'
+					. ' run before.',
+				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $private might not be'
+					. ' defined. | PlainBase::render() assigns it only in PlainEntries::fill(), which a caller may run'
+					. ' before.',
+				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $sometimes might not be'
+					. ' defined. | PlainBase::render() assigns it only conditionally in PlainBase::__construct().',
+				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $static might not be'
+					. ' defined. | PlainBase::render() assigns it only in PlainEntries::create(), which a caller may run'
+					. ' before.',
+				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $trait might not be'
+					. ' defined. | PlainBase::render() assigns it only in PlainEntries::fillFromTrait(), which a caller may'
+					. ' run before.',
+				'plain-entries.latte:1 variable.undefined Undefined variable: $nobody',
+				'plain-recreated.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $always might not be'
+					. ' defined. | PlainBase::render() assigns it only before PlainRecreated::reset() replaces the'
+					. ' template, which a caller may run before.',
+				'plain-recreated.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $fresh might not be'
+					. ' defined. | PlainBase::render() assigns it only in PlainRecreated::reset(), which a caller may run'
+					. ' before.',
+				'plain-recreated.latte:1 variable.undefined Undefined variable: $nobody',
+				'plain-replaced.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $always might not be'
+					. ' defined. | PlainBase::render() assigns it only before PlainReplaced::setTemplate() replaces the'
+					. ' template, which a caller may run before.',
+				'plain-replaced.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $nobody might not be'
+					. ' defined. | Its renderer PlainReplaced replaces its template with one the trace does not follow in'
+					. ' PlainReplaced::setTemplate(), so the variables of this template are not known completely.',
 			],
 			$this->analyse(),
 		);

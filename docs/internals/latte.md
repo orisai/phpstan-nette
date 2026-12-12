@@ -2478,7 +2478,11 @@ every path ([tracing.md](tracing.md#the-latte-domain)).
 constructor calling `$this->template = $this->templateFactory->createTemplate()` and assigning the variables) renders
 its own template: every variable assigned on each path reaching the render is defined, one some constructor paths
 assign possibly, one only a method no lifecycle path calls assigns possibly. A template stored into the property
-brings what was registered on it (`$t->a = …; $this->template = $t;`). The property and an engine property are the
+brings what was registered on it (`$t->a = …; $this->template = $t;`); an object the trace does not follow stored into
+it (a setter's parameter) replaces the template with one it knows nothing of: what was registered before is possible
+only and the variables are open (`CallableFact::OPEN_REPLACED`). A method run from outside that stores into the
+property (a setter, a `reset()` creating a new template) may run before any render, so nothing registered elsewhere is
+certain at a render (`LatteTraceHooks::getReplacements()`). The property and an engine property are the
 Latte domain's names, which the tracing core keeps no field for (ruling of 2026-12-12,
 [design-rulings.md](design-rulings.md#the-renderers-template-property-is-the-latte-domains-coordinators-defaults-of-2026-12-12-owner-to-confirm));
 a template stored into any other property of the renderer is open from there on
@@ -2493,7 +2497,17 @@ interface of `Component\Shape` (open, [follow-ups](follow-ups.md#component-tree)
 **Entries outside presenters and controls.** A class rendering through a Latte engine of its own — one it creates
 (`new Latte\Engine()`, a local the typer types as one) or holds in a property — qualifies like one creating a template
 (`RenderFactsAssembler::usesAnEngine()`), and every public method of a class that is neither a presenter nor a control is an
-entry of its own (`Lifecycle::external()`). The engine is a template object of its own (`engine:` identities): its
+entry of its own (`Lifecycle::external()`). Such a class has no lifecycle: an outside caller may run its public methods
+in any order and any number of times, so what each of them registers on the own template (a method of a parent class
+or a trait, a private method it calls included) is joined as possible at every render, the rendering method's own
+too (a variable it assigns after its render is possibly defined at its next one): a variable only another method
+assigns is possibly undefined (`… assigns it only in X::fill(), which a caller may run before`), one the constructor
+assigns on every path stays defined, one nothing assigns stays undefined. A public static method creating an object of
+the class (`new self`, `new static`, its name) is a way in too, and the template of the object it creates is the
+renderer's own (`TemplateEffects::isCreatedRenderer()`): `$created->template->x = …` is possible at a render; so is it
+for a control or a presenter, as a method no lifecycle path calls. The cost is that of a control's methods no
+lifecycle path calls: one join per path returning from a way in (`RendererTemplatePropertySpawnTest`). The engine is
+a template object of its own (`engine:` identities): its
 `addFilter()`/`addFunction()` register on it, its `render($file, $params)` / `renderToString($file, $params)` render
 with them, the parameters assigned right before the render. No template factory sets such an engine up: a render
 through it is marked (`RenderContextFact::isEngine()`), and the factory's variables (`$user`, `$baseUrl`,
