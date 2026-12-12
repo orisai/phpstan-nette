@@ -62,8 +62,16 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:69:form-written' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:93:control-form-filled' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpTypePhp84/EventStoredFirstClassCallable.php:34:form-viaHandler' => 'TextInput ->  maybe',
+		// An abstract factory declaring IComponent, implemented by concrete subclasses creating a form (one of them, in the
+		// Mixed and Required pairs, a TextInput): the read is typed by the Forms shape, the tree keeps the declared class.
+		'Unit/Forms/Inference/Fixtures/ClosedCheckedNames/ClosedOverrideAbstractFactory.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
+		'Unit/Forms/Inference/Fixtures/ClosedCheckedNames/ClosedOverrideAbstractMixed.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
+		'Unit/Forms/Inference/Fixtures/ClosedCheckedNames/ClosedOverrideRequired.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
 		// A row of a multiplier read by a literal name: phpstan-nette's mixed stays where the tree knows only IComponent.
 		'Unit/Forms/Inference/Fixtures/DynamicForm.php:411:items-5' => 'mixed -> Nette\\ComponentModel\\IComponent maybe',
+		'Unit/Forms/Inference/Fixtures/Rule/CheckedNames/CheckedOverrideAbstractFactory.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
+		'Unit/Forms/Inference/Fixtures/Rule/CheckedNames/CheckedOverrideAbstractMixed.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
+		'Unit/Forms/Inference/Fixtures/Rule/CheckedNames/CheckedOverrideRequired.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
 		// A child the reading method assigns itself (the `unset()` after a guard).
 		'Unit/Forms/Inference/Fixtures/Rule/FormCloneBranchOutcomes.php:160:plain' => '~Unit\\Forms\\Inference\\Fixtures\\Rule\\FormCloneHolding ->  maybe',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong

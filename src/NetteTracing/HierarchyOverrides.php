@@ -11,6 +11,7 @@ use PHPStan\Reflection\ClassReflection;
 use ReflectionMethod;
 use function array_values;
 use function in_array;
+use function strtolower;
 
 // Whether a late-bound call of a trace may run an override the trace does not read (TraceHooks::mayOverride()), one per
 // trace. A private or final method, a final receiver: never; an abstract first-party method: always. Otherwise only where
@@ -41,14 +42,24 @@ final class HierarchyOverrides
 	/** @var array<string, array{bool, array{string, string}|null}> */
 	private array $packageOverrides = [];
 
+	/** @var array{string, list<string>}|null */
+	private ?array $exact;
+
 	/**
 	 * @param (callable(string, string): void)|null $onDependency
+	 * @param array{string, list<string>}|null $exact
 	 */
-	public function __construct(?Finality $finality, VendorBoundary $boundary, ?callable $onDependency = null)
+	public function __construct(
+		?Finality $finality,
+		VendorBoundary $boundary,
+		?callable $onDependency = null,
+		?array $exact = null
+	)
 	{
 		$this->finality = $finality;
 		$this->boundary = $boundary;
 		$this->onDependency = $onDependency;
+		$this->exact = $exact;
 	}
 
 	// The class an alias of the scanned code stands for (Finality::canonicalClass()): PHPStan may reflect the declaration
@@ -72,6 +83,7 @@ final class HierarchyOverrides
 			|| $receiver->isFinalByKeyword()
 			|| $receiver->isAnonymous()
 			|| $receiver->isEnum()
+			|| $this->isExact($target, $receiver, $frame)
 		) {
 			return false;
 		}
@@ -204,6 +216,18 @@ final class HierarchyOverrides
 		}
 
 		return self::subclassed($answer) ? null : $class;
+	}
+
+	// A trace of an object of exactly the class whose overrides of the methods (lowercase) are judged one by one
+	// (TracedComponentChildren::exactChildOf()): a call of one of them on the traced object (the core dispatches a
+	// late-bound call, and a call on a value holding the traced object, on the entry class) runs the class's own.
+	private function isExact(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
+	{
+		return $this->exact !== null
+			&& !$frame->isFree()
+			&& $frame->getEntryClass()->getName() === $this->exact[0]
+			&& $receiver->getName() === $this->exact[0]
+			&& in_array(strtolower($target->getName()), $this->exact[1], true);
 	}
 
 	private static function consumer(ClassReflection $receiver, ?Frame $frame): ?string

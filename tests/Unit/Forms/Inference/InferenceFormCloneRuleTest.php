@@ -32,6 +32,23 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\Check
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOpen;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOtherAdd;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOutside;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideAbstractFactory;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideAbstractMixed;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideAdded;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideAnonymous;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideBetween;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideChain;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideFormAdd;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideHelper;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideInterface;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideNonForm;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideRead;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideRequired;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideTrait;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideUnextended;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideUnextendedAbstract;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideUnion;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOverrideUnreadable;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedTrait;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedUnion;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneAttached;
@@ -207,11 +224,30 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		$files = glob(__DIR__ . '/Fixtures/Rule/CheckedNames/*.php');
 		assert($files !== false);
 		$this->analyse($files, [
+			// A subclass overriding the factory and an abstract class keep it possible in an open project; a value of a
+			// class reads only the factories its class declares (CheckedOverrideSubclassOnly: none).
+			[self::possible(CheckedOverrideInterface::class), 13, self::mayHold()],
 			[self::possible(CheckedAbstract::class), 14, self::mayHold()],
 			[self::certain(CheckedForm::class), 14, self::onlyFormsUnder('form')],
 			[self::possible(CheckedOpen::class), 14, self::mayHold()],
 			[self::possible(CheckedOutside::class), 14, self::mayHold()],
+			[self::possible(CheckedOverrideAdded::class), 14, self::mayHold()],
+			[self::possible(CheckedOverrideAnonymous::class), 14, self::mayHold()],
+			[self::possible(CheckedOverrideBetween::class), 14, self::mayHold()],
+			[self::possible(CheckedOverrideChain::class), 14, self::mayHold()],
+			[self::possible(CheckedOverrideFormAdd::class), 14, self::mayHold()],
+			[self::possible(CheckedOverrideRead::class), 14, self::mayHold()],
+			[self::possible(CheckedOverrideTrait::class), 14, self::mayHold()],
+			[self::possible(CheckedOverrideUnextended::class), 14, self::mayHold()],
+			[self::possible(CheckedOverrideUnreadable::class), 14, self::mayHold()],
 			[self::certain(CheckedTrait::class), 15, self::onlyFormsUnder('form')],
+			[self::possible(CheckedOverrideAbstractFactory::class), 15, self::mayHold()],
+			[self::possible(CheckedOverrideAbstractMixed::class), 15, self::mayHold()],
+			[self::possible(CheckedOverrideHelper::class), 15, self::mayHold()],
+			[self::possible(CheckedOverrideNonForm::class), 15, self::mayHold()],
+			[self::possible(CheckedOverrideRequired::class), 15, self::mayHold()],
+			[self::possible(CheckedOverrideUnextendedAbstract::class), 15, self::mayHold()],
+			[self::possible(CheckedOverrideUnion::class), 15, self::mayHold()],
 			[self::certain(CheckedNullable::class), 16, self::onlyFormsUnder('form')],
 			[self::possible(CheckedUnion::class), 17, self::mayHold()],
 			[self::certain(CheckedFormAdd::class), 19, self::onlyFormsUnder('form')],

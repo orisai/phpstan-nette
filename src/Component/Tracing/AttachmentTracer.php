@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Tracing;
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
 use OriPhpstan\Nette\Component\Model\AttachmentTransitions;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\NetteTracing\SubclassUniverse;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Trace\Compose\Composer;
@@ -394,6 +395,23 @@ final class AttachmentTracer
 		}
 
 		return $classes === [] ? null : $classes;
+	}
+
+	// The named concrete scanned subclasses of the class, sorted, and whether an anonymous one is among them: all of them,
+	// or those declaring one of the methods (lowercase) themselves or through a class between, or using a trait the index
+	// does not read (SubclassUniverse); null where the index does not answer. The caller tracks the class's hierarchy.
+
+	/**
+	 * @param list<string>|null $methods
+	 * @return array{list<string>, bool}|null
+	 */
+	public function concreteSubclassesOf(ClassReflection $class, ?array $methods): ?array
+	{
+		$universe = new SubclassUniverse($this->finality);
+
+		return $methods === null
+			? $universe->concreteSubclassesOf($class)
+			: $universe->changingSubclassesOf($class, $methods);
 	}
 
 	// The closed project's assumption constructedClasses() rests on for the class, null where it rests on none (a final

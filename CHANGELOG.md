@@ -11,16 +11,21 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 - Forms: a clone of a form, a container of one or a Kdyby replicator (`clone $form`, PHP 8.5's `clone($form, [...])`) is
   reported, as nette/forms throws `Nette\NotImplementedException` from `Container::__clone()`
-  (`orisai.nette.forms.cloneNotSupported`); a value that may be one, or a control whose factories may attach a form,
-  possibly (`orisai.nette.forms.possiblyCloneNotSupported`), and such a control certainly where the method holding the
+  (`orisai.nette.forms.cloneNotSupported`); a value that may be one, or a control whose factories may attach a form (in a
+  closed project those of its concrete scanned subclasses too), possibly (`orisai.nette.forms.possiblyCloneNotSupported`),
+  and such a control certainly where the method holding the
   clone added, assigned or created through its factory a form on it, or under its children, before the clone on every path
   (a constructor of an object it creates included; through a factory declaring a component return, on a name no method
   running before may have added another component to; on `$this`, after a read or inside a presence check of the name
   — `isset($this['form'])`, `offsetExists()`, `getComponent('form', false)` truthy —, judged at the end of the run:
-  where the class's factory or constructor creates forms only, every object of the class runs that factory (a final
-  class, or one no scanned subclass of a closed project declares it for) and every add the analysed code may make under
-  the name to an object of the class adds a form created there, a factory returning null included, as nette then
-  throws), or inside a guard proving the form its child
+  where every object of the class is of a class whose factory or constructor creates forms only (a final class; in a
+  closed project the class and each of its concrete scanned subclasses overriding the factory, `createComponent()` or the
+  constructor, themselves, through a class between or a trait, an abstract class's concrete scanned subclasses, an
+  abstract class nothing extends read as final; possibly naming the subclass whose factory may give something else, and
+  where a counted test double may replace the class, an anonymous subclass overrides the factory or a subclass uses a
+  trait the analysis does not read) and every add the analysed code may make under the name to an object of those
+  classes adds a form created there, a factory returning null included, as nette then throws), or inside a guard proving
+  the form its child
   (`$form->getParent() === $c`, an early return on `!==`, `assert()`, an `&&` chain) or a presence check of a name added
   on some paths of a container the method creates (`isset($c['form'])`, `getComponent('form', false) !== null`), until a
   removal, a detach or code the analysis does not read may undo it, and where a `monitor()` callback of a form of `$this` clones the `$this` it

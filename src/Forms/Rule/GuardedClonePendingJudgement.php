@@ -57,7 +57,12 @@ final class GuardedClonePendingJudgement implements PendingJudgement
 				$chosen = null;
 				foreach ($alternatives as $alternative) {
 					$name = $alternative[0];
-					if ($name === null || ($proven[$name] ??= self::onlyForms($adds, $names[$name][0], $name))) {
+					if ($name !== null) {
+						[$classes, , $judged] = $names[$name];
+						$proven[$name] ??= self::onlyForms($adds, $classes, $name, $judged);
+					}
+
+					if ($name === null || $proven[$name]) {
 						$chosen = $alternative;
 
 						break;
@@ -129,10 +134,34 @@ final class GuardedClonePendingJudgement implements PendingJudgement
 		return $errors;
 	}
 
-	// Every add of the analysed code that may give an object of the class a child of the name adds a form created there.
-	private static function onlyForms(ComponentAdds $adds, string $className, string $name): bool
+	// Every add of the analysed code that may give an object of the classes a child of the name adds a form created
+	// there; a subclass declaring the factory is no reason where the analysis judged its factory.
+
+	/**
+	 * @param list<string> $classes
+	 * @param list<string> $judged
+	 */
+	private static function onlyForms(ComponentAdds $adds, array $classes, string $name, array $judged): bool
 	{
-		foreach ($adds->allReasons($className, $name) as [, $add]) {
+		foreach ($classes as $className) {
+			if (!self::onlyFormsOf($adds, $className, $name, $judged)) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * @param list<string> $judged
+	 */
+	private static function onlyFormsOf(ComponentAdds $adds, string $className, string $name, array $judged): bool
+	{
+		foreach ($adds->allReasons($className, $name) as [$reason, $add]) {
+			if ($add === null && in_array($reason, $judged, true)) {
+				continue;
+			}
+
 			if (
 				$add === null
 				|| $add->getKind() !== ComponentAdd::ADD

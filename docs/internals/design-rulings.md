@@ -1716,9 +1716,9 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   trace created under it (`getDeferred()`, a path the trace proves alone being an alternative of its own);
   `ClonedChildren::deferredAt()` keeps a name only where the class answer (`TracedComponentChildren`, `ChildAnswer`,
   tracked) is open for nothing but what a later method may add, the factory or constructor creates forms only (classes
-  keeping nette/forms' `Container::__clone()`), and every object of the class runs the class's own factory (a final
-  class, or a closed project with no scanned subclass declaring it, `ChildExistence::openness()`, its tip added; an
-  abstract class's answer joins its subclasses and stays "possibly"); `FormCloneRule` pends it
+  keeping nette/forms' `Container::__clone()`), and every object of the class is of a class so judged (a final class;
+  in a closed project the class with its overriding subclasses, an abstract class per concrete subclass: below, "A
+  subclass override"); `FormCloneRule` pends it
   (`PendingGuardedCloneCollector`) and `GuardedClonePendingJudgement` judges it at the end of the run: certain where on
   every path some name has every add the analysed code may make under it to an object of the class
   (`ComponentAdds::allReasons()`, own methods, other files, a handing of the object and subclasses included) a literal
@@ -1734,6 +1734,53 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   collected-data rules' errors. Fixtures: `CheckedNames` (open project) and `ClosedCheckedNames` (closed). Not built:
   a name under a child (`$this['holding']['form']`, `FormCloneUnderChild` 14/20: an object earlier methods put under
   `holding` may hold anything under `form`).
+  - **A subclass override that also returns a form is read, an abstract class judged per concrete subclass, in a closed
+    project** (OWNER-CONFIRMED 2026-12-13: asked "should a subclass override that also returns a form be read, instead
+    of counting as a reason for 'possibly'? Same for an abstract class judged per concrete subclass", the owner: "I'd say
+    they should."). `ClonedChildren::judgedClasses()` over the core's hierarchy (`Finality::hierarchyOf()`, the class's
+    hierarchy value tracked): a concrete class is judged with each concrete scanned subclass that may run another
+    `createComponent<Name>()`, `createComponent()` or constructor (declared itself, through a class between, a trait's
+    included, `AttachmentTracer::concreteSubclassesOf()`), an abstract class or interface by its concrete scanned
+    subclasses alone, one nothing concrete extends as final (rows 1 and 5 of 2026-12-08: its own factory; an abstract
+    factory names no form and stays "possibly"). Each class is read by its exact answer
+    (`TracedComponentChildren::exactChildOf()`: the trace of an object of exactly the class, in which a late-bound call of
+    the factory or `createComponent()` on the traced object runs the class's own, `HierarchyOverrides`' exact entry; a
+    subclass overriding any other method keeps the call open as before, so a helper override stays "possibly"), and
+    must give forms only, open for nothing but what a later method may add; at the end of the run the adds rule applies
+    to the class and every judged class (`ComponentAdds::allReasons()` of each), the adds index's subclass reasons of the
+    scanned subclasses (the factory declared) no reason, as each is judged. "Possibly" where one does not, the tip naming
+    it ("the subclass X may hold a component under 'form' not known to be a form": an override returning a non-form, a
+    union with one, a body the trace does not read), where an anonymous subclass overrides the factory (or, for an
+    abstract class, extends it), a subclass uses a trait the index does not read, or a counted test double (generated,
+    known or not) may replace the class: its stub factory's object keeps no nette/forms clone (the clone pending on a
+    construction refuses the same doubles, `AttachmentTracer::constructedClasses()`); a hand-written double counted is
+    one more subclass, judged; doubles not counted add " Its test doubles are not counted." where a test subclass
+    overrides. The certain tip states the assumption: "Closed project: the concrete subclasses of X that may run another
+    createComponentForm(), createComponent() or constructor are A, B." or, abstract, "Closed project: the concrete
+    subclasses of X are A, B."; a class no subclass changes keeps the tips it had. An open project stays strict (a
+    non-final class "possibly"). Fixtures `ClosedCheckedNames/ClosedOverride*` and `Rule/CheckedNames/CheckedOverride*`,
+    the same classes in both project types (closed certain: the override, a chain, a trait's override, a class between,
+    a subclass method adding a form, a read of the name, an abstract class with a concrete or an abstract factory, an
+    interface's or a trait's requirement; closed possible: a non-form, a union, an unreadable override, a non-form add, a
+    helper override, an anonymous subclass, a mixed abstract family, an abstract factory nothing implements; open: every
+    one possible). Moved: `ClosedOverridden` and `ClosedAbstract` from "possibly" to certain. Invalidation
+    `GuardedCloneOverrideInvalidationTest` (closed): an edit of the override to give a non-form re-analyses the clone's
+    file and the override's (2 files), a new subclass file the clone's and the new one (2), its deletion the clone's (1),
+    an unrelated edit that file (1), 0 on a rerun; a generated double in test code re-analyses the clone's file and the
+    test's (2) where the doubles count, the test's alone (1) where they do not.
+  - **The sibling places of the same question**: the read of the name on `$this` before the clone (`$this['form']`) is
+    the same deferral and follows the overrides (`ClosedOverrideRead` certain). `FormCloneRule::mayHoldForm()`, the
+    class-level "possibly", read the factories the class declares only; in a closed project it also reads those of the
+    concrete scanned subclasses (`ClonedChildren::concreteSubclasses()`, the hierarchy tracked): a clone of a class
+    whose form factory only a subclass declares is "possibly" (`ClosedOverrideSubclassOnly`), none in an open project.
+  - **A presence check on another receiver stays "possibly"** (`AttachmentOrderSpawnTest`, `$peer = $this['peer'];
+    if ($peer->getComponent('form', false) !== null) { clone $peer; }` on a final class whose factory returns `Form`):
+    the trace holds `$peer` as two objects, the one the factory creates and the child a method running before may
+    have added under `peer`. The latter is of whatever class that add gave (PHPStan types the read by the factory's
+    return, but `addComponent($any, 'peer')` is allowed) and holds what any code added to it, the name under a child
+    not built above; and a check proving the name on one of two objects is no fact one path state can hold. A parameter
+    of a final class is no object the trace holds, so no check on it reaches the clone (a call between may remove the
+    child through another reference). A local the method creates (`$peer = new Second()`) is proven as before.
 - **Abstract and interface methods are followed as the join of their known implementations, in a closed project only**
   (OWNER-CONFIRMED 2026-12-12; the core's work, in progress): until it lands, such a call stays an opaque call of the
   trace (below, "Not an assumption").

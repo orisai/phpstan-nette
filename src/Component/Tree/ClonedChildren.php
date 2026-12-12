@@ -3,10 +3,12 @@
 namespace OriPhpstan\Nette\Component\Tree;
 
 use Nette\Forms\Container as FormsContainer;
+use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTrace;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Trace\Hierarchy\Finality;
+use OriPhpstan\Trace\Hierarchy\HierarchyAnswer;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -26,6 +28,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_unique;
 use function array_values;
+use function implode;
 use function in_array;
 use function sprintf;
 use function strlen;
@@ -37,6 +40,7 @@ use function usort;
  * @phpstan-type RemovalSite array{string, Removal}
  * @phpstan-import-type Described from ComponentRemovals
  * @phpstan-import-type Removal from ComponentRemovals
+ * @phpstan-import-type Subclass from HierarchyAnswer
  */
 // What a clone copies of the children attached to the object it clones: as the component trace of the method or
 // function holding it answers before the clone's statement runs, or as the construction of the final class the value
@@ -78,15 +82,18 @@ final class ClonedChildren
 	}
 
 	// A clone of `$this` the trace proves on some paths only once the class's children of a name are known
-	// (AttachmentTrace::deferredAt()), with what the analysis decides of each name: the class asked and the forms its
-	// factory or constructor gives it, kept only where every object they give is a form the trace created keeping
-	// nette/forms' __clone(), the class's tree is open for nothing but what a method running after the constructor may
-	// add, and every object of the class runs the class's own factory (a final class, or a closed project in which no
-	// scanned subclass declares the factory); the adds of every file decide the rest at the end of the run
-	// (GuardedClonePendingJudgement). Null where a path keeps no alternative.
+	// (AttachmentTrace::deferredAt()), with what the analysis decides of each name: the classes whose adds the end of the
+	// run judges, the forms the factories or constructors give the objects of the class, and the subclass reasons of the
+	// adds index the analysis judged; kept only where every object of the class is of a class whose factory or
+	// constructor gives forms the trace created keeping nette/forms' __clone() alone, its tree open for nothing but what a
+	// method running after the constructor may add: a final class; in a closed project the class itself with each
+	// concrete scanned subclass overriding the factory (createComponent<Name>() or createComponent(), itself, through a
+	// class between or a trait), or, for an abstract class, each concrete scanned subclass (judgedClasses()). The adds of
+	// every file decide the rest at the end of the run (GuardedClonePendingJudgement). The first array is null where a
+	// path keeps no alternative, the last the reasons naming a subclass that kept a name from being proven.
 
 	/**
-	 * @return array{non-empty-list<non-empty-list<array{string|null, list<string>}>>, array<string, array{string, list<string>}>, list<string>}|null
+	 * @return array{non-empty-list<non-empty-list<array{string|null, list<string>}>>|null, array<string, array{list<string>, list<string>, list<string>}>, list<string>, list<string>}|null
 	 */
 	public function deferredAt(Expr $clone, Scope $scope): ?array
 	{
@@ -100,6 +107,7 @@ final class ClonedChildren
 		$this->depend($trace->getReadFiles(), $scope);
 		$names = [];
 		$refused = [];
+		$refusals = [];
 		$tips = [];
 		$kept = [];
 		foreach ($paths as $alternatives) {
@@ -107,11 +115,11 @@ final class ClonedChildren
 			foreach ($alternatives as $alternative) {
 				$name = $alternative[0];
 				if ($name !== null && !isset($names[$name]) && !isset($refused[$name])) {
-					$decided = $this->decided($class, $name, $scope);
+					$decided = $this->decided($class, $name, $scope, $refusals);
 					if ($decided === null) {
 						$refused[$name] = true;
 					} else {
-						$names[$name] = [$decided[0], $decided[1]];
+						$names[$name] = [$decided[0], $decided[1], $decided[3]];
 						$tips = [...$tips, ...$decided[2]];
 					}
 				}
@@ -122,45 +130,202 @@ final class ClonedChildren
 			}
 
 			if ($left === []) {
-				return null;
+				$kept = null;
+
+				break;
 			}
 
 			$kept[] = $left;
 		}
 
-		return [$kept, $names, array_values(array_unique($tips))];
+		return [$kept, $names, array_values(array_unique($tips)), array_values(array_unique($refusals))];
 	}
 
 	/**
-	 * @return array{string, list<string>, list<string>}|null
+	 * @param list<string> $refusals
+	 * @return array{list<string>, list<string>, list<string>, list<string>}|null
 	 */
-	private function decided(ClassReflection $class, string $name, Scope $scope): ?array
+	private function decided(ClassReflection $class, string $name, Scope $scope, array &$refusals): ?array
 	{
 		if ($class->isAnonymous()) {
 			return null;
-		}
-
-		$tips = [];
-		if (!$class->isFinalByKeyword()) {
-			if ($this->finality === null || !$this->finality->isClosedProject()) {
-				return null;
-			}
-
-			[$reasons, $tip] = $this->existence->openness($class->getName(), $name, $scope);
-			if ($reasons !== []) {
-				return null;
-			}
-
-			if ($tip !== null) {
-				$tips[] = $tip;
-			}
 		}
 
 		$className = $this->finality === null ? $class->getName() : $this->finality->canonicalName(
 			$class->getName(),
 			$scope,
 		);
-		$answer = $this->children->childOf($className, $name);
+		$judged = $this->judgedClasses($class, $className, $name, $scope, $refusals);
+		if ($judged === null) {
+			return null;
+		}
+
+		[$classes, $tips, $judgedReasons] = $judged;
+		$forms = [];
+		foreach ($classes as $judgedClass) {
+			$decided = $this->decidedFor($judgedClass, $name, $classes !== [$className], $scope);
+			if ($decided === null) {
+				if ($judgedClass !== $className) {
+					$refusals[] = sprintf(
+						"the subclass %s may hold a component under '%s' not known to be a form",
+						$judgedClass,
+						$name,
+					);
+				}
+
+				return null;
+			}
+
+			$forms = [...$forms, ...$decided[0]];
+			$tips = [...$tips, ...$decided[1]];
+		}
+
+		$added = array_values(array_unique([$className, ...$classes]));
+		foreach ($added as $addedClass) {
+			$this->existence->profile($addedClass, $scope);
+		}
+
+		return [$added, array_values(array_unique($forms)), $tips, $judgedReasons];
+	}
+
+	// The classes whose factory and constructor give every object of the class its children under the name, with the
+	// closed project's assumptions and the subclass reasons of the adds index they answer (ComponentAdds); null where the
+	// objects of the class may run a factory not judged here. A final class is its own; an open project judges no other
+	// class; in a closed project the class's concrete scanned subclasses overriding the factory join it, an abstract class
+	// is its concrete scanned subclasses (itself, read as final, where it has none), and a subclass using a trait the index
+	// does not read or an anonymous one among them keeps it unjudged (design-rulings.md, "The outcome a branch is entered
+	// on").
+
+	/**
+	 * @param list<string> $refusals
+	 * @return array{non-empty-list<string>, list<string>, list<string>}|null
+	 */
+	private function judgedClasses(
+		ClassReflection $class,
+		string $className,
+		string $name,
+		Scope $scope,
+		array &$refusals
+	): ?array
+	{
+		if ($class->isFinalByKeyword()) {
+			return [[$className], [], []];
+		}
+
+		if ($this->finality === null || !$this->finality->isClosedProject()) {
+			return null;
+		}
+
+		$hierarchy = $this->finality->hierarchyOf($class, $scope->getFile(), $scope);
+		$factory = ContainerLazyRead::factoryMethodFor($name);
+		$described = $factory ?? 'createComponent';
+		// A generated double replaces the factory with a stub whose clone does not reach nette/forms' __clone().
+		if (
+			$hierarchy !== null
+			&& $hierarchy->countsTests()
+			&& ($hierarchy->getDoubles() !== [] || $hierarchy->getUnknownDoubles() !== [])
+		) {
+			$refusals[] = sprintf('a test double of it may replace %s()', $described);
+
+			return null;
+		}
+
+		$abstract = $class->isAbstract() || $class->isInterface();
+		$changing = $factory === null
+			? ['createcomponent', '__construct']
+			: ['createcomponent', '__construct', strtolower($factory)];
+		$selected = $hierarchy === null
+			? null
+			: $this->tracer->concreteSubclassesOf(
+				$class,
+				$abstract ? null : $changing,
+			);
+		if ($hierarchy === null || $selected === null || ($selected[0] === [] && !$selected[1])) {
+			[$reasons, $tip] = $this->existence->openness($className, $name, $scope);
+
+			return $reasons === [] ? [[$className], $tip === null ? [] : [$tip], []] : null;
+		}
+
+		foreach ($hierarchy->getSubclasses() as $subclass) {
+			foreach ($subclass['foreignTraits'] as $trait) {
+				$refusals[] = sprintf(
+					'the subclass %s uses %s, which the analysis does not read',
+					$subclass['name'],
+					$trait,
+				);
+
+				return null;
+			}
+		}
+
+		if ($selected[1]) {
+			$refusals[] = $abstract
+				? 'an anonymous class extends it'
+				: sprintf('an anonymous subclass overrides %s()', $described);
+
+			return null;
+		}
+
+		$subclasses = [];
+		foreach ($selected[0] as $subclass) {
+			$subclasses[] = $this->finality->canonicalName($subclass, $scope);
+		}
+
+		// Every object of a subclass declaring the factory is of a judged class, an abstract one's of its concrete ones.
+		$reasons = [];
+		foreach ($hierarchy->getSubclasses() as $subclass) {
+			if ($factory !== null) {
+				$reasons[] = sprintf('the subclass %s declares %s()', $subclass['name'], $factory);
+			}
+
+			$reasons[] = sprintf('the subclass %s overrides createComponent()', $subclass['name']);
+		}
+
+		$tip = $abstract
+			? sprintf('Closed project: the concrete subclasses of %s are %s.', $className, implode(', ', $subclasses))
+			: sprintf(
+				'Closed project: the concrete subclasses of %s that may run another %s() or constructor are %s.',
+				$className,
+				$factory === null ? 'createComponent' : $factory . '(), createComponent',
+				implode(', ', $subclasses),
+			);
+		if (!$hierarchy->countsTests() && self::overriding($hierarchy->getTestSubclasses(), $factory, $abstract)) {
+			$tip .= ' Its test doubles are not counted.';
+		}
+
+		return [$abstract ? $subclasses : [$className, ...$subclasses], [$tip], $reasons];
+	}
+
+	/**
+	 * @param list<Subclass> $subclasses
+	 */
+	private static function overriding(array $subclasses, ?string $factory, bool $abstract): bool
+	{
+		foreach ($subclasses as $subclass) {
+			if (
+				$abstract
+				|| isset($subclass['methods']['createcomponent'])
+				|| ($factory !== null && isset($subclass['methods'][strtolower($factory)]))
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// The forms the factory or constructor of the class gives its objects under the name, with the closed project's
+	// assumptions of the answer; null where an object they give may be no form the trace created keeping nette/forms'
+	// __clone(), or the class's tree is open for more than what a method running after the constructor may add.
+
+	/**
+	 * @return array{list<string>, list<string>}|null
+	 */
+	private function decidedFor(string $className, string $name, bool $exact, Scope $scope): ?array
+	{
+		$answer = $exact
+			? $this->children->exactChildOf($className, $name)
+			: $this->children->childOf($className, $name);
 		if ($answer === null) {
 			return null;
 		}
@@ -187,9 +352,7 @@ final class ClonedChildren
 			}
 		}
 
-		$this->existence->profile($className, $scope);
-
-		return [$className, $forms, [...$tips, ...$answer->getClosedTips()]];
+		return [$forms, $answer->getClosedTips()];
 	}
 
 	private function keepsFormsClone(string $class): bool
@@ -203,6 +366,35 @@ final class ClonedChildren
 		return $reflection->is(FormsContainer::class)
 			&& $reflection->hasNativeMethod('__clone')
 			&& $reflection->getNativeMethod('__clone')->getDeclaringClass()->getName() === FormsContainer::class;
+	}
+
+	// The concrete scanned subclasses of the class a value of it may be in a closed project, whose factories it may run
+	// (the lax reading of design-rulings.md 2026-12-08); none in an open project, where a value reads what its class
+	// defines, for an anonymous subclass, or where the index does not answer. The answer depends on the class's hierarchy.
+
+	/**
+	 * @return list<ClassReflection>
+	 */
+	public function concreteSubclasses(ClassReflection $class, Scope $scope): array
+	{
+		if (
+			$this->finality === null
+			|| !$this->finality->isClosedProject()
+			|| $class->isFinalByKeyword()
+			|| $class->isAnonymous()
+		) {
+			return [];
+		}
+
+		$hierarchy = $this->finality->hierarchyOf($class, $scope->getFile(), $scope);
+		$subclasses = [];
+		foreach ($hierarchy === null ? [] : $hierarchy->getConcreteSubclasses() as $subclass) {
+			if ($subclass['name'] !== 'class@anonymous' && $this->reflectionProvider->hasClass($subclass['name'])) {
+				$subclasses[] = $this->reflectionProvider->getClass($subclass['name']);
+			}
+		}
+
+		return $subclasses;
 	}
 
 	// The classes of the forms containers attached to every object the clone copies, as children or under children, on

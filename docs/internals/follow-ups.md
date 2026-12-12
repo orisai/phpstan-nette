@@ -405,10 +405,14 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
 
 - **What ruling B of 2026-12-11 leaves possible** (design-rulings.md, "The outcome a branch is entered on"; A and B are
   implemented): a name under a child of `$this` (`FormCloneUnderChild` 14/20: the deferral would need the class answer
-  of the child's class and the adds under the name to objects of it); an abstract class (its class answer joins its
-  subclasses, not a created child: deferring it needs the join per concrete subclass); a subclass whose factory override
-  also creates a form (`ClosedOverridden`: the override's classes are not read, its declaring is a reason); and
-  `NamedChildrenFixture` 37, a detach of the child read back (the receiver is the factory's object or the one a method
+  of the child's class and the adds under the name to objects of it); the same check on a child of `$this` held in a
+  local (`$peer = $this['peer']; if ($peer->getComponent('form', false) !== null) { clone $peer; }`,
+  `AttachmentOrderSpawnTest`: the local holds the factory's object and the child a method running before may have
+  added, of any class, so the check proves the name on one of two objects, which one path state cannot hold, and the
+  second is the name under a child just named), and on a parameter of a final class (the trace holds no object for it,
+  so nothing undoes the check before the clone); a subclass overriding a helper the factory calls (`build()`,
+  `ClosedOverrideHelper`: the class's own answer opens at the overridable call, so the tip names no subclass);
+  and `NamedChildrenFixture` 37, a detach of the child read back (the receiver is the factory's object or the one a method
   running before added, both detached by the unset, but `judge()` proves a detach of one exact object only, since
   `Values::of()` of several objects is not known complete).
 - **The rest of a statement's order in Latte** ([design-rulings.md](design-rulings.md#the-order-within-a-statement-per-position-owner-agreed-2026-12-11-implemented-2026-12-12)):

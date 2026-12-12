@@ -129,12 +129,13 @@ final class FormCloneRule implements MultipleNodeTypesRule
 	private function errors(Expr $node, Expr $cloned, Scope $scope): array
 	{
 		$type = $scope->getType($cloned);
-		[$verdict, $controls, $byControls] = $this->verdict($type);
+		[$verdict, $controls, $byControls] = $this->verdict($type, $scope);
 		$classes = $type->getObjectClassNames();
 		$attached = $verdict !== self::CERTAIN ? $this->attachedForms($node, $classes, $scope) : null;
-		$waiting = $verdict !== self::CERTAIN && $attached === null
+		$deferred = $verdict !== self::CERTAIN && $attached === null
 			? $this->waitingForms($node, $classes, $scope)
 			: null;
+		$waiting = $deferred === null || $deferred[0] === null ? null : [$deferred[0], $deferred[1], $deferred[2]];
 		$constructed = $verdict !== self::CERTAIN && $attached === null && $waiting === null
 			? $this->constructedForms($node, $classes, $scope)
 			: null;
@@ -245,7 +246,8 @@ final class FormCloneRule implements MultipleNodeTypesRule
 			))
 				->identifier(self::POSSIBLY_IDENTIFIER)
 				->tip($controls
-					? 'A component-model container clones its attached children, and a form may be one of them.'
+					? 'A component-model container clones its attached children, and a form may be one of them'
+						. ($deferred === null || $deferred[3] === [] ? '.' : ': ' . implode('; ', $deferred[3]) . '.')
 					: 'The object may be a form or a container of one.')
 				->build(),
 		];
@@ -310,7 +312,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 	 * @return array{self::CERTAIN|self::POSSIBLE|null, bool, bool} the verdict, whether a possible one comes from a
 	 * component-model container's children, and whether from them alone
 	 */
-	private function verdict(Type $type): array
+	private function verdict(Type $type, Scope $scope): array
 	{
 		$forms = new ObjectType(Container::class);
 		$classes = $type->getObjectClassNames();
@@ -350,7 +352,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 
 			if ($reflection->is(ComponentContainer::class)) {
 				if (
-					$this->mayHoldForm($reflection)
+					$this->mayHoldForm($reflection, $scope)
 					&& $this->reaches(
 						$reflection,
 						ComponentContainer::class,
@@ -406,7 +408,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 
 	/**
 	 * @param list<string> $classes
-	 * @return array{non-empty-list<non-empty-list<array{string|null, list<string>}>>, array<string, array{string, list<string>}>, list<string>}|null
+	 * @return array{non-empty-list<non-empty-list<array{string|null, list<string>}>>|null, array<string, array{list<string>, list<string>, list<string>}>, list<string>, list<string>}|null
 	 */
 	private function waitingForms(Expr $node, array $classes, Scope $scope): ?array
 	{
@@ -771,8 +773,25 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		) !== null;
 	}
 
-	// A control holds a form only once something attached it: a factory of one, or a method of the class adding one.
-	private function mayHoldForm(ClassReflection $class): bool
+	// A control holds a form only once something attached it: a factory of one, or a method of the class adding one; in a
+	// closed project also one of a concrete scanned subclass, which a value of the class may be
+	// (ClonedChildren::concreteSubclasses()).
+	private function mayHoldForm(ClassReflection $class, Scope $scope): bool
+	{
+		if (self::declaresFormFactory($class)) {
+			return true;
+		}
+
+		foreach ($this->clonedChildren->concreteSubclasses($class, $scope) as $subclass) {
+			if (self::declaresFormFactory($subclass)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private static function declaresFormFactory(ClassReflection $class): bool
 	{
 		$forms = new ObjectType(Container::class);
 		foreach ($class->getNativeReflection()->getMethods() as $method) {

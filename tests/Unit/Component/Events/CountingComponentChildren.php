@@ -24,4 +24,11 @@ final class CountingComponentChildren implements ComponentChildren
 		return $this->children->childOf($ownerClass, $path);
 	}
 
+	public function exactChildOf(string $ownerClass, string $path): ?ChildAnswer
+	{
+		$this->count++;
+
+		return $this->children->exactChildOf($ownerClass, $path);
+	}
+
 }

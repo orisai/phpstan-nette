@@ -9,4 +9,7 @@ interface ComponentChildren
 
 	public function childOf(string $ownerClass, string $path): ?ChildAnswer;
 
+	// The same for an object of exactly the owner class, its subclasses' overrides not run.
+	public function exactChildOf(string $ownerClass, string $path): ?ChildAnswer;
+
 }

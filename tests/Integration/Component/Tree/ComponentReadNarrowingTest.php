@@ -100,6 +100,10 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		// A factory declaring a nullable return adds the child on some paths only.
 		'Unit/Forms/Component/FormCloneVendorTest.php:280:9373-9410' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
 		'Unit/Forms/Component/FormCloneVendorTest.php:285:9555-9585' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
+		// A factory declaring a form beside another class, its body returning the form alone (the subclass's override is
+		// read strictly in the suite's open project).
+		'Unit/Forms/Inference/Fixtures/ClosedCheckedNames/ClosedOverrideUnion.php:14:323-335' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',
+		'Unit/Forms/Inference/Fixtures/Rule/CheckedNames/CheckedOverrideUnion.php:14:323-335' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',
 		'Unit/Forms/Inference/Fixtures/Rule/FormCloneGuarded.php:22:405-438' => 'Nette\\Application\\UI\\Form{} -> Nette\\Application\\UI\\Form{}|null',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];

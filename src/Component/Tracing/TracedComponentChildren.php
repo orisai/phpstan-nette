@@ -57,6 +57,9 @@ final class TracedComponentChildren implements ComponentChildren
 
 	private const UNKNOWN_CLASS = 'the class of a container on the path is not known';
 
+	// The key prefix of an answer for the class's own objects (exactChildOf()).
+	private const EXACT = "exact\0";
+
 	private ReflectionProvider $reflectionProvider;
 
 	private MethodSummaries $summaries;
@@ -121,9 +124,22 @@ final class TracedComponentChildren implements ComponentChildren
 	// The answer depends on the resolution of the name asked, whichever name it resolves to.
 	public function childOf(string $ownerClass, string $path): ?ChildAnswer
 	{
+		return $this->answerOf($ownerClass, $path, false);
+	}
+
+	// The answer for an object of exactly the class: a call of the path's factory or createComponent() on the traced
+	// object runs the class's own, and its subclasses are not joined (ClonedChildren judges each class an object may be
+	// of); a subclass overriding another method keeps the call open as for childOf().
+	public function exactChildOf(string $ownerClass, string $path): ?ChildAnswer
+	{
+		return $this->answerOf($ownerClass, $path, true);
+	}
+
+	private function answerOf(string $ownerClass, string $path, bool $exact): ?ChildAnswer
+	{
 		$aliases = $this->subclasses->aliasDependency($ownerClass);
 		$ownerClass = $this->subclasses->canonical($ownerClass);
-		$answer = $this->questions->settling(fn (): array => $this->childOfOnce($ownerClass, $path));
+		$answer = $this->questions->settling(fn (): array => $this->childOfOnce($ownerClass, $path, $exact));
 
 		return $answer === null || $aliases === null ? $answer : $answer->withValueDependency($aliases);
 	}
@@ -131,9 +147,9 @@ final class TracedComponentChildren implements ComponentChildren
 	/**
 	 * @return array{ChildAnswer|null, bool}
 	 */
-	private function childOfOnce(string $ownerClass, string $path): array
+	private function childOfOnce(string $ownerClass, string $path, bool $exact): array
 	{
-		$key = $ownerClass . "\0" . $path;
+		$key = ($exact ? self::EXACT : '') . $ownerClass . "\0" . $path;
 		if ($this->questions->ask("tree\0" . $key)) {
 			return [null, false];
 		}
@@ -168,7 +184,7 @@ final class TracedComponentChildren implements ComponentChildren
 		$files = [];
 		$absent = [];
 		try {
-			$answer = $this->compute($ownerClass, $path, $files, $absent);
+			$answer = $this->compute($ownerClass, $path, $files, $absent, $exact);
 		} finally {
 			[$settled] = $this->questions->leave();
 		}
@@ -218,12 +234,12 @@ final class TracedComponentChildren implements ComponentChildren
 	 * @param array<string, true> $files
 	 * @param array<string, true> $absent
 	 */
-	private function compute(string $ownerClass, string $path, array &$files, array &$absent): ?ChildAnswer
+	private function compute(string $ownerClass, string $path, array &$files, array &$absent, bool $exact): ?ChildAnswer
 	{
 		$values = [];
 		$tips = [];
-		$answer = $this->computeAnswer($ownerClass, $path, $files, $absent, $values, $tips);
-		if ($answer !== null) {
+		$answer = $this->computeAnswer($ownerClass, $path, $files, $absent, $values, $tips, $exact);
+		if ($answer !== null && !$exact) {
 			$answer = $this->joinedWithSubclasses($ownerClass, $path, $answer, $files, $absent, $values, $tips);
 		}
 
@@ -256,7 +272,8 @@ final class TracedComponentChildren implements ComponentChildren
 		array &$files,
 		array &$absent,
 		array &$values,
-		array &$tips
+		array &$tips,
+		bool $exact
 	): ?ChildAnswer
 	{
 		if (!$this->reflectionProvider->hasClass($ownerClass)) {
@@ -286,7 +303,7 @@ final class TracedComponentChildren implements ComponentChildren
 			return null;
 		}
 
-		$tree = $this->traced($class, $segments, $files, $values, $tips);
+		$tree = $this->traced($class, $segments, $files, $values, $tips, $exact);
 		if ($tree === null) {
 			return new ChildAnswer([], Certainty::NEVER, [], $this->firstParty($files));
 		}
@@ -652,11 +669,19 @@ final class TracedComponentChildren implements ComponentChildren
 		array $segments,
 		array &$files,
 		array &$values,
-		array &$tips
+		array &$tips,
+		bool $exact
 	): ?ComponentTreeState
 	{
-		$this->traced[] = $class->getName() . "\0" . implode('-', $segments);
-		$overrides = new HierarchyOverrides($this->finality, $this->boundary);
+		$this->traced[] = ($exact ? self::EXACT : '') . $class->getName() . "\0" . implode('-', $segments);
+		$factory = ContainerLazyRead::factoryMethodFor($segments[0]);
+		$factories = $factory === null ? ['createcomponent'] : ['createcomponent', strtolower($factory)];
+		$overrides = new HierarchyOverrides(
+			$this->finality,
+			$this->boundary,
+			null,
+			$exact ? [$class->getName(), $factories] : null,
+		);
 		$hooks = new ComponentTreeTraceHooks(
 			$this->reflectionProvider,
 			$this->nette,
