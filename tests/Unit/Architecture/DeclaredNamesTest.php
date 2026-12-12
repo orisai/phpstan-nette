@@ -35,6 +35,7 @@ final class DeclaredNamesTest extends PHPStanTestCase
 	private const WRITERS = [
 		'Component/Tracing/ModelledMembers.php',
 		'Latte/Postprocess/DiagnosticMaterializer.php',
+		'Latte/Reflection/LatteTemplateSourceLocator.php',
 	];
 
 	public function testTheRichParseOfAnAnonymousClassHasNoName(): void
