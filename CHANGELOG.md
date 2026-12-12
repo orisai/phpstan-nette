@@ -407,6 +407,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
+- Latte: a template's dependency edges name its neighbours by `LatteEdge_*` classes, which `LatteTemplateSourceLocator`
+  declares in the neighbour's file without compiling it, so a process compiles the templates it analyses, not their
+  neighbours as well
 - Forms: the registration facts of a file are read off one walk of each function body (`Forms\Graph\FunctionNodes`) and
   one walk of the file, instead of a walk per recognition and per closure
 - Tests: the tests pinning template property findings switch off shipmonk/dead-code-detector 1.5's Latte usage

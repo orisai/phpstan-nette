@@ -3381,7 +3381,9 @@ And the implementation-ledgered additions:
 - **Result-cache invalidation across include edges** uses three complementary mechanisms: PHPStan's
   own per-file content hash (an edited `.latte` always re-analyzes itself); an exported edge
   fingerprint constant on each compiled class, so a change to a file's outgoing sites or
-  cross-file-consumed facts propagates to its dependents; and the `neighbourhood` value every template
+  cross-file-consumed facts propagates to its dependents (the dependency itself comes from a
+  `Helpers::analyzed(\LatteEdge_…::class)` call per neighbour, a class `LatteTemplateSourceLocator` declares in the
+  neighbour's file without compiling it, so analysing a template never compiles its neighbours); and the `neighbourhood` value every template
   tracks (`TemplateNeighbourhood::digest()`): the edges of the template's connected component in the
   template graph (explicit include/layout/import/embed edges, discovery-derived layout edges and their
   ancestors) and every member's discovery records. A *brand-new* include of an otherwise-unchanged

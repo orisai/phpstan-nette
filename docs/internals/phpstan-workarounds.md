@@ -198,7 +198,8 @@ with the code.
   compiles are a significant share of warm runs.
 - **Cost.** `.latte` name scopes and reflection are rebuilt per process; reflecting a template class compiles the
   template (`FileNodesFetcher` parses through `defaultAnalysisParser`), also on warm runs where the template itself is
-  not re-analysed.
+  not re-analysed. Dependency edges do not reflect template classes (`LatteEdge_*`), so a process compiles the
+  templates it analyses and those another reflection asks for, not their neighbours.
 - **Gone when.** PHPStan lets a parser salt these keys; or the narrowing fixpoint goes *and* compilation becomes a
   function of the file's bytes.
 
@@ -282,7 +283,10 @@ steps 3 to 6 above are the evidence that matters.
   `ignoreErrors`, identifiers, the result cache, parallel workers and editor mode treat a template as an ordinary
   analysed file. `LatteTemplateSourceLocator` answers `LatteTpl_*`, `LatteSlice_*` and discovery classes by handing
   the template (or slice) path to `OptimizedSingleFileSourceLocatorRepository::getOrCreate()`, so their reflection
-  comes from `FileNodesFetcher`, which parses through `defaultAnalysisParser`, i.e. the compiled AST. A `.latte` named
+  comes from `FileNodesFetcher`, which parses through `defaultAnalysisParser`, i.e. the compiled AST. The
+  `LatteEdge_*` class a template's dependency edge names for each neighbour is answered without the compile: an empty
+  final class built by `NodeToReflection` over a `LocatedSource` whose file is the neighbour's `.latte`, which is all
+  PHPStan's `DependencyResolver` needs to tie the template to that file. A `.latte` named
   directly on the command line gets an `OptimizedSingleFileSourceLocator`, which re-enters the parser for the file it
   is parsing; `LatteRoutingParser` guards that per file ([operational notes](latte.md#operational-notes)). The
   compile pipeline parses the generated PHP with `currentPhpVersionSimpleDirectParser`, not a `CachedParser` (which
@@ -656,7 +660,7 @@ assumptions about argv or command names, so the rows for those are kept by hand.
 | `BootstrapFilesLoader` | `BootstrapFilesRunner::mergeNewAutoloadFunctions()` | publish bootstrap autoloaders ([above](#value-extensions-run-before-bootstrapfiles)) | none: class and method untagged |
 | `RegistrationIndex` | `FileFinder` | the analysed-paths universe walk reuses PHPStan's file finder | none; near-miss: rebuilding it from `%paths%`, `%fileExtensions%` and `%excludePaths%` would replicate the exclusion semantics |
 | `PreAnalysisIndexBuilder` | `FileExcluder` | the discovery build reuses PHPStan's analyse excluder | none: `FileExcluderFactory` and `@fileExcluderAnalyse` are untagged too |
-| `LatteTemplateSourceLocator`, `InnerSourceLocatorFactory` | BetterReflection `SourceLocator`, `OptimizedSingleFileSourceLocatorRepository`, `BetterReflectionSourceLocatorFactory`, `TestCaseSourceLocatorFactory` | answer template classes ([above](#service-replacements)) | none: BetterReflection is outside PHPStan's BC promise |
+| `LatteTemplateSourceLocator`, `InnerSourceLocatorFactory` | BetterReflection `SourceLocator`, `NodeToReflection`, `LocatedSource`, `OptimizedSingleFileSourceLocatorRepository`, `BetterReflectionSourceLocatorFactory`, `TestCaseSourceLocatorFactory` | answer template classes ([above](#service-replacements)) | none: BetterReflection is outside PHPStan's BC promise |
 | `LatteReflectionCacheBypass` | `CacheStorage` | [above](#persistent-reflection-caches-keyed-by-the-templates-raw-bytes) | none |
 | `LatteFixStrippingRegistry`, `LatteProvenanceTipRegistry`, `LatteFixStrippingRule` | `Registry`, `LazyRegistry`, `FixableNodeRuleError::getNodeFixes()`, `NodeFix`, rule-error interfaces | [above](#fixes-on-template-files) | none; near-miss: `IgnoreErrorExtension` (`@api`) can drop an error, not decorate it or remove its fix; `FixableFileExtension` exists only on the fork |
 | `RichAttributeDecorator` | `ExtensionsCollection::getAll()` | [above](#rich-parser-attributes-on-a-synthetic-ast) | near-miss: `Container::getServicesByTag('phpstan.parser.richParserNodeVisitor')` uses only an `@api` method, but the tag string is not promised either (its constant `RichParser::VISITOR_SERVICE_TAG` was removed); `ExtensionsCollection` is the return type of the `@api` `getExtensionsCollection()` |

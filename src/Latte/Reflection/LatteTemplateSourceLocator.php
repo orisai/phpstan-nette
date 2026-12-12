@@ -4,10 +4,16 @@ namespace OriPhpstan\Nette\Latte\Reflection;
 
 use OriPhpstan\Nette\Latte\Compile\TemplateClassName;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use PhpParser\Modifiers;
+use PhpParser\Node\Identifier as IdentifierNode;
+use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Stmt\Class_;
 use PHPStan\BetterReflection\Identifier\Identifier;
 use PHPStan\BetterReflection\Identifier\IdentifierType;
 use PHPStan\BetterReflection\Reflection\Reflection;
 use PHPStan\BetterReflection\Reflector\Reflector;
+use PHPStan\BetterReflection\SourceLocator\Ast\Strategy\NodeToReflection;
+use PHPStan\BetterReflection\SourceLocator\Located\LocatedSource;
 use PHPStan\BetterReflection\SourceLocator\Type\SourceLocator;
 use PHPStan\Reflection\BetterReflection\SourceLocator\OptimizedSingleFileSourceLocatorRepository;
 use function glob;
@@ -26,6 +32,8 @@ final class LatteTemplateSourceLocator implements SourceLocator
 
 	private const DISCOVERY_CLASS_NAME_PREFIX = 'LatteDiscovery_';
 
+	private const EDGE_CLASS_NAME_PREFIX = 'LatteEdge_';
+
 	private OptimizedSingleFileSourceLocatorRepository $repository;
 
 	private LatteUniverse $universe;
@@ -38,6 +46,9 @@ final class LatteTemplateSourceLocator implements SourceLocator
 
 	/** @var array<string, string>|null */
 	private ?array $classNameToFile = null;
+
+	/** @var array<string, string>|null */
+	private ?array $edgeClassNameToFile = null;
 
 	public function __construct(
 		OptimizedSingleFileSourceLocatorRepository $repository,
@@ -56,11 +67,20 @@ final class LatteTemplateSourceLocator implements SourceLocator
 
 	public function locateIdentifier(Reflector $reflector, Identifier $identifier): ?Reflection
 	{
-		if (!$this->enabled || !$identifier->isClass() || !self::looksLikeTemplateClass($identifier->getName())) {
+		if (!$this->enabled || !$identifier->isClass()) {
 			return null;
 		}
 
-		$file = $this->fileFor($identifier->getName());
+		$className = $identifier->getName();
+		if (strncmp($className, self::EDGE_CLASS_NAME_PREFIX, strlen(self::EDGE_CLASS_NAME_PREFIX)) === 0) {
+			return $this->edgeClass($reflector, $className);
+		}
+
+		if (!self::looksLikeTemplateClass($className)) {
+			return null;
+		}
+
+		$file = $this->fileFor($className);
 		if ($file === null) {
 			return null;
 		}
@@ -84,6 +104,44 @@ final class LatteTemplateSourceLocator implements SourceLocator
 		$this->classNameToFile = null;
 
 		return $this->getClassNameToFile()[$key] ?? null;
+	}
+
+	// A dependency edge names the neighbour template by a class of its own, an empty one in the template's file: the
+	// edge only makes PHPStan's dependency resolver tie the referencing file to that file, and reflecting the compiled
+	// class instead would compile the neighbour in every process referencing it. The edge class is declared by no
+	// compiled template and is not listed by locateIdentifiersByType().
+	private function edgeClass(Reflector $reflector, string $className): ?Reflection
+	{
+		if ($this->edgeClassNameToFile === null) {
+			$this->edgeClassNameToFile = [];
+			foreach ($this->universe->files() as $file) {
+				$edgeClassName = TemplateClassName::edgeForPath($this->universe->relativePath($file));
+				$this->edgeClassNameToFile[strtolower($edgeClassName)] = $file;
+			}
+		}
+
+		$file = $this->edgeClassNameToFile[strtolower($className)] ?? null;
+		if ($file === null) {
+			return null;
+		}
+
+		$declaredName = TemplateClassName::edgeForPath($this->universe->relativePath($file));
+		$prefix = '<?php ';
+		$source = $prefix . 'final class ' . $declaredName . ' {}';
+		$node = new Class_(new IdentifierNode($declaredName), ['flags' => Modifiers::FINAL], [
+			'startLine' => 1,
+			'endLine' => 1,
+			'startFilePos' => strlen($prefix),
+			'endFilePos' => strlen($source) - 1,
+		]);
+		$node->namespacedName = new FullyQualified($declaredName);
+
+		return (new NodeToReflection())(
+			$reflector,
+			$node,
+			new LocatedSource($source, $declaredName, $file),
+			null,
+		);
 	}
 
 	/**
