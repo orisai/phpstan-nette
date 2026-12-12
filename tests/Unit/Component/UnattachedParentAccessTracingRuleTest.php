@@ -90,8 +90,7 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 				// aNullsafeDetachMayNotRun()
 				[self::possibly(), 108, self::possiblyTip($attached)],
 				// aClosureCapturingByReferenceMayReplaceIt(): the closure runs and replaces it with an attached child
-				// aReferenceMayReplaceIt()
-				[self::possibly(), 126, self::possiblyTip($unread . '; the receiver may be another component')],
+				// aReferenceMayReplaceIt(): the reference is certain, the store replaces it with an attached child
 				// aDetachedAliasIsReported()
 				[self::certain('getForm'), 141, self::certainTip('getForm(false)')],
 				// aFactoryWithOneReturnIsFollowed()
