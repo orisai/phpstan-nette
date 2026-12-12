@@ -5,8 +5,8 @@ namespace Tests\OriPhpstan\Nette\Doubles\Component\Tracing;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 
-// The attachment domain reads a statement's assignments at its end (TraceHooks::leaf()), so a call later in the same
-// statement sees the state before them: sound, less precise than the separate statements below each.
+// The attachment domain reads a statement's assignments where they run (PositionEffects::assigned()), so a call later in
+// the same statement sees them, as in the separate statements below each.
 final class StatementOrderAttachment extends Form
 {
 

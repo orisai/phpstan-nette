@@ -17,8 +17,10 @@ use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\OpaqueCall;
 use OriPhpstan\Trace\Compose\PathState;
+use OriPhpstan\Trace\Compose\PositionEffects;
 use OriPhpstan\Trace\Compose\TraceHooks;
 use OriPhpstan\Trace\Compose\Values;
+use OriPhpstan\Trace\Ir\Leaf;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -52,7 +54,7 @@ use function strtolower;
 /**
  * @phpstan-import-type Creation from TemplateRegistry
  */
-final class LatteTraceHooks implements TraceHooks
+final class LatteTraceHooks implements TraceHooks, PositionEffects
 {
 
 	// The file setFile() gave the renderer's own template on this path: paths setting different files stay apart.
@@ -171,15 +173,65 @@ final class LatteTraceHooks implements TraceHooks
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
+		return $this->statement($stmt, false, $frame, $state);
+	}
+
+	// A statement at its end; a split one's calls were read where they were made (called()).
+	private function statement(Stmt $stmt, bool $split, Frame $frame, PathState $state): PathState
+	{
 		$node = $frame->getNode();
 		if ($node instanceof ClassMethod && !$frame->isForeign() && !$frame->isFree()) {
 			$this->bodies[spl_object_id($node)] ??= [$node, $frame->getLexicalClass(), $frame->getFile()];
 		}
 
-		$memoKey = spl_object_id($stmt) . "\0" . $frame->getKey() . "\0" . $frame->getCallSite() . "\0"
+		$memoKey = spl_object_id($stmt) . ($split ? "\0split" : '') . "\0" . $frame->getKey() . "\0"
+			. $frame->getCallSite() . "\0" . $state->localsKey($frame->activation());
+		/** @phpstan-var list<array<string, mixed>> $effects */
+		$effects = $this->memo[$memoKey] ??= self::expanded(
+			$this->effects->of($stmt, $frame, $state, $this->readSet, $split),
+		);
+
+		return $this->applied($effects, $stmt, $frame, $state);
+	}
+
+	public function splitLeaf(Leaf $leaf, Frame $frame, PathState $state): PathState
+	{
+		return $this->statement($leaf->getStmt(), true, $frame, $state);
+	}
+
+	public function called(CallLike $call, Frame $frame, PathState $state): PathState
+	{
+		if (!$call instanceof MethodCall) {
+			return $state;
+		}
+
+		$memoKey = spl_object_id($call) . "\0" . $frame->getKey() . "\0" . $frame->getCallSite() . "\0"
 			. $state->localsKey($frame->activation());
 		/** @phpstan-var list<array<string, mixed>> $effects */
-		$effects = $this->memo[$memoKey] ??= self::expanded($this->effects->of($stmt, $frame, $state, $this->readSet));
+		$effects = $this->memo[$memoKey] ??= self::expanded(
+			$this->effects->callEffects($call, $frame, $state, $this->readSet),
+		);
+
+		return $this->applied($effects, $call, $frame, $state);
+	}
+
+	public function assigned(Expr $assignment, Frame $frame, PathState $state): PathState
+	{
+		$memoKey = spl_object_id($assignment) . "\0" . $frame->getKey() . "\0" . $frame->getCallSite() . "\0"
+			. $state->localsKey($frame->activation());
+		/** @phpstan-var list<array<string, mixed>> $effects */
+		$effects = $this->memo[$memoKey] ??= self::expanded(
+			$this->effects->assignmentEffects($assignment, $frame, $state, $this->readSet),
+		);
+
+		return $this->applied($effects, $assignment, $frame, $state);
+	}
+
+	/**
+	 * @param list<array<string, mixed>> $effects
+	 */
+	private function applied(array $effects, Node $stmt, Frame $frame, PathState $state): PathState
+	{
 		if ($effects === []) {
 			return $state;
 		}
@@ -391,7 +443,7 @@ final class LatteTraceHooks implements TraceHooks
 
 				return $domain->withRegistry(
 					$identity,
-					self::assigned(
+					self::withAssigned(
 						$domain,
 						$identity,
 						$registry,
@@ -429,7 +481,7 @@ final class LatteTraceHooks implements TraceHooks
 				} else {
 					assert(is_array($params));
 					foreach ($params as [$name, $type, $maybe]) {
-						$registry = self::assigned(
+						$registry = self::withAssigned(
 							$domain,
 							$identity,
 							$registry,
@@ -456,7 +508,7 @@ final class LatteTraceHooks implements TraceHooks
 	}
 
 	// A write into an element of the variable, or `??=`, keeps what the variable held and defines it.
-	private static function assigned(
+	private static function withAssigned(
 		TemplateTraceState $domain,
 		string $identity,
 		TemplateRegistry $registry,
@@ -731,7 +783,7 @@ final class LatteTraceHooks implements TraceHooks
 
 				return $domain->withRegistry(
 					TemplateTraceState::ANYWHERE,
-					self::assigned(
+					self::withAssigned(
 						$domain,
 						TemplateTraceState::ANYWHERE,
 						$registry,
@@ -770,7 +822,7 @@ final class LatteTraceHooks implements TraceHooks
 
 				foreach ($params as [$name, $type, $maybe]) {
 					$this->anywhereSites[self::anywhereKey(TemplateRegistry::VARIABLE, $name)][$siteKey] = $site;
-					$registry = self::assigned(
+					$registry = self::withAssigned(
 						$domain,
 						TemplateTraceState::ANYWHERE,
 						$registry,

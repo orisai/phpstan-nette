@@ -36,7 +36,8 @@ and fails on a call not listed (or listed and gone) and on any `spl_object_hash(
 | `Component/Adds/ComponentAddExtractor::variableOrigins` | context | one call (`$following`), one `extract()` (`$variables`) | c; b: `$memo` (`memoOf()` before the store) |
 | `Component/Adds/ComponentAddExtractor::evidenceOf` | context | one `extract()` | a: the entry keeps the context |
 | `Component/Model/EventSenders::sites` ×6 | expressions of the class | one call | c |
-| `Component/Tracing/AttachmentTraceHooks::leaf` ×2, `mentions` | statement | trace | b: summaries (`$includeReaches`, `$mentions`); a (`$leaves`) |
+| `Component/Tracing/AttachmentTraceHooks::leaf`, `ended`, `mentions` | statement | trace | b: summaries (`$includeReaches`, `$mentions`); a (`$leaves`) |
+| `Component/Tracing/AttachmentTraceHooks::ended` ×3 | assignment target | one call (`$delivered`) | c |
 | `Component/Tracing/StatementMentions::assignment`, `isConditional` | assignment | trace | b: summaries |
 | `Component/Tree/ComponentReadTypeResolver::getType`, `LatteComponent/RendererReadTypeResolver::getType`, `LatteForms/FormMacroTypeResolver::offsetType`, `Forms/Component/ComponentAccessTypeResolver::getTypeUntracked`, `Forms/Component/FormControlGetValueTypeResolver::getTypeUntracked`, `Forms/Inference/FormAccessExpressionTypeResolver::*` ×7 | expression | one call (a guard set and unset in `finally`) | c |
 | `Component/Tree/HandlerSenders::compute` ×2 | expression | one call | c |
@@ -51,8 +52,8 @@ and fails on a call not listed (or listed and gone) and on any `spl_object_hash(
 | `Latte/Bridge/Tracing/AssignedValueTyper::assignmentsOf`, `declaredOf` | frame's body | summaries' lifetime | a: `WeakReference`, `===` |
 | `Latte/Bridge/Tracing/AssignedValueTyper::assignmentsOf` ×4 | nodes | one call | c |
 | `Latte/Bridge/Tracing/AssignedValueTyper::enclosingFrame` | closure | frame key `closure:<id>` | b: the frame |
-| `Latte/Bridge/Tracing/LatteTraceHooks::leaf` (`$bodies`) | method | trace | a |
-| `Latte/Bridge/Tracing/LatteTraceHooks::leaf` ×3, `handsOver`, `opaqueCall`, `sited` | statement, call (and `Frame::getCallSite()`) | trace; site ids until the class is joined | b: summaries and the composer (its `$driven` since this audit) |
+| `Latte/Bridge/Tracing/LatteTraceHooks::statement` (`$bodies`) | method | trace | a |
+| `Latte/Bridge/Tracing/LatteTraceHooks::statement`, `applied` ×2, `assigned`, `called`, `handsOver`, `opaqueCall`, `sited` | statement, assignment, call (and `Frame::getCallSite()`) | trace; site ids until the class is joined | b: summaries and the composer (its `$driven` since this audit) |
 | `Latte/Bridge/Tracing/RenderContextTracer::lifecycleStatesOf` ×2, `withoutFailed` ×2 | `PathState` | one call | c |
 | `Latte/Bridge/Tracing/TemplateEffects::fresh`, `value`, `isEngineValue`, `originIdentity`, `locatedRenders` ×2 | call, `new` | trace | b: summaries (identities compared in process only; `locatedRenders` dedups, insertion order) |
 | `Latte/Bridge/Tracing/TemplateEffects::arrayVariable` ×2, `TemplatePathResolver::inClosure` ×2 | nodes | one call | c |
@@ -65,7 +66,7 @@ and fails on a call not listed (or listed and gone) and on any `spl_object_hash(
 | `NetteTracing/ComponentTree/ComponentTreeTraceHooks::construction` | call | trace | b: summaries / the composer |
 | `NetteTracing/SignalWiring::of` ×2 | method | one call | c |
 
-Counts: 123 calls; a 15, b 48, c 60; no d, no e. No id orders output: a map keyed by ids is iterated in insertion
+Counts: 128 calls; a 15, b 50, c 63; no d, no e. No id orders output: a map keyed by ids is iterated in insertion
 order, `LifecycleSiteFacts` sorts sites by file, line and kind, `Selection::variables()` by position.
 
 ## Fixed with this audit (2026-12-11)

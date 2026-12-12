@@ -16,6 +16,7 @@ use OriPhpstan\Trace\Compose\OpaqueCall;
 use OriPhpstan\Trace\Compose\PartitionedState;
 use OriPhpstan\Trace\Compose\PathObserver;
 use OriPhpstan\Trace\Compose\PathState;
+use OriPhpstan\Trace\Compose\PositionEffects;
 use OriPhpstan\Trace\Compose\TerminatingOperations;
 use OriPhpstan\Trace\Compose\TraceHooks;
 use OriPhpstan\Trace\Compose\TraceRecorder;
@@ -106,6 +107,7 @@ final class TracingApiTest
 				Selector::classname(PartitionedState::class),
 				Selector::classname(PathObserver::class),
 				Selector::classname(PathState::class),
+				Selector::classname(PositionEffects::class),
 				Selector::classname(TerminatingOperations::class),
 				Selector::classname(TraceHooks::class),
 				Selector::classname(TraceRecorder::class),

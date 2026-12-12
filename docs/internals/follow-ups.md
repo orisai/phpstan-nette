@@ -410,15 +410,12 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
     file, which the trace at the clone does not have, so the clone is to be pended with the names it waits on and
     judged at the end of the run (as `TypedCloneJudgementRule` judges the typed clone), certain where the factory's
     return classes and every add under the name are forms and nothing opens the name.
-- **Per-position domain hooks** (owner agreed 2026-12-11; [design-rulings.md](design-rulings.md#the-order-within-a-statement-per-position-owner-agreed-2026-12-11)):
-  blocked on the core, which asks no domain at an `Ir\Assignment` position and asks `TraceHooks::leaf()` for a split
-  statement at its end. The patch (orisai/phpstan-trace, not applied): an optional `Compose\PositionEffects` on a
-  domain's hooks, `assigned(Expr $assignment, Frame, PathState): PathState` asked in `Composer::assignment()` after
-  `Values::assignment()`, and `splitLeaf(Ir\Leaf, Frame, PathState): PathState` asked instead of `leaf()` where
-  `Leaf::isSplit()` (the leaf's `getCompleted()` the assignments left to it; `Ir\Leaf` made public). Then
-  `LatteTraceHooks` reads a template variable's or file's assignment where it runs (`StatementOrderControl` flips to the
-  separate statements' answers) and `AttachmentTraceHooks` attaches and sets a local's exact object there
-  (`StatementOrderAttachment` likewise); the component tree and the forms shapes stay on `leaf()`.
+- **The rest of a statement's order in Latte** ([design-rulings.md](design-rulings.md#the-order-within-a-statement-per-position-owner-agreed-2026-12-11-implemented-2026-12-12)):
+  the per-position hooks are in (2026-12-12); what a statement still reads at its end: the parameter methods
+  (`setParameters()`, `addParameters()`), the registrations (`addFilter()`, `addFunction()`) and a located render nested
+  in a statement, the receiver of a fluent `$template->setFile(...)->render()` (no render read, as before), and the
+  template files a container stored in an array or a static property opens (`ComponentTreeModel::stored()`, at the
+  split statement's end as at an unsplit one's).
 - **Wrong certain answers found while probing the statement order** (2026-12-11, not order-related, reproduced with
   separate statements; not fixed):
   - an add through an array element holding a component (`$list = [$box]; $list[0]['w'] = new C(); $box['w']`) is

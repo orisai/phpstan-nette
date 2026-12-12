@@ -52,18 +52,24 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(FirstClassCallableControl::class));
 	}
 
-	// A statement's effects are read at its end (TraceHooks::leaf()), after the render calls in it ran: a variable or a
-	// file the statement sets before its render is missing there (wrong, until the core asks a domain at an
-	// assignment's position), one it sets after is no late variable either; through a local the template is open.
-	public function testAStatementsEffectsAreReadAtItsEnd(): void
+	// A statement's assignments, renders and set files are read where they run (PositionEffects for a statement the
+	// core splits, the statement's own order otherwise), as in the separate statements: a variable set before the render
+	// is in its context (renderAssignedEarlier, was missing: wrong) and one set after is late (renderAssignedLater, was
+	// neither); a template through a local is the own one (renderThroughALocal, was open); a file set before the render
+	// is rendered (renderFileSetEarlier, renderFileSetDeeperEarlier, renderFileSetInASplitStatement, was unknown), one
+	// set after is not (renderFileSetLater), one set in a part that may not run is unknown (renderFileSetMaybe).
+	public function testAStatementsEffectsAreReadWhereTheyRun(): void
 	{
 		$class = StatementOrderControl::class;
 		self::assertSame([
-			$class . '::renderAssignedEarlier() Soundness/t.latte: ',
-			$class . '::renderAssignedLater() Soundness/t.latte: ',
-			$class . '::renderFileSetEarlier() : ',
-			$class . '::renderThroughALocal() Soundness/t.latte: ; open: filter:unread call, function:unread call, '
-				. 'tag:unread call, variable:unread call',
+			$class . '::renderAssignedEarlier() Soundness/t.latte: early',
+			$class . '::renderAssignedLater() Soundness/t.latte: ; late: late',
+			$class . '::renderFileSetDeeperEarlier() Soundness/t.latte: ',
+			$class . '::renderFileSetEarlier() Soundness/t.latte: ',
+			$class . '::renderFileSetInASplitStatement() Soundness/t.latte: ',
+			$class . '::renderFileSetLater() : ',
+			$class . '::renderFileSetMaybe() : ',
+			$class . '::renderThroughALocal() Soundness/t.latte: local',
 		], $this->described($class));
 	}
 
