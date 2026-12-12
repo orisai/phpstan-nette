@@ -355,7 +355,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   sites and block calls as one normalised union; a template write in a callback appended to another object's event (a
   grid's `onReload[]` in its factory) is a maybe in the signal, and runs where the object fires the event when the
   trace sees both, with the fired arguments; event handlers a DI container setup appends
-  (`'$onStartup[]' = [@handler, method]`, also in a generated factory) run where the created object fires the event
+  (`'$onStartup[]' = [@handler, method]`, also in a generated factory) run where the created object fires the event;
+  a template a renderer stores into its own `$template` property (a constructor creating it through the template
+  factory) is its own template, with what was registered on it before the store
 - Latte: a typed template class is a contract: its properties, the template factory's (`$presenter`, `$control`,
   `$user`, …) included, are variables of the templates their class is paired with, typed as `{templateType}` types
   them, whether or not a render assigns them (read, like a `{templateType}` class, through PHPStan's reflection: a

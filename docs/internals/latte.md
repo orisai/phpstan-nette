@@ -2474,6 +2474,16 @@ paths that read the child before the render and possibly defined where the read 
 runs in the signal step, which creates the child a signal is sent to, so what a factory sets is possibly defined on
 every path ([tracing.md](tracing.md#the-latte-domain)).
 
+**The renderer's template property.** A renderer redeclaring `$template` and storing a template into it (a
+constructor calling `$this->template = $this->templateFactory->createTemplate()` and assigning the variables) renders
+its own template: every variable assigned on each path reaching the render is defined, one some constructor paths
+assign possibly, one only a method no lifecycle path calls assigns possibly. A template stored into the property
+brings what was registered on it (`$t->a = …; $this->template = $t;`). The property and an engine property are the
+Latte domain's names, which the tracing core keeps no field for (ruling of 2026-12-12,
+[design-rulings.md](design-rulings.md#the-renderers-template-property-is-the-latte-domains-coordinators-defaults-of-2026-12-12-owner-to-confirm));
+a template stored into any other property of the renderer is open from there on
+(`RendererTemplatePropertySpawnTest`).
+
 **Component existence in templates.** A component a template reads (`{control grid}`, `$control['grid']`,
 `$presenter['grid']`) is not judged for existence: the component tree's rule (`ComponentExistenceRule`) leaves
 `.latte` files to this area, which reads the component area only through `Component\Shape`, and a form's reads keep

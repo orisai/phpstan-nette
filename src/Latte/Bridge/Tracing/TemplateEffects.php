@@ -92,7 +92,7 @@ use function substr;
 // A template object is named by where it comes from: the renderer's own template, the one createTemplate() builds
 // (inside an override), one a local holds, or one created in place.
 /**
- * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument?: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
+ * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'adopt', identity: string, from: non-empty-list<string>}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument?: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
  * @phpstan-import-type Creation from TemplateRegistry
  */
 final class TemplateEffects
@@ -486,8 +486,14 @@ final class TemplateEffects
 
 		if ($stmt instanceof Expression && ($stmt->expr instanceof Assign || $stmt->expr instanceof Expr\AssignRef)) {
 			$init = $stmt->expr instanceof Assign ? $this->init($stmt->expr, $frame, $state) : null;
+			if ($init !== null) {
+				return [$init];
+			}
 
-			return $init === null ? $this->escapes($stmt->expr, $frame, $state) : [$init];
+			$adopted = $stmt->expr instanceof Assign ? $this->adopted($stmt->expr, $frame, $state) : null;
+			$escapes = $this->escapes($stmt->expr, $frame, $state);
+
+			return $adopted === null ? $escapes : array_merge([$adopted], $escapes);
 		}
 
 		if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
@@ -1751,6 +1757,32 @@ final class TemplateEffects
 	public static function isEngine(string $identity): bool
 	{
 		return strncmp($identity, self::ENGINE_PREFIX, strlen(self::ENGINE_PREFIX)) === 0;
+	}
+
+	// A template object stored into the renderer's own template property is the renderer's template from there on: what
+	// the path registered on it the renderer's template has too (what it registered before on the replaced one stays,
+	// as the property's reads always answered the renderer's template).
+
+	/**
+	 * @return array{kind: 'adopt', identity: string, from: non-empty-list<string>}|null
+	 */
+	private function adopted(Assign $assign, Frame $frame, PathState $state): ?array
+	{
+		if (
+			!$assign->var instanceof PropertyFetch
+			|| $this->originIdentity($assign->var, $frame, $state, null) !== TemplateTraceState::OWN
+		) {
+			return null;
+		}
+
+		$from = [];
+		foreach (self::identities(Values::of($assign->expr, $frame, $state, $this->hooks())) as [$identity, $engine]) {
+			if (!$engine && $identity !== TemplateTraceState::OWN) {
+				$from[] = $identity;
+			}
+		}
+
+		return $from === [] ? null : ['kind' => 'adopt', 'identity' => TemplateTraceState::OWN, 'from' => $from];
 	}
 
 	/**
