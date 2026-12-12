@@ -150,6 +150,9 @@ final class AttachmentTraceHooks implements
 	/** @var array<string, array{non-empty-list<string>, list<string>}|null> */
 	private array $clones = [];
 
+	/** @var array<string, list<list<array{string|null, list<string>}>>|null> */
+	private array $deferred = [];
+
 	/** @var array<string, array{int, int, int, int}> */
 	private array $outcomes = [];
 
@@ -227,6 +230,18 @@ final class AttachmentTraceHooks implements
 		return $this->clones;
 	}
 
+	// The clones of `$this` some path reaching them proves only once the class's children of a name are known: per path,
+	// the alternatives proving it (a name every object of which `$this` holds under it must be a form, the forms the path
+	// holds there; null for a path the trace proves alone); null where a path proves nothing.
+
+	/**
+	 * @return array<string, list<list<array{string|null, list<string>}>>|null>
+	 */
+	public function getDeferred(): array
+	{
+		return $this->deferred;
+	}
+
 	// The conditions of the traced body the core handed assume() on the way into code, by RefusedArms::key(): how many
 	// paths it handed and how many of them were refused, on true and on false; none once the trace spent its budget.
 
@@ -284,9 +299,84 @@ final class AttachmentTraceHooks implements
 		}
 
 		$this->clones[$key] = $found;
+		$alternatives = $proven !== null
+			? [[null, $proven[0]]]
+			: $this->waitingOnNames($cloned, $frame, $state);
+		if (!array_key_exists($key, $this->deferred) || $this->deferred[$key] !== null) {
+			$this->deferred[$key] = $alternatives === [] ? null : [...($this->deferred[$key] ?? []), $alternatives];
+		}
 
 		return $proven !== null && $this->clonesChildrenOfAll($cloned, $proven[1], $frame, $state)
 			? [NotImplementedException::class]
+			: null;
+	}
+
+	// A clone of `$this` alone, of a class keeping the component model's Container::__clone(): each name `$this` holds for
+	// certain whose objects are forms the trace created besides the child a method running before may have added under it
+	// (ComponentTree::childId()), whose class the end of the run judges; none otherwise.
+
+	/**
+	 * @return list<array{string, list<string>}>
+	 */
+	private function waitingOnNames(Expr $cloned, Frame $frame, PathState $state): array
+	{
+		if (
+			Values::of($cloned, $frame, $state, $this) !== [ValueId::ENTRY => true]
+			|| !self::clonesChildren($frame->getEntryClass())
+		) {
+			return [];
+		}
+
+		$tree = ComponentTreeModel::tree($state);
+		$waiting = [];
+		foreach ($tree->children(ValueId::ENTRY) as $name => [$presence, $held]) {
+			$name = (string) $name;
+			$later = ComponentTree::childId(ValueId::ENTRY, $name);
+			if (
+				$presence !== Certainty::HAPPENS
+				|| $later === null
+				|| !isset($held[$later])
+				|| ComponentTree::isJoined($name)
+				|| ComponentTreeState::isGuarded($name)
+			) {
+				continue;
+			}
+
+			$forms = [];
+			foreach ($held as $object => $_) {
+				if ($object === $later) {
+					continue;
+				}
+
+				$form = $this->keptForm($object);
+				if ($form === null) {
+					continue 2;
+				}
+
+				$forms[] = $form;
+			}
+
+			$waiting[] = [$name, array_values(array_unique($forms))];
+		}
+
+		return $waiting;
+	}
+
+	// The class of a forms container the trace created keeping nette/forms' Container::__clone(); null otherwise.
+	private function keptForm(string $object): ?string
+	{
+		$class = ValueId::isAllocation($object) ? ValueId::allocatedClass($object) : null;
+		if ($class === null || !$this->reflectionProvider->hasClass($class)) {
+			return null;
+		}
+
+		$reflection = $this->reflectionProvider->getClass($class);
+
+		return $reflection->is(ComponentExistenceRule::FORMS_CONTAINER)
+			&& $reflection->hasNativeMethod('__clone')
+			&& $reflection->getNativeMethod('__clone')->getDeclaringClass()->getName()
+				=== ComponentExistenceRule::FORMS_CONTAINER
+			? $class
 			: null;
 	}
 

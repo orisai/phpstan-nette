@@ -154,6 +154,13 @@ services:
 		tags:
 			- phpstan.rules.rule
 
+	# The clone of $this waiting on the children of a name, judged at the end of the run by what first-party code may add.
+	-
+		class: OriPhpstan\Nette\Forms\Rule\GuardedClonePendingJudgement
+		tags:
+			- orisai.nette.component.pendingJudgement
+		autowired: false
+
 	# The clone of a value of a final class judged by the removals of every analysed file (docs/internals/forms.md).
 	-
 		class: OriPhpstan\Nette\Forms\Rule\TypedCloneJudgementRule

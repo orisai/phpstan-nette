@@ -7,6 +7,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Node\CollectedDataNode;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\Rule;
+use function array_values;
 
 /**
  * @implements Rule<Node>
@@ -19,17 +20,17 @@ final class JudgedRule implements Rule
 	/** @var Rule<*> */
 	private Rule $rule;
 
-	/** @var Rule<CollectedDataNode> */
-	private Rule $judgement;
+	/** @var list<Rule<CollectedDataNode>> */
+	private array $judgements;
 
 	/**
 	 * @param Rule<*> $rule
-	 * @param Rule<CollectedDataNode> $judgement
+	 * @param Rule<CollectedDataNode> ...$judgements
 	 */
-	public function __construct(Rule $rule, Rule $judgement)
+	public function __construct(Rule $rule, Rule ...$judgements)
 	{
 		$this->rule = $rule;
-		$this->judgement = $judgement;
+		$this->judgements = array_values($judgements);
 	}
 
 	public function getNodeType(): string
@@ -40,7 +41,12 @@ final class JudgedRule implements Rule
 	public function processNode(Node $node, Scope $scope): array
 	{
 		if ($node instanceof CollectedDataNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
-			return $this->judgement->processNode($node, $scope);
+			$errors = [];
+			foreach ($this->judgements as $judgement) {
+				$errors = [...$errors, ...$judgement->processNode($node, $scope)];
+			}
+
+			return $errors;
 		}
 
 		$types = $this->rule instanceof MultipleNodeTypesRule

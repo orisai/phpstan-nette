@@ -38,6 +38,9 @@ final class AttachmentTrace
 
 	private ?RefusedArms $refusedArms;
 
+	/** @var array<string, list<list<array{string|null, list<string>}>>|null> */
+	private array $deferred;
+
 	/**
 	 * @param array<int, AttachmentVerdict> $verdicts
 	 * @param list<string> $readFiles
@@ -45,6 +48,7 @@ final class AttachmentTrace
 	 * @param array<string, array{non-empty-list<string>, list<string>}|null> $clones
 	 * @param list<array{string, string}> $valueDependencies
 	 * @param list<string> $closedTips
+	 * @param array<string, list<list<array{string|null, list<string>}>>|null> $deferred
 	 */
 	public function __construct(
 		array $verdicts,
@@ -53,9 +57,11 @@ final class AttachmentTrace
 		array $clones = [],
 		array $valueDependencies = [],
 		array $closedTips = [],
-		?RefusedArms $refusedArms = null
+		?RefusedArms $refusedArms = null,
+		array $deferred = []
 	)
 	{
+		$this->deferred = $deferred;
 		$this->refusedArms = $refusedArms;
 		$this->valueDependencies = $valueDependencies;
 		$this->closedTips = $closedTips;
@@ -114,6 +120,21 @@ final class AttachmentTrace
 	public function formsClonedAt(Expr $operation): ?array
 	{
 		return $this->clones[self::cloneKey($operation)] ?? null;
+	}
+
+	// For a clone of `$this` not proven on every path, each path reaching it as the alternatives proving it: a name every
+	// object `$this` may hold under which must be a form, with the forms the path holds there, or null for a path the trace
+	// proves alone (AttachmentTraceHooks::getDeferred()); null where a path proves nothing or every path is proven.
+
+	/**
+	 * @return non-empty-list<list<array{string|null, list<string>}>>|null
+	 */
+	public function deferredAt(Expr $operation): ?array
+	{
+		$key = self::cloneKey($operation);
+		$paths = $this->deferred[$key] ?? null;
+
+		return $paths === null || $paths === [] || ($this->clones[$key] ?? null) !== null ? null : $paths;
 	}
 
 	// Whether some path of the trace reached the clone.

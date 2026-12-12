@@ -1,0 +1,30 @@
+parameters:
+	orisai:
+		nette:
+			# The fixtures are the library's own test code (autoload-dev), which a project would not count.
+			component:
+				adds:
+					fromTests: true
+	# The files whose adds the end of the run reads (ComponentAddIndex).
+	paths:
+		- Fixtures/Rule/FormCloneAttached.php
+		- Fixtures/Rule/CheckedNames
+		- Fixtures/Rule/FormCloneBranchOutcomes.php
+		- Fixtures/Rule/FormCloneCaughtOutsideMethods.php
+		- Fixtures/Rule/FormCloneConstructed.php
+		- Fixtures/Rule/FormCloneControls.php
+		- Fixtures/Rule/FormCloneGuarded.php
+		- Fixtures/Rule/FormCloneHolding.php
+		- Fixtures/Rule/FormCloneInheritedOwnForm.php
+		- Fixtures/Rule/FormCloneLaterAdd.php
+		- Fixtures/Rule/FormCloneMonitored.php
+		- Fixtures/Rule/FormCloneOwnForm.php
+		- Fixtures/Rule/FormCloneParentForm.php
+		- Fixtures/Rule/FormClonePlainControl.php
+		- Fixtures/Rule/FormCloneRefusedArms.php
+		- Fixtures/Rule/FormCloneSubject.php
+		- Fixtures/Rule/FormCloneUnderChild.php
+		- Fixtures/Rule/FormCloneWithSubject.php
+
+includes:
+	- phpstan-test.neon

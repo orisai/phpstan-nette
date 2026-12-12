@@ -2,8 +2,11 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
+use Nette\Forms\Container as FormsContainer;
+use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTrace;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
+use OriPhpstan\Trace\Hierarchy\Finality;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -50,13 +53,156 @@ final class ClonedChildren
 
 	private ReflectionProvider $reflectionProvider;
 
+	private ComponentChildren $children;
+
+	private ChildExistence $existence;
+
+	private ?Finality $finality;
+
 	/** @var array<string, array{bool, list<string>}> */
 	private array $detaching = [];
 
-	public function __construct(AttachmentTracer $tracer, ReflectionProvider $reflectionProvider)
+	public function __construct(
+		AttachmentTracer $tracer,
+		ReflectionProvider $reflectionProvider,
+		ComponentChildren $children,
+		ChildExistence $existence,
+		?Finality $finality = null
+	)
 	{
 		$this->tracer = $tracer;
 		$this->reflectionProvider = $reflectionProvider;
+		$this->children = $children;
+		$this->existence = $existence;
+		$this->finality = $finality;
+	}
+
+	// A clone of `$this` the trace proves on some paths only once the class's children of a name are known
+	// (AttachmentTrace::deferredAt()), with what the analysis decides of each name: the class asked and the forms its
+	// factory or constructor gives it, kept only where every object they give is a form the trace created keeping
+	// nette/forms' __clone(), the class's tree is open for nothing but what a method running after the constructor may
+	// add, and every object of the class runs the class's own factory (a final class, or a closed project in which no
+	// scanned subclass declares the factory); the adds of every file decide the rest at the end of the run
+	// (GuardedClonePendingJudgement). Null where a path keeps no alternative.
+
+	/**
+	 * @return array{non-empty-list<non-empty-list<array{string|null, list<string>}>>, array<string, array{string, list<string>}>, list<string>}|null
+	 */
+	public function deferredAt(Expr $clone, Scope $scope): ?array
+	{
+		$class = $scope->getClassReflection();
+		$trace = $class === null ? null : $this->tracer->traceAt($scope);
+		$paths = $trace === null ? null : $trace->deferredAt($clone);
+		if ($class === null || $trace === null || $paths === null) {
+			return null;
+		}
+
+		$this->depend($trace->getReadFiles(), $scope);
+		$names = [];
+		$refused = [];
+		$tips = [];
+		$kept = [];
+		foreach ($paths as $alternatives) {
+			$left = [];
+			foreach ($alternatives as $alternative) {
+				$name = $alternative[0];
+				if ($name !== null && !isset($names[$name]) && !isset($refused[$name])) {
+					$decided = $this->decided($class, $name, $scope);
+					if ($decided === null) {
+						$refused[$name] = true;
+					} else {
+						$names[$name] = [$decided[0], $decided[1]];
+						$tips = [...$tips, ...$decided[2]];
+					}
+				}
+
+				if ($name === null || isset($names[$name])) {
+					$left[] = $alternative;
+				}
+			}
+
+			if ($left === []) {
+				return null;
+			}
+
+			$kept[] = $left;
+		}
+
+		return [$kept, $names, array_values(array_unique($tips))];
+	}
+
+	/**
+	 * @return array{string, list<string>, list<string>}|null
+	 */
+	private function decided(ClassReflection $class, string $name, Scope $scope): ?array
+	{
+		if ($class->isAnonymous()) {
+			return null;
+		}
+
+		$tips = [];
+		if (!$class->isFinalByKeyword()) {
+			if ($this->finality === null || !$this->finality->isClosedProject()) {
+				return null;
+			}
+
+			[$reasons, $tip] = $this->existence->openness($class->getName(), $name, $scope);
+			if ($reasons !== []) {
+				return null;
+			}
+
+			if ($tip !== null) {
+				$tips[] = $tip;
+			}
+		}
+
+		$className = $this->finality === null ? $class->getName() : $this->finality->canonicalName(
+			$class->getName(),
+			$scope,
+		);
+		$answer = $this->children->childOf($className, $name);
+		if ($answer === null) {
+			return null;
+		}
+
+		$answer->track($scope);
+		// Open for nothing but what a method running after the constructor may add (the presence were it closed known).
+		$closed = $answer->getPresenceIfClosed();
+		if ($answer->getOpenReasons() !== [] && $closed === null) {
+			return null;
+		}
+
+		$forms = [];
+		if (($closed ?? $answer->getPresence()) !== Certainty::NEVER) {
+			if (!$answer->isCreated() || $answer->getClasses() === []) {
+				return null;
+			}
+
+			foreach ($answer->getClasses() as $formClass) {
+				if (!$this->keepsFormsClone($formClass)) {
+					return null;
+				}
+
+				$forms[] = $formClass;
+			}
+		}
+
+		$this->existence->profile($className, $scope);
+
+		return [$className, $forms, [...$tips, ...$answer->getClosedTips()]];
+	}
+
+	private function keepsFormsClone(string $class): bool
+	{
+		if (!$this->reflectionProvider->hasClass($class)) {
+			return false;
+		}
+
+		$reflection = $this->reflectionProvider->getClass($class);
+
+		return $reflection->is(FormsContainer::class)
+			&& $reflection->hasNativeMethod('__clone')
+			&& $reflection->getNativeMethod('__clone')->getDeclaringClass()->getName() === FormsContainer::class;
 	}
 
 	// The classes of the forms containers attached to every object the clone copies, as children or under children, on
