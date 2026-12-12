@@ -206,9 +206,20 @@ the edge index once, read from the store one of them folds (0.6 s, the others wa
 all at frame depth 0, and `record()` 3.65 M times into 1.56 frames on average. Measured with `hrtime()` around each call
 (the counters inflate it): 6.3 s in `track()` beside the computation and 3.4 s in `record()`, together at most 4.5 % of the
 run's user CPU. Most of a file's `track()` calls hand its `DependencyTracker` the same few keys again (2.03 M calls on
-4.3 k files); a per-file set of keys already handed over would skip the decoding and the tracker call for a repeat, and
-`record()` writing the innermost frame only, merged into the parent at `endFrame()`, would make it independent of the
-depth.
+4.3 k files).
+
+PHPStan records a value dependency for the analysed file and, outside its walk, for the scope's file as well
+(`ValueDependencyCollector::record()`), and the collector's context changes whenever that target does. `track()` now
+hands a key over once per context and side of the walk, as a repeat records nothing new, and decodes each key once per
+process; `record()` writes the innermost frame only, which `endFrame()` merges into the frame around it. On the same
+run the tracker is handed 156,749 keys instead of 4.12 M; the time in the recorder, A (before) and B (after)
+interleaved, two runs each, summed over the 8 workers, load 4–10: `track()` 4.9 / 5.1 s to 3.2 / 1.5 s, `record()`
+1.84 / 2.03 s to 0.38 / 0.07 s. The run's user CPU moves by more than that between two runs of the same code (235–316 s
+for A), so it is not a measure of the change. The result cache of a single-process run (`--debug`) has the same
+dependency graph (4,311 files, 16,793 edges) and the same value dependencies (22,167 values, 127,872 analysis and 6
+declaration edges) before and after; two runs of the same code differ only in how two phpstorm stub paths are spelled
+(through `SourceStubber/../../`), whichever reads them first. `FormsDependencyTrackingTest` pins that a key handed over
+again records nothing that a fresh recorder would not.
 
 ## The render facts without the class-wide walk
 

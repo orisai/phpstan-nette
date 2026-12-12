@@ -511,6 +511,9 @@ parameters:
 
 		# Tests building PHPStan internals by hand.
 		-
+			identifiers: [phpstanApi.classConstant, phpstanApi.method]
+			path: ../tests/Unit/Forms/FormsDependencyTrackingTest.php
+		-
 			identifier: phpstanApi.constructor
 			path: ../tests/Unit/Forms/Inference/InferenceDumpParityTest.php
 		-

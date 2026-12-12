@@ -11,6 +11,9 @@ use OriPhpstan\Nette\Forms\Component\InterproceduralShapeKey;
 use OriPhpstan\Nette\Forms\Index\FileFactIndex;
 use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Index\RegistrationRecognizer;
+use PHPStan\Analyser\InternalScopeFactoryFactory;
+use PHPStan\Analyser\ScopeContext;
+use PHPStan\Analyser\ValueDependencyCollector;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\RecordingDependencyTracker;
@@ -103,6 +106,58 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 		});
 
 		self::assertSame([[FormsValueExtension::class, FormsValueExtension::sourceKey(__FILE__)]], $tracker->values);
+	}
+
+	// PHPStan records a dependency for the analysed file and, outside its walk, for the scope's file too: a key handed
+	// over again in the same context and on the same side of the walk is skipped, and the collector ends with the same.
+	public function testAKeyHandedOverAgainRecordsNothingNewAndIsSkipped(): void
+	{
+		$container = self::getContainer();
+		$collector = $container->getByType(ValueDependencyCollector::class);
+		// @phpstan-ignore phpstanApi.classConstant (the scopes of a walk and of no walk)
+		$scopes = $container->getByType(InternalScopeFactoryFactory::class);
+		$inWalk = $scopes->create(static function (): void {
+		})->create(ScopeContext::create(__FILE__));
+		$outside = $scopes->create(null)->create(ScopeContext::create(__FILE__));
+		$outsideElsewhere = $scopes->create(null)->create(ScopeContext::create(__DIR__ . '/Elsewhere.php'));
+		$steps = [
+			[$inWalk, ['A', 'B']],
+			[$inWalk, ['A', 'B']],
+			[$inWalk, ['A']],
+			[$outside, ['A']],
+			[$outside, ['A', 'B']],
+			[$outsideElsewhere, ['A']],
+			[$inWalk, ['B']],
+		];
+		$run = static function (callable $recorderFor) use ($collector, $steps): array {
+			$collector->startFile(__FILE__);
+			foreach ($steps as [$scope, $classes]) {
+				$recorder = $recorderFor();
+				assert($recorder instanceof DependencyRecorder);
+				$recorder->track($scope, static function () use ($recorder, $classes): void {
+					foreach ($classes as $class) {
+						$recorder->recordAbsentClass('Tests\\Missing\\' . $class);
+					}
+				});
+			}
+
+			return $collector->finishFile();
+		};
+
+		$shared = new DependencyRecorder();
+		$deduplicated = $run(static fn (): DependencyRecorder => $shared);
+		$everyKey = $run(static fn (): DependencyRecorder => new DependencyRecorder());
+
+		self::assertSame($everyKey, $deduplicated);
+		self::assertCount(2, $deduplicated['dependents'], 'the analysed file and the other scope\'s file');
+		self::assertSame(5, $shared->handedOver(), 'A and B in the walk, A and B outside it, A outside it elsewhere');
+
+		$collector->startFile(__FILE__);
+		$shared->track($inWalk, static function () use ($shared): void {
+			$shared->recordAbsentClass('Tests\\Missing\\A');
+		});
+		$collector->finishFile();
+		self::assertSame(6, $shared->handedOver(), 'another file is analysed');
 	}
 
 	public function testAShapeSourceIsValuedByItsTokensNotItsLayout(): void

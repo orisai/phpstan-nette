@@ -2,12 +2,14 @@
 
 namespace OriPhpstan\Nette\Forms\Cache;
 
+use Closure;
 use PHPStan\Analyser\DependencyTracker;
+use PHPStan\Analyser\MutatingScope;
 use PHPStan\Analyser\ValueDependencyCollector;
 use PHPStan\Reflection\ReflectionProvider;
 use Throwable;
 use function array_key_exists;
-use function array_keys;
+use function array_key_last;
 use function array_pop;
 use function explode;
 use function is_file;
@@ -46,6 +48,19 @@ final class DependencyRecorder
 	/** @var array<string, string|null> */
 	private array $currentValues = [];
 
+	/** @var array<string, array{string, string|null}> */
+	private array $decoded = [];
+
+	/** @var array<string, true> */
+	private array $handed = [];
+
+	private int $handedContext = -1;
+
+	private int $handedOver = 0;
+
+	/** @var Closure(MutatingScope): bool */
+	private Closure $insideWalk;
+
 	public function __construct(
 		?ReflectionProvider $reflectionProvider = null,
 		?ValueDependencyCollector $values = null
@@ -53,6 +68,12 @@ final class DependencyRecorder
 	{
 		$this->reflectionProvider = $reflectionProvider;
 		$this->values = $values;
+		// What ValueDependencyCollector::record() is told by the scope.
+		$this->insideWalk = Closure::bind(
+			static fn (MutatingScope $scope): bool => $scope->services->nodeCallback !== null,
+			null,
+			MutatingScope::class,
+		);
 	}
 
 	public function setFingerprintValidator(FingerprintValidator $fingerprintValidator): void
@@ -124,9 +145,11 @@ final class DependencyRecorder
 		$this->frames = $saved;
 	}
 
+	// Into the innermost frame: a nested read is a dependency of every enclosing shape too, which endFrame() hands over.
 	public function record(string $file): void
 	{
-		if ($this->frames === []) {
+		$top = array_key_last($this->frames);
+		if ($top === null) {
 			return;
 		}
 
@@ -135,11 +158,7 @@ final class DependencyRecorder
 			return;
 		}
 
-		// All active frames, not just the innermost: a nested read is a dependency of every
-		// enclosing shape too.
-		foreach ($this->frames as $index => $_) {
-			$this->frames[$index][$file] = $hash;
-		}
+		$this->frames[$top][$file] = $hash;
 	}
 
 	public static function absentClassDependencyKey(string $className): string
@@ -149,31 +168,27 @@ final class DependencyRecorder
 
 	public function recordAbsentClass(string $className): void
 	{
-		if ($this->frames === []) {
+		$top = array_key_last($this->frames);
+		if ($top === null) {
 			return;
 		}
 
-		$key = self::absentClassDependencyKey($className);
-		foreach ($this->frames as $index => $_) {
-			$this->frames[$index][$key] = '';
-		}
+		$this->frames[$top][self::absentClassDependencyKey($className)] = '';
 	}
 
 	public function recordValue(string $extension, string $key): void
 	{
-		if ($this->frames === []) {
+		$top = array_key_last($this->frames);
+		if ($top === null) {
 			return;
 		}
 
 		$dependency = self::VALUE_PREFIX . $extension . "\x1f" . $key;
-		$value = $this->currentValue($dependency) ?? '';
-		foreach ($this->frames as $index => $_) {
-			$this->frames[$index][$dependency] = $value;
-		}
+		$this->frames[$top][$dependency] = $this->currentValue($dependency) ?? '';
 	}
 
 	/**
-	 * Record a key's contributor fingerprint into every active frame. An entry answered inside a frame
+	 * Record a key's contributor fingerprint into the active frames. An entry answered inside a frame
 	 * EMBEDS that answer, whose correctness depends on the key's contributor set (which sites register
 	 * for it) — a set no per-file dependency captures, since a registration in a file created after the
 	 * entry was written never appears among the recorded files. On the next run stillValid refolds the
@@ -181,14 +196,12 @@ final class DependencyRecorder
 	 */
 	public function recordFingerprint(string $ipKey, string $fingerprint): void
 	{
-		if ($this->frames === []) {
+		$top = array_key_last($this->frames);
+		if ($top === null) {
 			return;
 		}
 
-		$key = self::FINGERPRINT_PREFIX . $ipKey;
-		foreach ($this->frames as $index => $_) {
-			$this->frames[$index][$key] = $fingerprint;
-		}
+		$this->frames[$top][self::FINGERPRINT_PREFIX . $ipKey] = $fingerprint;
 	}
 
 	// The bridge between the store's records and PHPStan's result cache: whatever the computation
@@ -202,31 +215,37 @@ final class DependencyRecorder
 	public function track(DependencyTracker $tracker, callable $compute)
 	{
 		[$value, $dependencies] = $this->capture($compute);
+		if ($dependencies === []) {
+			return $value;
+		}
 
-		foreach (array_keys($dependencies) as $key) {
-			$absentClass = self::absentClassName($key);
-			if ($absentClass !== null) {
-				$tracker->trackClassDependency($absentClass);
+		$handedAs = $this->handedAs($tracker);
+		foreach ($dependencies as $key => $_) {
+			if ($handedAs !== null) {
+				if (isset($this->handed[$handedAs . $key])) {
+					continue;
+				}
 
-				continue;
+				$this->handed[$handedAs . $key] = true;
 			}
 
-			$valueDependency = self::valueDependency($key);
-			if ($valueDependency !== null) {
-				// @phpstan-ignore argument.type (a class-string recorded by recordValue())
-				$tracker->trackValueDependency($valueDependency[0], $valueDependency[1]);
-
-				continue;
+			$this->handedOver++;
+			[$target, $valueKey] = $this->decoded[$key] ??= self::decode($key);
+			if ($valueKey === null) {
+				$tracker->trackClassDependency($target);
+			} else {
+				// @phpstan-ignore argument.type (a class-string recorded by recordValue() or FormsValueExtension)
+				$tracker->trackValueDependency($target, $valueKey);
 			}
-
-			$ipKey = self::fingerprintIpKey($key);
-			$tracker->trackValueDependency(
-				FormsValueExtension::class,
-				$ipKey === null ? FormsValueExtension::sourceKey($key) : FormsValueExtension::contributorsKey($ipKey),
-			);
 		}
 
 		return $value;
+	}
+
+	// The dependencies track() handed to a tracker.
+	public function handedOver(): int
+	{
+		return $this->handedOver;
 	}
 
 	/**
@@ -234,9 +253,15 @@ final class DependencyRecorder
 	 */
 	public function endFrame(): array
 	{
-		$frame = array_pop($this->frames);
+		$frame = array_pop($this->frames) ?? [];
+		$top = array_key_last($this->frames);
+		if ($top !== null) {
+			foreach ($frame as $key => $hash) {
+				$this->frames[$top][$key] = $hash;
+			}
+		}
 
-		return $frame ?? [];
+		return $frame;
 	}
 
 	/**
@@ -244,15 +269,57 @@ final class DependencyRecorder
 	 */
 	public function replay(array $dependencies): void
 	{
-		if ($this->frames === []) {
+		$top = array_key_last($this->frames);
+		if ($top === null) {
 			return;
 		}
 
 		foreach ($dependencies as $file => $hash) {
-			foreach ($this->frames as $index => $_) {
-				$this->frames[$index][$file] = $hash;
-			}
+			$this->frames[$top][$file] = $hash;
 		}
+	}
+
+	// PHPStan records a dependency for the analysed file, and outside its walk for the scope's file as well
+	// (ValueDependencyCollector::record()), so a key handed over again in the same context and on the same side of the
+	// walk records nothing new. Null where that is not known: everything is handed over.
+	private function handedAs(DependencyTracker $tracker): ?string
+	{
+		// @phpstan-ignore phpstanApi.class (the scope ValueDependencyCollector reads)
+		if (!$tracker instanceof MutatingScope) {
+			return null;
+		}
+
+		// @phpstan-ignore phpstanApi.method (changes whenever what PHPStan records a dependency for does)
+		$context = ValueDependencyCollector::getContext();
+		if ($context !== $this->handedContext) {
+			$this->handedContext = $context;
+			$this->handed = [];
+		}
+
+		return (($this->insideWalk)($tracker) ? '' : $tracker->getFile()) . "\0";
+	}
+
+	/**
+	 * @return array{string, string|null}
+	 */
+	private static function decode(string $key): array
+	{
+		$absentClass = self::absentClassName($key);
+		if ($absentClass !== null) {
+			return [$absentClass, null];
+		}
+
+		$valueDependency = self::valueDependency($key);
+		if ($valueDependency !== null) {
+			return $valueDependency;
+		}
+
+		$ipKey = self::fingerprintIpKey($key);
+
+		return [
+			FormsValueExtension::class,
+			$ipKey === null ? FormsValueExtension::sourceKey($key) : FormsValueExtension::contributorsKey($ipKey),
+		];
 	}
 
 	/**
