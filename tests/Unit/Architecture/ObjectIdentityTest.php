@@ -136,7 +136,8 @@ final class ObjectIdentityTest extends BaseTestCase
 			],
 			'Component/Model/EventSenders.php' => ['sites' => 'cccccc'],
 			'Component/Tracing/AttachmentTraceHooks.php' => [
-				'leaf' => 'ba',
+				'ended' => 'bccc',
+				'leaf' => 'a',
 				'mentions' => 'b',
 			],
 			'Component/Tracing/StatementMentions.php' => [
@@ -208,10 +209,13 @@ final class ObjectIdentityTest extends BaseTestCase
 				'enclosingFrame' => 'b',
 			],
 			'Latte/Bridge/Tracing/LatteTraceHooks.php' => [
+				'applied' => 'bb',
+				'assigned' => 'b',
+				'called' => 'b',
 				'handsOver' => 'b',
-				'leaf' => 'abbb',
 				'opaqueCall' => 'b',
 				'sited' => 'b',
+				'statement' => 'ab',
 			],
 			'Latte/Bridge/Tracing/RenderContextTracer.php' => [
 				'lifecycleStatesOf' => 'cc',

@@ -1655,32 +1655,31 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   every object the name can hold is a form and the container is not open for it, else "possibly"; never decided by the
   name; the class answer's dependencies (the files and the hierarchy values) are recorded.
 
-## The order within a statement, per position (owner agreed 2026-12-11)
+## The order within a statement, per position (owner agreed 2026-12-11, implemented 2026-12-12)
 
 The owner agreed that a domain's state follows PHP's order within a statement (the core composes clones, includes and
 nested assignments as positions since orisai/phpstan-trace `general-semantics.md`, "The order of effects within a
-statement"). The core still asks `TraceHooks::leaf()` once, at the statement's end, and has no hook at an assignment
-position, so no domain can move yet; what each would gain, established with fixtures of the statement shapes
-(pinned: `StatementOrderAttachment` in the attachment soundness test, `StatementOrderControl` in the Latte bridge's;
-probed and not kept: reads of a child added, removed or tested earlier in the statement, and a form's values read
-after an add, a reassignment or an offset write earlier in the statement):
+statement"). The core's optional `Compose\PositionEffects` lets a domain take a split statement's effects where they
+run: `assigned()` at each `Ir\Assignment`, `called()` at each call written in a split statement, and `splitLeaf()`
+instead of `leaf()` at the split statement's end, which is left exactly `Leaf::getCompleted()` (the statement's root
+assignment); a statement the core does not split still goes to `leaf()` whole. Pinned: `StatementOrderAttachment` in
+the attachment soundness test, `StatementOrderControl` in the Latte bridge's (probed and not kept: reads of a child
+added, removed or tested earlier in the statement, and a form's values read after an add, a reassignment or an offset
+write earlier in the statement).
 
-- **Attachment** gains precision only: an attachment by `$c['x'] = $component` or through a local assigned earlier in
-  the statement is seen at the statement's end, so a `getForm()` later in the same statement is "possibly" (handed to
-  code not read / another component) where the separate statements answer nothing or the certain finding; no certain
-  finding is wrong.
-- **Latte** answers wrongly: a template variable assigned in the statement before the render in it
-  (`$this->seen($this->template->a = 1, $this->template->render())`) is missing from the render context, which then
-  reads `$a` as undefined; a `setFile()` before the render in the same statement leaves the render without a file.
-- **Component tree** and **forms shapes** have nothing to gain on these shapes: their effects are calls the core
-  already orders (`offsetSet()`, `addComponent()`, `removeComponent()`, `offsetExists()`), and their `leaf()` work
-  (a container escaping into an array or a property) answered the same as the separate statements in every probe.
-- The 17 statements that split on this suite are the framework's own (`Container::__clone()`, `Component::lookup()`,
-  `Presenter::changeAction()`, …) and two fixtures (`DeleteGroupControl`, PHP 8.5 `clone()` with properties); no
-  domain answer depends on their order.
-
-The core change it needs (an optional `PositionEffects` hook asked at `Ir\Assignment` and instead of `leaf()` for a
-split leaf) is written in follow-ups.md; until it lands the domains stay on `leaf()`.
+- **Attachment** implements it: an attachment by `$c['x'] = $component` and a local's exact object are taken in
+  `assigned()`, so a `getForm()` later in the same statement answers as the separate statements (three "possibly" rows
+  gone, one moved to the certain finding); `called()` does nothing; `splitLeaf()` is `leaf()` over the completed
+  assignments only, an element store an `assigned()` already took is not attached again.
+- **Latte** implements it: a nested assignment's effect (a template variable, a local's template) is read in
+  `assigned()`, a render or a `setFile()` call in `called()`, and the split statement's end reads neither again. A
+  statement the core does not split (no assignment, so no position between its calls) is read in the order PHP
+  evaluates it (`TemplateEffects::nested()`): a `setFile()` nested before a render in the same statement gives the
+  render its file, one after it does not, one in a part that may not run (a later operand of `&&`, `??`, a ternary's
+  or match's arm, after a nullsafe) sets a file no path knows.
+- **Component tree** and **forms shapes** stay on `leaf()`: their effects are calls the core already orders
+  (`offsetSet()`, `addComponent()`, `removeComponent()`, `offsetExists()`), and their `leaf()` work (a container
+  escaping into an array or a property) answered the same as the separate statements in every probe.
 
 ## The closed project's tips reach the clone and the tree's findings, coordinator's defaults of 2026-12-11 (owner to confirm)
 

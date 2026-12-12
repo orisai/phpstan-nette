@@ -21,6 +21,7 @@ use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\OpaqueCall;
 use OriPhpstan\Trace\Compose\PathState;
+use OriPhpstan\Trace\Compose\PositionEffects;
 use OriPhpstan\Trace\Compose\TerminatingOperations;
 use OriPhpstan\Trace\Compose\TraceHooks;
 use OriPhpstan\Trace\Compose\ValueId;
@@ -79,7 +80,7 @@ use function strtolower;
 // The component attachment domain on the Nette model: a `new` of a component creates a detached object, the
 // component model's calls attach and detach it (`AttachmentTransitions`), a value the trace loses sight of may be
 // attached by anyone, and each parent accessor called in the traced body records what its receiver may be there.
-final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, ConditionOutcomes
+final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, ConditionOutcomes, PositionEffects
 {
 
 	private const CALL_RESULT = "\0call:";
@@ -435,6 +436,41 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, C
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
+		$leaf = $this->leaves[spl_object_id($stmt)] ??= new Leaf($stmt);
+
+		return $this->ended($leaf, $leaf->getAssignments(), $frame, $state);
+	}
+
+	public function splitLeaf(Leaf $leaf, Frame $frame, PathState $state): PathState
+	{
+		return $this->ended($leaf, $leaf->getCompleted(), $frame, $state);
+	}
+
+	public function called(CallLike $call, Frame $frame, PathState $state): PathState
+	{
+		return $state;
+	}
+
+	// An assignment of a split statement where it runs: an attachment by an element store and the object a local holds.
+	public function assigned(Expr $assignment, Frame $frame, PathState $state): PathState
+	{
+		$domain = self::domain($state);
+		if (
+			($assignment instanceof Assign || $assignment instanceof AssignOp\Coalesce)
+			&& $this->isContainerOffset($assignment->var, $frame, $state)
+		) {
+			$domain = $this->attached($domain, $assignment->expr, $frame, $state, AttachmentTraceState::ATTACHED);
+		}
+
+		return $state->withDomain($this->assignedLocal($domain, $domain, $assignment, false, $frame, $state));
+	}
+
+	/**
+	 * @param list<Assign|AssignRef|AssignOp> $completed
+	 */
+	private function ended(Leaf $leaf, array $completed, Frame $frame, PathState $state): PathState
+	{
+		$stmt = $leaf->getStmt();
 		$state = $this->tree->stored($stmt, $frame, $state, $this);
 		$domain = self::domain($state);
 		$activation = $frame->activation();
@@ -465,16 +501,37 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, C
 			}
 		}
 
+		$delivered = [];
+		if ($leaf->isSplit()) {
+			foreach ($leaf->getAssignments() as $assignment) {
+				$delivered[spl_object_id($assignment->var)] = true;
+			}
+
+			foreach ($completed as $assignment) {
+				unset($delivered[spl_object_id($assignment->var)]);
+			}
+		}
+
 		foreach ($mentions->getStores() as [$kind, $target, $value]) {
-			if ($kind === StatementMentions::DIMENSION_STORE && $this->isContainerOffset($target, $frame, $state)) {
+			if (
+				$kind === StatementMentions::DIMENSION_STORE
+				&& !isset($delivered[spl_object_id($target)])
+				&& $this->isContainerOffset($target, $frame, $state)
+			) {
 				$domain = $this->attached($domain, $value, $frame, $state, AttachmentTraceState::ATTACHED);
 			}
 		}
 
-		$leaf = $this->leaves[spl_object_id($stmt)] ??= new Leaf($stmt);
 		$pending = $domain;
-		foreach ($leaf->getAssignments() as $assignment) {
-			$pending = $this->assigned($pending, $domain, $assignment, $mentions, $frame, $state);
+		foreach ($completed as $assignment) {
+			$pending = $this->assignedLocal(
+				$pending,
+				$domain,
+				$assignment,
+				$mentions->isConditional($assignment),
+				$frame,
+				$state,
+			);
 		}
 
 		$domain = $pending;
@@ -505,11 +562,11 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, C
 	/**
 	 * @param Assign|AssignRef|AssignOp $assignment
 	 */
-	private function assigned(
+	private function assignedLocal(
 		AttachmentTraceState $pending,
 		AttachmentTraceState $before,
 		Expr $assignment,
-		StatementMentions $mentions,
+		bool $conditional,
 		Frame $frame,
 		PathState $state
 	): AttachmentTraceState
@@ -531,7 +588,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, C
 		}
 
 		$held = null;
-		if ($assignment instanceof Assign && !$mentions->isConditional($assignment)) {
+		if ($assignment instanceof Assign && !$conditional) {
 			$held = $this->exactOf($assignment->expr, $frame, $state, $before);
 		}
 

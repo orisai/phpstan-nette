@@ -68,7 +68,6 @@ use function array_filter;
 use function array_flip;
 use function array_keys;
 use function array_merge;
-use function array_shift;
 use function array_unique;
 use function array_values;
 use function assert;
@@ -93,7 +92,7 @@ use function substr;
 // A template object is named by where it comes from: the renderer's own template, the one createTemplate() builds
 // (inside an override), one a local holds, or one created in place.
 /**
- * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
+ * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument?: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
  * @phpstan-import-type Creation from TemplateRegistry
  */
 final class TemplateEffects
@@ -186,7 +185,7 @@ final class TemplateEffects
 	 * @param list<string> $readSet
 	 * @return list<Effect>
 	 */
-	public function of(Stmt $stmt, Frame $frame, PathState $state, array &$readSet): array
+	public function of(Stmt $stmt, Frame $frame, PathState $state, array &$readSet, bool $callsRead = false): array
 	{
 		$included = $stmt instanceof Expression
 			? ($stmt->expr instanceof Assign ? $stmt->expr->expr : $stmt->expr)
@@ -198,8 +197,13 @@ final class TemplateEffects
 		if ($stmt instanceof Echo_) {
 			$effects = [];
 			foreach ($stmt->exprs as $echoed) {
-				$render = $this->render($echoed, $frame, $state, $readSet)
-					?? $this->stringRender($echoed, $frame, $state);
+				$this->nested($echoed, null, null, false, true, $frame, $state, $readSet, $callsRead, $effects);
+				$render = $this->render($echoed, $frame, $state, $readSet);
+				if ($render !== null && $callsRead && $echoed instanceof MethodCall) {
+					continue;
+				}
+
+				$render ??= $this->stringRender($echoed, $frame, $state);
 				foreach ($render === null ? $this->locatedRenders($echoed, $frame, $readSet) : [$render] as $effect) {
 					$effects[] = $effect;
 				}
@@ -222,95 +226,251 @@ final class TemplateEffects
 
 		$render = $this->render($expr, $frame, $state, $readSet);
 		if ($render !== null) {
-			return [$render];
+			$effects = [];
+			$this->nested($expr, $expr, null, false, true, $frame, $state, $readSet, $callsRead, $effects);
+
+			return $callsRead && $expr instanceof MethodCall ? $effects : array_merge($effects, [$render]);
 		}
 
 		$located = $this->locatedRenders($expr, $frame, $readSet);
 		if ($located !== []) {
-			return $located;
+			$effects = [];
+			$this->nested($expr, null, null, false, true, $frame, $state, $readSet, $callsRead, $effects);
+
+			return array_merge($effects, $located);
 		}
 
 		$nested = $this->nestedRenders(
 			$stmt instanceof Expression ? $stmt->expr : $expr,
 			$expr,
+			$stmt instanceof Expression ? $stmt->expr : null,
 			$frame,
 			$state,
 			$readSet,
+			$callsRead,
 		);
+		$own = $this->statementEffects($stmt, $expr, $frame, $state, $readSet, $callsRead);
 
-		return $nested === []
-			? $this->statementEffects($stmt, $expr, $frame, $state, $readSet)
-			: array_merge($nested, $this->statementEffects($stmt, $expr, $frame, $state, $readSet));
+		return $nested === [] ? $own : array_merge($nested, $own);
+	}
+
+	// A template rendered or given a file by a call of a statement where the call is made (PositionEffects), which of()
+	// with $callsRead leaves out.
+
+	/**
+	 * @param list<string> $readSet
+	 * @return list<Effect>
+	 */
+	public function callEffects(Expr\CallLike $call, Frame $frame, PathState $state, array &$readSet): array
+	{
+		$effect = $call instanceof MethodCall
+			? $this->render($call, $frame, $state, $readSet) ?? $this->setFile($call, $frame, $state, $readSet)
+			: null;
+
+		return $effect === null ? [] : [$effect];
+	}
+
+	// An assignment nested in a statement where it runs (PositionEffects), read as a statement of its own would be.
+
+	/**
+	 * @param list<string> $readSet
+	 * @return list<Effect>
+	 */
+	public function assignmentEffects(Expr $assignment, Frame $frame, PathState $state, array &$readSet): array
+	{
+		if ($assignment instanceof Assign || $assignment instanceof AssignOp) {
+			$effect = $this->assignment($assignment, $frame, $state, $readSet);
+			if ($effect !== null) {
+				return [$effect];
+			}
+		}
+
+		if ($assignment instanceof Assign) {
+			$init = $this->init($assignment, $frame, $state);
+
+			return $init === null ? $this->escapes($assignment, $frame, $state) : [$init];
+		}
+
+		return $assignment instanceof Expr\AssignRef ? $this->escapes($assignment, $frame, $state) : [];
 	}
 
 	// A template object rendered inside the statement, wherever the expression stands: cast or converted to a string
 	// (`(string) $template`, `"{$template}"`, `'' . $template`), or rendered (`$template->renderToString()`) in an
-	// assignment, an array, an argument, a condition. Not inside a closure, which runs where it is called.
+	// assignment, an array, an argument, a condition; and a file set (`$template->setFile()`) there. Not inside a
+	// closure, which runs where it is called. In the order PHP evaluates the statement.
 
 	/**
 	 * @param list<string> $readSet
 	 * @return list<Effect>
 	 */
-	private function nestedRenders(Expr $root, Expr $top, Frame $frame, PathState $state, array &$readSet): array
+	private function nestedRenders(
+		Expr $root,
+		Expr $top,
+		?Expr $read,
+		Frame $frame,
+		PathState $state,
+		array &$readSet,
+		bool $callsRead
+	): array
 	{
 		$effects = [];
-		$queue = [$root];
-		while ($queue !== []) {
-			$node = array_shift($queue);
-			if ($node instanceof Closure || $node instanceof ArrowFunction || $node instanceof Node\Stmt\Class_) {
-				continue;
-			}
+		$this->nested($root, $top, $read, false, false, $frame, $state, $readSet, $callsRead, $effects);
 
-			if ($node instanceof Expr && $node !== $top) {
-				$render = $this->render($node, $frame, $state, $readSet);
-				if ($render !== null) {
+		return $effects;
+	}
+
+	// A file set in a part of the statement that may not run (a later operand of `&&`, `??`, a ternary's or match's
+	// arm, the arguments of a nullsafe call) sets a file no path knows. The statement's own call ($read) is read by
+	// statementEffects().
+
+	/**
+	 * @param list<string> $readSet
+	 * @param list<Effect> $effects
+	 */
+	private function nested(
+		Node $node,
+		?Expr $top,
+		?Expr $read,
+		bool $conditional,
+		bool $filesOnly,
+		Frame $frame,
+		PathState $state,
+		array &$readSet,
+		bool $callsRead,
+		array &$effects
+	): void
+	{
+		if ($node instanceof Closure || $node instanceof ArrowFunction || $node instanceof Node\Stmt\Class_) {
+			return;
+		}
+
+		if (!$filesOnly && $node instanceof Expr && $node !== $top) {
+			$render = $this->render($node, $frame, $state, $readSet);
+			if ($render !== null) {
+				$this->nested($node, $node, $read, $conditional, true, $frame, $state, $readSet, $callsRead, $effects);
+				if (!$callsRead || !$node instanceof MethodCall) {
 					$effects[] = $render;
-
-					continue;
 				}
-			}
 
-			$converted = [];
-			if ($node instanceof Expr\Cast\String_) {
-				$converted[] = $node->expr;
-			} elseif ($node instanceof Node\Scalar\Encapsed) {
-				$converted = $node->parts;
-			} elseif ($node instanceof BinaryOp\Concat || $node instanceof AssignOp\Concat) {
-				$converted = $node instanceof BinaryOp\Concat ? [$node->left, $node->right] : [$node->expr];
-			} elseif (
-				$node instanceof MethodCall
-				&& $node->name instanceof Identifier
-				&& $node->name->toLowerString() === '__tostring'
-			) {
-				$converted[] = $node->var;
+				return;
 			}
+		}
 
-			foreach ($converted as $part) {
-				$render = $part instanceof Expr ? $this->stringRender($part, $frame, $state) : null;
-				if ($render !== null && !($node instanceof Expr\Cast\String_ && $node === $top)) {
-					$effects[] = $render;
-				}
-			}
-
-			foreach ($node->getSubNodeNames() as $name) {
-				// @phpstan-ignore property.dynamicName
-				$sub = $node->$name;
-				foreach (is_array($sub) ? $sub : [$sub] as $child) {
-					if ($child instanceof Node) {
-						$queue[] = $child;
-					}
+		foreach ($node->getSubNodeNames() as $name) {
+			// @phpstan-ignore property.dynamicName
+			$sub = $node->$name;
+			$runs = $conditional || self::mayNotRun($node, $name);
+			foreach (is_array($sub) ? $sub : [$sub] as $child) {
+				if ($child instanceof Node) {
+					$this->nested(
+						$child,
+						$top,
+						$read,
+						$runs,
+						$filesOnly,
+						$frame,
+						$state,
+						$readSet,
+						$callsRead,
+						$effects,
+					);
 				}
 			}
 		}
 
-		return $effects;
+		if (!$callsRead && $node !== $read && $node instanceof MethodCall) {
+			$setFile = $this->setFile($node, $frame, $state, $readSet);
+			if ($setFile !== null) {
+				$effects[] = $conditional || self::mayNotRun($node, 'name')
+					? ['kind' => 'setFile', 'identity' => $setFile['identity'], 'path' => null]
+					: $setFile;
+			}
+		}
+
+		if ($filesOnly) {
+			return;
+		}
+
+		$converted = [];
+		if ($node instanceof Expr\Cast\String_) {
+			$converted[] = $node->expr;
+		} elseif ($node instanceof Node\Scalar\Encapsed) {
+			$converted = $node->parts;
+		} elseif ($node instanceof BinaryOp\Concat || $node instanceof AssignOp\Concat) {
+			$converted = $node instanceof BinaryOp\Concat ? [$node->left, $node->right] : [$node->expr];
+		} elseif (
+			$node instanceof MethodCall
+			&& $node->name instanceof Identifier
+			&& $node->name->toLowerString() === '__tostring'
+		) {
+			$converted[] = $node->var;
+		}
+
+		foreach ($converted as $part) {
+			$render = $part instanceof Expr ? $this->stringRender($part, $frame, $state) : null;
+			if ($render !== null && !($node instanceof Expr\Cast\String_ && $node === $top)) {
+				$effects[] = $render;
+			}
+		}
+	}
+
+	private static function mayNotRun(Node $node, string $subNode): bool
+	{
+		if ($node instanceof Expr\Ternary) {
+			return $subNode !== 'cond';
+		}
+
+		if (
+			$node instanceof BinaryOp\BooleanAnd
+			|| $node instanceof BinaryOp\BooleanOr
+			|| $node instanceof BinaryOp\LogicalAnd
+			|| $node instanceof BinaryOp\LogicalOr
+			|| $node instanceof BinaryOp\Coalesce
+		) {
+			return $subNode === 'right';
+		}
+
+		if ($node instanceof Coalesce) {
+			return $subNode === 'expr';
+		}
+
+		if ($node instanceof Expr\Match_) {
+			return $subNode === 'arms';
+		}
+
+		if ($subNode === 'var') {
+			return false;
+		}
+
+		for (
+			$current = $node;
+			$current instanceof MethodCall
+			|| $current instanceof PropertyFetch
+			|| $current instanceof ArrayDimFetch
+			|| $current instanceof Expr\NullsafeMethodCall
+			|| $current instanceof Expr\NullsafePropertyFetch;
+			$current = $current->var
+		) {
+			if ($current instanceof Expr\NullsafeMethodCall || $current instanceof Expr\NullsafePropertyFetch) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
 	 * @param list<string> $readSet
 	 * @return list<Effect>
 	 */
-	private function statementEffects(Stmt $stmt, Expr $expr, Frame $frame, PathState $state, array &$readSet): array
+	private function statementEffects(
+		Stmt $stmt,
+		Expr $expr,
+		Frame $frame,
+		PathState $state,
+		array &$readSet,
+		bool $callsRead
+	): array
 	{
 		$tags = $this->tagRegistrations($stmt, $expr, $frame, $state, $readSet);
 		if ($tags !== null) {
@@ -335,6 +495,11 @@ final class TemplateEffects
 		}
 
 		$call = $stmt->expr;
+		$setFile = $this->setFile($call, $frame, $state, $readSet);
+		if ($setFile !== null) {
+			return $callsRead ? [] : [$setFile];
+		}
+
 		if (!$call->name instanceof Identifier) {
 			return [];
 		}
@@ -346,17 +511,6 @@ final class TemplateEffects
 		}
 
 		[$identity, $engine] = $receiver;
-
-		if ($method === 'setfile' && !$engine) {
-			$argument = $this->recognizer->firstArgValue($call->args);
-
-			return [[
-				'kind' => 'setFile',
-				'identity' => $identity,
-				'path' => $argument === null ? null : $this->filePath($argument, $frame, $readSet),
-				'argument' => $argument,
-			]];
-		}
 
 		if (in_array($method, self::VARIABLE_METHODS, true)) {
 			return $engine ? [] : $this->parameterEffects($method, $call, $identity, $frame, $readSet);
@@ -405,6 +559,35 @@ final class TemplateEffects
 					: '',
 			),
 		]];
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 * @return array{kind: 'setFile', identity: string, path: string|null, argument: Expr|null}|null
+	 */
+	private function setFile(MethodCall $call, Frame $frame, PathState $state, array &$readSet): ?array
+	{
+		if (
+			!$call->name instanceof Identifier
+			|| $call->name->toLowerString() !== 'setfile'
+			|| $call->isPartialFunctionApplication()
+		) {
+			return null;
+		}
+
+		$receiver = $this->receiver($call->var, $frame, $state);
+		if ($receiver === null || $receiver[1]) {
+			return null;
+		}
+
+		$argument = $this->recognizer->firstArgValue($call->args);
+
+		return [
+			'kind' => 'setFile',
+			'identity' => $receiver[0],
+			'path' => $argument === null ? null : $this->filePath($argument, $frame, $readSet),
+			'argument' => $argument,
+		];
 	}
 
 	/**

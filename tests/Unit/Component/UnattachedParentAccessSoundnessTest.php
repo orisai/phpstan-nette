@@ -80,17 +80,14 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 		);
 	}
 
-	// A statement's assignments are read at its end (TraceHooks::leaf(), the core asks no domain at an assignment's
-	// position): a later call in the statement is answered less precisely than in the separate statements.
-	public function testAStatementsAssignmentsAreReadAtItsEnd(): void
+	// A statement's assignments are read where they run (PositionEffects::assigned()): a later call in the statement is
+	// answered as in the separate statements. Moved from possibly: 16, 29 and 46 attach the input before its getForm()
+	// runs, no finding (right, as 22); 34 gets a fresh input no one attached, certain (right, as 40).
+	public function testAStatementsAssignmentsAreReadWhereTheyRun(): void
 	{
-		$unread = 'it is handed to or reachable by code the analysis does not read';
 		$this->analyse([self::Fixtures . '/StatementOrderAttachment.php'], [
-			[self::possibly(), 16, self::possiblyTip($unread)],
-			[self::possibly(), 29, self::possiblyTip($unread)],
-			[self::possibly(), 34, self::possiblyTip('the receiver may be another component')],
+			[self::certain(), 34, self::certainTip()],
 			[self::certain(), 40, self::certainTip()],
-			[self::possibly(), 46, self::possiblyTip($unread)],
 		]);
 	}
 

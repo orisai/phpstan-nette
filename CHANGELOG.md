@@ -194,7 +194,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the
   default `$throw`, access to a parent that is not attached yet (`link()`, `redirect()`, `flashMessage()` and the
   other methods calling an accessor included, and the `$presenter`, `$linkCurrent` and `$form` magic properties) — traced into the methods, classes and files it calls,
-  vendor code included, and reported as possibly throwing where some path attaches it or code the analysis does not
+  vendor code included, a statement's attachments and locals taken where PHP runs them (an input attached or assigned
+  earlier in the statement holds for a call later in it), and reported as possibly throwing where some path attaches it or code the analysis does not
   read may — and `action*()`/`render*()`/`handle*()` returning a value and `getComponents()` with arguments on
   nette/component-model 4 reported; in a `closed` project a class no scanned subclass extends, or a helper no scanned
   subclass overrides (test doubles per the tracing core's `countTestDoubles`), is final for every domain: the
@@ -545,7 +546,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   descriptions go through `TypeDescriptionUnion` (PHPStan's union of the parsed types), and `SignalWiring` runs a
   callback appended to an `on<Event>` list of any object but `$this` in the signal
 - Latte: the views, view mutations and `setFile()` targets discovery uses are read off the traced lifecycle paths
-  that run them, in the lifecycle step each runs in, instead of a class-wide phase classification; the signal wiring
+  that run them, in the lifecycle step each runs in and within a statement in the order PHP runs it (a variable
+  assigned or a file set before a render in the same statement is in its context, a variable assigned after is late, a
+  file set in a part that may not run is unknown), instead of a class-wide phase classification; the signal wiring
   the trace runs comes from a per-body pass of the tracing core, and a view a `setView()` writes is reached from the
   path writing it rather than traced as an action of its own; the template class and the control `createTemplate()`
   is given are read off the methods the trace runs, and the render facts follow no call of their own; whether a view
