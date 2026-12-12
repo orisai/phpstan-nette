@@ -8,6 +8,9 @@ use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container;
 use Nette\Forms\Form;
 use Nette\NotImplementedException;
+use OriPhpstan\Nette\Component\Adds\TypedAddsCollector;
+use OriPhpstan\Nette\Component\Adds\TypedAddsSiteCollector;
+use OriPhpstan\Nette\Component\ComponentAddsJudgementRule;
 use OriPhpstan\Nette\Component\Tree\ClonedChildren;
 use OriPhpstan\Nette\Component\Tree\ComponentArgumentCollector;
 use OriPhpstan\Nette\Component\Tree\ComponentRemovalCollector;
@@ -21,6 +24,16 @@ use PHPStan\Rules\Rule;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\JudgedRule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedAbstract;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedDynamicName;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedForm;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedFormAdd;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedNullable;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOpen;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOtherAdd;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedOutside;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedTrait;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\CheckedNames\CheckedUnion;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneAttached;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneBranchOutcomes;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructed;
@@ -41,7 +54,9 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Open;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Removing;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\TraitRemoving;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Unsetting;
+use function array_map;
 use function assert;
+use function glob;
 use function implode;
 use function sprintf;
 use const PHP_VERSION_ID;
@@ -70,7 +85,13 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 				$clonedChildren,
 			),
 			new TypedCloneJudgementRule(),
+			self::getContainer()->getByType(ComponentAddsJudgementRule::class),
 		);
+	}
+
+	public static function getAdditionalConfigFiles(): array
+	{
+		return [__DIR__ . '/phpstan-clone.neon'];
 	}
 
 	protected function getCollectors(): array
@@ -78,6 +99,8 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		return [
 			self::getContainer()->getByType(ComponentRemovalCollector::class),
 			self::getContainer()->getByType(ComponentArgumentCollector::class),
+			self::getContainer()->getByType(TypedAddsCollector::class),
+			self::getContainer()->getByType(TypedAddsSiteCollector::class),
 		];
 	}
 
@@ -136,8 +159,8 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneAttached.php'], [
 			[$certain(FormCloneAttached::class), 15, $attached],
 			[$certain(FormCloneAttached::class), 21, $attached],
-			[$possible(FormCloneAttached::class), 28, $mayHold],
-			[$possible(FormCloneAttached::class), 34, $mayHold],
+			[$certain(FormCloneAttached::class), 28, self::onlyFormsUnder('form')],
+			[$certain(FormCloneAttached::class), 34, self::onlyFormsUnder('form')],
 			[$certain(FormCloneHolding::class), 41, $attached],
 			[$possible(FormCloneAttached::class), 46, $mayHold],
 			[$possible(FormCloneAttached::class), 55, $mayHold],
@@ -162,10 +185,10 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 	public function testAGuardReadingTheChildProvesItThroughTheFactory(): void
 	{
 		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneGuarded.php'], [
-			[self::possible(FormCloneGuarded::class), 16, self::mayHold()],
-			[self::possible(FormCloneGuarded::class), 23, self::mayHold()],
+			[self::certain(FormCloneGuarded::class), 16, self::onlyFormsUnder('form')],
+			[self::certain(FormCloneGuarded::class), 23, self::onlyFormsUnder('form')],
 			[self::possible(FormCloneGuarded::class), 30, self::mayHold()],
-			[self::possible(FormCloneGuarded::class), 40, self::mayHold()],
+			[self::certain(FormCloneGuarded::class), 40, self::onlyFormsUnder('added')],
 			[self::possible(FormCloneGuarded::class), 47, self::mayHold()],
 			[self::possible(FormCloneGuarded::class), 54, self::mayHold()],
 		]);
@@ -176,6 +199,24 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneLaterAdd.php'], [
 			[self::possible(FormCloneLaterAdd::class), 20, self::mayHold()],
 			[self::possible(FormCloneLaterAdd::class), 26, self::mayHold()],
+		]);
+	}
+
+	public function testAPresenceCheckOnThisIsJudgedByEveryAddUnderTheName(): void
+	{
+		$files = glob(__DIR__ . '/Fixtures/Rule/CheckedNames/*.php');
+		assert($files !== false);
+		$this->analyse($files, [
+			[self::possible(CheckedAbstract::class), 14, self::mayHold()],
+			[self::certain(CheckedForm::class), 14, self::onlyFormsUnder('form')],
+			[self::possible(CheckedOpen::class), 14, self::mayHold()],
+			[self::possible(CheckedOutside::class), 14, self::mayHold()],
+			[self::certain(CheckedTrait::class), 15, self::onlyFormsUnder('form')],
+			[self::certain(CheckedNullable::class), 16, self::onlyFormsUnder('form')],
+			[self::possible(CheckedUnion::class), 17, self::mayHold()],
+			[self::certain(CheckedFormAdd::class), 19, self::onlyFormsUnder('form')],
+			[self::possible(CheckedDynamicName::class), 20, self::mayHold()],
+			[self::possible(CheckedOtherAdd::class), 20, self::mayHold()],
 		]);
 	}
 
@@ -202,7 +243,7 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[$certain, 226, self::attached()],
 			[self::certain(FormCloneHolding::class), 238, self::attached()],
 			[self::certain(FormCloneHolding::class), 250, self::attached()],
-			[$possible, 261, self::mayHold()],
+			[$certain, 261, self::onlyFormsUnder('added')],
 			[self::possible(FormCloneHolding::class), 273, self::mayHold()],
 			[self::possible(FormCloneHolding::class), 286, self::mayHold()],
 		]);
@@ -568,6 +609,15 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 	private static function fixture(string $site): string
 	{
 		return __DIR__ . '/Fixtures/Rule/Typed/' . $site;
+	}
+
+	private static function onlyFormsUnder(string ...$names): string
+	{
+		return sprintf(
+			'A component-model container clones its attached children, and %s is attached to it here on every path: every component it may hold under %s is a form (what its factory creates and the analysed code adds there); assumes code outside the analysed files adds nothing there.',
+			UiForm::class,
+			implode(' and ', array_map(static fn (string $name): string => "'" . $name . "'", $names)),
+		);
 	}
 
 	private static function mayHold(): string

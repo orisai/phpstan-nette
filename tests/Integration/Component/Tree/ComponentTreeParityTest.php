@@ -64,6 +64,8 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpTypePhp84/EventStoredFirstClassCallable.php:34:form-viaHandler' => 'TextInput ->  maybe',
 		// A row of a multiplier read by a literal name: phpstan-nette's mixed stays where the tree knows only IComponent.
 		'Unit/Forms/Inference/Fixtures/DynamicForm.php:411:items-5' => 'mixed -> Nette\\ComponentModel\\IComponent maybe',
+		// A factory declaring a union by PHPDoc alone (no native return): the read keeps the form, the tree both classes.
+		'Unit/Forms/Inference/Fixtures/Rule/CheckedNames/CheckedUnion.php:16:form' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form,TextInput maybe',
 		// A child the reading method assigns itself (the `unset()` after a guard).
 		'Unit/Forms/Inference/Fixtures/Rule/FormCloneBranchOutcomes.php:160:plain' => '~Unit\\Forms\\Inference\\Fixtures\\Rule\\FormCloneHolding ->  maybe',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong

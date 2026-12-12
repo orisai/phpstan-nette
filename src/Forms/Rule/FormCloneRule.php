@@ -132,20 +132,40 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		[$verdict, $controls, $byControls] = $this->verdict($type);
 		$classes = $type->getObjectClassNames();
 		$attached = $verdict !== self::CERTAIN ? $this->attachedForms($node, $classes, $scope) : null;
-		$constructed = $verdict !== self::CERTAIN && $attached === null
+		$waiting = $verdict !== self::CERTAIN && $attached === null
+			? $this->waitingForms($node, $classes, $scope)
+			: null;
+		$constructed = $verdict !== self::CERTAIN && $attached === null && $waiting === null
 			? $this->constructedForms($node, $classes, $scope)
 			: null;
-		$monitoring = $verdict !== self::CERTAIN && $attached === null && $constructed === null
+		$monitoring = $verdict !== self::CERTAIN && $attached === null && $waiting === null && $constructed === null
 			? $this->monitoringForms($node, $cloned, $classes, $scope)
 			: null;
 		if (
-			($verdict === null && $attached === null && $constructed === null && $monitoring === null)
+			(
+				$verdict === null
+				&& $attached === null
+				&& $waiting === null
+				&& $constructed === null
+				&& $monitoring === null
+			)
 			|| $this->caught($node, $scope)
 		) {
 			return [];
 		}
 
 		$described = $classes === [] ? IComponent::class : implode('|', $classes);
+		if ($waiting !== null) {
+			if ($scope instanceof CollectedDataEmitter) {
+				$scope->emitCollectedData(
+					PendingGuardedCloneCollector::class,
+					[$node->getStartLine(), $described, $waiting[0], $waiting[1], $waiting[2], $verdict !== null],
+				);
+			}
+
+			return [];
+		}
+
 		if ($constructed !== null) {
 			$this->pendConstructed($node, $described, $classes, $constructed, $scope);
 
@@ -379,6 +399,22 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		$copied = $this->keepingClones($this->clonedChildren->formsAt($node, $scope));
 
 		return $copied === null ? null : $copied[0];
+	}
+
+	// A clone of `$this` the trace proves where the children `$this` may hold under a name are forms, which the end of the
+	// run judges (ClonedChildren::deferredAt()), as the clone is the whole operation of its statement; null otherwise.
+
+	/**
+	 * @param list<string> $classes
+	 * @return array{non-empty-list<non-empty-list<array{string|null, list<string>}>>, array<string, array{string, list<string>}>, list<string>}|null
+	 */
+	private function waitingForms(Expr $node, array $classes, Scope $scope): ?array
+	{
+		if (!$this->copiesChildren($classes) || !$this->isWholeOperation($node, $scope)) {
+			return null;
+		}
+
+		return $this->clonedChildren->deferredAt($node, $scope);
 	}
 
 	// The classes of the forms containers the construction of the value's final classes attaches to it and of the

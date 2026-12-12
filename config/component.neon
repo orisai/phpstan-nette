@@ -288,6 +288,9 @@ services:
 		class: OriPhpstan\Nette\Component\Tree\ClonedChildren
 		arguments:
 			tracer: @orisai.nette.component.attachmentTracer
+			children: @orisai.nette.component.children
+			existence: @orisai.nette.component.childExistence
+			finality: @orisai.trace.finality
 		autowired: false
 
 	# Whether a read of a child finds it on an object of a class: the tree and the outside adds, for the existence rule and

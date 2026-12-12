@@ -1548,6 +1548,15 @@ final class ComponentAdds implements ChildAdds
 		return $reason;
 	}
 
+	// A class reflected for a judgement at the end of the run, the judgement told first (withFacts()); null where it is
+	// not known.
+	public function reflectedClass(string $className): ?ClassReflection
+	{
+		$this->reflecting();
+
+		return $this->reflectionProvider->hasClass($className) ? $this->reflected($className) : null;
+	}
+
 	private function reflecting(): void
 	{
 		$this->statistics->fellBack++;

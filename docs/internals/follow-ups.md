@@ -382,26 +382,14 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
 
 ## Tracing
 
-- **The owner's branch-outcome ruling B of 2026-12-11** (design-rulings.md, "The outcome a branch is entered on"; A
-  is implemented):
-  - B, `$this` outside the constructor: `ComponentTreeTraceHooks::assume()` of a presence check on `$this` (`ENTRY`)
-    in a method that is not the constructor holds the name with the objects `TracedComponentChildren` answers for the
-    class (the factory's return classes, every add under the name, the subclass overrides of a closed project, open
-    where the class is open for the name) instead of an object the path does not know; the clone proof then reads it
-    as for a container the trace created. The answer's dependencies (the files read, `SubclassUniverse` values) are
-    recorded through the trace's read files; a spawn test edits the factory and counts the reanalysed files. Fixtures:
-    a factory returning a form, a non-form, a union, a dynamic add under the name, a subclass override closed and
-    open, an abstract class (`FormCloneGuarded::addedOnSomePaths()` and the `?UiForm` factory rows move).
-    The sound half is in (2026-12-11): the attachment trace's lazy read on a container a method running after the
-    constructor may have added to (anywhere but in a final class's constructor) gives an object the path does not know
-    under the name besides the factory's, and a
-    factory declaring a return that may be no component (none, nullable, `void`) adds the child on some paths only
-    (`FormCloneLaterAdd`; `FormCloneAttached` 28/34, `FormCloneUnderChild` 14/20, `FormCloneGuarded` 16/23/30 and
-    `NamedChildrenFixture` 37 moved to possibly; the clones `WarmRunCostSpawnTest` proves run in constructors now). What
-    is left is the precision: the adds under the name need every
-    file, which the trace at the clone does not have, so the clone is to be pended with the names it waits on and
-    judged at the end of the run (as `TypedCloneJudgementRule` judges the typed clone), certain where the factory's
-    return classes and every add under the name are forms and nothing opens the name.
+- **What ruling B of 2026-12-11 leaves possible** (design-rulings.md, "The outcome a branch is entered on"; A and B are
+  implemented): a name under a child of `$this` (`FormCloneUnderChild` 14/20: the deferral would need the class answer
+  of the child's class and the adds under the name to objects of it); an abstract class (its class answer joins its
+  subclasses, not a created child: deferring it needs the join per concrete subclass); a subclass whose factory override
+  also creates a form (`ClosedOverridden`: the override's classes are not read, its declaring is a reason); and
+  `NamedChildrenFixture` 37, a detach of the child read back (the receiver is the factory's object or the one a method
+  running before added, both detached by the unset, but `judge()` proves a detach of one exact object only, since
+  `Values::of()` of several objects is not known complete).
 - **The rest of a statement's order in Latte** ([design-rulings.md](design-rulings.md#the-order-within-a-statement-per-position-owner-agreed-2026-12-11-implemented-2026-12-12)):
   the per-position hooks are in (2026-12-12); what a statement still reads at its end: the parameter methods
   (`setParameters()`, `addParameters()`), the registrations (`addFilter()`, `addFunction()`) and a located render nested

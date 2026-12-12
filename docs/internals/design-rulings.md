@@ -1661,13 +1661,39 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   form-typed value, an invalid name, an arm refused on some paths only stay. Only proven unreachability counts: an arm
   the trace decided itself without `assume()` (an exact object compared with null, `AttachmentTraceHooks::condition()`),
   a body not followed, a spent budget keep today's defaults.
-- **A presence check on `$this` outside the constructor** (OWNER-CONFIRMED 2026-12-11, not implemented yet:
-  follow-ups.md): inside the arm of `isset($this['form'])`, `getComponent('x', false)` truthy or `offsetExists('x')`
-  the clone asks the class answer of the component tree (`TracedComponentChildren`, `ChildAnswer`): certain only where
-  every object the name can hold is a form and the container is not open for it, else "possibly"; never decided by the
-  name; the class answer's dependencies (the files and the hierarchy values) are recorded.
+- **A presence check on `$this` outside the constructor** (OWNER-CONFIRMED 2026-12-11; the design below implemented
+  2026-12-12, owner to confirm): inside the arm of `isset($this['form'])`, `getComponent('x', false)` truthy or
+  `offsetExists('x')`, and after a read `$this['x']`, the trace holds the name present with the factory's objects and
+  the child a method running before may have added (`ComponentTree::childId()`), so the clone is deferred: per path
+  reaching it `AttachmentTraceHooks` records the literal names `$this` holds there for certain, each with the forms the
+  trace created under it (`getDeferred()`, a path the trace proves alone being an alternative of its own);
+  `ClonedChildren::deferredAt()` keeps a name only where the class answer (`TracedComponentChildren`, `ChildAnswer`,
+  tracked) is open for nothing but what a later method may add, the factory or constructor creates forms only (classes
+  keeping nette/forms' `Container::__clone()`), and every object of the class runs the class's own factory (a final
+  class, or a closed project with no scanned subclass declaring it, `ChildExistence::openness()`, its tip added; an
+  abstract class's answer joins its subclasses and stays "possibly"); `FormCloneRule` pends it
+  (`PendingGuardedCloneCollector`) and `GuardedClonePendingJudgement` judges it at the end of the run: certain where on
+  every path some name has every add the analysed code may make under it to an object of the class
+  (`ComponentAdds::allReasons()`, own methods, other files, a handing of the object and subclasses included) a literal
+  add of a form created there, else the "possibly" it had. A dynamic-name add, a handing, an add of a value not created
+  there, a non-form add and a reason with no add all leave it possible. Verified against nette/component-model (3.x and
+  4.0): `offsetExists()` is `getComponent($name, false) !== null`, and `getComponent()` runs `createComponent()`, which
+  throws `UnexpectedValueException` where the factory returns no component and none was added under the name, so a
+  `?Form`, untyped or `void` factory adds no other object to the arm: the arm holds a component the factory returned
+  or an earlier add. Dependencies: the class answer's files and values (`ChildAnswer::track()`), the trace's read
+  files, and the end-of-run judgement's (`ComponentAdds::reflectedClass()` declaring the rerun);
+  `GuardedCloneInvalidationTest` pins an edit of a trait's factory re-analysing the factory and the clone (2 files),
+  an add in another file re-analysing that file alone (1 file, 0 on the rerun), with and without PHPStan reusing the
+  collected-data rules' errors. Fixtures: `CheckedNames` (open project) and `ClosedCheckedNames` (closed). Not built:
+  a name under a child (`$this['holding']['form']`, `FormCloneUnderChild` 14/20: an object earlier methods put under
+  `holding` may hold anything under `form`).
+- **Abstract and interface methods are followed as the join of their known implementations, in a closed project only**
+  (OWNER-CONFIRMED 2026-12-12; the core's work, in progress): until it lands, such a call stays an opaque call of the
+  trace (below, "Not an assumption").
 
 ## The order within a statement, per position (owner agreed 2026-12-11, implemented 2026-12-12)
+
+The per-position interface stays one interface, `Compose\PositionEffects` (OWNER-CONFIRMED 2026-12-12: "Up to you").
 
 The owner agreed that a domain's state follows PHP's order within a statement (the core composes clones, includes and
 nested assignments as positions since orisai/phpstan-trace `general-semantics.md`, "The order of effects within a

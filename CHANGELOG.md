@@ -15,7 +15,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   possibly (`orisai.nette.forms.possiblyCloneNotSupported`), and such a control certainly where the method holding the
   clone added, assigned or created through its factory a form on it, or under its children, before the clone on every path
   (a constructor of an object it creates included; through a factory declaring a component return, on a name no method
-  running before may have added another component to), or inside a guard proving the form its child
+  running before may have added another component to; on `$this`, after a read or inside a presence check of the name
+  — `isset($this['form'])`, `offsetExists()`, `getComponent('form', false)` truthy —, judged at the end of the run:
+  where the class's factory or constructor creates forms only, every object of the class runs that factory (a final
+  class, or one no scanned subclass of a closed project declares it for) and every add the analysed code may make under
+  the name to an object of the class adds a form created there, a factory returning null included, as nette then
+  throws), or inside a guard proving the form its child
   (`$form->getParent() === $c`, an early return on `!==`, `assert()`, an `&&` chain) or a presence check of a name added
   on some paths of a container the method creates (`isset($c['form'])`, `getComponent('form', false) !== null`), until a
   removal, a detach or code the analysis does not read may undo it, and where a `monitor()` callback of a form of `$this` clones the `$this` it
