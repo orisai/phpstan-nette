@@ -9,6 +9,8 @@ use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\UnionType;
+use function count;
 use function in_array;
 
 // The type the rest of the analysis gives a read of a child, narrowed to the classes the component model proves: it
@@ -102,8 +104,24 @@ final class ReadNarrowing
 		return TypeCombinator::union(...$plain);
 	}
 
+	// Of a union, the one member of the class carries it.
 	private function carrier(Type $base, string $class): ?Type
 	{
+		if ($base instanceof UnionType) {
+			$of = [];
+			foreach ($base->getTypes() as $member) {
+				if (self::plain($member)->isSuperTypeOf(new ObjectType($class))->yes()) {
+					$of[] = $member;
+				}
+			}
+
+			if (count($of) !== 1) {
+				return null;
+			}
+
+			$base = $of[0];
+		}
+
 		foreach ($this->narrowings as $narrowing) {
 			$narrowed = $narrowing->narrowedTo($base, $class);
 			if ($narrowed !== null) {

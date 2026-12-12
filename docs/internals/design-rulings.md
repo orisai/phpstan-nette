@@ -2254,6 +2254,31 @@ of its renders (certain findings, false).
   reaching the render (a path leaving it by a throw reaches no render), possibly where only some do; a method no
   lifecycle path calls registers possibly (`Prepared` in `RendererTemplatePropertySpawnTest`).
 
+## A factory declaring classes beside its forms, coordinator's defaults of 2026-12-12 (owner to confirm)
+
+- **A read of a component is every class the factory's body or declaration gives it.** The forms trace answers the
+  forms a `createComponent<Name>()` body returns and drops what else it returns, so `$this['form']` of a factory
+  declared `@return UiForm|TextInput` (PHPDoc alone, a wider native type or none) returning `new TextInput()` on some
+  paths was `UiForm{}` alone, while the component tree, reading the same body, answers both classes; a native union
+  `UiForm|TextInput`, `@return static|UiForm` and `self|UiForm` were narrowed the same way. A class the factory's
+  return type (as PHPStan resolves it, the PHPDoc where valid) names beside the forms, related to none of them, is now
+  a component the read may give (`ComponentModelAccessDynamicReturnTypeExtension::withDeclaredOthers()`), the forms
+  keeping their shapes; a supertype (`IComponent`, `Control`) or a subclass of the form adds nothing. Only the
+  factory of the name counts, not a container's generic `createComponent()` (a Kdyby replicator's row class is no
+  other class of an own child).
+- **The body decides where it returns fewer classes than it declares** (the ruling "A component that is no form has
+  its class on the trace" applied): a factory declared `@return UiForm|TextInput` returning only `new UiForm()` is read
+  as `UiForm{}`, the component tree narrowing the declared union to the class the body creates, as PHPStan itself
+  reports the declared `TextInput` as never returned. In an open project a class that is not final is read as written
+  (R1 of 2026-12-08): a subclass the analysis does not scan may override the factory within its declared type, and
+  that is the open-project trade-off of the shapes, not a proof. No certain finding rests on the narrowing alone: the
+  certain clone of `$this` inside a presence check needs a final class or a closed project with no scanned subclass
+  declaring the factory (`ClonedChildren::deferredAt()`), and `CheckedUnion` stays possible.
+- Fixtures: `tests/Unit/Forms/Component/Fixtures/DumpType/MFactoryDeclaredUnionRead.php` (PHPDoc union, wider and
+  narrower native type, invalid narrower native type, body returning one member in a final and an open class, a
+  generic class, a template, `static`, `self`), `DumpTypePhp84/FactoryDeclaredNativeUnion.php`; the parity exception
+  of `CheckedUnion.php:16` is gone (`ComponentTreeParityTest`).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

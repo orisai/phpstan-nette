@@ -85,12 +85,18 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:61:1387-1401' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderOtherLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:66:1568-1585' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderNonFinal.php:40:931-945' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderNonFinalLeaf',
+		// A factory declaring a form beside another class, its body returning the form alone.
+		'Unit/Forms/Component/Fixtures/DumpType/MFactoryDeclaredUnionRead.php:115:2195-2207' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',
+		'Unit/Forms/Component/Fixtures/DumpType/MFactoryDeclaredUnionRead.php:144:2737-2748' => 'Nette\\Application\\UI\\Form{}|~Unit\\Forms\\Component\\Fixtures\\DumpType\\MFactoryDeclaredGenericHolder<int> -> Nette\\Application\\UI\\Form{}',
+		'Unit/Forms/Component/Fixtures/DumpType/MFactoryDeclaredUnionRead.php:170:3217-3229' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',
+		'Unit/Forms/Component/Fixtures/DumpType/MFactoryDeclaredUnionRead.php:97:1925-1937' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',
 		'Unit/Forms/Component/Fixtures/DumpType/MGenericFactoryLazyReadOpens.php:23:764-797' => 'Nette\\ComponentModel\\IComponent|null -> TextInput|null',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:88:2115-2131' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedLeaf|~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedOtherLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:91:2470-2488' => 'Nette\\Forms\\Form{application?: string, raw?: string} -> ~Doubles\\Forms\\Form\\AppForm{application?: string, raw?: string}|~Doubles\\Forms\\Form\\RawForm{application?: string, raw?: string}',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:92:2681-2699' => 'Nette\\Forms\\Form{application?: string, raw?: string} -> ~Doubles\\Forms\\Form\\AppForm{application?: string, raw?: string}|~Doubles\\Forms\\Form\\RawForm{application?: string, raw?: string}',
 		'Unit/Forms/Component/Fixtures/DumpType/TreeTypedChildren.php:93:2758-2772' => 'Nette\\Application\\UI\\Control -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedLeaf|~Unit\\Forms\\Component\\Fixtures\\DumpType\\TreeTypedOtherLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:83:1564-1598' => 'Nette\\ComponentModel\\IComponent -> HiddenField',
+		'Unit/Forms/Component/Fixtures/DumpTypePhp84/FactoryDeclaredNativeUnion.php:18:480-491' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',
 		// A factory declaring a nullable return adds the child on some paths only.
 		'Unit/Forms/Component/FormCloneVendorTest.php:280:9373-9410' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
 		'Unit/Forms/Component/FormCloneVendorTest.php:285:9555-9585' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',

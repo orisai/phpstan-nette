@@ -168,7 +168,9 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 
 		$resolved = $this->model->resolveFromStore($methodCall, $scope);
 		if ($resolved !== null) {
-			return $resolved;
+			$declared = self::factoriesReturn($receiverType, $methodCall, $scope);
+
+			return $declared === null ? $resolved : self::withDeclaredOthers($resolved, $declared);
 		}
 
 		$fallback = $this->createComponentFallback($methodReflection, $methodCall, $scope);
@@ -267,6 +269,29 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		}
 
 		return $members === [] ? null : TypeCombinator::union(...$members);
+	}
+
+	// The trace answers the forms a factory returns: a class its declared return names beside them, related to none, is a
+	// component it may return instead.
+	private static function withDeclaredOthers(Type $resolved, Type $declared): Type
+	{
+		$known = TypeCombinator::removeNull($resolved);
+		if (!$known->isObject()->yes()) {
+			return $resolved;
+		}
+
+		$others = [];
+		foreach (self::members(TypeCombinator::removeNull($declared)) as $member) {
+			if (
+				$member->isObject()->yes()
+				&& $member->isSuperTypeOf($known)->no()
+				&& $known->isSuperTypeOf($member)->no()
+			) {
+				$others[] = $member;
+			}
+		}
+
+		return $others === [] ? $resolved : TypeCombinator::union($resolved, ...$others);
 	}
 
 	/**
@@ -418,14 +443,20 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			}
 		}
 
+		return self::factoriesReturn($calledOnType, $methodCall, $scope) ?? $defaultType;
+	}
+
+	// What the `createComponent<Name>()` factories of the names declare, null where a name has none.
+	private static function factoriesReturn(Type $calledOnType, MethodCall $methodCall, Scope $scope): ?Type
+	{
 		$args = $methodCall->getArgs();
 		if (count($args) < 1) {
-			return $defaultType;
+			return null;
 		}
 
 		$argType = $scope->getType($args[0]->value);
 		if (count($argType->getConstantStrings()) === 0) {
-			return $defaultType;
+			return null;
 		}
 
 		$types = [];
@@ -433,7 +464,7 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			$componentName = $constantString->getValue();
 			$createName = sprintf('createComponent%s', ucfirst($componentName));
 			if (!$calledOnType->hasMethod($createName)->yes()) {
-				return $defaultType;
+				return null;
 			}
 
 			$method = $calledOnType->getMethod($createName, $scope);
