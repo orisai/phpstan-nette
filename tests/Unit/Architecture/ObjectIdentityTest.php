@@ -226,6 +226,7 @@ final class ObjectIdentityTest extends BaseTestCase
 			],
 			'Latte/Bridge/Tracing/TemplateEffects.php' => [
 				'arrayVariable' => 'cc',
+				'createdBy' => 'b',
 				'fresh' => 'b',
 				'isEngineValue' => 'b',
 				'locatedRenders' => 'bb',

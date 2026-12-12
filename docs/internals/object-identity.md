@@ -56,7 +56,7 @@ and fails on a call not listed (or listed and gone) and on any `spl_object_hash(
 | `Latte/Bridge/Tracing/LatteTraceHooks::statement` (`$bodies`) | method | trace | a |
 | `Latte/Bridge/Tracing/LatteTraceHooks::statement`, `applied` ×2, `assigned`, `called`, `handsOver`, `opaqueCall`, `sited` | statement, assignment, call (and `Frame::getCallSite()`) | trace; site ids until the class is joined | b: summaries and the composer (its `$driven` since this audit) |
 | `Latte/Bridge/Tracing/RenderContextTracer::lifecycleStatesOf` ×2, `withoutFailed` ×2 | `PathState` | one call | c |
-| `Latte/Bridge/Tracing/TemplateEffects::fresh`, `value`, `isEngineValue`, `originIdentity`, `locatedRenders` ×2 | call, `new` | trace | b: summaries (identities compared in process only; `locatedRenders` dedups, insertion order) |
+| `Latte/Bridge/Tracing/TemplateEffects::fresh`, `value`, `isEngineValue`, `originIdentity`, `createdBy`, `locatedRenders` ×2 | call, `new` | trace | b: summaries (identities compared in process only; `locatedRenders` dedups, insertion order) |
 | `Latte/Bridge/Tracing/TemplateEffects::arrayVariable` ×2, `TemplatePathResolver::inClosure` ×2 | nodes | one call | c |
 | `Latte/DeadCode/TemplateVariableReads::*` ×2, `Latte/Declarations/QualifyingTypeVisitor::enterNode` ×3 | nodes | one traversal | b: the tree traversed |
 | `Latte/Postprocess/Eliminator/IteratorEliminator::readsIteratorTemp` ×2, `Latte/Version/Latte2/Latte2EngineReader::macroSets` | nodes, macros | one call | c (dedup, first seen) |
