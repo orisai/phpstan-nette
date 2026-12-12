@@ -250,6 +250,7 @@ final class AttachmentTracer
 			$hooks->getClones(),
 			$hooks->getValueDependencies(),
 			$hooks->getClosedTips(),
+			new RefusedArms($node, $hooks->getOutcomes()),
 		);
 	}
 

@@ -36,6 +36,9 @@ final class ComponentTreeParityTest extends BaseTestCase
 	private const DIFFERENCES = [
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 		// A capitalised name, which no factory answers (phpstan-nette types it by createComponentGrid()).
+		// A child the checking method assigns itself (also below).
+		'Doubles/Component/BranchOutcomes/RefusedArmsControl.php:14:held' => '~Doubles\\Component\\BranchOutcomes\\RefusedArmsChild ->  maybe',
+		'Doubles/Component/BranchOutcomes/RefusedArmsControl.php:41:held' => '~Doubles\\Component\\BranchOutcomes\\RefusedArmsChild ->  maybe',
 		'Doubles/Component/Existence/ExistencePresenter.php:29:Grid' => 'Nette\\Application\\UI\\Control ->  maybe',
 		// A child the reading method assigns itself: the class-level answer sees no add before the read.
 		'Doubles/Component/Tracing/NamedChildrenFixture.php:28:held' => 'Nette\\Application\\UI\\Control ->  maybe',

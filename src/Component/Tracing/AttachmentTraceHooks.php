@@ -16,6 +16,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Nette\Support\MagicProperties;
+use OriPhpstan\Trace\Compose\BudgetListener;
 use OriPhpstan\Trace\Compose\ConditionOutcomes;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
@@ -58,7 +59,6 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\NullableType;
-use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Unset_;
@@ -80,7 +80,12 @@ use function strtolower;
 // The component attachment domain on the Nette model: a `new` of a component creates a detached object, the
 // component model's calls attach and detach it (`AttachmentTransitions`), a value the trace loses sight of may be
 // attached by anyone, and each parent accessor called in the traced body records what its receiver may be there.
-final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, ConditionOutcomes, PositionEffects
+final class AttachmentTraceHooks implements
+	TraceHooks,
+	TerminatingOperations,
+	ConditionOutcomes,
+	PositionEffects,
+	BudgetListener
 {
 
 	private const CALL_RESULT = "\0call:";
@@ -144,6 +149,11 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, C
 
 	/** @var array<string, array{non-empty-list<string>, list<string>}|null> */
 	private array $clones = [];
+
+	/** @var array<string, array{int, int, int, int}> */
+	private array $outcomes = [];
+
+	private bool $budgetSpent = false;
 
 	private ComponentTreeModel $tree;
 
@@ -217,6 +227,29 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, C
 		return $this->clones;
 	}
 
+	// The conditions of the traced body the core handed assume() on the way into code, by RefusedArms::key(): how many
+	// paths it handed and how many of them were refused, on true and on false; none once the trace spent its budget.
+
+	/**
+	 * @return array<string, array{int, int, int, int}>
+	 */
+	public function getOutcomes(): array
+	{
+		return $this->budgetSpent ? [] : $this->outcomes;
+	}
+
+	public function budgetSpent(string $reason): void
+	{
+		$this->budgetSpent = true;
+	}
+
+	private function isEntry(Frame $frame): bool
+	{
+		return $frame->getCallSite() === ''
+			&& $frame->getFile() === $this->entryFile
+			&& $frame->getNode()->getStartFilePos() === $this->entryPosition;
+	}
+
 	// A clone in the traced body itself, before its statement runs: the classes of the forms containers every object the
 	// copied value may be holds as a child or under children on the path, which the component model's
 	// Container::__clone() clones and nette/forms' Container::__clone() refuses (FormCloneVendorTest), with the classes of
@@ -228,11 +261,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, C
 	 */
 	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?array
 	{
-		if (
-			$frame->getCallSite() !== ''
-			|| $frame->getFile() !== $this->entryFile
-			|| $frame->getNode()->getStartFilePos() !== $this->entryPosition
-		) {
+		if (!$this->isEntry($frame)) {
 			return null;
 		}
 
@@ -242,7 +271,7 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, C
 		}
 
 		$key = AttachmentTrace::cloneKey($operation);
-		$proven = self::readsHeld($cloned) ? $this->formsCopied($cloned, $frame, $state) : null;
+		$proven = AttachmentTrace::holdsValueOf($cloned) ? $this->formsCopied($cloned, $frame, $state) : null;
 		$found = $proven;
 		if (array_key_exists($key, $this->clones)) {
 			$known = $this->clones[$key];
@@ -312,25 +341,6 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, C
 		}
 
 		return null;
-	}
-
-	// A local, `$this`, a property of `$this` or a child of either read by literal names: what the path holds there, with
-	// no call evaluated again.
-	private static function readsHeld(Expr $expr): bool
-	{
-		while ($expr instanceof ArrayDimFetch) {
-			if (!$expr->dim instanceof String_) {
-				return false;
-			}
-
-			$expr = $expr->var;
-		}
-
-		if ($expr instanceof PropertyFetch) {
-			return $expr->var instanceof Variable && $expr->var->name === 'this' && $expr->name instanceof Identifier;
-		}
-
-		return $expr instanceof Variable && is_string($expr->name);
 	}
 
 	/**
@@ -1036,6 +1046,24 @@ final class AttachmentTraceHooks implements TraceHooks, TerminatingOperations, C
 	// `$form` is is no child of the containers the outcome rules out; null where the tree holds it there for certain.
 	// Then what a check of a child by name proves (ComponentTreeModel::assumed()).
 	public function assume(Expr $condition, bool $outcome, Frame $frame, PathState $state): ?PathState
+	{
+		$assumed = $this->assumed($condition, $outcome, $frame, $state);
+		if ($this->isEntry($frame)) {
+			$key = RefusedArms::key($condition);
+			$counts = $this->outcomes[$key] ?? [0, 0, 0, 0];
+			$at = $outcome ? 0 : 2;
+			$counts[$at]++;
+			if ($assumed === null) {
+				$counts[$at + 1]++;
+			}
+
+			$this->outcomes[$key] = $counts;
+		}
+
+		return $assumed;
+	}
+
+	private function assumed(Expr $condition, bool $outcome, Frame $frame, PathState $state): ?PathState
 	{
 		$guard = self::parentGuard($condition, $outcome);
 		if ($guard === null) {

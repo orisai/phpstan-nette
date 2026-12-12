@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor;
+use OriPhpstan\Nette\Component\Tracing\AttachmentTrace;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
@@ -95,7 +96,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			$errors = [];
 			foreach ($node->vars as $var) {
 				if ($var instanceof ArrayDimFetch && $var->dim !== null) {
-					$errors = array_merge($errors, $this->check($var->var, $var->dim, 'isset()', $scope));
+					$errors = array_merge($errors, $this->check($node, $var->var, $var->dim, 'isset()', $scope));
 				}
 			}
 
@@ -110,7 +111,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			&& isset($node->getArgs()[0])
 			&& !$node->getArgs()[0]->unpack
 		) {
-			return $this->check($node->var, $node->getArgs()[0]->value, 'offsetExists()', $scope);
+			return $this->check($node, $node->var, $node->getArgs()[0]->value, 'offsetExists()', $scope);
 		}
 
 		if ($node->getAttribute(ExistenceCheckMarkingNodeVisitor::ATTRIBUTE) === true) {
@@ -170,7 +171,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		$owner = $receiver instanceof Variable && $receiver->name === 'this' && $scope->isInClass()
 			? $scope->getClassReflection()->getName()
 			: implode('|', $classes);
-		$judged = $this->judged($receiver, $name, $classes, $scope);
+		$judged = $this->judged($node, $receiver, $name, $classes, $scope);
 		if ($judged === null) {
 			return [];
 		}
@@ -211,7 +212,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	/**
 	 * @return list<IdentifierRuleError>
 	 */
-	private function check(Expr $receiver, Expr $nameExpr, string $spelling, Scope $scope): array
+	private function check(Node $node, Expr $receiver, Expr $nameExpr, string $spelling, Scope $scope): array
 	{
 		$names = $scope->getType($nameExpr)->getConstantStrings();
 		$classes = count($names) === 1 ? $this->containerClasses($receiver, 'offsetExists', $scope) : null;
@@ -224,6 +225,10 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			? $scope->getClassReflection()->getName()
 			: implode('|', $classes);
 		$judged = $this->observed($receiver, $name, $scope);
+		if ($judged === null && $this->refused($node, $receiver, $scope)) {
+			return [];
+		}
+
 		if ($judged === null) {
 			$partials = $this->classLevel($receiver, $name, $classes, $scope);
 			if ($partials === null) {
@@ -267,7 +272,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	 * @param list<string> $classes
 	 * @return array{0: Certainty::*, 1: list<string>, 2?: list<string>}|array{pending: non-empty-list<Partial>}|null
 	 */
-	private function judged(Expr $receiver, string $name, array $classes, Scope $scope): ?array
+	private function judged(Node $node, Expr $receiver, string $name, array $classes, Scope $scope): ?array
 	{
 		$partials = $this->classLevel($receiver, $name, $classes, $scope);
 		$class = $partials === null || self::pending($partials)
@@ -277,7 +282,12 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			return $class;
 		}
 
-		$observed = $this->observed($receiver, $name, $scope) ?? $class;
+		$observed = $this->observed($receiver, $name, $scope);
+		if ($observed === null && $this->refused($node, $receiver, $scope)) {
+			return null;
+		}
+
+		$observed ??= $class;
 		if (
 			$observed !== null
 			&& $observed[0] === Certainty::NEVER
@@ -356,6 +366,15 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 				[$kind, $name, $owner, $line, $partials, $followUp],
 			);
 		}
+	}
+
+	// The trace of the body holding a read of a value it holds proves no path reaches the read: no path did, and it lies
+	// in an arm every path the trace handed was refused on (AttachmentTrace::isRefused()).
+	private function refused(Node $node, Expr $receiver, Scope $scope): bool
+	{
+		$trace = AttachmentTrace::holdsValueOf($receiver) ? $this->tracer->traceAt($scope) : null;
+
+		return $trace !== null && $trace->isRefused($node);
 	}
 
 	// What the trace of the body holding the read found the receiver holding there, unless the receiver is $this and

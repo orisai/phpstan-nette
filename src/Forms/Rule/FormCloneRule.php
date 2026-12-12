@@ -129,7 +129,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 	private function errors(Expr $node, Expr $cloned, Scope $scope): array
 	{
 		$type = $scope->getType($cloned);
-		[$verdict, $controls] = $this->verdict($type);
+		[$verdict, $controls, $byControls] = $this->verdict($type);
 		$classes = $type->getObjectClassNames();
 		$attached = $verdict !== self::CERTAIN ? $this->attachedForms($node, $classes, $scope) : null;
 		$constructed = $verdict !== self::CERTAIN && $attached === null
@@ -212,6 +212,11 @@ final class FormCloneRule implements MultipleNodeTypesRule
 			];
 		}
 
+		// The class-level answer stands for what the trace would hold, and the trace proves no path reaches the clone.
+		if ($byControls && $this->clonedChildren->refusedAt($node, $cloned, $scope)) {
+			return [];
+		}
+
 		return [
 			RuleErrorBuilder::message(sprintf(
 				'Cloning %s may throw %s: nette/forms does not support cloning a form or container.',
@@ -282,8 +287,8 @@ final class FormCloneRule implements MultipleNodeTypesRule
 	}
 
 	/**
-	 * @return array{self::CERTAIN|self::POSSIBLE|null, bool} the verdict, and whether a possible one comes from a
-	 * component-model container's children
+	 * @return array{self::CERTAIN|self::POSSIBLE|null, bool, bool} the verdict, whether a possible one comes from a
+	 * component-model container's children, and whether from them alone
 	 */
 	private function verdict(Type $type): array
 	{
@@ -297,12 +302,14 @@ final class FormCloneRule implements MultipleNodeTypesRule
 					? self::POSSIBLE
 					: null,
 				false,
+				false,
 			];
 		}
 
 		$certain = 0;
 		$possible = false;
 		$controls = false;
+		$otherwise = false;
 		foreach ($classes as $class) {
 			if (!$this->reflectionProvider->hasClass($class)) {
 				continue;
@@ -315,6 +322,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 					$certain++;
 				} elseif ($reaches === null) {
 					$possible = true;
+					$otherwise = true;
 				}
 
 				continue;
@@ -341,14 +349,15 @@ final class FormCloneRule implements MultipleNodeTypesRule
 				&& $forms->isSuperTypeOf(new ObjectType($class))->maybe()
 			) {
 				$possible = true;
+				$otherwise = true;
 			}
 		}
 
 		if ($certain === count($classes)) {
-			return [self::CERTAIN, false];
+			return [self::CERTAIN, false, false];
 		}
 
-		return [$certain > 0 || $possible ? self::POSSIBLE : null, $controls];
+		return [$certain > 0 || $possible ? self::POSSIBLE : null, $controls, $controls && !$otherwise && $certain === 0];
 	}
 
 	// The classes of the forms containers the component trace proves attached at the clone to every object it copies, on

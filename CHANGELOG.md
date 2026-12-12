@@ -19,7 +19,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`$form->getParent() === $c`, an early return on `!==`, `assert()`, an `&&` chain) or a presence check of a name added
   on some paths of a container the method creates (`isset($c['form'])`, `getComponent('form', false) !== null`), until a
   removal, a detach or code the analysis does not read may undo it, and where a `monitor()` callback of a form of `$this` clones the `$this` it
-  receives (possibly where the ancestor it receives may be further up), and where the value is of a final class whose
+  receives (possibly where the ancestor it receives may be further up), a clone of a value the component trace holds in an
+  arm it proves no path enters (as for the component reads) not reported where only the control's factories make it
+  possible, and where the value is of a final class whose
   constructor attaches a form on every path and whose own code removes no child (`clone $this` in it included, unless the
   constructor may run the clone), judged at the end of the run: possibly where any analysed code may remove the form from
   an object of the class (`removeComponent()`, `unset($c[…])`, `offsetUnset()`, `setParent(null)`, a method called by a
@@ -239,7 +241,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   component throws (`Nette\InvalidArgumentException` or a supertype), and an `isset()` whose answer the tree proves (always with a factory, never on a
   container the method creates or on a class nothing adds the child to); the right operand of `$c['x'] ?? …` and a
   `$c['x'] === null` arm do not run where the container holds the child, as a component container's read never gives
-  null; the existence
+  null; a read or an `isset()` of a local, `$this` or a child of either in an arm the component trace proves no path
+  enters (every path it handed the condition refused it: an if's, elseif's or else's arm, the rest after an early return
+  or `assert()`, a ternary's or match's arm, the right operand of `&&` and `||`) is not reported, a finding not resting
+  on the trace (an invalid name) is; the existence
   findings of forms share the identifiers (`orisai.nette.component.noSuchComponent`,
   `orisai.nette.component.possiblyNoSuchComponent`, `orisai.nette.component.constantExistenceCheck`,
   `orisai.nette.component.shapeInvalidComponentName`)

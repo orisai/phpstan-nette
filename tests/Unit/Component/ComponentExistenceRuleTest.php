@@ -192,6 +192,34 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		]);
 	}
 
+	// An arm the trace proves no path enters reports no read or check of a value the trace holds; an arm refused on some
+	// paths only, one the trace decided without assume() (an exact object compared with null) and a finding resting on
+	// the name alone stay.
+	public function testAnArmEveryPathIsRefusedReportsNoRead(): void
+	{
+		$control = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\BranchOutcomes\\RefusedArmsControl';
+		$this->analyse([__DIR__ . '/../../Doubles/Component/BranchOutcomes/RefusedArmsControl.php'], [
+			["Component 'held' in isset() always exists on $control.", 14, self::RUNS_FACTORY],
+			["Component 'held' in offsetExists() always exists on $control.", 22, self::RUNS_FACTORY],
+			[
+				"Component 'missing' does not exist on $control.",
+				34,
+				"No path holds it here, and $control declares no createComponentMissing().",
+			],
+			["Component 'held' in isset() always exists on $control.", 41, self::RUNS_FACTORY],
+			[
+				"Component path 'in-' has an invalid segment ''.",
+				42,
+				'A component name must be a non-empty alphanumeric string.',
+			],
+			[
+				"Component 'missing' in isset() never exists on $control.",
+				51,
+				'No path holds it here, and no factory creates it.',
+			],
+		]);
+	}
+
 	// A component container's offsetGet() never gives null: the right operand of `$this['x'] ?? …` and a `$this['x'] ===
 	// null` arm do not run where the child is held; a foreign ArrayAccess, an array and a child held on some paths
 	// may still fall through.
