@@ -55,7 +55,9 @@ final class DependencyEdgeEmitterTest extends BaseTestCase
 
 		$printed = (new Standard())->prettyPrint([$resultMain->stmts[0]]);
 		self::assertSame(
-			'\OriPhpstan\Nette\Latte\Runtime\Helpers::analyzed(\\' . TemplateClassName::forPath('templates/foo.latte')
+			'\OriPhpstan\Nette\Latte\Runtime\Helpers::analyzed(\\' . TemplateClassName::edgeForPath(
+				'templates/foo.latte',
+			)
 			. '::class);',
 			$printed,
 		);
@@ -79,8 +81,8 @@ final class DependencyEdgeEmitterTest extends BaseTestCase
 		self::assertCount(2, $resultMain->stmts, 'duplicate neighbor rel path must be deduped to one call');
 
 		$printed = (new Standard())->prettyPrint($resultMain->stmts);
-		$barClass = TemplateClassName::forPath('templates/bar.latte');
-		$fooClass = TemplateClassName::forPath('templates/foo.latte');
+		$barClass = TemplateClassName::edgeForPath('templates/bar.latte');
+		$fooClass = TemplateClassName::edgeForPath('templates/foo.latte');
 
 		$posBar = self::assertStrPos($printed, $barClass);
 		$posFoo = self::assertStrPos($printed, $fooClass);
@@ -122,8 +124,8 @@ final class DependencyEdgeEmitterTest extends BaseTestCase
 
 		$printed = (new Standard())->prettyPrintFile($result);
 
-		$barClass = TemplateClassName::forPath('templates/bar.latte');
-		$fooClass = TemplateClassName::forPath('templates/foo.latte');
+		$barClass = TemplateClassName::edgeForPath('templates/bar.latte');
+		$fooClass = TemplateClassName::edgeForPath('templates/foo.latte');
 
 		self::assertStringContainsString("Helpers::analyzed(\\$barClass::class);", $printed);
 		self::assertStringContainsString("Helpers::analyzed(\\$fooClass::class);", $printed);
@@ -239,7 +241,7 @@ final class DependencyEdgeEmitterTest extends BaseTestCase
 		self::assertTrue($posBar < $posFoo, 'slice refs must be emitted sorted by class name');
 	}
 
-	// emit() (LatteTpl_ neighbor refs) and emitSliceRefs() (LatteSlice_ includer refs) are two
+	// emit() (LatteEdge_ neighbor refs) and emitSliceRefs() (LatteSlice_ includer refs) are two
 	// independent prepends over the SAME main() body - both must coexist, neither ever clobbers
 	// the other's already-prepended calls.
 	public function testEmitSliceRefsComposesWithPriorEmitCall(): void
@@ -261,7 +263,7 @@ final class DependencyEdgeEmitterTest extends BaseTestCase
 		self::assertSame($existing, $resultMain->stmts[2], 'original body statement is preserved last');
 
 		$printed = (new Standard())->prettyPrint($resultMain->stmts);
-		self::assertStringContainsString(TemplateClassName::forPath('templates/target.latte'), $printed);
+		self::assertStringContainsString(TemplateClassName::edgeForPath('templates/target.latte'), $printed);
 		self::assertStringContainsString(SliceClassName::forPath('templates/includer.latte'), $printed);
 	}
 

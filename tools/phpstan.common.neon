@@ -110,6 +110,11 @@ parameters:
 			identifier: cast.useless
 			count: 1
 			path: ../src/Forms/Type/FormValuesObjectShapeType.php
+		# A neighbour's edge class is reflected without compiling the template: BetterReflection is outside PHPStan's BC
+		# promise, as every other source locator use (docs/internals/phpstan-workarounds.md).
+		-
+			identifiers: [new.internalClass, method.internalClass]
+			path: ../src/Latte/Reflection/LatteTemplateSourceLocator.php
 		-
 			identifier: cast.useless
 			count: 1

@@ -34,7 +34,7 @@ final class DependencyEdgeEmitter
 	public function emit(array $stmts, array $neighborRelPaths): array
 	{
 		return $this->emitClassRefs($stmts, array_map(
-			static fn (string $rel): string => TemplateClassName::forPath($rel),
+			static fn (string $rel): string => TemplateClassName::edgeForPath($rel),
 			$neighborRelPaths,
 		));
 	}

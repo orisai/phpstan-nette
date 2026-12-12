@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Reflection\LatteTemplateSourceLocator;
 use PHPStan\BetterReflection\Identifier\Identifier;
 use PHPStan\BetterReflection\Identifier\IdentifierType;
+use PHPStan\BetterReflection\Reflection\ReflectionClass;
 use PHPStan\BetterReflection\Reflector\Reflector;
 use PHPStan\Reflection\BetterReflection\SourceLocator\OptimizedSingleFileSourceLocatorFactory;
 use PHPStan\Reflection\BetterReflection\SourceLocator\OptimizedSingleFileSourceLocatorRepository;
@@ -278,6 +279,76 @@ final class LatteTemplateSourceLocatorTest extends BaseTestCase
 			$identifier = new Identifier('LatteSlice_deadbeef', new IdentifierType(IdentifierType::IDENTIFIER_CLASS));
 
 			self::assertNull($locator->locateIdentifier($this->createMock(Reflector::class), $identifier));
+		} finally {
+			FileSystem::delete($fixture['projectRoot']);
+		}
+	}
+
+	public function testAnEdgeClassIsReflectedFromTheTemplateFileWithoutCompilingIt(): void
+	{
+		$fixture = $this->createTempLatteFixture();
+
+		try {
+			$relativePath = ProjectRelativePath::relativize($fixture['projectRoot'], $fixture['latteFile']);
+			$className = TemplateClassName::edgeForPath($relativePath);
+
+			$factory = $this->createMock(OptimizedSingleFileSourceLocatorFactory::class);
+			$factory->expects(self::never())->method('create');
+
+			$locator = new LatteTemplateSourceLocator(
+				new OptimizedSingleFileSourceLocatorRepository($factory),
+				new LatteUniverse([$fixture['templatesDir']], $fixture['projectRoot']),
+				'/nonexistent/latte-slice-store',
+				true,
+			);
+
+			$reflection = $locator->locateIdentifier(
+				$this->createMock(Reflector::class),
+				new Identifier($className, new IdentifierType(IdentifierType::IDENTIFIER_CLASS)),
+			);
+
+			self::assertInstanceOf(ReflectionClass::class, $reflection);
+			self::assertSame($className, $reflection->getName());
+			self::assertSame($fixture['latteFile'], $reflection->getFileName());
+			self::assertTrue($reflection->isFinal());
+			self::assertSame([], $reflection->getMethods());
+			self::assertNull($reflection->getParentClassName());
+		} finally {
+			FileSystem::delete($fixture['projectRoot']);
+		}
+	}
+
+	public function testAnEdgeClassOfNoTemplateIsNotFound(): void
+	{
+		$fixture = $this->createTempLatteFixture();
+
+		try {
+			$factory = $this->createMock(OptimizedSingleFileSourceLocatorFactory::class);
+			$factory->expects(self::never())->method('create');
+
+			$enabled = new LatteTemplateSourceLocator(
+				new OptimizedSingleFileSourceLocatorRepository($factory),
+				new LatteUniverse([$fixture['templatesDir']], $fixture['projectRoot']),
+				'/nonexistent/latte-slice-store',
+				true,
+			);
+			$disabled = new LatteTemplateSourceLocator(
+				new OptimizedSingleFileSourceLocatorRepository($factory),
+				new LatteUniverse([$fixture['templatesDir']], $fixture['projectRoot']),
+				'/nonexistent/latte-slice-store',
+				false,
+			);
+
+			$unknown = new Identifier('LatteEdge_deadbeef', new IdentifierType(IdentifierType::IDENTIFIER_CLASS));
+			$known = new Identifier(
+				TemplateClassName::edgeForPath(
+					ProjectRelativePath::relativize($fixture['projectRoot'], $fixture['latteFile']),
+				),
+				new IdentifierType(IdentifierType::IDENTIFIER_CLASS),
+			);
+
+			self::assertNull($enabled->locateIdentifier($this->createMock(Reflector::class), $unknown));
+			self::assertNull($disabled->locateIdentifier($this->createMock(Reflector::class), $known));
 		} finally {
 			FileSystem::delete($fixture['projectRoot']);
 		}
