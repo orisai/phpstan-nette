@@ -17,6 +17,7 @@ use function is_string;
 use function ltrim;
 use function preg_match_all;
 use function spl_object_id;
+use function strncmp;
 use function strpos;
 use function strtolower;
 use function substr;
@@ -26,7 +27,7 @@ use const PREG_SET_ORDER;
 // the classes it creates and exposes, and each use of a value - its receiver classes as far as the file declares them
 // (a native or PHPDoc type, `new`, a template the trace knows the calls of), `?` when it does not.
 /**
- * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>}
+ * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>, flow: 'attached'|'fresh'|'open'|'superseded'|null, fresh: string|null}
  * @phpstan-type Creation array{kind: 'new'|'class'|'static', class: string, line: int, inClass: string|null, method: string|null}
  */
 final class FileUses
@@ -74,8 +75,16 @@ final class FileUses
 	/** @var array<int, list<string>> */
 	private array $attachedTo = [];
 
-	/** @var list<array{class: string|null, method: string|null, variable: string, line: int}> */
-	private array $variableWrites = [];
+	/** @var array<int, array{AttachmentFlow::ATTACHED|AttachmentFlow::FRESH|AttachmentFlow::OPEN, string|null}> */
+	private array $renders = [];
+
+	/** @var array<int, true> */
+	private array $superseded = [];
+
+	/** @var array<string, true> */
+	private array $passesItself = [];
+
+	private bool $changesAction = false;
 
 	/** @var array<int, true> */
 	private array $classFilters = [];
@@ -126,15 +135,18 @@ final class FileUses
 		return $this->uses;
 	}
 
-	// The lines a method or function assigns a local variable on: an attached variable assigned again renders another
-	// value.
-
-	/**
-	 * @return list<array{class: string|null, method: string|null, variable: string, line: int}>
-	 */
-	public function variableWrites(): array
+	// Whether code of the class hands `$this` on as a value (an argument, an assigned or a stored value), so an object of
+	// it may attach itself.
+	public function passesItself(string $class): bool
 	{
-		return $this->variableWrites;
+		return isset($this->passesItself[strtolower($class)]);
+	}
+
+	// Whether the file calls changeAction() or switch() on another object than `$this`, a presenter's action set from
+	// outside its own code.
+	public function changesAction(): bool
+	{
+		return $this->changesAction;
 	}
 
 	/**
@@ -142,6 +154,14 @@ final class FileUses
 	 */
 	private function statements(array $nodes): void
 	{
+		$script = [];
+		foreach ($nodes as $node) {
+			if (!$node instanceof Stmt\Namespace_) {
+				$script[] = $node;
+			}
+		}
+
+		$this->flow($script);
 		foreach ($nodes as $node) {
 			if ($node instanceof Stmt\Namespace_) {
 				$this->namespace = $node->name === null ? '' : $node->name->toString();
@@ -242,11 +262,26 @@ final class FileUses
 		}
 
 		$statements = $node instanceof Expr\ArrowFunction ? [$node->expr] : ($node->getStmts() ?? []);
+		if ($node instanceof Stmt\Function_ || $node instanceof Stmt\ClassMethod) {
+			$this->flow($statements);
+		}
+
 		$this->collectVariables($statements, $variables);
 		$this->body($statements, $variables, $class, $method, $node);
 	}
 
-	// The classes each variable of a body may hold: its declared type, the classes it is assigned from, unknown otherwise.
+	/**
+	 * @param array<Node> $statements
+	 */
+	private function flow(array $statements): void
+	{
+		$flow = AttachmentFlow::of($statements);
+		$this->renders += $flow->renders();
+		$this->superseded += $flow->superseded();
+	}
+
+	// The classes each variable of a body may hold: its declared types and the classes it is assigned from, unknown when
+	// neither names one.
 
 	/**
 	 * @param array<Node> $nodes
@@ -262,7 +297,7 @@ final class FileUses
 			foreach ($node->getComments() as $comment) {
 				if ($comment instanceof Doc) {
 					foreach ($this->docTypes($comment->getText(), 'var') as $name => $types) {
-						$variables[$name] = $types;
+						$variables[$name] = self::union($variables[$name] ?? [], $types);
 					}
 				}
 			}
@@ -271,16 +306,31 @@ final class FileUses
 				($node instanceof Expr\Assign || $node instanceof Expr\AssignRef)
 				&& $node->var instanceof Expr\Variable
 				&& is_string($node->var->name)
-				&& !isset($variables[$node->var->name])
 			) {
 				$classes = $this->classesOf($node->expr, $variables);
 				if ($classes !== [self::UNKNOWN]) {
-					$variables[$node->var->name] = $classes;
+					$variables[$node->var->name] = self::union($variables[$node->var->name] ?? [], $classes);
 				}
 			}
 
 			$this->collectVariables(self::children($node), $variables);
 		}
+	}
+
+	/**
+	 * @param list<string> $classes
+	 * @param list<string> $more
+	 * @return list<string>
+	 */
+	private static function union(array $classes, array $more): array
+	{
+		foreach ($more as $class) {
+			if (!in_array($class, $classes, true)) {
+				$classes[] = $class;
+			}
+		}
+
+		return $classes;
 	}
 
 	/**
@@ -318,14 +368,24 @@ final class FileUses
 
 		if ($node instanceof Expr\Assign || $node instanceof Expr\AssignRef || $node instanceof Expr\AssignOp) {
 			$this->writeTargets[spl_object_id($node->var)] = true;
-			if ($node->var instanceof Expr\Variable && is_string($node->var->name)) {
-				$this->variableWrites[] = [
-					'class' => $class,
-					'method' => $method,
-					'variable' => $node->var->name,
-					'line' => $node->getStartLine(),
-				];
-			}
+		}
+
+		if (
+			($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall)
+			&& $node->name instanceof Identifier
+			&& in_array($node->name->toLowerString(), ['changeaction', 'switch'], true)
+			&& !($node->var instanceof Expr\Variable && $node->var->name === 'this')
+		) {
+			$this->changesAction = true;
+		}
+
+		if (
+			$node instanceof Expr\Variable
+			&& $node->name === 'this'
+			&& $class !== null
+			&& self::handsOn($node, $parent)
+		) {
+			$this->passesItself[strtolower($class)] = true;
 		}
 
 		if (
@@ -390,6 +450,16 @@ final class FileUses
 			return;
 		}
 
+		$flow = null;
+		$fresh = null;
+		if ($use[0] === 'attach') {
+			$flow = isset($this->superseded[spl_object_id($node)]) ? 'superseded' : null;
+		} elseif ($use[0] === 'call' && strncmp((string) $use[1], 'render', 6) === 0) {
+			[$flow, $fresh] = $node instanceof Expr\New_ && $node->class instanceof Name
+				? [AttachmentFlow::FRESH, $node->class->toLowerString()]
+				: $this->renders[spl_object_id($node)] ?? [AttachmentFlow::OPEN, null];
+		}
+
 		$this->uses[] = [
 			'kind' => $use[0],
 			'member' => $use[1],
@@ -399,7 +469,26 @@ final class FileUses
 			'method' => $method,
 			'variable' => $node instanceof Expr\Variable && is_string($node->name) ? $node->name : null,
 			'receivers' => $receivers ?? [],
+			'flow' => $flow,
+			'fresh' => $fresh,
 		];
+	}
+
+	private static function handsOn(Expr\Variable $self, Node $parent): bool
+	{
+		return !(
+			($parent instanceof Expr\PropertyFetch
+				|| $parent instanceof Expr\NullsafePropertyFetch
+				|| $parent instanceof Expr\MethodCall
+				|| $parent instanceof Expr\NullsafeMethodCall)
+				&& $parent->var === $self
+			|| ($parent instanceof Expr\ClassConstFetch || $parent instanceof Expr\StaticPropertyFetch || $parent instanceof Expr\StaticCall)
+				&& $parent->class === $self
+			|| $parent instanceof Stmt\Return_
+			|| $parent instanceof Expr\Instanceof_
+			|| $parent instanceof Expr\BinaryOp\Identical
+			|| $parent instanceof Expr\BinaryOp\NotIdentical
+		);
 	}
 
 	private static function isValue(Expr $node): bool

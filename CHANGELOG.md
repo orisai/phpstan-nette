@@ -362,20 +362,24 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   class no autoloader loads is read too, with PHPStan's types), and they are judged by the render paths of their renderers (with `checkUninitializedProperties: true`): a property every
   render assigns is initialised for PHPStan, and one a render does not assign is reported where the template is
   rendered — the `->render()`/`->renderToString()` call, a presenter's `render<View>()` or `action<View>()` method, else
-  the class — also for a template created at a call site (`$templateFactory->createTemplate($this, X::class)`,
+  the class — a presenter's template judged by the class Nette creates for the request's action (`<Base><Action>Template`
+  where it exists, else `<Base>Template`; the view plays no part) — also for a template created at a call site (`$templateFactory->createTemplate($this, X::class)`,
   `$this->createTemplate(X::class)`, `new X($latte)`, which gets nothing from the factory), judged at the render call
   of that object, as
   `orisai.nette.latte.templatePropertyUninitialized` / `orisai.nette.latte.templatePropertyPossiblyUninitialized`
   instead of PHPStan's `property.uninitialized`; test code (unless `component.adds.fromTests` counts it) and files only
   reading a template's properties leave no template class to PHPStan; a control's `$presenter` is initialised where
   every creation of the control is a component factory of a presenter or an attached control (or an `addComponent()`
-  of one, a `render()` after it in the same body included unless the variable is assigned again in between; selecting children by class, `getComponents(false,
-  X::class)`, creates none), and possibly uninitialised where first-party code renders the control outside one; a
+  of one, a `render()` after it in the same body included where the variable holds the attached object on every path;
+  selecting children by class, `getComponents(false, X::class)`, creates none), uninitialised where every render of the
+  control renders a `new` object of it no path attached and no object of it is attached anywhere (an attach whose object a
+  new one replaced before such a render counts for nothing), and possibly uninitialised where first-party code renders
+  the control outside one otherwise; a
   property a shared base template class declares is judged for each concrete template class extending it, and PHPStan's
   report on the base class is replaced only when every concrete class is answered; where a template class stays with
   PHPStan's `property.uninitialized` because the analysis cannot follow a template object (a creation with a
   non-constant class, a template stored or passed to code it does not read, a presenter's per-action template
-  classes), a note `orisai.nette.latte.templatePropertiesNotFollowed` stands at that site; a value the template factory assigns that the property's type rejects is reported as
+  classes where something may change the action before the template is created), a note `orisai.nette.latte.templatePropertiesNotFollowed` stands at that site; a value the template factory assigns that the property's type rejects is reported as
   `orisai.nette.latte.templatePropertyFactoryTypeError` on nette/application before 3.2.7 (it throws a `TypeError`) and
   is skipped since (the property must then be assigned like any other)
 - Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services telling the tracer which template a library call
@@ -724,7 +728,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Latte: the template property judge scans the first-party files outside the render paths that mention a template
   or control class (`FileUses`, parsed through the shared rich parser only when the store key changes; the key holds
   each file's test-code exclusion and the installed nette/application version; `TemplatePropertyJudge::FORMAT_VERSION`
-  6, classes judged per concrete class and answered per declaring class, notes, a finding's `kind`, its location class, `line` and `renderer`); a render context carries its render statement
+  7, a local's attachment at a render by a forward pass over its body (`AttachmentFlow`), a presenter's per-action
+  classes judged per entry action, classes judged per concrete class and answered per declaring class, notes, a finding's `kind`, its location class, `line` and `renderer`); a render context carries its render statement
   and the creations of the template object it renders, a presenter's own its entry action (`RenderContextFact::getSite()`,
   `getCreations()`, `getAction()`, `PhpFactsCache::FORMAT_VERSION` 73), `new` of a template class is a template origin of the trace, and
   `TemplatePropertyRule` tracks the answers of every class

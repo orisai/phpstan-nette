@@ -1041,9 +1041,45 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   OWNER-CONFIRMED 2026-12-04: "I generally agree with everything including your recommendations"): `$c = new X; $presenter->addComponent($c, 'x');
   $c->render();` — an `addComponent()` of a value of the control is a creation by the receiver (a presenter or an
   attached control, as for a component factory; a receiver of unknown class is no claim), and a `render*()` of the same
-  variable in the same method or function on a later line is no render outside a presenter (`FileUses` kind `attach`);
-  one assigning the variable again on a line in between renders another object, outside a presenter (2026-12-11,
-  owner to confirm).
+  variable in the same method or function where it holds the attached object on every path is no render outside a
+  presenter (`FileUses` kind `attach`, `AttachmentFlow`).
+- **After a reassignment the render is the render of the newly assigned value** (OWNER-CONFIRMED 2026-12-12: "It is
+  certainly not assigned", of `$control = new ArticleControl(); $this->addComponent($control, 'article'); $control =
+  new ArticleControl(); $control->render();`, replacing the default of 2026-12-11 that made it a possible outside
+  render): the render is judged exactly as if the earlier attach had never been written, so an unconditional
+  reassignment to a `new`, never attached object gets the finding a control that is never attached gets
+  (`$c = new ArticleControl(); $c->render();`), and that one is certain since the same day: where every render of the
+  control outside a presenter renders such an object and no object of it is attached or handed on anywhere, `$presenter`
+  "is not assigned on any render path" (`templatePropertyUninitialized`, the site in the tip). It stays possible where
+  it is not provable. The rows (`TemplatePropertiesReassignmentSpawnTest`, one control each; before = v1.x of
+  2026-12-11):
+
+  | case | before | after |
+  | --- | --- | --- |
+  | `$c = new X; $c->render();`, never attached | possibly | **certain** |
+  | `(new X)->render();` | possibly | **certain** |
+  | attach, `$c = new X;`, render (the ruling's case) | possibly | **certain** |
+  | attach, `if/else` both `$c = new X;`, render | possibly | **certain** |
+  | `foreach { $c = new X; $c->render(); }` | possibly | **certain** |
+  | attach, `if` alone `$c = new X;` (some path keeps the attached object), render | possibly | possibly |
+  | attach, `$c = $this->make();` (a call result), render | possibly | possibly |
+  | attach, `$c = $param;` (may already be attached), render | possibly | possibly |
+  | attach, `$c = new X;`, attach on every path (`if/else`), render | none (attached) | none (attached) |
+  | attach, `$c = new X;`, attach on some paths only, render | none (wrong) | possibly |
+  | `$c = new X; if (…) attach;` render | none (wrong) | possibly |
+  | attach, `$r = &$c; $r = new X;` (a by-reference write), render | none (wrong) | possibly |
+  | attach, `foreach { $c = new X; }` (a loop), render | possibly | possibly |
+  | `$c = new X; $f = fn …use ($c) { $c->render(); }; attach; $f();` (closure defined before the attach) | possibly | possibly |
+  | attach, closure defined after the attach and rendering the capture | none (attached) | none (attached) |
+  | `$c = new X; $c->render(); attach;` (attached later: another render may be attached) | possibly | possibly |
+  | `new X($presenter)` whose constructor attaches `$this` | possibly | possibly (the class hands `$this` on) |
+
+  A certain finding needs every outside render of the control to be such a render (one other render, a component
+  factory, an attach that is not replaced, the object handed to other code, `X::class` or a static call keep it
+  possible). The object the earlier attach attached stays attached; a presenter's template rendering it by name would
+  render it with `$presenter`: the ruling judges the render after the reassignment and counts the replaced attach for
+  nothing (coordinator's reading of "as if the earlier attach had never been written", owner to confirm for a template
+  rendering the replaced object by name).
 - **The factory's variables follow the installed nette/application line** (owner, 2026-11-29: "take into account these
   variables might be assigned manually and newer TemplateFactory versions skip them (via try + TypeError catch) when type
   in Template class does not match, therefore e.g. $user can be an entity instead of nette/security's User class").
@@ -1328,7 +1364,7 @@ the extension that follows them.
   scope holding the context's variables, so its dynamic return type extensions answer (`array_merge($a, $b)` of two
   sealed shapes provides their keys certainly, an optional key possibly, a general array opens the set, "possibly" as
   ruled); a project function (a dependency the edge does not track) and a function reading the calling scope
-  (`compact()`) stay open.
+  (`compact()`) stay open (project functions in spreads: OWNER-CONFIRMED 2026-12-12, "Let's keep it open").
 
 ## The block of another file, coordinator's defaults of 2026-12-11 (owner to confirm)
 
@@ -1342,8 +1378,9 @@ the extension that follows them.
   imports and layouts give it, never the includer's, its extenders' or the analysed graph's, so a block none of them
   declares is `unknownBlock` whether the includer or the file is reached or not; only a dynamic `{import}`/`{layout}`
   in that chain makes it `possiblyUnknownBlock`. A dynamic block name or file is `dynamicInclude`.
-- **The file's main body is analysed in the edge's context**, as for `{import}`, though the runtime renders the block
-  only (a model of a block-only edge would keep the main body out); an edge back to the includer is an include cycle.
+- **The file's main body is analysed in the edge's context** (OWNER-CONFIRMED 2026-12-12: "It sounds correct"), as for
+  `{import}`, though the runtime renders the block only (a model of a block-only edge would keep the main body out); an
+  edge back to the includer is an include cycle.
 
 ## A clone of a control is certain where attachment is provable, 2026-12-04
 

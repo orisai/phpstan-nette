@@ -2753,8 +2753,8 @@ computation). Rulings: [design-rulings.md](design-rulings.md#template-properties
 the user guide: [README](../README.md#latte-typed-template-properties).
 
 - Renderers: non-abstract classes; per renderer the classes it may create its own template of (class-level channels,
-  the factory default when none names one, Nette's `<Name>Template` convention for a control and `<Base>Template` for a
-  presenter) and those it creates at a site (`createTemplate`, `factoryStatic`, and the classes of its contexts'
+  the factory default when none names one, Nette's `<Name>Template` convention for a control and `<Base>Template` with
+  the per-action classes for a presenter, below) and those it creates at a site (`createTemplate`, `factoryStatic`, and the classes of its contexts'
   creations). Its own render contexts (`RenderContextFact::isOwn()`, the `own` identity of the trace) count for the
   first; another non-engine context counts for the classes its creations name (`RenderContextFact::getCreations()`,
   `createdClasses()`), or for every class of the renderer where a creation names no class the trace knows or the trace
@@ -2774,8 +2774,32 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   call, not at the view's method; a render inside a call that ends the request (`sendJson(['html' =>
   $template->renderToString()])`) has its statement too. The tip of such a finding ends with `The template is created
   in File.php:N.` A renderer is not followed when its class is dynamic, it hands templates on (end contexts), it renders no
-  template, a presenter has a per-action template class or no traced lifecycle; a template class with such a renderer
-  gets no answer.
+  template, a presenter has per-action template classes whose action is not provable (below) or no traced lifecycle; a
+  template class with such a renderer gets no answer.
+- A presenter's template class is chosen by the ACTION, never the view (verified 2026-12-12 in nette/application
+  3.1.15, 3.2.13 and 3.3.1, identical): `Presenter::formatTemplateClass()` returns
+  `checkTemplateClass($base . ucfirst($this->action) . 'Template') ?? checkTemplateClass($base . 'Template')`
+  (`$base` = `static::class` without `Presenter`), `checkTemplateClass()` accepting a class that exists and implements
+  `Nette\Application\UI\Template` (else null, with an `E_USER_NOTICE` when it exists but does not implement it) and
+  `TemplateFactory::createTemplate()` throwing for one not extending `Nette\Bridges\ApplicationLatte\Template`; null
+  makes the factory use its own `templateClass`. `createTemplate()` runs once, at the first `getTemplate()` (also
+  `$this->template`, `flashMessage()`, and `sendTemplate()` at the end of `run()`), so the class is fixed by the action
+  in effect then. `run()` sets the action from the request (`initGlobalParameters()` → `changeAction()`) before
+  `startup()`, so `startup()`, the action, signal and render methods all see the request's action unless
+  `changeAction()` (or 3.2's `switch()` from an action method, which `run()` turns into `changeAction()`) ran before;
+  `setView()` and `switch()` from a render method change the view only; `forward()` ends the request with a
+  `ForwardResponse` (the next presenter run creates its own template); before `run()` (a constructor, an inject
+  method) the action is `''` (null on 3.1), so a template created there is `<Base>Template`.
+  `TemplatePropertyJudge::actionClasses()`: where no `changeAction()`/`switch()` is on the presenter's paths
+  (`MutationFact::KIND_SET_ACTION`/`KIND_SWITCH`), no first-party file calls one on another object than `$this`
+  (`FileUses::changesAction()`, the files mentioning the names), no first-party constructor or inject method touches
+  the template, `formatTemplateClass()` and `checkTemplateClass()` are Nette's and every own context has an entry action,
+  each own context renders exactly its entry action's class (`<Base><Action>Template` where it is a template class,
+  else `<Base>Template`, else the factory's), and each of these convention classes is judged over the contexts of the
+  actions it is the class of; a per-action class of a view or action no own context enters by (a request may still
+  enter by it) is left to PHPStan. Otherwise the per-action classes are left to PHPStan with the note, as before
+  2026-12-12; until then the per-action classes were looked up by the views (`setView()` targets), which the class
+  never follows.
 - A first-party file outside the render paths mentioning the template class's short name is scanned (`FileUses`: the
   classes it creates and exposes, each use of a value with its declared classes, a method result as `class::method`
   resolved by reflection); it blocks the class when it may create it (`new`, `::class`, static call), expose it
@@ -2797,8 +2821,8 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   statement of the context (`RenderContextFact::getSite()`, recorded by `LatteTraceHooks` on the observation: file,
   statement line and the class whose code holds it) where that class is first-party and the line is in its own file;
   for a presenter, whose contexts have no site (Nette sends the template), the `render<View>()` method of the context's
-  view, else its `action<View>()` method (the view, not the entry action: `actionEdit()` calling `setView('preview')`
-  is located by `renderPreview()`/`actionPreview()`), declared in the presenter's own first-party file or an
+  view, else its `action<View>()` method (the view locates the finding, though the action chose the class:
+  `actionEdit()` calling `setView('preview')` is located by `renderPreview()`/`actionPreview()`), declared in the presenter's own first-party file or an
   ancestor's, else the entry action's `action<Action>()` method (`RenderContextFact::getAction()`, coordinator's
   default of 2026-11-30); otherwise the renderer's class line, with a tip naming the site (a trait, vendor code, a function) or
   the missing method. Failing contexts of one renderer at one location make one finding (`path` the first label,
@@ -2809,24 +2833,40 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   property's native type (`fits()`): accepted is assigned, rejected is a mismatch (before nette/application 3.2.7 a
   `typeError` finding, since then nothing assigned), maybe is unknown. `$presenter` of a control: `attachment()` — every
   use of the control (and of the classes whose non-component-factory methods return it, one hop per factory) in
-  first-party non-test files: `render*()` called on it is `outside` (the site), unless the same method or function
-  attached the same variable by `addComponent()` on an earlier line and assigns it on no line in between (`FileUses`
-  kind `attach`, the receiver a creator; `FileUses::variableWrites()`, since 2026-12-11: before, a reassigned variable
-  counted as attached);
+  first-party non-test files: `render*()` called on it is `outside` (the site), unless the variable holds an object
+  `addComponent()` attached on every path to the render (`FileUses` kind `attach`, the receiver a creator; the flow
+  below). A render of a `new` object of the control no path attached (`$c = new X; $c->render()`, `(new X)->render()`)
+  is a certain outside render; where every outside render is one, no object of the control is attached or handed on
+  (no creator, nothing unknown) and no code of its first-party lineage or traits hands `$this` on
+  (`FileUses::passesItself()`: an argument, an assigned or stored value; a receiver, `return $this`, `instanceof` and
+  `===` do not), it is `never` attached and the factory's `$presenter` is missing (a certain finding, the site in the
+  tip); otherwise one outside render makes it possible. An attach whose object a `new` object replaced before a certain
+  render reading it counts for nothing (the owner's ruling of 2026-12-12, design-rulings.md). `AttachmentFlow`, a
+  forward pass over each method, function and the file's script statements (closures inside it): a fact per local —
+  attached (the attach node ids), fresh (the class, the replaced attaches) — killed by any other mention (a call
+  argument, an alias, `setParent()`, a dynamic method name); a branch keeps what every way agrees on (a way ending in
+  `return`/`throw`/`exit`/`break`/`continue` is none); a loop, `switch`, `try`, `declare` or `match` opens the
+  variables it mentions inside and after it; a closure starts with the attached facts of its by-value captures and opens
+  a fresh capture outside; a local bound by reference or passed to any call but `addComponent()`'s first argument is
+  open in the whole body, and every local of a body with a variable variable, `$GLOBALS`, `compact()`, `extract()`,
+  `get_defined_vars()`, `parse_str()`, `eval`, `include` or `goto`. Before 2026-12-12 the attach and the render were
+  matched by line (an attach on some paths counted as attached, a by-reference write was not seen) and every outside
+  render was possible; on 2026-12-11 a reassignment between them made the render outside;
   a return in `createComponent*()` names a creator, a pass to a call, a return elsewhere, `::class` or a static call is
   unknown; creators must be presenters or attached controls (recursive, a cycle is unknown). A `::class` argument of
   `getComponents()`, `lookup()`, `lookupPath()`, `monitor()` or `unmonitor()` selects existing components and is no
   creation (`FileUses::CLASS_FILTERS`); a PHPDoc `X::CONST*` names no class.
 - The parse of outside files happens only when the store key changes (`build()`), through the shared rich parser; the
   key also holds each file's test-code exclusion and the installed nette/application version.
-  `TemplatePropertyJudge::FORMAT_VERSION` 6 (notes; findings keyed by location, `renderer` and `line`; contexts judged by
+  `TemplatePropertyJudge::FORMAT_VERSION` 7 (notes; findings keyed by location, `renderer` and `line`; contexts judged by
   their creations; classes judged per concrete class, answers per declaring class; `PhpFactsCache` 73 for the
-  contexts' `site`, `creations` and `action`).
+  contexts' `site`, `creations` and `action`; 7: the attachment flow and the per-action classes).
 - Notes (`notFollowed()`, the owner's principle that silence has a visible reason, 2026-11-30): per renderer, a creation
   of kind `unknown` in any of its contexts (at the creation's site in the renderer's or an ancestor's own file, else the
   class with the site in the tip), and where the renderer creates a first-party template class with judged properties
   and has discovery, each end context (at the method the first `stored`/`unread call`/`include` opening names, else its
-  label's method) and a presenter's per-action template classes (at the class): `TemplatePropertyStore::KIND_NOT_FOLLOWED`
+  label's method) and a presenter's per-action template classes of its views and entry actions whose action at the
+  template's creation is not provable (at the class): `TemplatePropertyStore::KIND_NOT_FOLLOWED`
   findings, `template` the subject, `property` the reason (`TemplatePropertyJudge::NOTE_*`), deduplicated per line and
   reason without the "other renderers" tip; `TemplatePropertyRule` reports them as
   `orisai.nette.latte.templatePropertiesNotFollowed`. A template handed in as a typed parameter, a dynamic template class

@@ -42,13 +42,10 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 					. ' assign it.',
 				'LooseRenderTemplate.php:10 :: property.uninitialized :: Class LooseRenderTemplate has an uninitialized'
 					. ' property $presenter. Give it default value or assign it in the constructor.',
-				'ReassignedControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
-					. ' ReassignedTemplate::$presenter might not be assigned: render path ReassignedControl::render() does'
-					. ' not always assign it.',
-				'ShopDetailTemplate.php:10 :: property.uninitialized :: Class ShopDetailTemplate has an uninitialized property'
-					. ' $item. Give it default value or assign it in the constructor.',
-				'ShopPresenter.php:7 :: orisai.nette.latte.templatePropertiesNotFollowed :: Template properties of the'
-					. ' per-action template classes of ShopPresenter are not checked.',
+				'ReassignedControl.php:15 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' ReassignedTemplate::$presenter is not assigned on any render path of ReassignedControl.',
+				'ShopPresenter.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' ShopDetailTemplate::$item is not assigned on any render path of ShopPresenter.',
 				'StandaloneControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 					. ' StandaloneTemplate::$presenter might not be assigned: render path StandaloneControl::render() does'
 					. ' not always assign it.',
@@ -95,7 +92,7 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 
 		$tips[] = 'ReassignedControl::$presenter Reassigner.php:15 renders ReassignedControl outside a presenter, where'
 			. ' the template factory assigns no $presenter.';
-		$tips[] = 'ShopPresenter::$perAction ';
+		$tips[] = 'ShopPresenter::$item ';
 		$tips[] = 'StandaloneControl::$presenter LegacyRunner.php:13 renders StandaloneControl outside a presenter, where'
 			. ' the template factory assigns no $presenter.';
 

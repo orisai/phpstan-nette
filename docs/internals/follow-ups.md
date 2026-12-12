@@ -309,13 +309,25 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
   outside template re-analyses its readers (the value is the content hash, a header digest would need the facts parse
   on every warm run).
 - **Template properties** ([latte.md](latte.md#template-properties)): a presenter's per-action template classes
-  (`formatTemplateClass()` with the action) are left to PHPStan instead of judging each action's contexts against its
-  own class; the `addComponent()` attachment matches a variable by name and line order (a reassignment between the
-  attach and the render makes the render one outside a presenter since 2026-12-11; a closure defined before the attach
-  and run after it is not told apart, as the line order cannot say when a closure runs); a template class configured
-  as the factory's `templateClass` without a container loader is not found (a scan of `.neon` files would); a template
-  stored in a property and rendered in another method is an end context (tracing the property within the class would
-  let it count).
+  (`formatTemplateClass()` reads the ACTION in effect when the template is created, never the view) are judged per
+  entry action since 2026-12-12 where nothing can change the action first; left to PHPStan with the note: a presenter
+  with `changeAction()`/`switch()` on its paths or called on another object anywhere, a template touched in a
+  constructor or inject method, a project `formatTemplateClass()`/`checkTemplateClass()`. Design to close the first:
+  the trace would record, per own context, the action in effect at the template's first access (`getTemplate()`,
+  `$this->template`, `flashMessage()`, else `sendTemplate()`) - the lifecycle state carries the current action
+  (`NetteModel::VAR_ACTION`, which `changeAction()` and the action phase's `switch()` set) - as a context fact next to
+  `getAction()`, a literal `changeAction()` giving a known action and a non-literal one none (the class unknown: the
+  context leaves the class to PHPStan); `actionClasses()` would then pick the class by that action instead of the entry
+  action. It needs a hook in the template-access recording (`LatteTraceHooks`) and a `PhpFactsCache` bump. A per-action
+  class of an action no context enters by (a template file the discovery cannot list without a presenter mapping) stays
+  with PHPStan. The `addComponent()` attachment is a forward pass over the body (`AttachmentFlow`, 2026-12-12): a
+  closure defined before the attach and run after it renders an object attached by then, but the closure's capture is
+  judged where it is defined (possibly: a fresh capture is opened, never certain); a template class configured as the
+  factory's `templateClass` without a container loader is not found (a scan of `.neon` files would); a template stored
+  in a property and rendered in another method is not followed (no render context, no note: the class stays with
+  PHPStan's `property.uninitialized`; tracing the property within the class would let it count). A control attached
+  through a `setup:` of a container service (`addComponent(@x)` in `.neon`) is not seen as attached: with no other
+  attach and only certain outside renders it is reported certain.
 - **Unpacked and keyed include arguments** ([latte.md](latte.md#unpacked-and-keyed-arguments)): a method call is typed
   by its declared return, a PHP function call on literals and context variables as PHPStan types it, since 2026-12-11;
   a call of a project function (its declaration would have to become a dependency of every template the edge reaches,

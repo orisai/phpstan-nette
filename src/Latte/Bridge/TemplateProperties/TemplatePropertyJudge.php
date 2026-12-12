@@ -7,6 +7,7 @@ use Nette\Application\UI\Control as UiControl;
 use Nette\Application\UI\Presenter as UiPresenter;
 use Nette\Application\UI\Template as UiTemplate;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
@@ -14,6 +15,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
+use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use OriPhpstan\Trace\Support\TestCode;
@@ -75,7 +77,7 @@ use const SORT_STRING;
 final class TemplatePropertyJudge
 {
 
-	public const FORMAT_VERSION = 6;
+	public const FORMAT_VERSION = 7;
 
 	// nette/application assigns the factory's variables without catching a TypeError before this version.
 	private const SKIPPING_MISMATCH_SINCE = '3.2.7';
@@ -93,6 +95,8 @@ final class TemplatePropertyJudge
 	private const ATTACHED = 'attached';
 
 	private const OUTSIDE = 'outside';
+
+	private const NEVER_ATTACHED = 'never';
 
 	public const NOTE_DYNAMIC_CLASS = 'dynamicClass';
 
@@ -124,7 +128,7 @@ final class TemplatePropertyJudge
 	/** @var array<string, FileUses> */
 	private array $fileUses = [];
 
-	/** @var array<string, array{self::ATTACHED|self::OUTSIDE|self::UNKNOWN, string|null, list<string>}> */
+	/** @var array<string, array{self::ATTACHED|self::OUTSIDE|self::NEVER_ATTACHED|self::UNKNOWN, string|null, list<string>}> */
 	private array $attachments = [];
 
 	/** @var array<string, list<string>> */
@@ -216,6 +220,8 @@ final class TemplatePropertyJudge
 		$blocked = [];
 		/** @var array<string, list<string>> $ownClasses */
 		$ownClasses = [];
+		/** @var array<string, array{array<string, string|null>, list<string>}|null> $actionClasses */
+		$actionClasses = [];
 		$findings = [];
 		foreach ($renderers as $name => $facts) {
 			if (ScriptUnit::is($name) || !$this->reflectionProvider->hasClass($name)) {
@@ -227,15 +233,24 @@ final class TemplatePropertyJudge
 				continue;
 			}
 
-			[$own, $atSites, $followed] = $this->creations($renderer, $facts);
+			[$own, $atSites, $followed, $byAction] = $this->creations($renderer, $facts);
 			$ownClasses[$name] = $own;
+			$actionClasses[$name] = $byAction;
+			if ($byAction !== null) {
+				foreach ($byAction[1] as $conventional) {
+					if (!in_array($conventional, $byAction[0], true)) {
+						$blocked[$conventional] = true;
+					}
+				}
+			}
+
 			foreach ($facts->getRenderContexts() as $context) {
 				foreach ($context->isOwn() ? [] : $this->createdClasses($context, $own) ?? [] as $created) {
 					$atSites[] = $created;
 				}
 			}
 
-			foreach ($this->notFollowed($renderer, $facts, [...$own, ...$atSites]) as [$at, $finding]) {
+			foreach ($this->notFollowed($renderer, $facts, [...$own, ...$atSites], $byAction) as [$at, $finding]) {
 				$findings[$at][] = $finding;
 			}
 
@@ -272,7 +287,7 @@ final class TemplatePropertyJudge
 			ksort($names, SORT_STRING);
 			$judgedRenderers = [];
 			foreach ($names as $name => $own) {
-				$judgedRenderers[$name] = [$renderers[$name], $own, $ownClasses[$name]];
+				$judgedRenderers[$name] = [$renderers[$name], $own, $ownClasses[$name], $actionClasses[$name]];
 			}
 
 			$allowed = $this->allowedFiles($templateClass, $judgedRenderers, $files);
@@ -327,9 +342,15 @@ final class TemplatePropertyJudge
 
 	/**
 	 * @param list<string> $creates
+	 * @param array{array<string, string|null>, list<string>}|null $byAction
 	 * @return list<array{string, Finding}>
 	 */
-	private function notFollowed(ClassReflection $renderer, PhpRenderFacts $facts, array $creates): array
+	private function notFollowed(
+		ClassReflection $renderer,
+		PhpRenderFacts $facts,
+		array $creates,
+		?array $byAction
+	): array
 	{
 		$name = $renderer->getName();
 		$notes = [];
@@ -372,15 +393,12 @@ final class TemplatePropertyJudge
 			$notes[] = [$class, self::note(self::NOTE_HANDED_ON, $context->getLabel(), $name, $line, $where)];
 		}
 
-		if ($renderer->is(UiPresenter::class)) {
-			$base = (string) preg_replace('#Presenter$#', '', $name);
-			foreach (array_keys($facts->getViews()) as $view) {
-				if ($this->isTemplateClass($base . ucfirst($view) . 'Template')) {
-					$notes[] = [$name, self::note(self::NOTE_PER_ACTION, $name, $name, null, null)];
-
-					break;
-				}
-			}
+		if (
+			$byAction === null
+			&& $renderer->is(UiPresenter::class)
+			&& $this->perActionClasses($renderer, $facts) !== []
+		) {
+			$notes[] = [$name, self::note(self::NOTE_PER_ACTION, $name, $name, null, null)];
 		}
 
 		return $notes;
@@ -590,10 +608,11 @@ final class TemplatePropertyJudge
 	// contexts are every way it renders them.
 
 	/**
-	 * @return array{list<string>, list<string>, bool}
+	 * @return array{list<string>, list<string>, bool, array{array<string, string|null>, list<string>}|null}
 	 */
 	private function creations(ClassReflection $renderer, PhpRenderFacts $facts): array
 	{
+		$byAction = null;
 		$creates = [];
 		$atSites = [];
 		$followed = $facts->getDiscovery() !== null;
@@ -640,13 +659,12 @@ final class TemplatePropertyJudge
 
 		$presenter = $renderer->is(UiPresenter::class);
 		if ($presenter) {
-			$base = (string) preg_replace('#Presenter$#', '', $renderer->getName());
-			$creates[] = $base . 'Template';
-			foreach (array_keys($facts->getViews()) as $view) {
-				if ($this->isTemplateClass($base . ucfirst($view) . 'Template')) {
-					$creates[] = $base . ucfirst($view) . 'Template';
-					$followed = false;
-				}
+			$creates[] = (string) preg_replace('#Presenter$#', '', $renderer->getName()) . 'Template';
+			$perAction = $this->perActionClasses($renderer, $facts);
+			$byAction = $perAction === [] ? null : $this->actionClasses($renderer, $facts);
+			foreach ($perAction as $class) {
+				$creates[] = $class;
+				$followed = $followed && $byAction !== null;
 			}
 
 			if (!$facts->isLifecycleTraced()) {
@@ -660,7 +678,118 @@ final class TemplatePropertyJudge
 			$followed = false;
 		}
 
-		return [$creates, $atSites, $followed];
+		return [$creates, $atSites, $followed, $byAction];
+	}
+
+	// The per-action template classes of a presenter (Presenter::formatTemplateClass(): `<Base><Action>Template` where
+	// such a template class exists, else `<Base>Template`): of the actions its requests enter by and the views, which
+	// hold every action changeAction() sets.
+
+	/**
+	 * @return list<string>
+	 */
+	private function perActionClasses(ClassReflection $presenter, PhpRenderFacts $facts): array
+	{
+		$base = (string) preg_replace('#Presenter$#', '', $presenter->getName());
+		$names = [];
+		foreach ($facts->getViews() as $view) {
+			$names[] = $view->getName();
+		}
+
+		foreach ($facts->getRenderContexts() as $context) {
+			if ($context->isOwn() && $context->getAction() !== null) {
+				$names[] = $context->getAction();
+			}
+		}
+
+		$classes = [];
+		foreach (array_unique($names) as $name) {
+			$class = $base . ucfirst($name) . 'Template';
+			if ($this->isTemplateClass($class)) {
+				$classes[] = $class;
+			}
+		}
+
+		return $classes;
+	}
+
+	// The class Presenter::formatTemplateClass() gives the template of each action the presenter's requests enter by,
+	// null for the factory's own: provable when the action in effect wherever the template is created is the entry
+	// action - nothing changes the action (no changeAction() or switch() on the presenter's paths, none on another
+	// object than `$this` in first-party code), the template is not created before Presenter::run() sets the action (a
+	// constructor or inject method touching it) and the class is Nette's (no formatTemplateClass() or
+	// checkTemplateClass() of the project). Null otherwise.
+
+	/**
+	 * @return array{array<string, string|null>, list<string>}|null
+	 */
+	private function actionClasses(ClassReflection $presenter, PhpRenderFacts $facts): ?array
+	{
+		foreach ($facts->getMutations() as $mutation) {
+			if (in_array($mutation->getKind(), [MutationFact::KIND_SET_ACTION, MutationFact::KIND_SWITCH], true)) {
+				return null;
+			}
+		}
+
+		$native = $presenter->getNativeReflection();
+		foreach (['formatTemplateClass', 'checkTemplateClass'] as $method) {
+			$file = $native->getMethod($method)->getFileName();
+			if ($file !== false && $this->firstPartyPaths->contains($file)) {
+				return null;
+			}
+		}
+
+		foreach ($native->getMethods() as $method) {
+			$name = strtolower($method->getName());
+			$file = $method->getFileName();
+			if (
+				($name === '__construct' || strncmp($name, 'inject', 6) === 0)
+				&& $file !== false
+				&& $this->firstPartyPaths->contains($file)
+				&& preg_match('~template|flashmessage~i', self::sourceOf($method)) === 1
+			) {
+				return null;
+			}
+		}
+
+		foreach ($this->files as $file) {
+			if (
+				($this->tokenFacts->mentions($file, 'changeaction') || $this->tokenFacts->mentions($file, 'switch'))
+				&& $this->usesOf($file)->changesAction()
+			) {
+				return null;
+			}
+		}
+
+		$base = (string) preg_replace('#Presenter$#', '', $presenter->getName());
+		$conventional = [];
+		foreach ([$base . 'Template', ...$this->perActionClasses($presenter, $facts)] as $class) {
+			$firstParty = $this->firstPartyClass($class);
+			if ($firstParty !== null) {
+				$conventional[] = $firstParty;
+			}
+		}
+
+		$byAction = [];
+		foreach ($facts->getRenderContexts() as $context) {
+			if (!$context->isOwn()) {
+				continue;
+			}
+
+			$action = $context->getAction();
+			if ($action === null || $action === Lifecycle::UNKNOWN_ACTION) {
+				return null;
+			}
+
+			$class = $base . ucfirst($action) . 'Template';
+			$byAction[$action] = $this->isTemplateClass($class)
+				? $this->firstPartyClass($class) ?? $class
+				: ($this->isTemplateClass($base . 'Template') ? $this->firstPartyClass(
+					$base . 'Template',
+				) ?? $base . 'Template' : null);
+		}
+
+		return [$byAction, $conventional];
 	}
 
 	private static function rendersTemplates(PhpRenderFacts $facts): bool
@@ -714,18 +843,32 @@ final class TemplatePropertyJudge
 	}
 
 	// Whether a render context of the renderer may render an object of the template class: its own contexts when the
-	// class is one of its own, another context when its creation may create the class or is unknown.
+	// class is one of its own - a presenter's naming convention class only in the contexts of the action it is the
+	// class of -, another context when its creation may create the class or is unknown.
 
 	/**
 	 * @param list<string> $ownClasses
+	 * @param array{array<string, string|null>, list<string>}|null $byAction
 	 */
-	private function rendersClass(RenderContextFact $context, string $templateClass, bool $own, array $ownClasses): bool
+	private function rendersClass(
+		RenderContextFact $context,
+		string $templateClass,
+		bool $own,
+		array $ownClasses,
+		?array $byAction
+	): bool
 	{
 		if ($context->isEngine()) {
 			return false;
 		}
 
 		if ($context->isOwn()) {
+			if ($own && $byAction !== null && in_array($templateClass, $byAction[1], true)) {
+				$created = $byAction[0][(string) $context->getAction()] ?? null;
+
+				return $created !== null && $this->firstPartyClass($created) === $templateClass;
+			}
+
 			return $own;
 		}
 
@@ -783,7 +926,7 @@ final class TemplatePropertyJudge
 	// counts (component.adds.fromTests).
 
 	/**
-	 * @param array<string, array{PhpRenderFacts, bool, list<string>}> $renderers
+	 * @param array<string, array{PhpRenderFacts, bool, list<string>, array{array<string, string|null>, list<string>}|null}> $renderers
 	 * @param list<string> $files
 	 * @return array<string, true>|null
 	 */
@@ -985,7 +1128,7 @@ final class TemplatePropertyJudge
 	// whose renders do not all assign it, or whose template factory cannot assign it.
 
 	/**
-	 * @param array<string, array{PhpRenderFacts, bool, list<string>}> $renderers
+	 * @param array<string, array{PhpRenderFacts, bool, list<string>, array{array<string, string|null>, list<string>}|null}> $renderers
 	 * @param array<string, true> $allowed
 	 * @param list<string> $files
 	 * @return list<array{string, Finding}>|null
@@ -1000,13 +1143,13 @@ final class TemplatePropertyJudge
 	{
 		$findings = [];
 		$outside = null;
-		foreach ($renderers as $renderer => [$facts, $own, $ownClasses]) {
+		foreach ($renderers as $renderer => [$facts, $own, $ownClasses, $byAction]) {
 			/** @var array<string, array{location: array{string, int|null, string|null}, failing: list<string>, tip: string|null, created: string|null}> $locations */
 			$locations = [];
 			$touched = false;
 			$mismatch = null;
 			foreach ($facts->getRenderContexts() as $context) {
-				if (!$this->rendersClass($context, $templateClass, $own, $ownClasses)) {
+				if (!$this->rendersClass($context, $templateClass, $own, $ownClasses, $byAction)) {
 					continue;
 				}
 
@@ -1043,6 +1186,9 @@ final class TemplatePropertyJudge
 				];
 				if ($state === self::MAYBE) {
 					$touched = true;
+				}
+
+				if ($reason !== null) {
 					$locations[$key]['tip'] ??= $reason;
 				}
 
@@ -1263,7 +1409,7 @@ final class TemplatePropertyJudge
 			return [self::ASSIGNED, null];
 		}
 
-		if ($factory !== null && $factory[0] !== self::MAYBE) {
+		if ($factory !== null && $factory[0] !== self::MAYBE && $factory[0] !== self::MISSING) {
 			return $factory;
 		}
 
@@ -1299,7 +1445,7 @@ final class TemplatePropertyJudge
 
 	/**
 	 * @param list<string> $ownClasses
-	 * @return array{self::ASSIGNED|self::UNKNOWN|self::MAYBE|self::MISMATCH, string|null}|null
+	 * @return array{self::ASSIGNED|self::UNKNOWN|self::MAYBE|self::MISSING|self::MISMATCH, string|null}|null
 	 */
 	private function contextFactoryAssigns(
 		string $templateClass,
@@ -1372,7 +1518,7 @@ final class TemplatePropertyJudge
 
 	/**
 	 * @param PhpRenderFacts::CONTROL_*|string|null $control
-	 * @return array{self::ASSIGNED|self::UNKNOWN|self::MAYBE|self::MISMATCH, string|null}|null
+	 * @return array{self::ASSIGNED|self::UNKNOWN|self::MAYBE|self::MISSING|self::MISMATCH, string|null}|null
 	 */
 	private function factoryAssigns(
 		string $templateClass,
@@ -1426,8 +1572,8 @@ final class TemplatePropertyJudge
 				}
 
 				[$attachment, $site, $roots] = $this->attachment($renderer);
-				if ($attachment === self::OUTSIDE) {
-					return [self::MAYBE, sprintf(
+				if ($attachment === self::OUTSIDE || $attachment === self::NEVER_ATTACHED) {
+					return [$attachment === self::OUTSIDE ? self::MAYBE : self::MISSING, sprintf(
 						'%s renders %s outside a presenter, where the template factory assigns no $presenter.',
 						$site,
 						$renderer,
@@ -1493,12 +1639,14 @@ final class TemplatePropertyJudge
 
 	// Whether the control is attached to a presenter whenever it renders: every first-party creation of it is a component
 	// factory (createComponent<Name>()) of a presenter or of a control attached itself, or an addComponent() of one, and no
-	// first-party file renders or hands on an object of it otherwise; a render() of a variable the same body attached
-	// on an earlier line renders it attached. Outside names the site rendering it outside a presenter; test code counts
-	// only with component.adds.fromTests.
+	// first-party file renders or hands on an object of it otherwise; a render() of a variable the body attached on every
+	// path before renders it attached (AttachmentFlow). Outside names the site rendering it outside a presenter; never
+	// attached, when every such render renders a `new` object of it no path attached and no object of it is attached or
+	// handed on anywhere (an attach a fresh object replaced before such a render counts for nothing, the owner's ruling of
+	// 2026-12-12). Test code counts only with component.adds.fromTests.
 
 	/**
-	 * @return array{self::ATTACHED|self::OUTSIDE|self::UNKNOWN, string|null, list<string>}
+	 * @return array{self::ATTACHED|self::OUTSIDE|self::NEVER_ATTACHED|self::UNKNOWN, string|null, list<string>}
 	 */
 	private function attachment(string $control): array
 	{
@@ -1511,6 +1659,7 @@ final class TemplatePropertyJudge
 		$creators = [];
 		$unknown = false;
 		$outside = [];
+		$possibly = false;
 		$queue = [self::shortName($control)];
 		$seen = [];
 		while ($queue !== []) {
@@ -1559,13 +1708,15 @@ final class TemplatePropertyJudge
 					}
 				}
 
-				$attachedAt = [];
 				foreach ($uses->uses() as $use) {
-					if ($use['kind'] !== 'attach' || !in_array($lower, $this->resolved($use['classes']), true)) {
+					if (
+						$use['kind'] !== 'attach'
+						|| $use['flow'] === 'superseded'
+						|| !in_array($lower, $this->resolved($use['classes']), true)
+					) {
 						continue;
 					}
 
-					$attachedAt[$use['class'] . '::' . $use['method'] . '$' . $use['variable']][] = $use['line'];
 					foreach ($this->resolved($use['receivers']) as $receiver) {
 						if ($receiver === FileUses::UNKNOWN || $receiver === FileUses::TEMPLATE) {
 							$unknown = true;
@@ -1575,11 +1726,6 @@ final class TemplatePropertyJudge
 					}
 				}
 
-				$writtenAt = [];
-				foreach ($uses->variableWrites() as $write) {
-					$writtenAt[$write['class'] . '::' . $write['method'] . '$' . $write['variable']][] = $write['line'];
-				}
-
 				foreach ($uses->uses() as $use) {
 					if ($use['kind'] === 'attach' || !in_array($lower, $this->resolved($use['classes']), true)) {
 						continue;
@@ -1587,14 +1733,15 @@ final class TemplatePropertyJudge
 
 					$method = $use['method'] ?? '';
 					if ($use['kind'] === 'call' && strncmp((string) $use['member'], 'render', 6) === 0) {
-						$key = $use['class'] . '::' . $use['method'] . '$' . $use['variable'];
-						if ($use['variable'] === null || !self::attachedBefore(
-							$attachedAt[$key] ?? [],
-							$writtenAt[$key] ?? [],
-							$use['line'],
-						)) {
-							$outside[] = sprintf('%s:%d', basename($file), $use['line']);
+						if (
+							$use['flow'] === AttachmentFlow::ATTACHED
+							|| $this->rendersAnother($use['fresh'], $control)
+						) {
+							continue;
 						}
+
+						$outside[] = sprintf('%s:%d', basename($file), $use['line']);
+						$possibly = $possibly || $use['fresh'] !== $lower;
 					} elseif (
 						$use['kind'] === 'return'
 						&& self::isComponentFactory($method)
@@ -1614,8 +1761,9 @@ final class TemplatePropertyJudge
 
 		if ($outside !== []) {
 			sort($outside, SORT_STRING);
+			$never = !$possibly && !$unknown && $creators === [] && !$this->passesItself($control);
 
-			return $this->attachments[$control] = [self::OUTSIDE, $outside[0], []];
+			return $this->attachments[$control] = [$never ? self::NEVER_ATTACHED : self::OUTSIDE, $outside[0], []];
 		}
 
 		if ($unknown || $creators === []) {
@@ -1642,7 +1790,7 @@ final class TemplatePropertyJudge
 
 			[$state, $site, $parentRoots] = $this->attachment($reflection->getName());
 			if ($state !== self::ATTACHED) {
-				return $this->attachments[$control] = [$state, $site, []];
+				return $this->attachments[$control] = [$state === self::NEVER_ATTACHED ? self::OUTSIDE : $state, $site, []];
 			}
 
 			foreach ($parentRoots as $root) {
@@ -1653,26 +1801,31 @@ final class TemplatePropertyJudge
 		return $this->attachments[$control] = [self::ATTACHED, null, $roots];
 	}
 
-	// A variable attached on an earlier line of the method and not assigned again between the attach and the line.
-
-	/**
-	 * @param list<int> $attaches
-	 * @param list<int> $writes
-	 */
-	private static function attachedBefore(array $attaches, array $writes, int $line): bool
+	// A render of a `new` object of a class that is not the control or a subclass of it.
+	private function rendersAnother(?string $fresh, string $control): bool
 	{
-		foreach ($attaches as $attach) {
-			if ($attach >= $line) {
-				continue;
-			}
+		return $fresh !== null
+			&& $fresh !== strtolower($control)
+			&& $this->reflectionProvider->hasClass($fresh)
+			&& !$this->reflectionProvider->getClass($fresh)->is($control);
+	}
 
-			foreach ($writes as $write) {
-				if ($write > $attach && $write < $line) {
-					continue 2;
+	// Whether the control's own code, or a first-party ancestor's or trait's, hands `$this` on, so an object of it may
+	// attach itself.
+	private function passesItself(string $control): bool
+	{
+		$reflection = $this->reflectionProvider->getClass($control);
+		foreach ([$reflection, ...$reflection->getParents()] as $class) {
+			foreach ([$class, ...array_values($class->getTraits(true))] as $member) {
+				$file = $member->getFileName();
+				if (
+					$file !== null
+					&& $this->firstPartyPaths->contains($file)
+					&& $this->usesOf($file)->passesItself($member->getName())
+				) {
+					return true;
 				}
 			}
-
-			return true;
 		}
 
 		return false;

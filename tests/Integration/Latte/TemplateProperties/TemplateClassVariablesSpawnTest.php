@@ -54,9 +54,8 @@ final class TemplateClassVariablesSpawnTest extends BaseTestCase
 					. ' DirectTemplate::$subtitle is not assigned on any render path of DirectControl.',
 				'FileControl.php:17 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 					. ' FileTemplate::$subtitle is not assigned on any render path of FileControl.',
-				'StandaloneControl.php:16 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
-					. ' StandaloneTemplate::$presenter might not be assigned: render path StandaloneControl::render() does not'
-					. ' always assign it.',
+				'StandaloneControl.php:16 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' StandaloneTemplate::$presenter is not assigned on any render path of StandaloneControl.',
 				'StandaloneControl.php:16 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 					. ' StandaloneTemplate::$subtitle is not assigned on any render path of StandaloneControl.',
 				'UnloadableControl.php:16 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
