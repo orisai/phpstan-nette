@@ -27,7 +27,7 @@ use const PREG_SET_ORDER;
 // the classes it creates and exposes, and each use of a value - its receiver classes as far as the file declares them
 // (a native or PHPDoc type, `new`, a template the trace knows the calls of), `?` when it does not.
 /**
- * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>, flow: 'attached'|'fresh'|'open'|'superseded'|null, fresh: string|null}
+ * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>, flow: 'attached'|'fresh'|'open'|null, fresh: string|null}
  * @phpstan-type Creation array{kind: 'new'|'class'|'static', class: string, line: int, inClass: string|null, method: string|null}
  */
 final class FileUses
@@ -77,9 +77,6 @@ final class FileUses
 
 	/** @var array<int, array{AttachmentFlow::ATTACHED|AttachmentFlow::FRESH|AttachmentFlow::OPEN, string|null}> */
 	private array $renders = [];
-
-	/** @var array<int, true> */
-	private array $superseded = [];
 
 	/** @var array<string, true> */
 	private array $passesItself = [];
@@ -277,7 +274,6 @@ final class FileUses
 	{
 		$flow = AttachmentFlow::of($statements);
 		$this->renders += $flow->renders();
-		$this->superseded += $flow->superseded();
 	}
 
 	// The classes each variable of a body may hold: its declared types and the classes it is assigned from, unknown when
@@ -452,9 +448,7 @@ final class FileUses
 
 		$flow = null;
 		$fresh = null;
-		if ($use[0] === 'attach') {
-			$flow = isset($this->superseded[spl_object_id($node)]) ? 'superseded' : null;
-		} elseif ($use[0] === 'call' && strncmp((string) $use[1], 'render', 6) === 0) {
+		if ($use[0] === 'call' && strncmp((string) $use[1], 'render', 6) === 0) {
 			[$flow, $fresh] = $node instanceof Expr\New_ && $node->class instanceof Name
 				? [AttachmentFlow::FRESH, $node->class->toLowerString()]
 				: $this->renders[spl_object_id($node)] ?? [AttachmentFlow::OPEN, null];

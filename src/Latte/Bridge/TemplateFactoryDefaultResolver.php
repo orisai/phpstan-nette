@@ -6,14 +6,23 @@ use Nette\Application\UI\TemplateFactory;
 use Nette\Bridges\ApplicationLatte\TemplateFactory as BridgeTemplateFactory;
 use Nette\DI\Container;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use ReflectionMethod;
+use ReflectionNamedType;
+use ReflectionObject;
 use ReflectionProperty;
 use Throwable;
+use function array_unique;
+use function array_values;
+use function file_get_contents;
 use function get_class;
 use function is_array;
 use function is_file;
 use function is_object;
 use function is_string;
 use function property_exists;
+use function sort;
+use function strlen;
+use function strncmp;
 
 // Same optional orisai.nette.dic.containerLoader seam as Customs\EngineSource: no loader file (or any failure
 // on the way to a bridge TemplateFactory) degrades to null, which drops the factory-default rung
@@ -26,7 +35,9 @@ use function property_exists;
 // the constructor signature at all - only from the container it compiled. Both are live-container
 // reads no analysed file reflects, so both belong to a cache envelope rather than a file hash (see
 // PhpFactsCache::isFresh() for the facts half and LatteTemplateValueExtension for the
-// template-scope half).
+// template-scope half). The types of the services of the containers it loads and their code tell
+// which objects a container may give (TemplatePropertyJudge::registered(), in the key of the
+// judge's build).
 final class TemplateFactoryDefaultResolver
 {
 
@@ -46,6 +57,12 @@ final class TemplateFactoryDefaultResolver
 
 	/** @var array<string, class-string>|null */
 	private ?array $wiring = null;
+
+	/** @var list<string|null>|null */
+	private ?array $serviceTypes = null;
+
+	/** @var list<string>|null */
+	private ?array $containerSources = null;
 
 	public function __construct(?string $containerLoaderFile, ?BootstrapFilesLoader $bootstrapFilesLoader = null)
 	{
@@ -74,6 +91,32 @@ final class TemplateFactoryDefaultResolver
 		return $this->wiring;
 	}
 
+	// The types of the services of every container the loader returns, null for a service of no class type; null without
+	// a container.
+
+	/**
+	 * @return list<string|null>|null
+	 */
+	public function resolveServiceTypes(): ?array
+	{
+		$this->load();
+
+		return $this->serviceTypes;
+	}
+
+	// The code of the class of every container the loader returns, where an object a setup creates inline is named; null
+	// without a container or where one has no readable file.
+
+	/**
+	 * @return list<string>|null
+	 */
+	public function resolveContainerSources(): ?array
+	{
+		$this->load();
+
+		return $this->containerSources;
+	}
+
 	private function load(): void
 	{
 		if ($this->resolved) {
@@ -81,8 +124,13 @@ final class TemplateFactoryDefaultResolver
 		}
 
 		$this->resolved = true;
+		$containers = $this->containers();
+		if ($containers !== []) {
+			$this->serviceTypes = self::serviceTypesOf($containers);
+			$this->containerSources = self::sourcesOf($containers);
+		}
 
-		foreach ($this->containers() as $container) {
+		foreach ($containers as $container) {
 			$factory = self::bridgeFactoryOf($container);
 			if ($factory === null) {
 				continue;
@@ -134,6 +182,50 @@ final class TemplateFactoryDefaultResolver
 		}
 
 		return $containers;
+	}
+
+	/**
+	 * @param non-empty-list<Container> $containers
+	 * @return list<string|null>
+	 */
+	private static function serviceTypesOf(array $containers): array
+	{
+		$types = [];
+		foreach ($containers as $container) {
+			foreach ((new ReflectionObject($container))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+				if (strlen($method->getName()) <= 13 || strncmp($method->getName(), 'createService', 13) !== 0) {
+					continue;
+				}
+
+				$type = $method->getReturnType();
+				$types[] = $type instanceof ReflectionNamedType && !$type->isBuiltin() ? $type->getName() : null;
+			}
+		}
+
+		$types = array_values(array_unique($types));
+		sort($types);
+
+		return $types;
+	}
+
+	/**
+	 * @param non-empty-list<Container> $containers
+	 * @return list<string>|null
+	 */
+	private static function sourcesOf(array $containers): ?array
+	{
+		$sources = [];
+		foreach ($containers as $container) {
+			$file = (new ReflectionObject($container))->getFileName();
+			$source = $file === false ? false : @file_get_contents($file);
+			if ($source === false) {
+				return null;
+			}
+
+			$sources[] = $source;
+		}
+
+		return $sources;
 	}
 
 	private static function bridgeFactoryOf(Container $container): ?BridgeTemplateFactory

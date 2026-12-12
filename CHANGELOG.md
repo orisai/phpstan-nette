@@ -371,10 +371,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   reading a template's properties leave no template class to PHPStan; a control's `$presenter` is initialised where
   every creation of the control is a component factory of a presenter or an attached control (or an `addComponent()`
   of one, a `render()` after it in the same body included where the variable holds the attached object on every path;
-  selecting children by class, `getComponents(false, X::class)`, creates none), uninitialised where every render of the
-  control renders a `new` object of it no path attached and no object of it is attached anywhere (an attach whose object a
-  new one replaced before such a render counts for nothing), and possibly uninitialised where first-party code renders
-  the control outside one otherwise; a
+  selecting children by class, `getComponents(false, X::class)`, creates none), uninitialised at a render of a `new`
+  object of the control no path attached before it, uninitialised on every render path where every render of the
+  control is such a render, no object of it is attached anywhere and the container (`latte.templateFactoryContainerLoader`)
+  gives none, and possibly uninitialised where first-party code renders the control outside one otherwise; a
   property a shared base template class declares is judged for each concrete template class extending it, and PHPStan's
   report on the base class is replaced only when every concrete class is answered; where a template class stays with
   PHPStan's `property.uninitialized` because the analysis cannot follow a template object (a creation with a
@@ -727,8 +727,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   read off the compiled template, and `FormMacroValueRule` judges a component handed to a macro by its type
 - Latte: the template property judge scans the first-party files outside the render paths that mention a template
   or control class (`FileUses`, parsed through the shared rich parser only when the store key changes; the key holds
-  each file's test-code exclusion and the installed nette/application version; `TemplatePropertyJudge::FORMAT_VERSION`
-  7, a local's attachment at a render by a forward pass over its body (`AttachmentFlow`), a presenter's per-action
+  each file's test-code exclusion, the containers' service types and code and the installed nette/application version;
+  `TemplatePropertyJudge::FORMAT_VERSION` 8, a finding at a render of a control not attached to a presenter, a local's attachment at a render by a forward pass over its body (`AttachmentFlow`), a presenter's per-action
   classes judged per entry action, classes judged per concrete class and answered per declaring class, notes, a finding's `kind`, its location class, `line` and `renderer`); a render context carries its render statement
   and the creations of the template object it renders, a presenter's own its entry action (`RenderContextFact::getSite()`,
   `getCreations()`, `getAction()`, `PhpFactsCache::FORMAT_VERSION` 73), `new` of a template class is a template origin of the trace, and

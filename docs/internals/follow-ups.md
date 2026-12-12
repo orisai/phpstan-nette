@@ -325,9 +325,12 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
   judged where it is defined (possibly: a fresh capture is opened, never certain); a template class configured as the
   factory's `templateClass` without a container loader is not found (a scan of `.neon` files would); a template stored
   in a property and rendered in another method is not followed (no render context, no note: the class stays with
-  PHPStan's `property.uninitialized`; tracing the property within the class would let it count). A control attached
-  through a `setup:` of a container service (`addComponent(@x)` in `.neon`) is not seen as attached: with no other
-  attach and only certain outside renders it is reported certain.
+  PHPStan's `property.uninitialized`; tracing the property within the class would let it count). The container is
+  read for the class claim of a control's `$presenter` since 2026-12-12 (`registered()`: its code naming the class, a
+  related service type, a `create()`/`get()` returning one); without `latte.templateFactoryContainerLoader` the claim
+  is possible only, so an application configuring only `dic.containerLoader` gets the render's finding and a possible
+  one at the control (reading `dic.containerLoader` too would need the Latte area to reach the DI metadata, which the
+  layering forbids today).
 - **Unpacked and keyed include arguments** ([latte.md](latte.md#unpacked-and-keyed-arguments)): a method call is typed
   by its declared return, a PHP function call on literals and context variables as PHPStan types it, since 2026-12-11;
   a call of a project function (its declaration would have to become a dependency of every template the edge reaches,

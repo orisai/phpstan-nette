@@ -20,10 +20,9 @@ use function strncmp;
 // class assigned on every path before, neither attached nor handed anywhere since) or open. A variable bound by
 // reference or passed to a call other than addComponent() is open in the whole body, and so is every variable of a body
 // with a dynamic variable, extract(), eval or goto; a loop, a switch or a try opens the variables it mentions, a branch
-// keeps what all its ways agree on. An attach whose variable a fresh object replaced before a render reading the fresh
-// object is superseded: the render is judged as if it had never been written.
+// keeps what all its ways agree on.
 /**
- * @phpstan-type Fact array{0: 'attached', 1: array<int, true>}|array{0: 'fresh', 1: string, 2: array<int, true>}
+ * @phpstan-type Fact array{0: 'attached', 1: null}|array{0: 'fresh', 1: string}
  */
 final class AttachmentFlow
 {
@@ -43,12 +42,6 @@ final class AttachmentFlow
 
 	/** @var array<int, array{self::ATTACHED|self::FRESH|self::OPEN, string|null}> */
 	private array $renders = [];
-
-	/** @var array<int, true> */
-	private array $replaced = [];
-
-	/** @var array<int, true> */
-	private array $used = [];
 
 	/**
 	 * @param array<Node> $stmts
@@ -70,21 +63,6 @@ final class AttachmentFlow
 	public function renders(): array
 	{
 		return $this->renders;
-	}
-
-	/**
-	 * @return array<int, true>
-	 */
-	public function superseded(): array
-	{
-		$superseded = [];
-		foreach (array_keys($this->replaced) as $attach) {
-			if (!isset($this->used[$attach])) {
-				$superseded[$attach] = true;
-			}
-		}
-
-		return $superseded;
 	}
 
 	/**
@@ -314,19 +292,13 @@ final class AttachmentFlow
 		if ($expr instanceof Expr\Assign && self::variableName($expr->var) !== null) {
 			$name = self::variableName($expr->var);
 			$state = $this->expr($expr->expr, $state);
-			$before = $state[$name] ?? null;
 			unset($state[$name]);
 			if (
 				!isset($this->pinned[$name])
 				&& $expr->expr instanceof Expr\New_
 				&& $expr->expr->class instanceof Name
 			) {
-				$replaced = [];
-				if ($before !== null) {
-					$replaced = $before[0] === self::ATTACHED ? $before[1] : $before[2];
-				}
-
-				$state[$name] = [self::FRESH, $expr->expr->class->toLowerString(), $replaced];
+				$state[$name] = [self::FRESH, $expr->expr->class->toLowerString()];
 			}
 
 			return $state;
@@ -462,21 +434,21 @@ final class AttachmentFlow
 			if ($i === 0 && self::isAttach($call)) {
 				$name = self::variableName($value);
 				if ($name !== null) {
-					$attached = [$name, $value];
+					$attached = $name;
 
 					continue;
 				}
 
 				if ($value instanceof Expr\Assign && self::variableName($value->var) !== null) {
-					$attached = [self::variableName($value->var), $value];
+					$attached = self::variableName($value->var);
 				}
 			}
 
 			$state = $this->expr($value, $state);
 		}
 
-		if ($attached !== null && !isset($this->pinned[$attached[0]])) {
-			$state[$attached[0]] = [self::ATTACHED, [spl_object_id($attached[1]) => true]];
+		if ($attached !== null && !isset($this->pinned[$attached])) {
+			$state[$attached] = [self::ATTACHED, null];
 		}
 
 		if ($receiver === null) {
@@ -497,16 +469,9 @@ final class AttachmentFlow
 	 */
 	private function rendered(Expr $receiver, string $name, array $state): void
 	{
-		$fact = isset($this->pinned[$name]) ? null : $state[$name] ?? null;
-		if ($fact === null) {
-			$this->renders[spl_object_id($receiver)] = [self::OPEN, null];
-		} elseif ($fact[0] === self::ATTACHED) {
-			$this->renders[spl_object_id($receiver)] = [self::ATTACHED, null];
-			$this->used += $fact[1];
-		} else {
-			$this->renders[spl_object_id($receiver)] = [self::FRESH, $fact[1]];
-			$this->replaced += $fact[2];
-		}
+		$this->renders[spl_object_id($receiver)] = isset($this->pinned[$name])
+			? [self::OPEN, null]
+			: $state[$name] ?? [self::OPEN, null];
 	}
 
 	// A closure keeps what it captures by value attached; a fresh object it captures may be attached whenever it runs.
@@ -576,34 +541,14 @@ final class AttachmentFlow
 				continue;
 			}
 
-			$next = [];
 			foreach ($joined as $name => $fact) {
-				$merged = isset($way[$name]) ? self::merged($fact, $way[$name]) : null;
-				if ($merged !== null) {
-					$next[$name] = $merged;
+				if (($way[$name] ?? null) !== $fact) {
+					unset($joined[$name]);
 				}
 			}
-
-			$joined = $next;
 		}
 
 		return $joined;
-	}
-
-	/**
-	 * @param Fact $fact
-	 * @param Fact $other
-	 * @return Fact|null
-	 */
-	private static function merged(array $fact, array $other): ?array
-	{
-		if ($fact[0] === self::ATTACHED) {
-			return $other[0] === self::ATTACHED ? [self::ATTACHED, $fact[1] + $other[1]] : null;
-		}
-
-		return $other[0] === self::FRESH && $other[1] === $fact[1]
-			? [self::FRESH, $fact[1], $fact[2] + $other[2]]
-			: null;
 	}
 
 	/**

@@ -200,11 +200,10 @@ final class ObjectIdentityTest extends BaseTestCase
 				'withItems' => 'a',
 			],
 			'Latte/Bridge/TemplateProperties/AttachmentFlow.php' => [
-				'methodCall' => 'b',
-				'rendered' => 'bbb',
+				'rendered' => 'b',
 			],
 			'Latte/Bridge/TemplateProperties/FileUses.php' => [
-				'record' => 'bbbbbbb',
+				'record' => 'bbbbbb',
 				'useOf' => 'b',
 			],
 			'Latte/Bridge/Tracing/AssignedValueTyper.php' => [

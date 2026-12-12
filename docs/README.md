@@ -1335,9 +1335,21 @@ from the render paths it traces (needs `orisai.nette.latte.enabled` and template
   A certain finding becomes possible when a file outside the render paths may write the property onto the
   template (`$control->getTemplate()->article = …`, a value typed as the template class or a supertype, an `onCreate`
   handler).
-- A control rendered by first-party code outside a presenter (`(new FooControl)->render()` in a script) has no
-  `$presenter`; its template's `$presenter` is reported as possibly uninitialised at the control's render call, naming
-  the outside call. Test code counts with `component.adds.fromTests`. Selecting existing children by class
+- A control rendered by first-party code outside a presenter has no `$presenter`. Its template's `$presenter` is
+  reported as possibly uninitialised at the control's render call, naming the outside call; a render of a `new` object
+  no path attached before it (`(new FooControl)->render()` in a script, or `$c = new FooControl()` after an earlier
+  attach of another one) is certainly uninitialised there:
+
+  ```
+  Template property FooTemplate::$presenter is not assigned in this render of FooControl: the object rendered here is
+  not attached to a presenter.
+  (orisai.nette.latte.templatePropertyUninitialized)
+  ```
+
+  Where every render of the control is such a render, no code attaches an object of it, and the container
+  `orisai.nette.latte.templateFactoryContainerLoader` loads gives none (no service, generated factory or setup names
+  the class), the control's finding is certain: no render path of it assigns `$presenter`. Test code counts with
+  `component.adds.fromTests`. Selecting existing children by class
   (`getComponents(false, FooControl::class)`, `lookup()`, `monitor()`) creates no control.
 - A property a shared base template class declares (`$presenter` of a `BaseTemplate` every control's template extends)
   is judged for each concrete template class on its own, by the renderers creating that class, and the finding names

@@ -2836,14 +2836,21 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   first-party non-test files: `render*()` called on it is `outside` (the site), unless the variable holds an object
   `addComponent()` attached on every path to the render (`FileUses` kind `attach`, the receiver a creator; the flow
   below). A render of a `new` object of the control no path attached (`$c = new X; $c->render()`, `(new X)->render()`)
-  is a certain outside render; where every outside render is one, no object of the control is attached or handed on
-  (no creator, nothing unknown) and no code of its first-party lineage or traits hands `$this` on
-  (`FileUses::passesItself()`: an argument, an assigned or stored value; a receiver, `return $this`, `instanceof` and
-  `===` do not), it is `never` attached and the factory's `$presenter` is missing (a certain finding, the site in the
-  tip); otherwise one outside render makes it possible. An attach whose object a `new` object replaced before a certain
-  render reading it counts for nothing (the owner's ruling of 2026-12-12, design-rulings.md). `AttachmentFlow`, a
-  forward pass over each method, function and the file's script statements (closures inside it): a fact per local —
-  attached (the attach node ids), fresh (the class, the replaced attaches) — killed by any other mention (a call
+  is a fresh render, listed with the attachment verdict unless code of the control's first-party lineage or traits
+  hands `$this` on (`FileUses::passesItself()`: an argument, an assigned or stored value; a receiver, `return $this`,
+  `instanceof` and `===` do not). Where every outside render is fresh, no object of the control is attached or handed
+  on anywhere (no creator, any attach counts, also one whose local was reassigned since; nothing unknown) and the
+  container gives none (`registered()`, over the containers `TemplateFactoryDefaultResolver` loads: their class's code
+  names the control (`resolveContainerSources()`: a service, a generated factory, an object a setup creates inline), or a
+  service type, `resolveServiceTypes()` (the public `createService<Name>()` return types), is a subclass, a supertype or
+  no class, or has a `create()`/`get()` returning one, a generated factory or accessor; no containers or a container
+  without a readable file: any), it is `never` attached and the factory's `$presenter` is missing on every render path (a certain
+  finding at the control, the site in the tip). Otherwise one outside render makes the class's finding possible, and
+  each fresh render is judged again with no `$presenter` from the factory (`judgeRenderer()` with `$unattached`): if
+  every render path then misses the property certainly, the render gets its own certain finding at its site (kind
+  `unattachedRender`, at the class holding the line, else the control; `unattachedRenders()`), the owner's ruling of
+  2026-12-12 (design-rulings.md). `AttachmentFlow`, a forward pass over each method, function and the file's script
+  statements (closures inside it): a fact per local — attached, fresh (the class) — killed by any other mention (a call
   argument, an alias, `setParent()`, a dynamic method name); a branch keeps what every way agrees on (a way ending in
   `return`/`throw`/`exit`/`break`/`continue` is none); a loop, `switch`, `try`, `declare` or `match` opens the
   variables it mentions inside and after it; a closure starts with the attached facts of its by-value captures and opens
@@ -2857,10 +2864,11 @@ the user guide: [README](../README.md#latte-typed-template-properties).
   `getComponents()`, `lookup()`, `lookupPath()`, `monitor()` or `unmonitor()` selects existing components and is no
   creation (`FileUses::CLASS_FILTERS`); a PHPDoc `X::CONST*` names no class.
 - The parse of outside files happens only when the store key changes (`build()`), through the shared rich parser; the
-  key also holds each file's test-code exclusion and the installed nette/application version.
-  `TemplatePropertyJudge::FORMAT_VERSION` 7 (notes; findings keyed by location, `renderer` and `line`; contexts judged by
-  their creations; classes judged per concrete class, answers per declaring class; `PhpFactsCache` 73 for the
-  contexts' `site`, `creations` and `action`; 7: the attachment flow and the per-action classes).
+  key also holds each file's test-code exclusion, the containers' service types and code hashes and the installed
+  nette/application version. `TemplatePropertyJudge::FORMAT_VERSION` 8 (notes; findings keyed by location, `renderer`
+  and `line`; contexts judged by their creations; classes judged per concrete class, answers per declaring class;
+  `PhpFactsCache` 73 for the contexts' `site`, `creations` and `action`; 7: the attachment flow and the per-action
+  classes; 8: the render's own finding, the container's services).
 - Notes (`notFollowed()`, the owner's principle that silence has a visible reason, 2026-11-30): per renderer, a creation
   of kind `unknown` in any of its contexts (at the creation's site in the renderer's or an ancestor's own file, else the
   class with the site in the tip), and where the renderer creates a first-party template class with judged properties
@@ -3532,7 +3540,7 @@ than at parse time, which makes the early load unnecessary; since 2026-11-30 the
 reflection provider (above), so the early load matters only for `TemplateTypeCustoms` and the container loaders.
 
 The readers of the container loaders run the same loader before their first `require` of a loader
-file: `TemplateFactoryDefaultResolver` (the factory default and wiring), `DiscoveryResolver` (the
+file: `TemplateFactoryDefaultResolver` (the factory default, wiring and service types), `DiscoveryResolver` (the
 presenter mapping) and `EngineSource` (the harvested engine). Each creates a service, whose
 dependencies are often application classes only a bootstrap autoloader loads — an application's
 container loader commonly withdraws the autoloaders it registered while compiling. All three are first

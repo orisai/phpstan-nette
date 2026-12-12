@@ -33,6 +33,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 use function array_keys;
+use function array_map;
 use function array_shift;
 use function array_slice;
 use function array_unique;
@@ -77,7 +78,7 @@ use const SORT_STRING;
 final class TemplatePropertyJudge
 {
 
-	public const FORMAT_VERSION = 7;
+	public const FORMAT_VERSION = 8;
 
 	// nette/application assigns the factory's variables without catching a TypeError before this version.
 	private const SKIPPING_MISMATCH_SINCE = '3.2.7';
@@ -128,7 +129,7 @@ final class TemplatePropertyJudge
 	/** @var array<string, FileUses> */
 	private array $fileUses = [];
 
-	/** @var array<string, array{self::ATTACHED|self::OUTSIDE|self::NEVER_ATTACHED|self::UNKNOWN, string|null, list<string>}> */
+	/** @var array<string, array{self::ATTACHED|self::OUTSIDE|self::NEVER_ATTACHED|self::UNKNOWN, string|null, list<string>, list<array{string, int, string|null}>}> */
 	private array $attachments = [];
 
 	/** @var array<string, list<string>> */
@@ -189,6 +190,8 @@ final class TemplatePropertyJudge
 			$digests,
 			$this->templateFactoryDefault->resolve(),
 			$this->templateFactoryDefault->resolveWiring(),
+			$this->templateFactoryDefault->resolveServiceTypes(),
+			array_map('sha1', $this->templateFactoryDefault->resolveContainerSources() ?? []),
 			$this->applicationVersion,
 		]));
 		if ($this->store->key() === $key) {
@@ -1144,104 +1147,242 @@ final class TemplatePropertyJudge
 		$findings = [];
 		$outside = null;
 		foreach ($renderers as $renderer => [$facts, $own, $ownClasses, $byAction]) {
-			/** @var array<string, array{location: array{string, int|null, string|null}, failing: list<string>, tip: string|null, created: string|null}> $locations */
-			$locations = [];
-			$touched = false;
-			$mismatch = null;
-			foreach ($facts->getRenderContexts() as $context) {
-				if (!$this->rendersClass($context, $templateClass, $own, $ownClasses, $byAction)) {
-					continue;
-				}
-
-				[$state, $reason] = $this->stateOf($templateClass, $property, $renderer, $facts, $context, $ownClasses);
-				if ($state === self::ASSIGNED) {
-					$touched = true;
-
-					continue;
-				}
-
-				if ($state === self::MISMATCH) {
-					$mismatch = [self::joinedTip($reason, self::createdAt($context)), $this->locate(
-						$renderer,
-						$context,
-					)];
-
-					break;
-				}
-
-				if (
-					$state === self::UNKNOWN
-					|| (!$context->isOwn() && $this->createdClasses($context, $ownClasses) === null)
-				) {
-					return null;
-				}
-
-				$location = $this->locate($renderer, $context);
-				$key = $location[0] . "\0" . ($location[1] ?? 0);
-				$locations[$key] ??= [
-					'location' => $location,
-					'failing' => [],
-					'tip' => null,
-					'created' => self::createdAt($context),
-				];
-				if ($state === self::MAYBE) {
-					$touched = true;
-				}
-
-				if ($reason !== null) {
-					$locations[$key]['tip'] ??= $reason;
-				}
-
-				$locations[$key]['failing'][] = $context->getLabel();
+			$judged = $this->judgeRenderer(
+				$templateClass,
+				$property,
+				$renderer,
+				[$facts, $own, $ownClasses, $byAction],
+				$allowed,
+				$files,
+				$outside,
+				false,
+			);
+			if ($judged === null) {
+				return null;
 			}
 
-			if ($mismatch !== null) {
-				[$tip, [$class, $line, $where]] = $mismatch;
-				$findings[] = [$class, [
-					'kind' => TemplatePropertyStore::KIND_TYPE_ERROR,
-					'template' => $templateClass,
-					'property' => $property,
-					'renderer' => $renderer,
-					'line' => $line,
-					'certain' => true,
-					'path' => '',
-					'others' => 0,
-					'tip' => self::joinedTip($tip, $where),
-				]];
+			foreach ($judged as $finding) {
+				$findings[] = $finding;
+			}
+
+			$unattached = $this->unattachedRenders(
+				$templateClass,
+				$property,
+				$renderer,
+				[$facts, $own, $ownClasses, $byAction],
+				$allowed,
+				$files,
+				$outside,
+			);
+			foreach ($unattached as $finding) {
+				$findings[] = $finding;
+			}
+		}
+
+		return $findings;
+	}
+
+	// A render of a `new` object of a control some path of which attaches another object of it: certain at the site when,
+	// judged with no $presenter from the template factory, every render path of the control misses the property
+	// (attachment()).
+
+	/**
+	 * @param array{PhpRenderFacts, bool, list<string>, array{array<string, string|null>, list<string>}|null} $judged
+	 * @param array<string, true> $allowed
+	 * @param list<string> $files
+	 * @param string|false|null $outside
+	 * @return list<array{string, Finding}>
+	 */
+	private function unattachedRenders(
+		string $templateClass,
+		string $property,
+		string $renderer,
+		array $judged,
+		array $allowed,
+		array $files,
+		&$outside
+	): array
+	{
+		$reflection = $this->reflectionProvider->getClass($renderer);
+		if ($property !== 'presenter' || $reflection->is(UiPresenter::class) || !$reflection->is(UiControl::class)) {
+			return [];
+		}
+
+		[$attachment, , , $sites] = $this->attachment($renderer);
+		if ($attachment !== self::OUTSIDE || $sites === []) {
+			return [];
+		}
+
+		$missing = $this->judgeRenderer(
+			$templateClass,
+			$property,
+			$renderer,
+			$judged,
+			$allowed,
+			$files,
+			$outside,
+			true,
+		);
+		if ($missing === null || $missing === []) {
+			return [];
+		}
+
+		foreach ($missing as [, $finding]) {
+			if ($finding['kind'] !== TemplatePropertyStore::KIND_UNINITIALIZED || !$finding['certain']) {
+				return [];
+			}
+		}
+
+		$findings = [];
+		foreach ($sites as [$file, $line, $class]) {
+			$location = $class === null ? null : $this->ownedLine($class, $file, $line);
+			$findings[] = [$location[0] ?? $renderer, [
+				'kind' => TemplatePropertyStore::KIND_UNATTACHED_RENDER,
+				'template' => $templateClass,
+				'property' => $property,
+				'renderer' => $renderer,
+				'line' => $location[1] ?? null,
+				'certain' => true,
+				'path' => '',
+				'others' => 0,
+				'tip' => sprintf(
+					'%s:%d renders a new %s no path attaches before the render, and the template factory assigns $presenter'
+					. ' only to a control attached to a presenter.',
+					basename($file),
+					$line,
+					$renderer,
+				),
+			]];
+		}
+
+		return $findings;
+	}
+
+	/**
+	 * @param array{PhpRenderFacts, bool, list<string>, array{array<string, string|null>, list<string>}|null} $judged
+	 * @param array<string, true> $allowed
+	 * @param list<string> $files
+	 * @param string|false|null $outside
+	 * @return list<array{string, Finding}>|null
+	 */
+	private function judgeRenderer(
+		string $templateClass,
+		string $property,
+		string $renderer,
+		array $judged,
+		array $allowed,
+		array $files,
+		&$outside,
+		bool $unattached
+	): ?array
+	{
+		[$facts, $own, $ownClasses, $byAction] = $judged;
+		$findings = [];
+		/** @var array<string, array{location: array{string, int|null, string|null}, failing: list<string>, tip: string|null, created: string|null}> $locations */
+		$locations = [];
+		$touched = false;
+		$mismatch = null;
+		foreach ($facts->getRenderContexts() as $context) {
+			if (!$this->rendersClass($context, $templateClass, $own, $ownClasses, $byAction)) {
+				continue;
+			}
+
+			[$state, $reason] = $this->stateOf(
+				$templateClass,
+				$property,
+				$renderer,
+				$facts,
+				$context,
+				$ownClasses,
+				$unattached,
+			);
+			if ($state === self::ASSIGNED) {
+				$touched = true;
 
 				continue;
 			}
 
-			$certain = !$touched;
-			$outsideTip = null;
-			if ($certain && $locations !== []) {
-				$outside ??= $this->writtenOutside($templateClass, $property, $allowed, $files) ?? false;
-				if ($outside !== false) {
-					$certain = false;
-					$outsideTip = sprintf(
-						'%s, outside the render paths, may write $%s on a template.',
-						$outside,
-						$property,
-					);
-				}
+			if ($state === self::MISMATCH) {
+				$mismatch = [self::joinedTip($reason, self::createdAt($context)), $this->locate(
+					$renderer,
+					$context,
+				)];
+
+				break;
 			}
 
-			ksort($locations, SORT_STRING);
-			foreach ($locations as ['location' => [$class, $line, $where], 'failing' => $failing, 'tip' => $tip, 'created' => $created]) {
-				sort($failing, SORT_STRING);
-				$failing = array_values(array_unique($failing));
-				$findings[] = [$class, [
-					'kind' => TemplatePropertyStore::KIND_UNINITIALIZED,
-					'template' => $templateClass,
-					'property' => $property,
-					'renderer' => $renderer,
-					'line' => $line,
-					'certain' => $certain,
-					'path' => $failing[0],
-					'others' => count($failing) - 1,
-					'tip' => self::joinedTip(self::joinedTip($outsideTip ?? $tip, $created), $where),
-				]];
+			if (
+				$state === self::UNKNOWN
+				|| (!$context->isOwn() && $this->createdClasses($context, $ownClasses) === null)
+			) {
+				return null;
 			}
+
+			$location = $this->locate($renderer, $context);
+			$key = $location[0] . "\0" . ($location[1] ?? 0);
+			$locations[$key] ??= [
+				'location' => $location,
+				'failing' => [],
+				'tip' => null,
+				'created' => self::createdAt($context),
+			];
+			if ($state === self::MAYBE) {
+				$touched = true;
+			}
+
+			if ($reason !== null) {
+				$locations[$key]['tip'] ??= $reason;
+			}
+
+			$locations[$key]['failing'][] = $context->getLabel();
+		}
+
+		if ($mismatch !== null) {
+			[$tip, [$class, $line, $where]] = $mismatch;
+			$findings[] = [$class, [
+				'kind' => TemplatePropertyStore::KIND_TYPE_ERROR,
+				'template' => $templateClass,
+				'property' => $property,
+				'renderer' => $renderer,
+				'line' => $line,
+				'certain' => true,
+				'path' => '',
+				'others' => 0,
+				'tip' => self::joinedTip($tip, $where),
+			]];
+
+			return $findings;
+		}
+
+		$certain = !$touched;
+		$outsideTip = null;
+		if ($certain && $locations !== []) {
+			$outside ??= $this->writtenOutside($templateClass, $property, $allowed, $files) ?? false;
+			if ($outside !== false) {
+				$certain = false;
+				$outsideTip = sprintf(
+					'%s, outside the render paths, may write $%s on a template.',
+					$outside,
+					$property,
+				);
+			}
+		}
+
+		ksort($locations, SORT_STRING);
+		foreach ($locations as ['location' => [$class, $line, $where], 'failing' => $failing, 'tip' => $tip, 'created' => $created]) {
+			sort($failing, SORT_STRING);
+			$failing = array_values(array_unique($failing));
+			$findings[] = [$class, [
+				'kind' => TemplatePropertyStore::KIND_UNINITIALIZED,
+				'template' => $templateClass,
+				'property' => $property,
+				'renderer' => $renderer,
+				'line' => $line,
+				'certain' => $certain,
+				'path' => $failing[0],
+				'others' => count($failing) - 1,
+				'tip' => self::joinedTip(self::joinedTip($outsideTip ?? $tip, $created), $where),
+			]];
 		}
 
 		return $findings;
@@ -1392,10 +1533,19 @@ final class TemplatePropertyJudge
 		string $renderer,
 		PhpRenderFacts $facts,
 		RenderContextFact $context,
-		array $ownClasses
+		array $ownClasses,
+		bool $unattached
 	): array
 	{
-		$factory = $this->contextFactoryAssigns($templateClass, $property, $renderer, $facts, $context, $ownClasses);
+		$factory = $this->contextFactoryAssigns(
+			$templateClass,
+			$property,
+			$renderer,
+			$facts,
+			$context,
+			$ownClasses,
+			$unattached,
+		);
 		if ($factory !== null && $factory[0] === self::MISMATCH) {
 			if ($this->assignsUnconditionally()) {
 				return $factory;
@@ -1453,7 +1603,8 @@ final class TemplatePropertyJudge
 		string $renderer,
 		PhpRenderFacts $facts,
 		RenderContextFact $context,
-		array $ownClasses
+		array $ownClasses,
+		bool $unattached
 	): ?array
 	{
 		if ($context->isOwn() || $this->createdClasses($context, $ownClasses) === null) {
@@ -1464,6 +1615,8 @@ final class TemplatePropertyJudge
 					$renderer,
 					$facts->getCreateTemplateControl(),
 					$context->isOwn(),
+					false,
+					$unattached,
 				)
 				: null;
 		}
@@ -1479,6 +1632,8 @@ final class TemplatePropertyJudge
 					$renderer,
 					$facts->getCreateTemplateControl(),
 					false,
+					false,
+					$unattached,
 				);
 				$answers[serialize($answer)] = $answer;
 			} else {
@@ -1526,7 +1681,8 @@ final class TemplatePropertyJudge
 		string $renderer,
 		?string $control,
 		bool $sent,
-		bool $atSite = false
+		bool $atSite = false,
+		bool $unattached = false
 	): ?array
 	{
 		$rendererReflection = $this->reflectionProvider->getClass($renderer);
@@ -1569,6 +1725,10 @@ final class TemplatePropertyJudge
 
 				if ($presenter) {
 					return self::fits($type, new ObjectType($renderer), $templateClass, $property);
+				}
+
+				if ($unattached) {
+					return [self::MISSING, null];
 				}
 
 				[$attachment, $site, $roots] = $this->attachment($renderer);
@@ -1640,13 +1800,14 @@ final class TemplatePropertyJudge
 	// Whether the control is attached to a presenter whenever it renders: every first-party creation of it is a component
 	// factory (createComponent<Name>()) of a presenter or of a control attached itself, or an addComponent() of one, and no
 	// first-party file renders or hands on an object of it otherwise; a render() of a variable the body attached on every
-	// path before renders it attached (AttachmentFlow). Outside names the site rendering it outside a presenter; never
-	// attached, when every such render renders a `new` object of it no path attached and no object of it is attached or
-	// handed on anywhere (an attach a fresh object replaced before such a render counts for nothing, the owner's ruling of
-	// 2026-12-12). Test code counts only with component.adds.fromTests.
+	// path before renders it attached (AttachmentFlow). Outside names the site rendering it outside a presenter, and lists
+	// the renders of a `new` object of it no path attached unless its own code hands itself on; never attached, when every
+	// render outside is such a render, no object of it is attached or handed on anywhere (an attach whose variable was
+	// replaced since counts, the object stays attached) and the container is known to register nothing that may give one
+	// (registered()). Test code counts only with component.adds.fromTests.
 
 	/**
-	 * @return array{self::ATTACHED|self::OUTSIDE|self::NEVER_ATTACHED|self::UNKNOWN, string|null, list<string>}
+	 * @return array{self::ATTACHED|self::OUTSIDE|self::NEVER_ATTACHED|self::UNKNOWN, string|null, list<string>, list<array{string, int, string|null}>}
 	 */
 	private function attachment(string $control): array
 	{
@@ -1654,11 +1815,12 @@ final class TemplatePropertyJudge
 			return $this->attachments[$control];
 		}
 
-		$this->attachments[$control] = [self::UNKNOWN, null, []];
+		$this->attachments[$control] = [self::UNKNOWN, null, [], []];
 		$lower = strtolower($control);
 		$creators = [];
 		$unknown = false;
 		$outside = [];
+		$fresh = [];
 		$possibly = false;
 		$queue = [self::shortName($control)];
 		$seen = [];
@@ -1711,7 +1873,6 @@ final class TemplatePropertyJudge
 				foreach ($uses->uses() as $use) {
 					if (
 						$use['kind'] !== 'attach'
-						|| $use['flow'] === 'superseded'
 						|| !in_array($lower, $this->resolved($use['classes']), true)
 					) {
 						continue;
@@ -1741,7 +1902,11 @@ final class TemplatePropertyJudge
 						}
 
 						$outside[] = sprintf('%s:%d', basename($file), $use['line']);
-						$possibly = $possibly || $use['fresh'] !== $lower;
+						if ($use['fresh'] === $lower) {
+							$fresh[] = [$file, $use['line'], $use['class']];
+						} else {
+							$possibly = true;
+						}
 					} elseif (
 						$use['kind'] === 'return'
 						&& self::isComponentFactory($method)
@@ -1761,20 +1926,27 @@ final class TemplatePropertyJudge
 
 		if ($outside !== []) {
 			sort($outside, SORT_STRING);
-			$never = !$possibly && !$unknown && $creators === [] && !$this->passesItself($control);
+			sort($fresh);
+			$fresh = $this->passesItself($control) ? [] : $fresh;
+			$never = !$possibly && !$unknown && $creators === [] && $fresh !== [] && !$this->registered($control);
 
-			return $this->attachments[$control] = [$never ? self::NEVER_ATTACHED : self::OUTSIDE, $outside[0], []];
+			return $this->attachments[$control] = [
+				$never ? self::NEVER_ATTACHED : self::OUTSIDE,
+				$outside[0],
+				[],
+				$fresh,
+			];
 		}
 
 		if ($unknown || $creators === []) {
-			return $this->attachments[$control] = [self::UNKNOWN, null, []];
+			return $this->attachments[$control] = [self::UNKNOWN, null, [], []];
 		}
 
 		ksort($creators, SORT_STRING);
 		$roots = [];
 		foreach (array_keys($creators) as $creator) {
 			if (!$this->reflectionProvider->hasClass($creator)) {
-				return $this->attachments[$control] = [self::UNKNOWN, null, []];
+				return $this->attachments[$control] = [self::UNKNOWN, null, [], []];
 			}
 
 			$reflection = $this->reflectionProvider->getClass($creator);
@@ -1785,12 +1957,17 @@ final class TemplatePropertyJudge
 			}
 
 			if (!$reflection->is(UiControl::class)) {
-				return $this->attachments[$control] = [self::UNKNOWN, null, []];
+				return $this->attachments[$control] = [self::UNKNOWN, null, [], []];
 			}
 
 			[$state, $site, $parentRoots] = $this->attachment($reflection->getName());
 			if ($state !== self::ATTACHED) {
-				return $this->attachments[$control] = [$state === self::NEVER_ATTACHED ? self::OUTSIDE : $state, $site, []];
+				return $this->attachments[$control] = [
+					$state === self::NEVER_ATTACHED ? self::OUTSIDE : $state,
+					$site,
+					[],
+					[],
+				];
 			}
 
 			foreach ($parentRoots as $root) {
@@ -1798,8 +1975,67 @@ final class TemplatePropertyJudge
 			}
 		}
 
-		return $this->attachments[$control] = [self::ATTACHED, null, $roots];
+		return $this->attachments[$control] = [self::ATTACHED, null, $roots, []];
 	}
+
+	// Whether the container may give an object of the control: its code names the class (a service, a generated factory,
+	// an object a setup creates inline and attaches), or it registers a service whose type is a class related to it or no
+	// class, or one whose create() or get() returns such (a generated factory or accessor, whose setup may attach what it
+	// gives); without the container any may.
+	private function registered(string $control): bool
+	{
+		$types = $this->templateFactoryDefault->resolveServiceTypes();
+		$sources = $this->templateFactoryDefault->resolveContainerSources();
+		if ($types === null || $sources === null) {
+			return true;
+		}
+
+		$named = '~(?<![\w\\\\])\\\\?' . preg_quote($control, '~') . '(?![\w\\\\])~i';
+		foreach ($sources as $source) {
+			if (preg_match($named, $source) === 1) {
+				return true;
+			}
+		}
+
+		foreach ($types as $type) {
+			if ($type === null || $this->related($type, $control)) {
+				return true;
+			}
+
+			$service = $this->reflectionProvider->getClass($type);
+			foreach (['create', 'get'] as $method) {
+				if (!$service->hasNativeMethod($method)) {
+					continue;
+				}
+
+				$returned = $service->getNativeMethod($method)->getVariants()[0]->getReturnType();
+				$classes = $returned->getObjectClassNames();
+				if ($classes === [] && !$returned->isObject()->no()) {
+					return true;
+				}
+
+				foreach ($classes as $class) {
+					if ($this->related($class, $control)) {
+						return true;
+					}
+				}
+			}
+		}
+
+		return false;
+	}
+
+	private function related(string $type, string $control): bool
+	{
+		if (!$this->reflectionProvider->hasClass($type)) {
+			return true;
+		}
+
+		$reflection = $this->reflectionProvider->getClass($type);
+
+		return $reflection->is($control) || $this->reflectionProvider->getClass($control)->is($reflection->getName());
+	}
+
 
 	// A render of a `new` object of a class that is not the control or a subclass of it.
 	private function rendersAnother(?string $fresh, string $control): bool

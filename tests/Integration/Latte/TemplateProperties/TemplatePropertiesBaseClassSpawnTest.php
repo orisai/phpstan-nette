@@ -50,6 +50,9 @@ final class TemplatePropertiesBaseClassSpawnTest extends BaseTestCase
 
 			$expected = [
 				...$expected,
+				'LegacyRunner.php:13 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' LooseTemplate::$presenter is not assigned in this render of LooseControl: the object rendered here is'
+					. ' not attached to a presenter.',
 				'LooseControl.php:21 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 					. ' LooseTemplate::$presenter might not be assigned: render path LooseControl::render() does not always'
 					. ' assign it.',
