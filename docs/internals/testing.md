@@ -49,6 +49,16 @@ a test whose name claims the shape is closed.
   runs test classes sharing a configuration in one process). What a collector or rule sends once per file is kept per
   analysis of the file (`TypedAddSites::expect()` resets it), never per process; a container's pending profile kept
   per process left the second analysis to the reflection fallback (`ComponentExistenceResolvedTest`).
+  The services a test process keeps across its tests are the ones a worker keeps across its files, so a decision
+  depending on the tests run before would depend on the files a worker analysed before. Checked for the attachment
+  trace's branch decisions (`AttachmentTraceHooks::condition()`, `exactOf()`, suspected 2026-12-12): they read the path
+  state, the frame and the hooks made per trace (`AttachmentTracer::compute()`), the per-trace component tree model
+  (its memos keyed by a node it keeps and compares), `NetteModel` (configuration only) and reflection, no static; the
+  process-wide `AttachmentTracer::$traces` keys a trace by class, file, position and project type over the configured
+  universe. The clone and attachment tests pass alone, in declaration, reverse and random order, the inference and the
+  component tracing fixtures (182 and 89 files) analysed in one process in opposite orders and by workers report the
+  same, and `AttachmentOrderSpawnTest` pins two controls cloning themselves and each other behind such checks in both
+  file orders, one process and workers, cold and warm.
 - The fix pipeline deduplicates fixes of one node by their printed hash, so an "attach once" invariant cannot be
   tested through `fix()`.
 - Type extensions never receive first-class-callable nodes: the scope short-circuits them to a `Closure` type. Pin
