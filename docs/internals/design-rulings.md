@@ -1644,11 +1644,23 @@ their own. Implemented by `AttachmentTraceHooks` (the clone proofs, the reads th
   the read or before it with an early return) and `FormReadJudge::guarded()` stay: they guard reads of forms shapes,
   template reads and reads the trace does not observe, which the hook does not reach; no case moved, nothing was
   deleted. The hook adds what the scope loses (a call between the guard and the read) and the false arm.
-- **An arm the trace proves unreachable** (OWNER-CONFIRMED 2026-12-11, not implemented yet: follow-ups.md): the
-  trace stays as it is; a finding inside the arm that rests on the fact the arm contradicts is not reported (the clone
-  rule's class-level "possibly" in `FormCloneBranchOutcomes::notUnderIt()`/`withoutParent()` reports nothing), other
-  rules' findings stay, the arm is never reported as dead. Only proven unreachability counts: `assume()` refused every
-  path entering the arm, never an arm no path reached for another reason (a body not followed, a spent budget).
+- **An arm the trace proves unreachable** (OWNER-CONFIRMED 2026-12-11, implemented 2026-12-12): the trace stays as it
+  is (no path enters, nothing flows out); a finding inside the arm that stands for what the trace would hold there is
+  not reported, other rules' findings stay, the arm is never reported as dead. `AttachmentTraceHooks::assume()` counts,
+  per condition and outcome of the traced body itself (not of a callee), the paths it was handed and those it refused
+  (`getOutcomes()`, none once the trace spent its budget); `RefusedArms` reads a node's way from the body and proves an
+  arm refused where every path entering it was: the condition split as the core splits it (`!`, `&&`, `||`, a
+  comparison with `true`/`false`), each leaf refused where it was handed at least once and refused every time, for an
+  if's, elseif's and else's arm, a ternary's arm, the right operand of `&&`/`||`, a match arm (`match (true)` read as
+  its conditions; another subject and a strict comparison's false outcome come whole) and the rest of a statement list
+  after an `assert()` or after an if each of whose arms not ending the list (`return`, `throw`, `exit`, `break`,
+  `continue`) was refused. So `FormCloneRule` reports no class-level `mayHoldForm()` "possibly" for a clone of a value
+  the trace holds (a local, `$this`, a property of `$this`, a child of either by literal names) no path reached in such
+  an arm (`FormCloneBranchOutcomes::notUnderIt()`/`withoutParent()`, `FormCloneRefusedArms`), and the component
+  existence rule no read and no `isset()`/`offsetExists()` of such a value there (`RefusedArmsControl`); a clone of a
+  form-typed value, an invalid name, an arm refused on some paths only stay. Only proven unreachability counts: an arm
+  the trace decided itself without `assume()` (an exact object compared with null, `AttachmentTraceHooks::condition()`),
+  a body not followed, a spent budget keep today's defaults.
 - **A presence check on `$this` outside the constructor** (OWNER-CONFIRMED 2026-12-11, not implemented yet:
   follow-ups.md): inside the arm of `isset($this['form'])`, `getComponent('x', false)` truthy or `offsetExists('x')`
   the clone asks the class answer of the component tree (`TracedComponentChildren`, `ChildAnswer`): certain only where

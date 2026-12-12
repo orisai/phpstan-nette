@@ -382,16 +382,8 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
 
 ## Tracing
 
-- **The owner's branch-outcome rulings A and B of 2026-12-11** (design-rulings.md, "The outcome a branch is entered
-  on"; not implemented, each more than one change):
-  - A, an arm proven unreachable: `AttachmentTraceHooks` records per condition and outcome whether `assume()` was
-    handed paths and refused all of them, next to the arms some path entered (a per-trace record beside the clone
-    proofs, its own reads recorded); `ClonedChildren` gains a question "the clone is reached by no path and lies in an
-    arm only refused" (the AST arm of an `if`/`elseif`/`else`, a ternary, `&&`/`||` and the rest of a block after an
-    early return or `assert()`, mapped from the condition the hook was handed); `FormCloneRule` returns no finding
-    there instead of the class-level `mayHoldForm()` "possibly"; the component existence rule the same for a read in
-    such an arm. Fixtures: `notUnderIt` (112) and `withoutParent` (121) leave `testAGuardProvesWhatTheBranchIsEnteredOn`,
-    an arm refused on one path and entered on another stays, a body not followed and a spent budget stay.
+- **The owner's branch-outcome ruling B of 2026-12-11** (design-rulings.md, "The outcome a branch is entered on"; A
+  is implemented):
   - B, `$this` outside the constructor: `ComponentTreeTraceHooks::assume()` of a presence check on `$this` (`ENTRY`)
     in a method that is not the constructor holds the name with the objects `TracedComponentChildren` answers for the
     class (the factory's return classes, every add under the name, the subclass overrides of a closed project, open

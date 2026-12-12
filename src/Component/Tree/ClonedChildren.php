@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
+use OriPhpstan\Nette\Component\Tracing\AttachmentTrace;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -75,6 +76,20 @@ final class ClonedChildren
 		$this->depend($trace->getReadFiles(), $scope);
 
 		return $trace->formsClonedAt($clone);
+	}
+
+	// Whether the trace of the body holding the clone of a value it holds proves no path reaches it: no path did, and it
+	// lies in an arm every path the trace handed was refused on (AttachmentTrace::isRefused()).
+	public function refusedAt(Expr $clone, Expr $cloned, Scope $scope): bool
+	{
+		$trace = AttachmentTrace::holdsValueOf($cloned) ? $this->tracer->traceAt($scope) : null;
+		if ($trace === null) {
+			return false;
+		}
+
+		$this->depend($trace->getReadFiles(), $scope);
+
+		return !$trace->reachesClone($clone) && $trace->isRefused($clone);
 	}
 
 	// The classes of the forms containers the construction of each class attaches on every path, as children or under

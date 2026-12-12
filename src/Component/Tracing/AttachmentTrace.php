@@ -3,7 +3,15 @@
 namespace OriPhpstan\Nette\Component\Tracing;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Scalar\String_;
+use function array_key_exists;
+use function is_string;
 
 // The parent accessor calls of one traced body, by position, what each read of a named child in it finds, what each
 // clone in it copies, and the files the trace read.
@@ -28,6 +36,8 @@ final class AttachmentTrace
 	/** @var list<string> */
 	private array $closedTips;
 
+	private ?RefusedArms $refusedArms;
+
 	/**
 	 * @param array<int, AttachmentVerdict> $verdicts
 	 * @param list<string> $readFiles
@@ -42,9 +52,11 @@ final class AttachmentTrace
 		array $reads = [],
 		array $clones = [],
 		array $valueDependencies = [],
-		array $closedTips = []
+		array $closedTips = [],
+		?RefusedArms $refusedArms = null
 	)
 	{
+		$this->refusedArms = $refusedArms;
 		$this->valueDependencies = $valueDependencies;
 		$this->closedTips = $closedTips;
 		$this->verdicts = $verdicts;
@@ -61,6 +73,25 @@ final class AttachmentTrace
 	public static function readKey(Expr $receiver, string $name): string
 	{
 		return $receiver->getStartFilePos() . ':' . $receiver->getEndFilePos() . ':' . $name;
+	}
+
+	// A local, `$this`, a property of `$this` or a child of either read by literal names: what the path holds there, with
+	// no call evaluated again.
+	public static function holdsValueOf(Expr $expr): bool
+	{
+		while ($expr instanceof ArrayDimFetch) {
+			if (!$expr->dim instanceof String_) {
+				return false;
+			}
+
+			$expr = $expr->var;
+		}
+
+		if ($expr instanceof PropertyFetch) {
+			return $expr->var instanceof Variable && $expr->var->name === 'this' && $expr->name instanceof Identifier;
+		}
+
+		return $expr instanceof Variable && is_string($expr->name);
 	}
 
 	// Whether the receiver holds the child once the read has run, on every path reaching it, the reasons it may hold
@@ -83,6 +114,18 @@ final class AttachmentTrace
 	public function formsClonedAt(Expr $operation): ?array
 	{
 		return $this->clones[self::cloneKey($operation)] ?? null;
+	}
+
+	// Whether some path of the trace reached the clone.
+	public function reachesClone(Expr $operation): bool
+	{
+		return array_key_exists(self::cloneKey($operation), $this->clones);
+	}
+
+	// Whether the node of the traced body lies in an arm the trace proves no path enters (RefusedArms).
+	public function isRefused(Node $node): bool
+	{
+		return $this->refusedArms !== null && $this->refusedArms->holds($node);
 	}
 
 	public function verdictAt(int $position): ?AttachmentVerdict

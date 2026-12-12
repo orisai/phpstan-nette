@@ -30,6 +30,7 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneHolding;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneLaterAdd;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneMonitored;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneParentForm;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneRefusedArms;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneUnderChild;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Conditional;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Early;
@@ -191,8 +192,6 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[$certain, 80, self::attached()],
 			[$possible, 91, self::mayHold()],
 			[$possible, 103, self::mayHold()],
-			[$possible, 112, self::mayHold()],
-			[$possible, 121, self::mayHold()],
 			[$possible, 134, self::mayHold()],
 			[$possible, 147, self::mayHold()],
 			[$certain, 161, self::attached()],
@@ -206,6 +205,22 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[$possible, 261, self::mayHold()],
 			[self::possible(FormCloneHolding::class), 273, self::mayHold()],
 			[self::possible(FormCloneHolding::class), 286, self::mayHold()],
+		]);
+	}
+
+	// An arm the trace proves no path enters (every path handed its condition refused) reports no class-level possible
+	// clone: an if's else, an elseif, the rest after an early return or an assert(), a ternary's arm, the right operand
+	// of `&&` and `||`, a match arm. A match's default arm (the core assumes a strict comparison's false outcome whole,
+	// which proves nothing), an arm refused on some paths only, one the trace decided without assume() and a finding
+	// resting on the cloned value's type stay.
+	public function testAnArmEveryPathIsRefusedReportsNoClassLevelClone(): void
+	{
+		$possible = self::possible(FormCloneRefusedArms::class);
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneRefusedArms.php'], [
+			[$possible, 92, self::mayHold()],
+			[$possible, 104, self::mayHold()],
+			[$possible, 112, self::mayHold()],
+			[self::certain(UiForm::class), 121],
 		]);
 	}
 
