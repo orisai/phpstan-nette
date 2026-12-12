@@ -168,6 +168,48 @@ body and one per file. User CPU of the whole run did not move measurably on the 
 before, 289.8 / 287.5 s after; cold 172.6 / 167.7 before, 170.2 / 168.5 after; A, B, A, B at load 5–7): its compiled
 container is small and the walks ran in the main process's pre-analysis, which overlaps nothing.
 
+### Template compiles
+
+A compiled template named each neighbour (includer, include target, layout ancestor) by its `LatteTpl_*` class, and
+`RestrictedClassConstantUsageRule` reflects the class of every `::class` it sees, which compiled the neighbour in that
+process too: 972 compiles for 644 templates on the benchmark (forked; 352 of them through reflection, one worker 345
+for the layout every page extends), every one deterministic, so the duplicates were pure cost. The neighbour is now
+named by a `LatteEdge_*` class the source locator declares, empty, in the neighbour's file, which is all the dependency
+needs: 644 compiles, none through reflection, in both worker modes; the result cache's dependencies between templates
+are the same 720 edges. `TemplateCompiledOncePerProcessSpawnTest` pins it: no process compiles more templates than it
+analysed. User CPU, A (before) and B (after) interleaved, two runs each, 8 processes, load 1.5–6.8, findings identical:
+
+| run | forked A | forked B | spawned A | spawned B |
+|---|---|---|---|---|
+| first | 218.6 / 219.8 s | 218.0 / 217.8 s | 277.5 / 273.8 s | 271.0 / 277.1 s |
+| cold | 128.7 / 126.5 s | 127.0 / 123.9 s | 148.6 / 154.0 s | 141.1 / 145.7 s |
+
+Peak memory of a cold run fell from 700 / 692 to 656 / 657 MB forked and 709 / 711 to 662 / 668 MB spawned. Spawned here
+means PHPStan's workers without the turbo extension's fork while the tracing core still forks; without `pcntl_fork`
+at all the pre-analysis runs in the main process alone (3181 render facts with 30,984 parses instead of 1,099 in the
+main process and 4,799 in its forks), 113 s wall and 611 s user on the same benchmark with the counting harness.
+
+### What a worker still repeats
+
+Spawned workers repeat what forked ones inherit, each from a store keyed by its inputs (the registration fold, the
+inject sites, the edge index): the `callInjects()` scan, the container metadata load, the template file list, the
+universe hashes that key the stores, and the edge index's hydration. On the benchmark that is 0.56 s of user CPU over
+8 spawned workers (registration universe hash 0.21 s, `callInjects()` 0.15 s, template file list 0.07 s, container
+0.03 s, the edge index's manifest, hydration and discovery edges 0.06 s) against 270 s for the run, so they are kept: a
+snapshot the main process writes and spawned workers read would save the hashing only. Forked workers each still build
+the edge index once, read from the store one of them folds (0.6 s, the others wait on its lock).
+
+### Dependency recording
+
+`DependencyRecorder` turns what a Forms answer read into the file's result-cache dependencies. On the benchmark
+(forked, first run) the workers call `track()` 2.03 M times, 31 % with nothing recorded and 2.0 keys on average, almost
+all at frame depth 0, and `record()` 3.65 M times into 1.56 frames on average. Measured with `hrtime()` around each call
+(the counters inflate it): 6.3 s in `track()` beside the computation and 3.4 s in `record()`, together at most 4.5 % of the
+run's user CPU. Most of a file's `track()` calls hand its `DependencyTracker` the same few keys again (2.03 M calls on
+4.3 k files); a per-file set of keys already handed over would skip the decoding and the tracker call for a repeat, and
+`record()` writing the innermost frame only, merged into the parent at `endFrame()`, would make it independent of the
+depth.
+
 ## The render facts without the class-wide walk
 
 The render facts were taken from the trace in three steps, each measured on the fixture corpora (`App`, `Fleet`,
