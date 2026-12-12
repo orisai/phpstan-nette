@@ -22,7 +22,7 @@ and fails on a call not listed (or listed and gone) and on any `spl_object_hash(
   the summaries (`RenderContextTracer::release()`); `LatteTraceHooks`' site ids (`file\0<id>`) are joined per class by
   `LifecycleSiteFacts` before the release between classes.
 - **One walk**: `ComponentAddExtractor` (one `extract()`, the `$ast` it is given; `$memo` holds every context it
-  memoises), node visitors (`FileUses`, `ContainerUsageVisitor`, `TemplateVariableReads`, `QualifyingTypeVisitor`,
+  memoises), node visitors (`FileUses` with its `AttachmentFlow`, `ContainerUsageVisitor`, `TemplateVariableReads`, `QualifyingTypeVisitor`,
   `ImplicitBindingPruner`) over the tree they traverse.
 - **A body's attribute**: `EventContextLocator`'s and `Selection::handlers()`' memos are attributes of the body's node,
   freed with it.
@@ -48,7 +48,8 @@ and fails on a call not listed (or listed and gone) and on any `spl_object_hash(
 | `Forms/Inference/EventContextLocator::*` ×3, `Forms/Rule/Effects/Selection::handlers` ×2 | closure | the body's attribute | b: the body |
 | `Forms/Rule/Effects/Selection::changes`, `handlers` ×2, `variables`, `writes` | nodes | one call | c (`variables` sorts by position after) |
 | `Forms/Tracing/FieldRecord::created`, `withItems`, `withClick` | expression | the value | a |
-| `Latte/Bridge/TemplateProperties/FileUses::record` ×5, `useOf` | nodes | one walk | b: the tree walked |
+| `Latte/Bridge/TemplateProperties/AttachmentFlow::methodCall`, `rendered` ×3 | nodes | one walk | b: the tree `FileUses` walks |
+| `Latte/Bridge/TemplateProperties/FileUses::record` ×7, `useOf` | nodes | one walk | b: the tree walked |
 | `Latte/Bridge/Tracing/AssignedValueTyper::assignmentsOf`, `declaredOf` | frame's body | summaries' lifetime | a: `WeakReference`, `===` |
 | `Latte/Bridge/Tracing/AssignedValueTyper::assignmentsOf` ×4 | nodes | one call | c |
 | `Latte/Bridge/Tracing/AssignedValueTyper::enclosingFrame` | closure | frame key `closure:<id>` | b: the frame |

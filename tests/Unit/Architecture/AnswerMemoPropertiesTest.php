@@ -161,6 +161,10 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				['inProcessCache', 'probedThisRun'],
 				'facts envelopes, not kept with a question cut beneath them (PhpFactsCache)',
 			),
+			'Latte/Bridge/TemplateProperties/AttachmentFlow.php' => array_fill_keys(
+				['pinned', 'renders', 'replaced', 'used'],
+				self::INPUT_ONLY,
+			),
 			'Latte/Bridge/TemplateProperties/FileUses.php' => array_fill_keys(
 				[
 					'named',
@@ -173,7 +177,9 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 					'methodReturns',
 					'writeTargets',
 					'attachedTo',
-					'variableWrites',
+					'renders',
+					'superseded',
+					'passesItself',
 					'classFilters',
 				],
 				self::INPUT_ONLY,
