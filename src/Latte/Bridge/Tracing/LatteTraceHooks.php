@@ -622,6 +622,13 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 			$registry = $registry->withCreation($creation);
 		}
 
+		$unattributed = $this->effects->unattributedIn($identity);
+		if ($unattributed !== null) {
+			foreach (self::REGISTRY_TYPES as $type) {
+				$registry = $registry->withOpening($type, CallableFact::OPEN_UNATTRIBUTED, $unattributed);
+			}
+		}
+
 		return $domain->withObservation(new TemplateObservation(
 			$this->nextObservation++,
 			$identity,

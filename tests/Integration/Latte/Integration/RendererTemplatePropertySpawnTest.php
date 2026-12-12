@@ -6,8 +6,13 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function in_array;
+use function preg_replace;
 use function sort;
+use function sprintf;
 use function str_replace;
+use function strpos;
+use function strtolower;
+use const PHP_VERSION_ID;
 
 // A renderer's own template property and an engine property the Latte domain names itself, so the tracing core keeps no
 // field for them (orisai/phpstan-trace, a field the domain names): a template the constructor stores into the property
@@ -435,6 +440,174 @@ PHP);
 			],
 			$this->analyse(),
 		);
+	}
+
+	// A template a factory creates is followed wherever the trace types the factory (a constructor or method parameter,
+	// a local, a getter, a static locator, an array item, a nullsafe call, the deprecated interface); one whose creation
+	// it cannot attribute (a receiver nothing types, an interface returning no template, a template a parameter or an
+	// unread call hands over) is open, never an orphan with certainly undefined variables.
+	public function testATemplateFromAFactoryIsFollowedOrOpen(): void
+	{
+		$this->project->write('src/Locator.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Locator
+{
+
+	public static Nette\Application\UI\TemplateFactory $factory;
+
+	/** @var array<string, mixed> */
+	public static array $services = [];
+
+	public static function factory(): Nette\Application\UI\TemplateFactory
+	{
+		return self::$factory;
+	}
+
+	/**
+	 * @return mixed
+	 */
+	public static function get(string $name)
+	{
+		return self::$services[$name];
+	}
+
+}
+
+PHP);
+		$this->project->write('src/Maker.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+interface Maker
+{
+
+	public function make(): Nette\Application\UI\Template;
+
+}
+
+PHP);
+		$this->project->write('src/LooseFactory.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+interface LooseFactory
+{
+
+	/**
+	 * @return mixed
+	 */
+	public function createTemplate();
+
+}
+
+PHP);
+		$create = static fn (string $file, string $created): string => '$t = ' . $created . '; $t->setFile(__DIR__ . \'/'
+			. $file . '.latte\'); $t->a = 1; $t->render();';
+		$shapes = [
+			'ParamStored' => [
+				'Nette\Application\UI\TemplateFactory $f',
+				'$this->template = $f->createTemplate(); $this->template->setFile(__DIR__ . \'/param-stored.latte\');'
+					. ' $this->template->a = 1;',
+				'$this->template->render();',
+			],
+			'ParamLocal' => ['Nette\Application\UI\TemplateFactory $f', $create('param-local', '$f->createTemplate()')],
+			'MethodParam' => [
+				'',
+				'',
+				'',
+				'public function show(Nette\Application\UI\TemplateFactory $f): void { '
+					. $create('method-param', '$f->createTemplate()') . ' }',
+			],
+			'Getter' => [
+				'Nette\Application\UI\TemplateFactory $f',
+				'$this->f = $f; ' . $create('getter', '$this->getFactory()->createTemplate()'),
+				'',
+				'private function getFactory(): Nette\Application\UI\TemplateFactory { return $this->f; }',
+			],
+			'StaticLocator' => ['', $create('static-locator', 'Locator::factory()->createTemplate()')],
+			'ServiceLocator' => ['', $create('service-locator', 'Locator::get(\'templateFactory\')->createTemplate()')],
+			'ArrayItem' => [
+				'Nette\Application\UI\TemplateFactory $f',
+				'$this->factories = [\'x\' => $f]; ' . $create('array-item', '$this->factories[\'x\']->createTemplate()'),
+			],
+			'Legacy' => ['Nette\Application\UI\ITemplateFactory $f', $create('legacy', '$f->createTemplate()')],
+			'Loose' => ['LooseFactory $f', $create('loose', '$f->createTemplate()')],
+			'Made' => ['Maker $m', $create('made', '$m->make()')],
+			'ParamTemplate' => [
+				'',
+				'',
+				'',
+				'public function show(Nette\Application\UI\Template $t): void { $t->setFile(__DIR__ . \'/param-template.latte\');'
+					. ' $t->a = 1; $t->render(); }',
+			],
+		];
+		if (PHP_VERSION_ID >= 80000) {
+			$shapes['Nullsafe'] = [
+				'?Nette\Application\UI\TemplateFactory $f',
+				'$this->nullable = $f; $t = $this->nullable?->createTemplate(); if ($t === null) { return; }'
+					. ' $t->setFile(__DIR__ . \'/nullsafe.latte\'); $t->a = 1; $t->render();',
+			];
+		}
+
+		$expected = [];
+		foreach ($shapes as $class => $shape) {
+			$file = strtolower((string) preg_replace('~(?<=[a-z])(?=[A-Z])~', '-', $class));
+			$this->project->write('src/' . $class . '.php', sprintf(
+				<<<'PHP'
+<?php declare(strict_types = 1);
+
+class %s%s
+{
+
+	/** @var Nette\Application\UI\Template */
+	public $template;
+
+	private Nette\Application\UI\TemplateFactory $f;
+
+	/** @var array<string, Nette\Application\UI\TemplateFactory> */
+	private array $factories = [];
+
+	private ?Nette\Application\UI\TemplateFactory $nullable = null;
+
+	public function __construct(%s)
+	{
+		%s
+	}
+
+	public function render(): void
+	{
+		%s
+	}
+
+	%s
+
+}
+
+PHP,
+				$class,
+				$class === 'ParamStored' ? ' extends Nette\Application\UI\Control' : '',
+				$shape[0],
+				$shape[1],
+				$shape[2] ?? '',
+				$shape[3] ?? '',
+			));
+			$this->project->write('src/' . $file . '.latte', "{\$a}{\$b}\n");
+			$expected[] = in_array($class, ['ServiceLocator', 'Loose', 'Made', 'ParamTemplate'], true)
+				? $file . '.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $b might not be defined. | Its'
+					. ' renderer ' . $class . ' renders a template the trace does not see created in ' . $class . '::'
+					. ($shape[1] === '' ? 'show' : '__construct') . '(), so the variables of this template are not known'
+					. ' completely.'
+				: $file . '.latte:1 variable.undefined Undefined variable: $b';
+		}
+
+		sort($expected);
+		$findings = [];
+		foreach ($this->analyse() as $finding) {
+			if (strpos($finding, '.latte:') !== false) {
+				$findings[] = $finding;
+			}
+		}
+
+		self::assertSame($expected, $findings);
 	}
 
 	private function writeRenderer(

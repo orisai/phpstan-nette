@@ -746,6 +746,8 @@ final class FilterRewriter extends NodeVisitorAbstract
 			$registration = 'stores itself where the trace does not follow it';
 		} elseif ($openSite['reason'] === CallableFact::OPEN_REPLACED) {
 			$registration = 'replaces its template with one the trace does not follow';
+		} elseif ($openSite['reason'] === CallableFact::OPEN_UNATTRIBUTED) {
+			$registration = 'renders a template the trace does not see created';
 		} else {
 			$registration = "registers {$kind}s with a dynamic name";
 		}

@@ -2302,6 +2302,25 @@ that method assigned was certainly undefined (false).
   is adopted as the ruling above says. The replacing method's own render after the store is lowered too (sound, not
   precise).
 
+## A template the trace cannot see created, coordinator's defaults of 2026-12-12 (owner to confirm)
+
+A template created by a template factory the constructor was handed as a parameter
+(`__construct(TemplateFactory $f) { $t = $f->createTemplate(); … }`) was no template the trace followed: the
+recognizer types a receiver from the AST and reflection alone, which reach a property, `$this` and a call's declared
+return but no parameter or local, so the template only it rendered was an orphan with every variable certainly
+undefined (false).
+
+- **A factory the frame types creates as one a property holds**: a `createTemplate()` the recognizer does not trust is
+  asked again with the receiver typed in the frame (`AssignedValueTyper`, parameters, locals, array items, nullsafe and
+  static calls); its template is followed exactly, a variable nobody assigns certainly undefined.
+- **A creation the trace cannot attribute is open, never an orphan**: a `createTemplate()` on a receiver nothing types,
+  or on an interface whose method declares no template, and a local typed as a template the trace holds no object in
+  (a parameter, an unread call's result) are template objects whose variables, filters, functions and tags are open
+  (`CallableFact::OPEN_UNATTRIBUTED`). A receiver typed as a class whose `createTemplate()` has a body is left to the
+  core, which follows the body; one declaring a return type that is no template creates no template.
+- Not checked: the template class argument of such a creation (`$f->createTemplate(null, MyTemplate::class)`) reaches
+  the render context's creation, but `TemplateClassCandidates` reads the AST only and does not see it.
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

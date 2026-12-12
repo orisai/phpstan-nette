@@ -53587,7 +53587,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedGetTemplateReceiverPresenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedGetTemplateReceiverPresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedGetTemplateThing.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -53670,7 +53671,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedProvenanceReceiverPresenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedProvenanceReceiverPresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedProvenanceReceiverService.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -53801,7 +53803,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedStaticCreateTemplateReceiverPresenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedStaticCreateTemplateReceiverPresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnrelatedStaticCreateTemplateThing.php"
         ],
         "templateClassCandidates": [],
         "views": [],

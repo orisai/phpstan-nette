@@ -362,7 +362,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   factory) is its own template, with what was registered on it before the store, and an object stored there the
   analysis does not follow replaces it with one whose variables are not known; what any public method of a renderer
   that is neither a presenter nor a control registers (a static method on an object of the class it creates too) is
-  possibly there when another one renders, as an outside caller may run them in any order
+  possibly there when another one renders, as an outside caller may run them in any order; a template created by a
+  template factory a parameter, a local, a static locator, an array item or a nullsafe call holds is followed as one
+  a property holds, and a template whose creation the analysis cannot tell (an untyped locator, a template parameter)
+  has its variables open instead of being an orphan with every variable undefined
 - Latte: a typed template class is a contract: its properties, the template factory's (`$presenter`, `$control`,
   `$user`, …) included, are variables of the templates their class is paired with, typed as `{templateType}` types
   them, whether or not a render assigns them (read, like a `{templateType}` class, through PHPStan's reflection: a

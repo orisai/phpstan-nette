@@ -2554,6 +2554,21 @@ not exist as `DiscoveryFact::getMissing()` (reported by `LatteDiscoveryRule` as 
 listings the locator declared as existence probes; the locator's source and the files it declared are content probes of the existence set (`DiscoveryFact::PROBE_CONTENT`), never read-set files: a template's discovery references name the classes of the first-party files of its renderers' read sets (`DiscoveryRefResolver`; a followed vendor file is no dependency of a generated template, and its class is never loaded to check it), and a locator is tooling no template code depends on,
 and the facts cache envelope carries the registered locator classes. A locator throwing is a call it could not locate.
 
+**Where a template is created.** A `createTemplate()` creates a template object wherever the receiver is a factory the
+trace can type: the recognizer's own typing (`$this->templateFactory`, a getter, `$this`), or the frame's
+(`AssignedValueTyper`): a constructor or method parameter, a local, a static locator's declared return, an array
+item, a nullsafe call, `ITemplateFactory` as `TemplateFactory`; the creation is the factory's, so `$control` and the
+other factory variables are claimed as for a property-held factory (`TemplateEffects::createdBy()`). A creation the
+trace cannot attribute - a `createTemplate()` on a receiver nothing types (a service locator returning `mixed`), or on
+an interface whose method declares no template -, and a local typed as a template the trace holds no object in (a
+parameter, the result of a call it does not read) are template objects of their own that are open
+(`CallableFact::OPEN_UNATTRIBUTED`): what is assigned on them is defined, every other variable possibly undefined,
+never certainly; before, they were no template the trace followed, so a template only they rendered was an orphan
+with every variable undefined. A class qualifies as a renderer when it calls `createTemplate()` on a receiver the
+scope-free recognizer cannot type, so the trace decides (`RenderFactsAssembler::onAnUntypedReceiver()`). A write into
+a property of a local (`$t->a = …`) no longer makes the local untypeable (`AssignedValueTyper::boundBy()`)
+(`RendererTemplatePropertySpawnTest`).
+
 **Harvest.** `TemplateEffects` reads, on the same template receivers as the filters (never the engine):
 `$template->x = …`, `??=` and a compound assignment, a write into an element (`$template->x[] = …`, an array that
 keeps what `x` held), `setParameters(['x' => …])`, `add('x', …)` and `render($file, ['x' => …])` /

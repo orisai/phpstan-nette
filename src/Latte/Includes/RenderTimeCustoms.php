@@ -472,6 +472,10 @@ final class RenderTimeCustoms
 			return 'replaces its template with one the trace does not follow';
 		}
 
+		if ($reason === CallableFact::OPEN_UNATTRIBUTED) {
+			return 'renders a template the trace does not see created';
+		}
+
 		return $reason === CallableFact::OPEN_INCLUDE
 			? 'includes a file the trace does not follow'
 			: 'registers ' . $type . 's with a dynamic name';

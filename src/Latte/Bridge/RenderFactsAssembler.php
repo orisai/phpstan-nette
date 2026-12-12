@@ -730,13 +730,30 @@ final class RenderFactsAssembler
 	{
 		foreach ($methods as ['calls' => $calls]) {
 			foreach ($calls as $call) {
-				if ($this->recognizer->isTrustedCreateTemplateCall($call, $classReflection, $classReflection)) {
+				if (
+					$this->recognizer->isTrustedCreateTemplateCall($call, $classReflection, $classReflection)
+					|| $this->onAnUntypedReceiver($call, $classReflection)
+				) {
 					return true;
 				}
 			}
 		}
 
 		return false;
+	}
+
+	// A createTemplate() on a receiver only the trace can type (a parameter, a local) or none can: the trace decides
+	// whether it creates a template.
+
+	/**
+	 * @param MethodCall|StaticCall $call
+	 */
+	private function onAnUntypedReceiver(Node $call, ClassReflection $classReflection): bool
+	{
+		return $call instanceof MethodCall
+			&& $call->name instanceof Identifier
+			&& strtolower($call->name->toString()) === strtolower(self::CREATE_TEMPLATE_METHOD)
+			&& $this->recognizer->classOfReceiverExpr($call->var, $classReflection, $classReflection) === null;
 	}
 
 	/**

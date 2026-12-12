@@ -333,9 +333,7 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
   layering forbids today).
 - **A renderer's other ways in** ([design-rulings.md](design-rulings.md#the-renderers-template-property-is-the-latte-domains-coordinators-defaults-of-2026-12-12-owner-to-confirm)):
   what another public method of a class without a lifecycle registers is possible at a render since 2026-12-12
-  ([ruling](design-rulings.md#a-class-without-a-lifecycle-coordinators-defaults-of-2026-12-12-owner-to-confirm)). Left: a template created by a `TemplateFactory` the
-  constructor is handed as a parameter (not through a property) is no template the trace follows, so a template only
-  it renders is an orphan with every variable undefined; a template stored into the renderer's template property
+  ([ruling](design-rulings.md#a-class-without-a-lifecycle-coordinators-defaults-of-2026-12-12-owner-to-confirm)). Left: a template stored into the renderer's template property
   keeps the file of the replaced one; a replacement lowers every render of the class, the one in the replacing method
   after the store too; a template a factory of another class writes on a created object (`$control->template->x = …`)
   is still not traced.

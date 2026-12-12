@@ -66,6 +66,7 @@ use WeakReference;
 use function array_diff;
 use function array_filter;
 use function array_flip;
+use function array_key_exists;
 use function array_keys;
 use function array_merge;
 use function array_unique;
@@ -132,8 +133,17 @@ final class TemplateEffects
 	/** @var array<string, bool> */
 	private array $engineValues = [];
 
-	/** @var array<string, array{bool, bool}> */
+	/** @var array<string, bool> */
 	private array $origins = [];
+
+	/** @var array<string, array{receiver: ClassReflection|null, attributed: bool}|null> */
+	private array $creators = [];
+
+	/** @var array<string, bool> */
+	private array $held = [];
+
+	/** @var array<string, string> */
+	private array $unattributed = [];
 
 	private ?TemplateLocators $locators;
 
@@ -1816,36 +1826,136 @@ final class TemplateEffects
 			];
 		}
 
-		if (!$this->recognizer->isTrustedCreateTemplateCall(
-			$assign->expr,
-			$frame->getEntryClass(),
-			$frame->getLexicalClass(),
-		)) {
+		$created = $this->createdBy($assign->expr, $frame);
+		if ($created === null) {
 			return null;
 		}
 
-		$call = $assign->expr;
-		$receiver = null;
-		if ($call instanceof MethodCall) {
-			$receiver = $this->recognizer->classOfReceiverExpr(
-				$call->var,
-				$frame->getEntryClass(),
-				$frame->getLexicalClass(),
-			);
-		} elseif ($call instanceof StaticCall) {
-			$receiver = $this->recognizer->staticCallReceiverClass(
-				$call,
-				$frame->getEntryClass(),
-				$frame->getLexicalClass(),
-			);
+		$identity = self::local($frame, $assign->var->name);
+		if (!$created['attributed']) {
+			$this->unattributed[$identity] = $frame->label();
 		}
+
+		$receiver = $created['receiver'];
 
 		return [
 			'kind' => 'init',
-			'identity' => self::local($frame, $assign->var->name),
-			'fromCreate' => $receiver === null || !$receiver->is(UiTemplateFactory::class),
-			'creation' => $this->creation($call, $frame),
+			'identity' => $identity,
+			'fromCreate' => $created['attributed'] && ($receiver === null || !$receiver->is(UiTemplateFactory::class)),
+			'creation' => $this->creation($assign->expr, $frame),
 		];
+	}
+
+	// A call creating a template object: a createTemplate() the recognizer trusts, or one on a receiver the frame types
+	// (a parameter, a local, an array item, a nullsafe or static call) whose createTemplate() returns a template. One
+	// on a receiver nothing types, or whose method declares no template and has no body (an interface's), creates a
+	// template object the trace cannot attribute: open (unattributedIn()).
+
+	/**
+	 * @return array{receiver: ClassReflection|null, attributed: bool}|null
+	 */
+	private function createdBy(Expr $expr, Frame $frame): ?array
+	{
+		if (
+			(!$expr instanceof MethodCall && !$expr instanceof Expr\NullsafeMethodCall && !$expr instanceof StaticCall)
+			|| !$expr->name instanceof Identifier
+		) {
+			return null;
+		}
+
+		$key = spl_object_id($expr) . "\0" . $frame->getKey() . "\0" . $frame->getEntryClass()->getName() . "\0"
+			. $frame->getLexicalClass()->getName();
+		if (!array_key_exists($key, $this->creators)) {
+			$this->creators[$key] = $this->creator($expr, $frame);
+		}
+
+		return $this->creators[$key];
+	}
+
+	/**
+	 * @param MethodCall|Expr\NullsafeMethodCall|StaticCall $call
+	 * @return array{receiver: ClassReflection|null, attributed: bool}|null
+	 */
+	private function creator(Expr $call, Frame $frame): ?array
+	{
+		$entry = $frame->getEntryClass();
+		$lexical = $frame->getLexicalClass();
+		assert($call->name instanceof Identifier);
+		$name = $call->name->toString();
+		if (
+			!$call instanceof Expr\NullsafeMethodCall
+			&& $this->recognizer->isTrustedCreateTemplateCall($call, $entry, $lexical)
+		) {
+			return [
+				'receiver' => $call instanceof MethodCall
+					? $this->recognizer->classOfReceiverExpr($call->var, $entry, $lexical)
+					: $this->recognizer->staticCallReceiverClass($call, $entry, $lexical),
+				'attributed' => true,
+			];
+		}
+
+		if (strtolower($name) !== strtolower(TemplateRecognizer::CREATE_TEMPLATE_METHOD)) {
+			return null;
+		}
+
+		$readSet = [];
+		$receiver = $call instanceof StaticCall
+			? $this->recognizer->staticCallReceiverClass($call, $entry, $lexical)
+			: $this->receiverClass($call->var, $frame, $readSet);
+		if ($receiver === null) {
+			return ['receiver' => null, 'attributed' => false];
+		}
+
+		$native = $receiver->getNativeReflection();
+		if (!$native->hasMethod($name)) {
+			return null;
+		}
+
+		$returned = $this->recognizer->methodReturnType($receiver, $name);
+		if ($this->recognizer->isTemplateIshType($returned)) {
+			return ['receiver' => $receiver, 'attributed' => true];
+		}
+
+		if (
+			($returned !== null && (new ObjectType(UiTemplate::class))->isSuperTypeOf($returned)->no())
+			|| !$native->getMethod($name)->isAbstract()
+		) {
+			return null;
+		}
+
+		return ['receiver' => $receiver, 'attributed' => false];
+	}
+
+	// A local the trace holds no object in that is typed as a template (a parameter, the result of a call it does not
+	// read): a template object it cannot attribute, open (unattributedIn()).
+	private function heldTemplate(Expr $expr, Frame $frame): ?string
+	{
+		if (!$expr instanceof Variable || !is_string($expr->name) || $expr->name === 'this' || $frame->isForeign()) {
+			return null;
+		}
+
+		$identity = 'held:' . self::local($frame, $expr->name);
+		if (!array_key_exists($identity, $this->held)) {
+			$readSet = [];
+			$type = TypeCombinator::removeNull($this->typer->typeOf($expr, $frame, $readSet));
+			$this->held[$identity] = $type->getObjectClassNames() !== []
+				&& (new ObjectType(UiTemplate::class))->isSuperTypeOf($type)->yes();
+		}
+
+		if (!$this->held[$identity]) {
+			return null;
+		}
+
+		$this->unattributed[$identity] = $frame->label();
+
+		return $identity;
+	}
+
+	// The method creating or receiving a template object whose creation the trace cannot attribute: its variables,
+	// filters, functions and tags are open.
+	public function unattributedIn(string $identity): ?string
+	{
+		return $this->unattributed[$identity] ?? null;
 	}
 
 	// Where a template object is created and of which class: TemplateFactory::createTemplate() with its control and
@@ -1867,7 +1977,7 @@ final class TemplateEffects
 				: ['kind' => RenderContextFact::CREATED_BY_NEW, 'class' => $class, 'control' => null] + $site;
 		}
 
-		if (!$expr instanceof MethodCall && !$expr instanceof StaticCall) {
+		if (!$expr instanceof MethodCall && !$expr instanceof Expr\NullsafeMethodCall && !$expr instanceof StaticCall) {
 			return null;
 		}
 
@@ -1880,9 +1990,10 @@ final class TemplateEffects
 
 		$entry = $frame->getEntryClass();
 		$lexical = $frame->getLexicalClass();
-		$receiver = $expr instanceof MethodCall
-			? $this->recognizer->classOfReceiverExpr($expr->var, $entry, $lexical)
-			: $this->recognizer->staticCallReceiverClass($expr, $entry, $lexical);
+		$receiver = $expr instanceof StaticCall
+			? $this->recognizer->staticCallReceiverClass($expr, $entry, $lexical)
+			: $this->recognizer->classOfReceiverExpr($expr->var, $entry, $lexical)
+				?? $this->createdBy($expr, $frame)['receiver'] ?? null;
 		if ($receiver !== null && $receiver->is(UiTemplateFactory::class)) {
 			$class = $this->createdClass(TemplateRecognizer::argValue($expr->args, 1, 'class'), $frame);
 			if ($class === false) {
@@ -1902,7 +2013,7 @@ final class TemplateEffects
 			return ['kind' => RenderContextFact::CREATED_BY_FACTORY, 'class' => $class, 'control' => $kind] + $site;
 		}
 
-		$own = $expr instanceof MethodCall
+		$own = !$expr instanceof StaticCall
 			? $expr->var instanceof Variable && $expr->var->name === 'this'
 			: $expr->class instanceof Name && in_array(
 				strtolower($expr->class->toString()),
@@ -1981,7 +2092,9 @@ final class TemplateEffects
 	{
 		$identities = self::identities(Values::of($expr, $frame, $state, $this->hooks()));
 		if ($identities === []) {
-			return null;
+			$held = $this->heldTemplate($expr, $frame);
+
+			return $held === null ? null : [$held, false];
 		}
 
 		if (count($identities) === 1) {
@@ -2178,23 +2291,24 @@ final class TemplateEffects
 			return $assignedTo === null ? $this->fresh($expr, $frame) : self::local($frame, $assignedTo);
 		}
 
-		[$origin, $created] = $this->origins[spl_object_id(
-			$expr,
-		) . "\0" . $entry->getName() . "\0" . $lexical->getName()]
-			??= [
-				$this->recognizer->isTemplateOrigin($expr, $entry, $lexical),
-				$this->recognizer->isTrustedCreateTemplateCall($expr, $entry, $lexical),
-			];
-		if (!$origin) {
-			return null;
-		}
-
-		if ($created) {
+		$created = $this->createdBy($expr, $frame);
+		if ($created !== null) {
 			if (self::isCreateTemplateFrame($frame)) {
 				return TemplateTraceState::CREATED;
 			}
 
-			return $assignedTo === null ? $this->fresh($expr, $frame) : self::local($frame, $assignedTo);
+			$identity = $assignedTo === null ? $this->fresh($expr, $frame) : self::local($frame, $assignedTo);
+			if (!$created['attributed']) {
+				$this->unattributed[$identity] = $frame->label();
+			}
+
+			return $identity;
+		}
+
+		$origin = $this->origins[spl_object_id($expr) . "\0" . $entry->getName() . "\0" . $lexical->getName()]
+			??= $this->recognizer->isTemplateOrigin($expr, $entry, $lexical);
+		if (!$origin) {
+			return null;
 		}
 
 		if ($expr instanceof PropertyFetch) {

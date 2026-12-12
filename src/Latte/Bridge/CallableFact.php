@@ -58,6 +58,10 @@ final class CallableFact
 	// The renderer's template property given an object the trace does not follow.
 	public const OPEN_REPLACED = 'replaced';
 
+	// A template object whose creation the trace cannot attribute: a createTemplate() on a receiver it cannot type, a
+	// template a parameter or an unread call hands over.
+	public const OPEN_UNATTRIBUTED = 'unattributed';
+
 	// The template class declaring the variables, which PHPStan's reflection does not know (the method of
 	// the opening names the class).
 	public const OPEN_UNLOADABLE_TEMPLATE_CLASS = 'unloadable template class';

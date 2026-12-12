@@ -1114,7 +1114,15 @@ final class AssignedValueTyper
 	private static function boundBy(Node $binder): array
 	{
 		if ($binder instanceof Assign || $binder instanceof AssignRef || $binder instanceof AssignOp) {
-			return [$binder->var];
+			$root = $binder->var;
+			while ($root instanceof ArrayDimFetch) {
+				$root = $root->var;
+			}
+
+			// a write into an object's property leaves the local holding the object as it was
+			return $root instanceof PropertyFetch || $root instanceof NullsafePropertyFetch || $root instanceof StaticPropertyFetch
+				? []
+				: [$binder->var];
 		}
 
 		if ($binder instanceof Foreach_) {
