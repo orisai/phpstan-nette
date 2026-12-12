@@ -48,7 +48,6 @@ use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
-use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use function array_values;
 use function in_array;
@@ -749,7 +748,7 @@ final class RenderContextTracer
 				$file = $registry->getFile() ?? TemplateRegistry::FILE_OPAQUE;
 				$key = serialize([$label, $file]);
 				$held[$key] = isset($held[$key])
-					? ['registry' => self::eitherOf($held[$key]['registry'], $registry)] + $held[$key]
+					? ['registry' => $held[$key]['registry']->orWith($registry)] + $held[$key]
 					: ['label' => $label, 'file' => $file, 'registry' => $registry];
 			}
 
@@ -873,7 +872,7 @@ final class RenderContextTracer
 
 		$joined = null;
 		foreach ($byEntry as $registry) {
-			$joined = $joined === null ? $registry : self::eitherOf($joined, $registry);
+			$joined = $joined === null ? $registry : $joined->orWith($registry);
 		}
 
 		$joined ??= $creation;
@@ -928,42 +927,6 @@ final class RenderContextTracer
 			'openFunctionSites' => $open[TemplateRegistry::FUNCTION],
 			'renderSites' => $renderSites,
 		];
-	}
-
-	// What either registry has: always where one of them always has it.
-	private static function eitherOf(TemplateRegistry $left, TemplateRegistry $right): TemplateRegistry
-	{
-		foreach ([TemplateRegistry::FILTER, TemplateRegistry::FUNCTION, TemplateRegistry::TAG] as $type) {
-			$own = $left->getCallables($type);
-			foreach ($right->getCallables($type) as $name => $registration) {
-				$existing = $own[$name] ?? null;
-				$left = $left->withRegistration($type, $name, $existing === null ? $registration : [
-					'always' => $existing['always'] || $registration['always'],
-					'fact' => $existing['fact']->mergedWith($registration['fact']),
-					'reason' => $existing['always'] || $registration['always']
-						? null
-						: $existing['reason'] ?? $registration['reason'],
-				]);
-			}
-		}
-
-		$own = $left->getVariables();
-		foreach ($right->getVariables() as $name => $assignment) {
-			$existing = $own[$name] ?? null;
-			$left = $left->withAssignment($name, $existing === null ? $assignment : [
-				'always' => $existing['always'] || $assignment['always'],
-				'type' => TypeCombinator::union($existing['type'], $assignment['type']),
-				'reason' => $existing['always'] || $assignment['always']
-					? null
-					: $existing['reason'] ?? $assignment['reason'],
-			]);
-		}
-
-		foreach ($right->getOpenings() as $opening) {
-			$left = $left->withOpening($opening['type'], $opening['reason'], $opening['method']);
-		}
-
-		return $left;
 	}
 
 	/**

@@ -331,6 +331,16 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
   is possible only, so an application configuring only `dic.containerLoader` gets the render's finding and a possible
   one at the control (reading `dic.containerLoader` too would need the Latte area to reach the DI metadata, which the
   layering forbids today).
+- **A renderer's other ways in** ([design-rulings.md](design-rulings.md#the-renderers-template-property-is-the-latte-domains-coordinators-defaults-of-2026-12-12-owner-to-confirm)):
+  every public method of a class other than a control or a presenter is a way in of its own after the constructor,
+  so a render in one does not see what another assigned on the own template, and a variable only that other method
+  assigns is certainly undefined although an outside caller may run it first (`PlainPrepared` in
+  `RendererTemplatePropertySpawnTest`, the same before the tracing core kept `$this`'s fields); joining what the other
+  public methods register as possible, as a control's methods no lifecycle path calls are (`withExternal()`), would
+  make it possibly undefined. Found 2026-12-12, not built. Beside it: a template created by a `TemplateFactory` the
+  constructor is handed as a parameter (not through a property) is no template the trace follows, so a template only
+  it renders is an orphan with every variable undefined; and a template stored into the renderer's template property
+  keeps the file of the replaced one.
 - **Unpacked and keyed include arguments** ([latte.md](latte.md#unpacked-and-keyed-arguments)): a method call is typed
   by its declared return, a PHP function call on literals and context variables as PHPStan types it, since 2026-12-11;
   a call of a project function (its declaration would have to become a dependency of every template the edge reaches,

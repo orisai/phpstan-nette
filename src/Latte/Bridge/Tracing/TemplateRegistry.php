@@ -224,6 +224,43 @@ final class TemplateRegistry
 		);
 	}
 
+	// What either registry has: always where one of them always has it.
+	public function orWith(self $other): self
+	{
+		$left = $this;
+		foreach ([self::FILTER, self::FUNCTION, self::TAG] as $type) {
+			$own = $left->getCallables($type);
+			foreach ($other->getCallables($type) as $name => $registration) {
+				$existing = $own[$name] ?? null;
+				$left = $left->withRegistration($type, $name, $existing === null ? $registration : [
+					'always' => $existing['always'] || $registration['always'],
+					'fact' => $existing['fact']->mergedWith($registration['fact']),
+					'reason' => $existing['always'] || $registration['always']
+						? null
+						: $existing['reason'] ?? $registration['reason'],
+				]);
+			}
+		}
+
+		$own = $left->getVariables();
+		foreach ($other->getVariables() as $name => $assignment) {
+			$existing = $own[$name] ?? null;
+			$left = $left->withAssignment($name, $existing === null ? $assignment : [
+				'always' => $existing['always'] || $assignment['always'],
+				'type' => TypeCombinator::union($existing['type'], $assignment['type']),
+				'reason' => $existing['always'] || $assignment['always']
+					? null
+					: $existing['reason'] ?? $assignment['reason'],
+			]);
+		}
+
+		foreach ($other->getOpenings() as $opening) {
+			$left = $left->withOpening($opening['type'], $opening['reason'], $opening['method']);
+		}
+
+		return $left;
+	}
+
 	// Registered on a path where the other lacks it, or only maybe: maybe, keeping the first reason.
 
 	/**

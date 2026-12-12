@@ -421,6 +421,20 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 				}
 
 				return $domain->withRegistry($identity, $registry);
+			case 'adopt':
+				$from = $effect['from'];
+				assert(is_array($from));
+				$adopted = null;
+				foreach ($from as $member) {
+					assert(is_string($member));
+					$adopted = $adopted === null
+						? $domain->registry($member)
+						: $adopted->joinedWith($domain->registry($member), 'conditionally');
+				}
+
+				assert($adopted instanceof TemplateRegistry);
+
+				return $domain->withRegistry($identity, $registry->orWith($adopted));
 			case 'callable':
 				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG $type */
 				$type = $effect['type'];

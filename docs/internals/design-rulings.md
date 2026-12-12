@@ -2227,6 +2227,33 @@ excluded paths, we should do so too". The rest are coordinator's defaults (owner
 - **Invalidation by content** (OWNER-CONFIRMED 2026-12-11: "Keep the hash"): the readers track the outside file's
   content hash, so a body-only edit re-analyses them too; a header digest would parse the file on every warm run.
 
+## The renderer's template property is the Latte domain's, coordinator's defaults of 2026-12-12 (owner to confirm)
+
+The tracing core keeps `$this`'s fields since its step 8 (orisai/phpstan-trace 91b2f1d). The Latte domain names what
+two kinds of property of the renderer hold itself: its own template (`$this->template`, `TemplateTraceState::OWN`)
+and an engine property (`engine:property:<name>`), each one object in every method of the class, so what one way in
+registers on it the others see (`withExternal()`, the class-wide registrations). With both answers kept, a read of
+the property answered the domain's name and the object the core saw stored, which the domain takes for either of two
+template objects: a constructor creating the template with `TemplateFactory::createTemplate()`, storing it into the
+property and assigning every variable made each of them possibly undefined at the render ("assigns it only
+conditionally in …::prepareTemplate()"), and an engine created in the constructor lost its filters and the variables
+of its renders (certain findings, false).
+
+- **A field the domain names is the domain's** (the core's rule, orisai/phpstan-trace `Values::isNamed()`): the core
+  keeps nothing stored into a field of `$this` whose read the domain answers, and the read answers the domain alone,
+  as before step 8. Every other field of the renderer is the core's: a template stored into one is open from the
+  store on (`CallableFact::OPEN_STORED`), as before.
+- **A template stored into the renderer's template property is adopted**: what the path registered on it before the
+  store is registered on the renderer's own template too (`TemplateRegistry::orWith()`, certain where either has it
+  certainly), so `$t = $factory->createTemplate(); $t->a = …; $this->template = $t;` defines `$a` at the render
+  (before, it was certainly undefined). What was registered on the replaced template stays, as the property's reads
+  always answered the one own template; its file is not adopted (the own template's file is still the one the path
+  set on it, the convention one where none).
+- **Constructor-written state at a render** is the lifecycle's: every way into a renderer runs its constructor first
+  (`Lifecycle::constructed()`), so what it registers on the own template is defined where it does so on every path
+  reaching the render (a path leaving it by a throw reaches no render), possibly where only some do; a method no
+  lifecycle path calls registers possibly (`Prepared` in `RendererTemplatePropertySpawnTest`).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction
