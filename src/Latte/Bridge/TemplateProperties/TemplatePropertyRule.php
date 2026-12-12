@@ -106,6 +106,22 @@ final class TemplatePropertyRule implements Rule
 				continue;
 			}
 
+			if ($finding['kind'] === TemplatePropertyStore::KIND_UNATTACHED_RENDER) {
+				$errors[] = RuleErrorBuilder::message(sprintf(
+					'Template property %s::$%s is not assigned in this render of %s: the object rendered here is not attached'
+					. ' to a presenter.',
+					$finding['template'],
+					$finding['property'],
+					$renderer,
+				))
+					->identifier(self::UNINITIALIZED_IDENTIFIER)
+					->line($line)
+					->tip((string) $finding['tip'])
+					->build();
+
+				continue;
+			}
+
 			$error = RuleErrorBuilder::message($finding['certain']
 				? sprintf(
 					'Template property %s::$%s is not assigned on any render path of %s.',

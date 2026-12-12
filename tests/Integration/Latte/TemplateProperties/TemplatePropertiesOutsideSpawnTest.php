@@ -16,7 +16,7 @@ use function version_compare;
 // What files outside the render paths do to a template class (TemplatePropertyJudge): test code and files only reading
 // its properties are no reason to leave it to PHPStan, a write elsewhere makes a finding possible only when it may
 // write onto an object of the class, a control's $presenter is assigned where every creation of the control is a
-// component factory of an attached parent, and a value the template factory assigns against the property's type is
+// component factory of an attached parent and not assigned at a render of a `new` one no path attached, and a value the template factory assigns against the property's type is
 // skipped since nette/application 3.2.7 and a TypeError before.
 final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 {
@@ -35,15 +35,25 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 				'EarlyRenderControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template'
 					. ' property EarlyRenderTemplate::$presenter might not be assigned: render path EarlyRenderControl::render()'
 					. ' does not always assign it.',
+				'EarlyRunner.php:13 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' EarlyRenderTemplate::$presenter is not assigned in this render of EarlyRenderControl: the object rendered here is not attached to'
+					. ' a presenter.',
 				'HeadlineControl.php:15 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 					. ' HeadlineTemplate::$headline is not assigned on any render path of HeadlineControl.',
 				'HintedControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
 					. ' HintedTemplate::$hinted might not be assigned: render path HintedControl::render() does not always'
 					. ' assign it.',
+				'LegacyRunner.php:13 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' StandaloneTemplate::$presenter is not assigned in this render of StandaloneControl: the object rendered here is not attached to'
+					. ' a presenter.',
 				'LooseRenderTemplate.php:10 :: property.uninitialized :: Class LooseRenderTemplate has an uninitialized'
 					. ' property $presenter. Give it default value or assign it in the constructor.',
-				'ReassignedControl.php:15 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
-					. ' ReassignedTemplate::$presenter is not assigned on any render path of ReassignedControl.',
+				'ReassignedControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template'
+					. ' property ReassignedTemplate::$presenter might not be assigned: render path ReassignedControl::render()'
+					. ' does not always assign it.',
+				'Reassigner.php:15 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' ReassignedTemplate::$presenter is not assigned in this render of ReassignedControl: the object rendered here is not attached to'
+					. ' a presenter.',
 				'ShopPresenter.php:10 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 					. ' ShopDetailTemplate::$item is not assigned on any render path of ShopPresenter.',
 				'StandaloneControl.php:15 :: orisai.nette.latte.templatePropertyPossiblyUninitialized :: Template property'
@@ -82,8 +92,12 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 		$tips = [
 			'EarlyRenderControl::$presenter EarlyRunner.php:13 renders EarlyRenderControl outside a presenter, where the'
 				. ' template factory assigns no $presenter.',
+			'EarlyRunner::$presenter EarlyRunner.php:13 renders a new EarlyRenderControl no path attaches before the render, and the template'
+				. ' factory assigns $presenter only to a control attached to a presenter.',
 			'HeadlineControl::$headline ',
 			'HintedControl::$hinted Hinter.php:12, outside the render paths, may write $hinted on a template.',
+			'LegacyRunner::$presenter LegacyRunner.php:13 renders a new StandaloneControl no path attaches before the render, and the template'
+				. ' factory assigns $presenter only to a control attached to a presenter.',
 		];
 		if (version_compare((string) InstalledVersions::getVersion('nette/application'), '3.2.7', '<')) {
 			$tips[] = 'MismatchControl::$control The template factory assigns MismatchControl to MismatchTemplate::$control'
@@ -92,6 +106,8 @@ final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 
 		$tips[] = 'ReassignedControl::$presenter Reassigner.php:15 renders ReassignedControl outside a presenter, where'
 			. ' the template factory assigns no $presenter.';
+		$tips[] = 'Reassigner::$presenter Reassigner.php:15 renders a new ReassignedControl no path attaches before the'
+			. ' render, and the template factory assigns $presenter only to a control attached to a presenter.';
 		$tips[] = 'ShopPresenter::$item ';
 		$tips[] = 'StandaloneControl::$presenter LegacyRunner.php:13 renders StandaloneControl outside a presenter, where'
 			. ' the template factory assigns no $presenter.';

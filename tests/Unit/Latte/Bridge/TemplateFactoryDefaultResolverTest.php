@@ -36,6 +36,8 @@ final class TemplateFactoryDefaultResolverTest extends BaseTestCase
 
 		self::assertNull($resolver->resolve());
 		self::assertNull($resolver->resolveWiring());
+		self::assertSame([], $resolver->resolveServiceTypes());
+		self::assertCount(1, (array) $resolver->resolveContainerSources());
 	}
 
 	public function testNoLoaderResolvesNothing(): void
@@ -44,6 +46,8 @@ final class TemplateFactoryDefaultResolverTest extends BaseTestCase
 
 		self::assertNull($resolver->resolve());
 		self::assertNull($resolver->resolveWiring());
+		self::assertNull($resolver->resolveServiceTypes());
+		self::assertNull($resolver->resolveContainerSources());
 	}
 
 }

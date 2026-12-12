@@ -31,6 +31,8 @@ final class TemplatePropertyStore
 
 	public const KIND_UNINITIALIZED = 'uninitialized';
 
+	public const KIND_UNATTACHED_RENDER = 'unattachedRender';
+
 	public const KIND_TYPE_ERROR = 'typeError';
 
 	public const KIND_NOT_FOLLOWED = 'notFollowed';

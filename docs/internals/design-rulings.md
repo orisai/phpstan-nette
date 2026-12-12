@@ -1046,40 +1046,50 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
 - **After a reassignment the render is the render of the newly assigned value** (OWNER-CONFIRMED 2026-12-12: "It is
   certainly not assigned", of `$control = new ArticleControl(); $this->addComponent($control, 'article'); $control =
   new ArticleControl(); $control->render();`, replacing the default of 2026-12-11 that made it a possible outside
-  render): the render is judged exactly as if the earlier attach had never been written, so an unconditional
-  reassignment to a `new`, never attached object gets the finding a control that is never attached gets
-  (`$c = new ArticleControl(); $c->render();`), and that one is certain since the same day: where every render of the
-  control outside a presenter renders such an object and no object of it is attached or handed on anywhere, `$presenter`
-  "is not assigned on any render path" (`templatePropertyUninitialized`, the site in the tip). It stays possible where
-  it is not provable. The rows (`TemplatePropertiesReassignmentSpawnTest`, one control each; before = v1.x of
-  2026-12-11):
+  render): the ruling is about that render. The render of a `new` object no path attached before it (and whose class does
+  not hand `$this` on) is certainly a render without `$presenter`, and is reported at the render:
+  `templatePropertyUninitialized`, "Template property X::$presenter is not assigned in this render of X: the object
+  rendered here is not attached to a presenter.", the site in the tip, when every render path of the control misses the
+  property without the factory's `$presenter`. The object the earlier attach attached stays attached, and a presenter's
+  template may render it by name with `$presenter`, so the attach still counts as an attached object of the class (fix of
+  2026-12-12, replacing the literal reading that counted it for nothing). The claim for the class, "is not assigned on
+  any render path of X" at the control, holds only where no object of the control is attached anywhere: every render
+  outside a presenter is such a render, no first-party code attaches or hands on an object of it, and the container gives
+  none (`TemplatePropertyJudge::registered()`: the compiled container's code does not name the class, as a service, a
+  generated factory or an object a `setup:` creates and attaches would; no service of a subclass, a supertype or of no
+  class, no service whose `create()`/`get()` returns one, as a generated factory or accessor whose setup may attach it; without
+  `latte.templateFactoryContainerLoader` any may, the class-wide claim is then possible). Elsewhere the class keeps the
+  possible finding at the control, naming an outside site. The rows (`TemplatePropertiesReassignmentSpawnTest`, one
+  control each, a container registering the Registered, Factory and SetupAttached rows' services; before = v1.x of 2026-12-11):
 
-  | case | before | after |
-  | --- | --- | --- |
-  | `$c = new X; $c->render();`, never attached | possibly | **certain** |
-  | `(new X)->render();` | possibly | **certain** |
-  | attach, `$c = new X;`, render (the ruling's case) | possibly | **certain** |
-  | attach, `if/else` both `$c = new X;`, render | possibly | **certain** |
-  | `foreach { $c = new X; $c->render(); }` | possibly | **certain** |
-  | attach, `if` alone `$c = new X;` (some path keeps the attached object), render | possibly | possibly |
-  | attach, `$c = $this->make();` (a call result), render | possibly | possibly |
-  | attach, `$c = $param;` (may already be attached), render | possibly | possibly |
-  | attach, `$c = new X;`, attach on every path (`if/else`), render | none (attached) | none (attached) |
-  | attach, `$c = new X;`, attach on some paths only, render | none (wrong) | possibly |
-  | `$c = new X; if (…) attach;` render | none (wrong) | possibly |
-  | attach, `$r = &$c; $r = new X;` (a by-reference write), render | none (wrong) | possibly |
-  | attach, `foreach { $c = new X; }` (a loop), render | possibly | possibly |
-  | `$c = new X; $f = fn …use ($c) { $c->render(); }; attach; $f();` (closure defined before the attach) | possibly | possibly |
-  | attach, closure defined after the attach and rendering the capture | none (attached) | none (attached) |
-  | `$c = new X; $c->render(); attach;` (attached later: another render may be attached) | possibly | possibly |
-  | `new X($presenter)` whose constructor attaches `$this` | possibly | possibly (the class hands `$this` on) |
+  | case | before | class (at the control) | the render (at the site) |
+  | --- | --- | --- | --- |
+  | `$c = new X; $c->render();`, never attached | possibly | **certain** | — (the class claim) |
+  | `(new X)->render();` | possibly | **certain** | — |
+  | `foreach { $c = new X; $c->render(); }` | possibly | **certain** | — |
+  | attach, `$c = new X;`, render (the ruling's case) | possibly | possibly | **certain** |
+  | attach, `if/else` both `$c = new X;`, render | possibly | possibly | **certain** |
+  | `$c = new X; $c->render(); attach;` (attached later) | possibly | possibly | **certain** |
+  | `(new X)->render();`, X a registered service | possibly | possibly | **certain** |
+  | `(new X)->render();`, a generated factory of X registered | possibly | possibly | **certain** |
+  | `(new X)->render();`, a service's setup attaching `new X` | possibly | possibly | **certain** |
+  | `$this->factory->create()->render();` (a generated factory's object) | possibly | possibly | — |
+  | attach, `if` alone `$c = new X;` (some path keeps the attached object), render | possibly | possibly | — |
+  | attach, `$c = $this->make();` (a call result), render | possibly | possibly | — |
+  | attach, `$c = $param;` (may already be attached), render | possibly | possibly | — |
+  | attach, `$c = new X;`, attach on every path (`if/else`), render | none (attached) | none (attached) | — |
+  | attach, `$c = new X;`, attach on some paths only, render | none (wrong) | possibly | — |
+  | `$c = new X; if (…) attach;` render | none (wrong) | possibly | — |
+  | attach, `$r = &$c; $r = new X;` (a by-reference write), render | none (wrong) | possibly | — |
+  | attach, `foreach { $c = new X; }` (a loop), render | possibly | possibly | — |
+  | `$c = new X; $f = fn …use ($c) { $c->render(); }; attach; $f();` (closure defined before the attach) | possibly | possibly | — |
+  | attach, closure defined after the attach and rendering the capture | none (attached) | none (attached) | — |
+  | `new X($presenter)` whose constructor attaches `$this` | possibly | possibly (the class hands `$this` on) | — |
 
-  A certain finding needs every outside render of the control to be such a render (one other render, a component
-  factory, an attach that is not replaced, the object handed to other code, `X::class` or a static call keep it
-  possible). The object the earlier attach attached stays attached; a presenter's template rendering it by name would
-  render it with `$presenter`: the ruling judges the render after the reassignment and counts the replaced attach for
-  nothing (coordinator's reading of "as if the earlier attach had never been written", owner to confirm for a template
-  rendering the replaced object by name).
+  The class claim needs every outside render of the control to be a fresh render (one other render, a component factory,
+  any attach, the object handed to other code, `X::class`, a static call or a container that may give one keep it
+  possible); the render's claim needs only the render itself to be fresh, since a `new` object in the body is never the
+  container's.
 - **The factory's variables follow the installed nette/application line** (owner, 2026-11-29: "take into account these
   variables might be assigned manually and newer TemplateFactory versions skip them (via try + TypeError catch) when type
   in Template class does not match, therefore e.g. $user can be an entity instead of nette/security's User class").

@@ -48,8 +48,8 @@ and fails on a call not listed (or listed and gone) and on any `spl_object_hash(
 | `Forms/Inference/EventContextLocator::*` ×3, `Forms/Rule/Effects/Selection::handlers` ×2 | closure | the body's attribute | b: the body |
 | `Forms/Rule/Effects/Selection::changes`, `handlers` ×2, `variables`, `writes` | nodes | one call | c (`variables` sorts by position after) |
 | `Forms/Tracing/FieldRecord::created`, `withItems`, `withClick` | expression | the value | a |
-| `Latte/Bridge/TemplateProperties/AttachmentFlow::methodCall`, `rendered` ×3 | nodes | one walk | b: the tree `FileUses` walks |
-| `Latte/Bridge/TemplateProperties/FileUses::record` ×7, `useOf` | nodes | one walk | b: the tree walked |
+| `Latte/Bridge/TemplateProperties/AttachmentFlow::rendered` | nodes | one walk | b: the tree `FileUses` walks |
+| `Latte/Bridge/TemplateProperties/FileUses::record` ×6, `useOf` | nodes | one walk | b: the tree walked |
 | `Latte/Bridge/Tracing/AssignedValueTyper::assignmentsOf`, `declaredOf` | frame's body | summaries' lifetime | a: `WeakReference`, `===` |
 | `Latte/Bridge/Tracing/AssignedValueTyper::assignmentsOf` ×4 | nodes | one call | c |
 | `Latte/Bridge/Tracing/AssignedValueTyper::enclosingFrame` | closure | frame key `closure:<id>` | b: the frame |

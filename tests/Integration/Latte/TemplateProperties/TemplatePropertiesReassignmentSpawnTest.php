@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte\TemplateProperties;
 
+use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
@@ -16,9 +17,10 @@ use function unserialize;
 
 // A control's $presenter where a local variable is rendered after an attach (TemplatePropertyJudge::attachment(),
 // AttachmentFlow; the owner's ruling of 2026-12-12): the render is judged as the render of the value the variable holds
-// there, so a `new` object no path attached is rendered outside a presenter certainly - as if an attach of the replaced
-// object had never been written - and every way the analysis cannot prove that is possible. Each row is one control
-// rendered only by its runner method.
+// there, so a `new` object no path attached is rendered outside a presenter certainly, at the render; the claim for every
+// render path of the control holds only where no object of it is attached anywhere (the replaced object stays attached)
+// and the container gives none (a service of it, a generated factory of it, one a setup creates and attaches), and
+// every way the analysis cannot prove either is possible. Each row is one control rendered only by its runner method.
 final class TemplatePropertiesReassignmentSpawnTest extends BaseTestCase
 {
 
@@ -147,6 +149,18 @@ PHP,
 		$control = new SelfAttachingControl($presenter);
 		$control->render();
 PHP,
+		'Registered' => <<<'PHP'
+		(new RegisteredControl())->render();
+PHP,
+		'FactoryCreated' => <<<'PHP'
+		(new FactoryCreatedControl())->render();
+PHP,
+		'FactoryRendered' => <<<'PHP'
+		$this->factory->create()->render();
+PHP,
+		'SetupAttached' => <<<'PHP'
+		(new SetupAttachedControl())->render();
+PHP,
 	];
 
 	public function testARenderIsJudgedByTheValueTheVariableHoldsThere(): void
@@ -156,6 +170,57 @@ PHP,
 			foreach (self::corpus() as $file => $contents) {
 				$scenario->write($file, $contents);
 			}
+
+			FileSystem::write($scenario->getScratchDir() . '/dic/ReassignmentContainer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ReassignmentContainer extends Nette\DI\Container
+{
+
+	public function getByType(string $type, bool $throw = true): ?object
+	{
+		$factory = new Nette\Application\PresenterFactory();
+		$factory->setMapping(['*' => ['', '*', '*Presenter']]);
+
+		return $factory instanceof $type ? $factory : null;
+	}
+
+	public function createServiceRegistered(): RegisteredControl
+	{
+		throw new LogicException();
+	}
+
+	public function createServiceFactoryCreated(): FactoryCreatedControlFactory
+	{
+		throw new LogicException();
+	}
+
+	public function createServiceFactoryRendered(): FactoryRenderedControlFactory
+	{
+		throw new LogicException();
+	}
+
+	public function createServiceHost(): HostPresenter
+	{
+		$service = new HostPresenter();
+		$service->addComponent(new SetupAttachedControl(), 'setup');
+
+		return $service;
+	}
+
+}
+PHP);
+			FileSystem::write(
+				$scenario->getScratchDir() . '/dic/loader.php',
+				str_replace('{{ROOT}}', dirname(__DIR__, 4), <<<'PHP'
+<?php declare(strict_types = 1);
+
+	require_once '{{ROOT}}/tests/autoload.php';
+require_once __DIR__ . '/ReassignmentContainer.php';
+
+	return ['default' => new ReassignmentContainer()];
+PHP),
+			);
 
 			$certain = static fn (string $row): string => sprintf(
 				'%1$sControl.php:15 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
@@ -169,11 +234,20 @@ PHP,
 				$row,
 				$line,
 			);
+			$here = static fn (string $row, int $line): string => sprintf(
+				'Runner.php:%2$d :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+				. ' %1$sTemplate::$presenter is not assigned in this render of %1$sControl: the object rendered here is not'
+				. ' attached to a presenter.',
+				$row,
+				$line,
+			);
 			$expected = [
 				$possible('AttachedSometimes'),
-				$certain('BothBranches'),
+				$possible('BothBranches'),
 				$possible('ByReference'),
 				$possible('ClosureBefore'),
+				$possible('FactoryCreated'),
+				$possible('FactoryRendered'),
 				$certain('Inline'),
 				$certain('Lone'),
 				$possible('Looped'),
@@ -181,10 +255,18 @@ PHP,
 				$possible('Passed'),
 				$certain('PerIteration'),
 				$possible('ReattachedSometimes'),
+				$possible('Registered'),
 				$possible('RenderedThenAttached'),
-				$certain('Replaced'),
+				$possible('Replaced'),
 				$possible('Returned'),
+				$here('RenderedThenAttached', 204),
+				$here('Registered', 222),
+				$here('FactoryCreated', 230),
+				$here('SetupAttached', 246),
+				$here('Replaced', 35),
+				$here('BothBranches', 51),
 				$possible('SelfAttaching', 20),
+				$possible('SetupAttached'),
 				'StoredTemplate.php:10 :: property.uninitialized :: Class StoredTemplate has an uninitialized property'
 					. ' $title. Give it default value or assign it in the constructor.',
 			];
@@ -194,7 +276,10 @@ PHP,
 			$tips = [];
 			foreach (self::storedFindings($scenario) as $renderer => $findings) {
 				foreach ($findings as $finding) {
-					if (in_array($renderer, ['LoneControl', 'ReplacedControl', 'OneBranchControl'], true)) {
+					if (
+						in_array($renderer, ['LoneControl', 'ReplacedControl', 'OneBranchControl'], true)
+						|| $renderer === 'Runner' && $finding['renderer'] === 'ReplacedControl'
+					) {
 						$tips[] = $renderer . ' ' . (string) $finding['tip'];
 					}
 				}
@@ -207,6 +292,8 @@ PHP,
 					. ' assigns no $presenter.',
 				'ReplacedControl Runner.php:35 renders ReplacedControl outside a presenter, where the template factory'
 					. ' assigns no $presenter.',
+				'Runner Runner.php:35 renders a new ReplacedControl no path attaches before the render, and the template'
+					. ' factory assigns $presenter only to a control attached to a presenter.',
 			], $tips);
 			self::assertSame(0, $scenario->run()->getReanalysedFiles());
 			self::assertSame($run->getErrorText(), $scenario->cold()->getErrorText());
@@ -216,7 +303,7 @@ PHP,
 	}
 
 	/**
-	 * @return array<string, list<array{property: string, tip: string|null}>>
+	 * @return array<string, list<array{property: string, renderer: string, tip: string|null}>>
 	 */
 	private static function storedFindings(InvalidationScenario $scenario): array
 	{
@@ -226,7 +313,7 @@ PHP,
 		);
 		self::assertIsArray($stored);
 
-		/** @var array<string, list<array{property: string, tip: string|null}>> $findings */
+		/** @var array<string, list<array{property: string, renderer: string, tip: string|null}>> $findings */
 		$findings = $stored['answers']['findings'];
 
 		return $findings;
@@ -243,6 +330,7 @@ PHP,
 				$tmpDir,
 				[
 					'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
+					'orisai.nette.latte.templateFactoryContainerLoader' => dirname($tmpDir) . '/dic/loader.php',
 					'projectType' => 'closed',
 					'fileExtensions' => ['php', 'latte'],
 				],
@@ -294,6 +382,22 @@ final class StoredTemplate extends Template
 }
 PHP),
 			'stored.latte' => "ok\n",
+			'FactoryCreatedControlFactory.php' => self::php(<<<'PHP'
+interface FactoryCreatedControlFactory
+{
+
+	public function create(): FactoryCreatedControl;
+
+}
+PHP),
+			'FactoryRenderedControlFactory.php' => self::php(<<<'PHP'
+interface FactoryRenderedControlFactory
+{
+
+	public function create(): FactoryRenderedControl;
+
+}
+PHP),
 			'StoredPresenter.php' => self::php(<<<'PHP'
 final class StoredPresenter extends Presenter
 {
@@ -354,6 +458,13 @@ PHP));
 	private function make(): ReturnedControl
 	{
 		return new ReturnedControl();
+	}
+
+	private FactoryRenderedControlFactory $factory;
+
+	public function __construct(FactoryRenderedControlFactory $factory)
+	{
+		$this->factory = $factory;
 	}
 
 }
