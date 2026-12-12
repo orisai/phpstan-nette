@@ -186,8 +186,9 @@ analysed. User CPU, A (before) and B (after) interleaved, two runs each, 8 proce
 
 Peak memory of a cold run fell from 700 / 692 to 656 / 657 MB forked and 709 / 711 to 662 / 668 MB spawned. Spawned here
 means PHPStan's workers without the turbo extension's fork while the tracing core still forks; without `pcntl_fork`
-at all the pre-analysis runs in the main process alone (3181 render facts with 30,984 parses instead of 1,099 in the
-main process and 4,799 in its forks), 113 s wall and 611 s user on the same benchmark with the counting harness.
+at all the pre-analysis ran in the main process alone (3181 render facts with 30,984 parses instead of 1,099 in the
+main process and 4,799 in its forks), 113 s wall and 611 s user on the same benchmark with the counting harness; it
+now spawns its workers ([Pre-analysis without forks](#pre-analysis-without-forks)).
 
 ### What a worker still repeats
 
@@ -220,6 +221,40 @@ dependency graph (4,311 files, 16,793 edges) and the same value dependencies (22
 declaration edges) before and after; two runs of the same code differ only in how two phpstorm stub paths are spelled
 (through `SourceStubber/../../`), whichever reads them first. `FormsDependencyTrackingTest` pins that a key handed over
 again records nothing that a fresh recorder would not.
+
+### Pre-analysis without forks
+
+Without `pcntl_fork` the main process parsed 30,984 files before the analysis against 5,898 with forks, counted per
+caller: 25,941 of them are phpstan-spaghetti's summary build, which runs ahead of the Latte build and forks its own
+workers (`WalkRunner`), so without forks it runs serially in the main process; the Latte build parsed 3,976 (its
+read-ahead 3,176, its walks 800) against 4,550 in its forks, so it re-parses nothing the forks share; the other 1,097
+are the main process's own. The extra user CPU of that mode is mostly PHPStan's spawned workers, which inherit nothing
+of the main process (56,036 parses against 29,890 in forked ones, the hierarchy, the parsed files and the reflection
+the main process warmed), PHPStan's own model.
+
+The Latte build now spawns its workers where it cannot fork (latte.md, `Trace\Support\SpawnedRunner`). Counted on the
+benchmark, 8 processes: the read-ahead's 2,709 units go to 8 subprocesses (339 each), the walks' 472 to 8 more (59
+each); every unit is computed once, in a subprocess, none of them again in the main process, none fails. The build
+takes 9.3–9.5 s wall instead of 19.8–26.3 s and the main process 4.7–5.3 s of CPU instead of 17.0–22.3 s, for 54–56 s
+in the subprocesses: a boot (the container, until the first job) costs 1.0–1.1 s, a unit found without a walk 8.2 ms,
+a walked unit 32 ms, more than in one warm process, as each warms its own reflection (4,550 parses against 3,976). The
+thresholds follow: a subprocess is spawned for at least 128 units found without a walk or 32 walked ones, what its
+boot costs. Without the class hierarchy's snapshot in their environment each walk subprocess built the hierarchy
+again (3,681 files tokenised); `SpawnedRunner` names it before spawning.
+
+The benchmark, first run, with `pcntl_fork` disabled, A (before) and B (after) interleaved, two runs each, load
+5.5–7.2:
+
+| | A | B |
+|---|---|---|
+| wall | 82.4 / 82.2 s | 77.2 / 77.1 s |
+| user | 433.7 / 432.0 s | 471.8 / 470.4 s |
+| peak | 3,390 / 3,391 MB | 3,170 / 3,170 MB |
+
+The wall time falls by the build's share; the user CPU grows by the 16 boots and the subprocesses' warming. With
+forks, the same A and B (the dependency recording above and the read-ahead skipping the units its workers found rendering, which
+it checked again for nothing): 36.2 / 36.5 s wall and 215.4 / 215.7 s user before, 36.1 / 35.4 s and 207.3 / 208.4 s
+after. Findings identical in both modes.
 
 ## The render facts without the class-wide walk
 

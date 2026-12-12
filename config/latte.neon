@@ -569,6 +569,17 @@ services:
 			tokenFacts: @orisai.trace.tokenFacts
 			runner: @orisai.trace.forkedRunner
 			templateProperties: @latteTemplatePropertyJudge
+			# Where this process cannot fork: subprocesses booting this configuration run latteDiscoveryPreAnalysisFactsJob.
+			spawnedRunner: @orisai.trace.spawnedRunner
+			job: @latteDiscoveryPreAnalysisFactsJob
+		autowired: false
+
+	# A unit of the build computed ahead of it, by a forked or a spawned worker (PreAnalysisFactsJob).
+	latteDiscoveryPreAnalysisFactsJob:
+		class: OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisFactsJob
+		arguments:
+			recordSource: @latteDiscoveryRecordSource
+			keptFiles: %cache.nodesByStringCountMax%
 		autowired: false
 
 	# Which typed template properties every render assigns (docs/internals/latte.md#template-properties).

@@ -7,11 +7,15 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyJudge;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Trace\Support\FirstPartyFileReader;
 use OriPhpstan\Trace\Support\ForkedRunner;
+use OriPhpstan\Trace\Support\SpawnedJob;
+use OriPhpstan\Trace\Support\SpawnedRunner;
 use OriPhpstan\Trace\Support\TokenFactsStore;
 use PHPStan\File\FileExcluder;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
 use function array_keys;
+use function array_map;
+use function array_values;
 use function count;
 use function is_dir;
 use function is_file;
@@ -42,6 +46,13 @@ final class PreAnalysisIndexBuilder
 	// Below this many units to compute per worker, a fork costs more than it saves.
 	private const UNITS_PER_WORKER = 16;
 
+	// Below this many units to compute per worker, a spawned worker booting the configuration costs more CPU than it
+	// takes off this process: on the benchmark a boot costs 1.1 s, the facts of a unit found without a walk 9 ms, a walked
+	// unit's 31 ms (docs/internals/performance.md#pre-analysis-without-forks).
+	private const NON_RENDERING_UNITS_PER_SPAWNED_WORKER = 128;
+
+	private const WALKED_UNITS_PER_SPAWNED_WORKER = 32;
+
 	/** @var list<string> */
 	private array $paths;
 
@@ -64,6 +75,14 @@ final class PreAnalysisIndexBuilder
 
 	private ?ForkedRunner $runner;
 
+	private ?SpawnedRunner $spawnedRunner;
+
+	private SpawnedJob $job;
+
+	private int $nonRenderingUnitsPerSpawnedWorker;
+
+	private int $walkedUnitsPerSpawnedWorker;
+
 	private ?TemplatePropertyJudge $templateProperties;
 
 	/**
@@ -81,7 +100,11 @@ final class PreAnalysisIndexBuilder
 		array $readers = [],
 		?TokenFactsStore $tokenFacts = null,
 		?ForkedRunner $runner = null,
-		?TemplatePropertyJudge $templateProperties = null
+		?TemplatePropertyJudge $templateProperties = null,
+		?SpawnedRunner $spawnedRunner = null,
+		?SpawnedJob $job = null,
+		int $nonRenderingUnitsPerSpawnedWorker = self::NON_RENDERING_UNITS_PER_SPAWNED_WORKER,
+		int $walkedUnitsPerSpawnedWorker = self::WALKED_UNITS_PER_SPAWNED_WORKER
 	)
 	{
 		$this->templateProperties = $templateProperties;
@@ -95,6 +118,10 @@ final class PreAnalysisIndexBuilder
 		$this->keptFiles = $keptFiles;
 		$this->readers = $readers;
 		$this->runner = $runner;
+		$this->spawnedRunner = $spawnedRunner;
+		$this->job = $job ?? new PreAnalysisFactsJob($recordSource, $keptFiles);
+		$this->nonRenderingUnitsPerSpawnedWorker = $nonRenderingUnitsPerSpawnedWorker;
+		$this->walkedUnitsPerSpawnedWorker = $walkedUnitsPerSpawnedWorker;
 	}
 
 	public function build(): void
@@ -105,8 +132,8 @@ final class PreAnalysisIndexBuilder
 		$files = $this->phpFiles();
 		$classNames = $this->universe($files);
 		$scriptFiles = $this->scriptFiles($files);
-		$readersDone = $this->computeAhead($this->readAheadUnits($files, $classNames), $files);
-		$this->readAhead($files, $classNames, $readersDone);
+		$rendering = $this->computeAhead($this->readAheadUnits($files, $classNames), $files);
+		$this->readAhead($files, $classNames, $rendering);
 		$this->computeAhead($this->walkUnits($classNames, $scriptFiles), null);
 
 		foreach ($classNames as $className => $declaredAsClass) {
@@ -168,15 +195,19 @@ final class PreAnalysisIndexBuilder
 	// classes and the script it declares that render nothing, whose facts need no walk. A walk needing what every file
 	// says (the registration index of Forms) then reads it without parsing the files again.
 
+	// $rendering: the units the workers ahead found rendering, which have no facts found without a walk; null where no
+	// worker ran, and the readers did not either.
+
 	/**
 	 * @param list<string> $files
 	 * @param array<string, bool|null> $classNames
+	 * @param array<string, true>|null $rendering
 	 */
-	private function readAhead(array $files, array $classNames, bool $readersDone): void
+	private function readAhead(array $files, array $classNames, ?array $rendering): void
 	{
 		sort($files);
 		foreach ($files as $file) {
-			if (!$readersDone) {
+			if ($rendering === null) {
 				foreach ($this->readers as $reader) {
 					$reader->read($file);
 				}
@@ -184,15 +215,21 @@ final class PreAnalysisIndexBuilder
 
 			$declarations = $this->scanner->declarationsIn($file);
 			foreach ($declarations as [$className]) {
-				if ($this->isRenderSideClass($className, $classNames[$className] ?? null)) {
+				if (
+					!isset($rendering[$className])
+					&& $this->isRenderSideClass($className, $classNames[$className] ?? null)
+				) {
 					$this->recordSource->nonRenderingFactsFor($className);
 					$this->recordSource->release($this->keptFiles);
 				}
 			}
 
 			if ($declarations === [] && is_readable($file)) {
-				$this->recordSource->nonRenderingFactsFor($this->recordSource->scriptName($file));
-				$this->recordSource->release($this->keptFiles);
+				$scriptName = $this->recordSource->scriptName($file);
+				if (!isset($rendering[$scriptName])) {
+					$this->recordSource->nonRenderingFactsFor($scriptName);
+					$this->recordSource->release($this->keptFiles);
+				}
 			}
 		}
 
@@ -201,20 +238,24 @@ final class PreAnalysisIndexBuilder
 		}
 	}
 
-	// The first step of a parallel build: forked workers compute and store the facts of the units the store does not
-	// answer, and the serial build after them reads them. Workers fork from the state the serial build has at that
-	// point; the read-ahead's workers fork before the readers run, which this process runs meanwhile, because the facts
-	// found without a walk read nothing of theirs. Returns whether the readers ran.
+	// The first step of a parallel build: workers compute and store the facts of the units the store does not answer,
+	// and the serial build after them reads them. Forked workers fork from the state the serial build has at that point;
+	// where this process cannot fork, spawned workers boot the configuration and read what this process stored. The
+	// read-ahead's workers start before the readers run, which this process runs meanwhile, because the facts found
+	// without a walk read nothing of theirs. Returns the units found rendering, and so with no facts found without a walk
+	// to read, where the workers and the readers ran; null where they did not.
 
 	/**
 	 * @param list<string> $units
 	 * @param list<string>|null $readerFiles
+	 * @return array<string, true>|null
 	 */
-	private function computeAhead(array $units, ?array $readerFiles): bool
+	private function computeAhead(array $units, ?array $readerFiles): ?array
 	{
-		$runner = $this->runner;
-		if ($runner === null) {
-			return false;
+		$forked = $this->runner !== null && $this->runner->getWorkers() > 1 ? $this->runner : null;
+		$spawned = $forked === null ? $this->spawnedRunner : null;
+		if ($forked === null && $spawned === null) {
+			return null;
 		}
 
 		$pending = [];
@@ -224,34 +265,52 @@ final class PreAnalysisIndexBuilder
 			}
 		}
 
-		$workers = $runner->workersFor(count($pending), self::UNITS_PER_WORKER);
-		if ($workers < 2) {
-			return false;
+		$kind = $readerFiles === null ? PreAnalysisFactsJob::WALK : PreAnalysisFactsJob::NON_RENDERING;
+		$meanwhile = $readerFiles === null ? null : function () use ($readerFiles): void {
+			$this->readAll($readerFiles);
+		};
+		$job = $this->job;
+		if ($forked !== null) {
+			$workers = $forked->workersFor(count($pending), self::UNITS_PER_WORKER);
+			if ($workers < 2) {
+				return null;
+			}
+
+			$results = $forked->run(
+				$pending,
+				static fn (string $unit) => $job->run(PreAnalysisFactsJob::job($kind, $unit)),
+				$workers,
+				$meanwhile,
+			);
+		} else {
+			$workers = $spawned->workersFor(
+				count($pending),
+				$readerFiles === null ? $this->walkedUnitsPerSpawnedWorker : $this->nonRenderingUnitsPerSpawnedWorker,
+			);
+			if ($workers < 2) {
+				return null;
+			}
+
+			$results = array_values($spawned->run(
+				array_map(static fn (string $unit): string => PreAnalysisFactsJob::job($kind, $unit), $pending),
+				$job,
+				$workers,
+				$meanwhile,
+			));
 		}
 
-		$recordSource = $this->recordSource;
-		$keptFiles = $this->keptFiles;
-		$walk = $readerFiles === null;
-		$runner->run(
-			$pending,
-			static function (string $unit) use ($recordSource, $keptFiles, $walk): bool {
-				if ($walk) {
-					$recordSource->factsFor($unit);
-				} else {
-					$recordSource->nonRenderingFactsFor($unit);
-				}
+		if ($readerFiles === null) {
+			return null;
+		}
 
-				$recordSource->release($keptFiles);
+		$rendering = [];
+		foreach (array_values($results) as $index => $hasFacts) {
+			if ($hasFacts === false) {
+				$rendering[$pending[$index]] = true;
+			}
+		}
 
-				return true;
-			},
-			$workers,
-			$readerFiles === null ? null : function () use ($readerFiles): void {
-				$this->readAll($readerFiles);
-			},
-		);
-
-		return $readerFiles !== null;
+		return $rendering;
 	}
 
 	/**

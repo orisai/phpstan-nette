@@ -1985,10 +1985,26 @@ artifact a previous run left behind. Deleting the directory costs nothing but th
   of the files they read, checked by the cold-run invariant and the differential test. The runner: workers take the
   next job of a shared queue, results go through files, a failed worker's jobs run again in the main process, OPcache
   is off in every worker, a worker ends with SIGKILL to itself (no shutdown functions, no destructors), every worker
-  is reaped; without `pcntl`/`posix` (or with `pcntl_fork` disabled) the build stays in one process. Measured on the
+  is reaped; without `pcntl`/`posix` (or with `pcntl_fork` disabled) the build spawns its workers instead (below). A
+  read-ahead worker returns whether the unit has facts found without a walk, and the serial read-ahead skips the units
+  a worker found rendering, which it would otherwise check again for nothing. Measured on the
   profiling application (`120 200 60 120 2000`, 8 processes, load 12–60): the build of a first run 14.8–21.5 s →
   7.4–9.4 s wall, the main process's CPU 14.0–20.4 s → 5.9–7.4 s and its peak 1,229 → 961 MB; cold and warm runs
   unchanged; findings identical.
+- **Where PHP cannot fork, the workers are spawned** (2026-12-13, `Trace\Support\SpawnedRunner`). The same two
+  `computeAhead()` steps run `PreAnalysisFactsJob` (`latteDiscoveryPreAnalysisFactsJob`) in subprocesses: PHPStan's
+  main script with the `diagnose` command and the configuration, level and autoload file of this command line,
+  started with the PHP binary and settings PHPStan's own spawned workers get, so each boots the same container and
+  its `SpawnedJobs` diagnose extension runs the jobs of the share the environment names. Each subprocess takes every
+  n-th pending unit; the facts reach the main process through `PhpFactsCache`'s store, the jobs and the read-ahead's
+  answers through files named by a digest of the share. Before spawning, the class hierarchy's snapshot is named in
+  the environment, so no subprocess builds it again. A subprocess that fails or dies leaves its units to the main
+  process. A subprocess's boot costs about what 128 units found without a walk or 32 walked ones cost
+  (docs/internals/performance.md#pre-analysis-without-forks), the least each must get
+  (`nonRenderingUnitsPerSpawnedWorker`, `walkedUnitsPerSpawnedWorker`); none is spawned for an analysis of the paths
+  of its command line, a baseline's generation or the editor mode's single file, which `diagnose` cannot reproduce.
+  `PreAnalysisSpawnTest` pins it in both modes: every unit a worker takes computed once, there, and not again in the
+  main process; a warm run and a project below the thresholds spawn nothing.
 - What a template reads from the store is tracked per template: its `neighbourhood` value (below)
   folds the records, discovery edges and auto-layout ancestors of every template it is connected to,
   so a record change re-analyses exactly those templates on the same run, wherever the store lives.
