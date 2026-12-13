@@ -312,6 +312,11 @@ A library is read strictly: a class reads only the components it or its parents 
 A project (`projectType: closed`) reads the other way: what a scanned subclass adds possibly exists in the parent too
 (the finding names the subclass), and what no scanned subclass declares certainly does not.
 
+Reading a library as written is not substitutable for every subclass: a subclass elsewhere may override a helper, a
+factory or a protected property and break what the library's own code was checked against. These places are listed,
+each with an example and the declaration that would avoid it, in
+[internals/lsp-violations.md](internals/lsp-violations.md); they stay until a component can declare its structure.
+
 ```neon
 parameters:
 	projectType: closed
@@ -1803,6 +1808,8 @@ dead-code detector only, not by `checkUninitializedProperties`.
 
 #### DI limitations
 
+- In a library (`projectType: open`) a non-final class is read as written: see
+  [internals/lsp-violations.md](internals/lsp-violations.md) for what a subclass elsewhere may break.
 - Only direct calls on `Nette\DI\Container` are analysed — generated accessors and parametric service managers are not.
 - Services added or removed at runtime (`addService()`, `removeService()`) are not tracked.
 - On nette/di 3.1, an imported service whose type the container does not export (`di › export › types`) is known by
@@ -1968,6 +1975,8 @@ throwing rather than certainly.
 
 #### Forms limitations
 
+- In a library (`projectType: open`) a non-final class is read as written: see
+  [internals/lsp-violations.md](internals/lsp-violations.md) for what a subclass elsewhere may break.
 - `add*` methods registered through `extensionMethod()` are not real methods — no shape is inferred for them. Add a
   real method instead.
 - A component name which is not a constant string opens the shape; on an open shape a literal read is only possibly
@@ -2105,6 +2114,8 @@ PHPDoc of anonymous classes from a later full run.
 
 #### Latte limitations
 
+- In a library (`projectType: open`) a non-final class is read as written: see
+  [internals/lsp-violations.md](internals/lsp-violations.md) for what a subclass elsewhere may break.
 - The `slice` filter keeps value types, but keys widen to `int|string`.
 - `{default $x = …}` is analysed as `$x ??= …`; at runtime an existing `null` variable keeps `null`.
 - [Render-time filters and functions](#latte-render-time-filters-and-functions) need discovery. A registration is not

@@ -52,6 +52,11 @@ project is answered from its subclasses as any class (the core's `Finality`, 202
 with the stores carrying the hierarchy values, N3, N4, N10 (protected members of a class nothing extends), the
 attachment traces with the scope and N1 for a class nothing extends (status per site: closed-project-audit.md).
 
+- **Open-project LSP violations are documented, not fixed** (the owner's principle of 2026-12-13,
+  design-rulings.md): [lsp-violations.md](lsp-violations.md) lists every answer of an open project assuming what a
+  subclass could legally break or reading a subclass's evidence for its parent. None is to be closed by new machinery
+  before the interface question (a component's declared structure, what a subclass may add, change or remove) is
+  settled; a new open-project trade-off is added there.
 - **Tips of the forms and Latte findings** (DEFERRED by the owner 2026-12-11, the design kept; tips name first-party
   helpers only, design-rulings.md) (the tree's DONE 2026-12-11: `ChildAnswer` carries the tips of the traces
   behind it, `ChildAnswerStore` format 4, `ChildExistence::partial()` joins them into the closed tip; the reads the

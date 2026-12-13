@@ -6,6 +6,45 @@ Decisions by the library's owner that bind every area. They are requirements, no
 where the code differs, the code is wrong or the migration is not finished. Each ruling names its date so a later one
 can supersede it. Read this before designing or reviewing a rule, a finding or a tracing change.
 
+## We follow calls to prove them; open and closed projects (OWNER-CONFIRMED 2026-12-13)
+
+The general principle, in the owner's words (2026-12-13):
+
+> "Our general logic is that we follow calls to prove them. For closed projects even public and protected calls and
+> their equivalents in Latte and spaghetti might be proved, while open projects need stricter enclosure. And we stop
+> following only when we can stop at an interface - like Latte's templateType, parameters and top level varType and
+> spaghetti's top level in and out parameters. Open project's components will stay partially a "maybe" until there is
+> a way to describe the component structure and/or what can be added/changed/removed by a child and/or what is
+> private/protected even though Nette's component model is technically completely public. The long term goal is to be
+> compliant with LSP. But I'd rather document the violations in open projects rather than fix them, before we settle
+> the interface question needed for LSP"
+
+Consequences (the coordinator's reading of it, 2026-12-13):
+
+- **(a) An open project is strict enclosure: the declaration is the contract.** A class of a library is read as what
+  it and its parents declare and define. A subclass elsewhere is not known, and no scanned subclass widens what the
+  parent is read as; a read stops at a declaration (a factory's return type, an abstract method, a typed template
+  class) the way Latte stops at `{templateType}`, `{parameters}` and a top-level `{varType}`.
+- **(b) A closed project is the scanned set: it is all there is.** Every call the project makes, public and protected
+  ones included, may be followed and proved, every subclass is a scanned one, and a class nothing extends is `final`
+  (the rulings of 2026-12-06/07/08 below).
+- **(c) Where the open-project answer is knowingly not LSP-compliant, the violation is documented, not fixed.** An
+  answer that assumes something a subclass could legally break (a helper read as written, a protected property holding
+  what the class writes), or that reads a subclass's evidence for its parent, is listed in
+  [lsp-violations.md](lsp-violations.md) with what is assumed, a subclass breaking it, what the user sees and the
+  interface that would settle it. No new machinery is built to close such a violation until the interface question
+  (how a component declares its structure, what a subclass may add, change or remove, what is private to it) is
+  settled.
+
+The rulings this principle governs, each read as an application of it: [No scanned subclass is `final`; an open
+project read as written](#no-scanned-subclass-is-final-an-open-project-read-as-written-2026-12-0607), [Evidence of a
+subclass counts in every project type](#evidence-of-a-subclass-counts-in-every-project-type-a-parent-reads-only-what-it-defines-2026-12-08)
+(the row table), [A factory declaring classes beside its forms](#a-factory-declaring-classes-beside-its-forms-coordinators-defaults-of-2026-12-12-owner-to-confirm),
+[A read on an abstract class is what its factory declares](#a-read-on-an-abstract-class-is-what-its-factory-declares-or-what-its-subclasses-give-coordinators-defaults-of-2026-12-13-owner-to-confirm),
+and Latte's template types: [Template properties](#template-properties-2026-11-29), [the template class is a
+contract](#owners-rulings-of-2026-11-30), [the template factory's variables of a template naming no
+class](#the-template-factorys-variables-of-a-template-naming-no-class-coordinators-defaults-of-2026-12-13-owner-to-confirm).
+
 ## Soundness
 
 - **Every pattern is analysed, used or not.** A construct being unused in an application, or forbidden by another
@@ -1021,6 +1060,8 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
 
 ## Template properties, 2026-11-29
 
+- **Governed by [the general principle of 2026-12-13](#we-follow-calls-to-prove-them-open-and-closed-projects-owner-confirmed-2026-12-13)**: a typed template class is an interface Latte stops at; what the renderer set of an
+  open project leaves out is listed in [lsp-violations.md](lsp-violations.md) (Latte).
 - **A template property is initialised when every render of a template object of its class assigns it** (the owner's
   "feel free to go with tracing which ones are initialized in which paths"). The renders are the render contexts of
   every renderer that may create an object of the class or a subclass (its template class at any channel, a
@@ -1173,7 +1214,7 @@ The owner's answers of 2026-11-26 on the inject members following the compiled c
   template with the property's type, as Latte's `{templateType}` gives it, whether or not the render path assigns it:
   whether it is assigned is the template properties' finding at the renderer, not an "undefined variable" in the
   template. A variable that is neither a property nor assigned stays undefined.
-- **The template class is a contract** (owner, 2026-11-30: "Class in TemplateType functions as a boundary, a contract
+- **The template class is a contract** (governed by [the general principle of 2026-12-13](#we-follow-calls-to-prove-them-open-and-closed-projects-owner-confirmed-2026-12-13): an interface Latte stops at) (owner, 2026-11-30: "Class in TemplateType functions as a boundary, a contract
   that has to be fulfilled, similar to a raw file's phpdoc header or method header. Once it is there, the consumer
   (Latte template for templateType, method body for its header, ...) trusts it. It is up to caller to fulfill the
   contract. Will the calling side report that e.g. $presenter is not set? Whether the template is created through
@@ -1980,6 +2021,8 @@ write earlier in the statement).
 
 ## No scanned subclass is `final`; an open project read as written, 2026-12-06/07
 
+- **Governed by [the general principle of 2026-12-13](#we-follow-calls-to-prove-them-open-and-closed-projects-owner-confirmed-2026-12-13)**: the closed half is consequence (b); the practical assumption of the open half is not
+  LSP-compliant and its sites are listed in [lsp-violations.md](lsp-violations.md) (consequence (c)).
 - **In a `closed` project a class no scanned subclass extends (a method no scanned subclass overrides) is `final`**
   (owner, 2026-12-06), test doubles counted by default (`orisai.trace.countTestDoubles`, hand-written and generated);
   the core's `Hierarchy\Finality` answers it, and every answer resting on it records the class's hierarchy value
@@ -2011,6 +2054,9 @@ write earlier in the statement).
 
 ## Evidence of a subclass counts in every project type; a parent reads only what it defines, 2026-12-08
 
+- **Governed by [the general principle of 2026-12-13](#we-follow-calls-to-prove-them-open-and-closed-projects-owner-confirmed-2026-12-13)**: R4's strict open half is consequence (a); where a scanned subclass's evidence still
+  reaches its parent in an open project (row 2: a subclass may take a name away), or a parent is read as written
+  (rows 1 and 4 of a non-final class), the answer is listed in [lsp-violations.md](lsp-violations.md).
 - **R1: the class hierarchy index is built in every project type** (owner, 2026-12-08: "Build the index in every
   project type, so evidence found in the project always counts, and only the absence of evidence differs."). Evidence
   is a scanned subclass declaring the member, extending the class, or a counted test double (`Finality` reasons
@@ -2303,6 +2349,8 @@ of its renders (certain findings, false).
 
 ## A factory declaring classes beside its forms, coordinator's defaults of 2026-12-12 (owner to confirm)
 
+- **Governed by [the general principle of 2026-12-13](#we-follow-calls-to-prove-them-open-and-closed-projects-owner-confirmed-2026-12-13)**: the body narrowing of a non-final class's factory in an open project is a listed
+  violation ([lsp-violations.md](lsp-violations.md), "A factory of a non-final class is typed by its body").
 - **A read of a component is every class the factory's body or declaration gives it.** The forms trace answers the
   forms a `createComponent<Name>()` body returns and drops what else it returns, so `$this['form']` of a factory
   declared `@return UiForm|TextInput` (PHPDoc alone, a wider native type or none) returning `new TextInput()` on some
@@ -2328,6 +2376,8 @@ of its renders (certain findings, false).
 
 ## A read on an abstract class is what its factory declares, or what its subclasses give, coordinator's defaults of 2026-12-13 (owner to confirm)
 
+- **Governed by [the general principle of 2026-12-13](#we-follow-calls-to-prove-them-open-and-closed-projects-owner-confirmed-2026-12-13)**: the open half is consequence (a), the declaration as the contract, and LSP-compliant;
+  the closed half is consequence (b).
 - **The narrow answer came from the forms trace's abstract join** (`TracedFormShapes::computeAbstract()`): an abstract
   class whose `createComponent<Name>()` is abstract (declared, required by an interface or a trait) has no answer of
   its own, so its answer was its concrete scanned subclasses' forms joined — in an open project too, starting from a
@@ -2401,6 +2451,9 @@ undefined (false).
   the render context's creation, but `TemplateClassCandidates` reads the AST only and does not see it.
 
 ## The template factory's variables of a template naming no class, coordinator's defaults of 2026-12-13 (owner to confirm)
+
+Governed by [the general principle of 2026-12-13](#we-follow-calls-to-prove-them-open-and-closed-projects-owner-confirmed-2026-12-13): the `<Name>Template` contract is read for the scanned renderer's own name, which a subclass
+elsewhere does not share ([lsp-violations.md](lsp-violations.md), Latte).
 
 `Control::createTemplate()` hands the factory the control (`$this`), and the factory writes `$control`, `$presenter`
 (when attached), `$user`, `$baseUrl`, `$basePath`, `$flashes` to the properties the class it creates declares
