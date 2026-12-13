@@ -3013,10 +3013,11 @@ final class TracedFormShapes implements FormShapes
 		$closed = $this->subclasses->isClosedProject();
 		$joinsOnly = $closed && $subclasses !== null && ($subclasses[0] !== [] || $subclasses[1]);
 		[$own, $read, $absent] = $this->computeTraced($class, $segments, $files);
-		$shape = $joinsOnly ? null : $own;
-		if ($shape === null && !$closed && ($subclasses[0] ?? []) !== []) {
-			$shape = FormShape::empty(null)->withUnknownReason(UnknownReason::UNFOLLOWED_CALL);
+		if ($own === null && !$closed && ($subclasses[0] ?? []) !== []) {
+			return [$this->declaredForm($class, $segments), $read, $absent];
 		}
+
+		$shape = $joinsOnly ? null : $own;
 
 		foreach ($subclasses[0] ?? [] as $subclass) {
 			[$one, $oneRead, $oneAbsent] = $this->compute($subclass, $path);
@@ -3052,6 +3053,32 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		return [$shape, $read, $absent];
+	}
+
+	// An abstract factory in an open project is what it declares: a subclass the analysis does not scan may return any
+	// form of the declared class, or any component the declaration admits.
+
+	/**
+	 * @param list<string> $segments
+	 */
+	private function declaredForm(ClassReflection $class, array $segments): ?FormShape
+	{
+		$factory = count($segments) === 1 ? 'createComponent' . ucfirst($segments[0]) : null;
+		if ($factory === null || !$class->hasNativeMethod($factory)) {
+			return null;
+		}
+
+		$classes = TypeCombinator::removeNull(
+			$class->getNativeMethod($factory)->getVariants()[0]->getReturnType(),
+		)->getObjectClassReflections();
+
+		if (count($classes) !== 1 || !$classes[0]->is(Container::class)) {
+			return null;
+		}
+
+		return FormShape::empty($classes[0]->getName())
+			->withUnknownReason(UnknownReason::UNFOLLOWED_CALL)
+			->withUnknownReason(UnknownReason::SUBCLASS);
 	}
 
 	// An abstract class's handler is given what it is given on each of its concrete subclasses, joined, in a closed

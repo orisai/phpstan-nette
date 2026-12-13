@@ -61,13 +61,14 @@ final class ReadNarrowing
 
 		$plain = self::plain($base);
 		if ($tree->isSuperTypeOf($plain)->yes()) {
-			return null;
+			return self::widened($base, $plain, $tree);
 		}
 
 		if ($plain->isSuperTypeOf($tree)->yes()) {
 			$types = [];
-			foreach ($tree->getObjectClassNames() as $class) {
-				$types[] = $this->carrier($base, $class) ?? new ObjectType($class);
+			foreach ($tree instanceof UnionType ? $tree->getTypes() : [$tree] as $member) {
+				$classes = $member->getObjectClassNames();
+				$types[] = count($classes) === 1 ? $this->carrier($base, $classes[0]) ?? $member : $member;
 			}
 
 			return TypeCombinator::union(...$types);
@@ -76,6 +77,24 @@ final class ReadNarrowing
 		$common = TypeCombinator::intersect($base, $tree);
 
 		return $common instanceof NeverType ? null : $common;
+	}
+
+	// A class the tree proves beside those of the type, related to none of them, is a component the read may give: the
+	// Forms shape answers only the forms a factory returns.
+	private static function widened(Type $base, Type $plain, Type $tree): ?Type
+	{
+		if (!$plain->isObject()->yes()) {
+			return null;
+		}
+
+		$others = [];
+		foreach ($tree instanceof UnionType ? $tree->getTypes() : [$tree] as $member) {
+			if ($member->isSuperTypeOf($plain)->no() && $plain->isSuperTypeOf($member)->no()) {
+				$others[] = $member;
+			}
+		}
+
+		return $others === [] ? null : TypeCombinator::union($base, ...$others);
 	}
 
 	// Two types of the same classes, compared without their nullability and carriers.

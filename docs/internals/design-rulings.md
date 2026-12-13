@@ -2326,6 +2326,38 @@ of its renders (certain findings, false).
   generic class, a template, `static`, `self`), `DumpTypePhp84/FactoryDeclaredNativeUnion.php`; the parity exception
   of `CheckedUnion.php:16` is gone (`ComponentTreeParityTest`).
 
+## A read on an abstract class is what its factory declares, or what its subclasses give, coordinator's defaults of 2026-12-13 (owner to confirm)
+
+- **The narrow answer came from the forms trace's abstract join** (`TracedFormShapes::computeAbstract()`): an abstract
+  class whose `createComponent<Name>()` is abstract (declared, required by an interface or a trait) has no answer of
+  its own, so its answer was its concrete scanned subclasses' forms joined — in an open project too, starting from a
+  classless open shape — and a subclass giving no form (`new TextInput()`) dropped out of the join. `$this['form']` of a
+  factory declared `IComponent` read as `Form` where the component tree answers `IComponent` (open) or
+  `Form|TextInput` (closed); a factory declared `Form` read as the one subclass's own form class (`MyForm`), and a name
+  only a subclass declares as that subclass's component (row 3/5 of 2026-12-08 in an open project).
+- **Open project: what the declaration says** (R4, a parent reads only what it or its parents define). An abstract
+  factory, or a name the class does not declare, is answered by the factory's declared return type alone: a forms
+  container class is an empty shape of that class, open for a subclass (`declaredForm()`), anything else is no forms
+  answer, so the read is the declared type (`IComponent`, `mixed` for an undeclared name). The scanned subclasses add
+  nothing, so neither their forms nor their classes narrow the read.
+- **Closed project: the union of what the concrete subclasses' factories give, the forms keeping their shapes.** The
+  forms join stays (a subclass giving no form is an open branch of it); the read is that join with every class the
+  component tree proves beside it, related to none of its classes (`ReadNarrowing::widened()`, the general form of
+  `withDeclaredOthers()`): `Form{}|TextInput`. A read whose Forms answer is narrower than the tree's classes is widened
+  to them wherever the tree knows its classes, in a template too (`RendererReadTypeResolver`); a class the Forms
+  answer names that the tree does not (a `@form-adds` tag's class) is kept as before.
+- **What was certain on it** stays provable: in an open project no finding on such a read was certain before (the
+  shape was open for a subclass), now the read is the declared type (PHPStan's own `offsetAccess.nonOffsetAccessible`
+  on `IComponent`); in a closed project a missing field is certain only where every concrete subclass gives a form
+  lacking it (all-forms family, a sole subclass through an interface or a trait), a mixed family's field read is
+  PHPStan's error on `Form|TextInput`; the clone inside a presence check is judged by the tree as before
+  (`ClosedOverride*`/`CheckedOverride*` unchanged).
+- Fixtures: `tests/Unit/Forms/Component/Fixtures/DumpTypeSubclass{Open,Closed}/MAbstractFactoryRead.php` (all-forms,
+  mixed, interface, trait, no concrete subclass, declared form with a subclass's own form class, a name only a subclass
+  declares), `MAbstractFactoryFields.php` (the field findings), `tests/Integration/LatteComponent/
+  AbstractRendererReadSpawnTest.php` (the template of such a control); the six parity exceptions are gone and
+  `ComponentTreeParityTest` runs in both project types.
+
 ## A class without a lifecycle, coordinator's defaults of 2026-12-12 (owner to confirm)
 
 A class rendering a template that is neither a control nor a presenter has no lifecycle: an outside caller may run

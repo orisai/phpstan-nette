@@ -256,7 +256,14 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
   eliminator to keep which one it was).
 - **The tree only narrows, so a Forms answer narrower than the truth stays**: a factory's returns of related classes
   keep the narrower arm, wrong where a factory really returns a form and its subclass on different paths; telling the
-  two apart needs the arms' origins.
+  two apart needs the arms' origins. A class unrelated to the Forms answer is added since 2026-12-13
+  (`ReadNarrowing::widened()`); where the tree knows no class (a subclass's factory of unknown origin) the Forms answer
+  of a closed abstract join still stands for the forms branches alone.
+- **A closed abstract join keeps an open branch for a subclass giving no form** (design-rulings.md 2026-12-13): the
+  forms trace cannot tell a subclass returning `new TextInput()` from one it cannot read, so `Form{name}` of one
+  subclass beside a `TextInput` of another reads `Form{name?: string, …}|TextInput`, and a template whose renderers'
+  reads join to the same classes keeps that open shape (`AbstractRendererReadSpawnTest`, closed). Telling them apart
+  needs the trace's allocation of the subclass's return.
 - **Signals** (from T3): a handler a factory appends to its child runs in the signal step from its own frame, not with
   the factory run's captures; a signal of a nested component runs the first level's factory only; the cost of one
   signal arm per factory was measured on `tests/Unit` only (+2 % for the build). The Latte domain drops the `cmp:`

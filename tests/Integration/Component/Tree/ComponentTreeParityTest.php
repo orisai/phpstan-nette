@@ -27,7 +27,9 @@ use const PREG_SET_ORDER;
 // class the component tree answers, read in one analysis of the fixtures by ComponentTreeParityRule. The type is the
 // tree's wherever the tree knows a class, so a difference is a read whose type does not come from the tree: an absence
 // the Forms shape proves, or the fallback to the Forms shape where the tree knows no class, which no fixture reaches.
-// A read both leave unknown, or answer alike, is no difference.
+// A read both leave unknown, or answer alike, is no difference. None is narrower than the tree: the listed reads have a
+// class the tree does not answer (a child the method assigns itself, a field the Forms trace types), or another class
+// a tag declares. Analysed in either project type, a closed project reading an abstract class as its concrete subclasses.
 final class ComponentTreeParityTest extends BaseTestCase
 {
 
@@ -62,22 +64,17 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:69:form-written' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:93:control-form-filled' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpTypePhp84/EventStoredFirstClassCallable.php:34:form-viaHandler' => 'TextInput ->  maybe',
-		// An abstract factory declaring IComponent, implemented by concrete subclasses creating a form (one of them, in the
-		// Mixed and Required pairs, a TextInput): the read is typed by the Forms shape, the tree keeps the declared class.
-		'Unit/Forms/Inference/Fixtures/ClosedCheckedNames/ClosedOverrideAbstractFactory.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
-		'Unit/Forms/Inference/Fixtures/ClosedCheckedNames/ClosedOverrideAbstractMixed.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
-		'Unit/Forms/Inference/Fixtures/ClosedCheckedNames/ClosedOverrideRequired.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
 		// A row of a multiplier read by a literal name: phpstan-nette's mixed stays where the tree knows only IComponent.
 		'Unit/Forms/Inference/Fixtures/DynamicForm.php:411:items-5' => 'mixed -> Nette\\ComponentModel\\IComponent maybe',
-		'Unit/Forms/Inference/Fixtures/Rule/CheckedNames/CheckedOverrideAbstractFactory.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
-		'Unit/Forms/Inference/Fixtures/Rule/CheckedNames/CheckedOverrideAbstractMixed.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
-		'Unit/Forms/Inference/Fixtures/Rule/CheckedNames/CheckedOverrideRequired.php:14:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
 		// A child the reading method assigns itself (the `unset()` after a guard).
 		'Unit/Forms/Inference/Fixtures/Rule/FormCloneBranchOutcomes.php:160:plain' => '~Unit\\Forms\\Inference\\Fixtures\\Rule\\FormCloneHolding ->  maybe',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 
-	public function testTheTypesComeFromTheTreeButForTheListedReads(): void
+	/**
+	 * @dataProvider dataProjectTypes
+	 */
+	public function testTheTypesComeFromTheTreeButForTheListedReads(string $projectType): void
 	{
 		if (VendorDirectory::name() !== 'vendor') {
 			self::markTestSkipped('The differences are pinned for the primary dependency profile.');
@@ -96,7 +93,12 @@ final class ComponentTreeParityTest extends BaseTestCase
 		}
 
 		sort($files);
-		$isolated = IsolatedPhpstanConfig::create(__DIR__ . '/Parity/parity.neon');
+		$isolated = IsolatedPhpstanConfig::create(
+			__DIR__ . '/Parity/parity.neon',
+			[],
+			null,
+			['projectType' => $projectType],
+		);
 		try {
 			$process = new Process(
 				[
@@ -143,6 +145,15 @@ final class ComponentTreeParityTest extends BaseTestCase
 
 		ksort($differences);
 		self::assertSame(self::DIFFERENCES, $differences);
+	}
+
+	/**
+	 * @return iterable<string, array{string}>
+	 */
+	public static function dataProjectTypes(): iterable
+	{
+		yield 'open' => ['open'];
+		yield 'closed' => ['closed'];
 	}
 
 	private static function short(string $classes): string

@@ -156,11 +156,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   form, its container or its controls (a button's `onClick`) runs, so what it adds is possibly there from its
   registration on; a button's validation scope leaves the controls outside it possibly missing where it may have
   submitted the form, judged by its click handlers as before; an abstract owner's form joins what its concrete subclasses
-  build in a closed project (open where it calls an abstract hook), in an open one holds what its own builder adds, a container read from a property the code never writes is one object per
+  build in a closed project (open where it calls an abstract hook), in an open one holds what its own builder adds (a
+  factory it leaves abstract, itself, through an interface or a trait, or a name only a subclass declares, is what the
+  factory declares: a declared `IComponent` is no form), a container read from a property the code never writes is one object per
   property holding what the traced code adds, an `add*()` extension method a container does not declare adds a
   child of unknown class, the form of a class that is no container is what its `createComponent<Name>()` returns, a
   component read of a factory declaring another class beside the forms it returns (`@return Form|TextInput`, a native
-  union, `static|Form`) is that class too, a form
+  union, `static|Form`), or of an abstract owner's form some concrete subclass gives a component that is no form in a
+  closed project, is that class too, as the component tree answers, a form
   kept in an array literal and read back by key, destructured or returned to a call destructuring it stays in sight, a
   value written by `setDefaults()`/`setValues()`/`setDefaultValue()`/`setValue()` that is no literal reads back as
   PHPStan's type of it, and a Kdyby replicator keeps its own children through Kdyby's own code, a name its own children
