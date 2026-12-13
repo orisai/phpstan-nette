@@ -10,6 +10,7 @@ use function ksort;
 use function preg_match;
 use function sort;
 use function str_replace;
+use function substr;
 use const PHP_VERSION_ID;
 
 // A template a method receives in a parameter is what its callers pass. In a closed project, and for a private method
@@ -479,6 +480,9 @@ PHP;
 		'by-reference' => '{$a}{$z}',
 		'recursive' => '{$a}{$z}',
 		'held' => '{$a}{$z}',
+	];
+
+	private const PROMOTED_TEMPLATES = [
 		'promoted' => '{$a}{$z}',
 		'first-class-syntax' => '{$a}{$z}',
 	];
@@ -503,11 +507,13 @@ PHP;
 			$this->project->write('src/' . $name . '.php', self::file($code));
 		}
 
+		$templates = self::TEMPLATES;
 		if (PHP_VERSION_ID >= 80100) {
 			$this->project->write('src/Promoted.php', self::file(self::PROMOTED));
+			$templates += self::PROMOTED_TEMPLATES;
 		}
 
-		foreach (self::TEMPLATES as $name => $code) {
+		foreach ($templates as $name => $code) {
 			$this->project->write('src/' . $name . '.latte', $code . "\n");
 		}
 
@@ -599,7 +605,11 @@ PHP;
 
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			if (in_array($message['identifier'], self::UNRELATED_IDENTIFIERS, true)) {
+			// nette/application 3.1's template property is `Template|DefaultTemplate|stdClass`, which a caller passing it is told.
+			if (
+				in_array($message['identifier'], self::UNRELATED_IDENTIFIERS, true)
+				|| substr($message['file'], -6) !== '.latte'
+			) {
 				continue;
 			}
 

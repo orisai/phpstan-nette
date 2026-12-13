@@ -2,8 +2,13 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
+use Nette\Application\UI\Control;
+use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use function array_merge;
+use function sort;
 use function str_replace;
+use function strpos;
 
 // In a closed project a template a method receives in a parameter is what its callers pass (MethodCallIndex): a caller
 // added, edited to assign the variable and deleted each settles a warm run on what a cold one reports, re-analysing the
@@ -32,7 +37,7 @@ final class TemplateParameterInvalidationTest extends LatteInvalidationMatrixCas
 							self::caller('ScratchFirstCaller', "\$this->template->a = 1;\n\t\t"),
 						),
 					),
-					'expect' => [self::CORPUS, self::UNDEFINED],
+					'expect' => self::expect(['ScratchFirstCaller.php:11'], [self::UNDEFINED]),
 					'reanalysed' => ['ScratchFirstCaller.php'],
 				],
 				[
@@ -40,11 +45,13 @@ final class TemplateParameterInvalidationTest extends LatteInvalidationMatrixCas
 						'ScratchSecondCaller.php',
 						self::caller('ScratchSecondCaller', ''),
 					),
-					'expect' => [
-						self::CORPUS,
-						'shower.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $a might not be defined. | It is assigned when ScratchFirstCaller::render() renders this template, but not when ScratchSecondCaller::render() does.',
-						self::UNDEFINED,
-					],
+					'expect' => self::expect(
+						['ScratchFirstCaller.php:11', 'ScratchSecondCaller.php:8'],
+						[
+							'shower.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $a might not be defined. | It is assigned when ScratchFirstCaller::render() renders this template, but not when ScratchSecondCaller::render() does.',
+							self::UNDEFINED,
+						],
+					),
 					'reanalysed' => ['ScratchSecondCaller.php', 'ScratchShower.php', 'shower.latte'],
 				],
 				[
@@ -52,14 +59,17 @@ final class TemplateParameterInvalidationTest extends LatteInvalidationMatrixCas
 						'ScratchSecondCaller.php',
 						self::caller('ScratchSecondCaller', "\$this->template->a = 2;\n\t\t"),
 					),
-					'expect' => [self::CORPUS, self::UNDEFINED],
+					'expect' => self::expect(
+						['ScratchFirstCaller.php:11', 'ScratchSecondCaller.php:9'],
+						[self::UNDEFINED],
+					),
 					'reanalysed' => ['ScratchSecondCaller.php', 'shower.latte'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete(
 						'ScratchSecondCaller.php',
 					),
-					'expect' => [self::CORPUS, self::UNDEFINED],
+					'expect' => self::expect(['ScratchFirstCaller.php:11'], [self::UNDEFINED]),
 					'reanalysed' => ['ScratchShower.php', 'shower.latte'],
 				],
 			],
@@ -85,8 +95,31 @@ PHP);
 				);
 				$scenario->write('shower.latte', "{\$a}{\$z}\n");
 			},
-			[self::CORPUS, self::UNDEFINED],
+			self::expect(['ScratchFirstCaller.php:9'], [self::UNDEFINED]),
 		);
+	}
+
+	// nette/application 3.1 declares the template property `Template|DefaultTemplate|stdClass`, which a caller passing it
+	// to a `Template` parameter is told.
+
+	/**
+	 * @param list<string> $callers
+	 * @param list<string> $findings
+	 * @return list<string>
+	 */
+	private static function expect(array $callers, array $findings): array
+	{
+		$expected = array_merge([self::CORPUS], $findings);
+		$doc = (string) (new ReflectionClass(Control::class))->getDocComment();
+		if (strpos($doc, '\\stdClass $template') !== false) {
+			foreach ($callers as $caller) {
+				$expected[] = $caller . ' :: argument.type :: Parameter #1 $t of method ScratchShower::show() expects Nette\\Application\\UI\\Template, Nette\\Application\\UI\\Template|stdClass given.';
+			}
+		}
+
+		sort($expected);
+
+		return $expected;
 	}
 
 	private static function caller(string $class, string $assign): string
