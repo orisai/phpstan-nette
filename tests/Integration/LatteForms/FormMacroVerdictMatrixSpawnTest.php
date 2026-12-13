@@ -94,7 +94,6 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		[4, self::ABSENT, 'missing'],
 		[5, self::ABSENT, 'missing'],
 		[6, self::ABSENT, 'missing'],
-		[6, self::ABSENT, 'missing.name'],
 		[7, self::ABSENT, 'missing'],
 		[8, self::ABSENT, 'box.missing'],
 		[12, self::ABSENT, 'missing'],
@@ -146,8 +145,12 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 			$cells[$template] = $closed;
 		}
 
-		// A form proven to hold nothing lacks every name.
-		$cells['Empty'] = [...self::HELD, ...self::MISSING, ...self::relabelled(self::MISMATCHED, self::ABSENT)];
+		// A form proven to hold nothing lacks every name; a name inside the box it lacks is the box's finding alone.
+		$cells['Empty'] = [
+			...self::HELD,
+			...self::without(self::MISSING, 8),
+			...self::relabelled(self::MISMATCHED, self::ABSENT),
+		];
 
 		$subclass = 'The form of %s opened by: subclass, unfollowed_call.';
 		$open = [
@@ -157,7 +160,9 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 				...self::MISMATCHED,
 			],
 			'AbstractEmpty' => [
-				...self::possibly(self::MISSING, 'It is missing on the forms of AbstractEmpty0, AbstractEmpty1. '
+				...self::possibly(self::without(self::MISSING, 8), 'It is missing on the forms of AbstractEmpty0,'
+					. ' AbstractEmpty1. ' . sprintf($subclass, 'AbstractEmptyBase')),
+				...self::possibly([[8, self::ABSENT, 'box.missing']], 'It is missing on the form of AbstractEmpty1. '
 					. sprintf($subclass, 'AbstractEmptyBase')),
 				...self::possibly(
 					[...self::HELD, ...self::MISMATCHED],
@@ -195,9 +200,9 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		}
 
 		// A subclass proven to hold no box leaves the box of the join maybe there, and a name the others hold is
-		// possibly missing.
+		// possibly missing; a name the box lacks is missing wherever the box is.
 		$closedAbstract['AbstractEmpty'] = [
-			...self::without(self::MISSING, 8),
+			...self::MISSING,
 			...self::possibly(
 				[...self::HELD, ...self::MISMATCHED],
 				'It is missing on the form of AbstractEmpty0.',
@@ -207,7 +212,7 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		$mixed = 'The form of AbstractMixed1 is not resolved.';
 		$closedAbstract['AbstractMixed'] = [
 			...self::possibly(
-				self::without(self::MISSING, 8),
+				self::MISSING,
 				"It is missing on the form of AbstractMixed0. The form of AbstractMixedBase opened by: unfollowed_call. $mixed",
 			),
 			...self::possibly(self::MISMATCHED, $mixed, 'the forms of AbstractMixed0, AbstractMixedBase'),

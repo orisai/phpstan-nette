@@ -275,11 +275,17 @@ Presence and name-knowledge are independent axes. The first form is fully checke
 promote}` resolves as present; on the second a name the walk did not read is `possiblyUnknownControl`
 (`dynamic_name`).
 
-One asymmetry the example does not show: the same conditionality applied to a **container** is not
-free. A container slot the analyser only knows *may* be there answers "unresolved" for the whole hop,
-so every reference below it — `{formContainer address}{input street}` — goes silent, not just the
-container's own name. A conditionally added *field* costs nothing; a conditionally added *container*
-costs everything inside it.
+The same conditionality applied to a **container** costs nothing either. A nested name follows PHPStan's nested offset
+on an array shape (owner's ruling of 2026-12-13, probed on PHPStan 2.4.0): a container the analyser only knows *may* be
+there holds what its shape says where it is there, as an optional key does (`$a['known']['missing']` on
+`array{known?: array{name: string}}` is a certain "does not exist" for `missing`), so `{formContainer address}{input
+nope}` on a conditionally added closed `address` is `unknownControl`, and a control it holds named by
+`{formContainer}` is `controlAsContainer`. The container's own possible absence is not reported. A name inside a
+`{formContainer}` the form lacks is the container reference's finding alone, as PHPStan reports the outer offset of
+`$a['missing']['name']` and nothing nested: `{formContainer missing}{input name}` reports `missing` once. On a form of
+several renderers each form is judged where the chain stays in it: a form the chain provably leaves is not asked
+about the name below, a form it possibly leaves (an open shape lacking the container) makes the finding below
+possible and adds its reasons, and with no form left to ask nothing is reported.
 
 A bare `new Nette\Application\UI\Form()` is checked like a form subclass: the traced shapes read
 vendor's constructor as adding nothing.
@@ -356,7 +362,7 @@ rule adds inline — together with the **external mutation** the same index answ
 `removeComponent()` reaching in from outside the builder is a rebind like any other.
 
 Everything else is unchanged and shared with the absence check: a hop through a container that is not
-definitely attached resolves nothing below it, a name two branches attached *differently* (a control
+definitely attached is followed, as for absence, a name two branches attached *differently* (a control
 on one path, a container on the other) has no knowable kind, an UNRESOLVED identity on **any** linked
 renderer makes the reference's finding possible, a certain mismatch must be the **same** mismatch on every linked
 renderer (otherwise each kind found on some renderer is its own possibly finding), and a class the analyser did not
@@ -541,8 +547,7 @@ Reach is a property of the analysed project, not of the library. The type checks
 further than the absence check: every reference the absence check protects is identifiable, plus
 those blocked only by `valueUnknown`-style reasons, which block absence and not identity. What
 blocks identity is external mutation, an unproven rebind, a container pulled out of the form, an
-untraversable container hop, an aliased form, a not-definitely-attached hop and a name no shape
-lists.
+untraversable container hop, an aliased form and a name no shape lists.
 
 A site the join gave up on looks exactly like a clean one, so a resolution regression, a store that
 stopped being regenerated or a refactor that hides a `createComponent*` behind a factory would cost

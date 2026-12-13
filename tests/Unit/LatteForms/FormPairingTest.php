@@ -251,7 +251,9 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup([], 'nope'));
 	}
 
-	public function testMaybePresentContainerIsNotAClosedPath(): void
+	// A container only some paths attach holds what its shape says where it is there, as PHPStan reads an optional key
+	// of an array shape: a name its closed shape lacks is absent (the owner's ruling of 2026-12-13).
+	public function testMaybePresentContainerIsAClosedPathWhereItIsThere(): void
 	{
 		$form = $this->singleForm([ConditionalRenderer::class], 'conditionalForm');
 
@@ -265,8 +267,8 @@ final class FormPairingTest extends FormShapeTestCase
 			}
 			OUTPUT, 'the conditional container renders maybe-present');
 		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup([], 'maybe'));
-		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['maybe'], 'inside'));
-		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['maybe'], 'nope'));
+		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup(['maybe'], 'inside'));
+		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup(['maybe'], 'nope'));
 	}
 
 	public function testOpenNestedContainerNeverProvesAbsenceInsideItWhileTheRootStillDoes(): void
@@ -886,10 +888,10 @@ final class FormPairingTest extends FormShapeTestCase
 		);
 	}
 
-	// A hop through a container that is not definitely attached is not a path, so nothing below it
-	// has an identity - while the container itself still has one, because presence and kind are
-	// independent axes.
-	public function testAMaybeAttachedContainerIsStillAContainerButIsNotAHop(): void
+	// A hop through a container that is not definitely attached is not a path for the typing, so nothing below it has
+	// an identity there - while the container itself still has one, because presence and kind are independent axes. A
+	// verdict follows the hop, as PHPStan follows an optional key of an array shape.
+	public function testAMaybeAttachedContainerIsStillAContainerAndAHopForAVerdictOnly(): void
 	{
 		$form = new ResolvedForm(
 			ClosedRenderer::class,
@@ -909,6 +911,9 @@ final class FormPairingTest extends FormShapeTestCase
 
 		self::assertSame(ComponentIdentity::KIND_CONTAINER, self::identity($form, [], 'maybe')->getKind());
 		self::assertNull($form->identify(['maybe'], 'inside'));
+		$inside = $form->identify(['maybe'], 'inside', false, true);
+		self::assertNotNull($inside);
+		self::assertSame(ComponentIdentity::KIND_CONTROL, $inside->getKind());
 	}
 
 	// THE GATE, and the whole reason this check reaches further than the absence one. Every reason

@@ -2542,6 +2542,19 @@ reported every one `Undefined variable` (certain, false for `$control` and `$fla
     naming the adds (`Code outside the method building the form may add it: …`);
   - the message wording (`may not exist`, `may be a container`) and the tip sentences, listing at most three forms
     per sentence.
+- **Nested names follow PHPStan's nested offset on an array shape** (OWNER-CONFIRMED 2026-12-13). Probed on PHPStan
+  2.4.0: a missing outer key of a sealed shape is one `offsetAccess.notFound`, the nested access reports nothing (the
+  value is an error type; level 9 adds only `nonOffsetAccessible` on mixed); `$a['known']['missing']` on `array{known?:
+  array{name: string}}` reports "might not exist" for `known` and a certain "does not exist" for `missing`;
+  `$a['missing']['name']` on it reports the outer offset alone; an unsealed outer reports an unknown key as "might not
+  exist" and nothing nested, a known key's missing inner key certainly; an unsealed inner reports "might not exist"
+  for the inner key and nothing deeper. The bridge gives the same number and level: a name below a `{formContainer}`
+  a form provably lacks is not judged on that form (`{formContainer missing}{input name}` used to report both
+  `missing` and `missing.name`), a container a form possibly lacks (open) makes the finding below possible with its
+  reasons, no form left to judge is silent, and a hop through a container or replicator only some paths attach is
+  followed for the verdicts (the typing keeps the bare container there). Default, owner to confirm: the possible
+  absence of the conditionally attached container itself (PHPStan's "might not exist" for `known`) is not reported,
+  as a conditionally added field never was.
 
 ## The tracing core's public API, 2026-11-29
 

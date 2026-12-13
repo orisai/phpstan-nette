@@ -15,7 +15,9 @@ use function substr;
 // A form the trace proves empty - every statement creating it read, its constructor included, nothing adding a component
 // and no unread call receiving it before the render - is a closed shape: a macro naming anything on it does not exist.
 // An empty interior the trace did not see into (a container an unread factory creates, a form handed to an unread call,
-// a constructor calling what the trace does not read) is open, a name it lacks possibly missing with the reason.
+// a constructor calling what the trace does not read) is open, a name it lacks possibly missing with the reason. A name
+// inside a {formContainer} the form lacks is the container reference's finding alone, as PHPStan reports only the outer
+// offset of a nested access on an array shape.
 final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 {
 
@@ -42,7 +44,6 @@ final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 		foreach (['New', 'Bare', 'Constructor', 'Helper', 'Generated'] as $control) {
 			$expected[] = self::absent($control, 2, 'x');
 			$expected[] = self::absent($control, 3, 'box');
-			$expected[] = self::absent($control, 3, 'box.x');
 		}
 
 		$expected[] = self::absent('EmptyBox', 2, 'x');
@@ -52,7 +53,6 @@ final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 		foreach (['UnreadCall', 'UnreadConstructor'] as $control) {
 			$expected[] = self::possibly($control, 2, 'x', 'unfollowed_call');
 			$expected[] = self::possibly($control, 3, 'box', 'unfollowed_call');
-			$expected[] = self::possibly($control, 3, 'box.x', 'unfollowed_call');
 		}
 
 		sort($expected);

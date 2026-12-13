@@ -1,0 +1,117 @@
+{
+    "declarations": {
+        "templateTypeClass": null,
+        "templateTypeLine": null,
+        "headerVarTypes": [],
+        "headerVarTypeLines": [],
+        "midFileVarTypes": [],
+        "typedVars": [],
+        "typedDefaults": [],
+        "parameters": null,
+        "defineParams": [],
+        "defineParamDefaults": [],
+        "varTypePlacements": []
+    },
+    "formSites": [
+        {
+            "formName": "conditionalForm",
+            "line": 1,
+            "references": [
+                {
+                    "kind": "container",
+                    "name": "maybe",
+                    "containerPath": [],
+                    "line": 2,
+                    "guarded": false,
+                    "dynamicNames": []
+                },
+                {
+                    "kind": "input",
+                    "name": "nope",
+                    "containerPath": [
+                        "maybe"
+                    ],
+                    "line": 3,
+                    "guarded": false,
+                    "dynamicNames": []
+                },
+                {
+                    "kind": "container",
+                    "name": "inside",
+                    "containerPath": [
+                        "maybe"
+                    ],
+                    "line": 4,
+                    "guarded": false,
+                    "dynamicNames": []
+                },
+                {
+                    "kind": "container",
+                    "name": "gone",
+                    "containerPath": [],
+                    "line": 6,
+                    "guarded": false,
+                    "dynamicNames": []
+                },
+                {
+                    "kind": "input",
+                    "name": "inside",
+                    "containerPath": [
+                        "gone"
+                    ],
+                    "line": 7,
+                    "guarded": false,
+                    "dynamicNames": []
+                }
+            ]
+        }
+    ],
+    "templateFacts": {
+        "includeSites": [],
+        "blockNames": [],
+        "defineNames": [],
+        "topLevelVars": [],
+        "topLevelDefaults": [],
+        "blockDeclaredVars": [],
+        "blockDeclaredVarLines": [],
+        "lineMacros": {
+            "1": [
+                {
+                    "name": "form",
+                    "column": 1
+                }
+            ],
+            "2": [
+                {
+                    "name": "formContainer",
+                    "column": 2
+                }
+            ],
+            "3": [
+                {
+                    "name": "input",
+                    "column": 3
+                }
+            ],
+            "4": [
+                {
+                    "name": "formContainer",
+                    "column": 3
+                }
+            ],
+            "6": [
+                {
+                    "name": "formContainer",
+                    "column": 2
+                }
+            ],
+            "7": [
+                {
+                    "name": "input",
+                    "column": 3
+                }
+            ]
+        },
+        "layoutMode": null
+    }
+}

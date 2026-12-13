@@ -28,10 +28,10 @@ use const SORT_STRING;
 //
 // THE CERTAINTY GATE lives in isComplete(), applied by isClosed() at the root and re-applied by
 // lookup() at every container it descends through. It answers one question only: is the shape's NAME
-// SET complete? Slot presence is a different axis and deliberately not part of it - a MAYBE slot is a
+// SET complete? Presence is a different axis and deliberately not part of it - a MAYBE slot is a
 // conditionally attached component whose name IS known, so it can never be reported absent and hides
-// no other name. Container presence is the one place presence does enter, as a path property rather
-// than a name-set one: a hop through a container that is not definitely attached is not a closed path.
+// no other name. A hop through a container that is not definitely attached is followed like PHPStan
+// follows an optional key of an array shape: where the container is there, it holds what its shape says.
 final class ResolvedForm
 {
 
@@ -127,6 +127,19 @@ final class ResolvedForm
 		return $status === self::WALK_OPEN ? self::LOOKUP_UNRESOLVED : $status;
 	}
 
+	// Whether the reference's own {formContainer} chain leaves this form, as PHPStan's nested offset on an array shape
+	// reports the outer offset alone: the container reference answers for it, the reference below it has nothing on
+	// this form to be judged against.
+
+	/**
+	 * @param array{string, int|null, list<string>} $walk
+	 * @param list<string> $containerPath
+	 */
+	public static function leavesAt(array $walk, array $containerPath): bool
+	{
+		return $walk[1] !== null && $walk[1] < count($containerPath);
+	}
+
 	// lookup() with the evidence: where the path leaves the shape, and why a name it lacks is not certainly absent.
 	// OPEN is a segment the shapes on the path do not list while one of them is not complete, with the unknown reasons
 	// of every such shape; UNRESOLVED a path with no answer at all (a dynamic segment, a hop through a control).
@@ -174,10 +187,6 @@ final class ResolvedForm
 
 			$containers = $current->getContainers();
 			if (isset($containers[$segment])) {
-				if (($current->getContainerPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS) {
-					return [self::LOOKUP_UNRESOLVED, null, []];
-				}
-
 				$reasons = self::openedBy($current, $reasons);
 				$current = $containers[$segment];
 
@@ -186,10 +195,6 @@ final class ResolvedForm
 
 			$replicators = $current->getReplicators();
 			if (isset($replicators[$segment]) && !isset($current->getSlots()[$segment])) {
-				if (($current->getReplicatorPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS) {
-					return [self::LOOKUP_UNRESOLVED, null, []];
-				}
-
 				$reasons = self::openedBy($current, $reasons);
 				$replicator = $replicators[$segment];
 
@@ -311,9 +316,16 @@ final class ResolvedForm
 	// could not finish enumerating still answers what its known components ARE.
 
 	/**
+	 * A verdict follows a hop through a container that is not definitely attached, as walk() does; the typing does not.
+	 *
 	 * @param list<string> $containerPath
 	 */
-	public function identify(array $containerPath, string $name, bool $rowsProven = false): ?ComponentIdentity
+	public function identify(
+		array $containerPath,
+		string $name,
+		bool $rowsProven = false,
+		bool $throughMaybe = false
+	): ?ComponentIdentity
 	{
 		$segments = [...$containerPath, ...ComponentPath::split($name)];
 		$leaf = array_pop($segments);
@@ -350,7 +362,10 @@ final class ResolvedForm
 			}
 
 			if (isset($containers[$segment])) {
-				if (($current->getContainerPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS) {
+				if (
+					!$throughMaybe
+					&& ($current->getContainerPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS
+				) {
 					return null;
 				}
 
@@ -361,7 +376,10 @@ final class ResolvedForm
 
 			if (
 				!isset($replicators[$segment])
-				|| ($current->getReplicatorPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS
+				|| (
+					!$throughMaybe
+					&& ($current->getReplicatorPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS
+				)
 			) {
 				return null;
 			}

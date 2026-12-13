@@ -83,9 +83,28 @@ final class MacroVerdict
 
 		$containerPath = $reference->getContainerPath();
 		$walks = [];
+		$judged = [];
+		$renderers = $unresolved;
 		foreach ($forms as $form) {
-			$walks[$form->getRendererClass()] = $form->walk($containerPath, $name, $rowsProven);
+			$renderers[] = $form->getRendererClass();
+			$walk = $form->walk($containerPath, $name, $rowsProven);
+			if (ResolvedForm::leavesAt($walk, $containerPath)) {
+				if ($walk[0] === ResolvedForm::WALK_OPEN) {
+					$walks[$form->getRendererClass()] = $walk;
+				}
+
+				continue;
+			}
+
+			$walks[$form->getRendererClass()] = $walk;
+			$judged[] = $form;
 		}
+
+		if ($judged === []) {
+			return [];
+		}
+
+		$renderers = self::sorted($renderers);
 
 		$absent = [];
 		if ($unresolved !== [] || AbsenceJoin::of($forms, $containerPath, $name, $rowsProven) === null) {
@@ -96,6 +115,7 @@ final class MacroVerdict
 					? $evidence['open'] !== [] || $unresolved !== []
 					: $evidence['lacking'] !== [])
 			) {
+				$evidence['renderers'] = $renderers;
 				$absent[] = [self::POSSIBLY_ABSENT, $evidence];
 			}
 		}
@@ -110,8 +130,8 @@ final class MacroVerdict
 
 		$byKind = [];
 		$fitting = [];
-		foreach ($forms as $form) {
-			$identity = $form->identify($containerPath, $name, $rowsProven);
+		foreach ($judged as $form) {
+			$identity = $form->identify($containerPath, $name, $rowsProven, true);
 			$verdict = $identity === null ? null : $this->suitability->mismatch($reference->getKind(), $identity);
 			if ($identity === null || $verdict === null) {
 				if ($identity !== null) {
@@ -151,7 +171,7 @@ final class MacroVerdict
 			// A decimal name is an int key.
 			// @phpstan-ignore cast.useless
 			$similarOwnChild = count($found['similar']) === 1 ? (string) array_key_first($found['similar']) : '';
-			$evidence['renderers'] = self::sorted([...$found['renderers'], ...$evidence['renderers']]);
+			$evidence['renderers'] = $renderers;
 			$possibly[] = [self::POSSIBLY_MISMATCH, $evidence, [
 				'kind' => $kind,
 				'classes' => array_keys($found['classes'] ?? []),
@@ -233,7 +253,20 @@ final class MacroVerdict
 		$similar = [];
 
 		foreach ($forms as $form) {
-			$identity = $form->identify($reference->getContainerPath(), $name, $rowsProven);
+			$walk = $form->walk($reference->getContainerPath(), $name, $rowsProven);
+			if (
+				ResolvedForm::leavesAt(
+					$walk,
+					$reference->getContainerPath(),
+				)
+				&& $walk[0] === ResolvedForm::LOOKUP_ABSENT
+			) {
+				$renderers[] = $form->getRendererClass();
+
+				continue;
+			}
+
+			$identity = $form->identify($reference->getContainerPath(), $name, $rowsProven, true);
 			if ($identity === null) {
 				return null;
 			}

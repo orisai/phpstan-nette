@@ -97,6 +97,8 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 
 	private const TYPES_CONDITIONAL = 'types-conditional.latte';
 
+	private const TYPES_CONDITIONAL_INSIDE = 'types-conditional-inside.latte';
+
 	/** @var list<string> */
 	private array $dirs = [];
 
@@ -686,6 +688,30 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 			],
 			$this->messages($errors),
 		);
+	}
+
+	// Nested names follow PHPStan's nested offset on an array shape (the owner's ruling of 2026-12-13): a container
+	// only some paths attach holds what its shape says where it is there, as an optional key does, so a name it lacks
+	// and a control it holds are certain; a name inside a container the form lacks is the container's finding alone.
+	public function testANestedNameIsJudgedLikePhpstansNestedOffsetOnAnArrayShape(): void
+	{
+		$errors = $this->reported(
+			[self::TYPES_CONDITIONAL_INSIDE => [ConditionalRenderer::class]],
+			[self::TYPES_CONDITIONAL_INSIDE],
+		);
+
+		self::assertSame(
+			[
+				LatteFormsRule::UNKNOWN_CONTROL_IDENTIFIER . " Control 'maybe.nope' does not exist on form 'conditionalForm' ("
+				. ConditionalRenderer::class . ').',
+				LatteFormsRule::CONTROL_AS_CONTAINER_IDENTIFIER . " Component 'maybe.inside' on form 'conditionalForm' is a"
+				. ' control, not a container (' . ConditionalRenderer::class . ').',
+				LatteFormsRule::UNKNOWN_CONTROL_IDENTIFIER . " Control 'gone' does not exist on form 'conditionalForm' ("
+				. ConditionalRenderer::class . ').',
+			],
+			$this->described($errors),
+		);
+		self::assertSame([3, 4, 6], $this->lines($errors));
 	}
 
 	public function testDisabledFormsReportsNothing(): void
