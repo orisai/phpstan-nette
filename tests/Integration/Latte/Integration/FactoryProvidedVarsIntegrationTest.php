@@ -51,7 +51,7 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 	// template body. $control is not merely defined but DEFINITELY NON-NULL, which is why line 5 now
 	// carries a strict-comparison finding instead of an undefined-variable one: the renderer is a
 	// plain component on the inherited createTemplate(), so the factory really does receive it. Its
-	// $presenter keeps being reported, because that one is the runtime attachment state. The type is
+	// $presenter is the runtime attachment state: null on 3.1, possibly undefined on 3.2+. The type is
 	// the template class's own declared Control rather than the renderer's class only because a
 	// scratch fixture written outside the autoloader cannot be reflected by controlArgumentTypeOf()'s
 	// is_a() - on real, autoloadable renderers the refinement lands (FactoryProvidedVarsTest pins
@@ -66,19 +66,19 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 		$this->withCorpus(function (string $projectRoot, string $srcDir, string $relSrc, string $storeDir): void {
 			$tmpDir = dirname($srcDir) . '/pstmp';
 
-			// 3.2 types the unwired dependency keys, so they are undefined rather than null.
+			// 3.2 types the dependency keys and $presenter, which the factory is not known to write, so they are possibly
+			// undefined rather than null, and never null where defined.
 			$expected = self::typedDefaultTemplate()
-				? "$relSrc/tpl.latte:1:Undefined variable: \$user\n"
-					. "$relSrc/tpl.latte:2:Undefined variable: \$baseUrl\n"
-					. "$relSrc/tpl.latte:3:Undefined variable: \$basePath\n"
+				? self::possiblyUndefined($relSrc, 1, 'user', 'Nette\\Security\\User')
+					. self::possiblyUndefined($relSrc, 2, 'baseUrl', 'string')
+					. self::possiblyUndefined($relSrc, 3, 'basePath', 'string')
 					. "$relSrc/tpl.latte:5:Strict comparison using === between "
 					. "Nette\\Application\\UI\\Control and null will always evaluate to false.\n"
-					. "$relSrc/tpl.latte:6:Undefined variable: \$presenter\n"
+					. self::possiblyUndefined($relSrc, 6, 'presenter', 'Nette\\Application\\IPresenter')
 					. "$relSrc/tpl.latte:7:Undefined variable: \$undefinedVar\n"
-					. "$relSrc/tpl.latte:8:Undefined variable: \$user\n"
+					. self::possiblyUndefined($relSrc, 8, 'user', 'Nette\\Security\\User')
 				: "$relSrc/tpl.latte:5:Strict comparison using === between "
 					. "Nette\\Application\\UI\\Control and null will always evaluate to false.\n"
-					. "$relSrc/tpl.latte:6:Undefined variable: \$presenter\n"
 					. "$relSrc/tpl.latte:7:Undefined variable: \$undefinedVar\n";
 
 			self::assertSame(
@@ -98,10 +98,10 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 	// THE CONTROL AXIS end to end, against the row above, with the ONLY difference being the
 	// renderer's createTemplate(): this one bypasses the vendor body and calls the factory
 	// standalone, so no control reaches it and both axis variables are the untyped properties' own
-	// implicit null - present, and nullable. $presenter therefore stops being reported here while
-	// the identical template keeps reporting it above, and $control's line stops carrying the
-	// always-false comparison it carries above, because a nullable $control really can be null. That
-	// pair is the whole discrimination the recorded argument buys.
+	// implicit null on 3.1 - present, and nullable - and certainly undefined on 3.2+, where the row above has
+	// $presenter possibly undefined. $control's line stops carrying the always-false comparison it carries above,
+	// because a nullable $control really can be null. That pair is the whole discrimination the recorded argument
+	// buys.
 	public function testStandaloneFactoryRendererProvidesTheControlAxisAsNull(): void
 	{
 		$this->withCorpus(
@@ -109,16 +109,17 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 				$tmpDir = dirname($srcDir) . '/pstmp-standalone';
 				$this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir, null);
 
-				// 3.2: every unwritten key is a typed, uninitialized property - undefined, not null.
+				// 3.2: a key certainly unwritten is a typed, uninitialized property - undefined, not null; one possibly
+				// unwritten is possibly undefined.
 				self::assertSame(
 					self::typedDefaultTemplate()
-						? "$relSrc/tpl.latte:1:Undefined variable: \$user\n"
-							. "$relSrc/tpl.latte:2:Undefined variable: \$baseUrl\n"
-							. "$relSrc/tpl.latte:3:Undefined variable: \$basePath\n"
+						? self::possiblyUndefined($relSrc, 1, 'user', 'Nette\\Security\\User')
+							. self::possiblyUndefined($relSrc, 2, 'baseUrl', 'string')
+							. self::possiblyUndefined($relSrc, 3, 'basePath', 'string')
 							. "$relSrc/tpl.latte:5:Undefined variable: \$control\n"
 							. "$relSrc/tpl.latte:6:Undefined variable: \$presenter\n"
 							. "$relSrc/tpl.latte:7:Undefined variable: \$undefinedVar\n"
-							. "$relSrc/tpl.latte:8:Undefined variable: \$user\n"
+							. self::possiblyUndefined($relSrc, 8, 'user', 'Nette\\Security\\User')
 						: "$relSrc/tpl.latte:7:Undefined variable: \$undefinedVar\n",
 					$this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir, null)['output'],
 					'a standalone factory call must still provide both axis variables, as the nulls they really are',
@@ -143,8 +144,9 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 
 				self::assertSame(
 					self::typedDefaultTemplate()
-						? "$relSrc/use.latte:1:Undefined variable: \$user\n"
-							. "$relSrc/use.latte:2:Undefined variable: \$user\n"
+						? "$relSrc/use.latte:1:Variable \$user might not be defined.\n"
+							. "$relSrc/use.latte:2:Call to an undefined method Nette\\Security\\User::fixtureOnlyMember().\n"
+							. "$relSrc/use.latte:2:Variable \$user might not be defined.\n"
 						: "$relSrc/use.latte:1:Cannot call method isLoggedIn() on Nette\\Security\\User|null.\n"
 							. "$relSrc/use.latte:2:Cannot call method fixtureOnlyMember() on Nette\\Security\\User|null.\n",
 					$this->spawn($projectRoot, $srcDir, $unwiredTmp, $storeDir, null)['output'],
@@ -162,6 +164,13 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 			},
 			"{if \$user->isLoggedIn()}a{/if}\n{if \$user->fixtureOnlyMember()}b{/if}\n",
 		);
+	}
+
+	// PHPStan compares the type a possibly undefined variable has where it is defined, which is never null.
+	private static function possiblyUndefined(string $relSrc, int $line, string $name, string $type): string
+	{
+		return "$relSrc/tpl.latte:$line:Strict comparison using === between $type and null will always evaluate to false.\n"
+			. "$relSrc/tpl.latte:$line:Variable \$$name might not be defined.\n";
 	}
 
 	private static function typedDefaultTemplate(): bool

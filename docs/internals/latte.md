@@ -2288,13 +2288,24 @@ if ($value !== null && property_exists($template, $key)) { $template->$key = $va
 **Modelled from the wired container: `user`, `baseUrl`, `basePath`, `flashes`.** Availability is
 decided per template:
 
-- the property must be declared by the RESOLVED template class — the full resolution ladder,
-  including its factory-default rung. No resolvable class means no factory variables at all.
+- the property must be declared by the RESOLVED template class — the full resolution ladder. Where the ladder answers
+  with a fallback rung (the factory's default, the bare `Template` floor: no first-party channel names a class), the
+  class is the one Nette creates (`FactoryProvidedVars::createdClassOf()`): what Nette's own `formatTemplateClass()`
+  gives, `<Name>Template` (`Control`/`Presenter` suffix dropped) where that template class exists, else the factory's
+  own class, which is Nette's `DefaultTemplate` where no template factory is read (no
+  `templateFactoryContainerLoader`, its default on every supported line — before 2026-12-13 no class, so no factory
+  variables, and PHPStan reported every one of them `Undefined variable` in the template of every control and
+  presenter naming no template class). A presenter's `<Name><Action>Template` and a hook overridden outside the
+  project are not resolved: the factory's class. A dynamic or opaque pairing means no factory variables at all. A
+  `<Name>Template` is a typed template class, so the contract below holds for it as for a declared one.
 - the factory's own value must not be null. `flashes` falls back to `[]` and so is unconditional;
   `user` and the `httpRequest`-derived `baseUrl`/`basePath` are nullable constructor dependencies,
   so their availability is read from the **compiled container** — the same seam that already
   supplies the factory's configured template class. A dependency the container wires makes the
-  variable definitely available; one it does not leaves it merely possible.
+  variable definitely available; one it does not leaves it merely possible (null on 3.1, undefined on 3.2+, where
+  the property is typed). Without a container read neither is known: null on 3.1, and on 3.2+ possibly undefined
+  with the reason (`the template factory sets it only where the container wires Nette\Security\User, not known
+  without orisai.nette.latte.templateFactoryContainerLoader`), typed as declared — never null where defined.
 
 Reading the container matters more than it looks: PHPStan reports a merely-possible variable too
 ("Variable $x might not be defined"), so a MAYBE answer only rewords the finding. Only a
@@ -2337,14 +2348,17 @@ calls the factory standalone lands on `other` and claims nothing.
 - `self` **and the renderer is a `Nette\Application\UI\Presenter`** → definitely present, and it IS
   the renderer: `Presenter::getPresenterIfExists()` is a final override returning `$this`. The
   renderer's own class refines the declared `@var` where that `@var` admits it.
-- `self` on a plain control → **nothing claimed.** A detached control has no presenter and
-  attachment is runtime state; a nullable answer would clear `variable.undefined` at the price of a
-  nullability error on every `$presenter->…` a rendered control really reaches.
+- `self` on a plain control → **not known.** A detached control has no presenter and attachment is runtime state:
+  3.1's untyped property is null then, so the variable is nullable; 3.2's typed one is absent then, so the variable
+  is possibly undefined (`the template factory sets it only while X is attached to a presenter`), typed as declared.
+  Before 2026-12-13 nothing was claimed, which PHPStan reported as a certain `Undefined variable: $presenter` on
+  every line reading it, on 3.1 too, where the variable always exists.
 - `none` → present and null. The vendor declares the property untyped, so it keeps its implicit
   null and `getParameters()` still exports it — maybe-defined, never a claim that `isset()` holds.
   A natively typed property with no default is instead ABSENT, the same `isInitialized()` rule the
   dependency-backed variables use.
-- `other` / absent → nothing claimed.
+- `other` / absent → not known, for both keys, as `self` on a plain control (`the control X creates its template
+  for is not known`).
 
 `control` and `presenter` are **edge-local**: unlike the ambient variables they name the renderer's
 own identity, so they are dropped when a context crosses an include edge and each template answers
@@ -2385,8 +2399,9 @@ reported `Call to an undefined method Iterator<…>::count()` is correct — do 
 
 What stays undefined, by design: partials included from a control template (`control` is edge-local,
 so the includer's `$control` is dropped at the edge and the partial carries no discovery records of
-its own), and templates whose renderers land on `other`/absent. The first needs per-includer
-contexts (refused above), the second needs the renderers to agree on one `createTemplate()` shape.
+its own), which needs per-includer contexts (refused above). Templates whose renderers land on `other`/absent
+have `$control` nullable (3.1) or possibly undefined (3.2+); typing it needs the renderers to agree on one
+`createTemplate()` shape.
 
 **A finding may have two message variants depending on cache warmth.** A narrowing that `control`
 feeds into a `.php` file (e.g. `Instanceof between <FormContainer subclass> and Nette\Forms\Container`)

@@ -4,9 +4,13 @@ namespace OriPhpstan\Nette\Latte\Includes;
 
 use LogicException;
 use Nette\Application\Attributes\TemplateVariable;
+use Nette\Application\UI\Control;
 use Nette\Application\UI\Presenter;
+use Nette\Application\UI\Template as UiTemplate;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
+use Nette\Http\IRequest;
+use Nette\Security\User;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
@@ -27,6 +31,7 @@ use PHPStan\DependencyInjection\Container;
 use PHPStan\PhpDoc\TypeStringResolver;
 use ReflectionClass;
 use ReflectionException;
+use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionProperty;
 use ReflectionType;
@@ -36,15 +41,18 @@ use function array_keys;
 use function class_exists;
 use function implode;
 use function in_array;
+use function is_a;
 use function ksort;
 use function ltrim;
 use function method_exists;
+use function preg_replace;
 use function serialize;
 use function sha1;
 use function sort;
 use function sprintf;
 use function strpos;
 use function strtolower;
+use function ucfirst;
 use const SORT_STRING;
 
 // The variables Nette\Bridges\ApplicationLatte\TemplateFactory::createTemplate() writes onto the
@@ -167,6 +175,11 @@ final class FactoryProvidedVars
 		'basePath' => [TemplateFactoryDefaultResolver::KEY_HTTP_REQUEST, false],
 	];
 
+	private const DEPENDENCY_CLASSES = [
+		TemplateFactoryDefaultResolver::KEY_USER => User::class,
+		TemplateFactoryDefaultResolver::KEY_HTTP_REQUEST => IRequest::class,
+	];
+
 	private Container $container;
 
 	private ?TypeDescriptionUnion $typeUnion = null;
@@ -181,15 +194,15 @@ final class FactoryProvidedVars
 
 	private ?PairingJudge $judge = null;
 
-	/** @var array<string, array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}> */
+	/** @var array<string, array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}> */
 	private array $memo = [];
 
 	// Keyed by template class AND renderer: the wired-dependency keys are the same answer for every
 	// renderer, but the control-argument keys are not.
-	/** @var array<string, array<string, array{certainty: Certainty::*, type: string, class: string}>> */
+	/** @var array<string, array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>> */
 	private array $byRenderer = [];
 
-	/** @var array<string, array<string, array{certainty: Certainty::*, type: string, class: string}>> */
+	/** @var array<string, array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>> */
 	private array $templateVariables = [];
 
 	/** @var array<string, array{string, array<string, string>|null}|null> */
@@ -209,7 +222,7 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>
 	 */
 	public function resolveFor(string $projectRelativePath): array
 	{
@@ -229,7 +242,7 @@ final class FactoryProvidedVars
 	{
 		$types = [];
 		foreach ($this->resolveFor($projectRelativePath) as $name => $entry) {
-			$types[$name] = $entry['certainty'] === Certainty::HAPPENS
+			$types[$name] = $entry['certainty'] === Certainty::HAPPENS || isset($entry['typed'])
 				? $entry['type']
 				: $this->nullable($entry['type']);
 		}
@@ -293,7 +306,7 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}
+	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}
 	 */
 	private function resolved(string $projectRelativePath): array
 	{
@@ -305,7 +318,7 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}
+	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}
 	 */
 	private function resolve(string $projectRelativePath): array
 	{
@@ -419,9 +432,9 @@ final class FactoryProvidedVars
 	// array it does not spell out may hold anything there.
 
 	/**
-	 * @param array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}> $vars
+	 * @param array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}> $vars
 	 * @param array<string, RenderContextFact> $engineWays
-	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>
 	 */
 	private function joinedWithEngineWays(array $vars, array $engineWays): array
 	{
@@ -488,19 +501,27 @@ final class FactoryProvidedVars
 		return false;
 	}
 
-	// A typed template class is a contract (owner's ruling of 2026-11-30): a template rendered with it trusts every
+	// A typed template class is a contract (owner's ruling of 2026-11-30), the `<Name>Template` Nette's own
+	// formatTemplateClass() gives included: a template rendered with it trusts every
 	// property it declares, the factory's too, with the declared type; whether the renderer fulfils it is the template
 	// properties' question at the render (TemplatePropertyJudge). What the factory certainly writes keeps its own,
 	// narrower type.
 
 	/**
-	 * @param array<string, array{certainty: Certainty::*, type: string, class: string}> $vars
-	 * @return array<string, array{certainty: Certainty::*, type: string, class: string}>
+	 * @param array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}> $vars
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>
 	 */
 	private function contractOf(string $rendererClass, array $vars): array
 	{
 		$declared = $this->declaredVariablesOf($rendererClass);
-		if ($declared === null || $declared[1] === null || !$this->declaresVariables($rendererClass)) {
+		if (
+			$declared === null
+			|| $declared[1] === null
+			|| (
+				!$this->declaresVariables($rendererClass)
+				&& in_array($declared[0], [DefaultTemplate::class, BridgeTemplate::class], true)
+			)
+		) {
 			return $vars;
 		}
 
@@ -582,12 +603,20 @@ final class FactoryProvidedVars
 		if (
 			$verdict->getOpaques() !== []
 			|| $verdict->getPrimaryClass() === TemplateClassFact::DYNAMIC_CLASS_NAME
-			// The bare interface floor is the ladder's "nobody named a class" answer, not a class
-			// whose properties may be read - silence, never a guess. The factory-default rung above
-			// it IS a real class (the configured TemplateFactory's own default) and does resolve.
-			|| $verdict->getPrimaryChannel() === TemplateClassFact::CHANNEL_TEMPLATE_FLOOR
 		) {
 			return null;
+		}
+
+		$created = $this->createdClassOf($rendererClassName, $facts);
+
+		// The ladder's fallback rungs, the factory's default and the bare interface floor, answer "nobody named a
+		// class": the class Nette creates.
+		if (in_array(
+			$verdict->getPrimaryChannel(),
+			[TemplateClassFact::CHANNEL_FACTORY_DEFAULT, TemplateClassFact::CHANNEL_TEMPLATE_FLOOR],
+			true,
+		)) {
+			return $created;
 		}
 
 		$primary = $verdict->getPrimaryClass();
@@ -600,15 +629,65 @@ final class FactoryProvidedVars
 		// is merely SATISFIED by it - the object really constructed is the configured one, and its
 		// properties are the ones the template body sees. A declaration naming something the
 		// configured class does not satisfy stands: that is a genuine override, not a widening.
-		$configured = $this->templateFactoryDefault->resolve();
-
-		return $configured !== null && $configured !== $primary && RuntimeClasses::isA($configured, $primary)
-			? $configured
+		return $created !== $primary && RuntimeClasses::isA($created, $primary)
+			? $created
 			: $primary;
 	}
 
+	// The class Nette creates the renderer's template of where no first-party channel names one: what Nette's own
+	// formatTemplateClass() gives, `<Name>Template` where that template class exists, else the factory's own class -
+	// also where a presenter's `<Name><Action>Template` of an action it renders exists or a class outside the project
+	// overrides the hook, which are not resolved. Where no template factory is read (no templateFactoryContainerLoader,
+	// or no bridge factory in its containers), the factory is taken to create Nette's DefaultTemplate, its default in
+	// every supported nette/application.
+	private function createdClassOf(string $rendererClass, PhpRenderFacts $facts): string
+	{
+		$configured = $this->templateFactoryDefault->resolve() ?? DefaultTemplate::class;
+		if (ScriptUnit::is($rendererClass) || !RuntimeClasses::isA($rendererClass, Control::class)) {
+			return $configured;
+		}
+
+		foreach (['formatTemplateClass', 'checkTemplateClass'] as $hook) {
+			if (!in_array(
+				(new ReflectionMethod($rendererClass, $hook))->getDeclaringClass()->getName(),
+				[Control::class, Presenter::class],
+				true,
+			)) {
+				return $configured;
+			}
+		}
+
+		$presenter = is_a($rendererClass, Presenter::class, true);
+		$base = (string) preg_replace($presenter ? '#Presenter$#' : '#Control$#', '', $rendererClass);
+		if ($presenter) {
+			$actions = [];
+			foreach ($facts->getViews() as $view) {
+				$actions[] = $view->getName();
+			}
+
+			foreach ($facts->getRenderContexts() as $context) {
+				if ($context->isOwn() && $context->getAction() !== null) {
+					$actions[] = $context->getAction();
+				}
+			}
+
+			foreach ($actions as $action) {
+				if (self::isTemplateClass($base . ucfirst($action) . 'Template')) {
+					return $configured;
+				}
+			}
+		}
+
+		return self::isTemplateClass($base . 'Template') ? $base . 'Template' : $configured;
+	}
+
+	private static function isTemplateClass(string $class): bool
+	{
+		return RuntimeClasses::isClass($class) && is_a($class, UiTemplate::class, true);
+	}
+
 	/**
-	 * @return array<string, array{certainty: Certainty::*, type: string, class: string}>
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>
 	 */
 	private function varsOfRenderer(string $templateClass, string $rendererClass): array
 	{
@@ -621,7 +700,7 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @return array<string, array{certainty: Certainty::*, type: string, class: string}>
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>
 	 */
 	private function readTemplateClass(string $templateClass, string $rendererClass): array
 	{
@@ -652,31 +731,39 @@ final class FactoryProvidedVars
 				? $this->controlArgumentCertaintyOf($name, $rendererClass)
 				: $this->certaintyOf($name, $defaults[$name] ?? null);
 
-			// OPEN, never false-close: the control axis answers null when the walk could not tell
-			// which shape the createTemplate() call had, and an unknown shape claims nothing.
-			if ($certainty === null) {
-				continue;
-			}
-
 			// getParameters() exports a public property only when it isInitialized(), and a TYPED
 			// property with no default never is until something writes it. 3.1 spells these
 			// untyped - implicitly null, therefore always exported, which is what makes the
-			// nullable-when-unwired encoding above the runtime's own answer - while 3.2 types them,
+			// nullable-when-unwired encoding the runtime's own answer - while 3.2 types them,
 			// and then an unwired dependency (or a factory call that passes no control) means the
 			// variable is not merely null, it is ABSENT. Native getDefaultProperties() is exactly
 			// the isInitialized() predicate: it omits a typed property that has no default and
 			// lists every other one, untyped ones included. The certainty IS the "something writes
 			// it" half on both axes - definitely-present is exactly the case where the factory's
 			// own write happens, and the write only initializes the property when its value fits.
-			if (
-				!array_key_exists($name, $defaults)
-				&& (
-					$certainty !== Certainty::HAPPENS
-					|| !$this->writtenValueFits($templateClass, $name, $rendererClass)
-				)
-			) {
+			// Where the control axis cannot tell whether the factory writes the key (null), a property with a default is
+			// there either way, and one without is possibly undefined, as where the wiring is not known.
+			$initialized = array_key_exists($name, $defaults);
+			if (!$initialized && $certainty !== Certainty::HAPPENS) {
+				$unknown = $this->unknownWriteOf($name, $rendererClass);
+				if ($unknown !== null) {
+					$vars[$name] = [
+						'certainty' => Certainty::MAYBE,
+						'type' => $properties[$name],
+						'class' => $templateClass,
+						'typed' => true,
+						'maybe' => $unknown,
+					];
+				}
+
 				continue;
 			}
+
+			if (!$initialized && !$this->writtenValueFits($templateClass, $name, $rendererClass)) {
+				continue;
+			}
+
+			$certainty ??= Certainty::MAYBE;
 
 			$vars[$name] = [
 				'certainty' => $certainty,
@@ -701,7 +788,7 @@ final class FactoryProvidedVars
 	//     properties untyped, so they keep their implicit null and getParameters() exports them.
 	//     MAYBE is that exact answer (the variable exists and is null); the isInitialized gate
 	//     above turns it into absence for a typed property (3.2), where the runtime agrees.
-	//   OTHER / no observation - claim nothing.
+	//   OTHER / no observation - not known, as a plain control's $presenter on SELF (unknownWriteOf()).
 
 	/**
 	 * @return Certainty::*|null
@@ -726,6 +813,32 @@ final class FactoryProvidedVars
 		return $name === self::VAR_CONTROL || RuntimeClasses::isA($rendererClass, Presenter::class)
 			? Certainty::HAPPENS
 			: null;
+	}
+
+	// Why the factory may not write a key it is not known to write, null where it certainly does not (no control passed,
+	// a dependency the container does not wire).
+	private function unknownWriteOf(string $name, string $rendererClass): ?string
+	{
+		if (in_array($name, self::FROM_CONTROL_ARGUMENT, true)) {
+			$shape = $this->recordSource()->factsFor($rendererClass)->getCreateTemplateControl();
+			if ($shape === PhpRenderFacts::CONTROL_NONE) {
+				return null;
+			}
+
+			return $shape === PhpRenderFacts::CONTROL_SELF
+				? sprintf('the template factory sets it only while %s is attached to a presenter', $rendererClass)
+				: sprintf('the control %s creates its template for is not known', $rendererClass);
+		}
+
+		$dependency = self::FROM_DEPENDENCY[$name] ?? null;
+		if ($dependency === null || $this->templateFactoryDefault->resolveWiring() !== null) {
+			return null;
+		}
+
+		return sprintf(
+			'the template factory sets it only where the container wires %s, not known without orisai.nette.latte.templateFactoryContainerLoader',
+			self::DEPENDENCY_CLASSES[$dependency[0]],
+		);
 	}
 
 	// REFINE, never contradict, the same rule typeOf() applies to the wired dependency: the object
@@ -857,7 +970,7 @@ final class FactoryProvidedVars
 	// requires the property to be initialized; that is runtime state, so it is claimed as present.
 
 	/**
-	 * @return array<string, array{certainty: Certainty::*, type: string, class: string}>
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>
 	 */
 	private function templateVariablesOf(string $rendererClass): array
 	{
@@ -901,8 +1014,8 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @param list<array{string, string|null, array<string, array{certainty: Certainty::*, type: string, class: string}>}> $renderers
-	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, maybe?: string}>
+	 * @param list<array{string, string|null, array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>}> $renderers
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>
 	 */
 	private static function joinedRenderers(array $renderers): array
 	{
@@ -947,9 +1060,9 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @param array<string, array{certainty: Certainty::*, type: string, class: string}> $a
-	 * @param array<string, array{certainty: Certainty::*, type: string, class: string}> $b
-	 * @return array<string, array{certainty: Certainty::*, type: string, class: string}>
+	 * @param array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}> $a
+	 * @param array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}> $b
+	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>
 	 */
 	private static function intersect(array $a, array $b): array
 	{
@@ -975,11 +1088,26 @@ final class FactoryProvidedVars
 			// Common ancestors of a set form a chain under single inheritance, so this pairwise fold
 			// is associative and the answer does not depend on renderer order, which the fingerprint
 			// this feeds requires.
-			$intersected[$name] = [
+			$joined = [
 				'certainty' => Certainty::join($entry['certainty'], $other['certainty']),
 				'type' => CommonClassAncestor::of($entry['type'], $other['type']),
 				'class' => implode('+', $classNames),
 			];
+			// Never null where neither side is: a typed property possibly unwritten is absent, not null.
+			if (
+				$joined['certainty'] !== Certainty::HAPPENS
+				&& ($entry['certainty'] === Certainty::HAPPENS || isset($entry['typed']))
+				&& ($other['certainty'] === Certainty::HAPPENS || isset($other['typed']))
+			) {
+				$joined['typed'] = true;
+			}
+
+			$maybe = $entry['maybe'] ?? $other['maybe'] ?? null;
+			if ($maybe !== null) {
+				$joined['maybe'] = $maybe;
+			}
+
+			$intersected[$name] = $joined;
 		}
 
 		return $intersected;

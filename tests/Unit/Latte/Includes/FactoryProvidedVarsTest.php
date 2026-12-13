@@ -95,18 +95,28 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	private const TemplateRel = 'page.latte';
 
 	// The vendor's own DefaultTemplate, reached through the renderer's @property-read declaration,
-	// each key with the type DefaultTemplate itself declares. On 3.1 the unwired keys are untyped
-	// properties holding their implicit null; on 3.2+ they are typed and uninitialized, so absent.
+	// each key with the type DefaultTemplate itself declares. On 3.1 the keys the factory is not known to write are
+	// untyped properties holding their implicit null; on 3.2+ they are typed and uninitialized unless written, so
+	// possibly undefined, with the declared type.
 	public function testVendorDefaultTemplateProvidesTheFactoryVariables(): void
 	{
 		self::assertSame(
 			self::typedDefaultTemplate()
-				? ['flashes' => '\stdClass[]']
+				? [
+					'user' => 'Nette\Security\User',
+					'baseUrl' => 'string',
+					'basePath' => 'string',
+					'flashes' => '\stdClass[]',
+					'control' => 'Nette\Application\UI\Control',
+					'presenter' => 'Nette\Application\IPresenter',
+				]
 				: [
 					'user' => '\Nette\Security\User|null',
 					'baseUrl' => 'string|null',
 					'basePath' => 'string|null',
 					'flashes' => '\stdClass[]',
+					'control' => '\Nette\Application\UI\Control|null',
+					'presenter' => '\Nette\Application\UI\Presenter|null',
 				],
 			$this->typesFor([FactoryVarsVendorDefaultPresenter::class]),
 		);
@@ -144,34 +154,51 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	}
 
 	// THE CONTROL AXIS, and its floor: this renderer is not a component and never calls
-	// createTemplate() anywhere, so the walk recorded no argument at all and the axis claims
-	// nothing - the four dependency-side keys above are unaffected.
-	public function testRendererWithNoCreateTemplatePathClaimsNeitherControlNorPresenter(): void
+	// createTemplate() anywhere, so the walk recorded no argument at all and the axis does not know
+	// whether the factory writes either key: null on 3.1, possibly undefined on 3.2+.
+	public function testRendererWithNoCreateTemplatePathLeavesControlAndPresenterOpen(): void
 	{
-		$names = array_keys($this->typesFor([FactoryVarsVendorDefaultPresenter::class]));
+		$vars = $this->resolveFor([FactoryVarsVendorDefaultPresenter::class]);
 
-		self::assertNotContains('control', $names);
-		self::assertNotContains('presenter', $names);
+		foreach (['control', 'presenter'] as $name) {
+			self::assertSame(Certainty::MAYBE, $vars[$name]['certainty']);
+			self::assertSame(
+				self::typedDefaultTemplate()
+					? 'the control ' . FactoryVarsVendorDefaultPresenter::class . ' creates its template for is not known'
+					: null,
+				$vars[$name]['maybe'] ?? null,
+			);
+		}
 	}
 
 	// A PLAIN COMPONENT on the inherited vendor createTemplate(), and THE ROW THAT SEPARATES THE TWO
 	// KEYS: the factory is handed this very instance, so $control is definitely written and IS this
-	// class - no hierarchy question arises on an argument that is $this. $presenter is STILL not
-	// claimed, because a detached control's getPresenterIfExists() returns null and whether the
-	// control is attached is runtime state no walked fact can prove. Modelling it as nullable would
-	// clear variable.undefined at the price of a nullability error on every $presenter->... a
-	// rendered control actually reaches - the direction this project ranks worse than a missed
-	// detection. Applying the presenter check to `control` too would take $control away here.
-	public function testPlainComponentRendererClaimsItsOwnControlButNoPresenter(): void
+	// class - no hierarchy question arises on an argument that is $this. $presenter is NOT definite,
+	// because a detached control's getPresenterIfExists() returns null and whether the control is
+	// attached is runtime state no walked fact here proves: 3.1's untyped property is then null, 3.2's
+	// typed one possibly undefined, never certainly undefined. Applying the presenter check to
+	// `control` too would take $control away here.
+	public function testPlainComponentRendererClaimsItsOwnControlButLeavesItsPresenterOpen(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsControlRenderer::class]);
+		$types = $this->typesFor([FactoryVarsControlRenderer::class]);
 
 		self::assertSame(Certainty::HAPPENS, $vars['control']['certainty']);
-		self::assertSame(
-			'\\' . FactoryVarsControlRenderer::class,
-			$this->typesFor([FactoryVarsControlRenderer::class])['control'],
-		);
-		self::assertArrayNotHasKey('presenter', $vars);
+		self::assertSame('\\' . FactoryVarsControlRenderer::class, $types['control']);
+		self::assertSame(Certainty::MAYBE, $vars['presenter']['certainty']);
+		if (self::typedDefaultTemplate()) {
+			self::assertSame('Nette\Application\IPresenter', $types['presenter']);
+			self::assertSame(
+				'the template factory sets it only while ' . FactoryVarsControlRenderer::class
+					. ' is attached to a presenter',
+				$vars['presenter']['maybe'] ?? null,
+			);
+
+			return;
+		}
+
+		self::assertSame('\Nette\Application\UI\Presenter|null', $types['presenter']);
+		self::assertArrayNotHasKey('maybe', $vars['presenter']);
 	}
 
 	// THE SOUND HALF: Presenter::getPresenterIfExists() is a final override returning $this, so a
@@ -214,25 +241,31 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 
 	// A component that creates templates BOTH ways answers neither shape - the walk's OTHER verdict,
 	// and the row that keeps "the renderer is a component, therefore it has a presenter" from being
-	// the rule. The four dependency-side keys are untouched by it.
+	// the rule: $control is not definite, null on 3.1 and possibly undefined on 3.2+.
 	public function testRendererCreatingTemplatesBothWaysClaimsNothingFromTheControlAxis(): void
 	{
+		$vars = $this->resolveFor([FactoryVarsDisagreeingControl::class]);
+
+		self::assertSame(['user', 'baseUrl', 'basePath', 'flashes', 'control', 'presenter'], array_keys($vars));
+		self::assertSame(Certainty::MAYBE, $vars['control']['certainty']);
 		self::assertSame(
-			self::typedDefaultTemplate() ? ['flashes'] : ['user', 'baseUrl', 'basePath', 'flashes'],
-			array_keys($this->typesFor([FactoryVarsDisagreeingControl::class])),
+			self::typedDefaultTemplate()
+				? 'the control ' . FactoryVarsDisagreeingControl::class . ' creates its template for is not known'
+				: null,
+			$vars['control']['maybe'] ?? null,
 		);
 	}
 
 	// ... and being a PRESENTER does not rescue it: the vendor's own getPresenterIfExists() answer
 	// only applies to the control the factory actually received, and this renderer's argument is
-	// unknown. Both keys go, `control` included - the argument's SHAPE is what is missing here, and
+	// unknown. Neither key is definite, `control` included - the argument's SHAPE is what is missing here, and
 	// no amount of knowing what class the renderer is substitutes for it.
 	public function testDisagreeingPresenterRendererClaimsNeitherControlAxisKey(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsDisagreeingPresenter::class]);
 
-		self::assertArrayNotHasKey('presenter', $vars);
-		self::assertArrayNotHasKey('control', $vars);
+		self::assertSame(Certainty::MAYBE, $vars['presenter']['certainty']);
+		self::assertSame(Certainty::MAYBE, $vars['control']['certainty']);
 	}
 
 	// The template class is a contract (owner's ruling of 2026-11-30): a NATIVELY TYPED property with no default the
@@ -290,19 +323,22 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// THE FLOOR: the renderer names no template class, and with no configured factory default the
-	// ladder answers with the bare Template interface - "nobody named a class", never a class whose
-	// properties may be read.
-	//
-	// The SCOPE-CLASS half is what makes this row bite the floor gate itself: the vars half alone
-	// passes for an unrelated reason (the floor's answer is an INTERFACE, which class_exists()
-	// rejects anyway), so only the class list can tell "the gate refused" apart from "the gate let
-	// it through and the property read came back empty" - and letting it through would emit a
-	// dependency ref on an interface that declares nothing.
-	public function testUnresolvableTemplateClassProvidesNothing(): void
+	// THE FLOOR: the renderer names no template class, and with no template factory read the ladder answers with the
+	// bare Template interface - "nobody named a class". The factory creates its own class, Nette's DefaultTemplate
+	// unless configured, so that is the class read, never the interface, which declares nothing.
+	public function testFloorWithoutATemplateFactoryIsNettesDefaultTemplate(): void
 	{
-		self::assertSame([], $this->typesFor([FactoryVarsFloorPresenter::class]));
-		self::assertSame([], $this->classesFor([FactoryVarsFloorPresenter::class]));
+		$vars = $this->resolveFor([FactoryVarsFloorPresenter::class]);
+
+		self::assertSame([DefaultTemplate::class], $this->classesFor([FactoryVarsFloorPresenter::class]));
+		self::assertSame(['user', 'baseUrl', 'basePath', 'flashes', 'control', 'presenter'], array_keys($vars));
+		self::assertSame(Certainty::HAPPENS, $vars['control']['certainty']);
+		self::assertSame(Certainty::HAPPENS, $vars['presenter']['certainty']);
+		self::assertSame(Certainty::HAPPENS, $vars['flashes']['certainty']);
+		self::assertSame(
+			'\\' . FactoryVarsFloorPresenter::class,
+			$this->typesFor([FactoryVarsFloorPresenter::class])['presenter'],
+		);
 	}
 
 	// The SAME renderer, with the factory-default rung live: the configured TemplateFactory's own
@@ -376,6 +412,12 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 				'baseUrl' => 'string',
 				'basePath' => 'string',
 				'flashes' => '\stdClass[]',
+				'control' => self::typedDefaultTemplate()
+					? 'Nette\Application\UI\Control'
+					: '\Nette\Application\UI\Control|null',
+				'presenter' => self::typedDefaultTemplate()
+					? 'Nette\Application\IPresenter'
+					: '\Nette\Application\UI\Presenter|null',
 			],
 			$this->typesFor([FactoryVarsVendorDefaultPresenter::class], self::WiredLoaderFile),
 		);
@@ -394,21 +436,22 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	}
 
 	// NO CONTAINER, NO CLAIM: with no loader file there is nothing to prove the optional
-	// dependencies are wired, so availability falls back to the conservative answer rather than
-	// guessing from the vendor's nullable constructor signature.
+	// dependencies are wired, nor that they are not, so availability falls back to the conservative answer rather
+	// than guessing from the vendor's nullable constructor signature: null on 3.1, possibly undefined on 3.2+.
 	public function testAbsentContainerKeepsTheContainerBackedVariablesConservative(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsVendorDefaultPresenter::class]);
 
-		if (self::typedDefaultTemplate()) {
-			self::assertSame(['flashes'], array_keys($vars));
-
-			return;
+		foreach (['user' => 'Nette\Security\User', 'baseUrl' => 'Nette\Http\IRequest', 'basePath' => 'Nette\Http\IRequest'] as $name => $wired) {
+			self::assertSame(Certainty::MAYBE, $vars[$name]['certainty']);
+			self::assertSame(
+				self::typedDefaultTemplate()
+					? 'the template factory sets it only where the container wires ' . $wired
+						. ', not known without orisai.nette.latte.templateFactoryContainerLoader'
+					: null,
+				$vars[$name]['maybe'] ?? null,
+			);
 		}
-
-		self::assertSame(Certainty::MAYBE, $vars['user']['certainty']);
-		self::assertSame(Certainty::MAYBE, $vars['baseUrl']['certainty']);
-		self::assertSame(Certainty::MAYBE, $vars['basePath']['certainty']);
 	}
 
 	// A NATIVELY TYPED property with no default the factory does not write (the dependency is unwired) is still the
@@ -455,7 +498,14 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		$types = $this->typesFor([FactoryVarsVendorDefaultPresenter::class], self::FactoryDefaultLoaderFile);
 
 		if (self::typedDefaultTemplate()) {
-			self::assertSame(['flashes' => '\stdClass[]'], $types);
+			self::assertSame(
+				[
+					'flashes' => '\stdClass[]',
+					'control' => 'Nette\Application\UI\Control',
+					'presenter' => 'Nette\Application\IPresenter',
+				],
+				$types,
+			);
 
 			return;
 		}
@@ -468,6 +518,8 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 				'baseUrl' => 'string|null',
 				'basePath' => 'string|null',
 				'flashes' => '\stdClass[]',
+				'control' => '\Nette\Application\UI\Control|null',
+				'presenter' => '\Nette\Application\UI\Presenter|null',
 			],
 			$types,
 		);
@@ -500,18 +552,11 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 
 		self::assertSame('mixed', $vars['flashes']['type']);
 		self::assertArrayNotHasKey('maybe', $vars['flashes']);
-		$lacking = 0;
-		foreach ($vars as $entry) {
-			if (isset($entry['maybe'])) {
-				$lacking++;
-				self::assertMatchesRegularExpression(
-					'~^the template class \S+ of \S+ does not declare it$~',
-					$entry['maybe'],
-				);
-			}
-		}
-
-		self::assertGreaterThan(0, $lacking);
+		self::assertSame(
+			'the template class ' . FactoryVarsNoUserTemplateReplica::class . ' of ' . FactoryVarsNoUserPresenter::class
+				. ' does not declare it',
+			$vars['user']['maybe'] ?? null,
+		);
 	}
 
 	// Two renderers declaring the same key with unrelated classes (FactoryVarsUserReplica /
@@ -578,12 +623,12 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 
 	public function testOneUnresolvableRendererLeavesTheOthersVariablesPossiblyUndefined(): void
 	{
-		$vars = $this->resolveFor([FactoryVarsVendorDefaultPresenter::class, FactoryVarsFloorPresenter::class]);
+		$vars = $this->resolveFor([FactoryVarsVendorDefaultPresenter::class, FactoryVarsDynamicControl::class]);
 
 		self::assertNotSame([], $vars);
 		foreach ($vars as $entry) {
 			self::assertSame(
-				'the template class of ' . FactoryVarsFloorPresenter::class . ' is not known',
+				'the template class of ' . FactoryVarsDynamicControl::class . ' is not known',
 				$entry['maybe'] ?? null,
 			);
 		}
@@ -619,20 +664,34 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 			self::assertCount(1, $contexts);
 			self::assertSame(
 				self::typedDefaultTemplate()
-					? ['flashes' => '\stdClass[]']
+					? [
+						'basePath' => 'string',
+						'baseUrl' => 'string',
+						'control' => 'Nette\Application\UI\Control',
+						'flashes' => '\stdClass[]',
+						'presenter' => 'Nette\Application\IPresenter',
+						'user' => 'Nette\Security\User',
+					]
 					: [
 						'basePath' => 'string|null',
 						'baseUrl' => 'string|null',
+						'control' => '\Nette\Application\UI\Control|null',
 						'flashes' => '\stdClass[]',
+						'presenter' => '\Nette\Application\UI\Presenter|null',
 						'user' => '\Nette\Security\User|null',
 					],
 				$contexts[0]->getVars(),
 			);
 			$factory = 'factory:' . DefaultTemplate::class;
 			self::assertSame(
-				self::typedDefaultTemplate()
-					? ['flashes' => $factory]
-					: ['user' => $factory, 'baseUrl' => $factory, 'basePath' => $factory, 'flashes' => $factory],
+				[
+					'user' => $factory,
+					'baseUrl' => $factory,
+					'basePath' => $factory,
+					'flashes' => $factory,
+					'control' => $factory,
+					'presenter' => $factory,
+				],
 				$contexts[0]->getProvenance(),
 			);
 		} finally {
@@ -655,11 +714,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 			$vars = $this->contexts($dir, [FactoryVarsVendorDefaultPresenter::class])[0]->getVars();
 
 			self::assertSame(FactoryVarsUserReplica::class, $vars['user']);
-			if (self::typedDefaultTemplate()) {
-				self::assertArrayNotHasKey('baseUrl', $vars);
-			} else {
-				self::assertSame('string|null', $vars['baseUrl']);
-			}
+			self::assertSame(self::typedDefaultTemplate() ? 'string' : 'string|null', $vars['baseUrl']);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -914,7 +969,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 
 	/**
 	 * @param list<string> $rendererClasses
-	 * @return array<string, array{certainty: string, type: string, class: string, maybe?: string}>
+	 * @return array<string, array{certainty: string, type: string, class: string, typed?: true, maybe?: string}>
 	 */
 	private function resolveFor(array $rendererClasses, ?string $loaderFile = null): array
 	{

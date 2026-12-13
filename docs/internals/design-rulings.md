@@ -2400,6 +2400,43 @@ undefined (false).
 - Not checked: the template class argument of such a creation (`$f->createTemplate(null, MyTemplate::class)`) reaches
   the render context's creation, but `TemplateClassCandidates` reads the AST only and does not see it.
 
+## The template factory's variables of a template naming no class, coordinator's defaults of 2026-12-13 (owner to confirm)
+
+`Control::createTemplate()` hands the factory the control (`$this`), and the factory writes `$control`, `$presenter`
+(when attached), `$user`, `$baseUrl`, `$basePath`, `$flashes` to the properties the class it creates declares
+(`$value !== null && property_exists()`, 3.1's `createTemplate()`, 3.2/3.3's `injectDefaultVariables()`). A control
+or presenter naming no template class (`$this->template->setFile()`, `getTemplate()`, a local, `render($file)`) got
+none of them without `latte.templateFactoryContainerLoader`: the ladder's `Template` floor declares nothing, so PHPStan
+reported every one `Undefined variable` (certain, false for `$control` and `$flashes` on every line, for a presenter's
+`$presenter` too), and so did a control's `$presenter` on 3.1, where the untyped property always exists.
+
+- **A fallback rung is the class Nette creates** (`FactoryProvidedVars::createdClassOf()`): Nette's
+  `formatTemplateClass()` `<Name>Template` where that template class exists, else the factory's class, `DefaultTemplate`
+  where no factory is read (its default on every supported line; a `latte: templateClass:` the analysis does not read
+  is the limitation the user guide already names). The `<Name>Template` is a typed template class, so it is the
+  contract (ruling of 2026-11-30). A presenter's `<Name><Action>Template` and a hook a class outside the project
+  overrides: the factory's class.
+- **A key the factory is not known to write is never certainly undefined**: an untyped property (3.1) is nullable, a
+  typed one without a default (3.2+) possibly undefined with the reason and typed as declared (never null where
+  defined: PHPStan then reports `=== null` always false, the variable's defined branch): a plain control's
+  `$presenter` (`the template factory sets it only while X is attached to a presenter`), both control-axis keys of an
+  `other`/absent `createTemplate()` shape, and `$user`, `$baseUrl`, `$basePath` without a container read. Certainly
+  undefined stays where it is proved: no control passed (3.2+), a container wiring no such dependency (3.2+), a template
+  class not declaring the property. This replaces the "nothing claimed" of the control axis, whose stated reason (a
+  nullability error instead of `variable.undefined`) assumed no finding.
+- Not done: a control's `$presenter` where the template properties prove attachment (`TemplatePropertyJudge::
+  attachment()`): it is possibly undefined there too ([follow-ups](follow-ups.md#latte)).
+
+| variable | control (any shape) 3.1 / 3.2+ | presenter 3.1 / 3.2+ | before, every line |
+| --- | --- | --- | --- |
+| `$control` | defined / defined | defined / defined | certain undefined |
+| `$presenter` | null / possibly | defined / defined | certain undefined |
+| `$user`, `$baseUrl`, `$basePath`, no container | null / possibly | null / possibly | certain undefined |
+| the same, a container wiring none | null / certain | null / certain | certain undefined |
+| `$flashes` | defined / defined | defined / defined | certain undefined |
+
+`FactoryVariablesRendererShapeSpawnTest` pins it per shape, project type and container.
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

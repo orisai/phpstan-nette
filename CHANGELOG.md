@@ -346,8 +346,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   identifiers
 - Latte: discovery linking templates to the presenters and controls rendering them, with the layouts `setLayout()` sets
   and nette/application 3.2's templates next to the presenter (`latte.discovery.*`, formulas for
-  your own conventions, the configured `paths` being your code): template factory variables (`latte.templateFactoryContainerLoader`)
-  and `#[TemplateVariable]` properties provided, template class pairing, missing and orphan templates and unavailable
+  your own conventions, the configured `paths` being your code): template factory variables provided as the class the
+  factory creates declares them (the renderer's, Nette's `<Name>Template`, else the factory's own, Nette's
+  `DefaultTemplate` without `latte.templateFactoryContainerLoader`), one the factory may not set (a control's
+  `$presenter`, `$user`, `$baseUrl` and `$basePath` where no container read proves them wired) null with
+  nette/application 3.1 and possibly undefined from 3.2, with the reason, and `#[TemplateVariable]` properties provided,
+  template class pairing, missing and orphan templates and unavailable
   providers reported, and `setView()` and `changeAction()` naming a view or an action that does not exist
 - Latte: template variables and files a presenter sets up only on paths that redirect or send another response
   reported where they are written

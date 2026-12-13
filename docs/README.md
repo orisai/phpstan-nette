@@ -2023,8 +2023,13 @@ template's lines. PHPStan's own rules (`variable.undefined`, `method.notFound`, 
 - filters and functions are checked against their real signatures, including your own
   ([engine loader](#latte-engine-loader), [render-time filters and functions](#latte-render-time-filters-and-functions),
   [template customs](#latte-template-customs))
-- the template factory's variables (`$user`, `$baseUrl`, `$basePath`, `$flashes`) are provided where the factory
-  provides them, and so are a presenter's `#[TemplateVariable]` properties (nette/application 3.2)
+- the template factory's variables (`$control`, `$presenter`, `$user`, `$baseUrl`, `$basePath`, `$flashes`) are provided
+  where the factory provides them, in the template class it creates (the renderer's, Nette's `<Name>Template`, else the
+  factory's own — Nette's `DefaultTemplate` without `templateFactoryContainerLoader`): `$control` and `$flashes` always,
+  a presenter's `$presenter` too; a control's `$presenter` (set only while it is attached) and, without
+  `templateFactoryContainerLoader`, `$user`, `$baseUrl` and `$basePath` (set only where the container wires them) are
+  null with nette/application 3.1 and possibly undefined from 3.2, which leaves them unset; so are a presenter's
+  `#[TemplateVariable]` properties (nette/application 3.2)
 - templates are compiled by the installed Latte — 2.11, 3.0 or 3.1 — so Latte 3-only tags such as `{linkBase}` and
   `{templatePrint}` work there, and Latte 2 tags Latte 3 dropped (`{includeblock}`, `{status}`, `{use}`, and
   `{ifCurrent}` with nette/application 3.3) are reported as compile errors
@@ -2052,7 +2057,7 @@ PHPDoc of anonymous classes from a later full run.
 | Filter or function registered on some paths rendering the template only  | `orisai.nette.latte.possiblyUnknownFilter`, `orisai.nette.latte.possiblyUnknownFunction` | names a path lacking it; needs discovery |
 | Tag or `n:` attribute registered on the engine of some paths rendering the template only, or by a registration the analysis cannot read | `orisai.nette.latte.possiblyUnknownMacro` | names a path lacking it; needs discovery |
 | Tag, filter, function or provider of the configured engine on a path rendering through a `Latte\Engine` of its own that does not register it | `orisai.nette.latte.possiblyUnknownMacro`, `possiblyUnknownFilter`, `providerPossiblyUnavailable` (certain variants when no path has it) | needs discovery |
-| Template variable assigned in PHP on some paths rendering the template only, or where variables are assigned with a dynamic name | `orisai.nette.latte.possiblyUndefinedVariable` | names a path lacking it; needs discovery |
+| Template variable assigned in PHP on some paths rendering the template only, or where variables are assigned with a dynamic name, or one the template factory may not set (nette/application 3.2+) | `orisai.nette.latte.possiblyUndefinedVariable` | names a path lacking it; needs discovery |
 | [Typed template property](#latte-typed-template-properties) no render path of a renderer assigns (PHP side) | `orisai.nette.latte.templatePropertyUninitialized` | at the renderer; needs discovery and `checkUninitializedProperties` |
 | Typed template property a render path of a renderer does not always assign (PHP side) | `orisai.nette.latte.templatePropertyPossiblyUninitialized` | names the render path; needs discovery and `checkUninitializedProperties` |
 | Typed template property rejecting what the template factory assigns, before nette/application 3.2.7 (PHP side) | `orisai.nette.latte.templatePropertyFactoryTypeError` | at the renderer; needs discovery and `checkUninitializedProperties` |
@@ -2126,9 +2131,11 @@ PHPDoc of anonymous classes from a later full run.
 - Render-time closures are typed by their native types only; their PHPDoc types are not read. A function whose first
   parameter takes the template (`Latte\Runtime\Template`, which Latte 3 passes in) is checked as if it did not.
 - A template property declared with a supertype of the factory's template class gets no factory variables.
-- [Typed template properties](#latte-typed-template-properties): without `templateFactoryContainerLoader`, a template
-  class configured as the template factory's `templateClass` (`latte: templateClass:`) is not known: a renderer
-  pairing to nothing is taken to create Nette's default template. A control's template rendered by code outside the
+- [Typed template properties](#latte-typed-template-properties) and the template factory's variables: without
+  `templateFactoryContainerLoader`, a template class configured as the template factory's `templateClass`
+  (`latte: templateClass:`) is not known: a renderer pairing to nothing is taken to create Nette's default template.
+  Whether a control is attached is not proved for the factory's `$presenter`, which is possibly undefined (null with
+  nette/application 3.1) in every control's template. A control's template rendered by code outside the
   control (`$control->getTemplate()->render()`) is not a render path; such a render is assumed not to exist. A
   presenter's per-action template classes are not resolved; such presenters leave their template classes to PHPStan.
 - In the `@var` of a `{templateType}` class's property, type aliases (`@phpstan-type`, `@phpstan-import-type`) are not

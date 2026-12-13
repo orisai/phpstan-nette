@@ -309,6 +309,17 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
 
 ## Latte
 
+- **The template factory's `$presenter` of an attached control** (ruling of 2026-12-13): possibly undefined
+  (3.2+) or null (3.1) in every control's template, also where `TemplatePropertyJudge::attachment()` proves every object
+  of the control attached. Closing it means persisting the judge's attachment answer per control (it is computed in the
+  main process ahead of the workers, a store of its own or a key in `TemplatePropertyStore`) and reading it in
+  `FactoryProvidedVars::unknownWriteOf()`, with the template's context invalidated where the answer changes (the
+  answer depends on every file mentioning the control). Nette's `<Name>Template` of a control is resolved for the
+  factory's variables only: the pairing ladder (`TemplateClassCandidates`) has no rung for it, so `RendererVariables`
+  traces the renderer's assignments as for `DefaultTemplate` and the pairing rule and the template properties do not
+  see the class (the latter for a control only; a presenter's `<Name>Template` they read). A `<Name>Template` written
+  after a warm run is no dependency of the templates its renderer renders (a class that does not exist cannot be
+  referenced), so they keep the factory's class until they or the renderer change.
 - **Template files outside the analysed paths, what is left** (headers read since 2026-12-11,
   [latte.md](latte.md#cross-file-model--includes-layout-import-embed)): a non-`.latte` target (`{include 'x.html'}`) and
   a path Latte resolves above the project root stay unknown; an outside template's own include sites create no
