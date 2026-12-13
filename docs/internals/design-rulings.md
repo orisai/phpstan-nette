@@ -2509,6 +2509,20 @@ reported every one `Undefined variable` (certain, false for `$control` and `$fla
 
 `FactoryVariablesRendererShapeSpawnTest` pins it per shape, project type and container.
 
+## Form macros in templates, owner's rulings of 2026-12-13
+
+- **An empty form is a proven shape** (OWNER-CONFIRMED 2026-12-13: "The case itself might be rare, but reporting on an
+  empty form might show that analysis failed and thinks that shape is empty while it is not. Build it."). The
+  Latte+Forms bridge closed no shape holding nothing (the "nothing modelled" half of its certainty gate); a shape with
+  no unknown reason is now closed whatever it holds, as the Forms extension's own reads already treat it
+  ([forms.md](forms.md#a-closed-empty-shape-is-a-defect-until-proven)). Proven empty: every statement creating the form
+  read, its constructor included, no add, no unread call receiving it before the render (`return new AppForm();`, a
+  constructor only configuring the form, a helper adding nothing, a generated factory's `create()`). Not proven, and
+  open with its reason: a container an unread factory creates (`unresolved_origin`), a form handed to an unread call or
+  built by a constructor calling what the trace does not read (`unfollowed_call`), a bail-out (`trace_budget`).
+  Fixtures `FormMacroEmptyFormSpawnTest` (both ways) and the matrix rows `Empty` (every name now `unknownControl`) and
+  `AbstractEmpty` (closed project: the missing names certain, the subclass proven empty no longer opening the join).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

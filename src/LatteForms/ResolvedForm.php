@@ -249,8 +249,7 @@ final class ResolvedForm
 			}
 		}
 
-		return $reasons !== []
-			&& ($shape->getSlots() !== [] || $shape->getContainers() !== [] || $shape->getReplicators() !== []);
+		return $reasons !== [];
 	}
 
 	// WHAT the reference names, for the consumer that asks whether the macro fits the component
@@ -400,34 +399,16 @@ final class ResolvedForm
 			&& !in_array(UnknownReason::UNRESOLVED_ORIGIN, $reasons, true);
 	}
 
-	// The certainty gate. Complete = the shape lists every component the container really has, which
-	// takes three independent facts, because the Forms shape can be silently partial with no unknown
-	// reason at all.
-	//
-	// 1. No unknown reason on either axis. A value-axis reason records a build step the analyser could
-	//    not enumerate; the name axis records a component attached under a name it could not read
-	//    (addSubmit($dynamic)), which contributes no value and so is invisible to the value axis.
-	//    Either means a component may exist that the shape does not list.
-	// 2. The component is not mutated from outside its own builder. classComponentShape() walks
-	//    createComponent<Name> and nothing else, so $ctrl['form']->addHidden('x') in the class that
-	//    instantiates $ctrl adds a component the shape neither lists nor records as missing. This is
-	//    the one input that is NOT derivable from the shape - it is asked of the Forms index.
-	// 3. The analyser modelled at least one component here - a slot, a child container or a
-	//    replicator. getComponentTypes() does NOT count: it is the opaque channel, the components
-	//    whose value the analyser could not model, so a shape holding nothing else is evidence of a
-	//    walk that understood nothing rather than of a container that holds nothing. A container
-	//    attached as an already-built component ($form->addComponent($factory->create(), 'phone'))
-	//    lands here with an entirely empty shape and no unknown reason.
-	//    ContainerModel::replicatorInnerShape draws the same line for a replicator's inner shape.
+	// The certainty gate. Complete = the shape lists every component the container really has: no unknown reason on
+	// either axis. A value-axis reason records a build step the analyser could not enumerate - an unread call receiving
+	// the form, an unread creator (`addComponent($factory->create())` of a factory it does not read), a bail-out; the
+	// name axis records a component attached under a name it could not read (addSubmit($dynamic)), which contributes no
+	// value and so is invisible to the value axis. Mutation from outside the builder is folded into the shape as a
+	// reason too. A shape with nothing in it and no reason is a form the trace read whole and proved empty
+	// (`return new AppForm();`, a constructor adding nothing), so it is closed like any other.
 	private function isComplete(FormShape $shape): bool
 	{
-		if ($shape->getUnknown()->hasUnknown() || $shape->getUnknown()->hasNameUnknown()) {
-			return false;
-		}
-
-		return $shape->getSlots() !== []
-			|| $shape->getContainers() !== []
-			|| $shape->getReplicators() !== [];
+		return !$shape->getUnknown()->hasUnknown() && !$shape->getUnknown()->hasNameUnknown();
 	}
 
 	private static function similarName(FormShape $shape, string $name): ?string

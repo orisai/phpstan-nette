@@ -328,7 +328,7 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup(['opaque'], 'nope'));
 	}
 
-	public function testAShapeHoldingOnlyOpaqueComponentTypesIsNeverAClosedPath(): void
+	public function testAShapeHoldingOnlyOpaqueComponentTypesIsAClosedPath(): void
 	{
 		$form = $this->singleForm([ClosedRenderer::class], 'buttonBarForm');
 		self::assertShape($form->getShape(), <<<'OUTPUT'
@@ -342,23 +342,30 @@ final class FormPairingTest extends FormShapeTestCase
 
 		self::assertSame(ResolvedForm::LOOKUP_PRESENT, $form->lookup(['bar'], 'go'));
 		self::assertSame(
-			ResolvedForm::LOOKUP_UNRESOLVED,
+			ResolvedForm::LOOKUP_ABSENT,
 			$form->lookup(['bar'], 'nope'),
-			'a walk that modelled nothing but opaque names proves nothing about what else is there',
+			'a container the builder read whole lists every name it holds, buttons included',
 		);
 		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup([], 'nope'));
 	}
 
-	public function testAnEmptyShapeIsNeverClosed(): void
+	public function testAnEmptyShapeIsClosedUnlessAReasonOpensIt(): void
 	{
-		$form = new ResolvedForm(
+		$proven = new ResolvedForm(
 			ClosedRenderer::class,
 			'form',
 			self::shape([], [], [], new UnknownInfo()),
 		);
+		$unread = new ResolvedForm(
+			ClosedRenderer::class,
+			'form',
+			self::shape([], [], [], new UnknownInfo([UnknownReason::UNRESOLVED_ORIGIN])),
+		);
 
-		self::assertFalse($form->isClosed());
-		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup([], 'nope'));
+		self::assertTrue($proven->isClosed());
+		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $proven->lookup([], 'nope'));
+		self::assertFalse($unread->isClosed());
+		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $unread->lookup([], 'nope'));
 	}
 
 	public function testFormReachedThroughAGetterIsNeverAClosedPath(): void

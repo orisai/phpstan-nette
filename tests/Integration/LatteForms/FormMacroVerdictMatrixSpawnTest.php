@@ -6,9 +6,10 @@ use OriPhpstan\Nette\LatteForms\LatteFormsRule;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_filter;
 use function array_keys;
+use function array_values;
 use function dirname;
-use function in_array;
 use function sort;
 use function sprintf;
 use function str_replace;
@@ -18,11 +19,10 @@ use function substr;
 
 // Every form macro naming what the form of its renderers lacks, in `{form}` and `<form n:name>`, for the renderers a
 // project has: a final and a non-final control, a presenter, a form a factory class builds, a bare
-// Nette\Application\UI\Form, and abstract controls rendering the template for their concrete subclasses. A form whose
-// builder adds nothing (`return new AppForm();`) is never closed, so neither is an abstract join with such a subclass. An
-// abstract renderer's form is open for a subclass the analysis does not scan in an open project, and what an abstract
-// factory declares (no shape to identify a component by); in a closed one it is the join of its concrete subclasses'
-// forms, open where one of them gives no form (AbstractMixed).
+// Nette\Application\UI\Form, a form the trace proves empty and abstract controls rendering the template for their
+// concrete subclasses. An abstract renderer's form is open for a subclass the analysis does not scan in an open project,
+// and what an abstract factory declares (no shape to identify a component by); in a closed one it is the join of its
+// concrete subclasses' forms, open where one of them gives no form (AbstractMixed).
 final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 {
 
@@ -45,14 +45,41 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		. "\t{formContainer name}{/formContainer}\n"
 		. "{/form}\n";
 
-	private const ABSENT = [
-		3 => ['missing'],
-		4 => ['missing'],
-		5 => ['missing'],
-		6 => ['missing', 'missing.name'],
-		7 => ['missing'],
-		8 => ['box.missing'],
-		12 => ['missing'],
+	private const ABSENT = 'absent';
+
+	private const CONTAINER_AS_CONTROL = 'containerAsControl';
+
+	private const LABELLESS = 'labelless';
+
+	private const CONTROL_AS_CONTAINER = 'controlAsContainer';
+
+	// The names of the macros, per line, that the form of the matrix lacks.
+	private const MISSING = [
+		[3, self::ABSENT, 'missing'],
+		[4, self::ABSENT, 'missing'],
+		[5, self::ABSENT, 'missing'],
+		[6, self::ABSENT, 'missing'],
+		[6, self::ABSENT, 'missing.name'],
+		[7, self::ABSENT, 'missing'],
+		[8, self::ABSENT, 'box.missing'],
+		[12, self::ABSENT, 'missing'],
+	];
+
+	private const MISMATCHED = [
+		[15, self::CONTAINER_AS_CONTROL, 'box'],
+		[16, self::LABELLESS, 'send'],
+		[17, self::CONTROL_AS_CONTAINER, 'name'],
+	];
+
+	// Every name of the template, on a form proven to hold nothing.
+	private const EVERY_NAME = [
+		[2, self::ABSENT, 'name'],
+		...self::MISSING,
+		[8, self::ABSENT, 'box'],
+		[11, self::ABSENT, 'name'],
+		[15, self::ABSENT, 'box'],
+		[16, self::ABSENT, 'send'],
+		[17, self::ABSENT, 'name'],
 	];
 
 	private const BUILD = "\$form = new AppForm();\n"
@@ -78,66 +105,45 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 	];
 
 	/**
-	 * @return iterable<string, array{string, list<string>, list<string>}>
+	 * @return iterable<string, array{string, array<string, list<array{int, string, string}>>}>
 	 */
 	public static function dataProjectTypes(): iterable
 	{
-		$concrete = ['Plain', 'NonFinal', 'Bare', 'Presenter', 'Factory'];
-		$closedAbstract = ['AbstractOwn', 'AbstractForms', 'AbstractComponent', 'AbstractInterface', 'AbstractTrait'];
+		$closed = [...self::MISSING, ...self::MISMATCHED];
+		$cells = [];
+		foreach (['Plain', 'NonFinal', 'Bare', 'Presenter', 'Factory'] as $template) {
+			$cells[$template] = $closed;
+		}
 
-		yield 'open' => ['open', $concrete, [...$concrete, 'AbstractOwn']];
+		$cells['Empty'] = self::EVERY_NAME;
 
-		yield 'closed' => ['closed', [...$concrete, ...$closedAbstract], [...$concrete, ...$closedAbstract]];
+		yield 'open' => ['open', $cells + ['AbstractOwn' => self::MISMATCHED]];
+
+		$closedAbstract = [];
+		foreach (['AbstractOwn', 'AbstractForms', 'AbstractComponent', 'AbstractInterface', 'AbstractTrait'] as $template) {
+			$closedAbstract[$template] = $closed;
+		}
+
+		// A subclass proven to hold no box leaves the box of the join maybe there.
+		$closedAbstract['AbstractEmpty'] = array_values(array_filter(
+			self::MISSING,
+			static fn (array $cell): bool => $cell[0] !== 8,
+		));
+
+		yield 'closed' => ['closed', $cells + $closedAbstract];
 	}
 
 	/**
-	 * @param list<string> $absent
-	 * @param list<string> $mismatched
+	 * @param array<string, list<array{int, string, string}>> $cells
 	 *
 	 * @dataProvider dataProjectTypes
 	 */
-	public function testAMacroNamingWhatTheFormLacksIsReported(
-		string $projectType,
-		array $absent,
-		array $mismatched
-	): void
+	public function testAMacroNamingWhatTheFormLacksIsReported(string $projectType, array $cells): void
 	{
 		$expected = [];
-		foreach (self::RENDERERS as $template => $renderers) {
-			if (in_array($template, $absent, true)) {
-				foreach (self::ABSENT as $line => $names) {
-					foreach ($names as $name) {
-						$expected[] = sprintf(
-							"%s.latte:%d %s Control '%s' does not exist on form 'form' (%s).",
-							$template,
-							$line,
-							LatteFormsRule::UNKNOWN_CONTROL_IDENTIFIER,
-							$name,
-							$renderers,
-						);
-					}
-				}
-			}
-
-			if (in_array($template, $mismatched, true)) {
-				$expected[] = sprintf(
-					"%s.latte:15 %s Component 'box' on form 'form' is a container, not a control (%s).",
-					$template,
-					LatteFormsRule::CONTAINER_AS_CONTROL_IDENTIFIER,
-					$renderers,
-				);
-				$expected[] = sprintf(
-					"%s.latte:16 %s Control 'send' on form 'form' is a Nette\\Forms\\Controls\\SubmitButton, which renders no label (%s).",
-					$template,
-					LatteFormsRule::LABELLESS_CONTROL_IDENTIFIER,
-					$renderers,
-				);
-				$expected[] = sprintf(
-					"%s.latte:17 %s Component 'name' on form 'form' is a control, not a container (%s).",
-					$template,
-					LatteFormsRule::CONTROL_AS_CONTAINER_IDENTIFIER,
-					$renderers,
-				);
+		foreach ($cells as $template => $findings) {
+			foreach ($findings as [$line, $kind, $path]) {
+				$expected[] = self::expected($template, $line, $kind, $path);
 			}
 		}
 
@@ -148,6 +154,28 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 			$found,
 		);
 		self::assertSame($expected, $found);
+	}
+
+	private static function expected(string $template, int $line, string $kind, string $path): string
+	{
+		$renderers = self::RENDERERS[$template];
+		[$identifier, $message] = [
+			self::ABSENT => [LatteFormsRule::UNKNOWN_CONTROL_IDENTIFIER, "Control '%s' does not exist on form 'form' (%s)."],
+			self::CONTAINER_AS_CONTROL => [
+				LatteFormsRule::CONTAINER_AS_CONTROL_IDENTIFIER,
+				"Component '%s' on form 'form' is a container, not a control (%s).",
+			],
+			self::LABELLESS => [
+				LatteFormsRule::LABELLESS_CONTROL_IDENTIFIER,
+				"Control '%s' on form 'form' is a Nette\\Forms\\Controls\\SubmitButton, which renders no label (%s).",
+			],
+			self::CONTROL_AS_CONTAINER => [
+				LatteFormsRule::CONTROL_AS_CONTAINER_IDENTIFIER,
+				"Component '%s' on form 'form' is a control, not a container (%s).",
+			],
+		][$kind];
+
+		return sprintf('%s.latte:%d %s ', $template, $line, $identifier) . sprintf($message, $path, $renderers);
 	}
 
 	/**

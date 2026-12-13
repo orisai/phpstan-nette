@@ -227,10 +227,14 @@ checked at all, when any of these hold:
   rebind it could not prove — each is recorded as an unknown reason, and any one of them means the
   set of names is not known to be complete.
 - **The component may be mutated from outside its builder** — see *The mutation surface* below.
-- **The shape holds nothing the analyser modelled.** `$form->addComponent($this->factory->create(),
-  'phone')` records a container with an empty interior and no unknown reason attached; emptiness is
-  the only evidence that nothing was ever walked, so an empty shape is never a closed one. A builder
-  that adds nothing (`return new AppForm();`) is such a shape too: `{input x}` on it is silent.
+
+An **empty** shape with no reason is a proof, not a gap (OWNER-CONFIRMED 2026-12-13, design-rulings.md): the trace read
+every statement creating the form, its constructor included, saw no add and no unread call receiving it before the
+render, so `{input x}` on `return new AppForm();`, on a constructor that only configures the form, on a builder helper
+that adds nothing and on a generated factory's `create()` is `unknownControl`. An empty interior the trace did not see
+into is never reasonless: `addComponent($factory->create(), 'box')` of a factory it does not read records the container
+with `unresolved_origin`, a form handed to an unread call or built by a constructor calling what the trace does not read
+with `unfollowed_call` (`FormMacroEmptyFormSpawnTest` pins both).
 
 The gate is re-applied at **every hop** of a nested path, and completeness accumulates downwards: an
 open root can hide components of any child below it, so a reference inside a closed container under
@@ -275,8 +279,8 @@ design-rulings.md of 2026-12-08 and 2026-12-13):
   trait) is only what it declares, an empty shape, and nothing fires.
 - **Closed project:** the form is the join of the concrete subclasses' forms, closed where every one
   of them gives a closed form, so a name absent from all of them is reported, whatever the abstract
-  factory declares (`AppForm` or `IComponent`). A subclass giving no form (`new TextInput()`) or an
-  empty one leaves the join open (follow-ups.md), and the template is silent.
+  factory declares (`AppForm` or `IComponent`); a subclass proven to build an empty form is one such closed form. A
+  subclass giving no form (`new TextInput()`) leaves the join open (follow-ups.md).
 
 `FormMacroVerdictMatrixSpawnTest` pins every macro in both scopes on each of these renderers, a
 concrete control, a presenter and a form a factory class builds included, in both project types.
@@ -587,11 +591,6 @@ And from the implementation:
   class hop (`$form['sub']` resolving through a `createComponentSub()` on the *form's* own class) is
   not implemented, and it would need a reflection dependency the bridge
   otherwise does not have.
-- **A container that loses a chained replicator** (`$form->addContainer('a')->addDynamic('items',
-  …)`) is mis-shaped by the Forms analyser: the replicator is dropped and the following registrations
-  are attributed to the container. The bridge inherits it. It is held off producing false positives
-  today only by the "nothing modelled" half of the certainty gate; a container that lost a replicator
-  *and* also has a real modelled slot would still answer absent.
 - **Two store records spelling the same class with and without a leading backslash** would both
   resolve and list the renderer twice in the message. The derived store is not known to produce such
   records.

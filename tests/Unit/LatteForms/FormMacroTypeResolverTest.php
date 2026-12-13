@@ -189,13 +189,13 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		self::assertArrayHasKey('email', $type->getFormShape()->getSlots());
 	}
 
-	public function testIncompleteFormIsHandedOutOpen(): void
+	public function testAFormHoldingOnlyButtonsIsHandedOutClosed(): void
 	{
 		$type = $this->resolver([self::INCOMPLETE => [TypedRenderer::class]])
 			->formShapeFor(self::INCOMPLETE, 'buttonOnlyForm', $this->scope());
 
 		self::assertInstanceOf(FormShapeType::class, $type);
-		self::assertContains(UnknownReason::UNPROVEN_COMPLETE, $type->getFormShape()->getUnknown()->getReasons());
+		self::assertSame([], $type->getFormShape()->getUnknown()->getReasons());
 	}
 
 	public function testClosedFormShapeCarriesNoUnknownReason(): void
@@ -207,7 +207,7 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		self::assertSame([], $type->getFormShape()->getUnknown()->getReasons());
 	}
 
-	public function testIncompleteNestedContainerIsHandedOutOpen(): void
+	public function testAnEmptyNestedContainerIsHandedOutClosed(): void
 	{
 		$deep = $this->resolver([self::DEEP => [ClosedRenderer::class]])
 			->formShapeFor(self::DEEP, 'deepForm', $this->scope());
@@ -224,10 +224,7 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		self::assertInstanceOf(FormShapeType::class, $hollow);
 		self::assertSame([], $hollow->getFormShape()->getUnknown()->getReasons());
 		self::assertArrayHasKey('empty', $hollow->getFormShape()->getContainers());
-		self::assertContains(
-			UnknownReason::UNPROVEN_COMPLETE,
-			$hollow->getFormShape()->getContainers()['empty']->getUnknown()->getReasons(),
-		);
+		self::assertSame([], $hollow->getFormShape()->getContainers()['empty']->getUnknown()->getReasons());
 	}
 
 	public function testShapeWithItsOwnUnknownReasonIsHandedOutUnchanged(): void

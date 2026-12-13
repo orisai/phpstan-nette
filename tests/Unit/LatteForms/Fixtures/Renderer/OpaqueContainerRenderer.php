@@ -2,10 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer;
 
-// Replicates a control of an application: a container built elsewhere and attached whole
-// ($form->addComponent($this->factory->create(), 'phone')). The Forms analyser records the name as
-// a container with an EMPTY shape and no unknown reason of its own, because nothing ever walked its
-// interior - here the controls PairingContainer's own constructor adds.
+// A container built elsewhere and attached whole: the trace reads the controls PairingContainer's own constructor adds.
 final class OpaqueContainerRenderer
 {
 

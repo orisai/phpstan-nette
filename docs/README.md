@@ -2239,9 +2239,9 @@ and a name some renderers lack is reported:
 - The check reports only what it can prove; a template rendered by an unresolvable renderer or a form built outside
   its `createComponent*()` is silent. A dynamic part of a name is resolved only directly under a replicator: under
   another container (`{formContainer address-{$i}}`) everything below it is silent.
-- A form its builder adds nothing to (`return new Form();`) is not checked. The template of an abstract control is
-  checked for missing controls in a closed project only, against the forms of its concrete subclasses, and is silent
-  where one of them gives no form or an empty one; in an open project a subclass elsewhere may add the control.
+- The template of an abstract control is checked for missing controls in a closed project only, against the forms of
+  its concrete subclasses, and is silent where one of them gives no form; in an open project a subclass elsewhere may
+  add the control.
 - Inside a replicator row, a dynamic part is resolved only when PHPStan proves it an int or a string with no constant
   value. A constant string (`{foreach ['a', 'b'] as $k}{formContainer rows-{$k}}`) may name one of the replicator's
   own children, and an object or a value of unknown type is not a name, so the row is not checked. A row of a

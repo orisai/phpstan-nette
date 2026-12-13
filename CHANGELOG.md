@@ -425,7 +425,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   decimal name too); a
   component handed to a form macro as a value (`{input $row['name']}`, `{formContainer $row}`, `{label
   $row['remove'] /}`) is checked by its type (`containerAsControl`, `controlAsContainer`, `labellessControl`), never
-  for its existence, also on a form first-party code outside its builder adds to
+  for its existence, also on a form first-party code outside its builder adds to; a form the trace proves empty
+  (`return new AppForm();`, a constructor adding nothing) is checked like any other
 
 - Tracing: models replacing the trace of method bodies (`OriPhpstan\Trace\Model\BodyModels`, services
   tagged `orisai.trace.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom
