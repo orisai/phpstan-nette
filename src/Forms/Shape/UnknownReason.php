@@ -23,8 +23,6 @@ final class UnknownReason
 
 	public const CONTAINER_REFERENCE = 'container_reference';
 
-	public const CONSTRUCTOR_BUILD = 'constructor_build';
-
 	public const FORM_ALIASED = 'form_aliased';
 
 	public const FIRST_CLASS_CALLABLE = 'first_class_callable';
@@ -91,7 +89,6 @@ final class UnknownReason
 
 	public const LOST_FIELD_UNKNOWN_REASONS = [
 		self::CONTAINER_REFERENCE,
-		self::CONSTRUCTOR_BUILD,
 		self::FORM_ALIASED,
 		self::FIRST_CLASS_CALLABLE,
 		self::DYNAMIC_METHOD,

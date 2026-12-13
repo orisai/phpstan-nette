@@ -262,8 +262,7 @@ container's own name. A conditionally added *field* costs nothing; a conditional
 costs everything inside it.
 
 A bare `new Nette\Application\UI\Form()` is checked like a form subclass: the traced shapes read
-vendor's constructor as adding nothing (the `constructor_build` marker of the engine before the traced
-shapes is raised nowhere any more).
+vendor's constructor as adding nothing.
 
 **An abstract renderer.** A template an abstract control renders is linked to the abstract class and
 to each concrete subclass inheriting the render, and every one of them must resolve the form. The
@@ -327,7 +326,7 @@ means what it says. No amount of unenumerated **adding** can change that, becaus
 `Container::addComponent()` throws on a duplicate name, so a build step the walk could not read cannot
 rebind a name the walk did read. What *can* is a step that **lost** one, and the Forms extension
 already names that set: `UnknownReason::LOST_FIELD_UNKNOWN_REASONS` (a container pulled out of the
-form, a constructor-built form, an aliased form, a first-class callable, a dynamic method, an
+form, an aliased form, a first-class callable, a dynamic method, an
 unattributable removal, an unproven rebind), plus the unresolved-origin reason its own does-not-exist
 rule adds inline — together with the **external mutation** the same index answers, because a
 `removeComponent()` reaching in from outside the builder is a rebind like any other.
