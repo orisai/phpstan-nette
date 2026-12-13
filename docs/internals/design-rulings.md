@@ -2340,8 +2340,22 @@ of its renders (certain findings, false).
   store is registered on the renderer's own template too (`TemplateRegistry::orWith()`, certain where either has it
   certainly), so `$t = $factory->createTemplate(); $t->a = …; $this->template = $t;` defines `$a` at the render
   (before, it was certainly undefined). What was registered on the replaced template stays, as the property's reads
-  always answered the one own template; its file is not adopted (the own template's file is still the one the path
-  set on it, the convention one where none).
+  always answered the one own template.
+- **The adopted object brings its file, 2026-12-13 (coordinator's default, owner to confirm; supersedes "its file is
+  not adopted" above).** The own template's file was still the one the path had set on it, the convention one where
+  none, so `$t->setFile(__DIR__ . '/x.latte'); $this->template = $t; $this->template->render();` rendered no known
+  file and `x.latte` was tied to the renderer only as a candidate. Now the store makes the stored object's file the own
+  template's (`LatteTraceHooks::adopted()`, `TemplateRegistry::withObjectOf()`), with the setFile() site that set it,
+  and where it was created (its class and the control it was created for, `getCreations()`); a stored object with no
+  file leaves the own template with none (the convention one). The certainty rules are the variables': a later
+  `setFile()` on the own template replaces the file; a store on some paths only brings the file on those paths, the
+  others keep theirs (the file is a path variable, so the paths stay apart); a store of an object the trace does not
+  follow keeps the file and opens the variables as before (`OPEN_REPLACED`). A local holding the one stored object
+  holds the own template from there on (`$this->template = $t; $t->a = 1;` defines `$a`, before certainly undefined),
+  and a local holding the replaced template no longer does; the stored object's own openings as a stored value
+  (`OPEN_STORED`) are dropped, as it is the own template now. Not done: a local of a calling body holding the stored
+  object (only the storing body's locals are rebound), a store of one of several objects (`$this->template = $c ? $t :
+  $u`) rebinds no local. Pinned by `RendererTemplatePropertySpawnTest::testAnAdoptedTemplateBringsItsFile`.
 - **Constructor-written state at a render** is the lifecycle's: every way into a renderer runs its constructor first
   (`Lifecycle::constructed()`), so what it registers on the own template is defined where it does so on every path
   reaching the render (a path leaving it by a throw reaches no render), possibly where only some do; a method no

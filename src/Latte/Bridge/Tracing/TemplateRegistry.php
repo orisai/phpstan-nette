@@ -49,6 +49,8 @@ final class TemplateRegistry
 	/** @var array<string, Creation> */
 	private array $creations;
 
+	private ?string $fileSite;
+
 	/**
 	 * @param array<self::FILTER|self::FUNCTION|self::TAG, array<string, Registration>> $callables
 	 * @param array<string, Assignment> $variables
@@ -56,13 +58,21 @@ final class TemplateRegistry
 	 * @param string|false|null $file
 	 * @param array<string, Creation> $creations
 	 */
-	private function __construct(array $callables, array $variables, array $openings, $file, array $creations = [])
+	private function __construct(
+		array $callables,
+		array $variables,
+		array $openings,
+		$file,
+		array $creations = [],
+		?string $fileSite = null
+	)
 	{
 		$this->callables = $callables;
 		$this->variables = $variables;
 		$this->openings = $openings;
 		$this->file = $file;
 		$this->creations = $creations;
+		$this->fileSite = $fileSite;
 	}
 
 	public static function empty(): self
@@ -95,6 +105,20 @@ final class TemplateRegistry
 			$this->openings,
 			$this->file,
 			[serialize($creation) => $creation],
+			$this->fileSite,
+		);
+	}
+
+	// The template object another one is replaced with brings where it was created and its file.
+	public function withObjectOf(self $other): self
+	{
+		return new self(
+			$this->callables,
+			$this->variables,
+			$this->openings,
+			$other->file,
+			$other->creations === [] ? $this->creations : $other->creations,
+			$other->fileSite,
 		);
 	}
 
@@ -139,7 +163,7 @@ final class TemplateRegistry
 		$callables = $this->callables;
 		$callables[$type][$name] = ['always' => true, 'fact' => $fact, 'reason' => null];
 
-		return new self($callables, $this->variables, $this->openings, $this->file, $this->creations);
+		return new self($callables, $this->variables, $this->openings, $this->file, $this->creations, $this->fileSite);
 	}
 
 	/**
@@ -151,7 +175,7 @@ final class TemplateRegistry
 		$callables = $this->callables;
 		$callables[$type][$name] = $registration;
 
-		return new self($callables, $this->variables, $this->openings, $this->file, $this->creations);
+		return new self($callables, $this->variables, $this->openings, $this->file, $this->creations, $this->fileSite);
 	}
 
 	// An assignment replaces what the path had: the variable is defined from here on, with the assigned type.
@@ -160,7 +184,7 @@ final class TemplateRegistry
 		$variables = $this->variables;
 		$variables[$name] = ['always' => true, 'type' => $type, 'reason' => null];
 
-		return new self($this->callables, $variables, $this->openings, $this->file, $this->creations);
+		return new self($this->callables, $variables, $this->openings, $this->file, $this->creations, $this->fileSite);
 	}
 
 	/**
@@ -171,7 +195,7 @@ final class TemplateRegistry
 		$variables = $this->variables;
 		$variables[$name] = $assignment;
 
-		return new self($this->callables, $variables, $this->openings, $this->file, $this->creations);
+		return new self($this->callables, $variables, $this->openings, $this->file, $this->creations, $this->fileSite);
 	}
 
 	/**
@@ -188,15 +212,21 @@ final class TemplateRegistry
 		$openings = $this->openings;
 		$openings[$key] = ['type' => $type, 'reason' => $reason, 'method' => $method];
 
-		return new self($this->callables, $this->variables, $openings, $this->file, $this->creations);
+		return new self($this->callables, $this->variables, $openings, $this->file, $this->creations, $this->fileSite);
+	}
+
+	// The setFile() site (LatteTraceHooks::getSites()) that set the file last, null where none did.
+	public function getFileSite(): ?string
+	{
+		return $this->fileSite;
 	}
 
 	/**
 	 * @param string|false $file
 	 */
-	public function withFile($file): self
+	public function withFile($file, ?string $site = null): self
 	{
-		return new self($this->callables, $this->variables, $this->openings, $file, $this->creations);
+		return new self($this->callables, $this->variables, $this->openings, $file, $this->creations, $site);
 	}
 
 	// A path without this template object at all joins as one that registered nothing on it. Different files join as
@@ -221,6 +251,7 @@ final class TemplateRegistry
 				? $this->file
 				: ($apart ? self::FILE_OPAQUE : TemplateFiles::either($this->file, $other->file)),
 			$this->creations + $other->creations,
+			$this->fileSite === $other->fileSite ? $this->fileSite : null,
 		);
 	}
 
@@ -277,7 +308,7 @@ final class TemplateRegistry
 			$variables[$name] = self::loweredAssignment($assignment, $reason);
 		}
 
-		return new self($callables, $variables, $this->openings, $this->file, $this->creations);
+		return new self($callables, $variables, $this->openings, $this->file, $this->creations, $this->fileSite);
 	}
 
 	// Registered on a path where the other lacks it, or only maybe: maybe, keeping the first reason.

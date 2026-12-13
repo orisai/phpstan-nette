@@ -377,7 +377,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   trace sees both, with the fired arguments; event handlers a DI container setup appends
   (`'$onStartup[]' = [@handler, method]`, also in a generated factory) run where the created object fires the event;
   a template a renderer stores into its own `$template` property (a constructor creating it through the template
-  factory) is its own template, with what was registered on it before the store, and an object stored there the
+  factory) is its own template, with what was registered on it before the store, its file and where it was created
+  (a later `setFile()` on the own template replacing the file, a store on some paths bringing it on those paths only, a
+  local holding the stored object writing to the own template from there on), and an object stored there the
   analysis does not follow replaces it with one whose variables are not known; what any public method of a renderer
   that is neither a presenter nor a control registers (a static method on an object of the class it creates too) is
   possibly there when another one renders, as an outside caller may run them in any order; a template created by a

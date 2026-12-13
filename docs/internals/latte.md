@@ -2511,7 +2511,10 @@ every path ([tracing.md](tracing.md#the-latte-domain)).
 constructor calling `$this->template = $this->templateFactory->createTemplate()` and assigning the variables) renders
 its own template: every variable assigned on each path reaching the render is defined, one some constructor paths
 assign possibly, one only a method no lifecycle path calls assigns possibly. A template stored into the property
-brings what was registered on it (`$t->a = …; $this->template = $t;`); an object the trace does not follow stored into
+brings what was registered on it (`$t->a = …; $this->template = $t;`), its file and the setFile() site that set it, and
+where it was created (`LatteTraceHooks::adopted()`): a later `setFile()` on the own template replaces the file, a store
+on some paths brings it on those paths only, and a local holding the stored object holds the own template from there on
+(`$t->a = …` after the store defines `$a`); an object the trace does not follow stored into
 it (a setter's parameter) replaces the template with one it knows nothing of: what was registered before is possible
 only and the variables are open (`CallableFact::OPEN_REPLACED`). A method run from outside that stores into the
 property (a setter, a `reset()` creating a new template) may run before any render, so nothing registered elsewhere is

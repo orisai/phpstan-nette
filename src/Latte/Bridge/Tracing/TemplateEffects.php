@@ -503,7 +503,18 @@ final class TemplateEffects
 			$adopted = $stmt->expr instanceof Assign ? $this->adopted($stmt->expr, $frame, $state) : null;
 			$escapes = $this->escapes($stmt->expr, $frame, $state);
 
-			return $adopted === null ? $escapes : array_merge([$adopted], $escapes);
+			if ($adopted === null) {
+				return $escapes;
+			}
+
+			$kept = [$adopted];
+			foreach ($escapes as $escape) {
+				if (!in_array($escape['identity'], $adopted['from'], true)) {
+					$kept[] = $escape;
+				}
+			}
+
+			return $kept;
 		}
 
 		if (!$stmt instanceof Expression || !$stmt->expr instanceof MethodCall) {
@@ -1771,8 +1782,8 @@ final class TemplateEffects
 
 	// A template object stored into the renderer's own template property is the renderer's template from there on: what
 	// the path registered on it the renderer's template has too (what it registered before on the replaced one stays,
-	// as the property's reads always answered the renderer's template). An object the trace does not follow replaces
-	// the renderer's template with one it knows nothing of.
+	// as the property's reads always answered the renderer's template), and its file (LatteTraceHooks::adopted()). An
+	// object the trace does not follow replaces the renderer's template with one it knows nothing of.
 
 	/**
 	 * @return array{kind: 'adopt', identity: string, from: list<string>}|null

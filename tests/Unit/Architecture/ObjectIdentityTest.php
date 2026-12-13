@@ -212,7 +212,7 @@ final class ObjectIdentityTest extends BaseTestCase
 				'enclosingFrame' => 'b',
 			],
 			'Latte/Bridge/Tracing/LatteTraceHooks.php' => [
-				'applied' => 'bb',
+				'applied' => 'b',
 				'assigned' => 'b',
 				'called' => 'b',
 				'handsOver' => 'b',

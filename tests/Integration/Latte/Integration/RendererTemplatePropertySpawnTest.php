@@ -610,6 +610,83 @@ PHP,
 		self::assertSame($expected, $findings);
 	}
 
+	// A template stored into the renderer's own template property is the own template from there on: what was registered
+	// on it, its file and where it was created come with it, and a local holding it holds the own template. A later
+	// setFile() on the own template replaces the file; a store on some paths brings its file on those paths only.
+	public function testAnAdoptedTemplateBringsItsFile(): void
+	{
+		$shapes = [
+			'AdoptedFile' => '$t = $this->templateFactory->createTemplate(); $t->a = 1;'
+				. ' $t->setFile(__DIR__ . \'/adopted-file.latte\'); $this->template = $t; $this->template->render();',
+			'AdoptedThenSet' => '$t = $this->templateFactory->createTemplate(); $t->a = 1;'
+				. ' $t->setFile(__DIR__ . \'/adopted-unrendered.latte\'); $this->template = $t;'
+				. ' $this->template->setFile(__DIR__ . \'/adopted-then-set.latte\'); $this->template->render();',
+			'AdoptedSometimes' => '$this->template->setFile(__DIR__ . \'/adopted-own.latte\'); $this->template->o = 1;'
+				. ' $t = $this->templateFactory->createTemplate(); $t->a = 1;'
+				. ' $t->setFile(__DIR__ . \'/adopted-sometimes.latte\'); if ($this->flag) { $this->template = $t; }'
+				. ' $this->template->render();',
+			'AdoptedAlias' => '$t = $this->templateFactory->createTemplate(); $old = $this->template;'
+				. ' $t->setFile(__DIR__ . \'/adopted-alias.latte\'); $this->template = $t; $t->a = 1; $old->o = 1;'
+				. ' $this->template->render();',
+		];
+		foreach ($shapes as $class => $body) {
+			$this->project->write('src/' . $class . '.php', <<<PHP
+<?php declare(strict_types = 1);
+
+final class $class extends Nette\Application\UI\Control
+{
+
+	/** @var Nette\Application\UI\Template */
+	public \$template;
+
+	private Nette\Application\UI\TemplateFactory \$templateFactory;
+
+	private bool \$flag;
+
+	public function __construct(Nette\Application\UI\TemplateFactory \$templateFactory, bool \$flag)
+	{
+		\$this->templateFactory = \$templateFactory;
+		\$this->flag = \$flag;
+	}
+
+	public function render(): void
+	{
+		$body
+	}
+
+}
+
+PHP);
+		}
+
+		foreach (
+			['adopted-file', 'adopted-unrendered', 'adopted-then-set', 'adopted-own', 'adopted-sometimes', 'adopted-alias']
+			as $file
+		) {
+			$this->project->write('src/' . $file . '.latte', '{$a}{$o}{$b}' . "\n");
+		}
+
+		self::assertSame(
+			[
+				'adopted-alias.latte:1 variable.undefined Undefined variable: $b',
+				'adopted-alias.latte:1 variable.undefined Undefined variable: $o',
+				'adopted-file.latte:1 variable.undefined Undefined variable: $b',
+				'adopted-file.latte:1 variable.undefined Undefined variable: $o',
+				'adopted-own.latte:1 variable.undefined Undefined variable: $a',
+				'adopted-own.latte:1 variable.undefined Undefined variable: $b',
+				'adopted-sometimes.latte:1 variable.undefined Undefined variable: $b',
+				'adopted-then-set.latte:1 variable.undefined Undefined variable: $b',
+				'adopted-then-set.latte:1 variable.undefined Undefined variable: $o',
+				'adopted-unrendered.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $a might not be defined.'
+					. ' | AdoptedThenSet assigns it only elsewhere, as no lifecycle path of AdoptedThenSet renders this'
+					. ' template.',
+				'adopted-unrendered.latte:1 variable.undefined Undefined variable: $b',
+				'adopted-unrendered.latte:1 variable.undefined Undefined variable: $o',
+			],
+			$this->analyse(),
+		);
+	}
+
 	private function writeRenderer(
 		string $class,
 		?string $parent,

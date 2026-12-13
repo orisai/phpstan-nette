@@ -49,6 +49,7 @@ use function is_string;
 use function preg_match;
 use function sort;
 use function spl_object_id;
+use function strncmp;
 use function strtolower;
 use const SORT_STRING;
 
@@ -253,6 +254,7 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		assert($domain instanceof TemplateTraceState);
 		$site = ['file' => $frame->getFile(), 'line' => $stmt->getStartLine()];
 		$renderSite = self::renderSite($frame, $stmt->getStartLine());
+		$fileSite = $frame->getFile() . "\0" . spl_object_id($stmt);
 		foreach ($effects as $effect) {
 			if (
 				array_key_exists('argument', $effect)
@@ -273,7 +275,7 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 			}
 
 			if ($effect['kind'] === 'setFile' && $effect['identity'] === TemplateTraceState::CREATED) {
-				$state = $state->withVar(self::VAR_FILE_SITE, $frame->getFile() . "\0" . spl_object_id($stmt));
+				$state = $state->withVar(self::VAR_FILE_SITE, $fileSite);
 			}
 
 			if ($effect['kind'] === 'setFile' && $effect['identity'] === TemplateTraceState::OWN) {
@@ -295,16 +297,27 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 				assert(is_string($path) || $path === null);
 				$state = $state
 					->withVar(self::VAR_FILE, $path ?? self::FILE_OPAQUE)
-					->withVar(self::VAR_FILE_SITE, $frame->getFile() . "\0" . spl_object_id($stmt));
+					->withVar(self::VAR_FILE_SITE, $fileSite);
 
 				continue;
 			}
 
-			if (
-				$effect['kind'] === 'adopt'
-				&& $state->getVar(NetteModel::VAR_PHASE) === Lifecycle::PHASE_EXTERNAL
-			) {
-				$this->replacements[$frame->label()] = true;
+			if ($effect['kind'] === 'adopt') {
+				if ($state->getVar(NetteModel::VAR_PHASE) === Lifecycle::PHASE_EXTERNAL) {
+					$this->replacements[$frame->label()] = true;
+				}
+
+				$from = [];
+				foreach ((array) $effect['from'] as $member) {
+					assert(is_string($member));
+					$from[] = $member;
+				}
+
+				if ($from !== []) {
+					[$domain, $state] = $this->adopted($domain, $from, $frame, $state);
+
+					continue;
+				}
 			}
 
 			if (
@@ -327,7 +340,14 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 			}
 
 			$domain = $this->anywhere(
-				$this->apply($domain, $effect, $frame, $state, $renderSite),
+				$this->apply(
+					$domain,
+					$effect,
+					$frame,
+					$state,
+					$renderSite,
+					$effect['kind'] === 'setFile' ? $fileSite : null,
+				),
 				$effect,
 				$frame,
 				$site,
@@ -335,6 +355,56 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		}
 
 		return $state->withDomain($domain);
+	}
+
+	// The renderer's own template property given template objects the trace follows: the own template is the object
+	// stored from here on, with what was registered on it, where it was created and its file; a local holding the one
+	// object stored holds the own template, and one holding the replaced template no longer does.
+
+	/**
+	 * @param list<string> $from
+	 * @return array{TemplateTraceState, PathState}
+	 */
+	private function adopted(TemplateTraceState $domain, array $from, Frame $frame, PathState $state): array
+	{
+		$adopted = null;
+		foreach ($from as $member) {
+			$registry = $domain->registry($member);
+			$creation = $registry->getCreations() === [] ? $this->effects->creationOf($member) : null;
+			if ($creation !== null) {
+				$registry = $registry->withCreation($creation);
+			}
+
+			$adopted = $adopted === null ? $registry : $adopted->joinedWith($registry, 'conditionally');
+		}
+
+		assert($adopted !== null);
+		$domain = $domain->withRegistry(
+			TemplateTraceState::OWN,
+			$domain->registry(TemplateTraceState::OWN)->orWith($adopted)->withObjectOf($adopted),
+		);
+		$file = $adopted->getFile();
+		$state = $state
+			->withVar(self::VAR_FILE, $file === TemplateRegistry::FILE_OPAQUE ? self::FILE_OPAQUE : $file)
+			->withVar(self::VAR_FILE_SITE, $adopted->getFileSite());
+
+		$activation = $frame->activation();
+		foreach ($state->locals($activation) as $name => $ids) {
+			if (strncmp($name, "\0", 1) === 0) {
+				continue;
+			}
+
+			$rebound = $ids;
+			unset($rebound[TemplateTraceState::OWN]);
+			if (count($from) === 1 && isset($rebound[$from[0]])) {
+				unset($rebound[$from[0]]);
+				$rebound[TemplateTraceState::OWN] = true;
+			}
+
+			$state = $state->withLocal($activation, $name, $rebound);
+		}
+
+		return [$domain, $state];
 	}
 
 	// An effect on a value that may be one of several template objects is one on each that may not happen: an
@@ -424,7 +494,8 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		array $effect,
 		Frame $frame,
 		PathState $state,
-		?array $renderSite = null
+		?array $renderSite = null,
+		?string $fileSite = null
 	): TemplateTraceState
 	{
 		$identity = $effect['identity'];
@@ -442,26 +513,12 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 
 				return $domain->withRegistry($identity, $registry);
 			case 'adopt':
-				$from = $effect['from'];
-				assert(is_array($from));
-				if ($from === []) {
-					$registry = $registry->loweredAll(self::replacedReason($frame));
-					foreach (self::REGISTRY_TYPES as $type) {
-						$registry = $registry->withOpening($type, CallableFact::OPEN_REPLACED, $frame->label());
-					}
-
-					return $domain->withRegistry($identity, $registry);
+				$registry = $registry->loweredAll(self::replacedReason($frame));
+				foreach (self::REGISTRY_TYPES as $type) {
+					$registry = $registry->withOpening($type, CallableFact::OPEN_REPLACED, $frame->label());
 				}
 
-				$adopted = null;
-				foreach ($from as $member) {
-					assert(is_string($member));
-					$adopted = $adopted === null
-						? $domain->registry($member)
-						: $adopted->joinedWith($domain->registry($member), 'conditionally');
-				}
-
-				return $domain->withRegistry($identity, $registry->orWith($adopted));
+				return $domain->withRegistry($identity, $registry);
 			case 'callable':
 				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG $type */
 				$type = $effect['type'];
@@ -505,7 +562,10 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 				$path = $effect['path'];
 				assert(is_string($path) || $path === null);
 
-				return $domain->withRegistry($identity, $registry->withFile($path ?? TemplateRegistry::FILE_OPAQUE));
+				return $domain->withRegistry(
+					$identity,
+					$registry->withFile($path ?? TemplateRegistry::FILE_OPAQUE, $fileSite),
+				);
 			default:
 				$path = $effect['path'];
 				assert(is_string($path) || $path === null);
