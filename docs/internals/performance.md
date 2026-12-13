@@ -188,7 +188,9 @@ Peak memory of a cold run fell from 700 / 692 to 656 / 657 MB forked and 709 / 7
 means PHPStan's workers without the turbo extension's fork while the tracing core still forks; without `pcntl_fork`
 at all the pre-analysis ran in the main process alone (3181 render facts with 30,984 parses instead of 1,099 in the
 main process and 4,799 in its forks), 113 s wall and 611 s user on the same benchmark with the counting harness; it
-now spawns its workers ([Pre-analysis without forks](#pre-analysis-without-forks)).
+now spawns its workers ([Pre-analysis without forks](#pre-analysis-without-forks)). These numbers, the spawned columns
+included, ran without the turbo extension: the benchmark passed its path under an ini name PHPStan 2.4.0 does not read
+(fixed in the benchmark, `phpstan.turboExtensionPath`).
 
 ### What a worker still repeats
 
@@ -196,7 +198,8 @@ Spawned workers repeat what forked ones inherit, each from a store keyed by its 
 inject sites, the edge index): the `callInjects()` scan, the container metadata load, the template file list, the
 universe hashes that key the stores, and the edge index's hydration. On the benchmark that is 0.56 s of user CPU over
 8 spawned workers (registration universe hash 0.21 s, `callInjects()` 0.15 s, template file list 0.07 s, container
-0.03 s, the edge index's manifest, hydration and discovery edges 0.06 s) against 270 s for the run, so they are kept: a
+0.03 s, the edge index's manifest, hydration and discovery edges 0.06 s) against 270 s for the run (without the turbo
+extension, as above), so they are kept: a
 snapshot the main process writes and spawned workers read would save the hashing only. Forked workers each still build
 the edge index once, read from the store one of them folds (0.6 s, the others wait on its lock).
 
@@ -224,37 +227,90 @@ again records nothing that a fresh recorder would not.
 
 ### Pre-analysis without forks
 
-Without `pcntl_fork` the main process parsed 30,984 files before the analysis against 5,898 with forks, counted per
-caller: 25,941 of them are phpstan-spaghetti's summary build, which runs ahead of the Latte build and forks its own
-workers (`WalkRunner`), so without forks it runs serially in the main process; the Latte build parsed 3,976 (its
-read-ahead 3,176, its walks 800) against 4,550 in its forks, so it re-parses nothing the forks share; the other 1,097
-are the main process's own. The extra user CPU of that mode is mostly PHPStan's spawned workers, which inherit nothing
-of the main process (56,036 parses against 29,890 in forked ones, the hierarchy, the parsed files and the reflection
-the main process warmed), PHPStan's own model.
-
-The Latte build now spawns its workers where it cannot fork (latte.md, `Trace\Support\SpawnedRunner`). Counted on the
-benchmark, 8 processes: the read-ahead's 2,709 units go to 8 subprocesses (339 each), the walks' 472 to 8 more (59
-each); every unit is computed once, in a subprocess, none of them again in the main process, none fails. The build
-takes 9.3–9.5 s wall instead of 19.8–26.3 s and the main process 4.7–5.3 s of CPU instead of 17.0–22.3 s, for 54–56 s
-in the subprocesses: a boot (the container, until the first job) costs 1.0–1.1 s, a unit found without a walk 8.2 ms,
-a walked unit 32 ms, more than in one warm process, as each warms its own reflection (4,550 parses against 3,976). The
-thresholds follow: a subprocess is spawned for at least 128 units found without a walk or 32 walked ones, what its
-boot costs. Without the class hierarchy's snapshot in their environment each walk subprocess built the hierarchy
+The Latte build spawns its workers where it cannot fork (latte.md, `Trace\Support\SpawnedRunner`), with paths in the
+configuration or on the command line alike. Counted on the benchmark (a scratch copy), first run, 8 processes,
+`pcntl_fork` disabled, the turbo extension on: the read-ahead's 2,709 units go to 8 subprocesses (338–339 each), the
+walks' 472 to 8 more (59 each); every unit is computed once, in a subprocess, none of them again in the main process,
+none fails. A subprocess's boot, its start until its first job, costs 0.52 s of CPU (0.46–0.58 s, 28 subprocesses of
+the run, phpstan-spaghetti's included, booting the container the main process compiled); a unit found without a walk
+3.0–3.1 ms in the main process and 3.8–4.0 ms in a subprocess, a walked unit 10.8 ms and 23–25 ms, as each subprocess
+warms its own reflection (the main process's costs measured by running the same jobs in it, two runs each, load
+3.6–6.0). Without the class hierarchy's snapshot in their environment each walk subprocess built the hierarchy
 again (3,681 files tokenised); `SpawnedRunner` names it before spawning.
 
-The benchmark, first run, with `pcntl_fork` disabled, A (before) and B (after) interleaved, two runs each, load
-5.5–7.2:
+The thresholds stay 128 units found without a walk and 32 walked ones per subprocess. Its boot is worth 173 units
+found without a walk and 48 walked ones computed in the main process; counting what a unit costs more in a subprocess
+(a subprocess pays its boot plus that, the main process saves the unit), 254 and never for the walks, which cost more
+than twice as much in a subprocess. On the benchmark the thresholds only cap the workers at 8, so the walks' 64 per
+subprocess (with phpstan-spaghetti's 256 facts and 16 pages) was measured against 32, B1 (the thresholds kept) and C
+interleaved, two runs each, load 4.7–6.6: 39.9 / 40.2 s wall and 234.6 / 236.2 s user for B1, 40.0 / 42.6 s and
+243.8 / 259.5 s for C, so no wall time is won and CPU is lost.
 
-| | A | B |
-|---|---|---|
-| wall | 82.4 / 82.2 s | 77.2 / 77.1 s |
-| user | 433.7 / 432.0 s | 471.8 / 470.4 s |
-| peak | 3,390 / 3,391 MB | 3,170 / 3,170 MB |
+The benchmark, `pcntl_fork` disabled and forked, A (phpstan-nette `b3923b94`, phpstan-trace `c4d3373`,
+phpstan-spaghetti `8ad28dc`: the Latte build serial without forks), B0 (`5ea92daa`, `14e7933`, `cbe4031`: the builds
+spawn their workers, each subprocess compiling its own container) and B1 (B0 with the subprocesses booting the main
+process's container, also for paths on the command line), interleaved A, B0, B1, two runs each, findings identical in
+every run (666), load 3.3–11.1 (32 cores; most of it the previous run's processes):
 
-The wall time falls by the build's share; the user CPU grows by the 16 boots and the subprocesses' warming. With
-forks, the same A and B (the dependency recording above and the read-ahead skipping the units its workers found rendering, which
-it checked again for nothing): 36.2 / 36.5 s wall and 215.4 / 215.7 s user before, 36.1 / 35.4 s and 207.3 / 208.4 s
-after. Findings identical in both modes.
+| pcntl | run | | A | B0 | B1 |
+|---|---|---|---|---|---|
+| disabled | first | wall | 56.8 / 56.9 s | 44.0 / 41.8 s | 39.9 / 40.0 s |
+| | | user | 219.1 / 218.1 s | 252.5 / 249.7 s | 235.4 / 236.5 s |
+| | | peak | 3,390 / 3,389 MB | 938 / 942 MB | 935 / 943 MB |
+| | cold | wall | 22.0 / 23.0 s | 22.9 / 22.6 s | 22.4 / 22.1 s |
+| | | user | 146.9 / 153.5 s | 150.0 / 151.5 s | 145.3 / 144.3 s |
+| | | peak | 726 / 729 MB | 732 / 729 MB | 724 / 719 MB |
+| forked | first | wall | 39.2 / 37.1 s | 36.4 / 36.2 s | 37.3 / 35.6 s |
+| | | user | 227.6 / 223.3 s | 212.8 / 215.9 s | 218.6 / 212.2 s |
+| | | peak | 1,072 / 1,073 MB | 1,077 / 1,153 MB | 1,073 / 1,069 MB |
+| | cold | wall | 18.9 / 18.7 s | 18.2 / 18.0 s | 18.3 / 18.2 s |
+| | | user | 126.7 / 125.9 s | 121.7 / 120.5 s | 122.6 / 122.1 s |
+| | | peak | 667 / 657 MB | 658 / 657 MB | 662 / 658 MB |
+
+The first run's wall time falls by the builds' share and its peak by the syntax trees the main process no longer
+holds; a cold run reads the stores and spawns nothing. B1's first run spends 13–17 s of user CPU less than B0's, the
+container each of B0's 28 subprocesses compiled (0.43 s of CPU each; their environment named the share, and PHPStan
+folds the environment into the container's key). The numbers measured here before 2026-12-13 (A 82.4 s wall and
+433.7 s user without forks, a boot of 1.0–1.1 s, a unit 8.2 ms, a walked unit 32 ms) ran without the turbo extension:
+the benchmark passed its path under an ini name PHPStan 2.4.0 does not read.
+
+What is left of the gap to forks (B1, first run: 4.2 s wall, 20.6 s user in a spawned and a forked run interleaved at
+load 2.9–4.4) is mostly PHPStan's own workers. Counted by a scratch harness (a counting php-parser `Parser` behind
+PHPStan's parser services, a rule on `FileNode`, `getrusage()` per process), each of the 8 spawned workers spends 0.72 s
+of CPU before its first file against 0.01 s in a forked one, parses 1,205–1,240 files against 1,003–1,006 and spends
+21.7–22.8 s of user CPU against 19.5–21.2 s: 17.6 s of the run's 20.6 s. The main process parses 4,609 files either
+way (12,222 when the builds run in it); by difference, the builds' subprocesses cost about 2 s more than their forks.
+The upstream side of it is in [PHPStan's spawned workers](#phpstans-spawned-workers).
+
+### PHPStan's spawned workers
+
+Read in PHPStan 2.4.0's source (the phar). A forked worker (`ParallelAnalyser` with `ForkParallelChecker`) inherits
+the main process's booted container, everything it parsed and reflected before forking, and the directory symbol maps
+`PreForkDirectorySymbolScanner` builds just before the fork. A spawned worker runs the `worker` command:
+`CommandHelper::begin()` boots the container again (its compiled class is cached in `tmpDir`, reused while the static
+parameters, the environment among them, are equal), runs the bootstrap files and, without the turbo extension's arena,
+walks the analysed paths again.
+
+What a spawned worker can read from disk is `FileCacheStorage` (`tmpDir/cache/PHPStan`, through `Cache`): the
+directory symbol maps (`OptimizedDirectorySourceLocatorFactory`), BetterReflection's exported classes, functions and
+constants per file (`OptimizedDirectorySourceLocator`, `OptimizedSingleFileSourceLocator`, `exportToCache()` /
+`importFromCache()`), PHP's internal symbols (`CachedPhpInternalSourceLocator`) and `FileTypeMapper`'s name scope maps
+(checked against the hashes of their files). There is no syntax tree cache on disk: `CachedParser` is an LRU in the
+process's memory (`cache.nodesByStringCountMax`, `cache.nodesByStringSourceBytesMax`); PHPStan's own reflection
+(`ClassReflection`, resolved PHPDoc types, method and property reflections) and the container are in memory only.
+
+The turbo extension replaces about 360 classes with native ones (types, the analyser's handlers, parser visitors, the LRU),
+which makes every process faster, and adds `ArenaCache`, a shared memory arena the main process creates for a run with
+more than one worker (unless `PHPSTAN_ARENA=0`) and spawned workers attach to (`--arena`). It shares the analysed file
+list (the worker skips the walk), the signature map's rows and every `Cache` entry, so a worker skips reading and
+unserializing the cache files; its values are data-only trees (scalars, arrays, at most plain value objects), so
+syntax trees and reflection objects stay per worker.
+
+Speculation, not verified: sharing the parses would take a syntax tree format a spawned worker reads faster than it
+parses (a serialized php-parser tree, keyed by the file's contents, the parser and its visitors; whether reading it
+beats parsing is not measured); sharing PHPStan's reflection would take an exportable form of it, which its objects
+(services, closures, lazy state) do not have. Either could be added behind the existing keys without changing
+results, as `Cache` entries are; the cost is the format's upkeep and its staleness checks.
 
 ## The render facts without the class-wide walk
 

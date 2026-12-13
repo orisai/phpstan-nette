@@ -47,8 +47,9 @@ final class PreAnalysisIndexBuilder
 	private const UNITS_PER_WORKER = 16;
 
 	// Below this many units to compute per worker, a spawned worker booting the configuration costs more CPU than it
-	// takes off this process: on the benchmark a boot costs 1.1 s, the facts of a unit found without a walk 9 ms, a walked
-	// unit's 31 ms (docs/internals/performance.md#pre-analysis-without-forks).
+	// takes off this process: on the benchmark a boot costs 0.5 s, the facts of a unit found without a walk 3 ms here and
+	// 4 ms in a subprocess, a walked unit's 11 ms and 24 ms; more walks per worker won no wall time
+	// (docs/internals/performance.md#pre-analysis-without-forks).
 	private const NON_RENDERING_UNITS_PER_SPAWNED_WORKER = 128;
 
 	private const WALKED_UNITS_PER_SPAWNED_WORKER = 32;
