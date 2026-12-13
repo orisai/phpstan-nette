@@ -3,11 +3,14 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use Closure as PhpClosure;
+use Nette\Application\UI\Component as UiComponent;
 use Nette\Application\UI\Control as UiControl;
 use Nette\Application\UI\Presenter as UiPresenter;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\AssignmentFact;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex;
+use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallsValueExtension;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderSiteFact;
@@ -50,8 +53,11 @@ use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
+use ReflectionClass;
 use ReflectionMethod;
 use function array_values;
+use function count;
+use function explode;
 use function in_array;
 use function is_array;
 use function is_string;
@@ -64,9 +70,11 @@ use function sort;
 use function spl_object_id;
 use function sprintf;
 use function strlen;
+use function strncmp;
 use function strtolower;
 use function substr;
 use function usort;
+use const PHP_VERSION_ID;
 use const SORT_STRING;
 
 // The renders of a renderer, path by path: the presenter or control lifecycle composed over the method
@@ -108,6 +116,8 @@ final class RenderContextTracer
 	private ?ValueDependencyLog $valueDependencies;
 
 	private ?Finality $finality;
+
+	private ?MethodCallIndex $callIndex;
 
 	private SmartObjectEvents $events;
 
@@ -159,9 +169,11 @@ final class RenderContextTracer
 		?FileTypeMapper $fileTypeMapper = null,
 		array $eventHandlerSources = [],
 		?ValueDependencyLog $valueDependencies = null,
-		?Finality $finality = null
+		?Finality $finality = null,
+		?MethodCallIndex $callIndex = null
 	)
 	{
+		$this->callIndex = $callIndex;
 		$this->finality = $finality;
 		$this->valueDependencies = $valueDependencies;
 		$this->valueTyper = $valueTyper;
@@ -286,7 +298,7 @@ final class RenderContextTracer
 
 		$this->located = $effects->getLocated();
 
-		return $this->facts($contexts, TemplateRegistry::empty(), $relativize, false);
+		return $this->facts($contexts, TemplateRegistry::empty(), $relativize, false, $effects, null);
 	}
 
 	/**
@@ -397,6 +409,11 @@ final class RenderContextTracer
 			}
 
 			$creation = $joined ?? $creation;
+		}
+
+		$promoted = $this->promotedTemplate($class);
+		if ($promoted !== null) {
+			$creation = LatteTraceHooks::replaced($creation, $promoted);
 		}
 
 		$initialFile = LatteTraceHooks::initialFile($creation);
@@ -579,7 +596,7 @@ final class RenderContextTracer
 		$this->classWide = $this->classWide($anywhere, $creation, $hooks);
 		$this->endContexts = $this->endContexts($class, $presenter, $anywhere, $relativize);
 
-		return $this->facts($contexts, $external, $relativize, $presenter, $replaced);
+		return $this->facts($contexts, $external, $relativize, $presenter, $effects, $class, $replaced);
 	}
 
 	/**
@@ -985,6 +1002,8 @@ final class RenderContextTracer
 		TemplateRegistry $external,
 		PhpClosure $relativize,
 		bool $presenter,
+		TemplateEffects $effects,
+		?ClassReflection $class,
 		?string $replaced = null
 	): array
 	{
@@ -1042,6 +1061,8 @@ final class RenderContextTracer
 					&& $observation->getEntry() !== null && $observation->getEntry() !== Lifecycle::UNKNOWN_ACTION
 					? $observation->getEntry()
 					: null,
+				$this->passedAt($observation, $effects),
+				$class === null ? null : $this->callers($observation, $effects, $class),
 			);
 			$facts[serialize(self::withoutSites($fact->toArray())) . "\0" . serialize($fact->toArray())] = $fact;
 		}
@@ -1049,6 +1070,101 @@ final class RenderContextTracer
 		ksort($facts, SORT_STRING);
 
 		return array_values($facts);
+	}
+
+	// The call the way into the renderer's code makes that a render of a template object the trace follows from its
+	// creation is inside of, where no path of the trace passes an object it does not follow there.
+	private function passedAt(TemplateObservation $observation, TemplateEffects $effects): ?string
+	{
+		$through = $observation->getThrough();
+		$outermost = $through === [] ? null : $through[count($through) - 1];
+		if ($outermost === null || $this->callIndex === null || TemplateEffects::isHeld($observation->getIdentity())) {
+			return null;
+		}
+
+		[$file, $position] = explode("\0", $outermost, 2);
+
+		return isset($effects->getUnattributedEntries()[$outermost]) || !$this->boundary->isFirstParty($file)
+			? null
+			: $this->callIndex->siteAt($file, (int) $position);
+	}
+
+	// A template object the method received in a parameter it never writes is what its callers pass: in a closed
+	// project, or for a private method, where every call of it is written when the analysed files hold them all and
+	// nothing but a written call reaches the method (callersOf()).
+
+	/**
+	 * @return list<string>|null
+	 */
+	private function callers(TemplateObservation $observation, TemplateEffects $effects, ClassReflection $class): ?array
+	{
+		$parameter = $effects->parameterOf($observation->getIdentity());
+		$native = $class->getNativeReflection();
+		if ($parameter === null || $this->callIndex === null || !$native->hasMethod($parameter[1])) {
+			return null;
+		}
+
+		$method = $native->getMethod($parameter[1]);
+		if (
+			(!$method->isPrivate() && ($this->finality === null || !$this->finality->isClosedProject()))
+			|| !$this->isCalledOnlyAsWritten($method, $class)
+		) {
+			return null;
+		}
+
+		if ($this->valueDependencies !== null) {
+			$this->valueDependencies->recordCurrent(
+				[[MethodCallsValueExtension::class, strtolower($method->getName())]],
+			);
+		}
+
+		return $this->callIndex->sitesOf($method->getName());
+	}
+
+	// No caller but the written calls may reach the method: not a magic method, a framework's convention name, one
+	// carrying attributes, nor one a vendor class or interface declares, which vendor code may call.
+	private function isCalledOnlyAsWritten(ReflectionMethod $method, ClassReflection $class): bool
+	{
+		$name = $method->getName();
+		if (
+			strncmp($name, '__', 2) === 0
+			|| (PHP_VERSION_ID >= 80000 && $method->getAttributes() !== [])
+			|| (
+				$class->is(UiComponent::class)
+				&& (
+					Lifecycle::presenterPhaseOf($name) !== Lifecycle::PHASE_EXTERNAL
+					|| preg_match('~^createComponent[A-Z0-9]~', $name) === 1
+				)
+			)
+		) {
+			return false;
+		}
+
+		$declaring = $method->getDeclaringClass();
+		foreach ([...$this->ancestors($declaring), ...$declaring->getInterfaces()] as $ancestor) {
+			$file = $ancestor->getFileName();
+			if ($ancestor->hasMethod($name) && ($file === false || !$this->boundary->isFirstParty($file))) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * @param ReflectionClass<object> $class
+	 * @return list<ReflectionClass<object>>
+	 */
+	private function ancestors(ReflectionClass $class): array
+	{
+		$ancestors = [];
+		$parent = $class->getParentClass();
+		while ($parent !== false) {
+			$ancestors[] = $parent;
+			$parent = $parent->getParentClass();
+		}
+
+		return $ancestors;
 	}
 
 	/**
@@ -1292,7 +1408,10 @@ final class RenderContextTracer
 			$file = $method->getFileName();
 			if (
 				$method->isPublic()
-				&& (!$method->isStatic() || $this->createsItsClass($method, $class))
+				&& (!$method->isStatic() || $this->createsItsClass(
+					$method,
+					$class,
+				) || TemplateParameters::takesTemplate($method))
 				&& !$method->isAbstract()
 				&& !$method->isConstructor()
 				&& $file !== false
@@ -1305,6 +1424,31 @@ final class RenderContextTracer
 		usort($methods, static fn (ReflectionMethod $a, ReflectionMethod $b): int => $a->getName() <=> $b->getName());
 
 		return $methods;
+	}
+
+	// A constructor promoting a parameter into the renderer's template property: the template is what its callers pass,
+	// stored as the constructor starts, where no statement of the trace writes it.
+	private function promotedTemplate(ClassReflection $class): ?string
+	{
+		$constructor = $class->getNativeReflection()->getConstructor();
+		$file = $constructor === null ? false : $constructor->getFileName();
+		$line = $constructor === null ? false : $constructor->getStartLine();
+		$node = $file === false || $line === false ? null : $this->summaries->methodNodesByLine($file)[$line] ?? null;
+		if ($constructor === null || $node === null) {
+			return null;
+		}
+
+		foreach ($node->params as $param) {
+			if (
+				$param->flags !== 0
+				&& $param->var instanceof Variable
+				&& $param->var->name === TemplateRecognizer::TEMPLATE_PROPERTY
+			) {
+				return $constructor->getDeclaringClass()->getName() . '::' . $constructor->getName() . '()';
+			}
+		}
+
+		return null;
 	}
 
 	// A static method creating an object of the class (`new self`, `new static`, `new` of its name), whose template is
@@ -1386,7 +1530,10 @@ final class RenderContextTracer
 			if (
 				$file === false
 				|| !$this->boundary->isFirstParty($file)
-				|| ($method->isStatic() && !$this->createsItsClass($method, $class))
+				|| ($method->isStatic() && !$this->createsItsClass(
+					$method,
+					$class,
+				) && !TemplateParameters::takesTemplate($method))
 				|| $method->isAbstract()
 				|| isset($entered[Composer::methodKey($method->getDeclaringClass()->getName(), $method->getName())])
 				|| ($createTemplate !== null && $method->getName() === $createTemplate->getName())

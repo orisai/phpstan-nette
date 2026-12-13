@@ -16360,9 +16360,35 @@
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\OpaqueHelper": {
-        "assignments": [],
+        "assignments": {
+            "decorated": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHelper.php",
+                        "line": 17
+                    }
+                ]
+            },
+            "filled": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHelper.php",
+                        "line": 12
+                    }
+                ]
+            }
+        },
         "setFileTargets": [],
-        "templateClass": null,
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHelper.php"
@@ -16371,9 +16397,29 @@
         "views": [],
         "mutations": [],
         "hasOpenViewSet": false,
-        "discovery": null,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": []
+        },
         "createTemplateControl": null,
-        "filters": [],
+        "filters": {
+            "decorated": {
+                "name": "decorated",
+                "kind": "function",
+                "target": "trim",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Opaque/OpaqueHelper.php",
+                        "line": 18
+                    }
+                ]
+            }
+        },
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],

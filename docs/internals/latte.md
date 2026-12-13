@@ -2817,6 +2817,47 @@ members stay for a consumer that turns the `@api` provider off.
   undefined, never undefined. Before, the interface context defined nothing, so a template of a typed template class
   without `{templateType}` reported every variable of the class as undefined, the one `render()` assigned included.
 
+### A template parameter
+
+A method taking the template in a parameter (`function show(Template $template)`) is entered from outside too:
+a plain class's public method is an entry of its own, a control's a method no lifecycle path calls. Before
+2026-12-13 that entry's template, an object the trace holds nothing of, was what the method registered on it, so
+a variable only the callers assign was certainly undefined in an open project wherever the class qualified, and a
+class whose file creates no template and no engine did not qualify at all — its template was joined over the traced
+callers only, by file layout. Now a class with a first-party method taking a template parameter qualifies
+(`RenderFactsAssembler::takesATemplate()`, `TemplateParameters::takesTemplate()`), static methods are entries too, and
+the parameter of an entry is a held template (`TemplateEffects::heldTemplate()`, `OPEN_UNATTRIBUTED`): open.
+
+A render context carries where its outermost call entered the method chain (`RenderContextFact::getPassedAt()`,
+from `TemplateObservation::getThrough()`) and, for the method's own entry, the call sites of its name
+(`getCallers()`, `MethodCallIndex::sitesOf()`). `TemplateParameterJoin::joined()` drops an entry's context when
+every call site is the outermost entry of a context reaching the same template, so the template is the join over its
+callers (`RendererVariables`, `RenderTimeCustoms`): a variable every caller assigns is defined, one some assign is
+possibly undefined (the tip names a caller that does not), one none assigns undefined. The entry is kept — open —
+unless all of these hold:
+
+- the project is closed (`Finality::isClosedProject()`), or the method is private;
+- the method is no magic method, carries no PHP 8 attribute, is no lifecycle method or factory of a component, and no
+  vendor ancestor or interface declares its name (`RenderContextTracer::callers()`);
+- every call of its name in the analysed and first-party files is a direct call inside a named method or function
+  (`MethodCallIndex`: a call by name, not by the receiver's type, so a same-named method of another class keeps it
+  open, never closed), no string or first-class callable names it, a DI configuration does not (`ConfiguredCalls`);
+- the method has a call site at all (no call site: the entry stays, as the library counts an uncalled public method
+  as called);
+- each call site passes a template the trace follows (not another method's parameter, a held object, an unread
+  call's result — `TemplateEffects::getUnattributedEntries()`), and the template the method renders is that one: a
+  parameter written in the body (reassigned, by reference, variadic, `extract()`) stays the held parameter.
+
+The bound is one hop: a call site counts only as the outermost entry, so a chain of two methods passing the template
+(`relay(Template $t) { $this->show($t); }`) keeps both open, as an unattributed caller of the relay could not be told
+from an attributed one. A constructor storing its template parameter into the template property, promoted ones too,
+replaces the template (`LatteTraceHooks::replaced()`). The call index is a pre-analysis reader
+(`MethodCallsReader`) cached per file content; a context's callers are a value dependency
+(`MethodCallsValueExtension`, keyed by the method name), so a caller added, edited or deleted re-analyses the method's
+class and the template, and a line shift re-analyses the caller only, as a call is known by its ordinal among the calls
+of the name in its method (`TemplateParameterInvalidationTest`). The shapes and their open/closed answers are pinned by
+`TemplateParameterSpawnTest`; the cost is one index pass over the project's files and one set lookup per context.
+
 ## Template properties
 
 `Bridge\TemplateProperties\TemplatePropertyJudge` runs at the end of the discovery build

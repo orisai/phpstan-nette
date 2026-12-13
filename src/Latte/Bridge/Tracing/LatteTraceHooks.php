@@ -513,12 +513,7 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 
 				return $domain->withRegistry($identity, $registry);
 			case 'adopt':
-				$registry = $registry->loweredAll(self::replacedReason($frame));
-				foreach (self::REGISTRY_TYPES as $type) {
-					$registry = $registry->withOpening($type, CallableFact::OPEN_REPLACED, $frame->label());
-				}
-
-				return $domain->withRegistry($identity, $registry);
+				return $domain->withRegistry($identity, self::replaced($registry, $frame->label()));
 			case 'callable':
 				/** @var TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG $type */
 				$type = $effect['type'];
@@ -604,8 +599,29 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 					false,
 					$effect['hasFile'] === true,
 					$renderSite,
+					self::through($frame),
 				);
 		}
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function through(Frame $frame): array
+	{
+		$through = [];
+		$current = $frame;
+		while ($current !== null) {
+			$entering = TemplateEffects::entering($current);
+			if ($entering === null) {
+				break;
+			}
+
+			$through[] = $entering;
+			$current = $current->getCaller();
+		}
+
+		return $through;
 	}
 
 	// A write into an element of the variable, or `??=`, keeps what the variable held and defines it.
@@ -661,6 +677,7 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 
 	/**
 	 * @param array{file: string, line: int, class: string|null}|null $renderSite
+	 * @param list<string> $through
 	 */
 	private function observed(
 		TemplateTraceState $domain,
@@ -669,7 +686,8 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		?string $file,
 		bool $conventional,
 		bool $explicit = false,
-		?array $renderSite = null
+		?array $renderSite = null,
+		array $through = []
 	): TemplateTraceState
 	{
 		$view = $state->hasVar(NetteModel::VAR_SENT) && $state->getVar(NetteModel::VAR_SENT) !== null
@@ -701,6 +719,7 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 				? null
 				: ($explicit ? self::FILE_SITE_EXPLICIT : $state->getVar(self::VAR_FILE_SITE)),
 			$renderSite,
+			$through,
 		));
 	}
 
@@ -1142,9 +1161,15 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return $labels;
 	}
 
-	public static function replacedReason(Frame $frame): string
+	// The renderer's template replaced by an object the trace does not follow, in the method of the label.
+	public static function replaced(TemplateRegistry $registry, string $label): TemplateRegistry
 	{
-		return 'before ' . $frame->label() . ' replaces the template';
+		$registry = $registry->loweredAll('before ' . $label . ' replaces the template');
+		foreach (self::REGISTRY_TYPES as $type) {
+			$registry = $registry->withOpening($type, CallableFact::OPEN_REPLACED, $label);
+		}
+
+		return $registry;
 	}
 
 	public static function siteKey(string $id, string $phase): string

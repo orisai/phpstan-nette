@@ -4,10 +4,12 @@ namespace OriPhpstan\Nette\Latte\Cache;
 
 use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
+use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use Throwable;
+use function array_intersect_key;
 use function get_class;
 use function is_array;
 use function serialize;
@@ -25,6 +27,9 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 	private const SITELESS_PREFIX = "siteless\0";
 
 	private const SITE_KEYS = ['line' => true, 'site' => true, 'sites' => true];
+
+	// What a render context's site slot keeps for the parameter join, which a caller's edit changes.
+	private const KEPT_SITE_KEYS = [RenderContextFact::PASSED_AT => true, RenderContextFact::CALLERS => true];
 
 	private RenderFactsAssembler $renderWalk;
 
@@ -91,6 +96,13 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 		$stripped = [];
 		foreach ($facts as $key => $value) {
 			if (isset(self::SITE_KEYS[$key])) {
+				if ($key === 'site' && is_array($value)) {
+					$kept = array_intersect_key($value, self::KEPT_SITE_KEYS);
+					if ($kept !== []) {
+						$stripped[$key] = $kept;
+					}
+				}
+
 				continue;
 			}
 

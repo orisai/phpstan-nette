@@ -385,7 +385,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   possibly there when another one renders, as an outside caller may run them in any order; a template created by a
   template factory a parameter, a local, a static locator, an array item or a nullsafe call holds is followed as one
   a property holds, and a template whose creation the analysis cannot tell (an untyped locator, a template parameter)
-  has its variables open instead of being an orphan with every variable undefined
+  has its variables open instead of being an orphan with every variable undefined; a template a method receives in a
+  parameter is, in a closed project or for a private method, what the calls of the method pass (a variable one caller
+  assigns and another does not possibly undefined, naming the latter; one no caller assigns undefined) where every call
+  of its name is a direct one the analysis follows, and a class taking a template parameter is analysed wherever it is
+  declared (before, only in a file creating a template or a Latte engine)
 - Latte: a typed template class is a contract: its properties, the template factory's (`$presenter`, `$control`,
   `$user`, …) included, are variables of the templates their class is paired with, typed as `{templateType}` types
   them, whether or not a render assigns them (read, like a `{templateType}` class, through PHPStan's reflection: a

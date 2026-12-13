@@ -15,6 +15,7 @@ use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
+use OriPhpstan\Nette\Latte\Bridge\TemplateParameterJoin;
 use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\PhpDoc\TypeStringResolver;
@@ -184,6 +185,8 @@ final class RendererVariables
 			}
 		}
 
+		$selected = TemplateParameterJoin::joined($selected);
+		$unrendered = TemplateParameterJoin::joined($unrendered);
 		if (!$traced && $unrendered !== []) {
 			$selected += $unrendered;
 			$traced = true;

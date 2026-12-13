@@ -6,12 +6,14 @@ use Closure as PhpClosure;
 use Latte\Engine as LatteEngine;
 use Nette\Application\UI\Presenter as UiPresenter;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\TemplateDirectoryListing;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\RenderContextTracer;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\ScopeValueTyper;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateParameters;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplatePathResolver;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
@@ -120,7 +122,8 @@ final class RenderFactsAssembler
 		?FileTypeMapper $fileTypeMapper = null,
 		array $eventHandlerSources = [],
 		?ValueDependencyLog $valueDependencies = null,
-		?Finality $finality = null
+		?Finality $finality = null,
+		?MethodCallIndex $callIndex = null
 	)
 	{
 		$this->locators = new TemplateLocators($templateLocators);
@@ -151,6 +154,7 @@ final class RenderFactsAssembler
 			$eventHandlerSources,
 			$valueDependencies,
 			$finality,
+			$callIndex,
 		);
 		$this->templateClasses = new TemplateClassCandidates(
 			$this->recognizer,
@@ -551,7 +555,7 @@ final class RenderFactsAssembler
 			return false;
 		}
 
-		if ($this->hasTemplateSurface($classReflection)) {
+		if ($this->hasTemplateSurface($classReflection) || $this->takesATemplate($classReflection)) {
 			return true;
 		}
 
@@ -706,6 +710,23 @@ final class RenderFactsAssembler
 				) {
 					return true;
 				}
+			}
+		}
+
+		return false;
+	}
+
+	// A first-party method taking a template object, which renders what its callers pass.
+	private function takesATemplate(ClassReflection $classReflection): bool
+	{
+		foreach ($classReflection->getNativeReflection()->getMethods() as $method) {
+			$file = $method->getFileName();
+			if (
+				$file !== false
+				&& $this->firstPartyPaths->contains($file)
+				&& TemplateParameters::takesTemplate($method)
+			) {
+				return true;
 			}
 		}
 

@@ -420,6 +420,7 @@ services:
 			eventHandlerSources: tagged(orisai.nette.tracing.eventHandlerSource)
 			valueDependencies: @latteValueDependencyLog
 			finality: @orisai.trace.finality
+			callIndex: @latteMethodCallIndex
 		autowired: false
 
 	# Template values typed by a per-body PHPStan scope pass, kept per body under the configuration's salt
@@ -433,6 +434,33 @@ services:
 			cache: @latteAnalysisCache
 			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
 			questions: @orisai.trace.openQuestions
+		autowired: false
+
+	# The calls of each method name first-party code writes, read ahead per file and kept per content hash, joining a
+	# template parameter over its callers (docs/internals/latte.md#a-template-parameter).
+	latteMethodCallIndex:
+		class: OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex
+		arguments:
+			paths: %paths%
+			fileFinder: @fileFinderAnalyse
+			parser: @orisai.trace.sharedRichParser
+			configured: @orisai.nette.configuredCalls
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallsReader
+		arguments:
+			index: @latteMethodCallIndex
+		tags:
+			- orisai.nette.firstPartyFileReader
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallsValueExtension
+		arguments:
+			index: @latteMethodCallIndex
+		tags:
+			- phpstan.resultCacheValueExtension
 		autowired: false
 
 	# The values extensions declare while a template value is typed, recorded into the envelope being computed.

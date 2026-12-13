@@ -370,6 +370,13 @@ left out in an open project and the parent's read stands for it (`AbstractRender
   property's answer per renderer class only.
 - Sites: `TemplatePropertyJudge`.
 
+### L8. A template parameter of a non-private method is open (compliant)
+
+Listed for contrast. In an open project a method outside code may call (public or protected) may be handed any
+template, so what its template parameter holds is open, whatever the scanned callers assign; only a private method,
+and every method in a closed project, is the join over its call sites ([latte.md](latte.md#a-template-parameter)). This
+is the compliant stopping point: nothing is assumed of callers the analysis does not see.
+
 ## DI
 
 ### D1. The containers the loader builds are all the configuration there is (*assumes*)

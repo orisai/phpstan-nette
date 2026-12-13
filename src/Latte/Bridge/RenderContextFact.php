@@ -3,6 +3,8 @@
 namespace OriPhpstan\Nette\Latte\Bridge;
 
 use function array_map;
+use function explode;
+use function implode;
 use function is_int;
 use function is_string;
 use function ksort;
@@ -32,6 +34,11 @@ final class RenderContextFact
 	public const CREATED_BY_CONTROL = 'control';
 
 	public const CREATED_BY_NEW = 'new';
+
+	// The keys of the site slot the parameter join reads.
+	public const PASSED_AT = 'passedAt';
+
+	public const CALLERS = 'callers';
 
 	// A creation whose class the trace cannot name.
 	public const CREATED_UNKNOWN = 'unknown';
@@ -86,6 +93,11 @@ final class RenderContextFact
 
 	private ?string $action;
 
+	private ?string $passedAt;
+
+	/** @var list<string>|null */
+	private ?array $callers;
+
 	/**
 	 * @param array<string, Registration> $filters
 	 * @param array<string, Registration> $functions
@@ -99,6 +111,7 @@ final class RenderContextFact
 	 * @param list<string> $lateTags
 	 * @param RenderSite|null $site
 	 * @param list<ContextCreation> $creations
+	 * @param list<string>|null $callers
 	 */
 	public function __construct(
 		string $label,
@@ -119,9 +132,13 @@ final class RenderContextFact
 		bool $own = false,
 		?array $site = null,
 		array $creations = [],
-		?string $action = null
+		?string $action = null,
+		?string $passedAt = null,
+		?array $callers = null
 	)
 	{
+		$this->passedAt = $passedAt;
+		$this->callers = $callers;
 		$this->action = $action;
 		$this->own = $own;
 		$this->site = $site;
@@ -176,6 +193,10 @@ final class RenderContextFact
 			self::siteFromArray($data['site']),
 			self::creationsFromArray($data['creations']),
 			is_string($data['site']['action'] ?? null) ? $data['site']['action'] : null,
+			is_string($data['site'][self::PASSED_AT] ?? null) ? $data['site'][self::PASSED_AT] : null,
+			is_string($data['site'][self::CALLERS] ?? null) ? self::callersFromString(
+				$data['site'][self::CALLERS],
+			) : null,
 		);
 	}
 
@@ -341,6 +362,24 @@ final class RenderContextFact
 		return $this->creations;
 	}
 
+	// For a render inside a call made by the way into the renderer's code, of a template object the trace follows from
+	// its creation, the site of that call (Callers\MethodCallIndex): the object the call passes.
+	public function getPassedAt(): ?string
+	{
+		return $this->passedAt;
+	}
+
+	// For a template object the method received in a parameter, where every call passing it is written - the
+	// method's callers in a closed project, or of a private method - when that is all the ways in; null otherwise.
+
+	/**
+	 * @return list<string>|null
+	 */
+	public function getCallers(): ?array
+	{
+		return $this->callers;
+	}
+
 	/**
 	 * @return list<string>
 	 */
@@ -371,9 +410,38 @@ final class RenderContextFact
 			'tags' => self::registrationsToArray($this->tags),
 			'lateTags' => $this->lateTags,
 			'own' => $this->own,
-			'site' => $this->site ?? ($this->action === null ? null : ['action' => $this->action]),
+			'site' => $this->siteToArray(),
 			'creations' => $this->creations,
 		];
+	}
+
+	// The slot keeps beside the site what the parameter join reads (getPassedAt(), getCallers()), which the siteless
+	// facts keep (LatteRenderFactsValueExtension::sitelessKey()).
+
+	/**
+	 * @return array<string, int|string|null>|null
+	 */
+	private function siteToArray(): ?array
+	{
+		$site = $this->site ?? ($this->action === null ? null : ['action' => $this->action]);
+		$parameter = [];
+		if ($this->passedAt !== null) {
+			$parameter[self::PASSED_AT] = $this->passedAt;
+		}
+
+		if ($this->callers !== null) {
+			$parameter[self::CALLERS] = implode("\n", $this->callers);
+		}
+
+		return $parameter === [] ? $site : ($site ?? []) + $parameter;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function callersFromString(string $callers): array
+	{
+		return $callers === '' ? [] : explode("\n", $callers);
 	}
 
 	/**

@@ -153,6 +153,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'bodies' => self::ANSWERS,
 			],
 			'Latte/Bridge/AbsentClassLog.php' => ['frames' => self::READ_LOG],
+			'Latte/Bridge/Callers/MethodCallIndex.php' => array_fill_keys(['files', 'sites'], self::INPUT_ONLY),
 			'Latte/Bridge/LifecycleSiteFacts.php' => array_fill_keys(
 				['layouts', 'setFiles', 'mutations', 'views', 'entries', 'formulaViews', 'unsentSetups'],
 				self::PER_TRACE,
@@ -215,7 +216,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'scope passes kept by the open questions\' rules (consulted questions, cuts, taint)',
 			),
 			'Latte/Bridge/Tracing/TemplateEffects.php' => array_fill_keys(
-				['engineValues', 'origins', 'creators', 'held', 'unattributed', 'located', 'freshCreations'],
+				['engineValues', 'origins', 'creators', 'held', 'unattributed', 'parameters', 'unattributedEntries', 'located', 'freshCreations'],
 				self::PER_TRACE,
 			),
 			'Latte/Bridge/Tracing/TemplatePathResolver.php' => ['readSet' => self::PER_TRACE],

@@ -24,6 +24,7 @@ use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Summary\BodyNodes;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PhpParser\Node;
+use PhpParser\Node\ClosureUse;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -31,11 +32,14 @@ use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\AssignOp\Coalesce;
+use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\BinaryOp;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Include_;
+use PhpParser\Node\Expr\List_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -44,12 +48,16 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\StaticVar;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Echo_;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Function_;
+use PhpParser\Node\Stmt\Global_;
 use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -113,6 +121,8 @@ final class TemplateEffects
 
 	private const EITHER_PREFIX = 'either:';
 
+	private const HELD_PREFIX = 'held:';
+
 	private const EITHER_SEPARATOR = "\0|";
 
 	private TemplateRecognizer $recognizer;
@@ -144,6 +154,12 @@ final class TemplateEffects
 
 	/** @var array<string, string> */
 	private array $unattributed = [];
+
+	/** @var array<string, array{string, string}> */
+	private array $parameters = [];
+
+	/** @var array<string, true> */
+	private array $unattributedEntries = [];
 
 	private ?TemplateLocators $locators;
 
@@ -1938,14 +1954,21 @@ final class TemplateEffects
 	}
 
 	// A local the trace holds no object in that is typed as a template (a parameter, the result of a call it does not
-	// read): a template object it cannot attribute, open (unattributedIn()).
+	// read): a template object it cannot attribute, open (unattributedIn()). A parameter a call binds holds what the
+	// caller's argument holds, so one held there is the same object down the calls.
 	private function heldTemplate(Expr $expr, Frame $frame): ?string
 	{
-		if (!$expr instanceof Variable || !is_string($expr->name) || $expr->name === 'this' || $frame->isForeign()) {
+		if (!$expr instanceof Variable || !is_string($expr->name) || $expr->name === 'this') {
 			return null;
 		}
 
-		$identity = 'held:' . self::local($frame, $expr->name);
+		$bound = $frame->getCaller() === null ? null : $frame->boundParameter($expr->name);
+		$passed = $bound === null ? null : $this->heldTemplate($bound[0], $bound[1]);
+		if ($passed !== null || $frame->isForeign()) {
+			return $passed;
+		}
+
+		$identity = self::HELD_PREFIX . self::local($frame, $expr->name);
 		if (!array_key_exists($identity, $this->held)) {
 			$readSet = [];
 			$type = TypeCombinator::removeNull($this->typer->typeOf($expr, $frame, $readSet));
@@ -1958,8 +1981,141 @@ final class TemplateEffects
 		}
 
 		$this->unattributed[$identity] = $frame->label();
+		$node = $frame->getNode();
+		if (
+			$frame->getCaller() === null
+			&& $node instanceof ClassMethod
+			&& self::isUnwrittenParameter($node, $expr->name)
+		) {
+			$this->parameters[$identity] = [$frame->getLexicalClass()->getName(), $node->name->toString()];
+		}
 
 		return $identity;
+	}
+
+	private static function isParameter(Expr $expr, Frame $frame): bool
+	{
+		if (!$expr instanceof Variable || !is_string($expr->name)) {
+			return false;
+		}
+
+		foreach ($frame->getNode()->params as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $expr->name) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// A parameter the method takes by value, one at a time, and never writes: what it holds is what each call passes.
+	private static function isUnwrittenParameter(ClassMethod $method, string $name): bool
+	{
+		$declared = false;
+		foreach ($method->params as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $name) {
+				if ($param->byRef || $param->variadic) {
+					return false;
+				}
+
+				$declared = true;
+			}
+		}
+
+		return $declared && (new NodeFinder())->findFirst(
+			$method->stmts ?? [],
+			static fn (Node $node): bool => (
+				($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp)
+					&& self::writes($node->var, $name)
+			)
+				|| ($node instanceof AssignRef && self::writes($node->expr, $name))
+				|| ($node instanceof Foreach_
+					&& (
+						self::writes($node->valueVar, $name)
+						|| ($node->keyVar !== null && self::writes($node->keyVar, $name))
+					))
+				|| (($node instanceof Unset_ || $node instanceof Global_) && self::writesAny($node->vars, $name))
+				|| ($node instanceof StaticVar && self::writes($node->var, $name))
+				|| ($node instanceof ClosureUse && $node->byRef && self::writes($node->var, $name))
+				|| ($node instanceof Variable && !is_string($node->name))
+				|| ($node instanceof FuncCall
+					&& $node->name instanceof Name
+					&& in_array($node->name->toLowerString(), ['extract', 'parse_str'], true)),
+		) === null;
+	}
+
+	/**
+	 * @param array<Expr> $exprs
+	 */
+	private static function writesAny(array $exprs, string $name): bool
+	{
+		foreach ($exprs as $expr) {
+			if (self::writes($expr, $name)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private static function writes(Expr $target, string $name): bool
+	{
+		if ($target instanceof Variable) {
+			return $target->name === $name;
+		}
+
+		if ($target instanceof Array_ || $target instanceof List_) {
+			foreach ($target->items as $item) {
+				if ($item !== null && self::writes($item->value, $name)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	// Where the call entering the body is written, the caller's file and the call's end; null for a body entered from
+	// outside or a closure.
+	public static function entering(Frame $frame): ?string
+	{
+		$caller = $frame->getCaller();
+		$call = $frame->getCall();
+
+		return $caller === null || $call === null ? null : $caller->getFile() . "\0" . $call->getEndFilePos();
+	}
+
+	// A template object the trace holds no creation of (heldTemplate()), or one that may be one.
+	public static function isHeld(string $identity): bool
+	{
+		foreach (self::eitherOf($identity) as $member) {
+			if (strncmp($member, self::HELD_PREFIX, strlen(self::HELD_PREFIX)) === 0) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	// The class and method of a template object the method received from outside in a parameter it never writes
+	// (heldTemplate()): what its callers pass.
+
+	/**
+	 * @return array{string, string}|null
+	 */
+	public function parameterOf(string $identity): ?array
+	{
+		return $this->parameters[$identity] ?? null;
+	}
+
+	// The calls entering a body of another object where a template call's receiver held no object the trace follows.
+
+	/**
+	 * @return array<string, true>
+	 */
+	public function getUnattributedEntries(): array
+	{
+		return $this->unattributedEntries;
 	}
 
 	// The method creating or receiving a template object whose creation the trace cannot attribute: its variables,
@@ -2104,6 +2260,10 @@ final class TemplateEffects
 		$identities = self::identities(Values::of($expr, $frame, $state, $this->hooks()));
 		if ($identities === []) {
 			$held = $this->heldTemplate($expr, $frame);
+			$entering = self::entering($frame);
+			if ($held === null && $entering !== null && $frame->isForeign() && self::isParameter($expr, $frame)) {
+				$this->unattributedEntries[$entering] = true;
+			}
 
 			return $held === null ? null : [$held, false];
 		}

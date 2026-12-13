@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
+use OriPhpstan\Nette\Latte\Bridge\TemplateParameterJoin;
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use PhpParser\Node\Name\FullyQualified;
 use PHPStan\DependencyInjection\Container;
@@ -277,8 +278,9 @@ final class RenderTimeCustoms
 			}
 		}
 
+		$selected = TemplateParameterJoin::joined($selected);
 		if ($selected === []) {
-			$selected = $unrendered;
+			$selected = TemplateParameterJoin::joined($unrendered);
 		}
 
 		ksort($selected, SORT_STRING);

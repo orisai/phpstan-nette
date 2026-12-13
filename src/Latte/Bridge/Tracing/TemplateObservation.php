@@ -26,6 +26,9 @@ final class TemplateObservation
 	/** @var array{file: string, line: int, class: string|null}|null */
 	private ?array $site;
 
+	/** @var list<string> */
+	private array $through;
+
 	/** @var array<TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, array<string, true>> */
 	private array $late = [
 		TemplateRegistry::FILTER => [],
@@ -36,6 +39,7 @@ final class TemplateObservation
 
 	/**
 	 * @param array{file: string, line: int, class: string|null}|null $site
+	 * @param list<string> $through
 	 */
 	public function __construct(
 		int $id,
@@ -46,9 +50,11 @@ final class TemplateObservation
 		bool $conventional,
 		TemplateRegistry $registry,
 		?string $fileSite = null,
-		?array $site = null
+		?array $site = null,
+		array $through = []
 	)
 	{
+		$this->through = $through;
 		$this->site = $site;
 		$this->fileSite = $fileSite;
 		$this->conventional = $conventional;
@@ -106,6 +112,16 @@ final class TemplateObservation
 	public function getSite(): ?array
 	{
 		return $this->site;
+	}
+
+	// The calls the render is inside of, innermost first, each where it is written (TemplateEffects::entering()).
+
+	/**
+	 * @return list<string>
+	 */
+	public function getThrough(): array
+	{
+		return $this->through;
 	}
 
 	public function getRegistry(): TemplateRegistry

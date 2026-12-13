@@ -2606,6 +2606,29 @@ precision", "Precise optional key over an open shape" and "Conditional means may
   optional. A method returning a literal but declaring only `array` stays dynamic (PHPStan does not infer it, and the
   name reading reads no other body).
 
+## A template parameter is what its callers pass, coordinator's defaults of 2026-12-13 (owner to confirm)
+
+A method taking the template in a parameter was an entry whose template the trace held nothing of: in an open project
+a variable only the callers assigned was certainly undefined where the class qualified, and a class whose file creates
+no template and no engine was not walked at all, so its template was joined over the traced callers only — its answer
+depended on file layout (false in both directions).
+
+- **A class with a first-party method taking a template parameter qualifies**; a static such method is an entry too;
+  the parameter of an entry is a held template, open (`OPEN_UNATTRIBUTED`).
+- **In a closed project, and for a private method in an open one, the method's template is the join over its call
+  sites**: every caller assigns → defined, some → possibly undefined with a tip naming a caller that does not, none →
+  undefined ([latte.md](latte.md#a-template-parameter)).
+- **Any call site the analysis cannot attribute keeps the method open**: a string or first-class callable naming it, a
+  DI configuration calling it, a call outside a named method, a caller passing a template it does not follow, a magic,
+  attributed, lifecycle or vendor-declared method name, a body writing the parameter. Calls are matched by name,
+  which can only keep a method open.
+- **No call site keeps the entry**, as the library counts an uncalled public method (the ruling of 2026-11-17 dropping
+  an uncalled public method in an application is not applied in Latte; [follow-ups](follow-ups.md#latte)).
+- **One hop**: a call site counts only as the outermost entry of a chain; two methods passing the template keep it open.
+- **A non-private method in an open project stays open**: the compliant stopping point
+  ([lsp-violations.md](lsp-violations.md#l8-a-template-parameter-of-a-non-private-method-is-open-compliant)).
+- **A constructor storing its template parameter into the template property** (promoted too) replaces the template.
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction
