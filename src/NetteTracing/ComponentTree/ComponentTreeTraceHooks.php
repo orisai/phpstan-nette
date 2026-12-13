@@ -94,7 +94,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		$this->overrides = $overrides;
 		$this->nette = $nette;
 		$this->reflectionProvider = $reflectionProvider;
-		$this->tree = $tree ?? new ComponentTreeModel($reflectionProvider, $overrides);
+		$this->tree = $tree ?? new ComponentTreeModel($reflectionProvider, $overrides, false, $types, $boundary);
 		$this->declared = new DeclaredClasses($reflectionProvider, $memo, $types, $boundary);
 		$this->boundary = $boundary;
 		$this->factories = $factories;
@@ -450,7 +450,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	 */
 	public function getReadFiles(): array
 	{
-		return $this->declared->getReadFiles();
+		return [...$this->declared->getReadFiles(), ...$this->tree->getReadFiles()];
 	}
 
 	// A call that may return a container whose body is not entered, or a followed one: an allocation for the core, which

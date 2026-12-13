@@ -160,6 +160,21 @@ attachment traces with the scope and N1 for a class nothing extends (status per 
     control's `setValue()` do not forget a remembered `getValue()` (`BaseControl` is not stubbed,
     `ChoiceControl::setValue()`'s PHPDoc names `BackedEnum`, absent on PHP 7.4). A union receiver is not narrowed by
     `isFilled()`: PHPStan asks a type-specifying extension on one class only.
+- **Loops over a known array** (2026-12-13; design-rulings.md "Names a loop or a choice gives"): a loop variable over
+  an array the domain knows item by item gives each name optional, never certain, because only the core binds a loop
+  variable item by item. For `foreach ($presets as $name => [$caption, $key])` over a local literal (the shape seen on
+  a consumer application) to add each name for certain the core's `SummaryBuilder::unrolled()` would need, under the
+  conditions it already checks (a few items, no early leave in the body, no write of a loop variable): (1) an iterated
+  local whose every write is one array literal and whose items nothing writes, the literal taken as the items (or the
+  domain answering the items through a hook, as `TraceHooks::iterated()` answers objects), a class constant's value
+  likewise; (2) a destructured value variable (`[$a, $b]`, `['k' => $a]`), each variable bound to the item's value at
+  its literal keys (`Frame::withBoundLocals()` per variable, `null` where the item is no literal); (3) the items of a
+  literal deduplicated by key (`['a' => 1, 'a' => 2]` runs once, with the later value; the unrolling runs it twice
+  today, which adds the same name twice). With those the domain needs no change: `literalsOf()` reads a bound local
+  first. Not wanted from the core: PHPStan's types in the IR, a loop over `count()`.
+- **Several names for a read**: only adds take several names (`addedNames()`, PHPStan's constant strings among them);
+  a read or removal under a name that is one of several (`$form[$flag ? 'a' : 'b']`, a loop variable over a known
+  array) still resolves no child, as before.
 - **Defaults written with `setDefaults()`/`setValues()`** on a form or container are read back unconverted (an `int`
   from a text input); documented as a limitation, the version review's finding F10 ([supported-versions.md](supported-versions.md#findings)),
   open for the owner's decision.

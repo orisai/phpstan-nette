@@ -253,6 +253,7 @@ final class ObjectIdentityTest extends BaseTestCase
 				'definitions' => 'a',
 				'stores' => 'aa',
 				'writes' => 'a',
+				'writesItems' => 'a',
 			],
 			'NetteTracing/ComponentTree/ComponentTreeTraceHooks.php' => ['construction' => 'b'],
 			'NetteTracing/SignalWiring.php' => ['of' => 'cc'],

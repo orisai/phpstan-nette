@@ -2556,6 +2556,42 @@ reported every one `Undefined variable` (certain, false for `$control` and `$fla
   absence of the conditionally attached container itself (PHPStan's "might not exist" for `known`) is not reported,
   as a conditionally added field never was.
 
+## Names a loop or a choice gives, coordinator's defaults of 2026-12-13 (owner to confirm)
+
+Seen on a consumer application right after the Latte-forms bridge gained its possibly level: a form adding buttons in
+`foreach ($presets as $presetName => [$caption, $presetKey])` over a local array literal was opened by `dynamic_name`,
+so every `{input presetAll}` of its template was `possiblyUnknownControl`. The rulings it rests on: "Soundness over
+precision", "Precise optional key over an open shape" and "Conditional means maybe" (Soundness).
+
+- **A name among a few known ones is an optional key, the form stays closed.** An add whose name is provably one of at
+  most eight names adds each as `name?` and opens nothing; more names open the container for `DYNAMIC_NAME` as before.
+  Provably one of: the key or the value (destructured too, by the literal keys leading to the variable) of a foreach
+  over an array known item by item (an array literal, a class constant, a local or bound parameter every write of which
+  is one and whose items nothing writes or may take by reference), either arm of a ternary, and in first-party code
+  PHPStan's union of constant strings for the argument where no local it reads is written in a way PHPStan types
+  imprecisely (forms.md, "Names PHPStan types"). The same add call gives every name the same control class; what a
+  destructuring feeds the label does not matter. Consumers: `{input presetAll}` is silent (a conditionally added field
+  never was a finding) and `{input nope}` on the now closed form is a certain `unknownControl`; a handler's
+  `$values->street` reads a nullable value, as for any optional field. Pinned by `MatrixAssert/LoopNames` and
+  `FormMacroLoopNamesSpawnTest`.
+- **Certain needs the core's unrolling.** "Every key exactly once" is provable only by binding the loop variable item by
+  item, which the core does for a foreach over an array literal written in its head with a plain value variable
+  (owner-approved 2026-11-26). A local array, a constant or a destructured value gives optional names only, even
+  where the body adds on every iteration; the core change that would make them certain is in follow-ups.md (Forms,
+  "Loops over a known array"). Chosen over opening the form: optional names lose only presence, and everything else
+  the shape proves (no other name, each name's class) holds.
+- **A body that may skip or stop an iteration** (`continue`, `break`, `return`, a throwing call before the add) adds
+  each name optional, the same as a loop the core cannot unroll: nothing else is added, so the form stays closed.
+- **An array that may change is not known.** An element written or appended (also on some path only: `if ($x) {
+  $names[] = 'c'; }`), an element unset, a by-reference foreach over it, the array handed to a method, a static call
+  or a `new` (by reference or not, the trace cannot tell scope-free) leave its names dynamic, also through PHPStan's
+  type: PHPStan 2.4.0 keeps `array{'a', 'b'}` after `foreach ($names as &$one) { $one .= '_x'; }`.
+- **An empty known array adds nothing** and opens nothing.
+- **A name PHPStan types as constant strings outside a loop** (`'preset' . ucfirst($key)`, `array_keys(self::X)`, a
+  method declaring `@return array{a: string, b: string}`) is read like a local with several literal writes: each
+  optional. A method returning a literal but declaring only `array` stays dynamic (PHPStan does not infer it, and the
+  name reading reads no other body).
+
 ## The tracing core's public API, 2026-11-29
 
 - **The domains use only the core's public API** (applying "The tracing core is framework-neutral" to the extraction

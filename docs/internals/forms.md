@@ -2384,13 +2384,36 @@ that answered before (an in-file walk and indexed shapes) was deleted on 2026-11
   values (`getValues()` and its siblings) is taken as changing no child. The modelled methods are pinned on the real
   forms by `FormValuesParityTest::testTheModifiersTheFormsDomainModels()` beside the existing value pins.
 - **Names held in locals.** The tree's adds and reads take a name from the argument scope-free
-  (`ComponentTreeModel::literalsOf()`): a literal, a class constant, a concatenation of them, a parameter bound to one
-  through the bodies entered, and a local every write of which in the body gives one — a plain assignment, a foreach over
-  an array literal —, in any order, so an add of a local written with several names adds each on some paths only (at
-  most 8). A compound or by-reference assignment, a destructuring, a variable variable, a closure capturing it by
-  reference and a by-reference argument of a function (by its reflection; `extract()`, `parse_str()`) leave the name
-  unknown. The assumption: a method or constructor taking the local by reference does not change it (as
-  `DeclaredClasses` takes a local assigned once).
+  (`ComponentTreeModel::literalsOf()`): a literal, a class constant, a concatenation of them, either arm of a ternary,
+  a parameter bound to one through the bodies entered, and a local every write of which in the body gives one — a plain
+  assignment, the key or the value (destructured too, `as $name => [$label, $key]`, by the literal keys leading to the
+  variable) of a foreach over an array known item by item —, in any order, so an add of a local written with several
+  names adds each on some paths only (at most 8, `MAX_NAMES`; more opens the container for `DYNAMIC_NAME` as before),
+  and a foreach over an empty array none. An array is known item by item (`ComponentTreeModel::itemsOf()`) as an array
+  literal whose keys are literal or implicit (a key written again keeps its place and takes the later value), a class
+  constant (its value by native reflection, as a string constant), or a local or a bound parameter every write of
+  which is one of them and whose items nothing writes (`writesItems()`: no element assigned, appended, incremented or
+  unset, none taken by reference, the array not iterated by reference nor an element made a loop variable, and neither
+  the array nor an element handed to a call that may take it by reference — a function by its reflection, any method,
+  static call or `new`). A compound or by-reference assignment, a destructuring assignment, a variable variable, a
+  closure capturing it by reference and a by-reference argument of a function (by its reflection; `extract()`,
+  `parse_str()`) leave the name unknown. The assumption: a method or constructor taking a scalar local by reference
+  does not change it (as `DeclaredClasses` takes a local assigned once); an array local handed to one is not read.
+- **Names PHPStan types.** An add whose name the scope-free reading does not know takes, in first-party code where the
+  forms trace has a scope typer (`ComponentTreeModel::addedNames()`), PHPStan's type of the argument when it is a
+  union of at most 8 constant strings, each possibly added (`array_keys(self::PRESETS)`, `'preset' . ucfirst($key)` over
+  a literal, a method returning an array shape, `array_map()` PHPStan folds). The type is taken only where every local
+  it reads is a parameter the body leaves unchanged or one written by plain assignments and foreach loops over such
+  expressions, the items of each iterated local written nowhere (`typable()`): PHPStan 2.4.0 keeps `array{'a', 'b'}`
+  after `foreach ($names as &$one) { $one .= '_x'; }`, and an array appended to on some path is not read. The files
+  the type rests on join the trace's read set (`getReadFiles()`). The component tree's own trace (presenter and
+  control children) has no typer and reads names scope-free only.
+- **A name is never certain from a loop the core does not unroll.** A name a loop variable gives is added on some
+  paths only even where the array is known and the body adds on every iteration: only the core's unrolling (below)
+  binds the variable item by item, and it unrolls a foreach over an array literal written in the loop's head with a
+  plain value variable. `foreach ($presets as $name => [$label])` over a local literal therefore gives each name
+  optional and the form closed (`MatrixAssert/LoopNames`, `FormMacroLoopNamesSpawnTest`); what the core would need
+  for certain is in follow-ups.md (Forms, "Loops over a known array").
 - **A loop over a few literal items runs once per item** (owner-approved 2026-11-26). A `foreach` over an array literal
   of up to eight plain items (no unpacking, no reference, keys literal or implicit) whose body has no `break`,
   `continue`, `return`, `throw`, `goto` or `yield` of its own and writes neither loop variable (no assignment, increment,
@@ -3286,7 +3309,7 @@ wizards; DTO mapping; forms held in an object property (`$this->form`); generic 
 | Limitation                                                | Cause                                                                                                                                                                                                                                           | Workaround                                                                |
 |-----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
 | Magic `add*` methods via `extensionMethod()`              | Runtime `__call` registrations aren't real methods, so PHPStan can't see them and no shape is inferred.                                                                                                                                          | [Add a real component](#magic-add-methods-are-not-supported) — offset assignment or extend + shared trait. |
-| Dynamic / non-constant component names                    | `addContainer($name)` / `addComponent(new Foo(), $bar)` with a non-literal name can't be keyed; the child resolves to `unknown`. A removal by non-literal name opens the shape.                                                                 | Use a constant string name.                                               |
+| Dynamic / non-constant component names                    | `addContainer($name)` / `addComponent(new Foo(), $bar)` with a non-literal name can't be keyed; the child resolves to `unknown`. A removal by non-literal name opens the shape. A name among at most eight known ones (a loop over a known array, a ternary, a union of constant strings PHPStan types) adds each as optional, never as certain unless the core unrolls the loop. | Use a constant string name, or loop over an array literal written in the `foreach` itself with a plain value variable. |
 | `setMappedType()` with a non-literal or conditional class | Only a direct `setMappedType(Dto::class)` statement with a class-constant literal is captured; otherwise the container falls back to the crate/array shape.                                                                                     | Call it unconditionally with a `Dto::class` argument.                     |
 | Value-side inputs still read the **asking scope**          | Names and nested container classes are scope-free (see [A shape does not depend on who asks](#a-shape-does-not-depend-on-who-asks)), but other walk inputs are still typed through the consumer's scope: a control assigned as `$form['x'] = $control` whose class the builder's own code does not name, `addComponent($control, 'x')`, modifier arguments (`setRequired($flag)`, `setItems($items)`, `setNullable($n)`), a choice control's item keys from a variable, a replicator's own class (`$rep = $form->addDynamic(…)`). Where a consumer's scope binds the same variable name these can differ by who asked first. | Pass literals to modifiers in builders read from other files. |
 | `eval()` / `extract()` in a form-building method          | The body can't be analysed and the shape opens.                                                                                                                                                                                                 | Don't use them in a builder.                                              |

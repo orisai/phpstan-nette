@@ -130,9 +130,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   form copied into an array, a property, a static property or a closure's result is read through the copy as its
   class, as do aliases, rebinds, constructor builds, `addDynamic()` chains, a
   removal under a dynamic name, custom button classes and names held in locals (a literal, a class constant or a
-  concatenation of them in every write of the local, an iterated array literal; several names each possibly added, while
-  a `foreach` over an array literal of up to eight items whose body leaves early nowhere and writes neither loop
-  variable adds each for certain, also through a helper it calls), and a
+  concatenation of them in every write of the local, either arm of a ternary, the key or the value, destructured too,
+  of a `foreach` over an array known item by item — an array literal, a class constant, a local holding one whose items
+  nothing writes — and in first-party code the constant strings PHPStan types the name as, `array_keys()` of a constant
+  or a method's array shape; several names, at most eight, each possibly added and the form staying closed, while a
+  `foreach` over an array literal of up to eight items whose body leaves early nowhere and writes neither loop variable
+  adds each for certain, also through a helper it calls), and a
   method handed the form by calls on `$this` gets what the calls hand it, an add through `getForm()`, `getParent()` or
   `lookup(X::class)` of a child the trace holds (`$form['a']->getForm()->addText('late')`) is the form's, a switch flag
   (`setRequired($flag)`, `setNullable()`, `setDisabled()`, `setOmitted()`, `checkDefaultValue()`) PHPStan types `true`
@@ -250,7 +253,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Components: a read of a child no path holds (`$this['x']`, `getComponent('x')`) on a presenter or control is
   reported from the component tree — certain where the method creates the container, possible where the child is
   held on some paths only or the container may hold children the analysis does not name (a later method, a subclass,
-  a dynamic name; a name held in a local every write of which is a literal is known), certain on a class no first-party code can add the child to (every add, handing and subclass
+  a dynamic name; a name held in a local every write of which is a literal, or a loop variable over an array known
+  item by item, is known), certain on a class no first-party code can add the child to (every add, handing and subclass
   factory of the project indexed, counted only where its receiver or the value handed may be of the class by its
   type and a written value may be a component, a constructor's parameter being what the calls of the constructor pass, named in the tip where one may),
   guarded by `isset()`, `offsetExists()`, a
