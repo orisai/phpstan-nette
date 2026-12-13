@@ -4,13 +4,16 @@ namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
+use function array_keys;
+use function implode;
 use function usort;
 
 /**
  * @phpstan-import-type Pending from PendingFormMacroCollector
  */
 // A form macro naming a control absent from every form of its renderers, some of them open only for outside adds: the
-// control does not exist where nothing first-party code may do adds it to any of those forms.
+// control does not exist where nothing first-party code may do adds it to any of those forms, and may not exist where
+// something may, the tip naming what.
 final class FormMacroPendingJudgement implements PendingJudgement
 {
 
@@ -33,13 +36,26 @@ final class FormMacroPendingJudgement implements PendingJudgement
 			}
 
 			$seen[$key] = true;
+			$reasons = [];
 			foreach ($questions as [$renderer, $name, $class]) {
-				if ($adds->reasons($renderer, $name, [$class]) !== []) {
-					continue 2;
+				foreach ($adds->reasons($renderer, $name, [$class]) as $reason) {
+					$reasons[$reason] = true;
 				}
 			}
 
-			$errors[] = LatteFormsRule::unknownControl($path, $formName, $renderers, $file, $line);
+			$errors[] = $reasons === []
+				? LatteFormsRule::unknownControl($path, $formName, $renderers, $file, $line)
+				: LatteFormsRule::possiblyUnknownControl(
+					$path,
+					$formName,
+					$renderers,
+					'Code outside the method building the form may add it: ' . implode(
+						'; ',
+						array_keys($reasons),
+					) . '.',
+					$file,
+					$line,
+				);
 		}
 
 		return $errors;

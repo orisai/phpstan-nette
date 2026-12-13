@@ -25,9 +25,11 @@ adapters (`Latte\Version\Latte2\FormSiteScanner`, value objects `Latte\Forms\For
 `ControlReference`), because it is written against a Latte version's own tokens; the bridge's
 `FormMacroCollector` reads it as `ExtractedFacts::getFormSites()`.
 
-The check is **one-sided by construction**. It reports a name only when it can prove the name is
-absent; every situation it cannot resolve is silent. Read *Silence, and what it does not mean*
-below before you draw any conclusion from a clean run.
+The check has **two levels**, like PHPStan's own offset checks. It reports a name as absent only when it can prove it
+absent on every form that may render the template; where some form is open, or lacks the name while another holds it,
+it reports the name as possibly absent, the tip naming why (owner's ruling of 2026-12-13, design-rulings.md). Only a
+template no form resolves for is silent. Read *Silence, and what it does not mean* below before you draw any
+conclusion from a clean run.
 
 ## Enabling it
 
@@ -54,7 +56,7 @@ Both services are registered either way — the aggregate-rule discipline the La
 but return before they read the store, scan a template or resolve a shape, so analysis output with
 any of the three off is byte-identical to the bridge being absent.
 
-## The five diagnostics
+## The diagnostics
 
 | Identifier | Meaning | Reported at | Example message |
 |---|---|---|---|
@@ -63,8 +65,21 @@ any of the three off is byte-identical to the bridge being absent.
 | `orisai.nette.latteForms.containerAsControl` | `{input}` / `{label}` / `{inputError}` / `n:name` names a **container** (or a replicator) | the reference's line | `Component 'address' on form 'userForm' is a container, not a control (X).` |
 | `orisai.nette.latteForms.controlAsContainer` | `{formContainer}` / `n:formContainer` names a **control** | the reference's line | `Component 'email' on form 'userForm' is a control, not a container (X).` |
 | `orisai.nette.latteForms.labellessControl` | `{label}` / `n:label` names a control whose `getLabel()` is vendor's label-bypassing one | the reference's line | `Control 'save' on form 'userForm' is a Nette\Forms\Controls\SubmitButton, which renders no label (X).` |
+| `orisai.nette.latteForms.possiblyUnknownControl` | no resolved form is known to hold the name, and some form is open or not resolved, or holds it while another lacks it | the reference's line | `Control 'nope' may not exist on form 'simpleForm' (X, Y).` |
+| `orisai.nette.latteForms.possiblyContainerAsControl` | `containerAsControl` on some resolved form, not proven on all | the reference's line | `Component 'address' on form 'userForm' may be a container, not a control (X, Y).` |
+| `orisai.nette.latteForms.possiblyControlAsContainer` | `controlAsContainer` on some resolved form, not proven on all | the reference's line | `Component 'email' on form 'userForm' may be a control, not a container (X, Y).` |
+| `orisai.nette.latteForms.possiblyLabellessControl` | `labellessControl` on some resolved form, not proven on all | the reference's line | `Control 'save' on form 'userForm' may be a Nette\Forms\Controls\SubmitButton, which renders no label (X, Y).` |
 
-All five are ordinary, ignorable and baselinable, and all are reported on the `.latte` file and line —
+A possibly finding carries a tip naming the evidence, form by form, in the sentences of the forms findings: `It exists
+on the form of Y.` / `It fits the macro on the form of Y.` / `Its kind on the form of Y is not known.`, `It is missing on
+the form of X.`, `It does not fit the macro on the form of Y either.`, `The form of Y opened by: subclass,
+unfollowed_call.` (the `UnknownReason` codes the Forms extension prints, outside reasons and the subclass of an open
+project included) and `The form of Y is not resolved.` A name is never certain and possibly at once: a reference gets
+at most one finding, the type one when some form contradicts the macro, its tip then also naming the forms lacking the
+name. A possibly type finding needs real evidence: a form on which the name IS of the other kind. A name no form
+identifies, or one only open forms may hold, is at most possibly absent.
+
+All nine are ordinary, ignorable and baselinable, and all are reported on the `.latte` file and line —
 never on the PHP builder. The macro a `containerAsControl` or `controlAsContainer` finding names is typed as PHPStan's error type
 (`FormMacroTypeResolver::isUnfitAt()`), from the rule's own per-reference verdict (`MacroVerdict::of()`: a guarded or
 nameless reference and a pending absence have none), so PHPStan adds nothing on it and an error type never stands
@@ -180,18 +195,17 @@ with a whole value on the call's line; a line holding references of several macr
 This is the section to read before treating a clean run as a clean codebase. **Three properties of
 the design are honest limits, not bugs:**
 
-**1. One unresolvable renderer silences the WHOLE site, not merely its own share.** Both identifiers
+**1. One unresolvable renderer makes the WHOLE site possible, not merely its own share.** The certain identifiers
 require that *every* linked renderer resolved the named component. If a template is linked to three
 renderer classes and one of them does not resolve `userForm` — the builder is a `createComponent*`
 the walk cannot follow, the component is added by a parent, the class does not exist any more — then
-the site is skipped entirely. You lose the checking the two renderers that *did* resolve would have
-given, not just the third's share. This is deliberate: that renderer may render this template with a
-form of its own, so the forms that did resolve are a subset, and a name absent from a subset is
-absent from nothing.
+what the two resolved forms prove is reported as possibly, the tip naming the third as not resolved. This is
+deliberate: that renderer may render this template with a form of its own, so the forms that did resolve are a subset,
+and a name absent from a subset is not proven absent. A template on which NO renderer resolves the form is skipped.
 
 **2. Silence is indistinguishable from clean.** There is no "this site was skipped" signal, no
 counter, no advisory identifier. A template with no findings may be fully checked and correct, or it
-may be a template the join gave up on at the first hop. Nothing in the output tells the two apart.
+may be a template no linked renderer resolves a form for. Nothing in the output tells the two apart.
 If you need to know which one you are looking at, the answer has to come from
 `dumpLatteDiscovery()` (are the links there?) and the Forms extension's own shape dumps (is the form
 closed?), not from the absence of an error.
@@ -199,7 +213,8 @@ closed?), not from the absence of an error.
 **3. A wrong discovery-store entry costs detection, silently.** The derived store
 (`orisai.nette.latte.discovery.storePath`) links templates to renderer classes. An entry naming a class that
 no longer exists, or a link that should never have been written, makes that class unresolvable —
-which by rule 1 silences the whole site rather than mis-reporting it. That is the right direction to
+which by rule 1 turns the site's findings possible, or silences it when it was the only renderer, rather than
+mis-reporting it. That is the right direction to
 fail in, but it means a bad link shows up as *lost checking*, never as a wrong finding, and never as
 a message. Store DRIFT is no longer among the ways to get one: the store is rebuilt from the
 configured universe before every run's first parse, so it can never be older than the sources it
@@ -207,20 +222,19 @@ describes.
 
 ### The multi-renderer rule
 
-A name is reported only when it is absent from **every** linked renderer's form. A name valid in at
-least one linked form is a legitimate shared-partial pattern the analysis cannot distinguish from a
-bug, so it is silent.
+A name is reported as absent only when it is absent from **every** linked renderer's form. A name valid in at
+least one linked form and missing on another is the shared-partial pattern the analysis cannot distinguish from a bug,
+so it is possibly absent, the tip naming the forms that hold it and those that lack it. The same holds for the kind: a
+mismatch on some form, the macro fitting another, is a possibly type finding.
 
-The consequence is worth stating plainly: **a shared partial rendered by many forms loses detection
-precisely where a rename is most likely to break one path.** Rename `email` to `mail` in one of five
-forms that render the same partial, and the reference stays valid in the other four, so nothing is
-reported. That is the accepted cost of never reporting a correct shared partial.
+Rename `email` to `mail` in one of five forms that render the same partial, and `{input email}` is possibly absent,
+missing on the form of the renamed one. A partial guarding the reference (`n:ifset`) stays silent.
 
 ### The certainty gate
 
 The bridge reports "absent" only against a form whose shape is **CLOSED** — one where the Forms
-analyser enumerated *every* component the builders add. A form is not closed, and is therefore not
-checked at all, when any of these hold:
+analyser enumerated *every* component the builders add. A form is not closed, and a name it does not list is only
+possibly absent, the tip naming the reasons that opened it, when any of these hold:
 
 - **Any build step could not be enumerated.** A component added under a computed name, a builder
   call the walk could not follow, an extension `add*` method, a container handed off by reference, a
@@ -234,12 +248,13 @@ render, so `{input x}` on `return new AppForm();`, on a constructor that only co
 that adds nothing and on a generated factory's `create()` is `unknownControl`. An empty interior the trace did not see
 into is never reasonless: `addComponent($factory->create(), 'box')` of a factory it does not read records the container
 with `unresolved_origin`, a form handed to an unread call or built by a constructor calling what the trace does not read
-with `unfollowed_call` (`FormMacroEmptyFormSpawnTest` pins both).
+with `unfollowed_call`, and a name inside it is `possiblyUnknownControl` with that reason (`FormMacroEmptyFormSpawnTest`
+pins both).
 
 The gate is re-applied at **every hop** of a nested path, and completeness accumulates downwards: an
 open root can hide components of any child below it, so a reference inside a closed container under
-an open root is still unresolved. Membership works the other way — a name an *incomplete* shape does
-list really is there, so such a reference is silent, never reported.
+an open root is possibly absent, the root's reasons in the tip. Membership works the other way — a name an
+*incomplete* shape does list really is there, so such a reference is never reported absent.
 
 **A conditionally-built form is not checked. A conditionally-added field is not a finding.** These
 are two different things and the distinction matters in practice:
@@ -250,14 +265,15 @@ if ($this->user->isAdmin()) {
 	$form->addCheckbox('promote');
 }
 
-// conditionally BUILT form - the walk cannot enumerate the names, the whole form is skipped
+// conditionally BUILT form - the walk cannot enumerate the names, a name it lacks is possibly absent
 foreach ($this->fieldNames as $name) {
 	$form->addText($name);
 }
 ```
 
 Presence and name-knowledge are independent axes. The first form is fully checked and `{input
-promote}` resolves as present; the second is not checked at all and every reference in it is silent.
+promote}` resolves as present; on the second a name the walk did not read is `possiblyUnknownControl`
+(`dynamic_name`).
 
 One asymmetry the example does not show: the same conditionality applied to a **container** is not
 free. A container slot the analyser only knows *may* be there answers "unresolved" for the whole hop,
@@ -274,16 +290,20 @@ abstract class's form follows the Forms extension's abstract owner rules ([forms
 design-rulings.md of 2026-12-08 and 2026-12-13):
 
 - **Open project:** the abstract class's form is open for a subclass the analysis does not scan
-  (`UnknownReason::SUBCLASS`), so no name is ever absent. A builder of its own still identifies its
+  (`UnknownReason::SUBCLASS`), so no name is ever certainly absent: a name none of the forms holds is
+  `possiblyUnknownControl`, the tip naming `subclass`. A builder of its own still identifies its
   components, so the type checks fire; an abstract factory (declared, required by an interface or a
-  trait) is only what it declares, an empty shape, and nothing fires.
+  trait) is only what it declares, an empty shape opened by `subclass` and `unfollowed_call`, so a mismatch a
+  subclass's form proves is possibly.
 - **Closed project:** the form is the join of the concrete subclasses' forms, closed where every one
   of them gives a closed form, so a name absent from all of them is reported, whatever the abstract
   factory declares (`AppForm` or `IComponent`); a subclass proven to build an empty form is one such closed form. A
-  subclass giving no form (`new TextInput()`) leaves the join open (follow-ups.md).
+  subclass giving no form (`new TextInput()`) is not resolved, so what the others prove is possibly (follow-ups.md).
+  A name one subclass holds and another lacks is possibly absent, the tip naming both.
 
 `FormMacroVerdictMatrixSpawnTest` pins every macro in both scopes on each of these renderers, a
-concrete control, a presenter and a form a factory class builds included, in both project types.
+concrete control, a presenter and a form a factory class builds included, in both project types, with the tip of
+every possibly finding.
 
 ## Is the macro right for the component
 
@@ -338,8 +358,9 @@ rule adds inline — together with the **external mutation** the same index answ
 Everything else is unchanged and shared with the absence check: a hop through a container that is not
 definitely attached resolves nothing below it, a name two branches attached *differently* (a control
 on one path, a container on the other) has no knowable kind, an UNRESOLVED identity on **any** linked
-renderer blocks the whole reference, a mismatch must be the **same** mismatch on every linked
-renderer, and a class the analyser did not record — or recorded only as an interface, or as something
+renderer makes the reference's finding possible, a certain mismatch must be the **same** mismatch on every linked
+renderer (otherwise each kind found on some renderer is its own possibly finding), and a class the analyser did not
+record — or recorded only as an interface, or as something
 that could still be a container — proves nothing. Guarded references (`n:ifset`) are exempt here too.
 
 Two consequences worth stating:
@@ -475,7 +496,9 @@ depends on the adds of every file, so `AbsenceJoin` hands it on: the template's 
 emits the reference with the question for each such form (`PendingFormMacroCollector`: the renderer, the
 path of the name on it, the form's class) and the profiles of those classes, and
 `ComponentAddsJudgementRule` judges it at the end of the run with the other reads pending on the adds
-(`FormMacroPendingJudgement`): `unknownControl` where nothing may add the name to any of the forms. That
+(`FormMacroPendingJudgement`): `unknownControl` where nothing may add the name to any of the forms,
+`possiblyUnknownControl` naming the first-party adds that may (`Code outside the method building the form may add
+it: …`) otherwise. That
 rule's errors are replayed by PHPStan while the collected data it reads (the pending entries, the typed adds
 of every file) and the values it recorded are unchanged, so a warm run judges nothing, and an add appearing
 in another file changes the typed adds and so the judgement on the next run without analysing the template
@@ -495,7 +518,7 @@ would pass the first half alone.
 
 ## Error surface
 
-All five identifiers are ordinary PHPStan errors: ignorable, baselinable, reported on `.latte` lines.
+All nine identifiers are ordinary PHPStan errors: ignorable, baselinable, reported on `.latte` lines.
 
 | Identifier | Reported at |
 |---|---|
@@ -504,6 +527,10 @@ All five identifiers are ordinary PHPStan errors: ignorable, baselinable, report
 | `orisai.nette.latteForms.containerAsControl` | the reference's line |
 | `orisai.nette.latteForms.controlAsContainer` | the reference's line |
 | `orisai.nette.latteForms.labellessControl` | the reference's line |
+| `orisai.nette.latteForms.possiblyUnknownControl` | the reference's line |
+| `orisai.nette.latteForms.possiblyContainerAsControl` | the reference's line |
+| `orisai.nette.latteForms.possiblyControlAsContainer` | the reference's line |
+| `orisai.nette.latteForms.possiblyLabellessControl` | the reference's line |
 
 There is deliberately no auto-fix: the check under-detects by construction, so an automated edit
 would delete markup that is correct.
@@ -534,7 +561,7 @@ the evidence.
 
 ## Typing inside a form scope
 
-The five diagnostics above ask whether a name exists. The same join also answers what it *is*, and
+The diagnostics above ask whether a name exists. The same join also answers what it *is*, and
 that answer types the compiled template:
 
 - `{form x}` / `<form n:name="x">` binds `$form` to the paired form's own class carrying its shape,
@@ -580,8 +607,8 @@ From the design spec:
 
 - **A control rendered manually** (`$form['x']` in PHP, or a template the discovery store cannot
   link) is invisible to the join; such templates are skipped, not reported.
-- **Shared partials rendered by many forms lose detection** precisely where a rename is most likely
-  to break one path — the accepted cost of the multi-renderer rule.
+- **Shared partials rendered by many forms are only possibly wrong** where a rename breaks one path — the
+  multi-renderer rule cannot tell such a partial from a bug, so the finding is the possibly one.
 - **The bridge inherits both extensions' resolution limits**: whatever Forms cannot shape, and
   whatever discovery cannot link, the bridge cannot check.
 
@@ -644,7 +671,7 @@ And from the type checks in particular:
   content-addressed shell over the adapter's `FormSite` facts — no PHP class is consulted), `FormPairing` (the join:
   discovery store → renderer classes → Forms shapes), `ResolvedForm` (`lookup()` for existence,
   `identify()` for kind), `MacroSuitability` (vendor's macro semantics, and the only place PHPStan
-  reflection is used), `LatteFormsRule` (the five diagnostics), `FormMacroNameCollector` (what the values in a dynamic
+  reflection is used), `LatteFormsRule` (the diagnostics), `FormMacroNameCollector` (what the values in a dynamic
   name are, read off the compiled template) and `FormMacroValueRule` (a component handed to a macro as a value). The type checks added **no**
   cross-extension method: they read the same `FormShape` accessors the absence check already read,
   plus the public `UnknownReason::LOST_FIELD_UNKNOWN_REASONS` constant.

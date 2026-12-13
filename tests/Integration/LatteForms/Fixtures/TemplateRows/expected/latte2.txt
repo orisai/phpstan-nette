@@ -6,6 +6,7 @@ LegacyRowsControl.latte:12 Put variables in curly brackets, replace 'rows-$id-na
 LegacyRowsControl.latte:3 Put variables in curly brackets, replace 'rows-$id' with 'rows-{$id}' (or wrap whole expression in double quotes)
 LegacyRowsControl.latte:5 Control 'rows.*.nameX' does not exist on form 'form' (~LegacyRowsControl).
 LegacyRowsControl.latte:8 Control 'rows.*.nameX' does not exist on form 'form' (~LegacyRowsControl).
+OpenRowsControl.latte:5 Control 'rows.*.nameX' may not exist on form 'form' (~OpenRowsControl).
 OpenRowsControl.latte:9 Control 'untyped.*.nameX' does not exist on form 'form' (~OpenRowsControl).
 OpenRowsControl.php:14 Unused ~OpenRowsControl::__construct
 RowsControl.latte:10 Control 'rows.*.removeX' does not exist on form 'form' (~RowsControl).
@@ -26,6 +27,9 @@ RowsControl.latte:45 Component Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormCon
 RowsControl.latte:5 Dumped type: int|string
 RowsControl.latte:6 Dumped type: Nette\Forms\Container
 RowsControl.latte:60 Control 'rows.*.nameI' does not exist on form 'form' (~RowsControl).
+UnresolvedRowsControl.latte:12 Control 'rows.0.name' may not exist on form 'form' (~UnresolvedRowsControl).
+UnresolvedRowsControl.latte:14 Control 'rows.0.name' may not exist on form 'form' (~UnresolvedRowsControl).
 UnresolvedRowsControl.latte:15 Form component 'name' may not exist.
+UnresolvedRowsControl.latte:4 Control 'rows.*.name' may not exist on form 'form' (~UnresolvedRowsControl).
 UnresolvedRowsControl.latte:6 Form component 'name' may not exist.
 UnresolvedRowsControl.php:15 Unused ~UnresolvedRowsControl::__construct

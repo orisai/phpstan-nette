@@ -29,6 +29,7 @@ use PHPStan\Rules\FixableNodeRuleError;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\LineRuleError;
 use PHPStan\Rules\NonIgnorableRuleError;
+use PHPStan\Rules\TipRuleError;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
@@ -53,6 +54,7 @@ use function array_unique;
 use function array_values;
 use function basename;
 use function dirname;
+use function implode;
 use function in_array;
 use function is_dir;
 use function sort;
@@ -200,24 +202,29 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// The multi-renderer rule, negative direction: present in ONE of three linked renderers is the
-	// shared-partial pattern the analysis cannot tell from a bug, so it stays silent. Detection
-	// power comes from the row above, which differs only in the third renderer.
-	public function testNamePresentInOneOfThreeRenderersSilencesTheOtherTwo(): void
+	// The multi-renderer rule, negative direction: present in ONE of three linked renderers is the shared partial whose
+	// other two paths provably lack it, so it is possibly missing, the tip naming where (owner's ruling of 2026-12-13).
+	// The row above differs only in the third renderer.
+	public function testNamePresentInOneOfThreeRenderersIsPossiblyMissingOnTheOtherTwo(): void
 	{
 		$errors = $this->reported(
 			[self::ABSENT => [ClosedRenderer::class, SecondRenderer::class, SharedPartialRenderer::class]],
 			[self::ABSENT],
 		);
 
-		self::assertSame([], $this->messages($errors));
+		self::assertSame([
+			LatteFormsRule::POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER . " Control 'nope' may not exist on form 'simpleForm' ("
+			. ClosedRenderer::class . ', ' . SecondRenderer::class . ', ' . SharedPartialRenderer::class . ').'
+			. ' | It exists on the form of ' . SharedPartialRenderer::class . '. It is missing on the forms of '
+			. ClosedRenderer::class . ', ' . SecondRenderer::class . '.',
+		], $this->described($errors));
 	}
 
-	// THE PIN (design §2, review §11.7): an UNRESOLVED renderer must PREVENT the report, never be
+	// THE PIN (design §2, review §11.7): an UNRESOLVED renderer must PREVENT the certain report, never be
 	// skipped as "not present". The two runs differ by exactly one linked renderer whose form the
 	// analyser cannot enumerate - reporting "absent from the resolved subset" while that renderer
 	// may well declare the name is the false-positive shape this feature spent four review rounds
-	// removing.
+	// removing. What remains is "possibly", the tip naming the open form.
 	public function testAnUnresolvedRendererBlocksAReportTheClosedOneWouldMake(): void
 	{
 		self::assertCount(
@@ -227,20 +234,25 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 
 		self::assertSame(
-			[],
-			$this->messages($this->reported(
+			[
+				LatteFormsRule::POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER . " Control 'nope' may not exist on form 'simpleForm' ("
+				. ClosedRenderer::class . ', ' . OpenSimpleRenderer::class . ').'
+				. ' | It is missing on the form of ' . ClosedRenderer::class . '. The form of ' . OpenSimpleRenderer::class
+				. ' opened by: dynamic_name.',
+			],
+			$this->described($this->reported(
 				[self::ABSENT => [ClosedRenderer::class, OpenSimpleRenderer::class]],
 				[self::ABSENT],
 			)),
-			'one open renderer alongside it must silence the finding entirely',
+			'one open renderer alongside it leaves the finding possible',
 		);
 	}
 
 	// THE SAME PIN ONE LEVEL UP. A renderer whose COMPONENT does not resolve never becomes a form at
 	// all, so it never reaches lookup() and cannot answer UNRESOLVED there - and the resolved subset
 	// would be reported as if it were the whole truth. Both shapes of that evidence gap (no such
-	// component, and a component the reflector cannot place) must cancel the report the closed
-	// renderer alone makes.
+	// component, and a component the reflector cannot place) must turn the report the closed
+	// renderer alone makes into a possible one naming the renderer.
 	public function testARendererWhoseComponentDoesNotResolveBlocksTheControlReport(): void
 	{
 		self::assertCount(
@@ -249,32 +261,35 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 			'the closed renderer alone reports',
 		);
 
-		self::assertSame(
-			[],
-			$this->messages($this->reported(
-				[self::ABSENT => [ClosedRenderer::class, BareRenderer::class]],
-				[self::ABSENT],
-			)),
-			'a renderer declaring no such component may still be the one that renders this template',
-		);
-
-		self::assertSame(
-			[],
-			$this->messages($this->reported(
-				[self::ABSENT => [ClosedRenderer::class, NotAFormRenderer::class]],
-				[self::ABSENT],
-			)),
-			'a component the analyser cannot prove is a form leaves the same gap',
-		);
+		foreach ([BareRenderer::class, NotAFormRenderer::class] as $unresolved) {
+			self::assertSame(
+				[
+					LatteFormsRule::POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER . " Control 'nope' may not exist on form"
+					. " 'simpleForm' (" . self::sortedList(ClosedRenderer::class, $unresolved) . ').'
+					. ' | It is missing on the form of ' . ClosedRenderer::class . '. The form of ' . $unresolved
+					. ' is not resolved.',
+				],
+				$this->described($this->reported(
+					[self::ABSENT => [ClosedRenderer::class, $unresolved]],
+					[self::ABSENT],
+				)),
+				'a renderer declaring no such component, or one the analyser cannot prove is a form, may still be the one'
+				. ' that renders this template',
+			);
+		}
 	}
 
 	// The certainty gate with no closed renderer at all: an open shape lists a name set the walk
-	// could not finish, so nothing about it is negative evidence.
-	public function testAnOpenRendererAloneNeverReports(): void
+	// could not finish, so a name it lacks is possibly missing, never certainly.
+	public function testAnOpenRendererAloneReportsPossiblyOnly(): void
 	{
 		self::assertSame(
-			[],
-			$this->messages($this->reported([self::ABSENT => [OpenSimpleRenderer::class]], [self::ABSENT])),
+			[
+				LatteFormsRule::POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER . " Control 'nope' may not exist on form 'simpleForm' ("
+				. OpenSimpleRenderer::class . ').'
+				. ' | The form of ' . OpenSimpleRenderer::class . ' opened by: dynamic_name.',
+			],
+			$this->described($this->reported([self::ABSENT => [OpenSimpleRenderer::class]], [self::ABSENT])),
 		);
 	}
 
@@ -522,31 +537,48 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertCount(7, $errors);
 	}
 
-	// The multi-renderer rule, negative direction: one linked renderer on which every one of these
-	// macros is CORRECT is the shared-partial pattern, and it silences all seven. Detection power
-	// comes from the row above, which differs only in the second renderer.
-	public function testARendererTheMacroFitsSilencesTheMismatchEntirely(): void
+	// The multi-renderer rule, negative direction: one linked renderer on which these macros are CORRECT is the shared
+	// partial whose other path still fails, so every one of them is possibly unfit, the tip naming both (owner's ruling
+	// of 2026-12-13). A name of another kind on each renderer is unfit on both, each kind its own finding. The row
+	// above differs only in the second renderer.
+	public function testARendererTheMacroFitsMakesTheMismatchPossible(): void
 	{
+		$closed = ClosedRenderer::class;
+		$divergent = TypeDivergentRenderer::class;
+		$errors = $this->described($this->reported([self::TYPES => [$closed, $divergent]], [self::TYPES]));
+
+		self::assertCount(10, $errors);
 		self::assertSame(
-			[],
-			$this->messages($this->reported(
-				[self::TYPES => [ClosedRenderer::class, TypeDivergentRenderer::class]],
-				[self::TYPES],
-			)),
+			LatteFormsRule::POSSIBLY_CONTAINER_AS_CONTROL_IDENTIFIER . " Component 'address' on form 'simpleForm' may be a"
+			. " container, not a control ($closed, $divergent). | It is a container on the form of $closed. It fits the macro"
+			. " on the form of $divergent.",
+			$errors[0],
+		);
+		self::assertSame(
+			LatteFormsRule::POSSIBLY_LABELLESS_CONTROL_IDENTIFIER . " Control 'send' on form 'simpleForm' may be a"
+			. ' ' . SubmitButton::class . ", which renders no label ($closed, $divergent). | It renders no label on the"
+			. " form of $closed. It does not fit the macro on the form of $divergent either.",
+			$errors[3],
 		);
 	}
 
-	// UNRESOLVED BLOCKS, for the type question exactly as for the existence one: a linked renderer
-	// whose component does not resolve may be the one that renders this template, so what the others
-	// say about the name is a subset, never the whole truth.
-	public function testAnUnresolvedRendererBlocksTheTypeMismatchToo(): void
+	// UNRESOLVED BLOCKS the certain verdict, for the type question exactly as for the existence one: a linked renderer
+	// whose component does not resolve may be the one that renders this template, so what the others say about the
+	// name is a subset, never the whole truth - a possible mismatch naming the renderer.
+	public function testAnUnresolvedRendererMakesTheTypeMismatchPossible(): void
 	{
+		$errors = $this->described($this->reported(
+			[self::TYPES => [ClosedRenderer::class, BareRenderer::class]],
+			[self::TYPES],
+		));
+
+		self::assertCount(7, $errors);
 		self::assertSame(
-			[],
-			$this->messages($this->reported(
-				[self::TYPES => [ClosedRenderer::class, BareRenderer::class]],
-				[self::TYPES],
-			)),
+			LatteFormsRule::POSSIBLY_CONTAINER_AS_CONTROL_IDENTIFIER . " Component 'address' on form 'simpleForm' may be a"
+			. ' container, not a control (' . BareRenderer::class . ', ' . ClosedRenderer::class . ').'
+			. ' | It is a container on the form of ' . ClosedRenderer::class . '. The form of ' . BareRenderer::class
+			. ' is not resolved.',
+			$errors[0],
 		);
 	}
 
@@ -594,11 +626,12 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 			[
 				"Component 'inner' on form 'openRootForm' is a container, not a control ("
 				. ConditionalRenderer::class . ').',
+				"Control 'nope' may not exist on form 'openRootForm' (" . ConditionalRenderer::class . ').',
 			],
 			$this->messages($errors),
-			'the absence check is silent on line 3 of the same template, on the same shape',
+			'the absence check is possible only on line 3 of the same template, on the same shape',
 		);
-		self::assertSame([2], $this->lines($errors));
+		self::assertSame([2, 3], $this->lines($errors));
 	}
 
 	// The other half of that gate: the unknown reasons that mean a component may have been LOST -
@@ -790,6 +823,26 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 	private function messages(array $errors): array
 	{
 		return array_map(static fn (IdentifierRuleError $error): string => $error->getMessage(), $errors);
+	}
+
+	/**
+	 * @param list<IdentifierRuleError> $errors
+	 * @return list<string>
+	 */
+	private function described(array $errors): array
+	{
+		return array_map(
+			static fn (IdentifierRuleError $error): string => $error->getIdentifier() . ' ' . $error->getMessage()
+				. ($error instanceof TipRuleError ? ' | ' . $error->getTip() : ''),
+			$errors,
+		);
+	}
+
+	private static function sortedList(string ...$classes): string
+	{
+		sort($classes);
+
+		return implode(', ', $classes);
 	}
 
 	/**

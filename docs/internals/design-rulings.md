@@ -2522,6 +2522,26 @@ reported every one `Undefined variable` (certain, false for `$control` and `$fla
   built by a constructor calling what the trace does not read (`unfollowed_call`), a bail-out (`trace_budget`).
   Fixtures `FormMacroEmptyFormSpawnTest` (both ways) and the matrix rows `Empty` (every name now `unknownControl`) and
   `AbstractEmpty` (closed project: the missing names certain, the subclass proven empty no longer opening the join).
+- **No silent rows: a possibly level** (OWNER-CONFIRMED 2026-12-13). Where the pairing resolved a form, or a set of
+  forms, the name is among the fields none of them is known to hold, and a shape is open, the bridge reports
+  `orisai.nette.latteForms.possiblyUnknownControl`, the tip naming why with the reason codes the forms findings print
+  (`subclass` only in an open project). The type rules follow (`possiblyContainerAsControl`,
+  `possiblyControlAsContainer`, `possiblyLabellessControl`), on real contradicting evidence only: a form on which the
+  name IS of the other kind. A family case (known on some forms, missing on others) is possibly, the tip naming the
+  forms lacking it. Nothing resolved stays silent; no certain finding is downgraded. Before: the bridge built no type
+  of its own, it read the Forms extension's traced shapes (`FormShapes::shapeOf()` per linked renderer) and dropped
+  every open one — `ResolvedForm::lookup()` answered UNRESOLVED for a shape with any unknown reason and `AbsenceJoin`
+  went silent on UNRESOLVED or on a form holding the name, `LatteFormsRule` skipped a site with an unresolved
+  renderer, and the certainty gate closed no empty shape. Defaults of the implementation, owner to confirm:
+  - a linked renderer resolving no form beside resolved ones makes the finding possibly (`The form of X is not
+    resolved.`), not silent;
+  - one finding per reference: where some form contradicts the macro the type finding is reported, its tip also
+    naming the forms lacking the name, and the absence one is not; a name of a different wrong kind on each of two
+    forms is one finding per kind, the other form named as `It does not fit the macro on … either.`;
+  - a name a pending absence judgement (first-party adds outside the builder) may not clear is possibly, the tip
+    naming the adds (`Code outside the method building the form may add it: …`);
+  - the message wording (`may not exist`, `may be a container`) and the tip sentences, listing at most three forms
+    per sentence.
 
 ## The tracing core's public API, 2026-11-29
 

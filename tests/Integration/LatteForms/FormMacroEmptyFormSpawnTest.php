@@ -15,7 +15,7 @@ use function substr;
 // A form the trace proves empty - every statement creating it read, its constructor included, nothing adding a component
 // and no unread call receiving it before the render - is a closed shape: a macro naming anything on it does not exist.
 // An empty interior the trace did not see into (a container an unread factory creates, a form handed to an unread call,
-// a constructor calling what the trace does not read) is open.
+// a constructor calling what the trace does not read) is open, a name it lacks possibly missing with the reason.
 final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 {
 
@@ -48,6 +48,13 @@ final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 		$expected[] = self::absent('EmptyBox', 2, 'x');
 		$expected[] = self::absent('EmptyBox', 3, 'box.x');
 		$expected[] = self::absent('UnreadBox', 2, 'x');
+		$expected[] = self::possibly('UnreadBox', 3, 'box.x', 'unresolved_origin');
+		foreach (['UnreadCall', 'UnreadConstructor'] as $control) {
+			$expected[] = self::possibly($control, 2, 'x', 'unfollowed_call');
+			$expected[] = self::possibly($control, 3, 'box', 'unfollowed_call');
+			$expected[] = self::possibly($control, 3, 'box.x', 'unfollowed_call');
+		}
+
 		sort($expected);
 
 		self::assertSame($expected, self::findings());
@@ -61,6 +68,20 @@ final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 			$line,
 			$path,
 			$control,
+		);
+	}
+
+	private static function possibly(string $control, int $line, string $path, string $reason): string
+	{
+		return sprintf(
+			"%s.latte:%d orisai.nette.latteForms.possiblyUnknownControl Control '%s' may not exist on form 'form' (%sControl)."
+				. ' | The form of %sControl opened by: %s.',
+			$control,
+			$line,
+			$path,
+			$control,
+			$control,
+			$reason,
 		);
 	}
 
@@ -134,13 +155,14 @@ final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 					continue;
 				}
 
+				$tip = $project->tipOf($message['file'], $message['line'], $message['message']);
 				$found[] = sprintf(
 					'%s:%d %s %s',
 					substr($message['file'], strlen($project->path('src/'))),
 					$message['line'],
 					$message['identifier'],
 					$message['message'],
-				);
+				) . ($tip === null ? '' : ' | ' . $tip);
 			}
 
 			sort($found);

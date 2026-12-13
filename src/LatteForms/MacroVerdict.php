@@ -3,18 +3,34 @@
 namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
+use function array_diff;
 use function array_key_first;
 use function array_keys;
+use function array_values;
 use function count;
+use function in_array;
+use function sort;
+use const SORT_STRING;
 
+/**
+ * @phpstan-type Mismatch array{kind: MacroSuitability::MISMATCH_*, classes: list<string>, renderers: list<string>, similarOwnChild: string|null}
+ * @phpstan-type Evidence array{renderers: list<string>, present: list<string>, lacking: list<string>, open: array<string, list<string>>, unknown: list<string>, unfit: list<string>, unresolved: list<string>}
+ */
 // LatteFormsRule's verdict on one reference of a form macro, and the field macros' error type from the same verdict
-// (FormMacroTypeResolver): a certain finding and an error type never stand without each other.
+// (FormMacroTypeResolver): a certain finding and an error type never stand without each other. Where no certain
+// verdict holds, possibly() answers what the forms that did resolve contradict: a name none of them is known to hold
+// while one of them is open or a renderer is unresolved, a name some hold and others provably lack, a component of the
+// wrong kind on some of them. A name nothing is known about on any resolved form has no possibly verdict either.
 final class MacroVerdict
 {
 
 	public const ABSENT = 'absent';
 
 	public const MISMATCH = 'mismatch';
+
+	public const POSSIBLY_ABSENT = 'possiblyAbsent';
+
+	public const POSSIBLY_MISMATCH = 'possiblyMismatch';
 
 	private MacroSuitability $suitability;
 
@@ -49,6 +65,154 @@ final class MacroVerdict
 		$mismatch = $this->mismatchAcross($forms, $reference, $name, $rowsProven);
 
 		return $mismatch === null ? null : [self::MISMATCH, $mismatch];
+	}
+
+	/**
+	 * The renderers of the template whose form the pairing did not resolve make no certain verdict of the others'.
+	 *
+	 * @param list<ResolvedForm> $forms
+	 * @param list<string> $unresolved
+	 * @return list<array{self::POSSIBLY_ABSENT, Evidence}|array{self::POSSIBLY_MISMATCH, Evidence, Mismatch}>
+	 */
+	public function possibly(array $forms, array $unresolved, ControlReference $reference, bool $rowsProven): array
+	{
+		$name = $reference->getName();
+		if ($name === null || $reference->isGuarded() || $forms === []) {
+			return [];
+		}
+
+		$containerPath = $reference->getContainerPath();
+		$walks = [];
+		foreach ($forms as $form) {
+			$walks[$form->getRendererClass()] = $form->walk($containerPath, $name, $rowsProven);
+		}
+
+		$absent = [];
+		if ($unresolved !== [] || AbsenceJoin::of($forms, $containerPath, $name, $rowsProven) === null) {
+			$evidence = self::evidence($walks, $unresolved, []);
+			if (
+				$evidence !== null
+				&& ($evidence['present'] === []
+					? $evidence['open'] !== [] || $unresolved !== []
+					: $evidence['lacking'] !== [])
+			) {
+				$absent[] = [self::POSSIBLY_ABSENT, $evidence];
+			}
+		}
+
+		if ($unresolved === [] && $this->mismatchAcross($forms, $reference, $name, $rowsProven) !== null) {
+			return $absent;
+		}
+
+		// A component of the wrong kind on some forms and missing on others is one finding, the mismatch, its tip naming
+		// the forms lacking it.
+		$possibly = [];
+
+		$byKind = [];
+		$fitting = [];
+		foreach ($forms as $form) {
+			$identity = $form->identify($containerPath, $name, $rowsProven);
+			$verdict = $identity === null ? null : $this->suitability->mismatch($reference->getKind(), $identity);
+			if ($identity === null || $verdict === null) {
+				if ($identity !== null) {
+					$fitting[] = $form->getRendererClass();
+				}
+
+				continue;
+			}
+
+			$byKind[$verdict]['renderers'][] = $form->getRendererClass();
+			$byKind[$verdict]['similar'][(string) $identity->getSimilarOwnChild()] = true;
+			foreach ($identity->getClasses() ?? [] as $class) {
+				$byKind[$verdict]['classes'][$class] = true;
+			}
+		}
+
+		foreach ($byKind as $kind => $found) {
+			$others = [];
+			foreach ($walks as $renderer => $walk) {
+				if (!in_array($renderer, $found['renderers'], true)) {
+					$others[$renderer] = $walk;
+				}
+			}
+
+			$evidence = self::evidence($others, $unresolved, $fitting, true);
+			if ($evidence === null) {
+				continue;
+			}
+
+			foreach ($byKind as $otherKind => $other) {
+				if ($otherKind !== $kind) {
+					$evidence['unfit'] = [...$evidence['unfit'], ...$other['renderers']];
+					$evidence['unknown'] = array_values(array_diff($evidence['unknown'], $other['renderers']));
+				}
+			}
+
+			// A decimal name is an int key.
+			// @phpstan-ignore cast.useless
+			$similarOwnChild = count($found['similar']) === 1 ? (string) array_key_first($found['similar']) : '';
+			$evidence['renderers'] = self::sorted([...$found['renderers'], ...$evidence['renderers']]);
+			$possibly[] = [self::POSSIBLY_MISMATCH, $evidence, [
+				'kind' => $kind,
+				'classes' => array_keys($found['classes'] ?? []),
+				'renderers' => $found['renderers'],
+				'similarOwnChild' => $similarOwnChild === '' ? null : $similarOwnChild,
+			]];
+		}
+
+		return $possibly === [] ? $absent : $possibly;
+	}
+
+	/**
+	 * What the walks of a name say on each form: where it is, where it provably is not, and the forms open for it with
+	 * their reasons. Null where a walk has no answer at all, unless only the kind is asked ($kinds), when the forms
+	 * fitting the macro are given and every other one is of no known kind.
+	 *
+	 * @param array<string, array{string, int|null, list<string>}> $walks
+	 * @param list<string> $unresolved
+	 * @param list<string> $fitting
+	 * @return Evidence|null
+	 */
+	private static function evidence(array $walks, array $unresolved, array $fitting, bool $kinds = false): ?array
+	{
+		$evidence = [
+			'renderers' => [],
+			'present' => [],
+			'lacking' => [],
+			'open' => [],
+			'unknown' => [],
+			'unfit' => [],
+			'unresolved' => $unresolved,
+		];
+		foreach ($walks as $renderer => [$status, , $reasons]) {
+			$evidence['renderers'][] = $renderer;
+			if ($status === ResolvedForm::LOOKUP_ABSENT) {
+				$evidence['lacking'][] = $renderer;
+			} elseif ($status === ResolvedForm::WALK_OPEN) {
+				$evidence['open'][$renderer] = $reasons;
+			} elseif ($kinds) {
+				$evidence[in_array($renderer, $fitting, true) ? 'present' : 'unknown'][] = $renderer;
+			} elseif ($status === ResolvedForm::LOOKUP_PRESENT) {
+				$evidence['present'][] = $renderer;
+			} else {
+				return null;
+			}
+		}
+
+		$evidence['renderers'] = self::sorted([...$evidence['renderers'], ...$unresolved]);
+
+		return $evidence;
+	}
+
+	/**
+	 * @param list<string> $classes
+	 * @return list<string>
+	 */
+	private static function sorted(array $classes): array
+	{
+		sort($classes, SORT_STRING);
+
+		return $classes;
 	}
 
 	// The same multi-renderer join one question further in, and it declines for one more reason than

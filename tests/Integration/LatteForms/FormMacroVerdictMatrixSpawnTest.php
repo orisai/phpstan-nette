@@ -9,7 +9,9 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function array_filter;
 use function array_keys;
 use function array_values;
+use function count;
 use function dirname;
+use function implode;
 use function sort;
 use function sprintf;
 use function str_replace;
@@ -53,6 +55,39 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 
 	private const CONTROL_AS_CONTAINER = 'controlAsContainer';
 
+	private const POSSIBLY = 'possibly ';
+
+	private const KINDS = [
+		self::ABSENT => [
+			LatteFormsRule::UNKNOWN_CONTROL_IDENTIFIER,
+			LatteFormsRule::POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER,
+			"Control '%s' %s on form 'form' (%s).",
+			['does not exist', 'may not exist'],
+			'It exists on %s.',
+		],
+		self::CONTAINER_AS_CONTROL => [
+			LatteFormsRule::CONTAINER_AS_CONTROL_IDENTIFIER,
+			LatteFormsRule::POSSIBLY_CONTAINER_AS_CONTROL_IDENTIFIER,
+			"Component '%s' on form 'form' %s a container, not a control (%s).",
+			['is', 'may be'],
+			'It is a container on %s.',
+		],
+		self::LABELLESS => [
+			LatteFormsRule::LABELLESS_CONTROL_IDENTIFIER,
+			LatteFormsRule::POSSIBLY_LABELLESS_CONTROL_IDENTIFIER,
+			"Control '%s' on form 'form' %s a Nette\\Forms\\Controls\\SubmitButton, which renders no label (%s).",
+			['is', 'may be'],
+			'It renders no label on %s.',
+		],
+		self::CONTROL_AS_CONTAINER => [
+			LatteFormsRule::CONTROL_AS_CONTAINER_IDENTIFIER,
+			LatteFormsRule::POSSIBLY_CONTROL_AS_CONTAINER_IDENTIFIER,
+			"Component '%s' on form 'form' %s a control, not a container (%s).",
+			['is', 'may be'],
+			'It is a control on %s.',
+		],
+	];
+
 	// The names of the macros, per line, that the form of the matrix lacks.
 	private const MISSING = [
 		[3, self::ABSENT, 'missing'],
@@ -71,15 +106,11 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		[17, self::CONTROL_AS_CONTAINER, 'name'],
 	];
 
-	// Every name of the template, on a form proven to hold nothing.
-	private const EVERY_NAME = [
+	// The names the form of the matrix holds.
+	private const HELD = [
 		[2, self::ABSENT, 'name'],
-		...self::MISSING,
 		[8, self::ABSENT, 'box'],
 		[11, self::ABSENT, 'name'],
-		[15, self::ABSENT, 'box'],
-		[16, self::ABSENT, 'send'],
-		[17, self::ABSENT, 'name'],
 	];
 
 	private const BUILD = "\$form = new AppForm();\n"
@@ -105,7 +136,7 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 	];
 
 	/**
-	 * @return iterable<string, array{string, array<string, list<array{int, string, string}>>}>
+	 * @return iterable<string, array{string, array<string, list<array{int, string, string, 3?: string}>>}>
 	 */
 	public static function dataProjectTypes(): iterable
 	{
@@ -115,26 +146,78 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 			$cells[$template] = $closed;
 		}
 
-		$cells['Empty'] = self::EVERY_NAME;
+		// A form proven to hold nothing lacks every name.
+		$cells['Empty'] = [...self::HELD, ...self::MISSING, ...self::relabelled(self::MISMATCHED, self::ABSENT)];
 
-		yield 'open' => ['open', $cells + ['AbstractOwn' => self::MISMATCHED]];
+		$subclass = 'The form of %s opened by: subclass, unfollowed_call.';
+		$open = [
+			'AbstractOwn' => [
+				...self::possibly(self::MISSING, 'It is missing on the form of AbstractOwn0.'
+					. ' The form of AbstractOwnBase opened by: subclass.'),
+				...self::MISMATCHED,
+			],
+			'AbstractEmpty' => [
+				...self::possibly(self::MISSING, 'It is missing on the forms of AbstractEmpty0, AbstractEmpty1. '
+					. sprintf($subclass, 'AbstractEmptyBase')),
+				...self::possibly(
+					[...self::HELD, ...self::MISMATCHED],
+					'It is missing on the form of AbstractEmpty0. ' . sprintf($subclass, 'AbstractEmptyBase'),
+					'the form of AbstractEmpty1',
+				),
+			],
+		];
+		foreach (['AbstractForms' => ['0', '1'], 'AbstractInterface' => ['0'], 'AbstractTrait' => ['0']] as $family => $subclasses) {
+			$forms = self::formsOf($family, $subclasses);
+			$why = sprintf($subclass, $family . 'Base');
+			$open[$family] = [
+				...self::possibly(self::MISSING, "It is missing on $forms. $why"),
+				...self::possibly(self::MISMATCHED, $why, $forms),
+			];
+		}
+
+		$unresolved = [
+			'AbstractComponent' => [['0', '1'], 'The form of AbstractComponentBase is not resolved.'],
+			'AbstractMixed' => [['0'], 'The forms of AbstractMixed1, AbstractMixedBase are not resolved.'],
+		];
+		foreach ($unresolved as $family => [$subclasses, $why]) {
+			$forms = self::formsOf($family, $subclasses);
+			$open[$family] = [
+				...self::possibly(self::MISSING, "It is missing on $forms. $why"),
+				...self::possibly(self::MISMATCHED, $why, $forms),
+			];
+		}
+
+		yield 'open' => ['open', $cells + $open];
 
 		$closedAbstract = [];
 		foreach (['AbstractOwn', 'AbstractForms', 'AbstractComponent', 'AbstractInterface', 'AbstractTrait'] as $template) {
 			$closedAbstract[$template] = $closed;
 		}
 
-		// A subclass proven to hold no box leaves the box of the join maybe there.
-		$closedAbstract['AbstractEmpty'] = array_values(array_filter(
-			self::MISSING,
-			static fn (array $cell): bool => $cell[0] !== 8,
-		));
+		// A subclass proven to hold no box leaves the box of the join maybe there, and a name the others hold is
+		// possibly missing.
+		$closedAbstract['AbstractEmpty'] = [
+			...self::without(self::MISSING, 8),
+			...self::possibly(
+				[...self::HELD, ...self::MISMATCHED],
+				'It is missing on the form of AbstractEmpty0.',
+				'the forms of AbstractEmpty1, AbstractEmptyBase',
+			),
+		];
+		$mixed = 'The form of AbstractMixed1 is not resolved.';
+		$closedAbstract['AbstractMixed'] = [
+			...self::possibly(
+				self::without(self::MISSING, 8),
+				"It is missing on the form of AbstractMixed0. The form of AbstractMixedBase opened by: unfollowed_call. $mixed",
+			),
+			...self::possibly(self::MISMATCHED, $mixed, 'the forms of AbstractMixed0, AbstractMixedBase'),
+		];
 
 		yield 'closed' => ['closed', $cells + $closedAbstract];
 	}
 
 	/**
-	 * @param array<string, list<array{int, string, string}>> $cells
+	 * @param array<string, list<array{int, string, string, 3?: string}>> $cells
 	 *
 	 * @dataProvider dataProjectTypes
 	 */
@@ -142,8 +225,8 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 	{
 		$expected = [];
 		foreach ($cells as $template => $findings) {
-			foreach ($findings as [$line, $kind, $path]) {
-				$expected[] = self::expected($template, $line, $kind, $path);
+			foreach ($findings as $finding) {
+				$expected[] = self::expected($template, ...$finding);
 			}
 		}
 
@@ -156,26 +239,90 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		self::assertSame($expected, $found);
 	}
 
-	private static function expected(string $template, int $line, string $kind, string $path): string
+	/**
+	 * @param list<array{int, string, string}> $cells
+	 * @return list<array{int, string, string, string}>
+	 */
+	private static function possibly(array $cells, string $why, string $holders = ''): array
 	{
-		$renderers = self::RENDERERS[$template];
-		[$identifier, $message] = [
-			self::ABSENT => [LatteFormsRule::UNKNOWN_CONTROL_IDENTIFIER, "Control '%s' does not exist on form 'form' (%s)."],
-			self::CONTAINER_AS_CONTROL => [
-				LatteFormsRule::CONTAINER_AS_CONTROL_IDENTIFIER,
-				"Component '%s' on form 'form' is a container, not a control (%s).",
-			],
-			self::LABELLESS => [
-				LatteFormsRule::LABELLESS_CONTROL_IDENTIFIER,
-				"Control '%s' on form 'form' is a Nette\\Forms\\Controls\\SubmitButton, which renders no label (%s).",
-			],
-			self::CONTROL_AS_CONTAINER => [
-				LatteFormsRule::CONTROL_AS_CONTAINER_IDENTIFIER,
-				"Component '%s' on form 'form' is a control, not a container (%s).",
-			],
-		][$kind];
+		$possibly = [];
+		foreach ($cells as [$line, $kind, $path]) {
+			$possibly[] = [
+				$line,
+				self::POSSIBLY . $kind,
+				$path,
+				($holders === '' ? '' : sprintf(self::kind($kind)[4], $holders) . ' ') . $why,
+			];
+		}
 
-		return sprintf('%s.latte:%d %s ', $template, $line, $identifier) . sprintf($message, $path, $renderers);
+		return $possibly;
+	}
+
+	/**
+	 * @param list<array{int, string, string}> $cells
+	 * @return list<array{int, string, string}>
+	 */
+	private static function relabelled(array $cells, string $kind): array
+	{
+		$relabelled = [];
+		foreach ($cells as [$line, , $path]) {
+			$relabelled[] = [$line, $kind, $path];
+		}
+
+		return $relabelled;
+	}
+
+	/**
+	 * @param list<array{int, string, string}> $cells
+	 * @return list<array{int, string, string}>
+	 */
+	private static function without(array $cells, int $line): array
+	{
+		return array_values(array_filter($cells, static fn (array $cell): bool => $cell[0] !== $line));
+	}
+
+	/**
+	 * @param list<string> $subclasses
+	 */
+	private static function formsOf(string $family, array $subclasses): string
+	{
+		$classes = [];
+		foreach ($subclasses as $subclass) {
+			$classes[] = $family . $subclass;
+		}
+
+		return (count($classes) === 1 ? 'the form of ' : 'the forms of ') . implode(', ', $classes);
+	}
+
+	/**
+	 * @return value-of<self::KINDS>
+	 */
+	private static function kind(string $kind): array
+	{
+		$entry = self::KINDS[$kind] ?? null;
+		self::assertNotNull($entry);
+
+		return $entry;
+	}
+
+	private static function expected(
+		string $template,
+		int $line,
+		string $kind,
+		string $path,
+		?string $tip = null
+	): string
+	{
+		$possibly = strpos($kind, self::POSSIBLY) === 0;
+		[$certainIdentifier, $possiblyIdentifier, $message, $claims] = self::kind(
+			$possibly ? substr($kind, strlen(self::POSSIBLY)) : $kind,
+		);
+		$renderers = self::RENDERERS[$template] ?? null;
+		self::assertNotNull($renderers);
+
+		return sprintf('%s.latte:%d %s ', $template, $line, $possibly ? $possiblyIdentifier : $certainIdentifier)
+			. sprintf($message, $path, $claims[(int) $possibly], $renderers)
+			. ($tip === null ? '' : ' | ' . $tip);
 	}
 
 	/**
@@ -217,13 +364,14 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 					continue;
 				}
 
+				$tip = $project->tipOf($message['file'], $message['line'], $message['message']);
 				$found[] = sprintf(
 					'%s:%d %s %s',
 					substr($message['file'], strlen($project->path('src/'))),
 					$message['line'],
 					$message['identifier'],
 					$message['message'],
-				);
+				) . ($tip === null ? '' : ' | ' . $tip);
 			}
 
 			sort($found);

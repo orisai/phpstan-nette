@@ -80,6 +80,14 @@ final class FormPairing
 	// carries, one level up from lookup()'s own UNRESOLVED answer.
 	public function hasUnresolvedRenderer(string $templateRelPath, string $formName): bool
 	{
+		return $this->resolve($templateRelPath, $formName)['unresolved'] !== [];
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public function unresolvedRenderers(string $templateRelPath, string $formName): array
+	{
 		return $this->resolve($templateRelPath, $formName)['unresolved'];
 	}
 
@@ -94,7 +102,7 @@ final class FormPairing
 	public function renderersProvingNoForm(string $templateRelPath, string $formName): array
 	{
 		$resolved = $this->resolve($templateRelPath, $formName);
-		if ($resolved['unresolved'] || $resolved['forms'] !== []) {
+		if ($resolved['unresolved'] !== [] || $resolved['forms'] !== []) {
 			return [];
 		}
 
@@ -102,7 +110,7 @@ final class FormPairing
 	}
 
 	/**
-	 * @return array{forms: list<ResolvedForm>, notForm: list<string>, unresolved: bool}
+	 * @return array{forms: list<ResolvedForm>, notForm: list<string>, unresolved: list<string>}
 	 */
 	private function resolve(string $templateRelPath, string $formName): array
 	{
@@ -125,7 +133,7 @@ final class FormPairing
 	}
 
 	/**
-	 * @return array{forms: list<ResolvedForm>, notForm: list<string>, unresolved: bool}
+	 * @return array{forms: list<ResolvedForm>, notForm: list<string>, unresolved: list<string>}
 	 */
 	private function compute(string $templateRelPath, string $formName): array
 	{
@@ -136,18 +144,12 @@ final class FormPairing
 
 		$forms = [];
 		$notForm = [];
-		$unresolved = false;
+		$unresolved = [];
 		foreach (array_keys($classes) as $class) {
 			$shape = ScriptUnit::is($class) ? null : $this->componentShape($class, $formName);
-			if ($shape === null) {
-				$unresolved = true;
-
-				continue;
-			}
-
-			$kind = self::classify($shape);
-			if ($kind === self::KIND_UNRESOLVED) {
-				$unresolved = true;
+			$kind = $shape === null ? self::KIND_UNRESOLVED : self::classify($shape);
+			if ($shape === null || $kind === self::KIND_UNRESOLVED) {
+				$unresolved[] = $class;
 
 				continue;
 			}

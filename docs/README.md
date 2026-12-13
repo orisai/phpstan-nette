@@ -2213,6 +2213,8 @@ reported as a row, naming `add`). A component handed to a macro as a value is ch
 | `{input}`, `{label}`, `n:name` naming a container                     | `orisai.nette.latteForms.containerAsControl`   | also for a component given as a value (`{input $row}`) |
 | `{formContainer}` naming a control                                    | `orisai.nette.latteForms.controlAsContainer`   |                                    |
 | `{label}` on a control which renders no label (e.g. a submit button) | `orisai.nette.latteForms.labellessControl`     |                                    |
+| A control no resolved form is known to hold, where a form is open, not resolved, or holds it while another lacks it | `orisai.nette.latteForms.possiblyUnknownControl` | the tip names the forms it exists on, the forms it is missing on and why each open form is open (`subclass`, `unfollowed_call`, ...) |
+| The same three type checks proven on some of the resolved forms only | `orisai.nette.latteForms.possiblyContainerAsControl`, `possiblyControlAsContainer`, `possiblyLabellessControl` | the tip names the forms the macro fails and fits on |
 
 Changes of a form builder's body reach its templates at most one warm run later; changes of signatures reach them in
 the same run.
@@ -2236,12 +2238,13 @@ and a name some renderers lack is reported:
 
 #### Bridges limitations
 
-- The check reports only what it can prove; a template rendered by an unresolvable renderer or a form built outside
-  its `createComponent*()` is silent. A dynamic part of a name is resolved only directly under a replicator: under
+- The check reports as certain only what it can prove, and as possibly what some form contradicts or an open form
+  leaves unknown; a template no renderer resolves a form for (a form built outside its `createComponent*()`) is
+  silent. A dynamic part of a name is resolved only directly under a replicator: under
   another container (`{formContainer address-{$i}}`) everything below it is silent.
-- The template of an abstract control is checked for missing controls in a closed project only, against the forms of
-  its concrete subclasses, and is silent where one of them gives no form; in an open project a subclass elsewhere may
-  add the control.
+- The template of an abstract control is checked for missing controls with certainty in a closed project only, against
+  the forms of its concrete subclasses; where one of them gives no form, and in an open project where a subclass
+  elsewhere may add the control, a missing control is possibly missing.
 - Inside a replicator row, a dynamic part is resolved only when PHPStan proves it an int or a string with no constant
   value. A constant string (`{foreach ['a', 'b'] as $k}{formContainer rows-{$k}}`) may name one of the replicator's
   own children, and an object or a value of unknown type is not a name, so the row is not checked. A row of a
@@ -2252,7 +2255,8 @@ and a name some renderers lack is reported:
 - On Latte 2, a `{label}` whose own name holds a value (`{label "rows-{$id}-remove" /}`) is not checked: Latte 2
   compiles `{label}` without a line of its own. For the same reason a macro given a component as a value is not
   checked on the line right after a `{label}` given one.
-- A template rendered by several forms reports a control only when it is absent from all of them.
+- A template rendered by several forms reports a control as certainly missing only when it is absent from all of them;
+  missing from some, it is possibly missing.
 - A `{define}` inside `{form a}` which is included from `{form b}` is attributed to `a`, where it is written.
 - `<label n:name="x">` is not checked for a label-less control.
 - In a library (`projectType: open`) the template of an abstract or non-final control reads its components as the

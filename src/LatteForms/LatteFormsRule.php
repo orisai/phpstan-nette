@@ -15,13 +15,16 @@ use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_keys;
+use function array_slice;
 use function assert;
+use function count;
 use function implode;
 use function ksort;
 use function sort;
 use function sprintf;
 use function strrpos;
 use function substr;
+use function ucfirst;
 use const SORT_STRING;
 
 // The bridge's diagnostics, reported from the merged collected data rather than from each
@@ -32,11 +35,11 @@ use const SORT_STRING;
 // therefore reaches its template on a WARM run, with no whole-cache salt and no new invalidation
 // edge.
 //
-// Every verdict here is one-sided by construction. A name is reported only when EVERY linked renderer
-// answers ABSENT; a single PRESENT is the legitimate shared-partial pattern, a single UNRESOLVED means
-// some renderer's name set is not enumerable, and a renderer whose component did not resolve at all
-// leaves the same gap one level up - none of which can be turned into "the name does not exist"
-// without inventing the evidence. Silence is the default and every unproven situation falls into it.
+// A certain verdict needs EVERY linked renderer to answer ABSENT; a single PRESENT is the shared-partial
+// pattern, a single open form means some renderer's name set is not enumerable, and a renderer whose
+// component did not resolve at all leaves the same gap one level up - none of which can be turned into
+// "the name does not exist" without inventing the evidence. Those are the possibly verdicts, their tip
+// naming the gap; a reference no renderer resolves a form for is silent.
 //
 // Two questions, asked in that order over the same resolved forms: does the named component EXIST
 // (the unknown* identifiers), and - once it does - is the macro naming it one that component can
@@ -47,6 +50,9 @@ use const SORT_STRING;
 // delete markup that is correct.
 
 /**
+ * @phpstan-import-type Mismatch from MacroVerdict
+ * @phpstan-import-type Evidence from MacroVerdict
+ *
  * @implements Rule<CollectedDataNode>
  */
 final class LatteFormsRule implements Rule
@@ -62,11 +68,33 @@ final class LatteFormsRule implements Rule
 
 	public const LABELLESS_CONTROL_IDENTIFIER = 'orisai.nette.latteForms.labellessControl';
 
+	public const POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER = 'orisai.nette.latteForms.possiblyUnknownControl';
+
+	public const POSSIBLY_CONTAINER_AS_CONTROL_IDENTIFIER = 'orisai.nette.latteForms.possiblyContainerAsControl';
+
+	public const POSSIBLY_CONTROL_AS_CONTAINER_IDENTIFIER = 'orisai.nette.latteForms.possiblyControlAsContainer';
+
+	public const POSSIBLY_LABELLESS_CONTROL_IDENTIFIER = 'orisai.nette.latteForms.possiblyLabellessControl';
+
 	private const MISMATCH_IDENTIFIERS = [
 		MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL => self::CONTAINER_AS_CONTROL_IDENTIFIER,
 		MacroSuitability::MISMATCH_CONTROL_AS_CONTAINER => self::CONTROL_AS_CONTAINER_IDENTIFIER,
 		MacroSuitability::MISMATCH_NO_LABEL => self::LABELLESS_CONTROL_IDENTIFIER,
 	];
+
+	private const POSSIBLY_MISMATCH_IDENTIFIERS = [
+		MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL => self::POSSIBLY_CONTAINER_AS_CONTROL_IDENTIFIER,
+		MacroSuitability::MISMATCH_CONTROL_AS_CONTAINER => self::POSSIBLY_CONTROL_AS_CONTAINER_IDENTIFIER,
+		MacroSuitability::MISMATCH_NO_LABEL => self::POSSIBLY_LABELLESS_CONTROL_IDENTIFIER,
+	];
+
+	private const MISMATCH_TIPS = [
+		MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL => 'It is a container on %s.',
+		MacroSuitability::MISMATCH_CONTROL_AS_CONTAINER => 'It is a control on %s.',
+		MacroSuitability::MISMATCH_NO_LABEL => 'It renders no label on %s.',
+	];
+
+	private const MAX_RENDERERS = 3;
 
 	private FormMacroCollector $collector;
 
@@ -142,25 +170,35 @@ final class LatteFormsRule implements Rule
 				}
 
 				// A linked renderer the pairing could not resolve leaves the site's form set a SUBSET of
-				// what may render this template, and a name absent from a subset is absent from nothing.
+				// what may render this template, and a name absent from a subset is absent from nothing:
+				// no certain verdict, only what the forms that did resolve contradict (MacroVerdict::possibly()).
 				// Same discipline as lookup()'s UNRESOLVED answer, one level up: there the analyser could
 				// not enumerate a form's names, here it could not reach the form at all.
 				$forms = $this->pairing->formsFor($relPath, $formName);
-				if ($forms === [] || $this->pairing->hasUnresolvedRenderer($relPath, $formName)) {
+				if ($forms === []) {
 					continue;
 				}
 
+				$unresolved = $this->pairing->unresolvedRenderers($relPath, $formName);
 				foreach ($site->getReferences() as $reference) {
-					$verdict = $this->verdict->of(
-						$forms,
-						$reference,
-						self::rowsProven($rowKeys[$relPath] ?? [], $reference),
-					);
+					$rowsProven = self::rowsProven($rowKeys[$relPath] ?? [], $reference);
+					$verdict = $unresolved === [] ? $this->verdict->of($forms, $reference, $rowsProven) : null;
+					$name = $reference->getName();
 					if ($verdict === null) {
+						foreach ($this->verdict->possibly($forms, $unresolved, $reference, $rowsProven) as $possibly) {
+							assert($name !== null);
+							$errors[] = self::possiblyError(
+								$possibly,
+								self::dottedPath($reference->getContainerPath(), $name),
+								$formName,
+								$file,
+								$reference->getLine(),
+							);
+						}
+
 						continue;
 					}
 
-					$name = $reference->getName();
 					assert($name !== null);
 					$containerPath = $reference->getContainerPath();
 					if ($verdict[0] === MacroVerdict::ABSENT) {
@@ -216,11 +254,136 @@ final class LatteFormsRule implements Rule
 	}
 
 	/**
-	 * @param array{kind: MacroSuitability::MISMATCH_*, classes: list<string>, renderers: list<string>, similarOwnChild: string|null} $mismatch
+	 * @param list<string> $renderers
 	 */
-	private static function mismatchMessage(array $mismatch, string $path, string $formName): string
+	public static function possiblyUnknownControl(
+		string $path,
+		string $formName,
+		array $renderers,
+		string $tip,
+		string $file,
+		int $line
+	): IdentifierRuleError
 	{
-		$renderers = self::renderers($mismatch['renderers']);
+		return RuleErrorBuilder::message(sprintf(
+			"Control '%s' may not exist on form '%s' (%s).",
+			$path,
+			$formName,
+			self::renderers($renderers),
+		))
+			->identifier(self::POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER)
+			->tip($tip)
+			->file($file)
+			->line($line)
+			->build();
+	}
+
+	/**
+	 * @param array{MacroVerdict::POSSIBLY_ABSENT, Evidence}|array{MacroVerdict::POSSIBLY_MISMATCH, Evidence, Mismatch} $possibly
+	 */
+	private static function possiblyError(
+		array $possibly,
+		string $path,
+		string $formName,
+		string $file,
+		int $line
+	): IdentifierRuleError
+	{
+		$evidence = $possibly[1];
+		$why = [];
+		$mismatch = $possibly[0] === MacroVerdict::POSSIBLY_MISMATCH ? $possibly[2] : null;
+		if ($mismatch === null) {
+			if ($evidence['present'] !== []) {
+				$why[] = sprintf('It exists on %s.', self::formsOf($evidence['present']));
+			}
+		} else {
+			$why[] = sprintf(self::MISMATCH_TIPS[$mismatch['kind']], self::formsOf($mismatch['renderers']));
+			if ($evidence['present'] !== []) {
+				$why[] = sprintf('It fits the macro on %s.', self::formsOf($evidence['present']));
+			}
+
+			if ($evidence['unfit'] !== []) {
+				$why[] = sprintf('It does not fit the macro on %s either.', self::formsOf($evidence['unfit']));
+			}
+
+			if ($evidence['unknown'] !== []) {
+				$why[] = sprintf('Its kind on %s is not known.', self::formsOf($evidence['unknown']));
+			}
+		}
+
+		if ($evidence['lacking'] !== []) {
+			$why[] = sprintf('It is missing on %s.', self::formsOf($evidence['lacking']));
+		}
+
+		$opened = [];
+		foreach ($evidence['open'] as $renderer => $reasons) {
+			$opened[implode(', ', $reasons)][] = $renderer;
+		}
+
+		foreach ($opened as $reasons => $renderers) {
+			$why[] = sprintf('%s opened by: %s.', ucfirst(self::formsOf($renderers)), $reasons);
+		}
+
+		if ($evidence['unresolved'] !== []) {
+			$why[] = sprintf(
+				'%s %s not resolved.',
+				ucfirst(self::formsOf($evidence['unresolved'])),
+				count($evidence['unresolved']) === 1 ? 'is' : 'are',
+			);
+		}
+
+		if ($mismatch === null) {
+			return self::possiblyUnknownControl(
+				$path,
+				$formName,
+				$evidence['renderers'],
+				implode(' ', $why),
+				$file,
+				$line,
+			);
+		}
+
+		return RuleErrorBuilder::message(self::mismatchMessage($mismatch, $path, $formName, $evidence['renderers']))
+			->identifier(self::POSSIBLY_MISMATCH_IDENTIFIERS[$mismatch['kind']])
+			->tip(implode(' ', $why))
+			->file($file)
+			->line($line)
+			->build();
+	}
+
+	/**
+	 * @param list<string> $renderers
+	 */
+	private static function formsOf(array $renderers): string
+	{
+		return (count($renderers) === 1 ? 'the form of ' : 'the forms of ') . self::listed($renderers);
+	}
+
+	/**
+	 * @param list<string> $classes
+	 */
+	private static function listed(array $classes): string
+	{
+		sort($classes, SORT_STRING);
+		$shown = array_slice($classes, 0, self::MAX_RENDERERS);
+		$more = count($classes) - count($shown);
+
+		return implode(', ', $shown) . ($more > 0 ? sprintf(' and %d other%s', $more, $more === 1 ? '' : 's') : '');
+	}
+
+	/**
+	 * @param Mismatch $mismatch
+	 * @param list<string>|null $possibly the renderers of a possible mismatch
+	 */
+	private static function mismatchMessage(
+		array $mismatch,
+		string $path,
+		string $formName,
+		?array $possibly = null
+	): string
+	{
+		$renderers = self::renderers($possibly ?? $mismatch['renderers']);
+		$is = $possibly === null ? 'is' : 'may be';
 
 		if (
 			$mismatch['kind'] === MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL
@@ -229,10 +392,11 @@ final class LatteFormsRule implements Rule
 			$dot = strrpos($path, '.');
 
 			return sprintf(
-				"Component '%s' on form '%s' is a row of the replicator '%s', not a control;"
+				"Component '%s' on form '%s' %s a row of the replicator '%s', not a control;"
 					. " the replicator's own child '%s' has a similar name (%s).",
 				$path,
 				$formName,
+				$is,
 				$dot === false ? $path : substr($path, 0, $dot),
 				$mismatch['similarOwnChild'],
 				$renderers,
@@ -241,26 +405,29 @@ final class LatteFormsRule implements Rule
 
 		if ($mismatch['kind'] === MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL) {
 			return sprintf(
-				"Component '%s' on form '%s' is a container, not a control (%s).",
+				"Component '%s' on form '%s' %s a container, not a control (%s).",
 				$path,
 				$formName,
+				$is,
 				$renderers,
 			);
 		}
 
 		if ($mismatch['kind'] === MacroSuitability::MISMATCH_CONTROL_AS_CONTAINER) {
 			return sprintf(
-				"Component '%s' on form '%s' is a control, not a container (%s).",
+				"Component '%s' on form '%s' %s a control, not a container (%s).",
 				$path,
 				$formName,
+				$is,
 				$renderers,
 			);
 		}
 
 		return sprintf(
-			"Control '%s' on form '%s' is a %s, which renders no label (%s).",
+			"Control '%s' on form '%s' %s a %s, which renders no label (%s).",
 			$path,
 			$formName,
+			$is,
 			self::renderers($mismatch['classes'], '|'),
 			$renderers,
 		);

@@ -15,6 +15,7 @@ use function array_key_exists;
 use function array_keys;
 use function array_map;
 use function array_pop;
+use function count;
 use function in_array;
 use function levenshtein;
 use function sort;
@@ -39,6 +40,8 @@ final class ResolvedForm
 	public const LOOKUP_ABSENT = 'absent';
 
 	public const LOOKUP_UNRESOLVED = 'unresolved';
+
+	public const WALK_OPEN = 'open';
 
 	private string $rendererClass;
 
@@ -119,19 +122,34 @@ final class ResolvedForm
 	 */
 	public function lookup(array $containerPath, string $name, bool $rowsProven = false): string
 	{
+		$status = $this->walk($containerPath, $name, $rowsProven)[0];
+
+		return $status === self::WALK_OPEN ? self::LOOKUP_UNRESOLVED : $status;
+	}
+
+	// lookup() with the evidence: where the path leaves the shape, and why a name it lacks is not certainly absent.
+	// OPEN is a segment the shapes on the path do not list while one of them is not complete, with the unknown reasons
+	// of every such shape; UNRESOLVED a path with no answer at all (a dynamic segment, a hop through a control).
+	//
+	// Absence needs EVERY shape on the path to be complete, not only the one holding the leaf: a
+	// root-level container_reference records a container the analyser handed off WITHOUT being
+	// able to say which, so any child below it may be missing components of its own. Membership
+	// stays trustworthy either way - a name an incomplete shape does list really is there.
+
+	/**
+	 * @param list<string> $containerPath
+	 * @return array{self::LOOKUP_PRESENT|self::LOOKUP_UNRESOLVED, null, list<string>}|array{self::LOOKUP_ABSENT|self::WALK_OPEN, int, list<string>}
+	 */
+	public function walk(array $containerPath, string $name, bool $rowsProven = false): array
+	{
 		$segments = [...$containerPath, ...ComponentPath::split($name)];
 		$leaf = array_pop($segments);
 
 		$current = $this->shape;
 		$replicator = null;
+		$reasons = [];
 
-		// Absence needs EVERY shape on the path to be complete, not only the one holding the leaf: a
-		// root-level container_reference records a container the analyser handed off WITHOUT being
-		// able to say which, so any child below it may be missing components of its own. Membership
-		// stays trustworthy either way - a name an incomplete shape does list really is there.
-		$trusted = true;
-
-		foreach ($segments as $segment) {
+		foreach ($segments as $index => $segment) {
 			if ($replicator !== null) {
 				$row = self::rowAfter($replicator, $segment, $rowsProven);
 				if ($row !== null) {
@@ -142,25 +160,25 @@ final class ResolvedForm
 				}
 
 				if (!self::has($replicator->getOwn(), $segment)) {
-					return self::LOOKUP_UNRESOLVED;
+					return [self::LOOKUP_UNRESOLVED, null, []];
 				}
 
-				$trusted = $trusted && $this->isComplete($replicator->getOwn());
+				$reasons = self::openedBy($replicator->getOwn(), $reasons);
 				$current = $replicator->getOwn();
 				$replicator = null;
 			}
 
 			if (ComponentNameSyntax::isDynamic($segment)) {
-				return self::LOOKUP_UNRESOLVED;
+				return [self::LOOKUP_UNRESOLVED, null, []];
 			}
 
 			$containers = $current->getContainers();
 			if (isset($containers[$segment])) {
 				if (($current->getContainerPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS) {
-					return self::LOOKUP_UNRESOLVED;
+					return [self::LOOKUP_UNRESOLVED, null, []];
 				}
 
-				$trusted = $trusted && $this->isComplete($current);
+				$reasons = self::openedBy($current, $reasons);
 				$current = $containers[$segment];
 
 				continue;
@@ -169,10 +187,10 @@ final class ResolvedForm
 			$replicators = $current->getReplicators();
 			if (isset($replicators[$segment]) && !isset($current->getSlots()[$segment])) {
 				if (($current->getReplicatorPresence()[$segment] ?? Certainty::HAPPENS) !== Certainty::HAPPENS) {
-					return self::LOOKUP_UNRESOLVED;
+					return [self::LOOKUP_UNRESOLVED, null, []];
 				}
 
-				$trusted = $trusted && $this->isComplete($current);
+				$reasons = self::openedBy($current, $reasons);
 				$replicator = $replicators[$segment];
 
 				continue;
@@ -181,31 +199,53 @@ final class ResolvedForm
 			// A known name that is not a traversable container - a control, or a component with no
 			// shape. Whether the macro may address it that way is the type-aware question.
 			if (self::has($current, $segment)) {
-				return self::LOOKUP_UNRESOLVED;
+				return [self::LOOKUP_UNRESOLVED, null, []];
 			}
 
-			return $trusted && $this->isComplete($current)
-				? self::LOOKUP_ABSENT
-				: self::LOOKUP_UNRESOLVED;
+			return self::missing($current, $reasons, $index);
 		}
 
 		if ($replicator !== null) {
 			return self::rowAfter($replicator, $leaf, $rowsProven) !== null || self::has($replicator->getOwn(), $leaf)
-				? self::LOOKUP_PRESENT
-				: self::LOOKUP_UNRESOLVED;
+				? [self::LOOKUP_PRESENT, null, []]
+				: [self::LOOKUP_UNRESOLVED, null, []];
 		}
 
 		if (ComponentNameSyntax::isDynamic($leaf)) {
-			return self::LOOKUP_UNRESOLVED;
+			return [self::LOOKUP_UNRESOLVED, null, []];
 		}
 
 		if (self::has($current, $leaf)) {
-			return self::LOOKUP_PRESENT;
+			return [self::LOOKUP_PRESENT, null, []];
 		}
 
-		return $trusted && $this->isComplete($current)
-			? self::LOOKUP_ABSENT
-			: self::LOOKUP_UNRESOLVED;
+		return self::missing($current, $reasons, count($segments));
+	}
+
+	/**
+	 * @param list<string> $reasons
+	 * @return array{self::LOOKUP_ABSENT|self::WALK_OPEN, int, list<string>}
+	 */
+	private static function missing(FormShape $shape, array $reasons, int $index): array
+	{
+		$reasons = self::openedBy($shape, $reasons);
+
+		return [$reasons === [] ? self::LOOKUP_ABSENT : self::WALK_OPEN, $index, $reasons];
+	}
+
+	/**
+	 * @param list<string> $reasons
+	 * @return list<string>
+	 */
+	private static function openedBy(FormShape $shape, array $reasons): array
+	{
+		foreach ([...$shape->getUnknown()->getReasons(), ...$shape->getUnknown()->getNameReasons()] as $reason) {
+			if (!in_array($reason, $reasons, true)) {
+				$reasons[] = $reason;
+			}
+		}
+
+		return $reasons;
 	}
 
 	// The row a segment after a replicator names, the replicator row rule of 2026-11-27: a dynamic segment the

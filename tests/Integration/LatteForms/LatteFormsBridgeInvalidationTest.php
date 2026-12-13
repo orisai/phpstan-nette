@@ -194,14 +194,14 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 						self::LINK_CLASS . '.php',
 						$this->plainRendererSource(self::LINK_CLASS, self::TEMPLATE),
 					),
-					'expect' => [],
+					'expect' => [$this->possiblyUnknownControl(3, 'email', ', ' . self::LINK_CLASS)],
 				],
 			],
 			function (InvalidationScenario $scenario): void {
-				// The template's own renderer stops building `email`, so what holds the finding back in
-				// the seeded state is the SECOND link alone: ScratchBridgeLinkControl declares no
+				// The template's own renderer stops building `email`, so what holds the certain finding back
+				// in the seeded state is the SECOND link alone: ScratchBridgeLinkControl declares no
 				// simpleForm, and a linked renderer whose component does not resolve leaves the form set
-				// a subset of what may render this template.
+				// a subset of what may render this template - the finding is possible only.
 				$scenario->write(self::CONTROL_CLASS . '.php', $this->rendererSource(self::NAME_FIELD_ONLY));
 				$scenario->write(self::SECOND_TEMPLATE, "<p>other</p>\n");
 				// Keeps other.latte linked in every step, so the only thing any step changes is
@@ -215,6 +215,7 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 					$this->plainRendererSource(self::LINK_CLASS, self::TEMPLATE),
 				);
 			},
+			[$this->possiblyUnknownControl(3, 'email', ', ' . self::LINK_CLASS)],
 		);
 	}
 
@@ -250,7 +251,8 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 	// Scenario 32 - an outside add in ANOTHER file. The form is open only for what first-party code outside its builder
 	// adds (a constructor elsewhere adds `late`), so whether `ghost` exists is a judgement of the adds of every file at the
 	// end of the run, not of the template's own analysis: a file appearing with an add of `ghost` to any object of the
-	// form's class, and its removal, change the finding on the next warm run with only that file analysed again.
+	// form's class makes it possibly missing, its removal certainly, on the next warm run with only that file analysed
+	// again.
 	public function testAnOutsideAddInAnotherFileReachesTheTemplateWarm(): void
 	{
 		$this->assertScenario(
@@ -261,9 +263,11 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 						'ScratchBridgeGhostAdder.php',
 						$this->formAdderSource(),
 					),
-					'expect' => [self::unusedAdder('ScratchBridgeGhostAdder'), self::unusedAdder(
-						'ScratchBridgeLateAdder',
-					)],
+					'expect' => [
+						self::unusedAdder('ScratchBridgeGhostAdder'),
+						self::unusedAdder('ScratchBridgeLateAdder'),
+						$this->possiblyUnknownControl(3, 'ghost'),
+					],
 					'reanalysed' => ['ScratchBridgeGhostAdder.php'],
 				],
 				[
@@ -328,6 +332,13 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		return self::TEMPLATE . ':' . $line . ' :: ' . LatteFormsRule::UNKNOWN_CONTROL_IDENTIFIER
 			. " :: Control '" . $control . "' does not exist on form 'simpleForm' ("
 			. self::CONTROL_CLASS . ').';
+	}
+
+	private function possiblyUnknownControl(int $line, string $control, string $others = ''): string
+	{
+		return self::TEMPLATE . ':' . $line . ' :: ' . LatteFormsRule::POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER
+			. " :: Control '" . $control . "' may not exist on form 'simpleForm' ("
+			. self::CONTROL_CLASS . $others . ').';
 	}
 
 	private function unknownForm(int $line, string $component): string
