@@ -452,6 +452,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   one walk of the file, instead of a walk per recognition and per closure
 - Tests: the tests pinning template property findings switch off shipmonk/dead-code-detector 1.5's Latte usage
   provider (`Toolkit\DetectorLatteProvider`), so those findings come from the library's provider alone
+- Tests: every form macro naming what a form lacks, in `{form}` and `<form n:name>`, is pinned on every Latte profile
+  in both project types for a concrete and a non-final control, a presenter, a factory class's form, a bare
+  `Nette\Application\UI\Form` and abstract controls of each family (`FormMacroVerdictMatrixSpawnTest`)
 - Forms: the read point (`ReadPoint`), the event locator and the visible adds ask the tracing core's variable effects
   instead of walking the syntax (`SyntaxMemo` removed; the statements holding a read are the core's `Facts\Structure`,
   so a read in a method of an anonymous class is no longer proved by an add before the statement creating the class,

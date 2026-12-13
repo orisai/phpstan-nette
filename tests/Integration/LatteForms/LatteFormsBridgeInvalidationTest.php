@@ -16,11 +16,9 @@ use function dirname;
 // an assumption until a cold-vs-warm scenario says otherwise, and the body-level edit below is the
 // one that was silently stale in all three extensions before the 2026-07-27 invalidation work.
 //
-// The corpus is deliberately minimal and deliberately CLOSED: ScratchBridgeForm declares no
-// constructor of its own (an inherited one raises no constructor_build marker), the builder returns
-// through a local variable, and nothing anywhere reaches into the component from outside its
-// builder - the three conditions the bridge's certainty gate needs before it will call any name
-// absent. A corpus failing any of them would answer "unresolved" to every question and could never
+// The corpus is deliberately minimal and deliberately CLOSED: the builder adds its controls and
+// returns through a local variable, and nothing anywhere reaches into the component from outside its
+// builder - the conditions the bridge's certainty gate needs before it will call any name absent. A corpus failing any of them would answer "unresolved" to every question and could never
 // tell a stale verdict from a fresh one.
 final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 {
@@ -351,9 +349,7 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		return $this->templateSourceFor('email') . "{form simpleGrid}\n{/form}\n";
 	}
 
-	// A Form subclass declaring no constructor of its own, exactly as this repo's own forms are:
-	// ConstructorFormShapeResolver skips an inherited constructor, while a bare
-	// `new Nette\Application\UI\Form()` raises constructor_build and would leave every shape open.
+	// A Form subclass declaring no constructor of its own.
 	private function formClassSource(): string
 	{
 		return <<<'PHP'

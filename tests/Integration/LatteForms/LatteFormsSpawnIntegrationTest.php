@@ -37,10 +37,7 @@ final class LatteFormsSpawnIntegrationTest extends BaseTestCase
 		$tmpDir = $scratch . '/pstmp';
 
 		try {
-			// A Form subclass declaring no constructor of its own, exactly as this repo's own forms
-			// are: ConstructorFormShapeResolver skips an inherited constructor, while a bare
-			// `new Nette\Application\UI\Form()` raises constructor_build and would leave every shape
-			// open - the reach cliff the bridge inherits from the Forms extension.
+			// A Form subclass declaring no constructor of its own.
 			FileSystem::write(
 				$srcDir . '/SpawnForm.php',
 				"<?php declare(strict_types = 1);\n\n"

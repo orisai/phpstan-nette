@@ -229,7 +229,8 @@ checked at all, when any of these hold:
 - **The component may be mutated from outside its builder** — see *The mutation surface* below.
 - **The shape holds nothing the analyser modelled.** `$form->addComponent($this->factory->create(),
   'phone')` records a container with an empty interior and no unknown reason attached; emptiness is
-  the only evidence that nothing was ever walked, so an empty shape is never a closed one.
+  the only evidence that nothing was ever walked, so an empty shape is never a closed one. A builder
+  that adds nothing (`return new AppForm();`) is such a shape too: `{input x}` on it is silent.
 
 The gate is re-applied at **every hop** of a nested path, and completeness accumulates downwards: an
 open root can hide components of any child below it, so a reference inside a closed container under
@@ -260,12 +261,26 @@ so every reference below it — `{formContainer address}{input street}` — goes
 container's own name. A conditionally added *field* costs nothing; a conditionally added *container*
 costs everything inside it.
 
-**The reach cliff worth knowing about.** A form built as a bare `new Nette\Application\UI\Form()`
-raises the `constructor_build` marker (vendor's constructor calls `monitor()`), which opens the shape
-and leaves it unchecked. A form subclass which declares no constructor of its own (like the test
-double `Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm`) never raises it — but a project
-whose forms are plain `Nette\Application\UI\Form` gets **zero** closed forms and, with them, zero
-checking.
+A bare `new Nette\Application\UI\Form()` is checked like a form subclass: the traced shapes read
+vendor's constructor as adding nothing (the `constructor_build` marker of the engine before the traced
+shapes is raised nowhere any more).
+
+**An abstract renderer.** A template an abstract control renders is linked to the abstract class and
+to each concrete subclass inheriting the render, and every one of them must resolve the form. The
+abstract class's form follows the Forms extension's abstract owner rules ([forms.md](forms.md),
+design-rulings.md of 2026-12-08 and 2026-12-13):
+
+- **Open project:** the abstract class's form is open for a subclass the analysis does not scan
+  (`UnknownReason::SUBCLASS`), so no name is ever absent. A builder of its own still identifies its
+  components, so the type checks fire; an abstract factory (declared, required by an interface or a
+  trait) is only what it declares, an empty shape, and nothing fires.
+- **Closed project:** the form is the join of the concrete subclasses' forms, closed where every one
+  of them gives a closed form, so a name absent from all of them is reported, whatever the abstract
+  factory declares (`AppForm` or `IComponent`). A subclass giving no form (`new TextInput()`) or an
+  empty one leaves the join open (follow-ups.md), and the template is silent.
+
+`FormMacroVerdictMatrixSpawnTest` pins every macro in both scopes on each of these renderers, a
+concrete control, a presenter and a form a factory class builds included, in both project types.
 
 ## Is the macro right for the component
 
