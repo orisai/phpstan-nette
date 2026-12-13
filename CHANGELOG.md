@@ -445,8 +445,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   method tagged `@form-adds` or `@form-replicator` (or returning a tagged replicator class) is read as its tag says
 - Tracing: the build before the analysis computes the Latte facts of a first run in forked workers
   (`orisai.trace.buildWorkers`, as many as PHPStan's parallel analysis by default), and where PHP cannot fork, in
-  subprocesses booting the same configuration (`OriPhpstan\Trace\Support\SpawnedRunner`, for at least 128 units
-  found without a walk or 32 walked per subprocess)
+  subprocesses booting the main process's container, the paths of its command line included
+  (`OriPhpstan\Trace\Support\SpawnedRunner`, for at least 128 units found without a walk or 32 walked per
+  subprocess)
 - Tracing: what an `include` reaches of the including scope comes from services tagged
   `orisai.trace.includeResolver` (`OriPhpstan\Trace\Includes\IncludeResolver`): an include whose
   answer names neither a local nor `$this` leaves the forms, component trees and templates they hold closed; without

@@ -7,7 +7,6 @@ use OriPhpstan\Trace\Support\SpawnedRunner;
 use function explode;
 use function file_get_contents;
 use function file_put_contents;
-use function getenv;
 use function getmypid;
 use function is_file;
 use function str_replace;
@@ -64,7 +63,7 @@ final class LoggedPreAnalysisFactsJob implements SpawnedJob
 	 */
 	public function run(string $job)
 	{
-		if (getenv(SpawnedRunner::ENVIRONMENT) !== false) {
+		if (SpawnedRunner::share() !== null) {
 			$origin = self::SPAWNED;
 		} elseif (getmypid() !== $this->createdIn) {
 			$origin = self::FORKED;

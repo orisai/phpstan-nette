@@ -14,7 +14,9 @@ use function getmypid;
 use function is_array;
 use function sort;
 use function str_replace;
+use function strlen;
 use function strpos;
+use function substr;
 use function trim;
 use function uniqid;
 use const PHP_BINARY;
@@ -69,6 +71,8 @@ final class InvalidationScenario
 	/** @var list<string> */
 	private array $analyseArguments = [];
 
+	private bool $commandLinePaths = false;
+
 	/**
 	 * @param callable(list<string>, string): string $configFactory receives the analysed paths and
 	 * the PHPStan tmpDir, returns the path of a ready-to-use isolated config file
@@ -103,6 +107,14 @@ final class InvalidationScenario
 	public function spawnWorkers(): self
 	{
 		$this->phpArguments = ['-d', 'disable_functions=pcntl_fork'];
+
+		return $this;
+	}
+
+	// The analysed paths on the command line, relative to the working directory, besides the config's.
+	public function pathsOnTheCommandLine(): self
+	{
+		$this->commandLinePaths = true;
 
 		return $this;
 	}
@@ -228,6 +240,7 @@ final class InvalidationScenario
 				...$this->analyseArguments,
 				'-c',
 				$configPath,
+				...$this->commandLinePaths ? [substr($this->sourceDir, strlen($this->projectRoot) + 1)] : [],
 			],
 			$this->projectRoot,
 			$log->env(),

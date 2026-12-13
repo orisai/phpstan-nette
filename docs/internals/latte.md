@@ -1994,17 +1994,18 @@ artifact a previous run left behind. Deleting the directory costs nothing but th
 - **Where PHP cannot fork, the workers are spawned** (2026-12-13, `Trace\Support\SpawnedRunner`). The same two
   `computeAhead()` steps run `PreAnalysisFactsJob` (`latteDiscoveryPreAnalysisFactsJob`) in subprocesses: PHPStan's
   main script with the `diagnose` command and the configuration, level and autoload file of this command line,
-  started with the PHP binary and settings PHPStan's own spawned workers get, so each boots the same container and
-  its `SpawnedJobs` diagnose extension runs the jobs of the share the environment names. Each subprocess takes every
+  started with the PHP binary and settings PHPStan's own spawned workers get and the environment the main process
+  built its container in; each boots the main process's container (building it again where the command line names
+  paths, generates a baseline or is in editor mode, and refusing another, the core's `architecture.md` "Spawned
+  workers") and its `SpawnedJobs` diagnose extension runs the jobs of the share its command line names. Each subprocess takes every
   n-th pending unit; the facts reach the main process through `PhpFactsCache`'s store, the jobs and the read-ahead's
-  answers through files named by a digest of the share. Before spawning, the class hierarchy's snapshot is named in
-  the environment, so no subprocess builds it again. A subprocess that fails or dies leaves its units to the main
+  answers through files named by a digest of the share. Before spawning, the class hierarchy's snapshot is named on
+  the subprocesses' command line, so none builds it again. A subprocess that fails or dies leaves its units to the main
   process. A subprocess's boot costs about what 128 units found without a walk or 32 walked ones cost
   (docs/internals/performance.md#pre-analysis-without-forks), the least each must get
-  (`nonRenderingUnitsPerSpawnedWorker`, `walkedUnitsPerSpawnedWorker`); none is spawned for an analysis of the paths
-  of its command line, a baseline's generation or the editor mode's single file, which `diagnose` cannot reproduce.
-  `PreAnalysisSpawnTest` pins it in both modes: every unit a worker takes computed once, there, and not again in the
-  main process; a warm run and a project below the thresholds spawn nothing.
+  (`nonRenderingUnitsPerSpawnedWorker`, `walkedUnitsPerSpawnedWorker`). `PreAnalysisSpawnTest` pins it in both modes,
+  with the paths in the configuration and on the command line: every unit a worker takes computed once, there, and
+  not again in the main process, the findings the same; a warm run and a project below the thresholds spawn nothing.
 - What a template reads from the store is tracked per template: its `neighbourhood` value (below)
   folds the records, discovery edges and auto-layout ancestors of every template it is connected to,
   so a record change re-analyses exactly those templates on the same run, wherever the store lives.

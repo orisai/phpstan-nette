@@ -20,8 +20,9 @@ use function sort;
 use function strpos;
 
 // The pre-analysis build computes the facts of its units ahead in workers: forked where the process can fork, spawned
-// (SpawnedRunner) where it cannot. Each unit is computed once, in a worker, and the main process reads what they stored;
-// a warm run and a project too small to be worth a worker compute nothing ahead.
+// (SpawnedRunner) where it cannot, whether the configuration or the command line names the analysed paths. Each unit is
+// computed once, in a worker, and the main process reads what they stored; a warm run and a project too small to be
+// worth a worker compute nothing ahead.
 final class PreAnalysisSpawnTest extends BaseTestCase
 {
 
@@ -30,22 +31,28 @@ final class PreAnalysisSpawnTest extends BaseTestCase
 	private const RENDERERS = 4;
 
 	/**
-	 * @return iterable<string, array{bool}>
+	 * @return iterable<string, array{bool, bool}>
 	 */
 	public static function provideWorkers(): iterable
 	{
-		yield 'forked where PHPStan forks' => [false];
-		yield 'spawned' => [true];
+		yield 'forked where PHPStan forks' => [false, false];
+		yield 'spawned' => [true, false];
+		yield 'forked, the paths on the command line' => [false, true];
+		yield 'spawned, the paths on the command line' => [true, true];
 	}
 
 	/**
 	 * @dataProvider provideWorkers
 	 */
-	public function testEachUnitIsComputedOnceInAWorker(bool $spawned): void
+	public function testEachUnitIsComputedOnceInAWorker(bool $spawned, bool $commandLinePaths): void
 	{
 		$scenario = self::scenario('pre-analysis-workers', 1);
 		if ($spawned) {
 			$scenario->spawnWorkers();
+		}
+
+		if ($commandLinePaths) {
+			$scenario->pathsOnTheCommandLine();
 		}
 
 		try {
