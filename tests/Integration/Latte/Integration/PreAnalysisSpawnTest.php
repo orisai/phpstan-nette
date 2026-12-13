@@ -128,15 +128,14 @@ final class Renderer$i extends \Nette\Application\UI\Control
 
 	public function render(): void
 	{
-		\$this->template->id = $i;
-		\$this->template->render(__DIR__ . '/renderer$i.latte');
+		\$this->getTemplate()->setFile(__DIR__ . '/renderer$i.latte');
 	}
 
 }
 
 PHP,
 			);
-			$scenario->write("renderer$i.latte", "<p>{\$id + 'x'}</p>\n");
+			$scenario->write("renderer$i.latte", "<p>{=$i + 'x'}</p>\n");
 		}
 	}
 
