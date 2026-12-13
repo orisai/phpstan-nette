@@ -266,7 +266,8 @@ The open-project tip names the scanned subclasses declaring the factory (evidenc
 ### L2. The template of a non-final renderer reads a component as the renderer's own read (*assumes*)
 
 - **Assumed**: the template's `$control['x']`, `{control x}` and `{form x}`'s component read are what the renderer
-  class's own read gives (C2, F2 through the template).
+  class's own read gives (C2, F2 through the template). Since 2026-12-13 a renderer extending another renderer of the
+  same template is read as that renderer (the template's own L3).
 - **Breaking subclass**: C2's `KioskShop` rendering `Shop`'s template: `{$control['cart']->getTotal()}` passes as
   `Cart`, a `MiniCart` may lack `getTotal()`.
 - **User sees**: as C2, in the template.
@@ -274,28 +275,44 @@ The open-project tip names the scanned subclasses declaring the factory (evidenc
   declared type as the contract.
 - Sites: `TemplateRenderers::classesOf()`, `RendererReadTypeResolver`.
 
-### L3. The template of an abstract or non-final renderer is typed by its scanned subclasses (*evidence*)
+### L3. Typed by the renderers that render it, not by its subclasses (compliant since 2026-12-13)
 
-- **Assumed**: the classes rendering a template are its scanned concrete renderers, a subclass rendering through an
-  inherited `render()` among them, so the template's component reads join what each subclass's factory gives and are
-  judged per subclass (`TemplateRenderers::classesOf()` leaves the abstract class out), while the same read in the
-  class's PHP is what it declares (R4; `IComponent` for an abstract factory since 2026-12-13).
-- **Example**:
+Listed for contrast. Until 2026-12-13 the template of an abstract (or non-final) renderer was typed and judged per
+concrete scanned subclass rendering it, so a subclass's factory or override reached the parent's template in an open
+project too (*evidence*). Now a renderer of the template whose class extends another renderer of the same template is
+left out in an open project and the parent's read stands for it (`AbstractRendererReadSpawnTest`,
+`TemplateComponentReadsTest`, `TemplateComponentTipsSpawnTest`). What this silences is listed as L4.
+
+### L4. What the template of an abstract or non-final renderer no longer checks (*strict*)
+
+- **Assumed**: nothing; the template reads what the renderer class declares (consequence (a)).
+- **Subclass making it work**:
   ```php
   abstract class BaseWidget extends Control {
       abstract protected function createComponentForm(): IComponent;
       public function render(): void { $this->template->render(__DIR__ . '/widget.latte'); }
   }
   final class SignInWidget extends BaseWidget { protected function createComponentForm(): IComponent { return new SignInForm(); } }
+  // widget.latte: {$control['form']['email']->getValue()}
   ```
-- **User sees**: `$control['form']` in `widget.latte` is `SignInForm{…}` (the scanned subclass's), `$this['form']` in
-  `BaseWidget::render()` is `IComponent`; a subclass elsewhere returning another component makes the template's
-  checks wrong, and adding a subclass to the library changes the parent's template.
-- **Needed**: the owner's "same logic" (ruled 2026-12-13): read the template as the class rendering it declares.
-- Sites: `TemplateRenderers::classesOf()`, `RendererReadTypeResolver`, `TemplateComponentExistenceRule`;
-  `AbstractRendererReadSpawnTest`, `TemplateReadNarrowingSpawnTest`.
+- **User sees**, in an open project:
+  - `$control['form']` is the declared `IComponent` (was `SignInForm{email: …}` from the subclass): PHPStan's
+    `offsetAccess.nonOffsetAccessible` on `IComponent`, and no field finding on the form (the shape is not read);
+  - a name only subclasses declare (`{control extra}` where every scanned subclass declares `createComponentExtra()`)
+    is `possiblyNoSuchComponent` on the base class (R2), where it was no finding;
+  - a name nothing declares is `possiblyNoSuchComponent` on an abstract base (was certain `noSuchComponent` naming the
+    renderers), so `{try}{control nope}{/try}` is guarded and silent;
+  - the per-renderer tip ("1 of the 2 renderers of the template holds it") becomes the class's tip ("a subclass may
+    declare its factory", naming the scanned subclasses declaring it);
+  - a concrete non-final base overriding nothing: the subclasses' overrides do not widen the read (C2).
+  - not changed: the Latte–Forms bridge (`{form x}`, `{input x}`), whose `FormPairing` reads every discovery record
+    itself, the base's and the subclasses', and keeps the wide type or stays silent where the base does not resolve
+    to one form.
+- **Needed**: `{templateType}` (or the abstract factory's declared type) naming the classes the components really are;
+  `{if $control instanceof SignInWidget}` narrows as PHP does. A closed project keeps the join of the concrete renderers.
+- Sites: `TemplateRenderers::classesOf()`; `AbstractRendererReadSpawnTest`, `TemplateReadNarrowingSpawnTest`.
 
-### L4. Nette's `<Name>Template` is read for the scanned renderer's own name (*assumes*)
+### L5. Nette's `<Name>Template` is read for the scanned renderer's own name (*assumes*)
 
 - **Assumed**: the template class a renderer creates is its `formatTemplateClass()` answer for its own class name
   (`<Name>Template` where it exists, else the factory's class; `FactoryProvidedVars::createdClassOf()`, the ruling of
@@ -314,7 +331,7 @@ The open-project tip names the scanned subclasses declaring the factory (evidenc
   template): a declaration rather than a naming convention a subclass changes.
 - Sites: `FactoryProvidedVars::createdClassOf()`, `TemplateClassCandidates`; `FactoryVariablesRendererShapeSpawnTest`.
 
-### L5. A presenter's per-action template classes are judged per entry action (*assumes*)
+### L6. A presenter's per-action template classes are judged per entry action (*assumes*)
 
 - **Assumed**: the action in effect when a presenter's template is created is its entry action and its
   `<Name><Action>Template` is the class (follow-ups.md "Template properties"), unless the presenter calls
@@ -329,11 +346,11 @@ The open-project tip names the scanned subclasses declaring the factory (evidenc
   ```
 - **User sees**: `edit.latte` reads `$article` as `Article` and the property as assigned; a `DraftArticlePresenter`
   creates the preview action's class (or `DefaultTemplate`), the `{templateType}`-like trust no longer holds. The same
-  follows from the `<Name>` part of the class name (L4).
-- **Needed**: as L4, a declared template class per view.
+  follows from the `<Name>` part of the class name (L5).
+- **Needed**: as L5, a declared template class per view.
 - Sites: `TemplatePropertyJudge` (`actionClasses()`), `FactoryProvidedVars`.
 
-### L6. A template property is initialised by the scanned renderers' renders (*evidence*, *assumes*)
+### L7. A template property is initialised by the scanned renderers' renders (*evidence*, *assumes*)
 
 - **Assumed**: the renders of a template class are those of the scanned renderers that may create it or a subclass
   (design-rulings.md "Template properties"); an inherited property is judged over the renderers of every subclass.

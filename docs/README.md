@@ -2255,6 +2255,10 @@ and a name some renderers lack is reported:
 - A template rendered by several forms reports a control only when it is absent from all of them.
 - A `{define}` inside `{form a}` which is included from `{form b}` is attributed to `a`, where it is written.
 - `<label n:name="x">` is not checked for a label-less control.
+- In a library (`projectType: open`) the template of an abstract or non-final control reads its components as the
+  control declares, not as its subclasses give them: `$control['form']` of an abstract `createComponentForm():
+  IComponent` is `IComponent` in the template as in the control's PHP, and a name only subclasses declare may not
+  exist there. Controls not extending one another that render one template are each read on their own.
 - The component bridge judges reads on `$control`, `$presenter` and `{control}` only: a read on another template
   variable holding a component is typed but not checked, `{form x}` naming a missing component and `{control x:part}`
   naming a missing `render<Part>()` are not reported.

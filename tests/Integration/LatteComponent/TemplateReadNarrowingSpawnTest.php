@@ -14,6 +14,7 @@ use function explode;
 use function in_array;
 use function is_string;
 use function ksort;
+use function sprintf;
 use function str_replace;
 use function strlen;
 use function substr;
@@ -26,11 +27,11 @@ final class TemplateReadNarrowingSpawnTest extends BaseTestCase
 
 	private const DUMPED = 'Dumped type: ';
 
+	// The renderers of shared.latte extend the abstract class rendering it, so in this open project the template reads
+	// as that class does, the subclasses' factories left out, as the rest of the analysis reads it.
 	private const DIFFERENCES = [
-		// A renderer's override of the factory its base declares, which the read on the base's class does not see.
-		'shared.latte:1' => 'SharedChild -> SharedChild|SharedSpecialChild',
-		// A name only the renderers define, which the base's class reads as unknown in an open project.
-		'shared.latte:2' => 'mixed~null -> SharedChild',
+		// Unrelated renderers, each giving its own factory's class, where their common class knows no such name.
+		'unrelated.latte:1' => 'mixed~null -> SharedChild|SharedSpecialChild',
 	];
 
 	/** @var list<ScratchProject> */
@@ -317,6 +318,36 @@ PHP);
 {do \PHPStan\dumpType($control['search']['query'])}
 
 LATTE);
+		foreach (['UnrelatedA' => 'SharedChild', 'UnrelatedB' => 'SharedSpecialChild'] as $class => $child) {
+			$project->write(sprintf('src/%s.php', $class), sprintf(<<<'PHP'
+<?php declare(strict_types = 1);
+
+final class %s extends Nette\Application\UI\Control
+{
+
+	public function formatTemplateClass(): string
+	{
+		return Nette\Bridges\ApplicationLatte\DefaultTemplate::class;
+	}
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/unrelated.latte');
+		$template->render();
+	}
+
+	protected function createComponentChild(): %s
+	{
+		return new %s();
+	}
+
+}
+
+PHP, $class, $child, $child));
+		}
+
+		$project->write('src/unrelated.latte', "{do \\PHPStan\\dumpType(\$control['child'])}\n");
 		$project->write('src/BasePresenter.php', <<<'PHP'
 <?php declare(strict_types = 1);
 

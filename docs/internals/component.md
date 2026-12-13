@@ -807,8 +807,11 @@ template's `$control` and `$presenter` are typed as (the renderers' deepest comm
 `{control x}` and `{control x:part}`, which the compiled template reads through the control provider
 (`Helpers::component('x')`). The classes are those
 `Latte\Includes\FactoryProvidedVars::rendererClassesFor()` answers: for `$control` every renderer handing itself to
-the template factory, for `$presenter` every such renderer that is a presenter; an abstract one is left out, as its
-concrete subclasses render the template as renderers of their own. A read is answered only where the variable is of a
+the template factory, for `$presenter` every such renderer that is a presenter. In a closed project an abstract one is
+left out, as its concrete subclasses render the template as renderers of their own; in an open project a renderer
+extending another renderer of the same template is left out instead, the parent (abstract or not) read as it declares
+for every subclass ([ruling of 2026-12-13](design-rulings.md#a-read-on-an-abstract-class-is-what-its-factory-declares-or-what-its-subclasses-give-coordinators-defaults-of-2026-12-13-owner-to-confirm)),
+renderers not related by inheritance joined as in a closed project. A read is answered only where the variable is of a
 type each of them is (not reassigned in the template) and not nullable.
 
 - **Types** (`RendererReadTypeResolver`, an `ExpressionTypeResolverExtension` defined before the component area's own
@@ -837,7 +840,8 @@ type each of them is (not reassigned in the template) and not nullable.
   `{ifset $presenter['x']}` guards `{control x}`; a nested path is judged only where its outer hops certainly exist on
   every renderer and the receiver is no form (the Forms shape's, as in PHP). The certain judgement relies on the
   renderer set being the classes that really render the template — a subclass of a renderer rendering it is a
-  renderer of its own in the discovery store. A template analysed in several contexts (a layout extended by views
+  renderer of its own in the discovery store, judged on its own in a closed project and through its parent in an open
+  one. A template analysed in several contexts (a layout extended by views
   with different variables, [latte.md](latte.md#cross-file-model--includes-layout-import-embed)) is a clone of its
   body per context; the renderers and each class's answer belong to the template, not to the context, so every context
   reaching the judgement answers the same and a read is reported once (`TemplateComponentContextsSpawnTest`).

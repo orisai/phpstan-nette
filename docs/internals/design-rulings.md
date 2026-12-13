@@ -2402,6 +2402,25 @@ of its renders (certain findings, false).
   lacking it (all-forms family, a sole subclass through an interface or a trait), a mixed family's field read is
   PHPStan's error on `Form|TextInput`; the clone inside a presence check is judged by the tree as before
   (`ClosedOverride*`/`CheckedOverride*` unchanged).
+- **The template reads as the PHP does** (owner, 2026-12-13: "Yes, same logic"). Until then the template of such a
+  control was read per concrete scanned renderer in an open project too, so `$control['form']` gave
+  `AppForm|TextInput` from the subclasses while `$this['form']` in the control was `IComponent`. Now, in an open
+  project, a renderer of a template whose class extends another renderer of the same template is no renderer of its
+  own: the parent, abstract or not, stands for it, and the template's reads and their existence are the parent's read
+  (`TemplateRenderers::classesOf()`, used by `RendererReadTypeResolver` and `TemplateComponentExistenceRule`). Kept:
+  renderers not related by inheritance are joined as before (no subclass evidence), and a final class rendering a
+  template through an inherited `render()` that only it reaches (the file named by its own method) is the renderer,
+  with its precise read. A closed project is unchanged, the join of the concrete renderers. Silenced in an open project,
+  listed in [lsp-violations.md](lsp-violations.md) (L4): the template checks that rested on the subclasses' types (a
+  form's fields, methods of the subclasses' component classes); a name every scanned subclass declares is
+  `possiblyNoSuchComponent` on the base (R2); a name nothing declares on an abstract base is possibly missing instead
+  of certain; the tips name the class's reasons instead of the renderers. The Latte–Forms bridge's `FormPairing`
+  reads the discovery records itself and is not changed. Fixtures: `AbstractRendererReadSpawnTest` (abstract with an
+  abstract factory, a non-final class whose concrete factory a subclass overrides, a name only the subclasses declare,
+  a final class naming the file through an inherited `render()`, unrelated renderers sharing a template, both project
+  types), `TemplateComponentReadsTest` and `TemplateComponentTipsSpawnTest` (both project types; the tips test with
+  unrelated renderers too), `TemplateReadNarrowingSpawnTest` (the open differences of `shared.latte` gone, an unrelated
+  pair added).
 - Fixtures: `tests/Unit/Forms/Component/Fixtures/DumpTypeSubclass{Open,Closed}/MAbstractFactoryRead.php` (all-forms,
   mixed, interface, trait, no concrete subclass, declared form with a subclass's own form class, a name only a subclass
   declares), `MAbstractFactoryFields.php` (the field findings), `tests/Integration/LatteComponent/

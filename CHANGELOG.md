@@ -240,8 +240,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   every concrete subclass adds (closed) or what the declared class itself defines (open)
 - Latte and components: a template's reads of its renderer's children (`$control['x']`, `$presenter['x']`,
   `getComponent('x')`, `{control x}`) are typed and judged per class rendering the template, so a
-  subclass's factory override or a factory only some renderers declare is seen, while a read through a form keeps
-  the Forms shape's type; a name no renderer holds is
+  subclass's factory override or a factory only some renderers declare is seen (in an open project a renderer
+  extending another renderer of the template is read as that class, as the class's own code reads it: the template
+  of an abstract or non-final control is what the control declares, not what its scanned subclasses give), while a
+  read through a form keeps the Forms shape's type; a name no renderer holds is
   `orisai.nette.component.noSuchComponent`, one some renderers lack `possiblyNoSuchComponent`, the tip naming first
   the renderers lacking it and how many hold it, then what may add it to them, reported once however many contexts
   the template is analysed in

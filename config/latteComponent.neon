@@ -6,6 +6,7 @@ services:
 		arguments:
 			factoryProvidedVars: @latteFactoryProvidedVars
 			universe: @latteUniverse
+			packageType: @orisai.trace.packageType
 		autowired: false
 
 	# Anonymous and included first on purpose: the expression type resolvers run in the order of definition, and this
