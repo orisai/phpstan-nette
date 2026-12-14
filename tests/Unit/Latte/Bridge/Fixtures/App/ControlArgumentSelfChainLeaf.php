@@ -4,9 +4,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 
 use Nette\Application\UI\Template;
 
-// Two app-level createTemplate() overrides deep before the vendor body is reached - the shape has
-// to survive the whole delegation chain, because this is how the project's own base controls are
-// layered.
+/**
+ * Two createTemplate() overrides deep before the vendor body is reached.
+ */
 final class ControlArgumentSelfChainLeaf extends ControlArgumentSelfChainBase
 {
 

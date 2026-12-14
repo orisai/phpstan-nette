@@ -26,8 +26,8 @@ final class SubclassRowsOpenExistenceTest extends SubclassRowsExistenceCase
 		$none = static fn (string $class, string $factory): string => "No path holds it here, and $class declares no $factory().";
 		$subclass = 'a method running after the constructor may add a child; a subclass may declare its factory';
 
-		// Row 6: a parent reads only what the declared return type's class defines ('own', RowsChild's constructor).
-		// RowsRenamedOldControl is an alias of RowsRenamedControl: both names answer alike (design-rulings.md 2026-12-11).
+		// A parent reads only what the declared return type's class defines ('own', RowsChild's constructor).
+		// RowsRenamedOldControl is an alias of RowsRenamedControl: both names answer alike.
 		return [
 			["Component 'extra' does not exist on $renamed.", 11, $none($renamed, 'createComponentExtra')],
 			["Component 'ghost' does not exist on $renamed.", 12, $none($renamed, 'createComponentGhost')],
@@ -51,7 +51,7 @@ final class SubclassRowsOpenExistenceTest extends SubclassRowsExistenceCase
 				20,
 				"No path holds it here, and $order declares no createComponentNope().",
 			],
-			// A parent reads only what it or its parents define, not a subclass's own add (design-rulings.md 2026-12-11).
+			// A parent reads only what it or its parents define, not a subclass's own add.
 			[
 				"Component 'summary' does not exist on $order.",
 				21,

@@ -47,8 +47,10 @@ final class PairingJudgeTest extends PHPStanTestCase
 
 	use VersionGroupGate;
 
-	// Deliberately a string literal: the point is a class name reflection cannot resolve, the
-	// shape cache-loaded facts produce after a template class is deleted or renamed.
+	/**
+	 * A class name reflection cannot resolve, as cached facts give after a template class is deleted; a string literal,
+	 * never a class constant.
+	 */
 	private const VanishedTemplateClass = 'Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Pairing\\Fixtures\\App\\PairingVanishedTemplateReplica';
 
 	public function testAgreeingRuntimeAndDeclarationYieldTheRuntimePrimaryAndNoFindings(): void
@@ -337,8 +339,9 @@ final class PairingJudgeTest extends PHPStanTestCase
 		self::assertSame(Certainty::HAPPENS, $verdict->getPrimaryCertainty());
 	}
 
-	// App parity: BaseControl's formatTemplateClass() delegates to getTemplateClass() - the
-	// delegation return must not surface as a second (opaque) convention candidate.
+	/**
+	 * A formatTemplateClass() delegating to getTemplateClass() gives one convention candidate, not a second opaque one.
+	 */
 	public function testDelegatingConventionHookYieldsOneCandidateAndNoOpaque(): void
 	{
 		$facts = $this->factsFor(PairingConventionDelegatingControl::class);
@@ -404,8 +407,10 @@ final class PairingJudgeTest extends PHPStanTestCase
 		self::assertSame(Certainty::HAPPENS, $verdict->getPrimaryCertainty());
 	}
 
-	// An overridden app-ancestor createTemplate() body is dead code for the entry class: its
-	// return new must not seed a class-level NEW candidate, so no conflict is mintable from it.
+	/**
+	 * An overridden ancestor createTemplate() body is dead for the entry class: its new seeds no candidate and no
+	 * conflict.
+	 */
 	public function testOverriddenAncestorCreateTemplateBodySeedsNoNewCandidateAndNoConflict(): void
 	{
 		$facts = $this->factsFor(PairingDeadAncestorChildControl::class);

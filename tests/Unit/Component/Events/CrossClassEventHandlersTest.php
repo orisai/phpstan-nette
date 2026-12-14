@@ -26,9 +26,10 @@ use function assert;
 use function dirname;
 use function realpath;
 
-// Handlers another class appends to an event of the traced class run where it fires the event, each as an arm the
-// event may skip, in the frame of the appending method: the object appended to is the firing object, the appending
-// class's own `$this` is not.
+/**
+ * Handlers another class appends to an event of the traced class run where it fires the event, as arms the event may
+ * skip, in the frame of the appending method.
+ */
 final class CrossClassEventHandlersTest extends PHPStanTestCase
 {
 
@@ -54,7 +55,6 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		self::assertNotContains(__DIR__ . '/Fixtures/AppendsOther.php', $facts->toArray()['readSet']);
 	}
 
-	// The same handler held where the trace followed its creation keeps what it captured there.
 	public function testAHandlerTheTraceSawAppendedKeepsItsCaptures(): void
 	{
 		$root = dirname(__DIR__, 2) . '/Latte/Bridge/Fixtures/App/Paths';
@@ -110,7 +110,7 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		);
 	}
 
-	// A run after the one resolving the appends serves the kept classes: the same value, no tree traced.
+	/** A run after the one resolving the appends serves the kept classes: the same value, no tree traced. */
 	public function testAKeptResolutionTracesNoTree(): void
 	{
 		$cache = new Cache(new MemoryCacheStorage());

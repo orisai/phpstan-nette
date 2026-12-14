@@ -11,7 +11,7 @@ use function file_exists;
 use function lcfirst;
 use const DIRECTORY_SEPARATOR;
 
-// Replica of the app's templates-subdir control base (dirname + templates + lcfirst convention).
+/** A control base locating its template in a templates subdirectory (dirname + templates + lcfirst convention). */
 abstract class FixtureTemplatesPathControlBase extends Control
 {
 

@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\ClosedProjectExistence;
 
 use Nette\Application\UI\Control;
 
-// No class extends it, so its constructor's helper is followed as written.
+/** No class extends it, so its constructor's helper is followed as written. */
 class HelperControl extends Control
 {
 

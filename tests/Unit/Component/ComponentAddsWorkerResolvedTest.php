@@ -21,13 +21,11 @@ use function dirname;
 use function glob;
 
 /**
+ * Facts whose workers cannot tell their value alone are judged at the end of the run without reflecting a class:
+ * constructor parameters, a trait's `$this` and values of unrelated classes.
+ *
  * @extends RuleTestCase<JudgedRule>
  */
-// The facts whose workers cannot tell their value alone are judged at the end of the run without reflecting a class: a
-// constructor's parameter by what the calls of the constructor pass, narrowed by their workers; a trait's `$this` by what
-// each class using the trait makes of the fact; a value of a class unrelated to the container before a call whose
-// parameters ClassProfiles cannot describe. Reflecting would record a dependency of the end-of-run rule on every class,
-// which PHPStan evaluates on every run to decide whether to reuse its errors.
 final class ComponentAddsWorkerResolvedTest extends RuleTestCase
 {
 

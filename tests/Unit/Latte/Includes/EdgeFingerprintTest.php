@@ -17,9 +17,7 @@ use function dirname;
 final class EdgeFingerprintTest extends BaseTestCase
 {
 
-	// A fixed placeholder for tests that aren't exercising the slice-hash window itself - real
-	// callers always pass SiteScopeStore::sliceHash()'s output, but any fixed string proves these
-	// unrelated windows still work now that the parameter is required.
+	/** A fixed slice hash for the tests that do not exercise the slice-hash window. */
 	private const NoSlice = '';
 
 	public function testEmptySitesIsStable(): void
@@ -92,9 +90,10 @@ final class EdgeFingerprintTest extends BaseTestCase
 		);
 	}
 
-	// (b) window: a target's {layout}/{extends} edge reads the INCLUDER's topLevelVars
-	// (EdgeScope), which are never one of the includer's own outgoing sites - closing this means
-	// the includer's own fingerprint must change when one of its top-level {var} assignments does.
+	/**
+	 * A {layout}/{extends} edge reads the includer's top-level vars, so an edit of one changes the includer's
+	 * fingerprint.
+	 */
 	public function testTopLevelVarEditChangesFingerprint(): void
 	{
 		$sites = [$this->site('layout', '@layout.latte', '', 1)];
@@ -105,9 +104,10 @@ final class EdgeFingerprintTest extends BaseTestCase
 		self::assertNotSame($before, $after, 'a top-level {var} type edit must change the fingerprint');
 	}
 
-	// (c) window: any includer's missing-variable check reads the TARGET's topLevelDefaults
-	// (IncludeContractChecker::defaultNamesFor); a target's own fingerprint must therefore change
-	// when a top-level {default} is added or removed, even with its outgoing sites unchanged.
+	/**
+	 * An includer's missing-variable check reads the target's top-level defaults, so adding or removing one changes the
+	 * target's fingerprint.
+	 */
 	public function testTopLevelDefaultEditChangesFingerprint(): void
 	{
 		$sites = [$this->site('include', 'partial.latte', '', 1)];
@@ -118,12 +118,10 @@ final class EdgeFingerprintTest extends BaseTestCase
 		self::assertNotSame($before, $after, 'gaining a top-level {default} must change the fingerprint');
 	}
 
-	// A file's own $templateTypeVars fold closes the transitive-includer
-	// window - every {templateType} class reachable via this file's own outgoing include graph
-	// (not just its own declaration) folds its resolved property shape in here, so a change to
-	// that shape changes THIS file's own exported fingerprint value even when nothing in this
-	// file's own .latte bytes changed. Optional/defaulted (`[]`) for backward compatibility with
-	// every 4-arg call site above.
+	/**
+	 * The property shapes of every {templateType} class reachable through the file's include graph fold into its
+	 * fingerprint.
+	 */
 	public function testTemplateTypeVarEditChangesFingerprint(): void
 	{
 		$sites = [$this->site('include', 'partial.latte', '', 1)];
@@ -164,9 +162,7 @@ final class EdgeFingerprintTest extends BaseTestCase
 		);
 	}
 
-	// This file's own SiteScopeStore slice (captures written
-	// FOR it) must fold into the exported fingerprint, or a capture-only change (no site/var/default
-	// edit) would leave PHPStan's exportedNodesChanged() blind to it.
+	/** The file's own SiteScopeStore slice folds into its fingerprint, so a capture-only change is seen. */
 	public function testSiteScopeSliceHashEditChangesFingerprint(): void
 	{
 		$sites = [$this->site('include', 'partial.latte', '', 1)];
@@ -187,14 +183,12 @@ final class EdgeFingerprintTest extends BaseTestCase
 		);
 	}
 
-	// Exercises the determinism contract through the real TemplateEdgeIndex/LatteUniverse pipeline
-	// (not just EdgeFingerprint::compute() in isolation): a fresh index rebuilt from disk after an
 	/**
+	 * An unrelated neighbour's edit leaves the outgoing sites and fingerprint of a file never referencing it
+	 * byte-identical, through an index rebuilt from disk.
+	 *
 	 * @group latte2
 	 */
-	// UNRELATED neighbor file's edit must still yield byte-identical outgoingSites()+fingerprint for
-	// a file that never references that neighbor - this must keep holding with the widened
-	// (topLevelVars/topLevelDefaults) input too, since those are this file's OWN facts only.
 	public function testUnrelatedNeighborSiteDoesNotAffectFingerprintOfDisjointSet(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);

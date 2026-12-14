@@ -18,11 +18,8 @@ use function iterator_to_array;
 use function sort;
 
 /**
- * What models/KdybyReplicatorContainer.php claims of the real package (kdyby/forms-replicator 2.0 and 3.0): attached to
- * a form, the replicator builds each row with its factory on a new container, the rows the default count asks for on a
- * form not submitted, the rows the submitted data names (an array under a name no child has), and on a submitted form
- * while forced one more as long as fewer exist; an application form builds nothing before it reaches a presenter;
- * createOne() without a name takes the next free index; getContainers() gives the rows, never the own children.
+ * What the kdyby/forms-replicator model claims of the real package 2.0 and 3.0: how an attached replicator builds its
+ * rows, createOne() and getContainers().
  */
 final class KdybyReplicatorBodyModelTest extends BaseTestCase
 {

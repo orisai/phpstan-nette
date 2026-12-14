@@ -5,9 +5,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 
-// A removal inside a closure that is only created between the add and the read still ends the proof, as if it ran there:
-// the read point does not yet tell a closure created from one called (conservative). A helper's own add is all that
-// proves the name, as the form it is handed holds it on some paths only.
+/**
+ * A removal inside a closure only created between the add and the read still ends the proof, as if it ran there.
+ */
 final class ReadPointClosureCreatedRemoval extends Control
 {
 

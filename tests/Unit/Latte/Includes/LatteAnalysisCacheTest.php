@@ -47,12 +47,8 @@ final class LatteAnalysisCacheTest extends BaseTestCase
 	}
 
 	/**
-	 * Sibling-version pruning runs once per baseDirectory per process (the static guard in
-	 * LatteAnalysisCache::__construct): $a's construction prunes against a still-empty $dir
-	 * (nothing to prune), and $b's construction - same $dir, same process - finds the guard
-	 * already tripped and skips pruning entirely. $a's directory therefore survives; isolation
-	 * between code versions comes from each instance addressing its own v* directory, not from
-	 * deleting the other version's directory.
+	 * Each code version addresses its own directory; pruning runs once per base directory per process, so the first
+	 * directory survives.
 	 */
 	public function testDifferentCodeVersionsDoNotShareEntries(): void
 	{
@@ -189,7 +185,6 @@ final class LatteAnalysisCacheTest extends BaseTestCase
 		);
 	}
 
-	// Two lines with the same raw version inputs but a different shape family cache different code.
 	public function testCombineDiffersPerShapeFamily(): void
 	{
 		$versions = [];
@@ -209,11 +204,10 @@ final class LatteAnalysisCacheTest extends BaseTestCase
 		self::assertCount(5, array_unique($versions));
 	}
 
-	// The package list is spelled out here rather than read from LatteCodeVersion::SALTED_PACKAGES:
-	// dropping a cache-producing package from the salt is exactly the regression this pins, and a
-	// test that followed the constant would drop with it.
 	public function testEverySourceOfEveryCacheProducingPackageSaltsTheCodeVersion(): void
 	{
+		// Spelled out rather than read from LatteCodeVersion::SALTED_PACKAGES, so a package dropped from the salt fails
+		// here.
 		$digest = LatteCodeVersion::filesDigest();
 		$root = dirname(__DIR__, 4) . '/src';
 

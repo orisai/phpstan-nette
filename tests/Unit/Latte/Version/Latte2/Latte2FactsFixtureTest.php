@@ -9,9 +9,10 @@ use Tests\OriPhpstan\Nette\Toolkit\FactsJson;
 use Tests\OriPhpstan\Nette\Toolkit\SnapshotAssertions;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 
-// The Latte 2 adapter's facts for every fixture, pinned as the reference the Latte 3 parity test
-// compares against (Latte3FactsParityTest). Regenerate with UPDATE_SNAPSHOTS=1 on the default profile.
 /**
+ * The Latte 2 adapter's facts for every fixture, the reference Latte3FactsParityTest compares against; regenerate with
+ * UPDATE_SNAPSHOTS=1.
+ *
  * @group latte2
  */
 final class Latte2FactsFixtureTest extends BaseTestCase

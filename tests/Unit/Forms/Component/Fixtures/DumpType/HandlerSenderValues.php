@@ -15,9 +15,9 @@ final class HandlerSenderSearchValues
 
 }
 
-// nette/forms dispatches onSuccess and a container's onValidate by the handler's parameter types
-// (Container::resolveHandlerArguments()): a parameter after the first gets the object only where its type is the
-// object's class, any other gets the values, so it is no path of the form.
+/**
+ * nette/forms dispatches handlers by type: a later parameter gets the object only where typed as its class.
+ */
 final class HandlerSenderValues extends Control
 {
 

@@ -4,9 +4,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures;
 
 use Latte\Attributes\TemplateFilter;
 
-// Every qualification variant ProcessParamsQualificationParityTest probes against the REAL
-// vendor Engine::processParams(): visibility, static-ness, tag-on-both-roles, and the substring
-// (not exact-tag) match vendor's bare strpos() performs.
+/**
+ * Every qualification variant of Engine::processParams(): visibility, static-ness, both roles and the substring match.
+ */
 final class ProcessParamsQualificationFixture
 {
 

@@ -6,9 +6,9 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Template;
 use Nette\Bridges\ApplicationLatte\TemplateFactory;
 
-// The same override, handing the factory its own instance explicitly - the vendor body's own
-// argument, written out at the call site. The inherited rung is off here (the override replaced
-// it), so only the walked argument can answer.
+/**
+ * A createTemplate() override handing the factory its own instance explicitly.
+ */
 final class ControlArgumentExplicitThisControl extends Control
 {
 

@@ -296,8 +296,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 	}
 
-	// The InfoBar gap: a plain vendor-Control descendant with no app base, no *Presenter name
-	// and no factory call must qualify purely via the vendor reflection surface.
+	/**
+	 * A plain vendor-Control descendant with no application base, no *Presenter name and no factory call qualifies by
+	 * the vendor reflection surface.
+	 */
 	public function testPlainVendorControlDescendantQualifiesStructurallyWithZeroConfig(): void
 	{
 		$facts = $this->walk()->factsFor(PlainVendorControlFixture::class);
@@ -307,8 +309,6 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertCount(1, $facts->getRenderSites());
 	}
 
-	// Subsumes the deleted *Presenter suffix rule: a vendor-Presenter descendant with no
-	// template-related override qualifies from the vendor surface alone.
 	public function testVendorPresenterDescendantWithNoOverrideQualifiesStructurally(): void
 	{
 		$facts = $this->walk()->factsFor(VendorSurfaceDescendantFixture::class);
@@ -317,8 +317,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertArrayHasKey('fromVendorSurface', $facts->getAssignments());
 	}
 
-	// The other half of the suffix-rule subsumption: the name alone must not qualify, and a
-	// non-Template-ish $template property must not be trusted as an origin.
+	/** The presenter name alone does not qualify, and a non-template $template property is no origin. */
 	public function testPresenterClassNameSuffixAloneDoesNotQualify(): void
 	{
 		$facts = $this->walk()->factsFor(UnrelatedNameOnlyPresenter::class);
@@ -328,9 +327,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertNull($facts->getTemplateClass());
 	}
 
-	// Decisive getTemplate() rung pin: the fixture's only surface is the native getTemplate()
-	// return type, so both qualification and the resolved template class must come from it -
-	// no property or createTemplate() rung can short-circuit.
+	/**
+	 * The fixture's only surface is the native getTemplate() return type: qualification and the template class come
+	 * from it.
+	 */
 	public function testGetTemplateOnlySurfaceQualifiesAndResolvesItsReturnType(): void
 	{
 		$facts = $this->walk()->factsFor(GetTemplateOnlySurfaceFixture::class);
@@ -350,8 +350,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertNull($facts->getTemplateClass());
 	}
 
-	// getTemplate() as a trusted template origin: a local provenanced from the trusted call yields
-	// assignment facts (structure-decided certainty, same as every other origin) and a render site.
+	/** A local from a trusted getTemplate() call yields assignment facts and a render site. */
 	public function testGetTemplateProvenancedLocalYieldsAssignmentsAndARenderSite(): void
 	{
 		$facts = $this->walk()->factsFor(GetTemplateOnlySurfaceFixture::class);
@@ -367,8 +366,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertCount(1, $facts->getRenderSites());
 	}
 
-	// Negative-pin family extension for getTemplate: an unrelated class's own same-named static
-	// getTemplate() returning void must not be trusted as an origin.
+	/** An unrelated class's own static getTemplate() returning void is no origin. */
 	public function testExplicitFqcnStaticGetTemplateIsNotTrusted(): void
 	{
 		$facts = $this->walk()->factsFor(UnrelatedGetTemplateReceiverPresenter::class);
@@ -390,10 +388,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame([$this->fileOf(MailerLikeFixture::class)], $facts->getReadSet());
 	}
 
-	// THE CONTROL ARGUMENT. What createTemplate() is handed decides the factory's own $control (and
-	// $presenter through it), and the rows below are the whole discrimination: the inherited vendor
-	// body, the standalone factory call, the explicit argument in both directions, a delegation
-	// chain resolved through app-level overrides, and the disagreement that voids the answer.
+	/** The inherited vendor createTemplate() body passes the component itself as the factory's control. */
 	public function testInheritedVendorCreateTemplatePassesTheComponentItself(): void
 	{
 		self::assertSame(
@@ -410,8 +405,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 	}
 
-	// A COMPONENT that still passes no control: the override replaced the vendor body, so the
-	// inherited rung must be off and only the walked call may speak.
+	/** A component whose override replaced the vendor body and calls the factory standalone passes no control. */
 	public function testComponentOverridingCreateTemplateWithAStandaloneCallPassesNoControl(): void
 	{
 		self::assertSame(
@@ -428,7 +422,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 	}
 
-	// An explicit null is the parameter default written out - the same no-control call.
+	/** An explicit null is the parameter default written out - the same no-control call. */
 	public function testExplicitNullArgumentPassesNoControl(): void
 	{
 		self::assertSame(
@@ -445,9 +439,9 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 	}
 
-	// The SAME vendor body as the inherited rung, invoked on another component's instance: that
-	// body passes its own $this, so the control is that other object and this renderer may claim
-	// nothing. The receiver is the entire difference between this row and the inherited one.
+	/**
+	 * The vendor body invoked on another component's instance passes that component, so this renderer claims nothing.
+	 */
 	public function testVendorCreateTemplateOnAForeignReceiverIsNotThisComponent(): void
 	{
 		self::assertSame(
@@ -456,8 +450,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 	}
 
-	// Two app-level overrides deep, each delegating to its parent, before the vendor body answers -
-	// the shape has to survive the chain rather than stop at the first override it meets.
+	/** Two overrides deep, each delegating to its parent, the vendor body answers. */
 	public function testDelegationChainResolvesToTheVendorBodyItEndsIn(): void
 	{
 		self::assertSame(
@@ -466,8 +459,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 	}
 
-	// ... and the same chain ending in a base that bypasses the vendor body answers NONE, which is
-	// the half that proves the chain is really followed rather than defaulted to the component rung.
+	/** The same chain ending in a base that bypasses the vendor body passes no control. */
 	public function testDelegationChainEndingInAStandaloneCallPassesNoControl(): void
 	{
 		self::assertSame(
@@ -476,8 +468,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 	}
 
-	// A class creating templates BOTH ways answers neither: which shape a given template came from
-	// is not a per-class fact, so the per-class fact must refuse to pick.
+	/** A class creating templates both ways answers neither. */
 	public function testDisagreeingCallSitesVoidTheAnswer(): void
 	{
 		self::assertSame(
@@ -486,9 +477,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 	}
 
-	// A trusted createTemplate() on a FOREIGN service - app-local, but never a receiver this walk
-	// enters, so its argument stays unknown. The silent verdict is reserved for the one receiver
-	// whose body really is read: this very instance's own override.
+	/** A trusted createTemplate() on a foreign service is never entered, so its argument stays unknown. */
 	public function testForeignServiceCreateTemplateBodyIsNeverReadForItsArgument(): void
 	{
 		self::assertSame(
@@ -497,15 +486,16 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 	}
 
-	// No createTemplate() path at all - not a component, and no call anywhere. Distinct from OTHER
-	// on purpose: both deny the variables, but only one of them saw something.
+	/** No createTemplate() path at all: the argument stays unrecorded, unlike OTHER. */
 	public function testNoCreateTemplatePathLeavesTheArgumentUnrecorded(): void
 	{
 		self::assertNull($this->walk()->factsFor(GetTemplateOnlySurfaceFixture::class)->getCreateTemplateControl());
 	}
 
-	// A receiver that is not a TemplateFactory but whose createTemplate() returns a real template
-	// is trusted by the return-type boundary - both for qualification and provenance tracking.
+	/**
+	 * A receiver that is no TemplateFactory but whose createTemplate() returns a template is trusted for qualification
+	 * and provenance.
+	 */
 	public function testTemplateIshReturningServiceReceiverCreateTemplateIsTrusted(): void
 	{
 		$facts = $this->walk()->factsFor(TemplateIshBuilderReceiverFixture::class);
@@ -514,8 +504,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame("'hi'", $facts->getAssignments()['subject']->getTypeString());
 	}
 
-	// The trust boundary is the receiver's createTemplate() return type - a coincidentally
-	// same-named createTemplate() with a non-template return must not expand the walked set.
+	/** A same-named createTemplate() with a non-template return type does not expand the walked set. */
 	public function testUnrelatedReceiverCreateTemplateDoesNotQualify(): void
 	{
 		$facts = $this->walk()->factsFor(UnrelatedCreateTemplateReceiverFixture::class);
@@ -565,9 +554,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertContains($this->fileOf(HelperSetterTrait::class), $facts->getReadSet());
 	}
 
-	// createTemplate()'s receiver must be reflection-confirmed to return a Template-ish type -
-	// an unrelated same-named createTemplate() must not provenance-track its result as a
-	// template object.
+	/** The result of an unrelated same-named createTemplate() is not tracked as a template object. */
 	public function testUnrelatedReceiverCreateTemplateIsNotProvenanceTracked(): void
 	{
 		$facts = $this->walk()->factsFor(UnrelatedProvenanceReceiverPresenter::class);
@@ -583,8 +570,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame("'hi'", $facts->getAssignments()['subject']->getTypeString());
 	}
 
-	// The return-type boundary subsumes the old $this->createTemplate() name-only shortcut: the
-	// entry class's own createTemplate() returning a non-template must not be trusted either.
+	/** The entry class's own createTemplate() returning a non-template is not trusted either. */
 	public function testOwnCreateTemplateWithNonTemplateIshReturnTypeIsNotProvenanceTracked(): void
 	{
 		$facts = $this->walk()->factsFor(NonTemplateIshOwnCreateTemplatePresenter::class);
@@ -668,8 +654,6 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertCount(2, $sites);
 		self::assertContains($this->fileOf(LexicalTraitTargetTrait::class), array_column($sites, 'file'));
 	}
-
-	// --- Assignment extraction domain (Task 3) ---
 
 	public function testLiteralRhsTypesAreTheExactLiteralTypes(): void
 	{
@@ -763,7 +747,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(Certainty::MAYBE, $assignments['fromConditionalHelper']->getCertainty());
 	}
 
-	// Set on every path, by the unconditional write or by both: certain, with both types.
+	/** Set on every path, by the unconditional write or by both: certain, with both types. */
 	public function testConditionalWriteAfterAnEstablishedUnconditionalWriteStaysCertain(): void
 	{
 		$facts = $this->walk()->factsFor(ConditionalAfterUnconditionalPresenter::class);
@@ -790,11 +774,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(Certainty::MAYBE, $facts->getAssignments()['fromWhile']->getCertainty());
 	}
 
-	// --- setFile domain (Task 4) ---
-
-	// Receiver-type filter pin: a same-named setFile() on an unrelated (non-template) receiver
-	// must never be recorded, while the genuine $this->template->setFile() call in the same
-	// class still is.
+	/**
+	 * A same-named setFile() on a non-template receiver is not recorded, while the class's $this->template->setFile()
+	 * is.
+	 */
 	public function testSetFileReceiverFilterExcludesNonTemplateReceiverButRecordsTheRealOne(): void
 	{
 		$facts = $this->walk()->factsFor(SetFileReceiverFilterPresenter::class);
@@ -852,8 +835,6 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 	}
 
-	// --- render sites domain (Task 4) ---
-
 	public function testRenderSiteLiteralArgResolvesTheNewLiteralPathField(): void
 	{
 		$facts = $this->walk()->factsFor(RenderSiteLiteralPresenter::class);
@@ -887,16 +868,13 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame('dynamic.latte', $sites[0]->getLiteralPath());
 	}
 
-	// Same receiver-type filter as setFile: rendering an unrelated child (a Nette Control, not
-	// the Template) must not be recorded, while the genuine template render() call still is.
+	/** Rendering an unrelated child control is not recorded, while the template's render() is. */
 	public function testRenderSiteUnrelatedReceiverIsNotRecorded(): void
 	{
 		$facts = $this->walk()->factsFor(RenderSiteUnrelatedReceiverPresenter::class);
 
 		self::assertCount(1, $facts->getRenderSites());
 	}
-
-	// --- template-class channels domain (Task 4) ---
 
 	public function testGenericBindingChannelResolvesTheExtendsTagGenericArgument(): void
 	{
@@ -909,8 +887,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(Certainty::HAPPENS, $templateClass->getCertainty());
 	}
 
-	// The reflection ladder resolves through INHERITED surface members - the base's own
-	// @property-read/createTemplate() surface, not just the entry class's phpdoc.
+	/** The reflection ladder resolves through inherited surface members, not only the entry class's PHPDoc. */
 	public function testInheritedSurfaceResolvesTemplateClassThroughTheReflectionLadder(): void
 	{
 		$facts = $this->walk()->factsFor(LegacyBaseControlDescendantFixture::class);
@@ -922,8 +899,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(Certainty::HAPPENS, $templateClass->getCertainty());
 	}
 
-	// Fallback rung: a vendor-only surface resolves to nothing more specific than the Template
-	// interface, so the container-configured TemplateFactory default takes over when available.
+	/** A vendor-only surface resolves to the container-configured TemplateFactory default where there is one. */
 	public function testUnresolvedSurfaceResolvesToTheContainerConfiguredTemplateFactoryDefault(): void
 	{
 		$facts = $this->walk(self::FactoryDefaultContainerLoaderFile)
@@ -1001,9 +977,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(Certainty::HAPPENS, $templateClass->getCertainty());
 	}
 
-	// Precedence pin: phpdoc outranks every other channel, and a disagreeing lower-precedence
-	// channel (here, an explicit createTemplate() class arg for a DIFFERENT class) downgrades
-	// Certainty to MAYBE rather than being silently ignored.
+	/**
+	 * PHPDoc outranks every other channel, and a disagreeing createTemplate() class argument lowers the certainty to
+	 * maybe.
+	 */
 	public function testPhpdocChannelOutranksCreateTemplateArgAndTheConflictForcesMaybe(): void
 	{
 		$facts = $this->walk()->factsFor(TemplateClassPhpdocOverridePresenter::class);
@@ -1015,8 +992,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(Certainty::MAYBE, $templateClass->getCertainty());
 	}
 
-	// Same precedence/conflict pin, one tier down: an explicit createTemplate() class arg
-	// outranks the generic BaseControl<T> binding, and disagreement still forces MAYBE.
+	/**
+	 * A createTemplate() class argument outranks the generic BaseControl binding, and a disagreement lowers the
+	 * certainty to maybe.
+	 */
 	public function testCreateTemplateArgOutranksGenericBindingAndTheConflictForcesMaybe(): void
 	{
 		$facts = $this->walk()->factsFor(TemplateClassConflictFixture::class);
@@ -1028,8 +1007,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(Certainty::MAYBE, $templateClass->getCertainty());
 	}
 
-	// When every found channel agrees on the same class, there is no ambiguity to flag - the
-	// winning (higher-precedence) channel's own natural Certainty is kept, not downgraded.
+	/** Agreeing channels keep the winning channel's own certainty. */
 	public function testAgreeingChannelsKeepTheWinnersNaturalCertaintyWithoutDowngrade(): void
 	{
 		$facts = $this->walk()->factsFor(TemplateClassAgreementFixture::class);
@@ -1041,10 +1019,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(Certainty::HAPPENS, $templateClass->getCertainty());
 	}
 
-	// --- template-class candidate lists ---
-
-	// Two manual-factory classes in the SAME channel: both surface, in walk encounter order,
-	// with their sites, while the resolved primary stays the first occurrence.
+	/**
+	 * Two manual-factory classes in one channel are both recorded, in walk order, with their sites; the primary stays
+	 * the first.
+	 */
 	public function testEverySameChannelCandidateIsRecordedWithItsSites(): void
 	{
 		$facts = $this->walk()->factsFor(TemplateClassMultiCandidatePresenter::class);
@@ -1067,9 +1045,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(Certainty::HAPPENS, $templateClass->getCertainty());
 	}
 
-	// The SAME class observed twice in one channel merges into ONE candidate carrying both site
-	// lines; the first observation's certainty stands even when a later unconditional sighting
-	// is stronger - no upgrade, no last-wins.
+	/** A class observed twice in one channel is one candidate with both sites and the first observation's certainty. */
 	public function testRepeatObservationsOfOneCandidateMergeSitesAndKeepTheFirstCertainty(): void
 	{
 		$facts = $this->walk()->factsFor(TemplateClassRepeatedObservationPresenter::class);
@@ -1124,12 +1100,9 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame([], $facts->getTemplateClassCandidates());
 	}
 
-	// --- parent::/self::/static::createTemplate() trust boundary (Task 4 review fix) ---
-
-	// Regression pin for the review's Critical-1: mirrors a real application's two base controls'
-	// own createTemplate() override verbatim -
-	// parent::createTemplate() into a local, then setFile()/dynamic-property writes on that
-	// local, must be recognized rather than silently dropped as an untracked receiver.
+	/**
+	 * parent::createTemplate() into a local, then setFile() and dynamic-property writes on that local, are recognised.
+	 */
 	public function testParentCreateTemplateStaticCallIsTrustedAndTheRealConventionShapeIsRecorded(): void
 	{
 		$facts = $this->walk()->factsFor(ParentCreateTemplateConventionFixture::class);
@@ -1142,9 +1115,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame("'CZK'", $facts->getAssignments()['currency']->getTypeString());
 	}
 
-	// Positive twin of the negative control below: an explicit-FQCN static createTemplate() on
-	// a class whose own createTemplate() returns a real template IS trusted, same as the
-	// ->/self::/parent::/static:: forms.
+	/** An explicit-FQCN static createTemplate() on a class whose own createTemplate() returns a template is trusted. */
 	public function testExplicitFqcnStaticCreateTemplateWithTemplateIshReturnIsTrusted(): void
 	{
 		$facts = $this->walk()->factsFor(TrustedStaticCreateTemplateReceiverPresenter::class);
@@ -1153,9 +1124,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame("'hi'", $facts->getAssignments()['subject']->getTypeString());
 	}
 
-	// Negative control: an unrelated class's own same-named static createTemplate() returning
-	// void must NOT be trusted - the same false-positive shape the return-type boundary exists
-	// to exclude, just reached via an explicit-FQCN static call instead of ->.
+	/** An unrelated class's own static createTemplate() returning void, called by its FQCN, is not trusted. */
 	public function testExplicitFqcnStaticCreateTemplateIsNotTrusted(): void
 	{
 		$facts = $this->walk()->factsFor(UnrelatedStaticCreateTemplateReceiverPresenter::class);
@@ -1218,8 +1187,6 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame($expected, $result);
 	}
 
-	// --- template-class channel degrade paths (Task 4 review Important-2) ---
-
 	public function testMalformedGenericExtendsWithNoTypeArgumentDegradesToTheFloor(): void
 	{
 		$templateClass = $this->walk()->factsFor(GenericBindingBareExtendsFixture::class)->getTemplateClass();
@@ -1245,10 +1212,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(TemplateClassFact::CHANNEL_TEMPLATE_FLOOR, $templateClass->getChannel());
 	}
 
-	// --- lifecycle views + mutation facts domain ---
-
-	// Every path writes afterR last (afterRender() runs after each earlier write), so it is the only written view any
-	// path sends: the views written before it are overwritten on every path.
+	/** afterRender() runs after each earlier write, so its view is the only written one any path sends. */
 	public function testActionAndRenderMethodNamesAndTheWrittenViewsPathsSendYieldTheViewSet(): void
 	{
 		$facts = $this->walk()->factsFor(LifecycleViewsPresenter::class);
@@ -1338,7 +1302,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertFalse($facts->hasOpenViewSet());
 	}
 
-	// actionDefault() sends switched, unless the signal after it writes final.
+	/** actionDefault() sends switched, unless the signal after it writes final. */
 	public function testALaterWriteOverwritesTheView(): void
 	{
 		$facts = $this->walk()->factsFor(OverwriteOrderViewPresenter::class);
@@ -1419,8 +1383,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(['App/phase-before.latte' => false, 'App/phase-shutdown.latte' => true], $chosen);
 	}
 
-	// A form callback runs on some requests only; the closure the form factory stores also runs where it is stored,
-	// in the factory no lifecycle path calls.
+	/**
+	 * A form callback runs on some requests only; the closure the form factory stores also runs in the factory no
+	 * lifecycle path calls.
+	 */
 	public function testFormCallbackMethodAndClosureAreSignalPhase(): void
 	{
 		$facts = $this->walk()->factsFor(FormCallbackViewPresenter::class);
@@ -1436,8 +1402,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(Certainty::MAYBE, $views['saved']->getCertainty());
 	}
 
-	// run() sets the view after the constructor and the inject methods (LifecycleStepsParityTest): a view written
-	// there has no effect, and the file an inject method sets is what every action renders.
+	/**
+	 * A view written in the constructor or an inject method has no effect, and the file an inject method sets is what
+	 * every action renders.
+	 */
 	public function testTheConstructorAndInjectMethodsRunBeforeTheViewIsSet(): void
 	{
 		$facts = $this->walk()->factsFor(ConstructorViewPresenter::class);
@@ -1489,7 +1457,9 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		}
 	}
 
-	// Every action is traced on its own: the file a private helper sets is a candidate of the action calling it only.
+	/**
+	 * Every action is traced on its own: the file a private helper sets is a candidate of the action calling it only.
+	 */
 	public function testAFileAHelperSetsBelongsToTheActionCallingIt(): void
 	{
 		$discovery = $this->walk()->factsFor(PrecisionNeverPresenter::class)->getDiscovery();
@@ -1512,8 +1482,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		], $linked);
 	}
 
-	// The file a base class's createTemplate() names after the concrete class, or a shared one: each subclass renders
-	// the file its own name gives, or the shared one, with what the override assigns.
+	/**
+	 * Each subclass renders the file a base createTemplate() names after the concrete class, or the shared one, with
+	 * what the override assigns.
+	 */
 	public function testAFileNamedAfterTheClassIsWhatEachSubclassRenders(): void
 	{
 		foreach ([
@@ -1535,9 +1507,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		}
 	}
 
-	// A template object set to one file or another stays one path per file up to the render, so each file renders
-	// with what the branch setting it assigned; past Flow::MAX_PARTITIONS files the paths join, the file unknown (and
-	// the path setting none renders no file).
+	/**
+	 * A template set to one file or another stays one path per file up to the render; past Flow::MAX_PARTITIONS files
+	 * the paths join.
+	 */
 	public function testEachFileATemplateObjectIsSetToRendersWithWhatItsBranchAssigned(): void
 	{
 		$contexts = [];
@@ -1560,9 +1533,9 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		], $contexts);
 	}
 
-	// The callbacks a body of the class wires run in the signal step: a private method of an ancestor and an overridden
-	// one a parent:: call reaches wire theirs, an overridden body no path calls wires nothing, so the public callback
-	// it would wire is one called from outside.
+	/**
+	 * The callbacks a body of the class wires run in the signal step; an overridden body no path calls wires nothing.
+	 */
 	public function testTheCallbacksTheBodiesOfTheClassWireRunInTheSignalStep(): void
 	{
 		$facts = $this->walk()->factsFor(WiringPresenter::class);
@@ -1576,10 +1549,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame([WiringPresenter::class . '::replacedSaved()'], $facts->getRenderTargetOpeners());
 	}
 
-	// The template class and the control createTemplate() is given come from the methods the trace runs: an ancestor's
-	// override the class's own does not call and a static method nothing calls name nothing (TemplateClassParityTest),
-	// a library's override calling parent::createTemplate() gives the factory the control itself, and an override
-	// creating the template by an injected factory without arguments gives it none.
+	/** The template class and the control createTemplate() is given come only from the methods the trace runs. */
 	public function testTheTemplateClassAndTheControlComeFromTheMethodsTheTraceRuns(): void
 	{
 		$dead = $this->walk()->factsFor(DeadOverrideControl::class);
@@ -1598,9 +1568,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 	}
 
-	// An action changeAction() writes in startup() is the action from there on: its action method runs instead of the
-	// requested one (LifecycleStepsParityTest), checkRequirements() runs for the class and for every method the
-	// request calls, and switch() outside an action or a render method fails the request.
+	/**
+	 * An action changeAction() writes in startup() decides the action method; checkRequirements() runs per class and
+	 * called method; switch() elsewhere fails.
+	 */
 	public function testAnActionWrittenBeforeTheActionStepDecidesTheActionMethod(): void
 	{
 		$contexts = [];
@@ -1617,8 +1588,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		], $contexts);
 	}
 
-	// A file set after the redirect of a method that runs was meant to be rendered: it stays a chosen candidate of the
-	// action's view, and no path renders it (ruling 2026-11-19).
+	/**
+	 * A file set after the redirect of a running method stays a chosen candidate of the action's view, and no path
+	 * renders it.
+	 */
 	public function testAFileSetWhereNoPathReachesStaysLinkedAndUnrendered(): void
 	{
 		$facts = $this->walk()->factsFor(UnreachableFilePresenter::class);
@@ -1639,8 +1612,10 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		));
 	}
 
-	// An abstract presenter no action names runs the path of an action nothing names as a concrete one does, and a
-	// redirect lowers nothing of what the paths sending a template register (ruling 2026-11-19).
+	/**
+	 * An abstract presenter runs the path of an action nothing names as a concrete one does, and a redirect lowers
+	 * nothing the sending paths register.
+	 */
 	public function testAnAbstractPresenterRunsThePathOfAnActionNothingNamesAsAConcreteOneDoes(): void
 	{
 		$described = [];

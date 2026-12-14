@@ -5,9 +5,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\RawForm;
 use function PHPStan\dumpType;
 
-// The builder's shape is first asked for from this method, whose scope types `$key` and `self::NAME`
-// its own way. The shape is the builder's alone: its `self::NAME` and its dynamic `$key`, whichever
-// consumer happens to ask first.
+/**
+ * The builder's shape asked for from this method is the builder's alone: its `self::NAME` and its `$key`.
+ */
 final class MForeignScopeNamesNothing
 {
 

@@ -103,18 +103,14 @@ final class InferenceUnknownRuleTest extends InferenceRuleTest
 		);
 	}
 
-	// A control handed to another control's setHtmlAttribute() keeps its value type: the trace reads the call.
 	public function testAControlHandedToAnAttributeKeepsItsValue(): void
 	{
 		$this->analyse([__DIR__ . '/Fixtures/Rule/OpaqueSlotAccess.php'], []);
 	}
 
 	/**
-	 * The property channel's openness reason names LOST fields — an unmodelled external write may
-	 * have added the accessed name, and may equally have removed a listed one. It therefore belongs
-	 * in the rule's lost-field set, exactly as it belongs in LOST_FIELD_UNKNOWN_REASONS; a rule
-	 * whose own copy of that set omits it turns every property-held form into a false-positive
-	 * factory the moment the consumer channel is wired up.
+	 * An unmodelled external property write is a lost-field reason: the accessed name may have been added, so the read
+	 * is no unknown access.
 	 */
 	public function testPropertyWriteUnmodelledIsNotAnUnknownAccess(): void
 	{

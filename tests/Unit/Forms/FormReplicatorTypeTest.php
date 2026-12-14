@@ -129,11 +129,8 @@ final class FormReplicatorTypeTest extends PHPStanTestCase
 	}
 
 	/**
-	 * componentTypes carries no presence axis - a value-less own child (e.g. a KIND_OMITTED
-	 * addSubmit()) must NOT contribute Yes at the hasOffsetValueType() level, even though
-	 * getOffsetValueType() (previous test) still resolves it correctly for the positive case: core
-	 * only takes the "always exists, never null" shortcut when hasOffsetValueType() itself answers
-	 * Yes, so a false Yes here would misinform it regardless of what the projected type would be.
+	 * A value-less own child in componentTypes does not answer Yes from hasOffsetValueType(): the core trusts a Yes as
+	 * always existing and never null.
 	 */
 	public function testOwnChildComponentTypesOnlyEntryIsNotYes(): void
 	{
@@ -158,9 +155,8 @@ final class FormReplicatorTypeTest extends PHPStanTestCase
 	}
 
 	/**
-	 * The never-No contract: an unknown name is never confidently absent - a No here would
-	 * double-report against FormShapeUnknownAccessRule (core's offsetAccess.notFound reports on a
-	 * definite No, and our own rule already reports orisai.nette.component.noSuchComponent for the same access).
+	 * An unknown name never answers No: the core's offsetAccess.notFound would report it a second time beside the
+	 * rule's noSuchComponent.
 	 */
 	public function testUnknownNameNeverAnswersNo(): void
 	{
@@ -170,7 +166,7 @@ final class FormReplicatorTypeTest extends PHPStanTestCase
 		self::assertFalse($result->no());
 	}
 
-	// Owner's ruling 2026-11-27: the replicator's createComponent() creates a row for a name its own children lack.
+	/** The replicator's createComponent() creates a row for a name its own children lack. */
 	public function testUnknownNameIsARow(): void
 	{
 		$type = $this->type($this->ownShapeWithComponentType('addNode', CustomSendButton::class));
@@ -214,11 +210,8 @@ final class FormReplicatorTypeTest extends PHPStanTestCase
 	}
 
 	/**
-	 * The WRAPPED class must be the replicator's OWN recorded class, never the inner row's -
-	 * ReplicatorMethodReturnTypeExtension matches on the replicator's class, so pairing this type
-	 * with the row's leaves getContainers()/createOne() unresolved. This was built in two places and
-	 * a fix landed in only one of them, so both entry points assert it here: the direct leaf
-	 * (`$form['rep']`) and the separator path that reaches the same replicator mid-walk.
+	 * The projected type wraps the replicator's own recorded class, never the row's, both for the direct leaf and for a
+	 * separator path reaching it.
 	 */
 	public function testProjectorWrapsTheReplicatorsOwnRecordedClass(): void
 	{
@@ -253,9 +246,10 @@ final class FormReplicatorTypeTest extends PHPStanTestCase
 		self::assertSame(CustomRepeaterContainer::class, $viaPath->getClassName());
 	}
 
-
-	// PHPStan keys isSuperTypeOf() by the cache description: replicators of one row over different classes, and forms of
-	// one class with different shapes or validation, describe apart.
+	/**
+	 * Replicators of one row over different classes, and forms of one class with different shapes or validation,
+	 * describe apart for PHPStan's isSuperTypeOf() cache.
+	 */
 	public function testCarriersOverDifferentClassesOrShapesDoNotShareACachedAnswer(): void
 	{
 		$plain = new FormReplicatorType(

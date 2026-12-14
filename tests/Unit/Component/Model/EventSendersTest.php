@@ -25,8 +25,10 @@ use Tests\OriPhpstan\Nette\Unit\Component\Model\Fixtures\EventSendersProbe;
 use function assert;
 use function func_get_args;
 
-// The positions of the object an event passes to its handlers, read from the installed vendor code: what the
-// inventory in docs/internals/component.md lists for every `on*` event of the supported Nette packages.
+/**
+ * The positions of the object an event passes to its handlers, read from the installed vendor code for every `on*`
+ * event of the supported Nette packages.
+ */
 final class EventSendersTest extends PHPStanTestCase
 {
 
@@ -85,7 +87,6 @@ final class EventSendersTest extends PHPStanTestCase
 		self::assertSame($expected, $this->senders()->positions($class, $event));
 	}
 
-	// The dispatch by parameter types the table states, as nette/forms runs it.
 	public function testNetteFormsGivesTheFormToTheParameterTypedAsIt(): void
 	{
 		$form = new Form();
@@ -110,10 +111,10 @@ final class EventSendersTest extends PHPStanTestCase
 		self::assertSame([$form], $second);
 	}
 
-	// What Form::invokeHandlers() hands a button's onClick handler, as nette/forms runs it, is what the senders decide:
-	// the form to a parameter the form is an instance of, checked first, the button to an untyped first one or one only
-	// the button is an instance of, and the values to the others (on nette/forms 3.3 for the first two parameters, before
-	// it for the first only).
+	/**
+	 * What Form::invokeHandlers() hands a button's onClick handler is what the senders decide: the form first to a
+	 * parameter it is an instance of, then the button, then the values.
+	 */
 	public function testNetteFormsGivesAClickHandlerTheFormBeforeTheButton(): void
 	{
 		$form = new Form();

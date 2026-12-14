@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 
-// A production subclass overrides the helper (OverridingControl).
+/** A production subclass overrides the helper (OverridingControl). */
 class OverriddenControl extends Control
 {
 

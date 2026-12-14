@@ -16,7 +16,7 @@ use PHPStan\Rules\MultipleNodeTypesRule;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
-// The rules filtering a broad node type for a few classes register for those classes only (PHPStan 2.3).
+/** The rules filtering a broad node type for a few classes register for those classes only (PHPStan 2.3). */
 final class RuleNodeTypesTest extends BaseTestCase
 {
 

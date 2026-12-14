@@ -25,9 +25,9 @@ class HandlerSenderGrid extends Control
 
 }
 
-// A handler's parameter is the object the handler was registered on, read as that object's path from `$this`: the
-// component the factory creates, a child read by literal names, `$this` itself. A parameter written in the handler, or of
-// a method the class calls directly, is what PHPStan types it.
+/**
+ * A handler's parameter is the object the handler was registered on, read as that object's path from `$this`.
+ */
 final class HandlerSenderChildren extends Control
 {
 

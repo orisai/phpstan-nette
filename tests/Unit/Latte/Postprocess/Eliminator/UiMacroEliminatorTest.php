@@ -7,8 +7,7 @@ use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\EliminatorRun;
 
-// Inputs are the committed raw snapshots' UI shapes (nette/application 3.2 and 3.3 print the same
-// Latte 3 code; the Latte 2 dynamic {control} shape is the if/else one).
+/** Inputs are the raw snapshots' UI shapes; the Latte 2 dynamic {control} shape is the if/else one. */
 final class UiMacroEliminatorTest extends BaseTestCase
 {
 

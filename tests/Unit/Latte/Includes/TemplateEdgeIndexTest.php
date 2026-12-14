@@ -92,8 +92,7 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 		);
 	}
 
-	// The facts are read by the harvested engine: one with another syntax reads the same source again, never the facts the
-	// default syntax stored.
+	/** An engine with another syntax reads the source again, never the facts the default syntax stored. */
 	public function testAnotherHarvestedEngineReadsTheFactsAgain(): void
 	{
 		$cacheDir = $this->isolatedDir('latte-edgeidx-salt');
@@ -174,10 +173,9 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 		self::assertSame([], $facts->getBlockNames());
 	}
 
-	// Isolated temp corpus (not the shared tree) so this doesn't ripple into other tests'
-	// tree-wide assertions (incomingEdges() counts, etc.).
 	public function testIncludeBlockJoinsLayoutChainForReachableBlocks(): void
 	{
+		// An isolated corpus keeps the edge counts the shared tree's tests assert.
 		$tempDir = TempDirectory::path('latte-includeblock-test');
 		FileSystem::write($tempDir . '/includer.latte', "{includeblock 'included.latte'}\n");
 		FileSystem::write($tempDir . '/included.latte', "{block shared}x{/block}\n");
@@ -192,9 +190,7 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 		}
 	}
 
-	// Layout-slot idiom: {ifset #slot}{include #slot}{/ifset} in a layout, with `slot` declared
-	// only by a template extending the layout - the ancestor-only walk can't see a descendant's
-	// block, so this exercises the extender union in reachableBlockNames().
+	/** A slot declared only by a template extending the layout is reachable through the extender union. */
 	public function testReachableBlockNamesIncludesExtenderDeclaredSlot(): void
 	{
 		$tempDir = $this->isolatedDir('latte-extender-slot');
@@ -208,8 +204,6 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 		}
 	}
 
-	// Negative control for the above: no extender declares this name, so it must still be
-	// reported unreachable rather than baselined away wholesale.
 	public function testReachableBlockNamesStillExcludesUndeclaredSlot(): void
 	{
 		$tempDir = $this->isolatedDir('latte-extender-slot-negative');
@@ -223,8 +217,6 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 		}
 	}
 
-	// Transitive: the middle extender declares nothing, only its own extender (a grandchild of
-	// the layout) declares the slot - still reachable from the layout.
 	public function testReachableBlockNamesIncludesTransitiveGrandchildSlot(): void
 	{
 		$tempDir = $this->isolatedDir('latte-extender-slot-transitive');
@@ -239,8 +231,7 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 		}
 	}
 
-	// 'content' is declared in @layout.latte, reached from child.latte via the {layout} ancestor
-	// walk - the origin must name the DEFINING file, not the includer that merely reaches it.
+	/** The origin of a block reached through the {layout} walk names the defining file, not the includer. */
 	public function testReachableBlockOriginsResolvesAncestorDefiner(): void
 	{
 		$index = $this->indexForTree();
@@ -251,10 +242,6 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 		);
 	}
 
-	// The name-only view must stay a pure function of the origins map (reachableBlockNames() now
-	// derives from reachableBlockOrigins() instead of walking the graph a second time) - proven
-	// here by cross-checking both accessors against the same fixture instead of just re-asserting
-	// reachableBlockNames() in isolation.
 	public function testReachableBlockNamesAndOriginsAgreeOnKnownNames(): void
 	{
 		$index = $this->indexForTree();
@@ -282,9 +269,6 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 		self::assertSame([], $index->reachableBlockOrigins($this->rel('importer.latte'))['ghost'] ?? []);
 	}
 
-	// Two extenders both declaring the same slot name is a genuinely ambiguous defining file -
-	// the origins list must carry BOTH rather than silently picking one, so a contract-checking
-	// consumer can detect the ambiguity and stay silent rather than guess.
 	public function testReachableBlockOriginsListsEveryExtenderDeclaringTheSameSlot(): void
 	{
 		$tempDir = $this->isolatedDir('latte-extender-slot-ambiguous');

@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 use function PHPStan\dumpType;
 
-// The rows of design-rulings.md 2026-12-08 for forms in a closed project: a read in a class of a name its subclasses
+// The subclass rows for forms in a closed project: a read in a class of a name its subclasses
 // change.
 class MSubclassRowsOrderControl extends Control
 {
@@ -107,12 +107,12 @@ final class MSubclassRowsFactoryTwo extends MSubclassRowsAbstractFactoryControl
 
 }
 
-// Not read by the class hierarchy index (design-rulings.md 2026-12-11): the rows answer as without it.
+// Not read by the class hierarchy index: the rows answer as without it.
 $evaluated = 'namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeSubclassClosed;'
 	. ' final class MSubclassRowsEvaluated extends MSubclassRowsAbstractControl {}';
 eval($evaluated);
 
-// A protected property holding a form (design-rulings.md 2026-12-11): no subclass accesses $held, one adds to $touched, the abstract class's subclass does not touch its form.
+/** A protected property holding a form: no subclass accesses $held, one adds to $touched, the abstract class's subclass does not touch its form. */
 class MSubclassRowsHolderControl extends Control
 {
 

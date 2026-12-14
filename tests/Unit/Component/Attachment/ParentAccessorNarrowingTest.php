@@ -31,8 +31,7 @@ final class ParentAccessorNarrowingTest extends TypeInferenceTestCase
 		}
 	}
 
-	// nette/component-model 3.1+ types lookup() through a generic @return, so the vendor answer
-	// the shared fixture leaves alone is the installed docblock's.
+	/** lookup() keeps the answer of the installed vendor docblock, a generic one from nette/component-model 3.1. */
 	public function testLookupKeepsTheInstalledVendorAnswer(): void
 	{
 		$docComment = (string) (new ReflectionMethod(Component::class, 'lookup'))->getDocComment();

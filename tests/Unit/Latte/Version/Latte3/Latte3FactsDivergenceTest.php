@@ -9,16 +9,15 @@ use OriPhpstan\Nette\Latte\Version\Latte3\Latte3Compiler;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 
-// Where the Latte 3 facts deliberately differ from the Latte 2 token scanner's: each case follows
-// what Latte 3 itself parses, so no shared parity fixture can hold it.
 /**
+ * Where the Latte 3 facts differ from the Latte 2 token scanner's, following what Latte 3 parses.
+ *
  * @group latte3
  */
 final class Latte3FactsDivergenceTest extends BaseTestCase
 {
 
-	// Latte 2 classifies the raw word (quotes mean a file); Latte 3's EmbedNode classifies the
-	// dequoted value, and a word-like one really embeds a block at runtime.
+	/** Latte 3 classifies the dequoted embed target, so a quoted word-like one embeds a block, as at runtime. */
 	public function testQuotedWordLikeEmbedTargetIsABlock(): void
 	{
 		[$site] = $this->facts("{embed 'sub'}{/embed}\n")->getTemplateFacts()->getIncludeSites();
@@ -29,8 +28,7 @@ final class Latte3FactsDivergenceTest extends BaseTestCase
 		self::assertNull($site->getResolvedPath());
 	}
 
-	// `{embed #x}` and `{include Foo::BAR}` were suspected to diverge; both come out as the same
-	// static file target Latte 2 records.
+	/** `{embed #x}` and `{include Foo::BAR}` give the same static file target as on Latte 2. */
 	public function testHashPrefixedEmbedAndClassConstantIncludeStayStaticFiles(): void
 	{
 		[$embed] = $this->facts("{embed #x}{/embed}\n")->getTemplateFacts()->getIncludeSites();
@@ -40,7 +38,7 @@ final class Latte3FactsDivergenceTest extends BaseTestCase
 		self::assertSame([IncludeTarget::KIND_STATIC_FILE, 'Foo::BAR', 'version/Foo::BAR'], $this->target($include));
 	}
 
-	// Latte 2 sees two tokens and gives up (`mixed`); the parentheses are gone from Latte 3's AST.
+	/** Latte 2 gives up on the two tokens (mixed); Latte 3's AST has no parentheses. */
 	public function testParenthesizedLiteralVarIsTypedFromTheLiteral(): void
 	{
 		self::assertSame(
@@ -49,7 +47,7 @@ final class Latte3FactsDivergenceTest extends BaseTestCase
 		);
 	}
 
-	// Latte 2's type-prefix scan cannot read `<` and degrades the whole scan to empty Declarations.
+	/** Latte 2's type-prefix scan cannot read `<` and degrades to empty Declarations. */
 	public function testGenericTypesInDefineParamsAndVarsAreRecorded(): void
 	{
 		$declarations = $this->facts(

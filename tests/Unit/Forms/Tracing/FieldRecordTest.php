@@ -10,9 +10,8 @@ use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
 /**
- * The values a record keeps written are a set: a path joining a path that went on from it (a branch changing the
- * record on one side) keeps each value once, however many such joins follow one another. Past MAX_WRITTEN distinct
- * values the record is written with something the analysis does not know, as by an argument it cannot read.
+ * The values a field record keeps written are a set, kept once however many joins follow; past MAX_WRITTEN values the
+ * record is written with an unknown value.
  */
 final class FieldRecordTest extends BaseTestCase
 {

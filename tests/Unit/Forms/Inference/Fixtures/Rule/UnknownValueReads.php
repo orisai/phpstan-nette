@@ -8,7 +8,7 @@ use Nette\Forms\Controls\DateTimeControl;
 final class UnknownValueReads
 {
 
-	// G12-01: Form field 'nope' may be missing from the values. [orisai.nette.forms.possiblyMissingValue] (tip: Form shape opened by: dynamic_name)
+	/** G12-01: Form field 'nope' may be missing from the values. [orisai.nette.forms.possiblyMissingValue] (tip: Form shape opened by: dynamic_name) */
 	public function g12_01(string $name): void
 	{
 		$form = new AppForm();
@@ -17,7 +17,7 @@ final class UnknownValueReads
 		$form->getValues()->nope;
 	}
 
-	// G12-02: Form field 'nope' may be missing from the values. [orisai.nette.forms.possiblyMissingValue] (tip: Form shape opened by: unfollowed_call)
+	/** G12-02: Form field 'nope' may be missing from the values. [orisai.nette.forms.possiblyMissingValue] (tip: Form shape opened by: unfollowed_call) */
 	public function g12_02(): void
 	{
 		$form = new AppForm();
@@ -26,7 +26,7 @@ final class UnknownValueReads
 		$form->getValues()->nope;
 	}
 
-	// G12-03: Form field 'nope' may be missing from the values. [orisai.nette.forms.possiblyMissingValue] (tip: Form shape opened by: dynamic_name,unfollowed_call)
+	/** G12-03: Form field 'nope' may be missing from the values. [orisai.nette.forms.possiblyMissingValue] (tip: Form shape opened by: dynamic_name,unfollowed_call) */
 	public function g12_03(string $name): void
 	{
 		$form = new AppForm();
@@ -36,7 +36,7 @@ final class UnknownValueReads
 		$form->getValues()->nope;
 	}
 
-	// G12-04: no error — setFormat(FormatTimestamp) yields a precise int|null, so 'a' is a known field.
+	/** G12-04: no error — setFormat(FormatTimestamp) yields a precise int|null, so 'a' is a known field. */
 	public function g12_04(): void
 	{
 		$form = new AppForm();
@@ -44,14 +44,14 @@ final class UnknownValueReads
 		$form->getValues()->a;
 	}
 
-	// G12-05: Form field 'whatever' is missing from the values — the trace follows the factory. [orisai.nette.forms.missingValue]
+	/** G12-05: Form field 'whatever' is missing from the values — the trace follows the factory. [orisai.nette.forms.missingValue] */
 	public function g12_05(): void
 	{
 		$form = $this->buildForm();
 		$form->getValues()->whatever;
 	}
 
-	// G12-06: Form field 'nope' is missing from the values, also read as an offset; the array read is PHPStan's. [orisai.nette.forms.missingValue]
+	/** G12-06: Form field 'nope' is missing from the values, also read as an offset; the array read is PHPStan's. [orisai.nette.forms.missingValue] */
 	public function g12_06(): void
 	{
 		$form = new AppForm();
@@ -69,7 +69,7 @@ final class UnknownValueReads
 		$values->nope ?? null;
 	}
 
-	// G12-07: an offset read of an open shape, as an ArrayHash and as an array.
+	/** G12-07: an offset read of an open shape, as an ArrayHash and as an array. */
 	public function g12_07(string $name): void
 	{
 		$form = new AppForm();

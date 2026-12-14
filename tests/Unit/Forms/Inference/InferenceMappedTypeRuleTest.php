@@ -30,9 +30,8 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 	}
 
 	/**
-	 * A field with no matching property is written as a dynamic property — allowed (so not
-	 * reported) below PHP 8.2, deprecated/forbidden from 8.2 on. These expectations therefore
-	 * hold only at the analysed phpVersion >= 8.2.
+	 * A field with no matching property is written as a dynamic property, reported only from PHP 8.2: these
+	 * expectations hold at an analysed phpVersion of 8.2 or later.
 	 *
 	 * @param list<array{string, int}> $errors
 	 * @return list<array{string, int}>

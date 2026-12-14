@@ -21,8 +21,7 @@ final class DoubleExistenceClosedUncountedTest extends DoubleExistenceCase
 		$mocked = self::NS . 'App\\MockedControl';
 		$uncounted = static fn (string $class): string => "no class extends $class. Its test doubles are not counted.";
 
-		// Neither double counts, the hand-written one in the analysed test code neither (it did as a subclass of the adds
-		// index until 2026-12-11).
+		// Neither double counts, the hand-written one in the analysed test code neither.
 		return [
 			self::missing('FakedControl', 'faked', 13, $uncounted($faked)),
 			self::missing('MockedControl', 'mocked', 14, $uncounted($mocked)),

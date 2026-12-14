@@ -29,7 +29,7 @@ final class PropertyWriteUnmodelledAccess
 		$this->form->getValues()->addedFromOutside;
 	}
 
-	// G13-02: no error — the listed field still resolves through the same shape.
+	/** G13-02: no error — the listed field still resolves through the same shape. */
 	public function readKnown(): void
 	{
 		$this->form->getValues()->known;

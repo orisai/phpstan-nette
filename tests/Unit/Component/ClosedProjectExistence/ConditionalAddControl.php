@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\ClosedProjectExistence;
 
 use Nette\Application\UI\Control;
 
-// A method no code calls adds a child on one path only.
+/** A method no code calls adds a child on one path only. */
 final class ConditionalAddControl extends Control
 {
 

@@ -17,10 +17,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_map;
 
-// Unpacked arguments and arguments keyed by an expression provide what their type proves: the keys of a sealed array
-// shape (all of a union's members for a certain name, some of them for a possible one) and a constant string key;
-// anything else opens the set of names, which leaves a declared variable possibly missing. Items override each other
-// in the order written, as in the array the tag compiles to on every Latte line.
+/** Unpacked and expression-keyed arguments provide the keys their type proves; anything else opens the set of names. */
 final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 {
 

@@ -98,7 +98,7 @@ interface HceChildFormFactory
 
 }
 
-// The consumer's shape: a factory registers its own method as the handler of a form class building itself.
+/** The consumer's shape: a factory registers its own method as the handler of a form class building itself. */
 final class HceFactory
 {
 
@@ -234,7 +234,7 @@ final class HceFactory
 
 }
 
-// A factory method of a component: the form is complete for the handler, outside adds folded in.
+/** A factory method of a component: the form is complete for the handler, outside adds folded in. */
 final class HceControl extends Control
 {
 

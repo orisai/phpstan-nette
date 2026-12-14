@@ -17,7 +17,7 @@ final class TemplateFactoryDefaultResolverTest extends BaseTestCase
 		self::assertSame([], $resolver->resolveWiring());
 	}
 
-	// The loader contract's shorthand: a bare container reads as ['default' => $container].
+	/** A bare container reads as ['default' => $container]. */
 	public function testBareContainerResolvesTheFactoryDefault(): void
 	{
 		$resolver = new TemplateFactoryDefaultResolver(

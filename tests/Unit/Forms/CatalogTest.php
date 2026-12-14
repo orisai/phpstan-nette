@@ -223,10 +223,8 @@ final class CatalogTest extends TypeInferenceTestCase
 	}
 
 	/**
-	 * The other two halves of what a vendor factory resolves to, which no longer come from one
-	 * hardcoded table: the control CLASS is Nette's own declared return type, and the write spec is
-	 * the ladder that class lands on unless the catalog overrides it. addInteger()/addFloat() are the
-	 * whole reason the override exists — they build a TextInput the ladder alone would call `text`.
+	 * Every vendor factory resolves its control class from Nette's declared return type and its write spec from the
+	 * class ladder, unless the catalog overrides it (addInteger(), addFloat()).
 	 */
 	public function testCatalogResolvesEveryAddMethodsControlClassAndWriteSpec(): void
 	{

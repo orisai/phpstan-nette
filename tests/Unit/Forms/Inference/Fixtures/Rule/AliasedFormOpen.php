@@ -7,7 +7,7 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 final class AliasedFormOpen
 {
 
-	// AO-01: no error — the add through an alias is an add to the form
+	/** AO-01: no error — the add through an alias is an add to the form */
 	public function ao01(): void
 	{
 		$form = new AppForm();
@@ -17,7 +17,7 @@ final class AliasedFormOpen
 		$form['b'];
 	}
 
-	// AO-02: no error — same for a reference alias
+	/** AO-02: no error — same for a reference alias */
 	public function ao02(): void
 	{
 		$form = new AppForm();
@@ -27,7 +27,7 @@ final class AliasedFormOpen
 		$form['b'];
 	}
 
-	// AO-03: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — read-only alias keeps the shape closed
+	/** AO-03: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — read-only alias keeps the shape closed */
 	public function ao03(): void
 	{
 		$form = new AppForm();
@@ -37,7 +37,7 @@ final class AliasedFormOpen
 		$form['nope'];
 	}
 
-	// AO-04: no error — the chained assignment gives the read no shape to judge
+	/** AO-04: no error — the chained assignment gives the read no shape to judge */
 	public function ao04(): void
 	{
 		$form = $alias = new AppForm();
@@ -46,7 +46,7 @@ final class AliasedFormOpen
 		$form['b'];
 	}
 
-	// AO-05: no error — same for an array-destructuring alias
+	/** AO-05: no error — same for an array-destructuring alias */
 	public function ao05(): void
 	{
 		$form = new AppForm();
@@ -56,7 +56,7 @@ final class AliasedFormOpen
 		$form['b'];
 	}
 
-	// AO-06: no error — same for a list()-destructuring alias
+	/** AO-06: no error — same for a list()-destructuring alias */
 	public function ao06(): void
 	{
 		$form = new AppForm();
@@ -66,7 +66,7 @@ final class AliasedFormOpen
 		$form['b'];
 	}
 
-	// AO-07: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — read-only destructuring alias keeps the shape closed
+	/** AO-07: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — read-only destructuring alias keeps the shape closed */
 	public function ao07(): void
 	{
 		$form = new AppForm();
@@ -76,7 +76,7 @@ final class AliasedFormOpen
 		$form['nope'];
 	}
 
-	// AO-08: Form component 'fromClosure' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — the stored by-ref closure may run, so its add is possibly there
+	/** AO-08: Form component 'fromClosure' may not exist. [orisai.nette.component.possiblyNoSuchComponent] — the stored by-ref closure may run, so its add is possibly there */
 	public function ao08(): void
 	{
 		$form = new AppForm();
@@ -88,7 +88,7 @@ final class AliasedFormOpen
 		$form['fromClosure'];
 	}
 
-	// AO-09: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — an uninvoked, non-escaping by-ref closure adds nothing and keeps the shape closed
+	/** AO-09: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — an uninvoked, non-escaping by-ref closure adds nothing and keeps the shape closed */
 	public function ao09(): void
 	{
 		$form = new AppForm();
@@ -100,7 +100,7 @@ final class AliasedFormOpen
 		$form['nope'];
 	}
 
-	// AO-10: no error — an invoked by-ref closure really adds the field
+	/** AO-10: no error — an invoked by-ref closure really adds the field */
 	public function ao10(): void
 	{
 		$form = new AppForm();

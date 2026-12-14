@@ -13,10 +13,10 @@ function replacedForm(?Form &$form): void
 	$form = new Form();
 }
 
-// An add proves a name at a later read only while the variable still holds the form it was made on: a closure
-// capturing the variable by reference and called in between, a foreach, a destructuring or a reference rebinding it,
-// a by-reference argument the callee writes, all replace the form (or may); a closure body's write, a form property,
-// `unset()` of another variable, a by-value argument and `preg_match()`'s by-reference matches do not.
+/**
+ * An add proves a name at a later read only while the variable holds the form it was made on: a by-reference capture,
+ * foreach, destructuring or by-reference argument may replace it.
+ */
 final class ReadPointEffects extends Control
 {
 

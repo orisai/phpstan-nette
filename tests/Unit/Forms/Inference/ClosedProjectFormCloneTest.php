@@ -26,9 +26,10 @@ use function dirname;
 use function implode;
 use function sprintf;
 
-// The clone of a value of a class a closed project reads as constructed as written: the certain finding states the
-// assumption it rests on.
 /**
+ * The clone of a value of a class a closed project reads as constructed: the certain finding states the assumption it
+ * rests on.
+ *
  * @extends RuleTestCase<JudgedRule>
  */
 final class ClosedProjectFormCloneTest extends RuleTestCase

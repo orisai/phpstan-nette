@@ -9,7 +9,7 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
 final class ExistenceCheck
 {
 
-	// EC-01: no error — isset on absent component is an existence check
+	/** EC-01: no error — isset on absent component is an existence check */
 	public function ec01(): void
 	{
 		$form = new AppForm();
@@ -17,7 +17,7 @@ final class ExistenceCheck
 		isset($form['nope']);
 	}
 
-	// EC-02: no error — empty on absent component is an existence check
+	/** EC-02: no error — empty on absent component is an existence check */
 	public function ec02(): void
 	{
 		$form = new AppForm();
@@ -25,7 +25,7 @@ final class ExistenceCheck
 		empty($form['nope']);
 	}
 
-	// EC-03: no error — null-coalesce on absent component is an existence check
+	/** EC-03: no error — null-coalesce on absent component is an existence check */
 	public function ec03(): void
 	{
 		$form = new AppForm();
@@ -33,7 +33,7 @@ final class ExistenceCheck
 		$form['nope'] ?? null;
 	}
 
-	// EC-04: no error — isset on absent form value property is an existence check
+	/** EC-04: no error — isset on absent form value property is an existence check */
 	public function ec04(): void
 	{
 		$form = new AppForm();
@@ -42,7 +42,7 @@ final class ExistenceCheck
 		isset($v->nope);
 	}
 
-	// EC-05: no error — null-coalesce on absent form value property is an existence check
+	/** EC-05: no error — null-coalesce on absent form value property is an existence check */
 	public function ec05(): void
 	{
 		$form = new AppForm();
@@ -51,7 +51,7 @@ final class ExistenceCheck
 		$v->nope ?? null;
 	}
 
-	// EC-06: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — plain read must still error
+	/** EC-06: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — plain read must still error */
 	public function ec06(): void
 	{
 		$form = new AppForm();
@@ -59,7 +59,7 @@ final class ExistenceCheck
 		$form['nope'];
 	}
 
-	// EC-07: Form component 'nope' does not exist. — getComponent() is the throwing access, like $form['nope']
+	/** EC-07: Form component 'nope' does not exist. — getComponent() is the throwing access, like $form['nope'] */
 	public function ec07(): void
 	{
 		$form = new AppForm();
@@ -67,7 +67,7 @@ final class ExistenceCheck
 		$form->getComponent('nope');
 	}
 
-	// EC-08: Form component 'nope' does not exist. — offsetGet() is the throwing access too
+	/** EC-08: Form component 'nope' does not exist. — offsetGet() is the throwing access too */
 	public function ec08(): void
 	{
 		$form = new AppForm();
@@ -75,7 +75,7 @@ final class ExistenceCheck
 		$form->offsetGet('nope');
 	}
 
-	// EC-09: no error — getComponent($name, false) is the no-throw existence check (returns null)
+	/** EC-09: no error — getComponent($name, false) is the no-throw existence check (returns null) */
 	public function ec09(): void
 	{
 		$form = new AppForm();
@@ -83,7 +83,7 @@ final class ExistenceCheck
 		$form->getComponent('nope', false);
 	}
 
-	// EC-10: no error — offsetExists() is an existence check, never throws
+	/** EC-10: no error — offsetExists() is an existence check, never throws */
 	public function ec10(): void
 	{
 		$form = new AppForm();
@@ -91,7 +91,7 @@ final class ExistenceCheck
 		$form->offsetExists('nope');
 	}
 
-	// EC-11: no error — getComponent() of an existing component
+	/** EC-11: no error — getComponent() of an existing component */
 	public function ec11(): void
 	{
 		$form = new AppForm();
@@ -99,7 +99,7 @@ final class ExistenceCheck
 		$form->getComponent('a');
 	}
 
-	// EC-12: no error — addSubmit() contributes no value but the component exists
+	/** EC-12: no error — addSubmit() contributes no value but the component exists */
 	public function ec12(): void
 	{
 		$form = new AppForm();
@@ -107,9 +107,9 @@ final class ExistenceCheck
 		$form['save'];
 	}
 
-	// EC-13: no error of this rule — a submit is KIND_OMITTED, so a VALUES access finds nothing to read
-	// although the component exists; that is a missing value, reported by FormValueReadRule
-	// (UnknownValueReads)
+	/**
+	 * EC-13: no error of this rule — a submit's VALUES access is a missing value, reported by FormValueReadRule.
+	 */
 	public function ec13(): void
 	{
 		$form = new AppForm();
@@ -118,9 +118,9 @@ final class ExistenceCheck
 		$v->save;
 	}
 
-	// EC-14: no error — a bare replicator leaf is a FormReplicatorType, not a FormShapeType/
-	// FormValuesObjectShapeType, so this rule never classifies it; a runtime int row read is left
-	// to the core offsetAccess.notFound check instead
+	/**
+	 * EC-14: no error — a bare replicator leaf is no shape this rule classifies; an int row read is the core's check.
+	 */
 	public function ec14(int $i): void
 	{
 		$form = new AppForm();
@@ -143,7 +143,7 @@ final class ExistenceCheck
 	}
 
 	// EC-16: nothing reported — an unknown string offset on a replicator whose own-children set is closed is a row
-	// its createComponent() creates on the read (owner's ruling 2026-11-27)
+	// its createComponent() creates on the read
 	public function ec16(): void
 	{
 		$form = new AppForm();
@@ -154,9 +154,9 @@ final class ExistenceCheck
 		$form['rows']['nope'];
 	}
 
-	// EC-17: no error — Nette's Container::getComponent() splits a name on '-' and descends
-	// recursively, so $form['outer']['rep-addNode'] is the same lookup as
-	// $form['outer']['rep']['addNode'] and must resolve rather than reporting noSuchComponent
+	/**
+	 * EC-17: no error — $form['outer']['rep-addNode'] splits on '-' into the same lookup as ['rep']['addNode'].
+	 */
 	public function ec17(): void
 	{
 		$form = new AppForm();
@@ -185,7 +185,7 @@ final class ExistenceCheck
 	}
 
 	// EC-19: nothing reported — same FormReplicatorType-typed receiver, an unknown own-child name is a row
-	// (owner's ruling 2026-11-27)
+	// the replicator creates on the read
 	public function ec19(): void
 	{
 		$form = new AppForm();
@@ -197,9 +197,9 @@ final class ExistenceCheck
 		$holder['nope'];
 	}
 
-	// EC-20: no error — a purely-numeric name on a replicator holder is indistinguishable from a
-	// dynamically created row's own component name (Kdyby names each row by its integer index,
-	// cast to a string key), so it degrades rather than being misreported as a missing own child
+	/**
+	 * EC-20: no error — a purely numeric name on a replicator holder may be a row, so it degrades.
+	 */
 	public function ec20(): void
 	{
 		$form = new AppForm();
@@ -246,7 +246,7 @@ final class ExistenceCheck
 		$form['outer']['rep-addNode'];
 	}
 
-	// EC-24: nothing reported (a row or the own child) — the same uncaptured holder, reached via getComponent() instead of array access
+	/** EC-24: nothing reported (a row or the own child) — the same uncaptured holder, reached via getComponent() instead of array access */
 	public function ec24(): void
 	{
 		$form = new AppForm();
@@ -257,7 +257,7 @@ final class ExistenceCheck
 	}
 
 	// EC-25: nothing reported — the separator path into a replicator names a row for a name its own children lack
-	// (owner's ruling 2026-11-27)
+	// that the replicator creates on the read
 	public function ec25(): void
 	{
 		$form = new AppForm();
@@ -285,9 +285,9 @@ final class ExistenceCheck
 		$form['outer2']['items'];
 	}
 
-	// EC-27: no error — EC-26's chained add with NOTHING captured at all: a bare statement, so the
-	// assign the EC-26 guard needs is absent. 'z' is registered on a container this walk cannot
-	// follow, so the container must open rather than read as empty.
+	/**
+	 * EC-27: no error — EC-26's chained add with nothing captured: the container the walk cannot follow opens.
+	 */
 	public function ec27(): void
 	{
 		$form = new AppForm();
@@ -295,9 +295,9 @@ final class ExistenceCheck
 		$form['sub']['z'];
 	}
 
-	// EC-28: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — the counterpart
-	// EC-27 must not swallow. An add* call that IS the whole statement drops the container reference
-	// on the floor, so nothing can ever have added to it and the closed empty shape is a proof.
+	/**
+	 * EC-28: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — EC-27's counterpart.
+	 */
 	public function ec28(): void
 	{
 		$form = new AppForm();
@@ -337,7 +337,7 @@ final class ExistenceCheck
 		$form['nope'];
 	}
 
-	// EC-32: noSuchComponent — the leaf handle handed to a first-party callee, which only disables it
+	/** EC-32: noSuchComponent — the leaf handle handed to a first-party callee, which only disables it */
 	public function ec32(): void
 	{
 		$form = new AppForm();
@@ -347,7 +347,7 @@ final class ExistenceCheck
 		$form['nope'];
 	}
 
-	// EC-33: noSuchComponent — a container pulled into a local and written defaults, which add no component
+	/** EC-33: noSuchComponent — a container pulled into a local and written defaults, which add no component */
 	public function ec33(): void
 	{
 		$form = new AppForm();

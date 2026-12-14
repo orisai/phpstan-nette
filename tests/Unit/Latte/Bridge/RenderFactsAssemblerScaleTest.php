@@ -26,9 +26,10 @@ use function realpath;
 use function substr;
 use const SORT_STRING;
 
-// Scale/determinism proof over the committed Fixtures/Fleet/ corpus - ~50 generated
-// presenter/control replicas covering every fact domain. Wall time is observed in gate
-// output, never asserted (a hard time gate would flake under parallel load).
+/**
+ * The render facts of the committed Fleet corpus of generated presenter and control replicas, covering every fact
+ * domain.
+ */
 final class RenderFactsAssemblerScaleTest extends PHPStanTestCase
 {
 
@@ -42,8 +43,7 @@ final class RenderFactsAssemblerScaleTest extends PHPStanTestCase
 
 	private const FleetNamespace = 'Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\Fleet\\';
 
-	// Drift guard: the fleet is generator-owned - a hand edit to a committed Fleet/ file (or a
-	// generator change without regeneration) must fail here, byte-for-byte.
+	/** The committed fleet equals the generator output byte for byte. */
 	public function testCommittedFleetIsByteIdenticalToTheGeneratorOutput(): void
 	{
 		$generated = $this->generatedFleet();

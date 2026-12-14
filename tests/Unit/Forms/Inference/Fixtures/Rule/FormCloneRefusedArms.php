@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form as UiForm;
 
-// The form is attached to $this for certain: an arm entered on its parent being another is entered by no path.
+/** The form is attached to $this for certain: an arm entered on its parent being another is entered by no path. */
 final class FormCloneRefusedArms extends Control
 {
 

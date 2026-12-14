@@ -34,10 +34,10 @@ final class LatteVersionAdapterFactoryTest extends BaseTestCase
 		self::assertInstanceOf(Latte2EngineReader::class, $factory->createEngineReader());
 	}
 
-	// The Latte 3 adapter is constructed by reflection and holds no Latte object of its own, so the
-	// selection itself can be pinned on any install running PHP 8; the adapter's behaviour is tested under Latte 3.
-
 	/**
+	 * The Latte 3 adapter is built by reflection without a Latte object, so the selection is pinned on any PHP 8
+	 * install.
+	 *
 	 * @requires PHP >= 8.0
 	 */
 	public function testLatte3InstallGetsTheLatte3Adapter(): void
@@ -53,9 +53,9 @@ final class LatteVersionAdapterFactoryTest extends BaseTestCase
 		self::assertSame($factory->family(), $adapter->family());
 	}
 
-	// Constructed by class name like the adapter; it reads a Latte 3 engine only when asked to.
-
 	/**
+	 * Constructed by class name like the adapter; it reads a Latte 3 engine only when asked to.
+	 *
 	 * @requires PHP >= 8.0
 	 */
 	public function testLatte3InstallGetsTheLatte3EngineReader(): void

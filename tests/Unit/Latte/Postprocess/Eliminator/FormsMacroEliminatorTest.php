@@ -7,11 +7,7 @@ use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\EliminatorRun;
 
-// Inputs are the three bridges' own compiled output: Latte 2 FormMacros (nette/forms 3.1-3.2),
-// Latte 3 FormsExtension with nette/forms 3.1.7-3.2 (identical on 3.0 and 3.1 up to line markers)
-// and nette/forms 3.3's provider runtime (incl. its {form scope}/{form detached} modes). Every
-// case carries another bridge's shape untouched; a paired {label} becomes the one Html stand-in
-// statement on every bridge.
+/** Inputs are the three forms bridges' compiled output; each case carries another bridge's shape untouched. */
 final class FormsMacroEliminatorTest extends BaseTestCase
 {
 
@@ -238,8 +234,10 @@ PHP);
 PHP), self::eliminate(new ShapeFamily($latteLine, ShapeFamily::FORMS_PROVIDER), $php));
 	}
 
-	// Review focus: an {embed} block layer renders its form in a block method, where the provider
-	// shape must reduce to the very Helpers::form('x') the resolver types $form['x'] from.
+	/**
+	 * In an {embed} block method the provider shape reduces to the Helpers::form('x') the resolver types $form['x']
+	 * from.
+	 */
 	public function testProviderShapeInsideEmbedLayer(): void
 	{
 		$php = "<?php\n\nfinal class T extends Latte\\Runtime\\Template\n{\n"
@@ -372,8 +370,10 @@ PHP);
 PHP), self::eliminate(EliminatorRun::family(ShapeFamily::LATTE_2), $php));
 	}
 
-	// A dynamic reference becomes Helpers::formField(), and its input temp stands for the field in the label stand-in, so
-	// neither label needs a guard.
+	/**
+	 * A dynamic reference becomes Helpers::formField(), its input temp standing for the field in the label stand-in, so
+	 * no guard is needed.
+	 */
 	public function testDynamicPairedLabelBindsTheStandInOnTheMacrosShape(): void
 	{
 		// PHPStan 2.2.9 changed how the generated forms-helper string arguments are printed.
@@ -425,8 +425,9 @@ PHP);
 PHP), self::eliminate(EliminatorRun::family($latteLine), $php));
 	}
 
-	// {input x, attrs} types through the Html stand-in on every bridge; a plain {input x} keeps its
-	// formField('x')->getControl() read.
+	/**
+	 * {input x, attrs} types through the Html stand-in on every bridge; a plain {input x} keeps its getControl() read.
+	 */
 	public function testAttributedInputBindsTheHtmlStandInOnTheMacrosShape(): void
 	{
 		// PHPStan 2.2.9 changed how the generated forms-helper string arguments are printed.
@@ -479,8 +480,10 @@ PHP);
 PHP), self::eliminate(new ShapeFamily($latteLine, ShapeFamily::FORMS_PROVIDER), $php));
 	}
 
-	// A self-closing label with attributes chains addAttributes() onto the label like a paired
-	// label's opening does, and binds the same stand-in; a bare {label x /} keeps its read.
+	/**
+	 * A self-closing label with attributes binds the same stand-in as a paired label; a bare {label x /} keeps its
+	 * read.
+	 */
 	public function testAttributedSelfClosingLabelBindsTheHtmlStandInOnTheMacrosShape(): void
 	{
 		// PHPStan 2.2.9 changed how the generated forms-helper string arguments are printed.

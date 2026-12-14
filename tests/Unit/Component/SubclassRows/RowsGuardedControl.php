@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\SubclassRows;
 use Nette\Application\UI\Control;
 
 // Its subclasses are declared under guards that are no literal (RowsGuardedChild, RowsConstantGuardedChild): read as
-// code that may run, unlike RowsDeadOrderControl's `if (false)` (design-rulings.md 2026-12-11).
+// code that may run, unlike RowsDeadOrderControl's `if (false)`.
 class RowsGuardedControl extends Control
 {
 

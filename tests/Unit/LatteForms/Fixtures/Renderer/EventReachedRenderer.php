@@ -2,9 +2,9 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer;
 
-// The renderer half of R3: the form is handed to $this->onReach(), which is a PROPERTY holding
-// callables rather than a declared method. What runs is whatever a caller subscribed, so the
-// hand-over can never be decided against a callee body.
+/**
+ * The renderer half of the event hand-over: the form is handed to $this->onReach(), a property holding callables.
+ */
 final class EventReachedRenderer extends PairingControl
 {
 

@@ -11,8 +11,10 @@ use const PHP_BINARY;
 final class VersionGroupGateCoverageTest extends BaseTestCase
 {
 
-	// Loading every test class here would leave them declared in a reused paratest worker, which then
-	// cannot load those files as tests; reflection therefore runs in a child process.
+	/**
+	 * Reflection runs in a child process: a test class loaded here would stay declared in a reused paratest worker,
+	 * which then cannot load it as a test.
+	 */
 	private const SCAN = <<<'PHP'
 [, $testsDir] = $argv;
 require $testsDir . '/autoload.php';

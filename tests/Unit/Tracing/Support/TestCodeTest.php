@@ -13,9 +13,10 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\NoConfiguredCalls;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 
-// Test code is the root package's autoload-dev paths unless testPaths names others, and its adds count
-// in a library and not in a project unless component.adds.fromTests says (ruling of 2026-11-25); the per-file value a
-// worker's facts depend on follows composer.json.
+/**
+ * Test code is the root package's autoload-dev paths unless testPaths names others; its adds count in a library, not in
+ * a project unless component.adds.fromTests says.
+ */
 final class TestCodeTest extends BaseTestCase
 {
 
@@ -76,7 +77,7 @@ final class TestCodeTest extends BaseTestCase
 		self::assertTrue($configured->isExcluded($this->dir . '/other/D.php'));
 	}
 
-	// A change of the project type or of autoload-dev changes the value the file's facts depend on.
+	/** A change of the project type or of autoload-dev changes the value the file's facts depend on. */
 	public function testTheValueFollowsTheProjectTypeAndComposerJson(): void
 	{
 		$file = $this->dir . '/tests/Unit/A.php';

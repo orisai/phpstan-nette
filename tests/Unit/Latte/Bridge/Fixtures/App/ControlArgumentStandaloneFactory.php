@@ -4,9 +4,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 
 use Nette\Application\UI\TemplateFactory;
 
-// The standalone shape reached through the UI\TemplateFactory INTERFACE rather than the bridge
-// implementation - the receiver check has to accept both, since the argument the vendor reads is
-// declared on the interface.
+/**
+ * The standalone factory call through the UI\TemplateFactory interface instead of the bridge implementation.
+ */
 final class ControlArgumentStandaloneFactory
 {
 

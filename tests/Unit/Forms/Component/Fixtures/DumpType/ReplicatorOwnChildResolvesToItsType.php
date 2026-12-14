@@ -24,11 +24,11 @@ final class ReplicatorOwnChildResolvesToItsType extends Control
 	public function go(int $i): void
 	{
 		// A control added straight onto the replicator holder resolves to THAT control, not the
-		// row - the false positive this task removes (task 2, test 1).
+		// row.
 		dumpType($this['form']['rows']['addNode']); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton
 
-		// A runtime integer offset still resolves to the row's own field (task 1 must not
-		// regress - task 2, test 2).
+		// A runtime integer offset resolves to the row's own field, beside the own child read
+		// above.
 		dumpType($this['form']['rows'][$i]['field']); // => Nette\Forms\Controls\TextInput
 	}
 

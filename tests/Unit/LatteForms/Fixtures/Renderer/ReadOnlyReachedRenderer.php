@@ -2,9 +2,9 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer;
 
-// The negative control of the hand-over rule: IndirectMutator passes this form to a method that only
-// READS it. A hand-over is not a mutation by itself, or half the corpus would lose its gate to
-// setDefaults() helpers.
+/**
+ * The negative control of the hand-over rule: IndirectMutator passes this form to a method that only reads it.
+ */
 final class ReadOnlyReachedRenderer extends PairingControl
 {
 

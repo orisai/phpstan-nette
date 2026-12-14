@@ -47,8 +47,6 @@ final class FilterRewriterTest extends BaseTestCase
 		self::assertSame(5, $call->getEndLine());
 	}
 
-	// The literal, as-called name lands in the attribute, not the table's lowercased key - the
-	// tip is meant to echo back exactly what the developer wrote in the template.
 	public function testProvenanceAttributeUsesTheAsCalledCasingNotTheLowercasedTableKey(): void
 	{
 		$expression = $this->filtersAccessorExpression('webAlize', 1);
@@ -112,10 +110,10 @@ final class FilterRewriterTest extends BaseTestCase
 		self::assertSame(3, $diagnostics[0]->getLatteLine());
 	}
 
-	// Spec §5d: functions never get a provenance tip - the author writes the call directly. The
-	// no-tip marker (not just the absence of the filter attribute) is what LatteProvenanceTipRule
-	// actually checks, so it must be present, not merely inferred from the filter attribute's
-	// absence (an untagged node would otherwise still be eligible for the macro line-map fallback).
+	/**
+	 * A resolved function call carries the no-tip marker the provenance tip rule checks, never the filter provenance
+	 * attribute.
+	 */
 	public function testResolvedFunctionCallCarriesTheNoTipMarkerNeverTheFilterProvenanceAttribute(): void
 	{
 		$call = $this->rewriteGlobalFnCall('clamp', 7);
@@ -147,11 +145,10 @@ final class FilterRewriterTest extends BaseTestCase
 		self::assertNull($expression->expr->getAttribute(FilterRewriter::FUNCTION_NO_TIP_ATTRIBUTE));
 	}
 
-	// A per-template filter dispatches through Helpers::templateTypeInstance() rather than a static
-	// "Class::method" call - there is no real params instance at analysis time (see the helper's
-	// own docblock) - and STILL carries the same provenance tip a harvested/built-in filter gets
-	// (the tip mechanism keys off FILTER_PROVENANCE_ATTRIBUTE alone, not off which table
-	// resolved the call).
+	/**
+	 * A per-template filter dispatches through Helpers::templateTypeInstance() and carries the same provenance tip as
+	 * other filters.
+	 */
 	public function testPerTemplateFilterDispatchesViaTemplateTypeInstanceAndStillCarriesTheProvenanceTip(): void
 	{
 		$expression = $this->filtersAccessorExpression('docFilter', 4);
@@ -180,11 +177,7 @@ final class FilterRewriterTest extends BaseTestCase
 		self::assertSame(ProcessParamsQualificationFixture::class, $classArg->value->class->toString());
 	}
 
-	// Scoping pin at the rewriter level: a call site whose
-	// CURRENT file declares a DIFFERENT (or no) {templateType} class never reaches
-	// ProcessParamsQualificationFixture's own per-template filter, even though a TemplateTypeCustoms
-	// instance that COULD resolve it is wired in - resolveForTemplate() takes the declaring class as
-	// an explicit argument, so an unrelated/null class here must fall through to the base table.
+	/** A call site whose file declares another or no {templateType} class never reaches a per-template filter. */
 	public function testUnrelatedTemplateTypeClassNeverReachesAnotherClasssPerTemplateFilter(): void
 	{
 		$expression = $this->filtersAccessorExpression('docFilter', 1);
@@ -203,10 +196,9 @@ final class FilterRewriterTest extends BaseTestCase
 		self::assertSame('unknownFilter', $call->name->toString());
 	}
 
-	// Latte 3 passes the template as a function's first argument; the table entries take the
-	// author's own arguments only.
-
 	/**
+	 * Latte 3 passes the template as a function's first argument; the table entries take the author's arguments only.
+	 *
 	 * @group latte3
 	 */
 	public function testLatte3LeadingTemplateArgumentIsDroppedFromAFunctionCall(): void
@@ -347,9 +339,7 @@ final class FilterRewriterTest extends BaseTestCase
 		return $call;
 	}
 
-	// FilterRewriter reads the ORIGINAL matched node's own getStartLine() (the way LineMapper's
-	// real remap() would have already set it, before this rewriter ever runs) - the wrapping
-	// Expression's own line is irrelevant to that lookup.
+	/** FilterRewriter reads the matched node's own start line, not the wrapping expression's. */
 	private function filtersAccessorExpression(string $filterName, int $line): Expression
 	{
 		$filtersFetch = new PropertyFetch(new Variable('this'), 'filters');

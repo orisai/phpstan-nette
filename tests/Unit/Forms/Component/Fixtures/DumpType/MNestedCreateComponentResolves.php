@@ -34,8 +34,8 @@ final class MNestedCreateComponentResolves extends Control
 
 	public function go(): void
 	{
-		// The leading backslash this line used to carry was the only place a FormShape class name
-		// reached a type description unnormalised; FormShape now spells every class name bare.
+		// FormShape spells every class name bare, without a leading backslash, also in the type
+		// description of a nested createComponent read.
 		dumpType($this['child']); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MNestedCreateComponentInner
 		dumpType($this['child']['form']['id']); // => Nette\Forms\Controls\HiddenField
 	}

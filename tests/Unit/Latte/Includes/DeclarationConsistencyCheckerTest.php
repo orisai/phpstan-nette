@@ -115,8 +115,7 @@ final class DeclarationConsistencyCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// No property named $brandNew exists on the templateType class - a varType for it is a plain
-	// declaration (§2's input contract channel), never an override of anything.
+	/** A {varType} for a name the templateType class has no property for is a plain declaration. */
 	public function testFileVarTypeWithNoNativeCounterpartIsNotReported(): void
 	{
 		$dir = $this->isolatedDir('latte-consistency-file-no-native');
@@ -137,9 +136,7 @@ final class DeclarationConsistencyCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// A property PropertyTypeResolver can only resolve to 'mixed' (no native type hint, no @var
-	// docblock) is indistinguishable from an untyped block param - same non-conflict exemption,
-	// one level up.
+	/** A property resolving only to mixed (no native type, no docblock type) conflicts with no {varType}. */
 	public function testFileUntypedNativePropertyIsNotReported(): void
 	{
 		$dir = $this->isolatedDir('latte-consistency-file-untyped-native');
@@ -250,8 +247,7 @@ final class DeclarationConsistencyCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// An own param WITHOUT a type hint (bare `$x`) has no native type to compare against - the
-	// body varType is §2's contract declaration for it, not an override.
+	/** A block's own untyped param has no native type to compare the body {varType} against. */
 	public function testBlockUntypedNativeParamIsNotReported(): void
 	{
 		$dir = $this->isolatedDir('latte-consistency-block-untyped-native');
@@ -268,8 +264,7 @@ final class DeclarationConsistencyCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// {block} never carries params (BlockMacros rejects them at compile time) - a body varType
-	// inside a plain {block} has no native counterpart at all, same non-conflict rule as above.
+	/** A {block} never carries params, so its body {varType} has no native counterpart. */
 	public function testBlockTagBodyVarTypeHasNoNativeCounterpartIsNotReported(): void
 	{
 		$dir = $this->isolatedDir('latte-consistency-block-tag-no-native');
@@ -302,11 +297,7 @@ final class DeclarationConsistencyCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Native-side degrade, not just override-side: DeclarationScanner::scanTypePrefix() greedily
-	// consumes a trailing `|` with no balance check, so a malformed own-param type
-	// (`{define item, string| $x}`) produces the raw type string "string|" - TypeStringResolver
-	// throws ParserException resolving it, exercising compare()'s FIRST try/catch (the native one),
-	// independent from and not exercised by the override-side malformed tests above.
+	/** A malformed own-param type such as `string|` fails the native-side type resolution, which degrades silently. */
 	public function testBlockUnresolvableNativeTypeDegradesSilently(): void
 	{
 		$dir = $this->isolatedDir('latte-consistency-block-malformed-native');

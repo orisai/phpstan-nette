@@ -21,7 +21,7 @@ final class DoubleExistenceClosedCountedTest extends DoubleExistenceCase
 		$fake = self::NS . 'Tests\\FakeFakedControl';
 		$mocked = self::NS . 'App\\MockedControl';
 
-		// The hand-written double declaring the factory is a reason; the generated one never is (R3), its class's name
+		// The hand-written double declaring the factory is a reason; the generated one never is, its class's name
 		// stays certainly missing.
 		return [
 			[

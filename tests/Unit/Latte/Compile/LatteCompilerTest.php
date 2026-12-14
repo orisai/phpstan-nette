@@ -654,9 +654,6 @@ final class LatteCompilerTest extends BaseTestCase
 		self::assertTrue($matches === false || $matches === [], 'a failed compile must never write a cache entry');
 	}
 
-	// The discovery-store salt folds into the compile key the same way the harvest salt does:
-	// consumers of the store bake record-derived shapes into cached analysis artifacts, so a record
-	// change must miss here rather than serve a pre-change result.
 	public function testDiscoveryStoreRecordsParticipateInTheCompileCacheKey(): void
 	{
 		$dir = $this->isolatedCacheDir();
@@ -699,9 +696,6 @@ final class LatteCompilerTest extends BaseTestCase
 		FileSystem::delete($storeRoot);
 	}
 
-	// LatteAnalysisCache persists across runs (CI caches its tmpDir), so the salt must be
-	// PER-TEMPLATE: a store-wide hash would make every cached CompileResult unreachable whenever any
-	// single record anywhere moved.
 	public function testAnUnrelatedTemplatesRecordChangeKeepsThisTemplatesCompileCacheEntry(): void
 	{
 		$dir = $this->isolatedCacheDir();

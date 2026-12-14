@@ -12,10 +12,10 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function dirname;
 use function str_replace;
 
-// Every reason what may add a child to an object of a class, without the limit of a tip: a value no component can be is
-// none, a `new` of a component class is.
-
 /**
+ * Every reason what may add a child to an object of a class, without a tip's limit: a value no component can be is
+ * none, a `new` of a component class is one.
+ *
  * @extends RuleTestCase<JudgedRule>
  */
 final class ComponentAddsDumpRuleTest extends RuleTestCase

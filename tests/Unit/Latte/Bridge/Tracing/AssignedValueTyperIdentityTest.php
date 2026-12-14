@@ -27,9 +27,7 @@ use function assert;
 use function gc_collect_cycles;
 use function spl_object_id;
 
-// The typer keeps the locals of a body until the summaries are released, by the frame's key and the body's identity: a
-// body created later taking the identity of a freed one under the same key is typed for itself. The driver's frames
-// share one key.
+/** A body created after a freed one, taking its identity under the same frame key, is typed for itself. */
 final class AssignedValueTyperIdentityTest extends PHPStanTestCase
 {
 

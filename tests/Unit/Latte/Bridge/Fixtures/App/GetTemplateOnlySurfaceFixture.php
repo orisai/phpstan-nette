@@ -5,9 +5,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 use Latte\Engine;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 
-// The only template surface is the native getTemplate() return type - no $template member,
-// no @property tag, no createTemplate() - so neither qualification nor ladder resolution can
-// come from any other rung.
+/**
+ * The only template surface is the native getTemplate() return type.
+ */
 final class GetTemplateOnlySurfaceFixture
 {
 

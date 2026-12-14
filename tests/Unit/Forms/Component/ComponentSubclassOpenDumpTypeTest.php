@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component;
 use function assert;
 use function glob;
 
-// The rows of design-rulings.md 2026-12-08 for forms in an open project, the fixtures its scanned code.
+/** The subclass rows of forms in an open project, the fixtures its scanned code. */
 final class ComponentSubclassOpenDumpTypeTest extends BatchedDumpTypeTestCase
 {
 

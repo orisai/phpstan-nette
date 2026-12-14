@@ -12,8 +12,7 @@ use PHPStan\Type\StringType;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function spl_object_id;
 
-// The shapes of a builder's n read positions, the k-th holding the k slots added before it, keep n slot instances, not
-// n·(n+1)/2: an answer serialising them grows linearly in its slots.
+/** The shapes of a builder's n read positions keep n slot instances, not n·(n+1)/2. */
 final class SlotInternerTest extends BaseTestCase
 {
 

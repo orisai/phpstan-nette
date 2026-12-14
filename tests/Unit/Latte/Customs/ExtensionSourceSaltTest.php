@@ -77,8 +77,6 @@ final class ExtensionSourceSaltTest extends BaseTestCase
 		yield 'nested project' => ['ext/tools/Tool.php', 'ext/tools/composer.json'];
 	}
 
-	// A tmpDir inside the extension's tree - an extension declared high up in the project - makes the
-	// walk shallow: PHPStan's own cache files churn on every run.
 	public function testTmpDirInsideTheTreeFallsBackToTheShallowSalt(): void
 	{
 		$class = $this->extension('ext');
@@ -163,8 +161,7 @@ final class ExtensionSourceSaltTest extends BaseTestCase
 		self::assertTrue($this->salt()->describe($class)['shallow']);
 	}
 
-	// An unreadable directory is salted as such and reported, never fatal; a permission flip changes
-	// the salt.
+	/** An unreadable directory is salted and reported, never fatal; a permission flip changes the salt. */
 	public function testUnreadableDirectoryIsSaltedAndReported(): void
 	{
 		if (DIRECTORY_SEPARATOR === '\\' || (function_exists('posix_geteuid') && posix_geteuid() === 0)) {

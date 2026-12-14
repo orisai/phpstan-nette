@@ -35,7 +35,10 @@ final class InjectMembersWithPhpstanNetteRuleTest extends RuleTestCase
 		];
 	}
 
-	// With phpstan/phpstan-nette declaring the @inject properties too, the result is the same: no duplicate, no contradiction.
+	/**
+	 * With phpstan/phpstan-nette declaring the inject properties too, the result is the same: no duplicate, no
+	 * contradiction.
+	 */
 	public function testInjectMembers(): void
 	{
 		$this->analyse([__DIR__ . '/Fixtures/InjectedService.php'], InjectMembersRuleTest::others());

@@ -121,8 +121,10 @@ final class OpaqueCallTracingTest extends PHPStanTestCase
 		self::assertSame($filters, $actualFilters);
 	}
 
-	// A local passed by reference to a body the trace reads holds what the body leaves in it: null here, so nothing
-	// renders.
+	/**
+	 * A local passed by reference to a body the trace reads holds what the body leaves in it: null here, so nothing
+	 * renders.
+	 */
 	public function testALocalPassedByReferenceHoldsWhatTheCalleeLeavesInIt(): void
 	{
 		$labels = [];

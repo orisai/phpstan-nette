@@ -11,8 +11,10 @@ use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function dirname;
 
-// A read is reported once per analysis of its template, however many contexts reach it; a process analysing the same
-// template again (a test, the fixer) reports it again.
+/**
+ * A read is reported once per analysis of its template, however many contexts reach it; a process analysing the same
+ * template again reports it again.
+ */
 final class TemplateComponentExistenceRuleStateTest extends PHPStanTestCase
 {
 

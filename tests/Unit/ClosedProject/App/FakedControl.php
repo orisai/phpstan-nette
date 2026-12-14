@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 
-// A hand-written test double only (Tests\FakeFakedControl).
+/** A hand-written test double only (Tests\FakeFakedControl). */
 class FakedControl extends Control
 {
 

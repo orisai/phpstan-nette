@@ -21,10 +21,10 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\CloneTyped\SkippingCons
 use Throwable;
 use function get_class;
 
-// The trace keeps no tree of a clone of a forms container because nette/forms' Container::__clone() throws on every
-// supported line: should a release implement it, the clone's children are to be modelled (follow-ups.md). A
-// component-model container clones its children, attached to the copy, and the copy leaves its parent. A control of a
-// form (no container) is cloned detached by Component::__clone() and throws nothing, the original staying attached.
+/**
+ * A clone of a forms container throws on every supported nette/forms line; a component-model container clones its
+ * children attached to the copy, a control is cloned detached.
+ */
 final class FormCloneVendorTest extends BaseTestCase
 {
 
@@ -170,7 +170,7 @@ final class FormCloneVendorTest extends BaseTestCase
 	}
 
 	// A control throws only while a forms container is attached to it, directly or under a child: before its factory
-	// ran, and once the form is removed, its clone completes (FormCloneRule's proofs, design-rulings.md).
+	// ran, and once the form is removed, its clone completes (FormCloneRule's proofs).
 	public function testAControlThrowsOnlyWhileAFormIsAttachedToIt(): void
 	{
 		$create = static fn (): Control => new class extends Control {
@@ -208,9 +208,9 @@ final class FormCloneVendorTest extends BaseTestCase
 		self::assertCloneThrows($parent);
 	}
 
-	// A form under a child is cloned only through children keeping the component model's deep clone: a child whose
-	// __clone() does not call its parent's keeps its children, the form among them, uncloned (FormCloneRule's proof
-	// through children, design-rulings.md).
+	/**
+	 * A form under a child is cloned only through children keeping the deep clone of the component model.
+	 */
 	public function testAFormUnderAChildIsClonedThroughChildrenKeepingTheDeepClone(): void
 	{
 		$deep = new class extends Control {
@@ -250,10 +250,10 @@ final class FormCloneVendorTest extends BaseTestCase
 		self::assertSame($shallow, $form->getParent());
 	}
 
-	// What each guard nette offers proves of a form attached at a clone (FormCloneRule's guards, design-rulings.md): isset()
-	// and getComponent(…, false) run the factory, which attaches the form whatever the outcome, and a factory returning
-	// none throws from both; getParent() names the one container the clone of which copies the form; lookup() names an
-	// ancestor, whose clone copies the form only through children keeping the deep clone.
+	/**
+	 * What each guard nette offers proves of a form attached at a clone: isset() and getComponent(…, false) attach
+	 * it, getParent() names the container whose clone copies it, lookup() an ancestor.
+	 */
 	public function testWhatEachGuardProves(): void
 	{
 		$create = static fn (?UiForm $form): Control => new class ($form) extends Control {
@@ -318,9 +318,9 @@ final class FormCloneVendorTest extends BaseTestCase
 		self::assertCount(1, self::children(clone $ancestor));
 	}
 
-	// A constructor attaching a form makes the clone of the object it created throw, nette/application's form attaching
-	// itself to the parent it is given among them; a clone in the constructor before the add completes, so a clone of
-	// `$this` is not proven by the class's constructor (FormCloneRule's constructor proof, design-rulings.md).
+	/**
+	 * A constructor attaching a form makes the clone of its object throw; a clone in it before the add completes.
+	 */
 	public function testAConstructorAttachingAFormProvesTheCloneOfTheObjectItCreated(): void
 	{
 		$built = new class extends Control {
@@ -351,10 +351,10 @@ final class FormCloneVendorTest extends BaseTestCase
 		self::assertCount(0, self::children($copyingFirst->copies[0]));
 	}
 
-	// The constructor of a final class attaching a form makes the clone of every object of it throw (FormCloneRule's proof
-	// for a value of the class); code outside the class removing the form lets the clone complete, which the removals
-	// collected over the analysed files find (design-rulings.md, 2026-12-06: the full proof), and a subclass of a class
-	// that is not final may skip the constructor attaching it.
+	/**
+	 * The constructor of a final class attaching a form makes the clone of every object of it throw, unless code in the
+	 * analysed files removes the form; a subclass of a non-final class may skip it.
+	 */
 	public function testTheConstructorOfAFinalClassProvesTheCloneOfEveryObjectOfIt(): void
 	{
 		self::assertCloneThrows(new ConstructingFinal());

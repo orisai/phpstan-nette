@@ -17,7 +17,7 @@ final class DoubleExistenceOpenCountedTest extends DoubleExistenceCase
 
 	protected static function expected(): array
 	{
-		// A concrete class reads only what it or its parents define (design-rulings.md 2026-12-08), counted doubles or not.
+		// A concrete class reads only what it or its parents define, counted doubles or not.
 		return [
 			self::missing('FakedControl', 'faked', 13),
 			self::missing('MockedControl', 'mocked', 14),

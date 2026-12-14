@@ -8,8 +8,10 @@ use OriPhpstan\Nette\Component\Adds\TypedAddsSiteCollector;
 use function assert;
 use function glob;
 
-// The existence findings judged over what the workers resolved, every file analysed: the same findings, and the end of
-// the run neither types a fact nor reflects a class.
+/**
+ * The existence findings judged over what the workers resolved are the same, and the end of the run neither types a
+ * fact nor reflects a class.
+ */
 final class ComponentExistenceResolvedTest extends ComponentExistenceRuleTest
 {
 
@@ -28,10 +30,10 @@ final class ComponentExistenceResolvedTest extends ComponentExistenceRuleTest
 		$this->assertJudgedWithoutReflection();
 	}
 
-	// The process analysed the fixtures before (the parent's tests run in it too): their workers send the pending
-	// profiles again.
 	public function testTheJudgementReflectsNothingWhenTheFilesAreAnalysedAgain(): void
 	{
+		// The parent's tests ran in this process and analysed the fixtures before: their workers send the pending
+		// profiles again.
 		$this->assertJudgedWithoutReflection();
 		$this->assertJudgedWithoutReflection();
 	}

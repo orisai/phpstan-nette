@@ -7,9 +7,9 @@ use Nette\Application\UI\Form;
 use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\Support\MNoLocalFormFactory;
 use function PHPStan\dumpType;
 
-// No local of this file is assigned a `new` form: every form comes from the factory service a private property of the
-// abstract base holds, and each read of it is typed. The base's builder runs no implementation of its abstract hook, so
-// the values after the hook may hold what a subclass adds; a subclass's form holds what its hook adds.
+/**
+ * Every form comes from a factory service the abstract base holds; after its hook the values may hold more.
+ */
 abstract class MNoLocalFormInFileBase extends Control
 {
 

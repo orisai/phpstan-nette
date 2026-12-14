@@ -9,7 +9,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TemplateFactories;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureBridgeLatteFactory;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsUserService;
 
-// A template factory with the user and the HTTP request wired and no template class of its own configured.
+/** A template factory with the user and the HTTP request wired and no template class of its own configured. */
 final class FixtureUserWiredContainer extends Container
 {
 

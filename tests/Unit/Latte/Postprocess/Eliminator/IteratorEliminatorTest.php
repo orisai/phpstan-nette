@@ -45,7 +45,7 @@ PHP);
 PHP), self::eliminate($latteLine, $php));
 	}
 
-	// The $iterations counters stay for ImplicitBindingPruner, which drops them unless the function reads the counter.
+	/** The $iterations counters stay for ImplicitBindingPruner, which drops them unless the function reads them. */
 	public function testLatte2RuntimeIteratorIsHoistedNextToItsIterationsCounter(): void
 	{
 		$php = EliminatorRun::template(<<<'PHP'

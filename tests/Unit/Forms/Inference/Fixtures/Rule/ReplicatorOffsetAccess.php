@@ -20,10 +20,10 @@ final class ReplicatorOffsetAccess
 		$form['rows'][$i];
 	}
 
-	// no error — a string offset on a bare replicator leaf must fall back to the pre-existing
-	// (silent) behaviour, not to a hard-coded No: a named control added straight onto the
-	// replicator holder (e.g. an addNode button) is a real, legitimate pattern; only integer row
-	// reads are this task's concern
+	/**
+	 * no error — a string offset on a bare replicator leaf stays silent: a named control added straight onto the
+	 * replicator holder is a legitimate pattern.
+	 */
 	public function stringOffset(): void
 	{
 		$form = new AppForm();

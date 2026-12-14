@@ -8,7 +8,7 @@ use Nette\Forms\Controls\DateTimeControl;
 final class UnknownAccess
 {
 
-	// G12-01: Form component 'nope' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent] (tip: Form shape opened by: dynamic_name)
+	/** G12-01: Form component 'nope' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent] (tip: Form shape opened by: dynamic_name) */
 	public function g12_01(string $name): void
 	{
 		$form = new AppForm();
@@ -17,7 +17,7 @@ final class UnknownAccess
 		$form['nope'];
 	}
 
-	// G12-02: Form component 'nope' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent] (tip: Form shape opened by: unfollowed_call)
+	/** G12-02: Form component 'nope' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent] (tip: Form shape opened by: unfollowed_call) */
 	public function g12_02(): void
 	{
 		$form = new AppForm();
@@ -26,7 +26,7 @@ final class UnknownAccess
 		$form['nope'];
 	}
 
-	// G12-03: Form component 'nope' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent] (tip: Form shape opened by: dynamic_name,unfollowed_call)
+	/** G12-03: Form component 'nope' may not exist; the form shape is open. [orisai.nette.component.possiblyNoSuchComponent] (tip: Form shape opened by: dynamic_name,unfollowed_call) */
 	public function g12_03(string $name): void
 	{
 		$form = new AppForm();
@@ -36,7 +36,7 @@ final class UnknownAccess
 		$form['nope'];
 	}
 
-	// G12-04: no error — setFormat(FormatTimestamp) yields a precise int|null, so 'a' is a known field.
+	/** G12-04: no error — setFormat(FormatTimestamp) yields a precise int|null, so 'a' is a known field. */
 	public function g12_04(): void
 	{
 		$form = new AppForm();
@@ -44,14 +44,14 @@ final class UnknownAccess
 		$form['a'];
 	}
 
-	// G12-05: Form component 'whatever' does not exist. [orisai.nette.component.noSuchComponent] — the trace follows the factory
+	/** G12-05: Form component 'whatever' does not exist. [orisai.nette.component.noSuchComponent] — the trace follows the factory */
 	public function g12_05(): void
 	{
 		$form = $this->buildForm();
 		$form['whatever'];
 	}
 
-	// G12-06: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent]
+	/** G12-06: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] */
 	public function g12_06(): void
 	{
 		$form = new AppForm();
@@ -59,7 +59,7 @@ final class UnknownAccess
 		$form['nope'];
 	}
 
-	// G12-07: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent]
+	/** G12-07: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] */
 	public function g12_07(): void
 	{
 		$form = new AppForm();

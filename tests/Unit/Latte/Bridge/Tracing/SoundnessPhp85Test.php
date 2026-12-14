@@ -7,7 +7,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\Php85\CloneWithControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\Php85\PipeControl;
 
-// Renderers using the PHP 8.5 constructs the core reads, parsed as PHP 8.5.
+/** Renderers using the PHP 8.5 constructs the core reads, parsed as PHP 8.5. */
 final class SoundnessPhp85Test extends PHPStanTestCase
 {
 
@@ -34,10 +34,9 @@ final class SoundnessPhp85Test extends PHPStanTestCase
 		], $this->described(PipeControl::class));
 	}
 
-	// A clone with properties (PHP 8.5) of an object the trace keeps holds what it held and what is given; a clone of
-	// the template itself is another object, which leaves the template as it is.
-
 	/**
+	 * A clone with properties holds what the object held and what is given; a clone of the template is another object.
+	 *
 	 * @requires PHP >= 8.4
 	 */
 	public function testACloneWithPropertiesHoldsWhatItIsGiven(): void

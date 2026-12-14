@@ -80,10 +80,7 @@ final class SiteScopeStoreTest extends BaseTestCase
 		}
 	}
 
-	// Store degradation direction: an unparseable slice file
-	// (e.g. a hand-edited file, a leftover git merge conflict) must degrade that ONE
-	// file to zero entries - loadOne()'s tight Throwable catch around `include` - never throw out
-	// of the constructor, never take any OTHER slice in the same directory down with it.
+	/** An unparseable slice file degrades to no entries without throwing or affecting the other slices. */
 	public function testUnparseableSliceFileDegradesToNoEntriesWithoutThrowing(): void
 	{
 		$dir = $this->scratchDir();
@@ -116,10 +113,7 @@ final class SiteScopeStoreTest extends BaseTestCase
 		}
 	}
 
-	// Pins EdgeFingerprint's bootstrap adjudication: the first run over an absent store creates an
-	// empty-but-present slice where none existed before - that transition must NOT change that
-	// includer's sliceHash(), or creating the store would spuriously invalidate every .latte
-	// file's LATTE_EDGE_FINGERPRINT.
+	/** Creating the store keeps an includer's slice hash, or it would invalidate every template's edge fingerprint. */
 	public function testExistingEmptySliceYieldsSameSliceHashAsMissingDirectory(): void
 	{
 		$dir = $this->scratchDir();

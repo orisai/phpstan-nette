@@ -37,11 +37,8 @@ final class InferenceFormAddsShapeTest extends InferenceRuleTest
 	}
 
 	/**
-	 * The regression pin for narrowing registration: a form subclassed to build ONE specific form is
-	 * resolved by the walk descending from its constructor (or its factory) into a build method that
-	 * is not named add*, and what resolves there are the INNER vendor add* calls. A narrowing that
-	 * stopped that descent would turn every control below into a component the reader is told does
-	 * not exist.
+	 * A form subclass building one specific form keeps the controls the vendor add calls inside its build method
+	 * register.
 	 */
 	public function testSpecificFormSubclassesKeepTheirControls(): void
 	{

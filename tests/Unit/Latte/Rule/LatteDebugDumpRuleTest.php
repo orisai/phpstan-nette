@@ -96,17 +96,17 @@ use function is_dir;
 use function realpath;
 use function sprintf;
 
-// Real ContextResolver/TemplateEdgeIndex/LatteUniverse built by hand against a fixture directory
-// (ContextResolverTest's own pattern), never RuleTestCase: the rule's constructor deps are cheap
-// to build directly, and RuleTestCase's own DIC binds %currentWorkingDirectory% to phpstan's
-// internal testing sandbox rather than a real project root (see LatteSiteScopeWriterRuleTest for
-// the same reasoning). Scope is stubbed (LatteEdgeScopeCollectorTest's own pattern) since
-// getType()/getFunctionName() need no real analysis run to exercise this rule's own formatting.
+/**
+ * The debug-dump rule over a ContextResolver, TemplateEdgeIndex and LatteUniverse built by hand against a fixture
+ * directory, with a stubbed Scope.
+ */
 final class LatteDebugDumpRuleTest extends BaseTestCase
 {
 
-	// Deliberately a string literal: the point is a class name reflection cannot resolve, the
-	// shape cache-loaded facts produce after a template class is deleted or renamed.
+	/**
+	 * A string literal naming a class reflection cannot resolve, as cache-loaded facts carry it after the class is
+	 * deleted.
+	 */
 	private const VanishedTemplateClass = 'Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Pairing\\Fixtures\\App\\PairingVanishedTemplateReplica';
 
 	private const MappingLoaderFile = __DIR__ . '/../Bridge/Fixtures/presenter-mapping-container-loader.php';
@@ -141,13 +141,11 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 	}
 
 	/**
+	 * Bare {do dumpLatteIncluders()} resolves to the unqualified function name in the compiled class and matches like
+	 * the qualified one.
+	 *
 	 * @group latte2
 	 */
-	// Bare {do dumpLatteIncluders()} is the documented usage
-	// syntax. The compiled Latte class carries no `namespace` statement, so that bare call resolves
-	// at the AST level to the plain unqualified name, never the OriPhpstan\Nette\Latte\Testing\...
-	// FQN - the form every other test in this file uses. Both must match, or the documented syntax
-	// silently no-ops (no error, no hint - the worst failure mode for a debug tool).
 	public function testDumpIncludersMatchesTheBareUnqualifiedFunctionName(): void
 	{
 		$dir = $this->isolatedDir('bare-zero-edge');
@@ -260,10 +258,10 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 	}
 
 	/**
+	 * The bare form {do dumpLatteVarOrigin($x)} matches too.
+	 *
 	 * @group latte2
 	 */
-	// Same bare-form requirement as testDumpIncludersMatchesTheBareUnqualifiedFunctionName above,
-	// for {do dumpLatteVarOrigin($x)}.
 	public function testDumpVarOriginMatchesTheBareUnqualifiedFunctionName(): void
 	{
 		$dir = $this->isolatedDir('bare-var-origin');
@@ -398,10 +396,10 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 	}
 
 	/**
+	 * The bare form {do dumpLatteCustoms()} matches too.
+	 *
 	 * @group latte2
 	 */
-	// Same bare-form requirement as the includers/varOrigin variants above, for {do
-	// dumpLatteCustoms()}.
 	public function testDumpCustomsMatchesTheBareUnqualifiedFunctionName(): void
 	{
 		$dir = $this->isolatedDir('bare-customs');
@@ -425,11 +423,10 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 	}
 
 	/**
+	 * A configured engine loader whose harvest comes back empty reports (none) per kind, not the no-source line.
+	 *
 	 * @group latte2
 	 */
-	// A configured-but-failing engine loader is a materially different state from "nothing wired
-	// at all" above (EngineSource::isConfigured() is true - the harvest genuinely ran and came back
-	// empty), so the global section reports per-kind "(none)" rather than the no-source line.
 	public function testDumpCustomsReportsNoneForEveryGlobalKindWhenTheConfiguredSourceYieldsAnEmptyHarvest(): void
 	{
 		$dir = $this->isolatedDir('customs-empty-harvest');
@@ -577,8 +574,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		}
 	}
 
-	// Same bare-form requirement as the includers/varOrigin/customs variants above, for {do
-	// dumpLatteRenderFacts(\X::class)}.
+	/** The bare form {do dumpLatteRenderFacts(\X::class)} matches too. */
 	public function testDumpRenderFactsMatchesTheBareUnqualifiedFunctionName(): void
 	{
 		$dir = $this->isolatedDir('bare-render-facts');
@@ -983,9 +979,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		}
 	}
 
-	// The facts describe a PHP class, so unlike the template-centric dumps above this one must
-	// fire from ANY analyzed context - a developer drops it in the presenter file itself, no
-	// scratch template needed.
+	/** The render-facts dump describes a PHP class, so it fires from any analysed file, a presenter file included. */
 	public function testDumpRenderFactsFiresOutsideLatteScopedFiles(): void
 	{
 		$dir = $this->isolatedDir('render-facts-php-context');
@@ -1062,10 +1056,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		}
 	}
 
-	// The m6-corrected wording: a class reflection knows but has no source file for (runtime-
-	// defined here via eval; native-extension classes without stubs in real runs - phpstorm-stubs-
-	// backed built-ins like stdClass DO carry a stub file and stay non-qualifying instead) is a
-	// distinct state from an unknown class and must not claim "class not found".
+	/** A class reflection knows without a source file is reported as having no analysable file, not as not found. */
 	public function testDumpRenderFactsReportsNoAnalyzableFileForAFilelessClass(): void
 	{
 		$dir = $this->isolatedDir('render-facts-no-file');
@@ -1109,9 +1100,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// Same bare-form requirement as the other dump variants, for {do dumpLattePairing(\X::class)} -
-	// exercised from a .latte scope, which with the unknown-class pin above also covers both firing
-	// contexts (the pairing verdict describes a PHP class, so the dump fires from any of them).
+	/** The bare form {do dumpLattePairing(\X::class)} matches too, from a .latte scope. */
 	public function testDumpPairingMatchesTheBareUnqualifiedFunctionName(): void
 	{
 		$errors = $this->pairingRule()->processNode(
@@ -1129,7 +1118,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// Same m6-corrected wording as the render-facts variant above, on the pairing surface.
+	/** A class without a source file has no analysable file, on the pairing surface. */
 	public function testDumpPairingReportsNoAnalyzableFileForAFilelessClass(): void
 	{
 		$this->defineFilelessProbeClass();
@@ -1149,8 +1138,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// Non-qualifying classes never reach judge() - it throws on non-qualifying facts by ratified
-	// contract (same qualification gate as LattePairingRule).
+	/** A non-qualifying class is reported explicitly and never reaches judge(), which throws on such facts. */
 	public function testDumpPairingReportsNonQualifyingClassExplicitly(): void
 	{
 		$errors = $this->pairingRule()->processNode(
@@ -1170,9 +1158,10 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// The dump renders the VERDICT, not the raw facts: a convention-only class shows its
-	// convention-resolved primary where the facts ladder (dumpLatteRenderFacts) would floor-resolve
-	// it to the Template interface.
+	/**
+	 * The dump renders the verdict: a convention-only class shows its convention-resolved primary, not the facts
+	 * ladder's Template floor.
+	 */
 	public function testDumpPairingRendersTheConventionResolvedPrimaryNotTheFactsLadderFloor(): void
 	{
 		$errors = $this->pairingRule()->processNode(
@@ -1249,8 +1238,9 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// The *dynamic* marker renders verbatim in the primary/candidate slots - by construction never
-	// a valid class name - and the opaque line names only the channel, never the marker as a class.
+	/**
+	 * The dynamic marker renders verbatim in the primary and candidate slots; the opaque line names only the channel.
+	 */
 	public function testDumpPairingRendersTheDynamicMarkerAndTheOpaqueSiteLine(): void
 	{
 		$errors = $this->pairingRule()->processNode(
@@ -1297,8 +1287,9 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// A site-less opaque (cache-loaded facts naming a since-vanished declaration class) renders the
-	// bare channel - no ` @ 0` from the NO_SITE_LINE sentinel.
+	/**
+	 * A site-less opaque channel from cache-loaded facts renders bare, without the site suffix of the no-site sentinel.
+	 */
 	public function testDumpPairingRendersASitelessOpaqueChannelBare(): void
 	{
 		$cacheDir = $this->isolatedDir('pairing-vanished-cache');
@@ -1430,9 +1421,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// Same bare-form requirement as the other dump variants, for {do dumpLatteDiscovery(\X::class)} -
-	// exercised from a .latte scope, which with the unknown-class pin above also covers both firing
-	// contexts (discovery describes a PHP class, so the dump fires from any of them).
+	/** The bare form {do dumpLatteDiscovery(\X::class)} matches too, from a .latte scope. */
 	public function testDumpDiscoveryMatchesTheBareUnqualifiedFunctionName(): void
 	{
 		$errors = $this->discoveryRule()->processNode(
@@ -1469,7 +1458,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// Same m6-corrected wording as the render-facts/pairing variants, on the discovery surface.
+	/** A class without a source file has no analysable file, on the discovery surface. */
 	public function testDumpDiscoveryReportsNoAnalyzableFileForAFilelessClass(): void
 	{
 		$this->defineFilelessProbeClass();
@@ -1528,9 +1517,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// Qualifying facts CAN carry no discovery fact at all - facts written by hand or restored from
-	// an envelope whose discovery key was null. The dump says so instead of rendering a dump made
-	// entirely of empty sections, which would read as "discovery ran and found nothing".
+	/** Qualifying facts without a discovery fact say so instead of rendering empty sections. */
 	public function testDumpDiscoveryReportsFactsCarryingNoDiscoveryFact(): void
 	{
 		$cacheDir = $this->isolatedDir('discovery-factless');
@@ -1578,8 +1565,6 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		}
 	}
 
-	// The full-render pin: method-derived views with their deriving method named, the vendor
-	// formula's two per-view candidates with the existing one chosen, and the layout walk.
 	public function testDumpDiscoveryRendersViewsFormulaCandidatesAndTheLayoutWalk(): void
 	{
 		$file = self::fixtureFile(DiscoveryVendorPresenter::class);
@@ -1617,9 +1602,10 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// A template file sitting where the formula would put it IS a renderable view even with no
-	// action/render method anywhere - the view has no fact site, so it shows up in the candidates
-	// while the views section stays empty.
+	/**
+	 * A template file where the formula puts it is a renderable view without an action or render method: in the
+	 * candidates, with the views section empty.
+	 */
 	public function testDumpDiscoveryRendersFileDerivedViewsWithAnEmptyViewsSection(): void
 	{
 		$errors = $this->discoveryRule()->processNode(
@@ -1650,9 +1636,10 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// A proven setFile wins its own view (its candidate is chosen even though the file does not
-	// exist - the write happened, whatever comes after) and suppresses the formula for that view
-	// only; the untouched view keeps both formula candidates.
+	/**
+	 * A proven setFile wins its view, chosen even when the file is missing, and suppresses the formula for that view
+	 * only.
+	 */
 	public function testDumpDiscoveryRendersASetFileWinnerBesideAnUnsuppressedFormulaView(): void
 	{
 		$file = self::fixtureFile(DiscoverySetFileActionPresenter::class);
@@ -1689,8 +1676,10 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// A non-derivable setFile argument: an opaque entry carrying its own site line, and a view
-	// whose candidate list is empty (the write suppressed the formula, its own path is unknown).
+	/**
+	 * A non-derivable setFile argument gives an opaque entry with its site line and a view with an empty candidate
+	 * list.
+	 */
 	public function testDumpDiscoveryRendersASiteLineOpaqueAndAnEmptyCandidateList(): void
 	{
 		$file = self::fixtureFile(DiscoverySetFileOpaquePresenter::class);
@@ -1723,8 +1712,9 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// A control has no view axis at all: its convention candidate lands in the viewless bucket, and
-	// the layout channel (a presenter-only vendor mechanism) stays empty.
+	/**
+	 * A control's convention candidate lands in the viewless bucket, and the presenter-only layout channel stays empty.
+	 */
 	public function testDumpDiscoveryRendersTheViewlessBucketForAControlConvention(): void
 	{
 		$errors = $this->discoveryRule()->processNode(
@@ -1750,8 +1740,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// A dynamic setView argument opens the view set - the marker every per-view check reads as
-	// "the real view set is unknown, not this one" (it is not itself diagnosed anywhere else).
+	/** A dynamic setView argument opens the view set, which no other check diagnoses. */
 	public function testDumpDiscoveryMarksAnOpenViewSet(): void
 	{
 		$file = self::fixtureFile(DynamicViewPresenter::class);
@@ -1785,8 +1774,10 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// Mutation-derived views name the writing call, not a dispatch method; with no presenter
-	// mapping wired the name never reverse-maps, which is the site-less opaque entry.
+	/**
+	 * Mutation-derived views name the writing call; without a presenter mapping the name never reverse-maps, a
+	 * site-less opaque entry.
+	 */
 	public function testDumpDiscoveryRendersMutationDerivedViewsAndASiteLessOpaque(): void
 	{
 		$file = self::fixtureFile(OverwriteOrderViewPresenter::class);
@@ -1819,10 +1810,10 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// The view axis across every effective lifecycle phase, including the one whose write is
-	// conditional - the only channel that renders a view as `maybe` rather than `happens`.
-	// nette/application 3.2's switch(): a view write from an action method (changeAction semantics)
-	// and from a render method (setView semantics), so the switched-to view joins the set either way.
+	/**
+	 * nette/application 3.2's switch() writes a view from an action and from a render method; the conditional write
+	 * renders as maybe.
+	 */
 	public function testDumpDiscoveryRendersASwitchAsAViewMutation(): void
 	{
 		InstalledVersionsGuard::requireNetteLine('nette/application', '^3.2');
@@ -1882,8 +1873,10 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// The provably-too-late writes: recorded as mutations, excluded from the view set (hence the
-	// empty views section), and listed with the lifecycle phase that proves them ineffective.
+	/**
+	 * Writes too late to take effect are recorded as mutations, kept out of the view set and listed with their
+	 * lifecycle phase.
+	 */
 	public function testDumpDiscoveryListsIneffectiveMutationsWithTheirPhase(): void
 	{
 		$errors = $this->discoveryRule(null)->processNode(
@@ -1910,8 +1903,9 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		);
 	}
 
-	// The one deterministic way to make a class reflection resolves (runtime fallback) yet carries
-	// no file: phpstorm-stubs give every built-in a stub path, so no real class name works.
+	/**
+	 * Defines a class reflection resolves through the runtime fallback without a file; every built-in has a stub path.
+	 */
 	private function defineFilelessProbeClass(): void
 	{
 		if (!class_exists('LatteBridgeFilelessProbe', false)) {
@@ -2085,12 +2079,10 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		return new FuncCall(new Name($functionName), $args, ['startLine' => 1]);
 	}
 
-	// Rule::processNode()'s own interface docblock overrides $scope's type to the full
-	// Scope&NodeCallbackInvoker&CollectedDataEmitter&DependencyTracker intersection (see LatteSiteScopeWriterRuleTest's
-	// identical @return+@var pair) - a bare Scope stub satisfies every method this rule actually
-	// calls, so the extra interfaces are never exercised at runtime.
-
 	/**
+	 * A bare Scope stub: the rule calls only Scope methods, although its interface types the parameter as the full
+	 * intersection.
+	 *
 	 * @return Scope&CollectedDataEmitter&NodeCallbackInvoker&DependencyTracker
 	 */
 	private function scopeForFile(string $file): Scope

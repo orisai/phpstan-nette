@@ -19,7 +19,7 @@ final class InferenceHandedFormRuleTest extends InferenceRuleTest
 
 	private const OPEN = 'The form shape is open. Form shape opened by: unfollowed_call,unresolved_origin. Check it with isset() or getComponent($name, false) first.';
 
-	// A protected method of a final class is called by its own class only.
+	/** A protected method of a final class is called by its own class only. */
 	private const OPEN_CALLED_BY_ITS_CLASS = 'The form shape is open. Form shape opened by: unfollowed_call. Check it with isset() or getComponent($name, false) first.';
 
 	private const SOME_PATHS = 'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.';

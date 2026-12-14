@@ -6,9 +6,9 @@ use Closure;
 use Nette\Application\UI\Form;
 use function PHPStan\Testing\assertType;
 
-// A read in a closure of a constant expression (PHP 8.5: a property default, a parameter default) is proved by the adds
-// before it in that closure's own statements; a read in a method of an anonymous class by the adds of that method, never
-// by those of the statement creating the class.
+/**
+ * A read in a closure of a constant expression (PHP 8.5) or an anonymous class's method is proved by its own adds.
+ */
 final class ReadPointDeclarations
 {
 

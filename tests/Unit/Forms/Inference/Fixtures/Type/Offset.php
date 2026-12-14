@@ -201,8 +201,8 @@ final class Offset
 	/**
 	 * A slot both branches fill with a DIFFERENT control class resolves to the union of the two,
 	 * the same answer ContainerModel's own leaf arm - the channel a .latte goes through - already
-	 * gave for this shape. It used to resolve to an object type over a class literally named
-	 * `\mixed`, which does not exist: every later method call on it was reported as
+	 * gave for this shape, never an object type over a class literally named `\mixed`, which does
+	 * not exist and would turn every later method call on it into
 	 * class.notFound ("Call to method setRequired() on an unknown class \mixed").
 	 */
 	public function g1_23(bool $c): void
@@ -261,7 +261,7 @@ final class Offset
 		);
 	}
 
-	// An item factory that declares no type for its row parameter runs on the configured default container class.
+	/** An item factory that declares no type for its row parameter runs on the configured default container class. */
 	public function g1_26(): void
 	{
 		$form = new AppForm();

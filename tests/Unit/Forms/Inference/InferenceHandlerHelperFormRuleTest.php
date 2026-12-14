@@ -9,7 +9,7 @@ use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 
 /**
- * A handler hands the object it was registered on to the helpers it calls (the owner's ruling of 2026-11-28).
+ * A handler hands the object it was registered on to the helpers it calls.
  *
  * @extends InferenceRuleTest<FormShapeUnknownAccessRule>
  */

@@ -29,8 +29,10 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\TypingControl;
 use function realpath;
 use function sort;
 
-// The render contexts of renderers using each construct the tracing core reads: every context, its variables, the
-// variables assigned after it (late) and what opens it.
+/**
+ * The render contexts of renderers using each construct the tracing core reads: every context, its variables, the late
+ * ones and what opens it.
+ */
 final class SoundnessTest extends PHPStanTestCase
 {
 
@@ -52,12 +54,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(FirstClassCallableControl::class));
 	}
 
-	// A statement's assignments, renders and set files are read where they run (PositionEffects for a statement the
-	// core splits, the statement's own order otherwise), as in the separate statements: a variable set before the render
-	// is in its context (renderAssignedEarlier, was missing: wrong) and one set after is late (renderAssignedLater, was
-	// neither); a template through a local is the own one (renderThroughALocal, was open); a file set before the render
-	// is rendered (renderFileSetEarlier, renderFileSetDeeperEarlier, renderFileSetInASplitStatement, was unknown), one
-	// set after is not (renderFileSetLater), one set in a part that may not run is unknown (renderFileSetMaybe).
+	/**
+	 * A statement's assignments, renders and set files are read where they run, in the statement's own order or as the
+	 * core splits it.
+	 */
 	public function testAStatementsEffectsAreReadWhereTheyRun(): void
 	{
 		$class = StatementOrderControl::class;
@@ -73,8 +73,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described($class));
 	}
 
-	// The condition of an elseif, a later match arm or a later case runs only when no earlier one matched; the first
-	// condition runs on every path.
+	/**
+	 * The condition of an elseif, a later match arm or case runs only when no earlier one matched; the first runs on
+	 * every path.
+	 */
 	public function testALaterConditionRunsOnlyWhenTheEarlierOnesDidNotMatch(): void
 	{
 		self::assertSame([
@@ -84,8 +86,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(ConditionsControl::class));
 	}
 
-	// A generator runs where its value is iterated, a statement holding a yield being where it may stop; one whose
-	// value is kept runs later, if at all, so what it is handed opens.
+	/**
+	 * A generator runs where its value is iterated, a yield being where it may stop; one whose value is kept opens what
+	 * it is handed.
+	 */
 	public function testAGeneratorRunsWhereItIsIterated(): void
 	{
 		self::assertSame([
@@ -97,8 +101,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(GeneratorPresenter::class));
 	}
 
-	// A local bound by reference is one variable with the other name, a by-reference parameter leaves in the caller's
-	// local what the body left in it, and a reference to a property lets what is assigned through it out of sight.
+	/**
+	 * A by-reference local is one variable under two names, a by-reference parameter writes the caller's local, a
+	 * property reference lets writes out of sight.
+	 */
 	public function testReferencesAreFollowed(): void
 	{
 		self::assertSame([
@@ -109,12 +115,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(ReferencesControl::class));
 	}
 
-	// Values are typed as PHPStan's scope types them: an enum case as the case, a constant as its value, a local a
-	// by-reference parameter writes with the parameter's out type, one passed by value keeps its type, and one handed
-	// to a method PHPStan cannot find on the receiver keeps its type too, as PHPStan does not take an unknown method's
-	// parameters by reference.
-
 	/**
+	 * Values are typed as PHPStan's scope types them, by-reference parameters with their out type, an unknown method's
+	 * arguments by value.
+	 *
 	 * @requires PHP >= 8.1
 	 */
 	public function testAssignedValuesAreTypedByTheScope(): void
@@ -131,9 +135,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $types);
 	}
 
-	// What reaches the body's scope by other means than a name opens what the locals (and for an include or eval
-	// `$this`) hold; a clone of an object the trace keeps holds what it held, a destructured literal's items reach every
-	// variable it assigns, an argument no parameter binds is handed over as unbound; a plain render stays closed.
+	/**
+	 * What reaches the scope other than by name opens what the locals hold; clones, destructured literals and unbound
+	 * arguments keep what they hold.
+	 */
 	public function testWhatReachesTheScopeOpensAndCopiesKeepWhatTheyHold(): void
 	{
 		$open = static fn (string $reason): string => '; open: filter:' . $reason . ', function:' . $reason
@@ -152,8 +157,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(ScopeReachControl::class));
 	}
 
-	// A body jumping to a label is not read: a helper is an unread call handed the renderer, a render method renders
-	// nothing the trace sees.
+	/**
+	 * A body jumping to a label is not read: a helper is an unread call handed the renderer, a render method renders
+	 * nothing seen.
+	 */
 	public function testABodyWithGotoIsNotRead(): void
 	{
 		self::assertSame([
@@ -162,8 +169,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(GotoControl::class));
 	}
 
-	// A throw no catch of its try matches leaves by a throw: the outer catch takes it, and what the inner try's code
-	// after it assigns is only possible.
+	/**
+	 * A throw no catch of its try matches reaches the outer catch, and what the inner try assigns after it is only
+	 * possible.
+	 */
 	public function testAnUncaughtThrowKeepsItsWayOut(): void
 	{
 		self::assertSame([
@@ -171,8 +180,7 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(CatchesControl::class));
 	}
 
-	// A closure whose `$this` is bound to another object is not run with the renderer as `$this`: what it does to the
-	// other object's template is not the renderer's own.
+	/** A closure whose $this is bound to another object does not run with the renderer as $this. */
 	public function testAReboundClosureIsNotRunOnTheLexicalThis(): void
 	{
 		self::assertSame([
@@ -181,8 +189,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(RebindingControl::class));
 	}
 
-	// A method PHP calls by itself on an object the trace keeps runs: a string conversion runs __toString(); keeping
-	// the object runs nothing.
+	/**
+	 * A method PHP calls by itself on a kept object runs: a string conversion runs __toString(); keeping the object
+	 * runs nothing.
+	 */
 	public function testAMagicMethodRunsWherePhpCallsIt(): void
 	{
 		self::assertSame([
@@ -191,11 +201,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(MagicControl::class));
 	}
 
-	// A grid factory handing the presenter to a first-party static helper called through the grid's class
-	// (`$grid::addSignalAction($parent, $grid, …)`), which hands vendor setters, read by the trace, closures capturing
-	// the presenter by value and invoking a captured callable; the setters store them where the trace does not follow
-	// them: each runs as an arm, and what it captured by value stays in sight, so nothing opens. A closure capturing
-	// the template by reference, and a callable whose body is not read, kept by unread code still open it.
+	/**
+	 * Callables unread code keeps run as arms and keep what they captured by value in sight; a by-reference capture or
+	 * an unread body still opens.
+	 */
 	public function testACallableUnreadCodeKeepsOpensOnlyWhatItsBodyCannotShow(): void
 	{
 		$open = static fn (string $reasons): string => '; open: ' . $reasons;
@@ -210,7 +219,7 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(KeptCallablePresenter::class));
 	}
 
-	// A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not.
+	/** A finally block runs on the return leaving the try: what it assigns is certain, what follows the try is not. */
 	public function testAFinallyBlockRunsOnEveryWayOut(): void
 	{
 		self::assertSame([
@@ -218,9 +227,9 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(FinallyControl::class));
 	}
 
-	// A callable that is not a closure written as an argument runs where it is invoked: certainly when it can be no other
-	// one, as an arm the path may skip otherwise; unread code keeping a closure it can only invoke leaves what the
-	// closure captured by value as the arm leaves it.
+	/**
+	 * A callable value runs where it is invoked: certainly when it can be no other one, as a skippable arm otherwise.
+	 */
 	public function testACallableValueRunsWhereItIsInvoked(): void
 	{
 		self::assertSame([
@@ -231,10 +240,9 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(CallableValuesControl::class));
 	}
 
-	// A hooked property runs its hook where it is written or read; reading a property with a set hook only assigns
-	// nothing.
-
 	/**
+	 * A hooked property runs its hook where it is written or read; reading a property with a set hook only assigns nothing.
+	 *
 	 * @requires PHP >= 8.4
 	 */
 	public function testAPropertyHookRunsWhereThePropertyIsAccessed(): void
@@ -246,8 +254,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(PropertyHooksControl::class));
 	}
 
-	// The values the scope-free typer typed wrongly: a conditional return type is resolved for the arguments, a
-	// reassigned parameter holds what it is assigned, an inline @var types the statement it annotates only.
+	/**
+	 * Values are typed at their statement: conditional return types for the arguments, reassigned parameters, inline
+	 * var tags for their statement only.
+	 */
 	public function testValuesAreTypedAtTheirStatementByTheScope(): void
 	{
 		$control = ScopeTypingControl::class;
@@ -260,8 +270,10 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->types($control));
 	}
 
-	// An inherited body is typed for the class declaring it, not for the traced subclass: static:: is the declaring
-	// class's method here (a known limitation).
+	/**
+	 * An inherited body is typed for the class declaring it, not the traced subclass, so static:: is the declaring
+	 * class's method (a known limitation).
+	 */
 	public function testAnInheritedBodyIsTypedForTheClassDeclaringIt(): void
 	{
 		self::assertSame(
@@ -270,8 +282,7 @@ final class SoundnessTest extends PHPStanTestCase
 		);
 	}
 
-	// A parameter the body reassigns is no receiver of its declared class: the call on it is not the declared class's
-	// method.
+	/** A parameter the body reassigns is no receiver of its declared class. */
 	public function testAReassignedParameterIsNoReceiverOfItsDeclaredClass(): void
 	{
 		self::assertSame([

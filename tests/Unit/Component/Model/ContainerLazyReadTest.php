@@ -11,13 +11,8 @@ use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
 /**
- * The exact answer that retires the every-path approximation: what `Container::getComponent($name)`
- * ATTACHES, as against what it returns.
- *
- * Both NEVER arms are independent proofs, and both are needed. The presence arm alone would answer
- * "attaches" for the commonest read there is — a name a closed shape does not hold — and following
- * that read is what deleted the reports the read itself is judged by. The factory arm alone would
- * answer "attaches" for a form that happens to declare a factory for a child it already holds.
+ * What `Container::getComponent($name)` attaches, as against what it returns; the presence arm and the factory arm are
+ * independent proofs and both are needed.
  */
 final class ContainerLazyReadTest extends BaseTestCase
 {
@@ -33,11 +28,7 @@ final class ContainerLazyReadTest extends BaseTestCase
 		self::assertFalse(ContainerLazyRead::isLazyRead('addComponent'));
 	}
 
-	/**
-	 * Nette's convention, including the clause that makes it partial: createComponent() requires
-	 * ucfirst($name) !== $name, so a child whose name is already capitalised can have no factory at
-	 * all — which turns every read of it into a proven non-attachment rather than an unanswered one.
-	 */
+	/** The factory name follows Nette's convention, including that a name already capitalised has no factory. */
 	public function testTheFactoryNameFollowsNettesUcfirstConvention(): void
 	{
 		self::assertSame('createComponentSub', ContainerLazyRead::factoryMethodFor('sub'));
@@ -114,11 +105,7 @@ final class ContainerLazyReadTest extends BaseTestCase
 		);
 	}
 
-	/**
-	 * The caller splits a '-'-joined name and asks about the segment the receiver can actually gain;
-	 * a joined name arriving here is a broken contract, so it degrades rather than guessing which of
-	 * the two halves the presence answer describes.
-	 */
+	/** A '-'-joined name degrades instead of guessing which half the presence answer describes. */
 	public function testAJoinedNameIsNotAnswered(): void
 	{
 		self::assertSame(
@@ -127,12 +114,7 @@ final class ContainerLazyReadTest extends BaseTestCase
 		);
 	}
 
-	/**
-	 * holdsChildAfterRead() is very nearly attachesChild()'s inverse, and the row that makes it so is
-	 * this one: a FACTORY makes the check TRUE, because offsetExists() runs the lazy block and
-	 * attaches what comes back. Reasoning "not attached, therefore isset is false" inverts the whole
-	 * diagnostic, so every row is pinned rather than the interesting ones.
-	 */
+	/** holdsChildAfterRead() over every row: a factory makes the check true, as offsetExists() runs the lazy block. */
 	public function testAHeldChildIsAlwaysThere(): void
 	{
 		self::assertSame(

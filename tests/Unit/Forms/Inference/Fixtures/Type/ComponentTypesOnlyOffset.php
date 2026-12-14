@@ -58,10 +58,10 @@ final class ComponentTypesOnlyOffset
 		assertType('Nette\Forms\Controls\TextInput', $form['rows-0-x']);
 	}
 
-	// A name NO channel holds is still the closed shape's ErrorType, at a bare leaf and at the end of a path alike - that
-	// ErrorType is what carries the proof of absence to FormShapeUnknownAccessRule, and adding the componentTypes channel
-	// must not soften it into an IComponent that reports nothing. Each read is in a method of its own: reading a missing
-	// name throws, so no read after it runs.
+	/**
+	 * A name no channel holds is the closed shape's ErrorType at a bare leaf and at the end of a path, each read in a
+	 * method of its own as a missing name throws.
+	 */
 	public function closedShapeFallThroughUnchanged(): void
 	{
 		$form = new AppForm();

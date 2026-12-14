@@ -7,8 +7,7 @@ use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
-// A type no object is takes no class, whatever compound type spells it: an array refined by accessories, and a
-// recursive array alias (a compound type once PHPStan ships recursive types) are no possible container.
+/** A type no object is takes no class, an array refined by accessories and a recursive array alias included. */
 final class ClassProfilesAtomsTest extends PHPStanTestCase
 {
 

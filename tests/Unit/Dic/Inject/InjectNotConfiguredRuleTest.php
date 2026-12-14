@@ -12,9 +12,10 @@ use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 use function sprintf;
 
-// The end-of-run judgement of InjectNotConfiguredRule over the collected facts: a member no creation sets is certain,
-// one some creations miss is possible with those named, one of a class no container creates is possible only where
-// first-party code creates an object of the class or a subclass, each with the fix.
+/**
+ * The end-of-run judgement of InjectNotConfiguredRule: a member no creation sets is certain, one some creations miss is
+ * possible with those named, each with the fix.
+ */
 final class InjectNotConfiguredRuleTest extends BaseTestCase
 {
 

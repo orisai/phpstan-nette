@@ -10,9 +10,8 @@ use function array_keys;
 use function iterator_to_array;
 
 /**
- * Why a replicator's rows are keyed `int|string` (ReplicatorMethodReturnTypeExtension, FormValuesProjector): against the
- * real package, createOne() keys a row by an integer, a row read or written by a non-numeric name and the submitted data
- * by a string.
+ * A replicator's rows are keyed `int|string` against the real package: createOne() keys by an integer, a non-numeric
+ * name and submitted data by a string.
  */
 final class KdybyReplicatorRowKeysTest extends BaseTestCase
 {

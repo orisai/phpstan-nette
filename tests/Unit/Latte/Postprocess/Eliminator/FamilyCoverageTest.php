@@ -18,8 +18,10 @@ use function glob;
 use function is_subclass_of;
 use function sort;
 
-// Every consumer of generated-code shapes has a pattern table of its own for every shape family, and
-// only the forms consumer's follows the forms bridge.
+/**
+ * Every generated-code consumer has a pattern table per shape family; only the forms consumer's follows the forms
+ * bridge.
+ */
 final class FamilyCoverageTest extends BaseTestCase
 {
 
@@ -48,8 +50,7 @@ final class FamilyCoverageTest extends BaseTestCase
 		}
 	}
 
-	// FamilyPatterns::for() never routes a Latte 3 family through its Latte 2 branch: a consumer whose
-	// Latte 3 table equalled its Latte 2 one would match Latte 3 shapes with Latte 2 patterns silently.
+	/** FamilyPatterns::for() never routes a Latte 3 family through its Latte 2 branch. */
 	public function testNoConsumerReusesItsLatte2TableOnLatte3(): void
 	{
 		$latte2 = EliminatorRun::family(ShapeFamily::LATTE_2);

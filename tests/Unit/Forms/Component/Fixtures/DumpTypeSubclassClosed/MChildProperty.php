@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 use function PHPStan\dumpType;
 
-// A parent reading a property holding a form that only its subclasses declare (design-rulings.md 2026-12-11). Without
+// A parent reading a property holding a form that only its subclasses declare. Without
 // a declaration PHPStan reports the read and types it as no form, so nothing of the form is answered.
 abstract class MChildPropertyUndeclaredParent extends Control
 {

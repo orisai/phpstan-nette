@@ -49,11 +49,7 @@ final class InferenceUnannotatedRegistrarRuleTest extends InferenceRuleTest
 		);
 	}
 
-	/**
-	 * A trait's body is analysed once per using class, and every one of those passes is the same
-	 * declaration. The report names the trait, so an author is told to write one tag rather than one
-	 * per user.
-	 */
+	/** A registrar in a trait is reported once, against the trait, for all its using classes. */
 	public function testATraitRegistrarIsReportedAgainstTheTraitItself(): void
 	{
 		$trait = 'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\UnannotatedRegistrarTrait';

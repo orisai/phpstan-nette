@@ -63,10 +63,10 @@ final class OnDemandFilterResolutionTest extends BaseTestCase
 		);
 	}
 
-	// Latte 2 files a loader's answer under the lowercase name, so a spelling the loader declines
-	// works at runtime once another spelling has loaded the filter - and throws while none has. The
-	// analysis cannot know the render order and types it through the lowercase fallback; Latte 3 is
-	// case-sensitive and has no fallback.
+	/**
+	 * Latte 2 files a loader's answer under the lowercase name, so a declined spelling is typed through that fallback;
+	 * Latte 3 has none.
+	 */
 	public function testDeclinedSpellingFallsBackToLowercaseOnLatte2Only(): void
 	{
 		$table = $this->filterTable($this->harvest(self::ENGINE_LOADER, "{\$a|dYn}\n"));

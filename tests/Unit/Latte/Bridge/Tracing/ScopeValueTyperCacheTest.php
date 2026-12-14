@@ -21,8 +21,10 @@ use function realpath;
 use function serialize;
 use function unserialize;
 
-// The types of a body are kept per body and configuration: a later trace reads them without a scope pass while the
-// files the pass depended on keep their content, and a pass computes them again once one does not.
+/**
+ * The types of a body are kept per body and configuration while the files the scope pass depended on keep their
+ * content.
+ */
 final class ScopeValueTyperCacheTest extends PHPStanTestCase
 {
 

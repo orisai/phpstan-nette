@@ -7,9 +7,9 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureBridgeLatteFactory;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsTemplateReplica;
 use Tests\OriPhpstan\Nette\Toolkit\TemplateFactories;
 
-// A compiled container whose TemplateFactory carries a configured default template class - the
-// factory-default rung of the template-class resolution ladder, which is what a renderer naming no
-// class of its own resolves through.
+/**
+ * A compiled container whose TemplateFactory carries a configured default template class.
+ */
 final class FixtureFactoryVarsContainer extends Container
 {
 

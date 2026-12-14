@@ -41,27 +41,15 @@ use function sort;
 use const E_USER_DEPRECATED;
 
 /**
- * The freshness gate for the component-model facts the transitions are literal about.
- *
- * AttachmentTransitions names four vendor methods and relies on more than their existence: which
- * argument carries the component, that getComponent() throws by default rather than returning null,
- * and that setParent() takes its parent first and nullably. None of that is expressed anywhere the
- * type system would notice a `composer update` moving it - a renamed method simply stops being
- * recognised and every answer quietly degrades to Maybe, which is sound and useless, and a REORDERED
- * argument is worse than useless because the recognition still fires on the wrong operand.
- *
- * This is the component-model sibling of VendorCatalogFreshnessTest and runs in the same gate. It
- * reads the installed classes rather than a hand-copied signature list, so the only way to satisfy
- * it is for the vendor API to still be the one the transitions were written against.
+ * Pins the installed component-model methods the attachment transitions name: their existence, which argument carries
+ * the component, getComponent() throwing by default and setParent()'s parameters.
  */
 final class ComponentModelApiFreshnessTest extends BaseTestCase
 {
 
 	/**
-	 * The classes a lookup-backed accessor can be declared on, which is the set the omission scan
-	 * covers. Nette\Forms\Form and Nette\Application\UI\Presenter are in it although they contribute
-	 * no entry: each OVERRIDES an accessor to answer itself instead of looking up, and the scan
-	 * finding one of them would mean an override had turned back into a lookup.
+	 * The classes a lookup-backed accessor can be declared on; Form and Presenter contribute no entry, each overriding
+	 * an accessor, and stay in so an override turned back into a lookup fails.
 	 */
 	private const ACCESSOR_CLASSES = [
 		Component::class,
@@ -89,9 +77,10 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 		);
 	}
 
-	// The modelled component-model and nette/application methods that move a parent: each is a transition of the
-	// attachment domain or reviewed as moving none of the components a traced body creates (run() is the presenter's
-	// lifecycle, __clone() runs on the copy, offsetUnset() detaches a child the trace does not name).
+	/**
+	 * Each modelled component-model and nette/application method moving a parent is a transition of the attachment
+	 * domain or reviewed as moving no component a traced body creates.
+	 */
 	public function testEveryModelledMethodMovingAParentIsReviewed(): void
 	{
 		$moving = [];
@@ -122,11 +111,7 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 		);
 	}
 
-	/**
-	 * Argument 0 is the component in both, which is what the transitions read. addComponent()'s NAME
-	 * is argument 1 - the one registering signature in the whole model whose name is not first - and
-	 * a swap of the two would turn the attach recognition onto a string.
-	 */
+	/** Argument 0 is the component of addComponent() and removeComponent(); addComponent()'s name is argument 1. */
 	public function testTheComponentIsTheFirstArgumentOfAddAndRemove(): void
 	{
 		self::assertSame('component', $this->parameterName(Container::class, AttachmentTransitions::ADD_COMPONENT, 0));
@@ -137,11 +122,7 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 		);
 	}
 
-	/**
-	 * The one-argument call is the definite one: with $throw left at true a missing component throws
-	 * instead of returning null, so a returning call yields an attached component. A changed default
-	 * would make every one-argument read a possible null and the Yes claim wrong.
-	 */
+	/** A one-argument getComponent() throws on a missing component instead of returning null. */
 	public function testGetComponentStillThrowsByDefault(): void
 	{
 		$method = new ReflectionMethod(Container::class, AttachmentTransitions::GET_COMPONENT);
@@ -155,12 +136,8 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 	}
 
 	/**
-	 * ContainerLazyRead proves a read attaches nothing partly off the factory convention: no
-	 * `createComponent<Ucname>` on the receiver means `createComponent()` hands back null and the read
-	 * adds nothing. Two vendor facts hold that up — the prefix itself, and the `ucfirst($name) !== $name`
-	 * clause that makes a capitalised child factory-less by construction — and both are read out of the
-	 * installed body rather than trusted. A changed prefix would make every no-factory proof a claim
-	 * about a method Nette no longer consults, which is the direction that INVENTS an inert read.
+	 * createComponent() dispatches on `createComponent<Ucname>` and skips a name that is already capitalised, both read
+	 * from the installed body.
 	 */
 	public function testCreateComponentStillDispatchesOnTheUcfirstFactoryConvention(): void
 	{
@@ -209,11 +186,7 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 		self::assertSame(Certainty::UNKNOWN, ContainerLazyRead::factoryOf(new ReflectionClass($multiplier), 'Sub'));
 	}
 
-	/**
-	 * The other half of the same proof, and the one that keeps `$form->getComponent('nope')`
-	 * reportable: with no factory for the name, createComponent() hands back null and nothing is
-	 * added — the read then throws, which is the absence rule's business rather than this fact's.
-	 */
+	/** With no factory for the name, createComponent() hands back null and the read adds nothing. */
 	public function testAReadWithNoFactoryAttachesNothing(): void
 	{
 		$bare = new class extends Container implements PhpArrayAccess {
@@ -226,14 +199,7 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 		self::assertSame([], $this->childNames($bare));
 	}
 
-	/**
-	 * The half of the lazy block ContainerLazyRead::holdsChildAfterRead() answers from, and the one
-	 * that reads backwards: `isset($container['x'])` is `getComponent('x', false) !== null`, so a
-	 * FACTORY makes it TRUE - the check runs it and attaches what it produces. If Nette ever made
-	 * offsetExists() a plain `isset($this->components[$name])`, every always-TRUE report built on a
-	 * factory would become a claim about a check that answers false, which is the direction that
-	 * INVENTS. Nothing in a signature says which of the two it is; only running it does.
-	 */
+	/** offsetExists() runs the factory, so `isset($container['x'])` is true for a name a factory creates. */
 	public function testAnExistenceCheckRunsTheFactoryAndSoAnswersTrue(): void
 	{
 		$withFactory = new class extends Container implements PhpArrayAccess {
@@ -293,11 +259,8 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 	}
 
 	/**
-	 * The accessor table, behaviourally. Each entry claims a detached receiver makes the method
-	 * throw, and each is checked by detaching a real component and calling it - a signature read
-	 * would not do, because the entry no signature describes is exactly the one that matters:
-	 * `Nette\Application\UI\Component::getPresenter()` of nette/application 3.1 declares no parameters and
-	 * takes one anyway, through func_get_arg(0).
+	 * Each table accessor throws on a really detached component, checked by calling it: getPresenter() of
+	 * nette/application 3.1 takes its parameter through func_get_arg(0).
 	 *
 	 * @dataProvider provideThrowingAccessors
 	 */
@@ -400,9 +363,8 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 	}
 
 	/**
-	 * Every entry is a method that REACHES lookup(), read out of the installed body rather than
-	 * assumed. This is also the whole of the gate for Nette\Application\UI\Form::getPresenter(),
-	 * which cannot be constructed here.
+	 * Every table entry reaches lookup(), read from the installed body; the only check of
+	 * Nette\Application\UI\Form::getPresenter(), which cannot be constructed here.
 	 *
 	 * @dataProvider provideThrowingAccessors
 	 */
@@ -435,13 +397,8 @@ final class ComponentModelApiFreshnessTest extends BaseTestCase
 	}
 
 	/**
-	 * The table going stale by OMISSION is the failure a per-entry check cannot see: a Nette release
-	 * adding another lookup-backed accessor would simply go unreported. So the accessor classes are
-	 * scanned for every public method that reaches lookup(), and the result must be the table plus
-	 * the methods that reach it with $throw hardcoded to false.
-	 *
-	 * Component::lookup() itself is the root - it does not call lookup(), it IS it - and is
-	 * therefore named rather than scanned for.
+	 * The accessor classes hold no public method reaching lookup() beyond the table and those passing $throw false;
+	 * Component::lookup() itself is named, not scanned.
 	 */
 	public function testNoLookupBackedAccessorIsMissingFromTheTable(): void
 	{

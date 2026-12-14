@@ -21,9 +21,10 @@ use function array_filter;
 use function array_values;
 use function file_get_contents;
 
-// The syntax a read point consults is walked once per body (the tracing core's variable effects and the statements
-// holding each node it records), never once per read: a builder of n controls each reading the one before, and a handler reading every control, cost
-// the walks of a file that grows with n.
+/**
+ * The syntax a read point consults is walked once per body, never once per read: the walks grow with the size of the
+ * file only.
+ */
 final class ReadPointCostTest extends BaseTestCase
 {
 
@@ -39,7 +40,7 @@ final class ReadPointCostTest extends BaseTestCase
 		self::assertLessThanOrEqual(2 * $small + self::NODES_PER_CONTROL, $large);
 	}
 
-	// The count above sees the core's effects pass, the only walk of a read point.
+	/** The count of the test above sees the core's effects pass, the only walk of a read point. */
 	public function testEveryWalkOfAReadPointIsCounted(): void
 	{
 		foreach ([ReadPoint::class, EventContextLocator::class, Bodies::class, Selection::class] as $class) {

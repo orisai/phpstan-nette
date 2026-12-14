@@ -13,11 +13,10 @@ use function str_replace;
 use function strlen;
 use function substr;
 
-// Every in-process memo of a value derived from an answer goes through the core's QuestionMemo (forms.md, "No answer
-// depends on which ran first"). Which array property is such a memo is no static fact, so every empty-initialised private
-// array property of the forms, component-tree and Latte bridge namespaces is listed here with why it is none or how it
-// keeps the questions' rules: a new one, or one removed, fails until it is decided. The core lists its own in its
-// repository.
+/**
+ * Lists every empty-initialised private array property of the forms, component-tree and Latte bridge namespaces with
+ * why it is no answer memo or how it keeps QuestionMemo's rules.
+ */
 final class AnswerMemoPropertiesTest extends BaseTestCase
 {
 

@@ -11,9 +11,8 @@ use function get_class;
 use function iterator_to_array;
 
 /**
- * Owner's ruling of 2026-11-27 against the real package (kdyby/forms-replicator 2.0 and 3.0): a replicator's
- * createComponent() creates a row for every name it does not hold, attached or not, decimal or not, before or after
- * createDefault(); an own child's name is the own child; only a name Nette's name pattern rejects throws.
+ * Against kdyby/forms-replicator 2.0 and 3.0: createComponent() creates a row for every name it does not hold; an own
+ * child's name is the child, only an invalid name throws.
  */
 final class KdybyReplicatorUnknownNameTest extends BaseTestCase
 {

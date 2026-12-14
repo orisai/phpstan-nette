@@ -6,8 +6,10 @@ use OriPhpstan\Nette\Latte\Declarations\ClassNameScope;
 use OriPhpstan\Nette\Latte\Declarations\PhpDocTypeQualifier;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
-// PHPStan's own type keywords stay as they are where a type is qualified for a template; a recursive type's binder and
-// its references (PHPStan 2.4, phpstan-src#7257) are keywords, not classes.
+/**
+ * PHPStan's type keywords and a recursive type's binder and references stay unqualified where a type is qualified for a
+ * template.
+ */
 final class ClassNameScopeTest extends BaseTestCase
 {
 

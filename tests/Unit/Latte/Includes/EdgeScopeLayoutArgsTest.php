@@ -9,10 +9,10 @@ use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 
-// Latte 3.1's `{extends file, args}` renders the parent with `$this->parentArgs + $params`: the
-// explicit args reach the layout's scope on top of the child's finished head scope and win over a
-// same-named top-level local. Latte 2 and 3.0 accept no args on {extends}/{layout}, so the
-// overlay is empty there and the layout scope is the head scope alone.
+/**
+ * Latte 3.1's `{extends file, args}` overlays the args on the child's head scope for the layout; Latte 2 and 3.0 take
+ * no args.
+ */
 final class EdgeScopeLayoutArgsTest extends BaseTestCase
 {
 

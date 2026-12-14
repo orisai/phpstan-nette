@@ -7,10 +7,10 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
 use function PHPStan\dumpType;
 
-// A row factory registering itself again (a comment tree) and a nested replicator whose row factory creates rows of the
-// outer one: the trace of a row reaches the same factory again while it is traced, which is cut there
-// (TracedFormShapes::oneRow(), UnknownReason::CYCLE): the rows the trace reads before the cut keep their shape, the row
-// at the cut is open. Without the guard the analysis of this file ran out of memory.
+/**
+ * A row factory reached again while it is traced is cut there (UnknownReason::CYCLE): the rows read before the cut keep
+ * their shape, the row at the cut is open.
+ */
 final class ReplicatorRowFactoryRecursion extends Control
 {
 

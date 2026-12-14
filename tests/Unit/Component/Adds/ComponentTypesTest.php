@@ -8,8 +8,10 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
-// A collection may contain a component where a value of it, at any depth, may be one; a recursive type ends where it
-// unfolds to itself, whether its leaves include a component or are data only.
+/**
+ * A collection may contain a component where a value of it, at any depth, may be one; a recursive type ends where it
+ * unfolds to itself.
+ */
 final class ComponentTypesTest extends PHPStanTestCase
 {
 

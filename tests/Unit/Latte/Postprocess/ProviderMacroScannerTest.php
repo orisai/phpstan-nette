@@ -10,10 +10,9 @@ use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use function array_column;
 
-// Pins WHICH compiled shapes ProviderMacroScanner recognizes, independently of
-// ProviderAvailabilityCheckerTest's own all-renderers guard - this file is only about detection,
-// never about whether a finding is actually reported for a given renderer set.
 /**
+ * Pins which compiled shapes ProviderMacroScanner recognizes, detection only.
+ *
  * @group latte2
  */
 final class ProviderMacroScannerTest extends BaseTestCase
@@ -28,9 +27,10 @@ final class ProviderMacroScannerTest extends BaseTestCase
 		self::assertSame(1, $sites[0]['line']);
 	}
 
-	// {control $var} collapses into the SAME Helpers::component() UiMacroEliminator itself produces
-	// for the static-name shape - see ProviderMacroScanner's own class doc for why this is read the
-	// same way rather than re-deriving the is_object() ambiguity UiMacroEliminator already erases.
+	/**
+	 * {control $var} collapses into the same Helpers::component() as the static-name shape and is detected the same
+	 * way.
+	 */
 	public function testDynamicControlNameIsAlsoDetected(): void
 	{
 		$sites = $this->sitesFor("{varType string \$foo}\n{control \$foo}\n");
@@ -87,12 +87,7 @@ final class ProviderMacroScannerTest extends BaseTestCase
 		self::assertSame(1, $sites[0]['line']);
 	}
 
-	// THE FALSE-POSITIVE TRAP this scanner's two-pass split exists to avoid: {form $var} compiles to
-	// is_object($var) ? $var : $this->global->uiControl[$var], so a raw scan keyed on the uiControl
-	// ArrayDimFetch alone (the same shape the static-name push above also uses) would flag an object
-	// form too - one that never touches uiControl at runtime when $var really is a Form instance, the
-	// common and intended use of this shape. FormsMacroEliminator's own Helpers::formObject() output
-	// is what proves this is the object shape, never a name lookup.
+	/** {form $var} compiles to an is_object() choice, so the object shape is never detected as a name lookup. */
 	public function testObjectVariableFormIsNotDetected(): void
 	{
 		$sites = $this->sitesFor(
@@ -132,10 +127,7 @@ final class ProviderMacroScannerTest extends BaseTestCase
 		self::assertSame([], $this->sitesFor("<p>{\$x}</p>\n"));
 	}
 
-	// F3: AnalysisPipeline gates BOTH scanRaw() (the {control} site here) and scanForms() (the
-	// {form} site) behind $providerScanEnabled, the same precedent as $narrowingEnabled's
-	// edgeAnchorInjector gate - a template with genuine sites of both shapes must still see the
-	// full walk skipped, never a half-disabled one.
+	/** With the provider scan disabled both the {control} and the {form} walks are skipped. */
 	public function testSitesAreEmptyWhenProviderScanIsDisabled(): void
 	{
 		$sites = $this->sitesFor("{control foo}\n{form myForm}{/form}\n", false);

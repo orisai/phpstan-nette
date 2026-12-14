@@ -10,9 +10,9 @@ use const E_USER_WARNING;
 final class FixtureInstallTriggerErrorMacroSet extends MacroSet
 {
 
-	// Simulates a real harvested macro set that fires trigger_error() from inside its OWN
-	// install() - registration-time, not compile-time - the exact site
-	// LatteCompiler::installHarvestedMacroSets()'s VendorErrorContainment wrap must cover.
+	/**
+	 * Fires trigger_error() from its own install(), at registration time, which the vendor error containment covers.
+	 */
 	public static function install(Compiler $compiler): self
 	{
 		trigger_error('fixture install-time notice', E_USER_WARNING);

@@ -9,10 +9,10 @@ use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function implode;
 
-// What dumpTrace() tells of the objects a value holds: where each came from, what happened to it on the paths reaching
-// the dump, each with whether it is on every path or under which condition, and where the trace lost sight of it.
-
 /**
+ * What dumpTrace() tells of the objects a value holds: where each came from, what happened to it on the paths reaching
+ * the dump, and where the trace lost sight of it.
+ *
  * @extends RuleTestCase<TraceDumpRule>
  */
 final class TraceDumpRuleTest extends RuleTestCase
@@ -87,7 +87,10 @@ final class TraceDumpRuleTest extends RuleTestCase
 		);
 	}
 
-	// A form built in branches, a helper, a loop, a stored callback and an unread hand-over, with the forms and component-model labels; a replicator whose vendor body a model replaces; a control a vendor call returned.
+	/**
+	 * A form built in branches, a helper, a loop, a stored callback and an unread hand-over; a replicator whose vendor
+	 * body a model replaces; a control a vendor call returned.
+	 */
 	public function testAFormShowsWhatHappenedToIt(): void
 	{
 		$this->analyse(
@@ -152,7 +155,7 @@ final class TraceDumpRuleTest extends RuleTestCase
 		);
 	}
 
-	// A file-level script exposing its form to an include the trace does not read.
+	/** A file-level script exposing its form to an include the trace does not read. */
 	public function testAnIncludeExposesTheFormOfAScript(): void
 	{
 		$this->analyse(
@@ -173,7 +176,7 @@ final class TraceDumpRuleTest extends RuleTestCase
 		);
 	}
 
-	// A plain component-model container, no form.
+	/** A plain component-model container, no form. */
 	public function testAComponentShowsItsChildrenAttachedAndRemoved(): void
 	{
 		$this->analyse(
@@ -196,7 +199,7 @@ final class TraceDumpRuleTest extends RuleTestCase
 		);
 	}
 
-	// A trace entering more bodies than its budget: the calls past it are not followed, and the dump is bounded.
+	/** A trace entering more bodies than its budget: the calls past it are not followed, and the dump is bounded. */
 	public function testATraceSpendingItsBudgetSaysSo(): void
 	{
 		$this->analyse(

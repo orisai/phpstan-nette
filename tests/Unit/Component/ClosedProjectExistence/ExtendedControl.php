@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\ClosedProjectExistence;
 
 use Nette\Application\UI\Control;
 
-// ExtendingControl extends it, declaring no factory.
+/** ExtendingControl extends it, declaring no factory. */
 class ExtendedControl extends Control
 {
 

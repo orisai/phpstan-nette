@@ -18,8 +18,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function dirname;
 
-// The stores of the component area keep what the code of this library read from a file under the identity of that code
-// (ComponentTracingCodeVersion): an entry another version of the code stored is never served.
+/** A component-area store never serves an entry another version of the code stored. */
 final class StoreCodeVersionTest extends PHPStanTestCase
 {
 

@@ -78,10 +78,10 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	}
 
 	/**
+	 * A renderer pairing a subtype of the declared class satisfies the declaration.
+	 *
 	 * @group latte2
 	 */
-	// The owner's standing ruling: a declaration may WIDEN - a renderer pairing a subtype of the
-	// declared class still satisfies every member the template body reads.
 	public function testWiderDeclarationIsSilent(): void
 	{
 		$this->assertPairingDiagnostics(
@@ -132,8 +132,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	/**
 	 * @group latte2
 	 */
-	// All-renderers discipline: every linked renderer is judged separately, so a template shared by
-	// a satisfying and a violating renderer reports exactly the violating one.
 	public function testMultiRendererReportsOnlyTheViolatingRenderer(): void
 	{
 		$this->assertPairingDiagnostics(
@@ -151,10 +149,10 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	}
 
 	/**
+	 * An opaque verdict carries the dynamic marker, never a class name, so the check stays open.
+	 *
 	 * @group latte2
 	 */
-	// The *dynamic* marker is never a class name: an opaque verdict says nothing about the pairing,
-	// so the check stays OPEN rather than reporting against a marker string.
 	public function testOpaqueVerdictIsSkipped(): void
 	{
 		$this->assertPairingDiagnostics(
@@ -177,10 +175,10 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	}
 
 	/**
+	 * unknownType already reports an unresolvable {templateType} once, so the pairing check skips it.
+	 *
 	 * @group latte2
 	 */
-	// orisai.nette.latte.unknownType already reports a bad {templateType} once, at its declaring file - comparing
-	// against a class reflection cannot resolve would only duplicate it with a guessed verdict.
 	public function testUnresolvableTemplateTypeClassIsSkipped(): void
 	{
 		$this->assertPairingDiagnostics(
@@ -205,7 +203,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	/**
 	 * @group latte2
 	 */
-	// === orisai.nette.latte.templateTypeRequired ===
 	public function testFloorRendererWithoutTemplateTypeIsDormantWhileTheFlagIsOff(): void
 	{
 		$this->assertPairingDiagnostics("body\n", [PairingDefaultsSilentPresenter::class], []);
@@ -234,11 +231,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	/**
 	 * @group latte2
 	 */
-	// The strict flag requires a {templateType} only where a PHP renderer's pairing verdict resolves
-	// to the default/bare floor. An include-only template has no renderer, so it has no verdict, so
-	// there is nothing for the requirement to key on. Skipped BY CONSTRUCTION - the check only ever
-	// runs per linked renderer - and pinned here so no future re-seeding of the reportable set can
-	// walk it back.
 	public function testIncludeOnlyTemplateIsNeverAskedForATemplateTypeEvenWhenTheFlagIsOn(): void
 	{
 		$this->assertPairingDiagnostics("body\n", [], [], true);
@@ -283,8 +275,7 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 		);
 	}
 
-	// One renderer, several linked templates: the finding belongs to the renderer, not to any one of
-	// its templates, so it anchors on the renderer's lexicographically first linked template only.
+	/** The finding belongs to the renderer and anchors on its lexicographically first linked template. */
 	public function testMissingViewIsReportedOnceOnTheFirstLinkedTemplate(): void
 	{
 		$records = [
@@ -296,8 +287,10 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 		self::assertCount(1, $this->discoveryDiagnostics($records, 'a-page.latte'));
 	}
 
-	// The trace decides whether a view reaches the template file resolution: a path that sends the view's template
-	// with no file set needs a formula candidate, wherever it came from - an action method, a render method or none.
+	/**
+	 * A path sending the view's template with no file set needs a formula candidate, from an action, a render method or
+	 * none.
+	 */
 	public function testAnActionWhosePathsSendTheConventionTemplateIsReportedMissing(): void
 	{
 		$this->assertDiscoveryDiagnostics(
@@ -314,7 +307,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 		);
 	}
 
-	// An action sending another response on every path never reaches the template file resolution.
 	public function testAnActionRespondingOnEveryPathIsNeverReportedMissing(): void
 	{
 		$this->assertDiscoveryDiagnostics(
@@ -324,7 +316,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 		);
 	}
 
-	// A render method that always redirects never returns to the dispatch either.
 	public function testARenderMethodRedirectingOnEveryPathIsNeverReportedMissing(): void
 	{
 		$this->assertDiscoveryDiagnostics(
@@ -334,8 +325,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 		);
 	}
 
-	// An abstract renderer is never the class that runs - Nette's PresenterFactory rejects it
-	// outright - so its unresolvable views are not runtime failures of anything.
 	public function testAbstractRendererIsNeverReportedMissing(): void
 	{
 		$this->assertDiscoveryDiagnostics(
@@ -345,11 +334,7 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 		);
 	}
 
-	// === orisai.nette.latte.orphanTemplate: existing-but-unchosen candidates ===
-
-	// The store records CHOSEN candidates only, which answers the wrong question for reachability:
-	// an existing but unchosen candidate (a conditional write, say) is still reachable. Liveness
-	// therefore seeds from the facts' EXISTING candidates too, independent of which ones are chosen.
+	/** Liveness seeds from the existing candidates too, not only the chosen ones the store records. */
 	public function testExistingButUnchosenCandidatesAreLiveRoots(): void
 	{
 		$templates = [
@@ -374,12 +359,11 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	}
 
 	/**
+	 * A convention name written from the presenter's component factory makes the named template live; it is orphaned
+	 * when the call is not collected.
+	 *
 	 * @group latte2
 	 */
-	// The SETTER half of the same convention channel: $this->file is written from the presenter's
-	// component factory, so no per-class walk can see it, and the receiver's own convention
-	// directory is where the named template lands. The last assertion is what keeps this pin
-	// non-vacuous - the very same template is orphaned when the call site is not collected.
 	public function testConventionNameWrittenFromOutsideTheClassIsALiveRoot(): void
 	{
 		$templates = [
@@ -426,7 +410,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	/**
 	 * @group latte2
 	 */
-	// === orisai.nette.latte.orphanTemplate ===
 	public function testTemplateCarryingADiscoveryRecordIsLive(): void
 	{
 		$this->assertOrphans(
@@ -468,10 +451,11 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	}
 
 	/**
+	 * An auto-layout ancestor is named by no tag; liveness flows through the discovery-derived edge as through a
+	 * written {include}.
+	 *
 	 * @group latte2
 	 */
-	// An auto-layout ancestor is named by no tag in the extending template - liveness must flow
-	// through the discovery-derived edge exactly as it flows through a written {include}.
 	public function testAutoLayoutReachedLayoutIsLive(): void
 	{
 		$this->assertOrphans(
@@ -507,11 +491,11 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	}
 
 	/**
+	 * A partial whose includers are all orphans is an orphan too, with a tip naming them; the message alone matches the
+	 * baseline.
+	 *
 	 * @group latte2
 	 */
-	// The transitive half: a partial with real incoming edges is still orphaned when every includer
-	// is orphaned itself. The tip names them (dead-code-detector's transitive-tip precedent); the
-	// message alone stays sufficient, because tips never participate in baseline matching.
 	public function testOrphanIncludedOnlyByOrphansCarriesATipNamingThem(): void
 	{
 		$diagnostics = $this->orphanDiagnostics(
@@ -533,9 +517,10 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	}
 
 	/**
+	 * Layout cycles terminate through the visited set.
+	 *
 	 * @group latte2
 	 */
-	// Layout cycles exist in the real corpus; the visited set is what makes the fixpoint terminate.
 	public function testMutuallyIncludingOrphansTerminateAndAreBothReported(): void
 	{
 		$templates = [
@@ -552,7 +537,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	/**
 	 * @group latte2
 	 */
-	// The same cycle reached FROM a live root must stay silent - termination must not cost liveness.
 	public function testLiveCycleIsNotReported(): void
 	{
 		$templates = [
@@ -567,10 +551,10 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	}
 
 	/**
+	 * A template outside the configured app root is out of the diagnostic's domain, whatever its name.
+	 *
 	 * @group latte2
 	 */
-	// Structural scoping, never a name list: a template outside the configured app root is out of
-	// the diagnostic's domain whatever it is called or wherever the universe found it.
 	public function testTemplateOutsideTheAppRootIsNeverReported(): void
 	{
 		$this->assertOrphans(
@@ -582,13 +566,11 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	}
 
 	/**
+	 * The analysed-file list arrives in worker order: the finding set is the same whatever the order, and the output
+	 * totally ordered.
+	 *
 	 * @group latte2
 	 */
-	// The store canonicalizes its records on write AND on read, so permuting THEM can never reach
-	// the fixpoint - the one input order nothing upstream flattens is the analysed-file list, which
-	// arrives from PHPStan's merged collected data in whatever order the workers finished in. Both
-	// halves are asserted: the same finding set whatever the input order, AND a totally ordered
-	// output, which is the half checkAggregate() itself owns.
 	public function testAggregateOutputIsIndependentOfCollectedInputOrder(): void
 	{
 		$templates = [
@@ -633,7 +615,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	/**
 	 * @group latte2
 	 */
-	// === dormancy ===
 	public function testAnalysisFlagOffIsFullyDormant(): void
 	{
 		$dir = $this->corpus(['app/page.latte' => "body\n", 'app/dead.latte' => "body\n"]);
@@ -659,10 +640,10 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 	}
 
 	/**
+	 * Without the store there are no live roots, so all four store-linked identifiers stay dormant.
+	 *
 	 * @group latte2
 	 */
-	// Without the store there are no live roots at all, so an orphan check would flag every single
-	// app template - all four identifiers depend on store links and stay dormant with it off.
 	public function testDiscoveryStoreFlagOffIsFullyDormant(): void
 	{
 		$dir = $this->corpus(['app/page.latte' => "body\n", 'app/dead.latte' => "body\n"]);

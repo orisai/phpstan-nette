@@ -22,12 +22,7 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\PathContainer;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Throwable;
 
-/**
- * The shared component-path semantics, pinned against the vendor they are derived from rather than
- * against whichever of the four former copies looked most complete. Several cases below drive the
- * REAL Nette\ComponentModel\Container to establish what the runtime does, then assert the walk
- * agrees - the vendor is the oracle, not this extension's own history.
- */
+/** The shared component-path semantics, pinned against the real Nette container where the runtime decides. */
 final class ShapePathTest extends BaseTestCase
 {
 
@@ -79,11 +74,8 @@ final class ShapePathTest extends BaseTestCase
 	}
 
 	/**
-	 * The two predicates are deliberately NOT the same rule, and this pins the two names where they
-	 * disagree so the divergence cannot be "cleaned up" into a single one: PHP's array-key coercion
-	 * takes '-1' to an int key and leaves '007' a string, while a replicator generates neither name.
-	 * Every offset carrying a constant value is decided by split() + isRowKey() precisely because of
-	 * this, so the disagreement never reaches an answer.
+	 * The names where isRowKeyType() and isRowKey() disagree ('-1' and '007', which a replicator never generates), kept
+	 * apart on purpose.
 	 */
 	public function testIsRowKeyTypeDivergesFromIsRowKeyOnNamesAReplicatorNeverGenerates(): void
 	{
@@ -142,9 +134,8 @@ final class ShapePathTest extends BaseTestCase
 	}
 
 	/**
-	 * A known name that is not traversable stops the walk WITHOUT condemning it: the shape carries
-	 * no reflection to prove a control class is not itself an IContainer, and Nette only throws for
-	 * one that really is not.
+	 * A known name that is not traversable stops the walk without condemning it: the shape cannot prove a control is no
+	 * IContainer.
 	 */
 	public function testKnownButNonTraversableIntermediateSegment(): void
 	{
@@ -174,10 +165,7 @@ final class ShapePathTest extends BaseTestCase
 		self::assertSame(ComponentPathWalk::OUTCOME_NOT_CONTAINER, $walk->getOutcome());
 	}
 
-	/**
-	 * The walk stops AT the replicator and hands over the whole remainder: what the rest of the path
-	 * means (a row, an own child) is the replicator's decision, not the walk's.
-	 */
+	/** The walk stops at the replicator and hands over the whole remainder. */
 	public function testStopsAtAReplicatorWithTheWholeRemainder(): void
 	{
 		$own = self::shapeWithSlot('addNode');
@@ -229,9 +217,8 @@ final class ShapePathTest extends BaseTestCase
 	}
 
 	/**
-	 * Validation is EAGER, and sound because of it: an invalid segment is never in $components, so
-	 * to have reached it every earlier segment must have resolved - which means getComponent()
-	 * throws whatever the container holds. This drives the real vendor container to prove it.
+	 * The real vendor container throws for an invalid segment whatever it holds, as every earlier segment must have
+	 * resolved.
 	 *
 	 * @dataProvider invalidNameProvider
 	 */
@@ -340,7 +327,7 @@ final class ShapePathTest extends BaseTestCase
 		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', 'addNode', 'deeper']));
 	}
 
-	// Owner's ruling 2026-11-27: a name the own children lack is a row the replicator creates on the read.
+	/** A name the own children lack is a row the replicator creates on the read. */
 	public function testHasDefinitePathOfANameTheOwnChildrenLackIsARow(): void
 	{
 		$replicator = new ReplicatorShape(self::shapeWithSlot('x'), self::shapeWithSlot('addNode'));
@@ -363,11 +350,7 @@ final class ShapePathTest extends BaseTestCase
 		self::assertFalse(ShapePath::hasDefinitePath($open, ['rep', 'nope', 'x']));
 	}
 
-	/**
-	 * A row is created on demand, so the row itself always exists (the same reason
-	 * FormReplicatorType answers Yes for every integer offset); only what is asked OF it needs
-	 * proving.
-	 */
+	/** A row is created on demand, so only what is asked of it needs proving. */
 	public function testHasDefinitePathIntoAReplicatorRow(): void
 	{
 		$replicator = new ReplicatorShape(self::shapeWithSlot('x'), self::shapeWithSlot('addNode'));
@@ -432,15 +415,8 @@ final class ShapePathTest extends BaseTestCase
 	}
 
 	/**
-	 * componentTypes is a known child for the traversability question - which is what keeps a
-	 * value-less control (an addSubmit()) out of the does-not-exist arm - and it is NOT a shaped one.
-	 * Neither answer depends on presence.
-	 *
-	 * The DEFINITE answer does, and this is the shape with no presence axis recorded for the name at
-	 * all: a hand-built double, or anything a producer a later refactor forgets hands over. It must
-	 * answer false, because a missing entry is read as MAYBE - the whole reason
-	 * FormShape::componentTypePresence() defaults the opposite way from its container and replicator
-	 * siblings.
+	 * A componentTypes entry without a presence record is a known child but no shaped one, and not a definite one: a
+	 * missing presence reads as maybe.
 	 */
 	public function testComponentTypesWithNoPresenceRecordedIsAKnownChildButNotADefiniteOne(): void
 	{
@@ -453,15 +429,8 @@ final class ShapePathTest extends BaseTestCase
 	}
 
 	/**
-	 * The axis, at both ends, on the one child kind componentTypes is the SOLE record of. A submit
-	 * button every path attached is definite; one only some path attached is not, and the difference
-	 * between those two answers is the entire point of the axis.
-	 *
-	 * This is also the guard against the naive fix. Making hasDefiniteChild() answer off
-	 * array_key_exists() on componentTypes alone passes the HAPPENS case below and fails the MAYBE
-	 * one, which is exactly the live misinformation that kept the axis unbuilt: core's issetCheck()
-	 * takes a Yes literally, so a conditionally-added control would resolve as non-nullable through
-	 * `?? null`.
+	 * The presence axis of componentTypes decides the definite answer: a submit button every path attached is definite,
+	 * one some path attached is not.
 	 */
 	public function testComponentTypesPresenceDecidesTheDefiniteAnswer(): void
 	{
@@ -476,11 +445,7 @@ final class ShapePathTest extends BaseTestCase
 	}
 
 	/**
-	 * The read ORDER that resolves the two roles componentTypes plays. Here the name is BOTH a slot
-	 * and a componentTypes entry - the KIND_UNKNOWN_TYPE shape, where the map is a class-name
-	 * companion rather than the sole record - and the two axes are deliberately set to disagree. The
-	 * slot must win in both directions, or the companion role would be answering a presence question
-	 * some other channel already owns.
+	 * A name both a slot and a componentTypes entry, with disagreeing presence: the slot answers in both directions.
 	 */
 	public function testAShapedChannelOutranksTheComponentTypesAxisForTheSameName(): void
 	{
@@ -529,13 +494,7 @@ final class ShapePathTest extends BaseTestCase
 		);
 	}
 
-	// ---------------------------------------------------------------- vendor equivalence
-
-	/**
-	 * The whole point of the shared walk: `$foo['bar-baz']`, `$foo['bar']['baz']`,
-	 * `getComponent('bar-baz')` and `getComponent('bar')->getComponent('baz')` are ONE runtime
-	 * lookup. Driven against the real Nette container so the claim is the vendor's, not ours.
-	 */
+	/** The four spellings of a nested component read are one lookup of the real Nette container. */
 	public function testTheFourSpellingsAreOneVendorLookup(): void
 	{
 		$root = new PathContainer();
@@ -556,11 +515,7 @@ final class ShapePathTest extends BaseTestCase
 		self::assertSame($leaf, $root['bar']['baz']);
 	}
 
-	/**
-	 * A numeric name is an ordinary component name to Nette (NameRegexp accepts digits) and PHP
-	 * folds the array key to an int, which is exactly why a replicator's index-keyed rows are
-	 * reachable by string - `$rep['0-field']` is a real shape, not a miss.
-	 */
+	/** A numeric segment is a real vendor path: `$rep['0-field']` reaches a field of row 0. */
 	public function testANumericSegmentIsARealVendorPath(): void
 	{
 		$root = new PathContainer();

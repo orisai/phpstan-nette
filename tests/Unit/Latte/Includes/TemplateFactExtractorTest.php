@@ -121,9 +121,10 @@ final class TemplateFactExtractorTest extends BaseTestCase
 		self::assertSame('app/@layout.latte', $sites[0]->getResolvedPath());
 	}
 
-	// {layout none}/{layout auto} leave NO include site behind (asserted above), so the declaration
-	// itself is the only surviving trace - and it is what decides whether vendor's presenter-side
-	// auto-layout walk still applies to this template (see TemplateEdgeIndex::autoLayoutApplies()).
+	/**
+	 * {layout none} and {layout auto} leave no include site, so the recorded declaration decides whether the
+	 * auto-layout walk applies.
+	 */
 	public function testLayoutModeRecordsTheDeclarationEvenWhenNoSiteSurvives(): void
 	{
 		$extractor = new TemplateFactExtractor();
@@ -215,12 +216,7 @@ final class TemplateFactExtractorTest extends BaseTestCase
 		);
 	}
 
-	// g_/ng_/dg_/dng_ (h4kuna\Gettext\Macros\Gettext, installed natively as of the harvested-macros
-	// task) register with a single addMacro() argument ($end === null), so Latte always treats them
-	// as self-closing - unlike CoreMacros' own '_' (conditionally a pair tag when args are empty,
-	// see isGettextShorthand()). None of the four belong in PairedTags::NAMES; this re-validates that a
-	// {var} right after one stays at depth 0 regardless, proving the rider needs no change for the
-	// wider family even though extraction never touches the compiler/installed macro sets at all.
+	/** The gettext g_/ng_/dg_/dng_ macros are self-closing, so a {var} after one stays at depth 0. */
 	public function testGettextFamilyShorthandNamesNeverOpenABodyRegardlessOfArgs(): void
 	{
 		$source = "{g_'Hi'}\n{ng_ 'one', 'many', \$n}\n{dg_ 'd', 'x'}\n{dng_ 'd', 'one', 'many', \$n}\n{var \$after = 1}\n";
@@ -319,9 +315,7 @@ final class TemplateFactExtractorTest extends BaseTestCase
 		self::assertSame(['b' => ['x' => 'string']], $facts->getBlockDeclaredVars());
 	}
 
-	// An anonymous {block} (no name at all) is never a call target, so it gets no frame from the
-	// shared BlockBodyTracker either - matching DeclarationScanner's own placement-checker side of
-	// this exact gate (see VarTypePlacementCheckerTest::testAnonymousBlockBodyVarTypeIsNotExempt).
+	/** An anonymous {block} is never a call target, so its body {varType} declares no variable. */
 	public function testAnonymousBlockBodyVarTypeIsNotRecordedAsADeclaredVar(): void
 	{
 		$source = "{block}{varType string \$x}{/block}\n";
@@ -425,9 +419,7 @@ final class TemplateFactExtractorTest extends BaseTestCase
 		self::assertSame([1 => [['name' => '_', 'column' => 1]]], $facts->getLineMacros());
 	}
 
-	// {$expr} (and its explicit {=$expr} spelling) is handwritten code the developer already
-	// sees at that exact line - not a hidden macro transformation - so it must never surface as a
-	// provenance-tip source.
+	/** {$expr} and {=$expr} are handwritten code, never a provenance-tip source. */
 	public function testImplicitPrintTagExcludedFromLineMacros(): void
 	{
 		$facts = (new TemplateFactExtractor())->extract("{\$x}\n{=\$y}\n", 'a/b.latte');
@@ -452,9 +444,6 @@ final class TemplateFactExtractorTest extends BaseTestCase
 		);
 	}
 
-	// Owner enhancement (task 4b review): columns exist precisely because the SAME macro name
-	// twice on one line is two distinct locations - collapsing them (the old behaviour) would
-	// throw away that precision.
 	public function testRepeatedMacroOnOneLineListedAtEachOccurrenceWithItsOwnColumn(): void
 	{
 		$facts = (new TemplateFactExtractor())->extract("{_'a'}{_'b'}\n", 'a/b.latte');

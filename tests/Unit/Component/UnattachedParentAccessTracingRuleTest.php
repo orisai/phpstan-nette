@@ -39,7 +39,10 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 		];
 	}
 
-	// nette/forms is read from its tested model (FormFactories): a factory's control is attached, addComponent() attaches.
+	/**
+	 * nette/forms is read from its tested model (FormFactories): a factory's control is attached, addComponent()
+	 * attaches.
+	 */
 	public function testTheFormsModelAttachesWhatItAdds(): void
 	{
 		$this->analyse(
@@ -50,7 +53,7 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 		);
 	}
 
-	// A direct call of a factory attaches nothing, and the child a later read creates is another object.
+	/** A direct call of a factory attaches nothing, and the child a later read creates is another object. */
 	public function testADirectFactoryCallAttachesNothing(): void
 	{
 		$tip = self::certainTip('lookup($type, false)');
@@ -180,7 +183,7 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 		);
 	}
 
-	// A clone of a control the trace proves holding a form throws (FormCloneVendorTest): nothing after it runs.
+	/** A clone of a control the trace proves holding a form throws: nothing after it runs. */
 	public function testAProvenCloneOfAControlEndsThePath(): void
 	{
 		$this->analyse(

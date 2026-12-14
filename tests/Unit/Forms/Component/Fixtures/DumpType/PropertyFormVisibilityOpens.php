@@ -10,9 +10,9 @@ class PropertyFormVisibilityHeldForm extends Form
 
 }
 
-// The same constructor body as the private row, differing only in the properties' visibility. A public property is
-// writable by any caller, so it stays open; a protected one of a concrete class in an open project reads as the class
-// writes it (design-rulings.md 2026-12-08), the closed project's subclass rows in DumpTypeSubclassClosed.
+/**
+ * The private row with public and protected properties: a public one stays open, a protected one reads as written.
+ */
 class PropertyFormVisibilityOpens
 {
 

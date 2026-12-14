@@ -31,7 +31,7 @@ final class InjectMembersWithoutExtensionRuleTest extends RuleTestCase
 		return [__DIR__ . '/bare.neon'];
 	}
 
-	// Without the library, every property the inject members set is reported.
+	/** Without the library, every property the inject members set is reported. */
 	public function testInjectMembers(): void
 	{
 		$this->analyse([__DIR__ . '/Fixtures/InjectedService.php'], array_merge(

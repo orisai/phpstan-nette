@@ -2,9 +2,9 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer;
 
-// The negative control of the array unwrap: the same literal-array spelling handed to a callee that
-// only READS its elements. This is the corpus's own addProvider('formsStack', [$this['form']]) shape,
-// and the whole reason the unwrap stays conditional on the callee instead of being unconditional.
+/**
+ * The negative control of the array unwrap: the same literal-array hand-over to a callee that only reads its elements.
+ */
 final class ArrayReadOnlyReachedRenderer extends PairingControl
 {
 

@@ -21,7 +21,7 @@ final class FmNewInstanceControl extends Control
 
 }
 
-// The form a method of another object creates is the one it returns: a name it never adds throws on the read.
+/** The form a method of another object creates is the one it returns: a name it never adds throws on the read. */
 final class FmNewInstanceFormIsTraced extends Control
 {
 

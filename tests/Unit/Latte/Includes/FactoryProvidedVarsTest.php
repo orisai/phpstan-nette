@@ -73,12 +73,10 @@ use function array_values;
 use function realpath;
 use function sha1;
 
-// TemplateFactory's own injected variables, resolved per template. The rows below pin both halves
-// of the vendor contract (property_exists against the RESOLVED template class, and the value-null
-// condition that decides certainty), the fallback rungs of the resolution ladder, and the control
-// axis that createTemplate()'s recorded first argument decides - including the one asymmetry
-// between its two keys, that SELF settles `control` outright while `presenter` still has to be a
-// presenter.
+/**
+ * TemplateFactory's injected variables resolved per template: the vendor contract, the template-class resolution ladder
+ * and the control axis.
+ */
 final class FactoryProvidedVarsTest extends PHPStanTestCase
 {
 
@@ -92,10 +90,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 
 	private const TemplateRel = 'page.latte';
 
-	// The vendor's own DefaultTemplate, reached through the renderer's @property-read declaration,
-	// each key with the type DefaultTemplate itself declares. On 3.1 the keys the factory is not known to write are
-	// untyped properties holding their implicit null; on 3.2+ they are typed and uninitialized unless written, so
-	// possibly undefined, with the declared type.
+	/**
+	 * The keys of the vendor DefaultTemplate, typed as it declares them: unwritten keys hold their implicit null on 3.1
+	 * and are possibly undefined on 3.2+.
+	 */
 	public function testVendorDefaultTemplateProvidesTheFactoryVariables(): void
 	{
 		self::assertSame(
@@ -151,9 +149,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// THE CONTROL AXIS, and its floor: this renderer is not a component and never calls
-	// createTemplate() anywhere, so the walk recorded no argument at all and the axis does not know
-	// whether the factory writes either key: null on 3.1, possibly undefined on 3.2+.
+	/** A renderer never calling createTemplate() leaves both keys open: null on 3.1, possibly undefined on 3.2+. */
 	public function testRendererWithNoCreateTemplatePathLeavesControlAndPresenterOpen(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsVendorDefaultPresenter::class]);
@@ -169,13 +165,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		}
 	}
 
-	// A PLAIN COMPONENT on the inherited vendor createTemplate(), and THE ROW THAT SEPARATES THE TWO
-	// KEYS: the factory is handed this very instance, so $control is definitely written and IS this
-	// class - no hierarchy question arises on an argument that is $this. $presenter is NOT definite,
-	// because a detached control's getPresenterIfExists() returns null and whether the control is
-	// attached is runtime state no walked fact here proves: 3.1's untyped property is then null, 3.2's
-	// typed one possibly undefined, never certainly undefined. Applying the presenter check to
-	// `control` too would take $control away here.
+	/**
+	 * A plain component hands the factory itself: $control is definite and this class, $presenter depends on attachment
+	 * and stays open.
+	 */
 	public function testPlainComponentRendererClaimsItsOwnControlButLeavesItsPresenterOpen(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsControlRenderer::class]);
@@ -199,10 +192,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertArrayNotHasKey('maybe', $vars['presenter']);
 	}
 
-	// THE SOUND HALF: Presenter::getPresenterIfExists() is a final override returning $this, so a
-	// presenter handing the factory itself definitely has one, and it IS the renderer - refined from
-	// the template class's declared Nette\Application\UI\Presenter to the renderer's own class,
-	// which is what makes the variable worth having rather than merely defined.
+	/** A presenter handing the factory itself is a definite $presenter refined to its own class. */
 	public function testPresenterRendererProvidesItselfAsThePresenter(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsPresenterRenderer::class]);
@@ -214,11 +204,9 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// NO CONTROL PASSED is not the same as no variable: the vendor spells the property untyped, so
-	// it keeps its implicit null and Template::getParameters() exports it. The variable exists and
-	// is null, which is exactly the maybe-defined encoding - never a claim that isset($presenter)
-	// holds. Both keys of the axis answer that way, and neither is refined: a merely-MAYBE key is
-	// exactly the one the factory's own write did not happen for, so the declared @var stands.
+	/**
+	 * Without a control passed, both variables of the control axis exist as null and stay maybe-defined, never refined.
+	 */
 	public function testStandaloneFactoryRendererProvidesTheControlAxisAsNull(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsStandaloneControl::class]);
@@ -237,9 +225,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame('\Nette\Application\UI\Control|null', $types['control']);
 	}
 
-	// A component that creates templates BOTH ways answers neither shape - the walk's OTHER verdict,
-	// and the row that keeps "the renderer is a component, therefore it has a presenter" from being
-	// the rule: $control is not definite, null on 3.1 and possibly undefined on 3.2+.
+	/**
+	 * A component creating templates both ways claims neither key: $control is null on 3.1 and possibly undefined on
+	 * 3.2+.
+	 */
 	public function testRendererCreatingTemplatesBothWaysClaimsNothingFromTheControlAxis(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsDisagreeingControl::class]);
@@ -254,10 +243,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// ... and being a PRESENTER does not rescue it: the vendor's own getPresenterIfExists() answer
-	// only applies to the control the factory actually received, and this renderer's argument is
-	// unknown. Neither key is definite, `control` included - the argument's SHAPE is what is missing here, and
-	// no amount of knowing what class the renderer is substitutes for it.
+	/** A presenter whose factory argument is unknown claims neither key. */
 	public function testDisagreeingPresenterRendererClaimsNeitherControlAxisKey(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsDisagreeingPresenter::class]);
@@ -266,9 +252,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame(Certainty::MAYBE, $vars['control']['certainty']);
 	}
 
-	// The template class is a contract (owner's ruling of 2026-11-30): a NATIVELY TYPED property with no default the
-	// factory does not write, because it got no control, is still a variable the template trusts, with the declared
-	// type; the render not fulfilling it is the template properties' finding at the render call.
+	/**
+	 * A natively typed property without a default the factory does not write is still a variable of the template, with
+	 * its declared type.
+	 */
 	public function testTypedControlAxisPropertiesAreTheContractWhenNoControlIsPassed(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsTypedControlStandalone::class]);
@@ -277,10 +264,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame(Certainty::HAPPENS, $vars['control']['certainty']);
 	}
 
-	// ... and the same typed properties ARE provided once a control really is passed, because then
-	// the factory's own write initialises them. Without this half the row above would pass for a
-	// source that simply never resolves that template class. The declared types stand unrefined: a
-	// nullable native type is not a class name the refinement rule can read.
+	/**
+	 * The same typed properties are written by the factory once a control is passed; a nullable native type is not
+	 * refined.
+	 */
 	public function testTypedControlAxisPropertiesAreProvidedOnceAControlIsPassed(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsTypedControlPresenter::class]);
@@ -291,10 +278,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame('Nette\Application\UI\Control|null', $vars['control']['type']);
 	}
 
-	// `control` is decided by the very same recorded argument, and on a presenter renderer the two
-	// keys coincide: the argument is $this, so $control IS the presenter too - refined to the
-	// renderer's own class off the template class's declared Nette\Application\UI\Control, which the
-	// renderer satisfies.
+	/** On a presenter renderer $control is the presenter too, refined to the renderer's own class. */
 	public function testPresenterRendererProvidesItselfAsTheControlAsWell(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsPresenterRenderer::class]);
@@ -306,9 +290,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// THE property_exists GATE: the resolved template class declares no $user, so $user is not a
-	// variable of that template however unconditionally the factory would have set it; what it declares is the
-	// contract, with the declared types.
+	/** What the resolved template class declares is the contract, with the declared types. */
 	public function testTemplateClassNotDeclaringAPropertyNeverProvidesThatVariable(): void
 	{
 		self::assertSame(
@@ -321,9 +303,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// THE FLOOR: the renderer names no template class, and with no template factory read the ladder answers with the
-	// bare Template interface - "nobody named a class". The factory creates its own class, Nette's DefaultTemplate
-	// unless configured, so that is the class read, never the interface, which declares nothing.
+	/**
+	 * A renderer naming no template class, without a factory read, reads Nette's DefaultTemplate, never the bare
+	 * Template interface.
+	 */
 	public function testFloorWithoutATemplateFactoryIsNettesDefaultTemplate(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsFloorPresenter::class]);
@@ -339,10 +322,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// The SAME renderer, with the factory-default rung live: the configured TemplateFactory's own
-	// default template class supplies the properties, so the ladder's fallback rung is what answers
-	// the property_exists gate here. All six keys, because this renderer is a vendor Presenter
-	// descendant on the inherited createTemplate() - the control axis answers for it too.
+	/**
+	 * The configured TemplateFactory's default template class supplies the properties; all six keys, the control axis
+	 * included.
+	 */
 	public function testFactoryDefaultRungSuppliesTheTemplateClass(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsFloorPresenter::class], self::FactoryDefaultLoaderFile);
@@ -354,8 +337,6 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame(FactoryVarsTemplateReplica::class, $vars['user']['class']);
 	}
 
-	// The declared type comes from the RESOLVED class, never from the vendor's own DefaultTemplate -
-	// which is what makes this a different answer from the DefaultTemplate row's Nette\Security\User.
 	public function testDeclaredTypeComesFromTheResolvedTemplateClass(): void
 	{
 		self::assertSame(
@@ -364,8 +345,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// An imported short docblock name reaches the global-namespace template scope qualified against
-	// the template class's own file, the same way the {templateType} channel resolves it.
+	/** An imported short docblock name is qualified against the template class's own file. */
 	public function testShortDocblockNameIsQualified(): void
 	{
 		self::assertSame(
@@ -374,7 +354,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// $flashes of a typed template class is the contract whether or not the property has a default.
+	/** $flashes of a typed template class is the contract whether or not it has a default. */
 	public function testFlashesOfATypedTemplateClassIsTheContract(): void
 	{
 		self::assertSame(
@@ -391,12 +371,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// THE WIRED CONTAINER, which is what decides the vendor's `$value !== null` condition: with both
-	// optional TemplateFactory dependencies supplied, all four variables are DEFINITELY present, and
-	// $user carries the WIRED object's own class rather than the vendor supertype the template class
-	// declares. Definite is the load-bearing half - a maybe-defined variable would be modelled as a
-	// nullable one, and a nullable $user makes every `$user->isInRole(...)` in the corpus a
-	// nullability error the wiring proves impossible.
+	/**
+	 * With both optional TemplateFactory dependencies wired, all four variables are definite and $user is of the wired
+	 * object's class.
+	 */
 	public function testWiredContainerMakesTheFactoryVariablesDefinitelyAvailable(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsVendorDefaultPresenter::class], self::WiredLoaderFile);
@@ -421,10 +399,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// REFINE, never contradict: the wired class replaces the declared one only where the declaration
-	// ADMITS it. Here it does not - the declared FactoryVarsUserReplica is no supertype of the wired
-	// service - so the declaration stands, while availability, which the declaration has no say in, is
-	// still definite. The admitting direction is the vendor DefaultTemplate row above.
+	/**
+	 * The wired class replaces the declared one only where the declaration admits it; availability stays definite
+	 * either way.
+	 */
 	public function testWiredUserRefinesOnlyASupertypeDeclaration(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsFullPresenter::class], self::WiredLoaderFile);
@@ -433,9 +411,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame('\\' . FactoryVarsUserReplica::class, $vars['user']['type']);
 	}
 
-	// NO CONTAINER, NO CLAIM: with no loader file there is nothing to prove the optional
-	// dependencies are wired, nor that they are not, so availability falls back to the conservative answer rather
-	// than guessing from the vendor's nullable constructor signature: null on 3.1, possibly undefined on 3.2+.
+	/** Without a container loader availability is conservative: null on 3.1, possibly undefined on 3.2+. */
 	public function testAbsentContainerKeepsTheContainerBackedVariablesConservative(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsVendorDefaultPresenter::class]);
@@ -452,8 +428,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		}
 	}
 
-	// A NATIVELY TYPED property with no default the factory does not write (the dependency is unwired) is still the
-	// contract of a typed template class: defined, with the declared type.
+	/**
+	 * A typed property without a default that an unwired dependency leaves unwritten is defined, with its declared
+	 * type.
+	 */
 	public function testTypedPropertyWithNoDefaultIsTheContractWhenUnwired(): void
 	{
 		self::assertSame(
@@ -465,9 +443,6 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// ... and the same property IS provided once the container wires the dependency, because then
-	// the factory writes it and getParameters() exports it. Without this half the row above would
-	// pass for a source that simply never resolves that template class.
 	public function testTypedPropertyWithNoDefaultIsProvidedOnceTheDependencyIsWired(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsTypedUserPresenter::class], self::WiredLoaderFile);
@@ -476,8 +451,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame(Certainty::HAPPENS, $vars['user']['certainty']);
 	}
 
-	// The write's type clause: a wired value the typed property cannot hold never initializes it, so the declared type
-	// of the contract stands (a render must assign it).
+	/** A wired value the typed property cannot hold never initializes it, so the declared type stands. */
 	public function testTypedPropertyTheWiredValueDoesNotFitKeepsTheDeclaredType(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsMistypedUserPresenter::class], self::WiredLoaderFile);
@@ -487,9 +461,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		self::assertSame('\\' . FactoryVarsUserReplica::class, $vars['user']['type']);
 	}
 
-	// The other half of that gate, and a genuinely different verdict: the container IS there and
-	// wires neither dependency, which is positive evidence of absence rather than missing evidence.
-	// Both land on the conservative answer, and neither may be confused with the wired one.
+	/** A container wiring neither dependency lands on the conservative answer, distinct from the wired one. */
 	public function testContainerWiringNeitherDependencyKeepsThemConservative(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsVendorDefaultPresenter::class], self::FactoryDefaultLoaderFile);
@@ -523,10 +495,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// A dynamic convention hook resolves no class name at all - OPEN, so nothing is claimed. Same
-	// scope-class half as the floor row above, and here the stakes are higher: the ladder's dynamic
-	// answer is the sentinel *dynamic*, which is not a class name at all and must never reach a
-	// channel that emits it as one.
+	/**
+	 * A dynamic convention hook resolves no class, so nothing is claimed and the dynamic marker never reaches a
+	 * class-name channel.
+	 */
 	public function testDynamicTemplateClassProvidesNothing(): void
 	{
 		self::assertSame([], $this->typesFor([FactoryVarsDynamicControl::class]));
@@ -557,9 +529,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// Two renderers declaring the same key with unrelated classes (FactoryVarsUserReplica /
-	// FactoryVarsNarrowedUserReplica): the ancestor walk finds no common class and of() returns mixed.
-	// The related case is the row below it.
+	/** Two renderers declaring the same key with unrelated classes widen it to mixed. */
 	public function testMultiRendererWidensDisagreeingTypes(): void
 	{
 		$vars = $this->resolveFor([FactoryVarsFullPresenter::class, FactoryVarsNarrowedPresenter::class]);
@@ -571,10 +541,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// The merge's real corpus shape: one template rendered by several presenters, each refining
-	// $presenter to ITSELF, so every pair disagrees. Collapsing to mixed silenced the variable
-	// entirely; the deepest common class is the tightest sound answer and is what the shared layout
-	// of a whole application resolves to.
+	/** A template rendered by several presenters widens $presenter to their deepest common class. */
 	public function testMultiRendererPresenterWidensToTheDeepestCommonAncestor(): void
 	{
 		$renderers = [
@@ -588,11 +555,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// ... and `control` rides the very same fold, which is why a multi-renderer template gets ONE
-	// $control type rather than one per renderer: each renderer refines it to itself, and the
-	// pairwise intersect() widens those to their deepest common class ancestor exactly as it does
-	// for $presenter. Measured on a real application, a shared data grid template resolves its 15
-	// renderers to their single common base control.
+	/** $control of a multi-renderer template widens to the renderers' deepest common class, as $presenter does. */
 	public function testMultiRendererControlWidensToTheDeepestCommonAncestor(): void
 	{
 		$renderers = [
@@ -606,8 +569,6 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		);
 	}
 
-	// ... and the certainty half is untouched by the widening: both renderers hand the factory
-	// themselves, so the variables stay definitely present rather than becoming nullable.
 	public function testWidenedControlAxisStaysDefinitelyPresent(): void
 	{
 		$vars = $this->resolveFor([
@@ -648,10 +609,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	}
 
 	/**
+	 * The root context of a store-linked template carries the factory variables, labelled with the declaring class.
+	 *
 	 * @group latte2
 	 */
-	// THE SCOPE SEAM: the root context of a store-linked template carries the factory variables,
-	// labelled with the class that declared them.
 	public function testContextResolverCarriesTheFactoryVariables(): void
 	{
 		$dir = $this->corpus([self::TemplateRel => "<p>body</p>\n"]);
@@ -700,8 +661,6 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	/**
 	 * @group latte2
 	 */
-	// The template's own declaration is stronger than the ambient factory type - the factory layer
-	// is the weakest one in the context.
 	public function testOwnDeclarationWinsOverTheFactoryType(): void
 	{
 		$dir = $this->corpus([
@@ -719,10 +678,11 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	}
 
 	/**
+	 * An included file inherits the factory variables from its includer's context, as Latte 2 hands it the includer's
+	 * params.
+	 *
 	 * @group latte2
 	 */
-	// Latte 2 hands an included file the includer's whole param set, and the edge machinery already
-	// models that - so the partial inherits the factory variables from its includer's context.
 	public function testIncludedPartialInheritsTheFactoryVariables(): void
 	{
 		$dir = $this->corpus([
@@ -743,11 +703,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		}
 	}
 
-	// The drop runs BEFORE the captured overlay: a narrowing capture of the includer's factory
-	// $control/$presenter on the include edge must not carry them into the partial either, or two
-	// renderers including one partial-extender would give it (and every layout it extends) one
-	// context each - the multiplication the drop exists to prevent. Reverting the order in
-	// ContextResolver::buildEdgeContext() turns this red (two contexts, $control kept).
+	/**
+	 * The control-axis drop runs before the captured overlay, so a capture of the includer's $control or $presenter
+	 * never reaches the partial.
+	 */
 	public function testCapturedIncluderIdentityNeverReachesTheIncludedPartial(): void
 	{
 		$dir = $this->corpus([
@@ -798,15 +757,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	}
 
 	/**
+	 * $control and $presenter are dropped when a context crosses an include edge; $user rides it.
+	 *
 	 * @group latte2
 	 */
-	// EDGE-LOCAL, and the one place the control axis parts company with the ambient variables:
-	// $control and $presenter name the RENDERER'S OWN IDENTITY, so an includer's value describes the
-	// includer. Both are dropped when a context crosses an include edge while $user rides it as
-	// before - the partial here is linked to no renderer of its own, so it ends up saying nothing
-	// about either rather than repeating its includer's. Keeping them would be one context per
-	// includer for every shared partial: measured on this project, app/templates/@layout.latte went
-	// from 4 contexts to 41, multiplying its findings and its baseline counts by ten.
 	public function testIncludedPartialDoesNotInheritTheControlAxisVariables(): void
 	{
 		$dir = $this->corpus([
@@ -833,14 +787,11 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	}
 
 	/**
+	 * The routing parser refs the factory-provided template class, so a property change of it re-analyses the template
+	 * on a warm run.
+	 *
 	 * @group latte2
 	 */
-	// THE INVALIDATION CHANNEL. The template class the scope is derived from is not a dependency of
-	// the template by anything PHPStan can see on its own - the link runs through the discovery
-	// store, not through any symbol the .latte file mentions. The routing parser therefore emits it
-	// on the same ref channel a declared {templateType} rides, so ADDING a property to (or removing
-	// one from) that class reanalyses this template on a warm run instead of serving a scope
-	// computed from a class that has since changed shape.
 	public function testRoutingParserRefsTheFactoryProvidedTemplateClass(): void
 	{
 		$dir = $this->corpus([self::TemplateRel => "<p>body</p>\n"]);
@@ -860,7 +811,6 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	/**
 	 * @group latte2
 	 */
-	// The library default (no source wired at all) leaves every context byte-identical.
 	public function testResolverWithoutTheSourceIsUnchanged(): void
 	{
 		$dir = $this->corpus([self::TemplateRel => "body\n"]);

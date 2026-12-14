@@ -9,8 +9,10 @@ use Tests\OriPhpstan\Nette\Toolkit\FreedIds;
 use function gc_collect_cycles;
 use function spl_object_id;
 
-// The facts are decoded again where they are asked about, so a fact freed after its answer gives its id to one decoded
-// later: each fact is answered for itself.
+/**
+ * Each fact decoded again where it is asked about is answered for itself, though a freed fact gives its id to one
+ * decoded later.
+ */
 final class InstancesIdentityTest extends BaseTestCase
 {
 

@@ -27,11 +27,10 @@ use function sort;
 use function uniqid;
 use const SORT_STRING;
 
-// The discovery store is the first PHP-side source of template edges: a template Nette reaches only
-// through a presenter/control formula has no .latte tag naming it, so before ingestion it looked
-// unreached and every reachability check stayed OPEN. These pins cover the ingested edge shape, the
-// owner-ratified auto-layout suppression, and the checker valves the edges flip.
 /**
+ * Template edges ingested from the discovery store: the edge shape, the auto-layout suppression and the checker valves
+ * the edges flip.
+ *
  * @group latte2
  */
 final class DiscoveryEdgeIngestionTest extends PHPStanTestCase
@@ -41,7 +40,7 @@ final class DiscoveryEdgeIngestionTest extends PHPStanTestCase
 
 	private const RENDERER = 'Fixture\\ProbePresenter';
 
-	// Deliberately sorts after every template rel path in the order-independence corpus.
+	/** Sorts after every template path of the order-independence corpus. */
 	private const LATE_RENDERER = 'zz\\LateProbePresenter';
 
 	public function testRecordBecomesMarkerEdgeCarryingNoVariablePayload(): void
@@ -80,8 +79,6 @@ final class DiscoveryEdgeIngestionTest extends PHPStanTestCase
 		}
 	}
 
-	// Certainty is not part of the marker identity: two records of the same class/view/kind that only
-	// disagree about how sure the walk was state one wiring fact, not two edges.
 	public function testRecordsDifferingOnlyInCertaintyCollapseToOneEdge(): void
 	{
 		$dir = $this->corpus(['page.latte' => "body\n"]);
@@ -183,8 +180,6 @@ final class DiscoveryEdgeIngestionTest extends PHPStanTestCase
 		];
 	}
 
-	// {layout auto} is the one declaration that REQUESTS the walk: UIMacros::macroExtends() emits the
-	// findLayoutTemplateFile() call into the prolog unconditionally, ahead of the block-set check.
 	public function testLayoutAutoAttachesTheEdgeEvenWithoutBlocks(): void
 	{
 		$dir = $this->layoutCorpus("{layout auto}\nplain body\n");
@@ -215,8 +210,7 @@ final class DiscoveryEdgeIngestionTest extends PHPStanTestCase
 		}
 	}
 
-	// THE VALVE FLIP: checkStaticBlock() stays silent on a template with zero incoming edges because
-	// convention wiring could still reach it. A store record IS that wiring, made visible.
+	/** A store record is wiring: it makes an unknown block reportable on a template with no incoming Latte edge. */
 	public function testUnknownBlockValveFlipsOnAStoreLinkedTemplate(): void
 	{
 		$dir = $this->corpus(['page.latte' => "{include #ghost}\n{block real}x{/block}\n"]);
@@ -257,13 +251,10 @@ final class DiscoveryEdgeIngestionTest extends PHPStanTestCase
 		}
 	}
 
-	// The `@`-prefixed clause of the same valve is NOT made redundant by ingestion. A layout gathers
-	// its block declarations from whichever templates extend it, and discovery only ever proves the
-	// extenders it could resolve - a presenter behind a dynamic action, an unanalysable formula or a
-	// vendor-side render leaves the set incomplete, so a name declared only by a missing extender
-	// would report unreachable. Removing the clause is a false-positive machine, not a precision win.
 	public function testAtPrefixedLayoutKeepsItsValveDespiteIncomingEdges(): void
 	{
+		// Discovery proves only the extenders it resolves, so dropping this clause for at-prefixed layouts reports
+		// names that only an unresolved extender declares.
 		$dir = $this->layoutCorpus("{block content}x{/block}\n");
 		FileSystem::write($dir . '/templates/@layout.latte', "{include #undiscovered}\n");
 
@@ -280,8 +271,6 @@ final class DiscoveryEdgeIngestionTest extends PHPStanTestCase
 		}
 	}
 
-	// A marker names a CLASS, so there is nothing to resolve an includer context from - the target
-	// must keep exactly the root context it had before ingestion.
 	public function testMarkerEdgeContributesNoContext(): void
 	{
 		$dir = $this->corpus(['page.latte' => "{varType string \$name}\nbody\n"]);
@@ -298,10 +287,7 @@ final class DiscoveryEdgeIngestionTest extends PHPStanTestCase
 		}
 	}
 
-	// The store canonicalizes records on write AND on read, so a permuted input reaches
-	// ingestDiscovery() already ordered - which is why the emitted edge list is asserted to be
-	// totally ordered too: that is the half canonicalDiscoveryEdges() owns, and without it the
-	// two-pass assembly (markers, then auto-layout edges) leaks its pass order to every consumer.
+	/** Permuted records reach the ingestion ordered, and the emitted edge list is totally ordered too. */
 	public function testIngestionIsOrderIndependent(): void
 	{
 		$dir = $this->corpus([

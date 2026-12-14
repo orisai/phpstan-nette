@@ -40,12 +40,9 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsStandalon
 use function array_map;
 use function realpath;
 
-// End-to-end through the REAL wiring path (LatteRoutingParser -> AnalysisPipeline ->
-// ProviderMacroScanner -> ProviderAvailabilityChecker -> Diagnostic -> DiagnosticMaterializer's
-// Diag::report(), the same channel LatteDiagnosticRule turns into a reported RuleError).
-// ProviderAvailabilityCheckerTest already pins the guard's own four silent cases directly against
-// the checker; this file only proves the wiring actually carries a finding through to that point.
 /**
+ * Pins that the real wiring carries a provider-availability finding from LatteRoutingParser to the reported diagnostic.
+ *
  * @group latte2
  */
 final class LatteRoutingParserProviderAvailabilityTest extends PHPStanTestCase
@@ -64,9 +61,6 @@ final class LatteRoutingParserProviderAvailabilityTest extends PHPStanTestCase
 		self::assertSame(['orisai.nette.latte.providerUnavailable'], $this->reportedIdentifiers($stmts));
 	}
 
-	// CONTROL_SELF (this renderer's own instance really reaches the factory, inheriting the vendor
-	// Control::createTemplate() body) - the guard stays silent through the FULL wiring path, not
-	// just against the checker directly.
 	public function testControlSelfRendererStaysSilent(): void
 	{
 		$stmts = $this->parse("{control foo}\n", [FactoryVarsControlRenderer::class]);

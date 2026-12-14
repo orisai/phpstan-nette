@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CreationMenu;
 
 use Nette\Bridges\ApplicationLatte\Template;
 
-// The file the parent's createTemplate() sets is overwritten on every path: it is no file this control renders.
+/** The file the parent's createTemplate() sets is overwritten on every path: it is no file this control renders. */
 final class CreationMenuOverrideControl extends CreationMenuBaseControl
 {
 

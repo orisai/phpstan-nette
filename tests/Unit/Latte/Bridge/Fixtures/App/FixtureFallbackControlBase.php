@@ -4,10 +4,10 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 
 use function is_file;
 
-// Replica of the app's shared-fallback grid/form locators: the parent templates-subdir derivation,
-// then an is_file-gated fixed shared fallback, then the derived path anyway. The app spells the
-// fallback as __DIR__ . '/../BaseControl/templates/...' - a self-cancelling hop the mirror records
-// in its normalized declaring-dir form.
+/**
+ * A control base whose locator derives the templates-subdir path, falls back to a fixed shared template when that is no
+ * file, then to the derived path.
+ */
 abstract class FixtureFallbackControlBase extends FixtureTemplatesPathControlBase
 {
 

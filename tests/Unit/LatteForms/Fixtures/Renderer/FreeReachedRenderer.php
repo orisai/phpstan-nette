@@ -2,7 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer;
 
-// The renderer half of R1's global-function case: the callee is a project-declared FREE FUNCTION, so
+// The renderer half of the global-function case: the callee is a project-declared FREE FUNCTION, so
 // a parameter side scanning class methods alone never reads its body.
 final class FreeReachedRenderer extends PairingControl
 {

@@ -15,8 +15,9 @@ use function array_keys;
 use function ob_get_clean;
 use function ob_start;
 
-// The macro-set cases stay Latte 2 (Latte3EngineReaderTest covers the extension harvest); the
-// resolution, memoization and degradation cases run on every line with that line's loader.
+/**
+ * The macro-set cases run on Latte 2; the resolution, memoization and degradation cases on every line with its loader.
+ */
 final class CustomsHarvesterTest extends BaseTestCase
 {
 

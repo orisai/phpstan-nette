@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function PHPStan\dumpType;
 
-// Not final, in an open project: `static::` reads the class's own constant, a subclass redeclaring it is not assumed.
+/** Not final, in an open project: `static::` reads the class's own constant, a subclass redeclaring it is not assumed. */
 class MLateStaticFieldName extends Control
 {
 

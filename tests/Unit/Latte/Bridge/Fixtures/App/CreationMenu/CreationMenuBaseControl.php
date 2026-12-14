@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Bridges\ApplicationLatte\Template;
 use function file_exists;
 
-// createTemplate() picks one of two files by a condition, then assigns what every render needs.
+/** createTemplate() picks one of two files by a condition, then assigns what every render needs. */
 abstract class CreationMenuBaseControl extends Control
 {
 

@@ -239,10 +239,6 @@ final class LatteTemplateValueExtensionTest extends BaseTestCase
 		self::assertSame(LatteResultCacheMeta::HASH, (new LatteResultCacheMeta(TestGuard::latte(false)))->getHash());
 	}
 
-	// PHPStan's own result-cache meta carries the whole project config array minus
-	// %parametersNotInvalidatingCache%, which is what still invalidates on an orisai.nette.latte.* change. A
-	// release that started excluding one would silently serve verdicts computed under a configuration
-	// that has since moved, so the invariant is pinned rather than discovered as staleness.
 	public function testPhpstanKeepsEveryOrisaiParameterInsideItsOwnResultCacheMeta(): void
 	{
 		$parameters = array_keys($this->wiringParametersSchema());

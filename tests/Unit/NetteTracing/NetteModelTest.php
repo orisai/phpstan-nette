@@ -48,9 +48,9 @@ final class NetteModelTest extends BaseTestCase
 		yield 'restoreRequest' => ['restoreRequest'];
 	}
 
-	// Each may send a response or let the request run on: both are paths.
-
 	/**
+	 * Each may send a response or let the request run on: both are paths.
+	 *
 	 * @dataProvider provideMayRespond
 	 */
 	public function testACallThatMayRespondEndsAPathAndContinuesAnother(string $method): void

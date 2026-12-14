@@ -33,8 +33,10 @@ final class CallableFactTest extends TestCase
 		);
 	}
 
-	// One method two classes reach through a trait is one callable, under the first class by name, whichever
-	// renderer comes first; different callables are kept apart, each with the renderers registering it.
+	/**
+	 * A method two classes reach through a trait is one callable, under the first class by name; different callables
+	 * stay apart.
+	 */
 	public function testMergingKeepsEveryDifferentCallableAndOneOfTheSame(): void
 	{
 		$project = self::method('ProjectPresenter::formatDescription', 'trait.php:5')->renderedBy('Project');

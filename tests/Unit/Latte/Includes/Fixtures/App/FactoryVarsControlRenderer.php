@@ -6,11 +6,11 @@ use Nette\Application\UI\Control;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 
 /**
+ * A plain component on the inherited vendor createTemplate(): the factory is handed this instance, so $control is
+ * definite and this class, $presenter is runtime attachment state.
+ *
  * @property-read DefaultTemplate $template
  */
-// A plain component on the inherited vendor createTemplate(): the factory is handed this very
-// instance, so $control is definitely there and IS this class. Its $presenter is the runtime
-// attachment state, which nothing here can prove.
 final class FactoryVarsControlRenderer extends Control
 {
 

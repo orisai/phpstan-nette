@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 use function PHPStan\dumpType;
 
-// On nette/forms 3.3 a second parameter typed as the form gets the form, the first the values.
+/** On nette/forms 3.3 a second parameter typed as the form gets the form, the first the values. */
 final class HandlerSenderFormSecond33 extends Control
 {
 

@@ -4,8 +4,8 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 
 use Nette\Application\UI\Presenter;
 
-// Deliberately not *Presenter-named: the fixture mapping mask reverse-maps App\*Presenter only,
-// so this class reproduces the real corpus's non-reverse-mapping presenters.
+// Not *Presenter-named: the fixture mapping mask reverse-maps App\*Presenter only,
+// so this class stands for a presenter the mapping does not reverse-map.
 final class DiscoveryUnmappedEndpoint extends Presenter
 {
 

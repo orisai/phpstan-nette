@@ -58,9 +58,10 @@ final class Latte3EngineReaderTest extends BaseTestCase
 		self::assertSame('greet', $harvested->getFunctionOriginalNames()['greet'] ?? null);
 	}
 
-	// Neither loader registers the UI or translator extension. nette/application adds the translator at render
-	// time, and the UI extension to an engine without one up to 3.2 (3.3 leaves it to the DI extension's
-	// LatteFactory setup), so the harvest adds what the runtime would after the project's own.
+	/**
+	 * The harvest adds the translator and the UI extension the runtime adds (the UI one up to nette/application 3.2)
+	 * after the project's own.
+	 */
 	public function testMissingRuntimeExtensionsAreAddedAfterTheProjectOnes(): void
 	{
 		$classes = array_map(
@@ -122,8 +123,10 @@ final class Latte3EngineReaderTest extends BaseTestCase
 		self::assertFalse(strpos((string) $fixed->getResult()->getPhpSource(), 'declare(strict_types=1)'));
 	}
 
-	// Extension callables are instance-bound first-class callables; they resolve to the declaring
-	// method with an instance dispatch, and only the Template-typed function keeps the template.
+	/**
+	 * Extension callables resolve to the declaring method with an instance dispatch; only the Template-typed function
+	 * keeps the template.
+	 */
 	public function testHarvestedCallablesResolveToTheirMethods(): void
 	{
 		$harvested = $this->harvest(self::EngineLoaderFile);
@@ -146,7 +149,7 @@ final class Latte3EngineReaderTest extends BaseTestCase
 		self::assertSame(['', 'trim', false, false, true, null], $filters->resolveForTemplate('trimmed', null, null));
 	}
 
-	// The fixed set's CacheExtension exists only with nette/caching installed.
+	/** The fixed set's CacheExtension exists only with nette/caching installed. */
 	public function testFixedSetSaltFollowsTheCacheBridge(): void
 	{
 		self::assertSame(

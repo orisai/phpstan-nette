@@ -127,7 +127,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		);
 	}
 
-	// The default layout and each layout a traced setLayout() names, every one walked on its own; false names none.
+	/** The default layout and each layout a traced setLayout() names, every one walked on its own; false names none. */
 	public function testALayoutTheCodeSetsIsACandidateBesideTheDefaultOne(): void
 	{
 		$discovery = $this->discoveryFor(DiscoveryLayoutsPresenter::class);
@@ -341,8 +341,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		self::assertSame([], $discovery->getOpaques());
 	}
 
-	// The entry class overrides the inherited default to null while the convention method stays
-	// declared by the base: reading the DECLARING class would name this template default.latte.
+	/** The entry class overrides the inherited name default to null while the base declares the convention method. */
 	public function testTheNamePropertyIsResolvedOffTheEntryClassNotTheDeclaringOne(): void
 	{
 		$discovery = $this->discoveryFor(DiscoveryPropertyNameNullControl::class);
@@ -374,9 +373,10 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		self::assertStringContainsString('noSuchLayout', $discovery->getOpaques()[0]['reason']);
 	}
 
-	// A typed property with no default reads as null through BetterReflection's
-	// getDefaultProperties(), where native reflection omits it - so key presence cannot tell it
-	// apart from an explicit null default, which is the value that DERIVES a name.
+	/**
+	 * A typed property without a default reads as null through BetterReflection, indistinguishable from an explicit
+	 * null default.
+	 */
 	public function testANamePropertyDeclaredWithoutADefaultValueYieldsOpaque(): void
 	{
 		$discovery = $this->discoveryFor(
@@ -486,8 +486,10 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		self::assertStringContainsString('invalid discovery formula assignment', $discovery->getOpaques()[0]['reason']);
 	}
 
-	// A convention method whose implementation is a single static `return <path>;` names the template
-	// per concrete class, with no formula: __DIR__ is the implementing method's own directory.
+	/**
+	 * A convention method returning a single static path names the template per concrete class; __DIR__ is the
+	 * implementing method's directory.
+	 */
 	public function testStaticReturnOfTheConventionMethodResolvesPerConcreteClass(): void
 	{
 		$discovery = $this->discoveryFor(DiscoveryStaticReturnControl::class);
@@ -534,7 +536,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		);
 	}
 
-	// The abstract base never runs: each concrete subclass resolves its own implementation.
+	/** The abstract base never runs: each concrete subclass resolves its own implementation. */
 	public function testAbstractConventionMethodOfAnAbstractClassIsAnAbstractHole(): void
 	{
 		$discovery = $this->discoveryFor(DiscoveryStaticReturnBase::class);
@@ -618,7 +620,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		);
 	}
 
-	// The resolver chooses what the trace says a path renders (LifecycleSiteFacts), whatever the step or line.
+	/** The resolver chooses what the trace says a path renders (LifecycleSiteFacts), whatever the step or line. */
 	public function testAnEntryIsChosenWhereTheTraceSaysAPathRendersIt(): void
 	{
 		$candidates = $this->resolveControlEntries([
@@ -635,8 +637,10 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		);
 	}
 
-	// Each render method renders the file its last write before the render sets: one every path overwrites is not
-	// chosen, one a branch keeps is.
+	/**
+	 * Each render method renders the file its last write before the render sets: one every path overwrites is not
+	 * chosen, one a branch keeps is.
+	 */
 	public function testTheWalkChoosesTheFileEachRenderOfAControlRenders(): void
 	{
 		$discovery = $this->discoveryFor(DiscoveryOverwrittenFileControl::class);
@@ -652,8 +656,10 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		);
 	}
 
-	// A file createTemplate() sets is chosen where the creation leaves it and a render renders the file the template
-	// was created with: each branch of the parent's, none the override replaces.
+	/**
+	 * A file createTemplate() sets is chosen where the creation keeps it: each branch of the parent's, none the
+	 * override replaces.
+	 */
 	public function testAFileCreateTemplateSetsIsChosenWhereTheCreationKeepsIt(): void
 	{
 		$tuples = [];
@@ -703,7 +709,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		self::assertCount(4, $discovery->getLayoutCandidates());
 	}
 
-	// A conditional setFile() is what the paths running it render, the formula what the others render.
+	/** A conditional setFile() is what the paths running it render, the formula what the others render. */
 	public function testConditionalSetFileIsChosenBesideTheFormulaCandidates(): void
 	{
 		$discovery = $this->discoveryFor(DiscoverySetFileConditionalPresenter::class);

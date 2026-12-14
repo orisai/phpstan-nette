@@ -77,7 +77,7 @@ final class TypedAddsParityTest extends RuleTestCase
 		$children = "syntactic: $handler::children() hands it to $sheet$unread";
 		// Of nette's data getters only a first-party override declaring a container stays (NetteDataGetters).
 		$dataGetters = "syntactic: $handler::dataGetters() hands it to $sheet$unread";
-		// The second pair, a control: a child read may be it (ruling of 2026-11-25 for presenters only).
+		// The second pair, a control: a child read may be it.
 		$this->analyse($files, [
 			["syntactic: $control::addThroughUntyped() adds it", -1],
 			["syntactic: $control::attachChild() adds it", -1],

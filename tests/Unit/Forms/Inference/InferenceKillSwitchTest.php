@@ -36,8 +36,10 @@ final class InferenceKillSwitchTest extends TypeInferenceTestCase
 		}
 	}
 
-	// The fixture spells phpstan-nette's answer. From nette/forms 3.2.9 phpstan-nette 2.0.13+ defers to the
-	// declared conditional return type, which nette/forms 3.3 no longer maps `true` to an array in.
+	/**
+	 * The answer of phpstan-nette the fixture spells: from nette/forms 3.2.9 it defers to the declared conditional
+	 * return type, which on 3.3 maps `true` to no array.
+	 */
 	private static function vendorAnswer(string $expected): string
 	{
 		if (!InstalledVersionsGuard::satisfies('nette/forms', '>=3.2.9')) {

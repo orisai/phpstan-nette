@@ -2,7 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer;
 
-// A container built elsewhere and attached whole: the trace reads the controls PairingContainer's own constructor adds.
+/** A container built elsewhere and attached whole: the trace reads the controls PairingContainer's own constructor adds. */
 final class OpaqueContainerRenderer
 {
 

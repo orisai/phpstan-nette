@@ -18,14 +18,10 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_map;
 use function sprintf;
 
-// gatherAnalyserErrors() rather than analyse(): the generated LatteTpl_* class is only reflectable
-// through LatteTemplateSourceLocator's %paths%-derived map, which a RuleTestCase container does not
-// build, so analyse()'s renderer appends its own "class not found in ReflectionProvider"
-// misconfiguration note to the expected/actual comparison. Every fixture below therefore takes its
-// types from template-LOCAL assignments only (never a {varType}/{templateType} parameter, whose type
-// lives on that unreflectable class); the production reflection path is covered end-to-end by
-// IntegrationSnapshotTest's real spawn instead.
 /**
+ * Collected through gatherAnalyserErrors(): the generated template class is not reflectable in a RuleTestCase
+ * container, so the fixtures type through template-local assignments only.
+ *
  * @extends RuleTestCase<LatteVarTypeExpressionRule>
  *
  * @group latte2
@@ -80,15 +76,11 @@ final class LatteVarTypeExpressionRuleTest extends RuleTestCase
 		return [__DIR__ . '/phpstan-test-vartype-expression.neon'];
 	}
 
-	// A {varType} that NARROWS the assigned expression is the whole point of the tag - silent even
-	// with both options at their (non-core) strict defaults.
 	public function testNarrowingIsSilentUnderBothOptions(): void
 	{
 		self::assertSame([], $this->reported(self::NarrowingFixtureFile));
 	}
 
-	// Widening and the phpdoc-type conflict each get a fixture exercised in BOTH flag states;
-	// narrowing gets the same pairing rather than only ever being checked with both flags on.
 	public function testNarrowingIsSilentWhenBothOptionsAreOff(): void
 	{
 		$this->reportWrongPhpDocType = false;
@@ -116,9 +108,7 @@ final class LatteVarTypeExpressionRuleTest extends RuleTestCase
 		);
 	}
 
-	// VarTagTypeRuleHelper special-cases a literal right-hand side (scalars, array literals,
-	// constant fetches) BEFORE either knob is consulted, so widening a literal stays silent even
-	// with both options on - the one place the strict defaults do not tighten core's behaviour.
+	/** A literal right-hand side keeps core's leniency: widening it stays silent with both options on. */
 	public function testALiteralRightHandSideKeepsCoreLeniencyUnderBothOptions(): void
 	{
 		self::assertSame([], $this->reported(self::LiteralFixtureFile));
@@ -172,8 +162,7 @@ final class LatteVarTypeExpressionRuleTest extends RuleTestCase
 		);
 	}
 
-	// The pipeline injects its own `$x = self::$prop_N_x;` carrier at the {varType} tag's own line;
-	// with tag and anchor on ONE line the author's assignment must still be the one checked.
+	/** With the tag and its anchor on one line the author's assignment, not the injected carrier, is checked. */
 	public function testAnAnchorOnTheSameLineAsTheTagIsStillChecked(): void
 	{
 		self::assertSame(
@@ -182,9 +171,7 @@ final class LatteVarTypeExpressionRuleTest extends RuleTestCase
 		);
 	}
 
-	// matchPlacement() keys on (line, kind, name) alone; two {varType}s for the SAME variable that
-	// share one anchor line (each re-declaring it right there with its own {var}) must each be
-	// checked against their OWN declared type in source order, not both against the first one.
+	/** Two same-line {varType}s for one variable are each checked against their own declared type, in source order. */
 	public function testTwoSameLineRedeclarationsAreEachCheckedAgainstTheirOwnDeclaredType(): void
 	{
 		self::assertSame(
@@ -193,13 +180,10 @@ final class LatteVarTypeExpressionRuleTest extends RuleTestCase
 		);
 	}
 
-	// A {block} written on the declaration's own line puts a second assignment to the same variable
-	// on the same line inside the block's OWN compiled method, while the {varType} that assignment
-	// belongs to is the block's input contract and never becomes a placement at all. Keyed on
-	// (line, kind, name) alone the block's assignment matched the MAIN body's declaration and its
-	// type was reported as a conflict - line 2 below must stay silent. Line 3 is the other half of
-	// the same gate: a {varType} nested deeper inside a block IS a placement, and must still be
-	// checked against its own anchor inside that block's method rather than dropped with it.
+	/**
+	 * A {block} on the declaration's line assigns in its own method and is not matched to the main body's {varType}; a
+	 * nested {varType} is checked in the block.
+	 */
 	public function testADeclarationIsNotMatchedAcrossACompiledMethodBoundary(): void
 	{
 		self::assertSame(

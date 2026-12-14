@@ -10,9 +10,9 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function PHPStan\dumpType;
 use function random_int;
 
-// getComponents() of a traced container yields the union of its children, a container as its shape, and a value
-// narrowed from that union by instanceof keeps the shape of each container it may be, so iterating it yields their
-// children (component-model 3.0 and 3.1, also with a class filter; the deep flag keeps the declared type).
+/**
+ * getComponents() of a traced container yields its children, a narrowed container its shape (component-model 3.0, 3.1).
+ */
 final class CmGetComponentsContainersIterator extends Control
 {
 

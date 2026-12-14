@@ -78,8 +78,7 @@ final class LatteDiagnosticRuleTest extends RuleTestCase
 		self::assertSame('orisai.nette.latte.internalError', $errors[0]->getIdentifier());
 	}
 
-	// The optional third argument carries a Diagnostic's tip through the materialized report call -
-	// the transitive-includer tip orisai.nette.latte.orphanTemplate attaches is the only producer today.
+	/** The optional third argument carries a Diagnostic's tip through the materialized report call. */
 	public function testTipArgumentReachesTheReportedError(): void
 	{
 		$errors = $this->gatherAnalyserErrors([self::TipFixtureFile]);
@@ -100,10 +99,7 @@ final class LatteDiagnosticRuleTest extends RuleTestCase
 		self::assertSame('orisai.nette.latte.internalError', $errors[0]->getIdentifier());
 	}
 
-	// NO FIXER, EVER (spec section 9b): this rule materializes every pipeline diagnostic, orphan
-	// findings among them, and those rest on UNDER-detected usage - an auto-fix would delete files
-	// that are genuinely rendered. A fixNode() payload survives into the analyser error as its fixed
-	// diffs, so no diff is the end-to-end proof that none was ever attached.
+	/** No reported error carries a fix payload: an auto-fix of an orphan finding would delete rendered files. */
 	public function testReportedErrorsCarryNoFixPayload(): void
 	{
 		foreach ([self::FixtureFile, self::TipFixtureFile] as $file) {

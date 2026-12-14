@@ -11,9 +11,8 @@ use function is_int;
 use function iterator_to_array;
 
 /**
- * The model FormsTraceHooks keeps of Kdyby's replicator, against the real package: its own code - attaching it (the
- * monitor its constructor registers), createOne(), remove(), setValues(), getContainers(), isAllFilled() - adds and
- * removes rows only, so a replicator handed to it keeps its own children.
+ * The model FormsTraceHooks keeps of Kdyby's replicator, against the real package: its own code adds and removes rows
+ * only.
  */
 final class KdybyReplicatorModelTest extends BaseTestCase
 {

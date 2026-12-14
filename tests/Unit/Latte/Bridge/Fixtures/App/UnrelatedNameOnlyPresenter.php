@@ -2,7 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 
-// Named like a presenter but with no template surface at all - the name alone must not qualify.
+/** Named like a presenter but with no template surface at all - the name alone must not qualify. */
 final class UnrelatedNameOnlyPresenter
 {
 

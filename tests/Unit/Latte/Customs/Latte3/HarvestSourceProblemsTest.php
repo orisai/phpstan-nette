@@ -20,9 +20,10 @@ use function function_exists;
 use function posix_geteuid;
 use const DIRECTORY_SEPARATOR;
 
-// The salt walk's findings travel with the harvest: an unreadable directory keeps the extensions and
-// becomes one diagnostic on the universe's first template; a project-root extension a dump note.
 /**
+ * The salt walk's findings travel with the harvest: an unreadable directory is one diagnostic on the first template, a
+ * project-root extension a dump note.
+ *
  * @group latte3
  */
 final class HarvestSourceProblemsTest extends BaseTestCase

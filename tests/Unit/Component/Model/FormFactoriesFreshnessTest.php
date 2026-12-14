@@ -56,12 +56,10 @@ use function strncmp;
 use function strtolower;
 use function trait_exists;
 
-// FormFactories claims every method nette/forms declares, so the installed sources are read: a method that adds or
-// removes a child, reads one lazily or runs code it is handed (directly or through another method of the package of
-// that name) must be a factory, addComponent() or FOLLOWED, an add method of a container must be a factory the table
-// knows, a method a body calls on its own object must be in SELF_CALLED and a claimed method returns its receiver
-// exactly where the model says so, so a vendor upgrade changing any of it fails here. FormFactoriesParityTest runs
-// the factories and the claimed methods.
+/**
+ * Reads the installed nette/forms sources: every method adding, removing or lazily reading a child or running handed
+ * code is claimed by FormFactories as the model says.
+ */
 final class FormFactoriesFreshnessTest extends BaseTestCase
 {
 
@@ -83,10 +81,12 @@ final class FormFactoriesFreshnessTest extends BaseTestCase
 
 	private const INVOKING_STATIC = ['invoke', 'invokeargs', 'invokesafe', 'tryinvoke'];
 
-	// The add methods of a container or form that create no child.
+	/** The add methods of a container or form that create no child. */
 	private const NOT_FACTORIES = ['addcomponent', 'adderror', 'addgroup'];
 
-	// The overrides of nette/application's form of methods the package calls on itself, reviewed: none changes a child.
+	/**
+	 * The overrides of nette/application's form of methods the package calls on itself, reviewed: none changes a child.
+	 */
 	private const REVIEWED_APPLICATION_OVERRIDES = ['beforerender', 'isanchored', 'receivehttpdata'];
 
 	/** @var array<string, array{list<string>, bool, ClassMethod}> */
@@ -178,9 +178,10 @@ final class FormFactoriesFreshnessTest extends BaseTestCase
 		self::assertSame([], $unknown);
 	}
 
-	// The tree takes the result of a claimed method as its receiver where the method declares `static`, `self` or
-	// `$this` (natively or in its PHPDoc) and is not one of FormFactories::OTHER_RETURNS: such a method returns `$this`
-	// or what a call of such a method on itself returns, and no other returns `$this`.
+	/**
+	 * A claimed method declaring `static`, `self` or `$this` and not in FormFactories::OTHER_RETURNS returns `$this` or
+	 * such a call on itself, and no other returns `$this`.
+	 */
 	public function testAClaimedMethodReturnsItsReceiverExactlyWhereTheModelSaysSo(): void
 	{
 		self::flagged();
@@ -242,8 +243,7 @@ final class FormFactoriesFreshnessTest extends BaseTestCase
 		return true;
 	}
 
-	// `$this`, or a call on it returning itself: `$this->m()`, `parent::m()` and a chain of them
-	// (`$this->setDisabled()->setOmitted(false)->setValue($value)`).
+	/** `$this`, or a call on it returning itself: `$this->m()`, `parent::m()` and a chain of them. */
 	private static function isItself(ReflectionMethod $method, ?Expr $expr, int $depth): bool
 	{
 		if ($expr instanceof Variable && $expr->name === 'this') {
@@ -529,7 +529,7 @@ final class FormFactoriesFreshnessTest extends BaseTestCase
 		return $node instanceof ArrayDimFetch && self::isContainerOffset($node);
 	}
 
-	// A lazy read of a name no createComponent<Name>() can exist for (ContainerLazyRead): `_form_`, the tracker.
+	/** A lazy read of a name no createComponent<Name>() can exist for: `_form_`, the tracker. */
 	private static function hasNoFactory(Node $call, string $class): bool
 	{
 		$first = $call instanceof MethodCall || $call instanceof NullsafeMethodCall

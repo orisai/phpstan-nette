@@ -32,8 +32,7 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 	{
 		// EC-21, EC-23 and EC-24 report nothing: the trace follows the button chained onto the replicator. EC-32 and EC-33
 		// are certain: the leaf handed to a helper is only disabled, the container pulled into a local is only written
-		// defaults. EC-16, EC-19 and EC-25 report nothing: a name the replicator's own children lack is a row (owner's
-		// ruling 2026-11-27).
+		// defaults. EC-16, EC-19 and EC-25 report nothing: a name the replicator's own children lack is a row.
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/ExistenceCheck.php'],
 			[

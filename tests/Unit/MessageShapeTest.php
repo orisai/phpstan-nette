@@ -49,9 +49,10 @@ use const T_CONSTANT_ENCAPSED_STRING;
 use const T_DOC_COMMENT;
 use const T_WHITESPACE;
 
-// A message is the bare claim; why it holds, which path assigns what, belongs in the tip. Checked over every message
-// text the library builds (the message argument of a Diagnostic and of RuleErrorBuilder::message()) and every message
-// of the library's own identifiers the tests pin as emitted.
+/**
+ * A message is the bare claim, why it holds belongs in the tip: checked over every message text the library builds and
+ * every message the tests pin as emitted.
+ */
 final class MessageShapeTest extends PHPStanTestCase
 {
 
@@ -65,8 +66,10 @@ final class MessageShapeTest extends PHPStanTestCase
 		'a line number' => '~\b(on )?line \d+|\bline %d|\.(php|latte):\d+|:%d\b~i',
 	];
 
-	// A tip says why: a space before its stop or a comma, an empty quoted name or a double space is a value that went
-	// missing on the way.
+	/**
+	 * A tip says why: a space before its stop or a comma, an empty quoted name or a double space is a value that went
+	 * missing on the way.
+	 */
 	public function testTipsNameTheirReason(): void
 	{
 		$violations = [];
@@ -193,8 +196,10 @@ final class MessageShapeTest extends PHPStanTestCase
 		return null;
 	}
 
-	// The literal text of a message expression, a value it cannot read standing for itself: concatenations, both
-	// branches of a condition, and a sprintf() format.
+	/**
+	 * The literal text of a message expression, a value it cannot read standing for itself: concatenations, both
+	 * branches of a condition, and a sprintf() format.
+	 */
 	private static function textOf(Expr $expr): string
 	{
 		if ($expr instanceof String_) {
@@ -221,10 +226,10 @@ final class MessageShapeTest extends PHPStanTestCase
 		return '{}';
 	}
 
-	// A rule test's expected error (`[message, line, tip]`) and a spawn test's finding naming one of the library's
-	// identifiers.
-
 	/**
+	 * A rule test's expected error (`[message, line, tip]`) and a spawn test's finding naming one of the library's
+	 * identifiers.
+	 *
 	 * @return array<string, string> message text => test file
 	 */
 	private function pinnedMessages(): array
@@ -270,9 +275,9 @@ final class MessageShapeTest extends PHPStanTestCase
 		return $messages;
 	}
 
-	// The string literals of a file, adjacent ones joined across `.`; an expression between them is a marker.
-
 	/**
+	 * The string literals of a file, adjacent ones joined across `.`; an expression between them is a marker.
+	 *
 	 * @return list<string>
 	 */
 	private static function joinedStrings(string $file): array

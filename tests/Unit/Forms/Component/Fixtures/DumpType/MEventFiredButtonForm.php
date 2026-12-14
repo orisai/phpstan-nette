@@ -8,9 +8,9 @@ use Nette\ComponentModel\IComponent;
 use Nette\Forms\Controls\SubmitButton;
 use function PHPStan\dumpType;
 
-// Form::invokeHandlers() gives a button's onClick handler the form at a parameter the form is an instance of, before the
-// button: the builder fires the handler with the button's form there, the button where the parameter is untyped or of
-// a class only the button is, and neither where it takes the values.
+/**
+ * A button's onClick handler gets the form at a parameter typed as the form, the button at an untyped one.
+ */
 final class MEventFiredButtonForm extends Control
 {
 

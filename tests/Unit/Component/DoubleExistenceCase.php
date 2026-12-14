@@ -21,11 +21,10 @@ use function implode;
 use function sort;
 use function ucfirst;
 
-// A read of a name only a test double could define, in one combination of projectType and
-// orisai.trace.countTestDoubles: a counted double is evidence of a subclass in both project types, a hand-written one
-// declaring the factory a reason in a closed project, a generated one never (it declares no createComponent<Name>() of
-// its own); an open project reads a concrete class strictly (design-rulings.md 2026-12-08).
 /**
+ * A read of a name only a test double could define, in one combination of projectType and
+ * orisai.trace.countTestDoubles.
+ *
  * @extends RuleTestCase<JudgedRule>
  */
 abstract class DoubleExistenceCase extends RuleTestCase

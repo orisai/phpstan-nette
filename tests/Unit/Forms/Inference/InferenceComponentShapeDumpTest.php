@@ -12,9 +12,8 @@ use function preg_replace;
 use const PHP_BINARY;
 
 /**
- * Runs the dumpComponent() fixtures through a real PHPStan analysis (full autoload,
- * the interprocedural form-shape store populated by the collectors) and asserts the whole
- * rendered component-shape block that ComponentShapeDumpRule reports for each call.
+ * Runs the dumpComponent() fixtures through a real PHPStan analysis and asserts the whole component-shape block
+ * ComponentShapeDumpRule reports for each call.
  */
 final class InferenceComponentShapeDumpTest extends BaseTestCase
 {
@@ -106,10 +105,8 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 	}
 
 	/**
-	 * The declared return class is substituted for a chain terminal the walk could not follow, so the
-	 * class is the ONLY thing known about this component - the origin was never read. Closed and
-	 * empty would be a positive claim that the form owns nothing, which is the false proof the
-	 * directly-returned sibling below already avoids; both are open now, for the one reason.
+	 * A chain terminal the walk cannot follow falls back to the declared return class and stays open, never closed and
+	 * empty.
 	 */
 	public function testOpaqueBuilderChainFallsBackToDeclaredReturnTypeAndOpens(): void
 	{
@@ -152,7 +149,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 		);
 	}
 
-	// The step's untagged add method is first-party code the trace follows: it attaches an empty container.
+	/** The step's untagged add method is first-party code the trace follows: it attaches an empty container. */
 	public function testWizardStepBuiltByAnUntaggedAddMethodHoldsWhatTheMethodAttaches(): void
 	{
 		self::assertSame(

@@ -59,10 +59,10 @@ final class TemplateSurfaceFloorTest extends PHPStanTestCase
 		self::assertSame([], $verdict->getOpaques());
 	}
 
-	// With the project root among the first-party paths (the %paths% default) the walk reaches the
-	// vendor classes too, but their template surface stays the floor.
-
 	/**
+	 * With the project root among the first-party paths the walk reaches the vendor classes too, but their template
+	 * surface stays the floor.
+	 *
 	 * @param class-string $className
 	 *
 	 * @dataProvider provideVendorSurfaceOnlyClasses

@@ -19,8 +19,10 @@ use function trim;
 use const ARRAY_FILTER_USE_KEY;
 use const PHP_BINARY;
 
-// One process analysing a corpus Forms and the Latte tracing both read: every file is really parsed once per
-// parser, PHPStan's own analysis included.
+/**
+ * One process analysing a corpus Forms and the Latte tracing both read: every file is parsed once per parser, PHPStan's
+ * own analysis included.
+ */
 final class OneParsePerFileTest extends BaseTestCase
 {
 

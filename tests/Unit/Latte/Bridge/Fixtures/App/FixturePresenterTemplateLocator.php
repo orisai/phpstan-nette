@@ -7,7 +7,7 @@ use ReflectionClass;
 use function assert;
 use function dirname;
 
-// Replica of the app's samedir presenter locator trait.
+/** A presenter locator trait finding templates in the presenter's own directory. */
 trait FixturePresenterTemplateLocator
 {
 

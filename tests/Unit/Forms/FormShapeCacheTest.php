@@ -256,8 +256,10 @@ final class FormShapeCacheTest extends BaseTestCase
 		self::assertMatchesRegularExpression('/^[0-9a-f]{40}$/', $version);
 	}
 
-	// The declared paths decide which files count as project code (AnalysedPaths::isAnalysed()), so
-	// they are part of the store identity - normalised, so a respelling of one universe is one store.
+	/**
+	 * The declared paths are part of the store identity, normalised so that a respelling of one set of paths is one
+	 * store.
+	 */
 	public function testAnalysedPathsAreVersionInputsUpToNormalisation(): void
 	{
 		$narrow = FormsCodeVersion::get('Nette\\Forms\\Container', [$this->dir . '/src']);

@@ -18,9 +18,10 @@ use function assert;
 use function dirname;
 use function implode;
 
-// A read of a child a non-final class does not hold, in a closed project: where no class extends it, no subclass may
-// declare the factory and the finding tells so; where one does, the adds of the subclasses (none here) decide.
 /**
+ * A read of a child a non-final class does not hold, in a closed project: with no class extending it, the finding says
+ * no subclass may declare the factory.
+ *
  * @extends RuleTestCase<JudgedRule>
  */
 final class ClosedProjectExistenceTest extends RuleTestCase
@@ -62,7 +63,10 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 		);
 	}
 
-	// A tip names the first-party helper build() the answer rests on, never the framework's offsetSet() it rests on too.
+	/**
+	 * A tip names the first-party helper build() the answer rests on, never the framework's offsetSet() it rests on
+	 * too.
+	 */
 	public function testTheTipsOfTheTracesBehindTheTreesAnswerAreStated(): void
 	{
 		$helper = self::NS . 'HelperControl';
@@ -82,7 +86,10 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 		]);
 	}
 
-	// A child a method running after the constructor adds on one path is possibly there after the join, in test code too.
+	/**
+	 * A child a method running after the constructor adds on one path is possibly there after the join, in test code
+	 * too.
+	 */
 	public function testAChildAddedOnOnePathOfAMethodMayExist(): void
 	{
 		$source = self::NS . 'ConditionalAddControl';
@@ -116,7 +123,6 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 		]);
 	}
 
-	// A read of a child a factory creates, on a path joined with one that read it before, gives the child read there.
 	public function testALazyReadAfterAJoinKeepsTheChildReadBefore(): void
 	{
 		$control = self::NS . 'LazyReadJoinControl';
@@ -135,7 +141,6 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 		]);
 	}
 
-	// A container written into an array or a static property may get children through the copy.
 	public function testAContainerStoredInAnArrayOrAStaticPropertyMayGetChildren(): void
 	{
 		$lone = self::NS . 'LoneControl';

@@ -56,9 +56,9 @@ final class ContainerUsageExtractorTest extends BaseTestCase
 		self::assertArrayNotHasKey(Container::class, $usages);
 	}
 
-	// nette/di 3.2.4+ on PHP 8.4 builds a lazy service as a ghost whose initializer constructs and sets it up.
-
 	/**
+	 * nette/di 3.2.4+ on PHP 8.4 builds a lazy service as a ghost whose initializer constructs and sets it up.
+	 *
 	 * @requires PHP >= 8.4
 	 */
 	public function testALazyServiceIsConstructedAndSetUpInItsGhostInitializer(): void

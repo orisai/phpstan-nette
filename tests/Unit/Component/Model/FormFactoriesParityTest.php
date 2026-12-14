@@ -27,10 +27,10 @@ use function ob_start;
 use function spl_object_id;
 use function strtolower;
 
-// What FormFactories states, run on the installed nette/forms: each factory adds one child of its class under the name
-// it is given (Form::addProtection() under the protector's name) and returns it, also called on a subclass, and every
-// claimed method of a form, a container, each control a factory creates and the rules changes no child of the form
-// and returns its receiver where the model says so.
+/**
+ * Runs the claims of FormFactories on the installed nette/forms: each factory adds one child of its class under the
+ * given name and returns it, and no claimed method changes a child.
+ */
 final class FormFactoriesParityTest extends BaseTestCase
 {
 
@@ -82,7 +82,9 @@ final class FormFactoriesParityTest extends BaseTestCase
 		self::assertTrue(FormFactories::addsComponent(new ReflectionMethod(Container::class, 'addComponent')));
 	}
 
-	// The model takes only a string literal as the name; a container added under an integer is held under its string.
+	/**
+	 * The model takes only a string literal as the name; a container added under an integer is held under its string.
+	 */
 	public function testAContainerAddedUnderAnIntegerIsHeldUnderItsString(): void
 	{
 		$form = new Form();

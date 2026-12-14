@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures;
 
 use Nette\Application\UI\Control;
 
-// Appends to an event of another class only: nothing of it runs at AppendsGrid's fire.
+/** Appends to an event of another class only: nothing of it runs at AppendsGrid's fire. */
 final class AppendsOther extends Control
 {
 

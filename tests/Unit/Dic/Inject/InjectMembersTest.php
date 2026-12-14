@@ -30,7 +30,7 @@ final class InjectMembersTest extends PHPStanTestCase
 		);
 	}
 
-	// nette/di refuses a read-only inject property, so nothing fills it.
+	/** nette/di refuses a read-only inject property, so nothing fills it. */
 	public function testAReadOnlyInjectPropertyIsNotInjected(): void
 	{
 		if (PHP_VERSION_ID < 80_100) {

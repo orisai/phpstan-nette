@@ -21,11 +21,10 @@ use function in_array;
 use function sprintf;
 use function strtolower;
 
-// Reports each read of a child of a container FormShapeUnknownAccessRule reports as certainly missing at the read (or
-// FormExistenceCheckConstantRule as a hop of an existence check never held), and each such read whose certain finding
-// and error type disagree: one without the other.
-
 /**
+ * Reports each read of a child the existence rules report as certainly missing, and each such read whose certain
+ * finding and error type disagree.
+ *
  * @implements MultipleNodeTypesRule<Expr>
  */
 final class ReadTypeAgreementRule implements MultipleNodeTypesRule

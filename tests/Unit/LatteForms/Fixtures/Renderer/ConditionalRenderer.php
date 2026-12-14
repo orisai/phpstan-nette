@@ -55,9 +55,9 @@ final class ConditionalRenderer
 		return $form;
 	}
 
-	// Attaches a control the walk cannot name, so the container it was handed keeps an unknown of
-	// its own while the root stays closed. Reading this body in full and finding it attaches
-	// nothing would NOT do that any more: a callee proven to add nothing lets the container close.
+	/**
+	 * Attaches a control the walk cannot name: the handed container keeps an unknown of its own, the root stays closed.
+	 */
 	private function fill(Container $container): void
 	{
 		$container->addText($this->dynamic);

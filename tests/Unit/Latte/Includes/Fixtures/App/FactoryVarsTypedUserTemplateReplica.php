@@ -5,10 +5,10 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App;
 use Nette\Bridges\ApplicationLatte\Template;
 use Nette\Security\User;
 
-// $user declared with a NATIVE TYPE and no default - how newer nette/application versions spell the
-// factory-written properties. Such a property is never isInitialized() until something writes it,
-// so getParameters() does not export it at all: with the dependency unwired the variable is ABSENT,
-// not null.
+/**
+ * $user natively typed without a default, as newer nette/application spells it: uninitialized until written, so absent
+ * with the dependency unwired.
+ */
 final class FactoryVarsTypedUserTemplateReplica extends Template
 {
 

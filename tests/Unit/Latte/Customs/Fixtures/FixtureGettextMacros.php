@@ -20,9 +20,9 @@ use function substr_count;
 use function token_get_all;
 use const T_WHITESPACE;
 
-// Replica of h4kuna\Gettext\Macros\Gettext (futurerockstars/gettext-latte, PHP < 8 only) together
-// with h4kuna\Template\LattePhpTokenizer::toArray(): the {_}/{g_}/{ng_}/{dg_}/{dng_} family the
-// harvested-macros tests compile natively, with the vendor's argument handling kept verbatim.
+/**
+ * Replica of the gettext-latte Gettext macro set and tokenizer, the {_}/{g_}/{ng_}/{dg_}/{dng_} family.
+ */
 class FixtureGettextMacros extends MacroSet
 {
 

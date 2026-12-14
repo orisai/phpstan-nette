@@ -47,8 +47,8 @@ final class CrossControlNestedFormFieldResolves extends Control
 	{
 		// Cross-control nested access: this control reaches into a *different* control's
 		// createComponentForm-built form. When the child's file is result-cached, the
-		// shape is recomputed on demand in this control's scope — the warm-divergence
-		// shape that previously degraded to Nette\ComponentModel\IComponent.
+		// shape is recomputed on demand in this control's scope, so the read resolves to the
+		// field, not to Nette\ComponentModel\IComponent.
 		dumpType($this['child']['form']['id']); // => Nette\Forms\Controls\HiddenField
 	}
 

@@ -154,8 +154,7 @@ PHP);
 PHP), self::eliminate(ShapeFamily::LATTE_2, $php));
 	}
 
-	// Feature::ScopedLoopVariables (3.1): the backup/unset/restore shell goes, the loop stays - also
-	// nested in an else branch, which no statement-list normalisation reaches.
+	/** Latte 3.1's scoped-loop backup/unset/restore shell goes and the loop stays, also nested in an else branch. */
 	public function testLatte31ScopedForeachShellIsReducedToTheLoop(): void
 	{
 		$php = EliminatorRun::template(<<<'PHP'

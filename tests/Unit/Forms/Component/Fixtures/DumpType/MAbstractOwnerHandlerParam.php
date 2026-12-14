@@ -7,7 +7,7 @@ use Nette\Application\UI\Form;
 use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\Support\MNoLocalFormFactory;
 use function PHPStan\dumpType;
 
-// A handler of an abstract owner in an open project reads what the owner itself adds (design-rulings.md 2026-12-08).
+/** A handler of an abstract owner in an open project reads what the owner itself adds. */
 abstract class MAbstractOwnerHandlerParam extends Control
 {
 

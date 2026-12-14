@@ -9,7 +9,7 @@ use function PHPStan\Testing\assertType;
 /**
  * A NON-CONSTANT offset on a shaped receiver is the component model's IComponent, never the union of the children the
  * shape holds: shapes are treated as closed, while at runtime another package may have added the child read, of any
- * type (design ruling of 2026-11-23). The same holds on the component-tree channel (DynamicOffsetIsIComponent,
+ * type. The same holds on the component-tree channel (DynamicOffsetIsIComponent,
  * MDynamicOffsetIsIComponent). An instanceof narrows it.
  */
 final class DynamicOffset

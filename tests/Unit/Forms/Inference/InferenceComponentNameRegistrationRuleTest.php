@@ -52,8 +52,6 @@ final class InferenceComponentNameRegistrationRuleTest extends InferenceRuleTest
 		);
 	}
 
-	// The argument is found by the PARAMETER it binds to, not by its position, so a named argument
-	// is judged exactly like a positional one.
 	public function testANamedArgumentIsJudgedTheSameAsAPositionalOne(): void
 	{
 		$this->analyse(

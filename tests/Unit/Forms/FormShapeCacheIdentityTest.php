@@ -11,8 +11,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function is_dir;
 
-// The traced answers hold values the scope typer typed by PHPStan's scope: a stored answer is never served to another
-// typer or under another PHPStan configuration.
+/** A stored traced answer is never served to another scope typer or under another PHPStan configuration. */
 final class FormShapeCacheIdentityTest extends PHPStanTestCase
 {
 

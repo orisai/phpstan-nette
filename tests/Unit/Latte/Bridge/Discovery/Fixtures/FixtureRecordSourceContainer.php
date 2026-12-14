@@ -8,9 +8,9 @@ use PHPStan\DependencyInjection\ExtensionsCollection;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRefResolver;
 
-// DiscoveryRefResolver only ever calls getService() for its record source (the lazy seam that
-// keeps the parser's constructor free of the reflection-provider cycle) - every other interface
-// method is unreachable in these tests and deliberately throws.
+/**
+ * A container answering getService() for the discovery record source only; every other method throws.
+ */
 final class FixtureRecordSourceContainer implements Container
 {
 

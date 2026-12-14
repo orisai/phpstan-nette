@@ -14,9 +14,8 @@ use function preg_match;
 use function sort;
 
 /**
- * The classes NetteModel claims are not followed, so a method of theirs that reaches a template or runs code it is
- * handed must be one the model was reviewed against. The installed sources are read, so a vendor upgrade adding
- * such a method fails here; ModelledNetteMethodsParityTest runs the claimed ones.
+ * Reads the installed sources: a method of a class NetteModel does not follow that reaches a template or runs handed
+ * code must be one the model was reviewed against.
  */
 final class NetteModelFreshnessTest extends BaseTestCase
 {

@@ -15,8 +15,9 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\EliminatorRun;
 use function sprintf;
 
-// A statement-list shape is reduced in every statement container, not only in a method, an if
-// or a foreach body: Latte places tags under {elseif}, {else}, {case}, loops and {try}.
+/**
+ * A statement-list shape is reduced in every statement container: under {elseif}, {else}, {case}, loops and {try} too.
+ */
 final class StatementContainerTest extends BaseTestCase
 {
 

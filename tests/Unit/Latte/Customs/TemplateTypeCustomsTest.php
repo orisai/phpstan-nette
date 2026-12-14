@@ -110,8 +110,10 @@ final class TemplateTypeCustomsTest extends BaseTestCase
 		self::assertSame([], $customs->functionsFor(null));
 	}
 
-	// Latte 3 requires PHP 8, so its attribute channel is never gated on the configured PhpVersion;
-	// 3.0 still reads the deprecated docblock tags, 3.1 does not.
+	/**
+	 * Latte 3 reads attributes whatever the configured PhpVersion; 3.0 still reads the deprecated docblock tags, 3.1
+	 * does not.
+	 */
 	public function testLatte30ReadsAttributesAndDocblockTags(): void
 	{
 		$customs = $this->customs(70400, '3.0.26.0');

@@ -11,7 +11,7 @@ use function file_exists;
 use function lcfirst;
 use const DIRECTORY_SEPARATOR;
 
-// Replica of the app's legacy samedir control base (dirname + lcfirst convention).
+/** A control base locating its template in its own directory (dirname + lcfirst convention). */
 class FixtureLegacyPathControlBase extends Control
 {
 

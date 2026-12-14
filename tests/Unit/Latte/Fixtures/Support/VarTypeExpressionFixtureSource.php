@@ -2,10 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Fixtures\Support;
 
-// Expression sources for the {varType}-vs-assigned-expression fixtures. Each method deliberately
-// carries a NATIVE return type wider than its PHPDoc one, which is what separates
-// orisai.nette.latte.varTypeNativeType (the unconditional check) from orisai.nette.latte.varTypeType
-// (reportWrongPhpDocTypeInVarType); a template-local literal can never produce that split.
+/**
+ * Expression sources for the {varType} fixtures: each method's native return type is wider than its PHPDoc one, which
+ * separates varTypeNativeType from varTypeType.
+ */
 final class VarTypeExpressionFixtureSource
 {
 

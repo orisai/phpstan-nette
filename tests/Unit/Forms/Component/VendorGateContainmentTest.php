@@ -12,21 +12,8 @@ use function trim;
 use const PHP_BINARY;
 
 /**
- * ContainerModel::vendorMethodFormShape/vendorParentCallbackShape must draw the project/vendor
- * line from the config's declared paths (`%paths%`), not PHPStan's CLI-narrowed
- * `%analysedPaths%`. BaseControl.php declares createComponentForm() (a 'note' field) and an
- * abstract formSucceeded() handler; ChildControl.php (the only CLI-listed file here) implements
- * formSucceeded() and reads `$form->getComponent('note')`. BaseControl.php is never CLI-listed by
- * this single-file run but IS under the config's declared paths (Fixtures/VendorGate), so a full
- * run analysing both files never treats it as vendor either — confirmed separately: a full run
- * over both fixtures dumps `Nette\Forms\Controls\TextInput`, the traced handler shape (the
- * trace draws the first-party line from the declared paths too), as the single-file run does.
- *
- * A CLI-narrowed gate wrongly treats the non-CLI-listed BaseControl.php as vendor and resolves
- * 'note' through the crude AST fallback (vendorParentCallbackShape), giving a MORE precise answer
- * than a full run ever confirms (`Nette\Forms\Controls\TextInput` instead of the full run's
- * `Nette\ComponentModel\IComponent`) — a single-file/IDE-only false precision a project's own
- * `make phpstan` would never back up. The config-scoped gate answers identically to a full run.
+ * The vendor line of ContainerModel's vendor shapes is drawn from the declared paths, not the CLI-narrowed analysed
+ * paths: a single-file run answers as a full run does.
  */
 final class VendorGateContainmentTest extends BaseTestCase
 {

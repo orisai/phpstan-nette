@@ -16,7 +16,7 @@ use function PHPStan\dumpType;
  * - MAYBE: neither can be claimed, so the shape OPENS. Claiming absence is the dangerous side —
  *   absence is what turns into a report — so an unknown timing may never produce one.
  *
- * The three answers below are that asymmetry, read off the form-level shape the access now carries.
+ * The three answers below are that asymmetry, read off the form-level shape the access carries.
  * NO leaves it out of the builder, but the public runDeferred() may run it before a read: viaLater may be there.
  * MAYBE opens it, so viaUnknown is merely unresolvable and degrades to the open shape's carrier with
  * NOTHING reported — the rule's own lost-field arm stays silent for an opened shape. An unknown

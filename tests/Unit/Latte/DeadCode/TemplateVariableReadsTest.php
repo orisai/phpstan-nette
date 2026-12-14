@@ -13,9 +13,7 @@ final class TemplateVariableReadsTest extends TestCase
 
 	use VersionGroupGate;
 
-	// Only a variable spelled by name and read counts: a write target is no read, and a variable named by an expression,
-	// get_defined_vars() and extract() read no name, so the compiled template's own plumbing reading the whole scope does
-	// not count as reading every property.
+	/** A write target, a variable named by an expression, get_defined_vars() and extract() read no name. */
 	public function testOnlyVariablesReadByNameCount(): void
 	{
 		$code = <<<'PHP'

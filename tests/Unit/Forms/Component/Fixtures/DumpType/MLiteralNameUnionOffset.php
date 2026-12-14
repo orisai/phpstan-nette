@@ -6,9 +6,9 @@ use Nette\Application\UI\Control;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function PHPStan\dumpType;
 
-// An offset whose key is one of several literal names is one of exactly those children, on every
-// channel: the builder's own form variable, a form read off the component, and a bound copy of it.
-// A key naming something the shape does not hold is any component.
+/**
+ * An offset keyed by one of several literal names is one of those children; an unknown key is any component.
+ */
 final class MLiteralNameUnionOffset extends Control
 {
 

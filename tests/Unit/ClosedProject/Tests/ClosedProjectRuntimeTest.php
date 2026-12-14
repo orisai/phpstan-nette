@@ -16,9 +16,9 @@ use Tests\OriPhpstan\Nette\Unit\ClosedProject\App\OverridingControl;
 use Throwable;
 use function get_class;
 
-// What build() of each fixture control does at runtime, through the real object and through each kind of test double:
-// the runtime side of docs/internals/closed-project-combinations.md. The analysis reads build() of each class as
-// written; a test double runs another prepare(), or no build() at all.
+/**
+ * What build() of each fixture control does at runtime, through the real object and each kind of test double.
+ */
 final class ClosedProjectRuntimeTest extends BaseTestCase
 {
 

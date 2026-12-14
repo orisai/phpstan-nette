@@ -55,7 +55,7 @@ final class FormAdds
 			OUTPUT);
 	}
 
-	// An add method under a name no tag covers is read from its body.
+	/** An add method under a name no tag covers is read from its body. */
 	public function anUntaggedAddMethodIsReadFromItsBody(): void
 	{
 		$form = new FormAddsForm();
@@ -79,7 +79,7 @@ final class FormAdds
 			OUTPUT);
 	}
 
-	// A registrar declaring `: void` adds what its body adds.
+	/** A registrar declaring `: void` adds what its body adds. */
 	public function anUnannotatedVoidRegistrarIsPresent(): void
 	{
 		$form = new FormAddsForm();
@@ -91,7 +91,7 @@ final class FormAdds
 			OUTPUT);
 	}
 
-	// The same body registering under a name argument 0 does not carry: the body adds under the name it is handed.
+	/** The same body registering under a name argument 0 does not carry: the body adds under the name it is handed. */
 	public function aVoidRegistrarAddsUnderTheNameItIsHanded(): void
 	{
 		$form = new FormAddsForm();

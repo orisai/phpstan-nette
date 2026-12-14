@@ -4,10 +4,10 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 
 use Nette\Bridges\ApplicationLatte\Template;
 
-// A createTemplate() override in a TRAIT, modelled on a real application's presenter trait - the
-// shape that made the real corpus grow two index entries the aggregate
-// writer never produced. The walk answers for it exactly as it would for a class; only the
-// class-kind gate keeps it out of the index.
+/**
+ * A createTemplate() override in a trait: the walk answers for it as for a class, and the class-kind gate keeps it out
+ * of the index.
+ */
 trait DiscoveryStoreRenderingTrait
 {
 

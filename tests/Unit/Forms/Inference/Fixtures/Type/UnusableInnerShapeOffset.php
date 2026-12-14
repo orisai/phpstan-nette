@@ -9,11 +9,11 @@ use function PHPStan\Testing\assertType;
 
 /**
  * The gate that keeps an unresolvable container or replicator at its bare component class instead of
- * at an empty shape, asked here on the projector channel. ContainerModel::walk() - the channel every
- * .latte and every non-building consumer goes through - has always asked it (its three
- * ...StaysIComponent fixtures are the pins), and the projector never did, so one runtime lookup
- * answered `IComponent`/the bare class in one file and `FormContainer{}` / `array<int,
- * FormContainer{}>` in another, decided by nothing but whether the enclosing file happens to build a
+ * at an empty shape, asked here on the projector channel as ContainerModel::walk() asks it on the
+ * channel every .latte and every non-building consumer goes through (its three ...StaysIComponent
+ * fixtures are the pins).
+ * One runtime lookup answers `IComponent`/the bare class in every file, never `FormContainer{}` or
+ * `array<int, FormContainer{}>` depending on whether the enclosing file happens to build a
  * form.
  *
  * An empty shape claims "this component owns nothing". That is a PROOF when the walk saw the whole
@@ -33,7 +33,7 @@ final class UnusableInnerShapeOffset
 		$c->addText('h');
 	}
 
-	// A row factory named by a callable array is the method it names.
+	/** A row factory named by a callable array is the method it names. */
 	public function nonEnumerableReplicatorDegrades(): void
 	{
 		$form = new AppForm();
@@ -43,7 +43,7 @@ final class UnusableInnerShapeOffset
 		assertType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}', $form['rep'][0]);
 	}
 
-	// A container handed to a first-party helper holds what the helper adds.
+	/** A container handed to a first-party helper holds what the helper adds. */
 	public function escapedContainerReferenceDegrades(): void
 	{
 		$form = new AppForm();

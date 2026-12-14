@@ -11,7 +11,7 @@ use function PHPStan\dumpType;
  * decimal-integer string - the same on-demand row an integer offset names. `(string) $i` reaches that
  * type with no annotation at all.
  *
- * Any other string offset names a row too (the replicator row rule of 2026-11-27: any valid name creates a row,
+ * Any other string offset names a row too (a replicator creates a row for any valid name,
  * an invalid one throws): a plain string, a numeric-string and a string that can not collapse to an int key.
  */
 final class ReplicatorDecimalStringOffsetResolves

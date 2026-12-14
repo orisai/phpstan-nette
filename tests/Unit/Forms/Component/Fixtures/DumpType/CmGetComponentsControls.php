@@ -7,11 +7,11 @@ use Nette\Application\UI\Control;
 use function PHPStan\dumpType;
 
 /**
- * getComponents()/getControls() narrow to the union of the children the shape holds. The third case
- * is the one worth keeping: reading the form into a local first used to lose the narrowing, because
- * the form-level access handed back the bare class and the local carried nothing for the iterator
- * extension to read. It carries the shape now, so all three spellings agree — and the spelling that
- * used to lose it is the one every .latte writes.
+ * getComponents()/getControls() narrow to the union of the children the shape holds, and all three
+ * spellings agree. The third reads the form into a local first, the spelling every .latte writes:
+ * the form-level access carries the shape, so the local carries it for the iterator extension.
+ * A form-level access handing back the bare class would leave the local nothing to narrow, so
+ * this spelling is the one to keep.
  */
 final class CmGetComponentsControls extends Control
 {

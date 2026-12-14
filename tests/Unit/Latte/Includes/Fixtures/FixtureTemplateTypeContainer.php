@@ -13,10 +13,10 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 
-// TemplateTypeChecker only ever calls getService() for its record source, pairing judge and
-// reflection provider - the lazy seam that keeps the routing parser's constructor free of the
-// reflection-provider cycle (DiscoveryRefResolver's own precedent). Every other interface method is
-// unreachable here and deliberately throws, mirroring FixtureRecordSourceContainer.
+/**
+ * A container for the record source: getService() pairing the judge and the reflection provider is its only reachable
+ * method, every other interface method throws.
+ */
 final class FixtureTemplateTypeContainer implements Container
 {
 

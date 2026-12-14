@@ -267,7 +267,7 @@ final class MultiContainerRegistryTest extends PHPStanTestCase
 		self::assertSame('array', $emptyParamType->describe(VerbosityLevel::precise()));
 	}
 
-	// nette/di 3.1.10+ computes a dynamic parameter on its first read: the shape of such a container is open.
+	/** nette/di 3.1.10+ computes a dynamic parameter on its first read: the shape of such a container is open. */
 	public function testTheParametersOfAContainerWithDynamicParametersAreOpen(): void
 	{
 		InstalledVersionsGuard::requireNetteLine('nette/di', '>=3.1.10');

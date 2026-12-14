@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 
-// Generated test doubles only (MockedControlRuntimeTest).
+/** Generated test doubles only (MockedControlRuntimeTest). */
 class MockedControl extends Control
 {
 

@@ -2,10 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures;
 
-// Committed {templateType} fixture for TemplateTypeCustomsIntegrationTest: a real-app-style
-// params class exposing one filter and one function via Latte's native processParams() docblock
-// tags, both typed narrowly (int) so a wrong-typed call site reports the underlying method's own
-// argument.type error, not orisai.nette.latte.unknownFilter/"function not found".
+/**
+ * A {templateType} params class exposing one filter and one function through processParams() docblock tags, both typed
+ * int, so a wrong call reports the method's own argument.type error.
+ */
 final class FixtureTemplateTypeCustoms
 {
 

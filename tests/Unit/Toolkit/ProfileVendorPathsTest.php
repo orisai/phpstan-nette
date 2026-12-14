@@ -16,13 +16,14 @@ use function token_get_all;
 use const T_CONSTANT_ENCAPSED_STRING;
 use const T_ENCAPSED_AND_WHITESPACE;
 
-// A test or tool reaching into the primary vendor directory by a literal path passes locally, where ./vendor exists
-// beside the profiles' vendor directories, and fails on CI in a profile, which installs only vendor-<profile>
-// (VendorDirectory names the directory of the profile under test).
+/**
+ * No test or tool reaches into the primary vendor directory by a literal path: a CI profile installs only
+ * vendor-<profile>.
+ */
 final class ProfileVendorPathsTest extends BaseTestCase
 {
 
-	// Tools that run on the primary vendor only, or that read another project's vendor.
+	/** Tools that run on the primary vendor only, or that read another project's vendor. */
 	private const ALLOWED = [
 		'tools/tally/compare.php',
 		'tools/smoke/app.php',

@@ -77,13 +77,7 @@ final class FormShapeDescribeTest extends BaseTestCase
 		self::assertStringEndsWith('{c: Form{x: string}, d: array<int|string, Form{x: string}>}', $d);
 	}
 
-	/**
-	 * A replicator's own children (a control added straight onto the addDynamic() return value, not
-	 * inside the item-factory closure) must show up in describe() - FormShapeType::equals() compares
-	 * this string, so an own child silently missing here would make two shapes differing only in
-	 * their own children compare equal (see FormShapeTypeTest::
-	 * testEqualsIsSensitiveToReplicatorOwnChildren for the equals()-level consequence).
-	 */
+	/** A replicator's own children show in describe(), which FormShapeType::equals() compares. */
 	public function testReplicatorOwnChildrenIncluded(): void
 	{
 		$inner = new FormShape(

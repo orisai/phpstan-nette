@@ -42,9 +42,10 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingAgreeEx
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\FixtureTemplateTypeContainer;
 use function realpath;
 
-// The aggregation seam itself: the reportable set comes from collected data, and each finding is
-// attributed back to an individual .latte path with ->file() (shipmonk's DeadCodeRule precedent) -
-// the property the 186 committed baseline entries depend on.
+/**
+ * The aggregation seam: the reportable set comes from collected data, and each finding is attributed to its .latte path
+ * with ->file().
+ */
 final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 {
 
@@ -96,10 +97,10 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 	}
 
 	/**
+	 * No reported error carries a fix payload: the check under-detects usage, so a fix would delete rendered files.
+	 *
 	 * @group latte2
 	 */
-	// NO FIXER, EVER (see TemplateTypeChecker's own constraint note): this check under-detects
-	// usage, so an auto-fix would delete files that are genuinely rendered.
 	public function testReportedErrorsCarryNoFixPayload(): void
 	{
 		$dir = $this->corpus();
@@ -119,7 +120,6 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 		}
 	}
 
-	// A template nobody asked PHPStan to analyse gains no finding, whatever the graph says about it.
 	public function testUncollectedTemplatesAreNeverReported(): void
 	{
 		$dir = $this->corpus();
@@ -134,9 +134,7 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 		}
 	}
 
-	// With no store at all the liveness fixpoint has no roots, and every analysed template would be
-	// reported as an orphan - a dead verdict on demonstrably live files, which is the first thing a
-	// consumer whose very first run has not derived the index yet would hit.
+	/** Without a store the liveness fixpoint has no roots, so nothing is reported rather than every template. */
 	public function testAbsentStoreDirectoryReportsNothingRatherThanEveryTemplate(): void
 	{
 		$dir = $this->corpus();
@@ -156,10 +154,7 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 		}
 	}
 
-	// The same precondition stated on the LINK SET rather than on the directory: a store whose
-	// per-template files exist but carry no records yet is exactly the state this rule observes on a
-	// corpus with no renderers at all, and it must cost one run of silence, never a corpus-wide
-	// false-orphan storm.
+	/** A store whose per-template files carry no records yet reports nothing rather than every template. */
 	public function testBootstrappedButUnwrittenStoreReportsNothingRatherThanEveryTemplate(): void
 	{
 		$dir = $this->corpus();
@@ -211,7 +206,6 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 		}
 	}
 
-	// The rule reports a view whose traced paths send its template with no file set and no candidate of which exists.
 	public function testAViewSentWithoutATemplateFileIsReportedMissing(): void
 	{
 		$dir = $this->discoveryCorpus();

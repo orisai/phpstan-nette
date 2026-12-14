@@ -96,7 +96,7 @@ final class ContainerMetadataTest extends BaseTestCase
 		}
 	}
 
-	// What GetParametersReturnTypeExtension types getParameter() as: the compiled value getParameters() holds.
+	/** What GetParametersReturnTypeExtension types getParameter() as: the compiled value getParameters() holds. */
 	public function testGetParameterReadsTheCompiledParameters(): void
 	{
 		InstalledVersionsGuard::requireNetteLine('nette/di', '>=3.1.10');
@@ -107,8 +107,10 @@ final class ContainerMetadataTest extends BaseTestCase
 		}
 	}
 
-	// A service name whose method name does not decode back to it (an upper-case first letter): nette/di 3.2.8 keeps
-	// the decoded => real map in $names, earlier releases decode it lower-cased themselves.
+	/**
+	 * A service name whose method name does not decode back to it: nette/di 3.2.8 keeps the decoded => real map in
+	 * $names, earlier releases decode it lower-cased themselves.
+	 */
 	public function testAServiceNameTheMethodNameDoesNotEncodeReversibly(): void
 	{
 		$compiler = new Compiler();
@@ -125,7 +127,9 @@ final class ContainerMetadataTest extends BaseTestCase
 		self::assertTrue($container->hasService('PDO'));
 	}
 
-	// What PsrContainerGetReturnTypeExtension types get() as: a type with one preferred service, else a service name.
+	/**
+	 * What PsrContainerGetReturnTypeExtension types get() as: a type with one preferred service, else a service name.
+	 */
 	public function testPsrContainerResolvesATypeThenAName(): void
 	{
 		InstalledVersionsGuard::requireNetteLine('nette/di', '>=3.2.7');

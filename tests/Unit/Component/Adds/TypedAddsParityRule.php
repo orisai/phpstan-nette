@@ -17,10 +17,11 @@ use function sprintf;
 use const JSON_UNESCAPED_SLASHES;
 
 /**
+ * Fails where the typed facts give a reason for a pair the syntactic facts do not give at the same site, and reports
+ * what the types remove.
+ *
  * @implements Rule<CollectedDataNode>
  */
-// Every reason the typed facts give for a pair is one the syntactic facts give at the same site; what the types remove is
-// reported, and a reason only the typed facts give fails the parity.
 final class TypedAddsParityRule implements Rule
 {
 

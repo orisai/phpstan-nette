@@ -143,10 +143,10 @@ final class GetValues
 	}
 
 	/**
-	 * Naming the CRATE explicitly is the same call as taking the default one, and it used to be the
-	 * spelling that lost the shape on this channel: every class-string argument was answered with the
-	 * bare class, so `stdClass`/`ArrayHash` came back with no fields while the no-arg spelling one line
-	 * up kept them. FormValuesProjector::isUniversalCrate() is what separates a crate Nette fills with
+	 * Naming the CRATE explicitly is the same call as taking the default one: `stdClass`/`ArrayHash`
+	 * come back with the form's fields, as the no-arg spelling one line up does, never as the bare
+	 * class every class-string argument would otherwise be answered with.
+	 * FormValuesProjector::isUniversalCrate() is what separates a crate Nette fills with
 	 * the form's own fields from a mapped DTO that declares its own (MappedType::g5_01() pins the DTO
 	 * half, which must stay the bare class), and both getValues() channels ask it.
 	 */

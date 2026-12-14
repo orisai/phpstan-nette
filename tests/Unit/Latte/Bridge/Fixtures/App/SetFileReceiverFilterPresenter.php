@@ -23,9 +23,9 @@ final class SetFileReceiverFilterPresenter
 		$this->template->setFile(__DIR__ . '/real.latte');
 	}
 
-	// Mirrors a real presenter's createComponentUploadDocument() exactly: the
-	// non-template receiver is a method-LOCAL variable assigned from a factory call, never a
-	// plain property fetch.
+	/**
+	 * A setFile() on a non-template receiver held in a method-local variable assigned from a factory call.
+	 */
 	public function createComponentUploadDocument(): void
 	{
 		$service = $this->agreementFactory->create();

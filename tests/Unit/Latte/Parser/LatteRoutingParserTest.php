@@ -62,10 +62,9 @@ final class LatteRoutingParserTest extends BaseTestCase
 		self::assertSame([], $parser->parseFile(self::ProjectRoot . '/foo.latte'));
 	}
 
-	// AnalysisPipeline is a constructor-injected dependency of LatteRoutingParser (production
-	// wiring: defaultAnalysisParser! decorates PHPStan's own parser, an eagerly-instantiated
-	// service) - constructing a disabled parser must never pay the harvest's container-load/engine-
-	// create cost, since parseFile() short-circuits to [] before the pipeline is ever touched.
+	/**
+	 * A disabled parser never creates the harvest's container or engine: parseFile() returns before the pipeline runs.
+	 */
 	public function testDisabledParserNeverInvokesTheHarvestLoaderEvenWhenParsingALatteFile(): void
 	{
 		InvocationCounter::$count = 0;
@@ -174,12 +173,10 @@ final class LatteRoutingParserTest extends BaseTestCase
 	}
 
 	/**
+	 * The includer's SiteScopeStore slice folds into the fingerprint the real parser emits: two stores give two values.
+	 *
 	 * @group latte2
 	 */
-	// The includer's own SiteScopeStore slice must fold into its exported
-	// LATTE_EDGE_FINGERPRINT - proven here at the REAL parser (not just EdgeFingerprint::compute()
-	// in isolation, see EdgeFingerprintTest): the same source, routed through two parsers that
-	// differ ONLY in which store instance is injected, must emit two DIFFERENT fingerprint values.
 	public function testFingerprintReflectsInjectedSiteScopeStoreSlice(): void
 	{
 		$latte = "{varType int \$n}\n{include 'partial.latte', w => \$n}\n";
@@ -218,12 +215,10 @@ final class LatteRoutingParserTest extends BaseTestCase
 	}
 
 	/**
+	 * A target's compiled class refs its includer's slice class only when that slice exists on disk.
+	 *
 	 * @group latte2
 	 */
-	// Routing-parser ref emission: a TARGET's compiled class references its
-	// includer's slice class only when that slice already exists on disk - proven here against the
-	// real parser (not just DependencyEdgeEmitter::emitSliceRefs() in isolation), using a real
-	// two-file includer/target project so TemplateEdgeIndex resolves a genuine incoming edge.
 	public function testTargetEmitsSliceRefForIncluderWhoseSliceExistsOnDisk(): void
 	{
 		$this->withTempIncluderAndTarget(function (string $projectRoot) {
@@ -262,9 +257,6 @@ final class LatteRoutingParserTest extends BaseTestCase
 	/**
 	 * @group latte2
 	 */
-	// Opt-in gate: disabled narrowing must never reference an includer's slice
-	// class, even when that slice genuinely exists on disk - "no slice refs" holds regardless of
-	// store state when the flag is off.
 	public function testTargetEmitsNoSliceRefWhenNarrowingDisabledEvenWhenSliceExistsOnDisk(): void
 	{
 		$this->withTempIncluderAndTarget(function (string $projectRoot) {
@@ -285,8 +277,6 @@ final class LatteRoutingParserTest extends BaseTestCase
 	/**
 	 * @group latte2
 	 */
-	// Opt-in gate: no anchor is ever materialized when narrowing is disabled, even at a real
-	// outgoing include site guarded by a narrowing-eligible {if} check.
 	public function testNoEdgeScopeAnchorEmittedWhenNarrowingDisabled(): void
 	{
 		$this->withTempIncluderAndTarget(function (string $projectRoot) {
@@ -301,11 +291,10 @@ final class LatteRoutingParserTest extends BaseTestCase
 	}
 
 	/**
+	 * With narrowing disabled the fingerprint uses the empty-store hash, even with a populated store.
+	 *
 	 * @group latte2
 	 */
-	// Opt-in gate: the fingerprint's own store-derived component must equal the value a real,
-	// permanently-empty store would produce - proven against a store that is genuinely POPULATED
-	// (so this cannot pass merely because nothing was ever captured).
 	public function testFingerprintUsesTheStableEmptyHashWhenNarrowingDisabledEvenWithAPopulatedStore(): void
 	{
 		$latte = "{varType int \$n}\n{include 'partial.latte', w => \$n}\n";

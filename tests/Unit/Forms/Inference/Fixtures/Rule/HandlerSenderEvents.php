@@ -5,9 +5,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 
-// The argument an event's firing code passes `$this` at is the object the handler was registered on: nette/forms'
-// `onRender` and an application form's `onAnchor`, and an event of a first-party form fired as `$this->onSelect($this,
-// …)` give the form.
+/**
+ * The argument an event's firing code passes `$this` at is the object the handler was registered on.
+ */
 final class HandlerSenderEvents extends Control
 {
 
@@ -52,7 +52,7 @@ final class HandlerSenderEvents extends Control
 
 }
 
-// A handler registered on two forms of different classes reads the join of both.
+/** A handler registered on two forms of different classes reads the join of both. */
 final class HandlerSenderTwoClasses extends Control
 {
 

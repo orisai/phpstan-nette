@@ -6,9 +6,9 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Presenter;
 use Nette\Bridges\ApplicationLatte\Template;
 
-// How newer nette/application versions spell the two control-side properties: NATIVELY TYPED with
-// no default, so neither is ever isInitialized() until the factory writes it - and a factory that
-// got no control never does.
+/**
+ * The control-side properties natively typed without a default, as newer nette/application versions spell them.
+ */
 class FactoryVarsTypedControlTemplateReplica extends Template
 {
 

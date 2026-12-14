@@ -20,9 +20,10 @@ use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\LabelledButton;
 
-// The vendor-semantics table on its own, as a pure function of (macro kind, component identity).
-// Every row is read off vendor's compiled output rather than off any intuition about what a macro
-// "means" - see MacroSuitability's own header for the four compiled forms it encodes.
+/**
+ * The vendor-semantics table as a pure function of macro kind and component identity, each row read off vendor's
+ * compiled output.
+ */
 final class MacroSuitabilityTest extends PHPStanTestCase
 {
 
@@ -35,8 +36,10 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		ControlReference::KIND_NAME_ATTR,
 	];
 
-	// {input}/{inputError}/{label}/n:name each compile into a method Nette\Forms\Container does not
-	// declare, so none of them can address a container - and the container's own macro can.
+	/**
+	 * {input}/{inputError}/{label}/n:name each compile into a method Nette\Forms\Container does not declare, so none
+	 * can address a container; the container's own macro can.
+	 */
 	public function testNoControlMacroCanAddressAContainerAndTheContainerMacroCan(): void
 	{
 		$container = new ComponentIdentity(ComponentIdentity::KIND_CONTAINER, [Container::class]);
@@ -52,8 +55,10 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		self::assertNull($this->suitability()->mismatch(ControlReference::KIND_CONTAINER, $container));
 	}
 
-	// A container with no recorded class is still a container: the kind comes from the channel the
-	// shape recorded it in, and no class evidence is needed to know a control macro cannot reach it.
+	/**
+	 * A container with no recorded class is still a container: the kind comes from the channel the shape recorded it
+	 * in.
+	 */
 	public function testAClasslessContainerIsStillOutOfReachOfAControlMacro(): void
 	{
 		self::assertSame(
@@ -65,8 +70,10 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		);
 	}
 
-	// {formContainer} offsets what it is given, and Nette\Forms\Controls\BaseControl is no
-	// ArrayAccess - while every macro that renders a control is right at home on one.
+	/**
+	 * {formContainer} offsets what it is given, and Nette\Forms\Controls\BaseControl is no ArrayAccess, while every
+	 * macro rendering a control is right on one.
+	 */
 	public function testAControlCanBeRenderedButNotScopedInto(): void
 	{
 		$control = new ComponentIdentity(ComponentIdentity::KIND_CONTROL, [TextInput::class]);
@@ -81,9 +88,10 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		}
 	}
 
-	// The recorded class is equal to or WIDER than the runtime one, so only a definite NO transfers.
-	// Three ways of not having one: a class that IS a container, an INTERFACE any container could
-	// still implement (PHPStan answers maybe, and maybe is not evidence), and no class at all.
+	/**
+	 * The recorded class is equal to or wider than the runtime one, so only a definite no transfers: a container class,
+	 * an interface and no class prove nothing.
+	 */
 	public function testOnlyAClassDefinitelyUnrelatedToAContainerIsScopedIntoWrongly(): void
 	{
 		$isOne = new ComponentIdentity(ComponentIdentity::KIND_CONTROL, [Control::class]);
@@ -97,9 +105,10 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		self::assertNull($this->suitability()->mismatch(ControlReference::KIND_CONTAINER, $mixed));
 	}
 
-	// Button::getLabel() and HiddenField::getLabel() are vendor's own `return null`, so {label} on
-	// one of them renders nothing at all. Both hierarchies inherit it, and the controls that DO
-	// override it - Checkbox and the two list controls, whose labels are the point of them - do not.
+	/**
+	 * Button::getLabel() and HiddenField::getLabel() return null; Checkbox and the two list controls override it and
+	 * are not label-bypassing.
+	 */
 	public function testTheLabelBypassingControlsAreExactlyTheTwoVendorHierarchies(): void
 	{
 		foreach ([SubmitButton::class, ImageButton::class, HiddenField::class, CsrfProtection::class] as $class) {
@@ -124,9 +133,10 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		}
 	}
 
-	// THE SUBCLASS PIN. Ancestry is not the question - the DECLARING class of getLabel() is. A
-	// project button that overrides it renders a label again, and a real application's own submit
-	// button subclass (which does not override) is why the other direction matters.
+	/**
+	 * A project button overriding getLabel() renders a label again: the declaring class of getLabel() decides, not
+	 * ancestry.
+	 */
 	public function testAButtonThatOverridesGetLabelIsNeverReported(): void
 	{
 		self::assertNull(
@@ -146,8 +156,10 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		);
 	}
 
-	// A button is a control like any other for every macro that renders one: {input send} is how a
-	// button is MEANT to be rendered, and only the label question has a different answer.
+	/**
+	 * A button is a control like any other for every macro rendering one: only the label question has a different
+	 * answer.
+	 */
 	public function testALabellessControlIsOnlyWrongForTheLabelMacro(): void
 	{
 		$button = new ComponentIdentity(ComponentIdentity::KIND_CONTROL, [SubmitButton::class]);
@@ -157,8 +169,7 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		self::assertNull($this->suitability()->mismatch(ControlReference::KIND_NAME_ATTR, $button));
 	}
 
-	// Two classes joined from two branches: the verdict has to hold for BOTH, or the macro is right
-	// on one of the paths this component can take.
+	/** Two classes joined from two branches: the verdict holds only where it holds for both. */
 	public function testAJoinedClassSetIsReportedOnlyWhenEveryMemberBypassesItsLabel(): void
 	{
 		self::assertSame(
@@ -177,8 +188,7 @@ final class MacroSuitabilityTest extends PHPStanTestCase
 		);
 	}
 
-	// A class name the reflector cannot place, and an empty class set, are both the analyser
-	// declining to say - never evidence that a label is missing.
+	/** A class name the reflector cannot place and an empty class set are no evidence that a label is missing. */
 	public function testAnUnplaceableOrEmptyClassSetProvesNothing(): void
 	{
 		foreach ([['Ghost\\NoSuchControl'], [], null] as $classes) {

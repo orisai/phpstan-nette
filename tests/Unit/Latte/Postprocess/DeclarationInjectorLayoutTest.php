@@ -23,9 +23,10 @@ use function assert;
 use function dirname;
 use function substr_count;
 
-// The injector over the committed raw snapshots of every Latte line: the same latteMain /
-// latteMain_ctx{i} / block methods come out of the Latte 3 layout (main(array $ʟ_args): void plus
-// the head in prepare(): array) as out of Latte 2's, so nothing after the injector knows the line.
+/**
+ * The injector over the raw snapshots of every Latte line: the same latteMain, latteMain_ctx{i} and block methods come
+ * out of each layout.
+ */
 final class DeclarationInjectorLayoutTest extends BaseTestCase
 {
 

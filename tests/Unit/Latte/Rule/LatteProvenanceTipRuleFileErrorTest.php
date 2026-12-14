@@ -11,10 +11,10 @@ use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\RecordingDependencyTracker;
 
-// Mirrors LatteFixStrippingRuleFileErrorTest: appendTip() is a private static method taking
-// (IdentifierRuleError, string, DependencyTracker), so it is reflection-invokable directly, with no
-// Scope/Node involved - the brief lists `file` among the properties appendTip() must preserve, and
-// this is the dedicated test for that property the review flagged as missing.
+/**
+ * Pins that appendTip(), the private static method of the decorator invoked here by reflection without a scope or a
+ * node, keeps the file of the error.
+ */
 final class LatteProvenanceTipRuleFileErrorTest extends BaseTestCase
 {
 

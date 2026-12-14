@@ -131,9 +131,6 @@ final class RenderFactsSnapshotTest extends PHPStanTestCase
 		}
 	}
 
-	// Every class of the corpus is loaded first, as an analysis of its paths finds every one: a file declaring two
-	// classes is otherwise found by its second class only once another test has loaded it.
-
 	/**
 	 * @return list<string>
 	 */
@@ -141,6 +138,8 @@ final class RenderFactsSnapshotTest extends PHPStanTestCase
 	{
 		$names = [];
 		foreach (Finder::findFiles('*.php')->from($root) as $file) {
+			// Loaded first: a file declaring two classes is otherwise found by its second class only once another test
+			// has loaded it.
 			require_once (string) $file;
 			foreach ((new NodeFinder())->findInstanceOf(
 				$this->parser('currentPhpVersionRichParser')->parseFile((string) $file),

@@ -75,20 +75,20 @@ final class SpecificFormSubclass extends Control
 	}
 
 	/**
-	 * A constructor calling a build method is not read by ConstructorFormShapeResolver's statement
-	 * predicate — a helper registering controls is not inert — so the old engine opens the shape. The
-	 * trace reads the constructor and the build methods it calls, so all four resolve their controls;
-	 * a control a build method adds on some paths only is optional.
+	 * A constructor calling build methods: the trace reads the constructor and the build methods it
+	 * calls, so all four resolve their controls, a helper registering controls being no inert
+	 * statement. A control a build method adds on some paths only is optional.
+	 * The four reach their controls through three descents.
 	 *
 	 * The handed-container pair is the descent that DOES exist, and it resolves exactly. Those two are
 	 * the sensitive half of this fixture: they go through resolveContainerParam(), whose registration
 	 * gate is one of the sites the add* name answers.
 	 *
-	 * The last one is the third descent, and the one that used to be missing: a build method declared
-	 * on the FORM and called on the form the factory holds. It folded in nothing and did not open
-	 * either, so `alpha` and `beta` were missing from a CLOSED shape — a false absence that predated
-	 * the adds annotation entirely. It is now descended into, on the strength of its own body
-	 * registering, and resolves exactly.
+	 * The last one is the third descent: a build method declared on the FORM and called on the form
+	 * the factory holds. It is descended into on the strength of its own body registering, and
+	 * resolves exactly, so `alpha` and `beta` are in the CLOSED shape. Folding in nothing without
+	 * opening would make them a false absence, independent of any adds annotation.
+	 * Each of the three descents resolves its controls exactly.
 	 */
 	public function shapes(): void
 	{

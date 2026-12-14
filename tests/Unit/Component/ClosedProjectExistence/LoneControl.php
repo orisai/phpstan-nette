@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\ClosedProjectExistence;
 
 use Nette\Application\UI\Control;
 
-// No class extends it.
+/** No class extends it. */
 class LoneControl extends Control
 {
 

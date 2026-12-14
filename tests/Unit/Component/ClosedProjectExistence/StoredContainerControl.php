@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\ClosedProjectExistence;
 
 use Nette\Application\UI\Control;
 
-// A container written into an array or a static property gets children through the copy.
+/** A container written into an array or a static property gets children through the copy. */
 final class StoredContainerControl extends Control
 {
 

@@ -12,37 +12,37 @@ use Ublaboo\DataGrid\DataGrid;
 final class CreateComponentUiForm extends Control
 {
 
-	// OK: AppForm extends Nette\Application\UI\Form.
+	/** OK: AppForm extends Nette\Application\UI\Form. */
 	protected function createComponentApplicationForm(): AppForm
 	{
 		return new AppForm();
 	}
 
-	// OK: declared directly as Nette\Application\UI\Form.
+	/** OK: declared directly as Nette\Application\UI\Form. */
 	protected function createComponentPlainUiForm(): UiForm
 	{
 		return new UiForm();
 	}
 
-	// ERROR: RawForm extends Nette\Forms\Form (not UI\Form).
+	/** ERROR: RawForm extends Nette\Forms\Form (not UI\Form). */
 	protected function createComponentArticleForm(): RawForm
 	{
 		return new RawForm();
 	}
 
-	// ERROR: bare Nette\Forms\Form.
+	/** ERROR: bare Nette\Forms\Form. */
 	protected function createComponentBareForm(): FormsForm
 	{
 		return new FormsForm();
 	}
 
-	// OK: not a form at all.
+	/** OK: not a form at all. */
 	protected function createComponentGrid(): DataGrid
 	{
 		return new DataGrid();
 	}
 
-	// OK: not a createComponent method, even though it returns a Forms\Form.
+	/** OK: not a createComponent method, even though it returns a Forms\Form. */
 	protected function buildHelperForm(): RawForm
 	{
 		return new RawForm();

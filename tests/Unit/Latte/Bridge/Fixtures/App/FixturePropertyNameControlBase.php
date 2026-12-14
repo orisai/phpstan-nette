@@ -12,10 +12,10 @@ use function is_file;
 use function lcfirst;
 use const DIRECTORY_SEPARATOR;
 
-// Replica of the app's content control base: the template NAME comes from a class property, and
-// only a null property derives a name - from the directory basename, never the short class name.
-// The property default lives here so an entry subclass can override it, which is what makes the
-// resolved default an entry-class question rather than a declaring-class one.
+/**
+ * A control base naming its template by a class property; only a null property derives the name, from the directory
+ * basename, resolved on the entry class.
+ */
 class FixturePropertyNameControlBase extends Control
 {
 

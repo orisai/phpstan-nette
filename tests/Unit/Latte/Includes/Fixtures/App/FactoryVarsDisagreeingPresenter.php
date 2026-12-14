@@ -7,11 +7,11 @@ use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\TemplateFactory;
 
 /**
+ * A presenter creating templates both ways: the inherited vendor createTemplate() its dispatch uses and a standalone
+ * factory call for a mail body, so nothing may be claimed.
+ *
  * @property-read DefaultTemplate $template
  */
-// A PRESENTER creating templates both ways: the inherited vendor createTemplate() its dispatch uses
-// and a standalone factory call for a mail body. Being a presenter is not enough - which shape a
-// given template came from is still unknown, so nothing may be claimed.
 final class FactoryVarsDisagreeingPresenter extends Presenter
 {
 

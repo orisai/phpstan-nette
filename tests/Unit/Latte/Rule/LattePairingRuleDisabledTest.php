@@ -82,9 +82,9 @@ final class LattePairingRuleDisabledTest extends RuleTestCase
 		return [__DIR__ . '/phpstan-test.neon'];
 	}
 
-	// Dormancy pin (Task-4 review I1): orisai.nette.latte.enabled off means no findings AND no walk/cache
-	// cost - the conflict fixture that fires in LattePairingRuleTest stays silent, and the cache
-	// directory is never even created (the short-circuit precedes remember()).
+	/**
+	 * With orisai.nette.latte.enabled off the conflict fixture stays silent and the cache directory is never created.
+	 */
 	public function testFlagOffIsFullyDormantOnAConflictFixture(): void
 	{
 		$this->analyse([self::FixtureDir . '/PairingNarrowerDeclarationPresenter.php'], []);

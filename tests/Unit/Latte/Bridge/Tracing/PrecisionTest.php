@@ -46,7 +46,7 @@ final class PrecisionTest extends PHPStanTestCase
 
 	use VersionGroupGate;
 
-	// phpstan/phpstan-nette's list.
+	/** The early-terminating methods phpstan/phpstan-nette lists. */
 	private const NETTE_EARLY_TERMINATING = [
 		Component::class => ['error'],
 		Presenter::class => [
@@ -223,8 +223,10 @@ final class PrecisionTest extends PHPStanTestCase
 		self::assertSame($filters, $actualFilters);
 	}
 
-	// A renderer whose render the trace does not see: what each way into it does on every path returning from it is
-	// certain, a guard throwing before it included.
+	/**
+	 * A renderer whose render the trace does not see: what each way into it does on every returning path is certain, a
+	 * guard throwing before it included.
+	 */
 	public function testRegistrationsOfARendererWithoutASeenRenderStayCertain(): void
 	{
 		$facts = $this->walk()->factsFor(PrecisionUnrenderedMailer::class);
@@ -248,9 +250,10 @@ final class PrecisionTest extends PHPStanTestCase
 		self::assertSame([], $facts->getOpenFilterSites());
 	}
 
-	// A presenter building a template per action and handing it on: what each action assigns on its template is certain
-	// for that template's file, a guard redirecting or throwing before the template exists takes nothing from it, and
-	// a text response, a string cast and a response whose send() the trace reads rendering it are renders.
+	/**
+	 * What each action assigns on the template it builds and hands on is certain for that template's file; text
+	 * responses, string casts and read send() bodies render.
+	 */
 	public function testTemplatesAPresenterBuildsPerActionKeepTheirOwnAssignments(): void
 	{
 		$facts = $this->walk()->factsFor(PrecisionPdfPresenter::class);
@@ -275,8 +278,10 @@ final class PrecisionTest extends PHPStanTestCase
 		], $described);
 	}
 
-	// Every path of a presenter redirects before its render: it renders no view and no layout, and is no renderer of
-	// the templates its discovery links to it; one that renders a template is.
+	/**
+	 * A presenter whose every path redirects before its render renders no view and no layout and is no renderer of its
+	 * discovered templates.
+	 */
 	public function testAPresenterWhosePathsAllRedirectRendersItsTemplatesOnlyElsewhere(): void
 	{
 		$facts = $this->walk()->factsFor(PrecisionHomepagePresenter::class);
@@ -309,8 +314,10 @@ final class PrecisionTest extends PHPStanTestCase
 		));
 	}
 
-	// A template a presenter creates carries what its createTemplate() chain registers: the override, the trait method
-	// it calls under an alias, and the parent factory that one calls.
+	/**
+	 * A template carries what its createTemplate() chain registers: the override, the trait method it calls under an
+	 * alias, and the parent factory.
+	 */
 	public function testATemplateFromAnAliasedCreateTemplateChainCarriesItsRegistrations(): void
 	{
 		self::assertSame([
@@ -319,7 +326,7 @@ final class PrecisionTest extends PHPStanTestCase
 		], $this->described(PrecisionDownloadPresenter::class));
 	}
 
-	// A template converted to a string renders, wherever the expression stands.
+	/** A template converted to a string renders, wherever the expression stands. */
 	public function testAStringConversionAnywhereIsARender(): void
 	{
 		$files = [];
@@ -340,8 +347,10 @@ final class PrecisionTest extends PHPStanTestCase
 		], $files);
 	}
 
-	// Paths joining where the code decides nothing, a send ending the action early and the action's end entering
-	// shutdown(), still give why one lacks a variable.
+	/**
+	 * Paths joining where the code decides nothing, an early send and the action's end entering shutdown() still give
+	 * why one lacks a variable.
+	 */
 	public function testPathsJoiningOutsideABranchNameTheirReason(): void
 	{
 		$reasons = [];
@@ -354,11 +363,10 @@ final class PrecisionTest extends PHPStanTestCase
 		self::assertSame(['early' => 'conditionally', 'late' => 'conditionally'], $reasons);
 	}
 
-	// A value is followed through locals: an alias of a template or of the renderer is the same object, a template a
-	// helper returns is the one it built, a parameter is what the caller passes, and a value a loop leaves in a local
-	// for its next run reaches it there. Objects created with the renderer keep it in their fields, a cycle of them
-	// included, and a call on one runs on it. A template stored where nothing follows it - a static property, the
-	// renderer's own property, an object whose code is not read - stays open.
+	/**
+	 * Values are followed through locals, helper returns, parameters, loops and objects created with the renderer; a
+	 * template stored where nothing follows it stays open.
+	 */
 	public function testIdentityFollowsValuesThroughLocals(): void
 	{
 		self::assertSame([
@@ -386,10 +394,10 @@ final class PrecisionTest extends PHPStanTestCase
 		], $this->labelled(PrecisionIdentityControl::class));
 	}
 
-	// A method that never returns ends the path only after its body ran: what it assigns before sending the template is
-	// rendered, one only throwing renders nothing, an override of a terminating method does its work first, a vendor
-	// method rendering the template before it exits renders it - one earlyTerminatingMethodCalls names too -, and a
-	// conditional call leaves the other arm alive.
+	/**
+	 * A method that never returns ends the path only after its body ran, an override of a terminating method included;
+	 * a conditional call leaves the other arm alive.
+	 */
 	public function testNeverReturningMethodsRunBeforeTheyEndThePath(): void
 	{
 		self::assertSame([
@@ -407,8 +415,10 @@ final class PrecisionTest extends PHPStanTestCase
 		));
 	}
 
-	// A trait method called under any alias is followed: renamed with a visibility change, chosen with insteadof and
-	// the other one aliased, aliased in a trait another trait uses, and a static one.
+	/**
+	 * A trait method called under any alias is followed: with a visibility change, chosen with insteadof, through a
+	 * nested trait, and static.
+	 */
 	public function testTraitMethodsCalledUnderAnAliasAreFollowed(): void
 	{
 		self::assertSame([
@@ -483,9 +493,10 @@ final class PrecisionTest extends PHPStanTestCase
 		return $described;
 	}
 
-	// The terminating calls of an API presenter end only the arms that make them: a catch arm calling a `@return never`
-	// method, a guard sending an error, a sendResponse() override PHPStan's earlyTerminatingMethodCalls name. The action
-	// still renders its template as a string, with what its trait's createTemplate() registers.
+	/**
+	 * Terminating calls end only the arms making them: a never-returning method in a catch, an error sent by a guard
+	 * and an earlyTerminatingMethodCalls override.
+	 */
 	public function testTerminatingCallsEndOnlyTheArmsMakingThem(): void
 	{
 		$facts = $this->walk(self::NETTE_EARLY_TERMINATING)->factsFor(PrecisionApiHelpPresenter::class);

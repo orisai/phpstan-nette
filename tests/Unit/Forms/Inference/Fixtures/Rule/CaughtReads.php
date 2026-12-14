@@ -8,9 +8,9 @@ use Nette\InvalidArgumentException;
 use RuntimeException;
 use Throwable;
 
-// A read inside a try catching what a missing component throws is guarded where the component may exist: a name held
-// on some paths only and a name an open shape does not know. A name a closed shape lacks stays certain, and a catch of
-// another class, a read in the catch and a read in a closure created inside the try are not guarded.
+/**
+ * A read inside a try catching what a missing component throws is guarded where the component may exist.
+ */
 final class CaughtReads extends Control
 {
 

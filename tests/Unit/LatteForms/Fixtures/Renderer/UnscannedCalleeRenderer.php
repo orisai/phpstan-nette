@@ -2,9 +2,9 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer;
 
-// The deliberate asymmetry's pin: this form is handed - array-wrapped, exactly as the corpus spells
-// it - to a callee no fold ever sees declared. "No callee fact" keeps meaning "assumed clean", and
-// flipping that would open every hand-over into vendor code.
+/**
+ * This form is handed, array-wrapped, to a callee no fold sees declared: no callee fact means assumed clean.
+ */
 final class UnscannedCalleeRenderer extends PairingControl
 {
 

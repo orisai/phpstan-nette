@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 use function PHPStan\dumpType;
 
-// The rows of design-rulings.md 2026-12-08 for forms in an open project: a read in a class of a name its subclasses
+// The subclass rows for forms in an open project: a read in a class of a name its subclasses
 // change.
 class MSubclassRowsOrderControl extends Control
 {
@@ -107,7 +107,7 @@ final class MSubclassRowsFactoryTwo extends MSubclassRowsAbstractFactoryControl
 
 }
 
-// A protected property holding a form (design-rulings.md 2026-12-11): a concrete class reads as it writes the property, an abstract one as extended by code the project does not see.
+/** A protected property holding a form: a concrete class reads as it writes the property, an abstract one as extended by code the project does not see. */
 class MSubclassRowsHolderControl extends Control
 {
 

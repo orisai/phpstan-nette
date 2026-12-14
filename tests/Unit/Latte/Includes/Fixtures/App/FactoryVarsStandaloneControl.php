@@ -8,11 +8,11 @@ use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\TemplateFactory;
 
 /**
+ * A component whose createTemplate() override bypasses the vendor body: the factory gets no control, and both variables
+ * keep the implicit null of their untyped properties.
+ *
  * @property-read DefaultTemplate $template
  */
-// A component whose createTemplate() override bypasses the vendor body: the factory gets no
-// control, so neither variable is WRITTEN - and both are still exported, because the vendor
-// declares them untyped and an untyped property keeps its implicit null.
 final class FactoryVarsStandaloneControl extends Control
 {
 

@@ -16,9 +16,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\ReadPointTraitByReference;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\ReadPointTraitByValue;
 
-// A trait method's read is answered in the class using it: the scope tier of the walk for that class alone
-// (ScopeFacts::inContext()), so a call taking the form by reference in one using class does not end the proof in the
-// other; without the class the trait method answers at the syntax tier (every variable argument may be written).
+/** A trait method's read is answered in the class using it; without the class it is answered at the syntax tier. */
 final class ReadPointTraitContextTest extends PHPStanTestCase
 {
 

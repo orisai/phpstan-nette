@@ -8,9 +8,9 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Rules\Rule;
 use function method_exists;
 
-// Every rule the extension registers except dumpTrace()'s, run as one.
-
 /**
+ * Every rule the extension registers except dumpTrace()'s, run as one.
+ *
  * @implements Rule<Node>
  */
 final class EveryRuleButTheDump implements Rule

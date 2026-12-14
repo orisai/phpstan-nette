@@ -6,9 +6,8 @@ use PHPStan\Rules\Arrays\NonexistentOffsetInArrayDimFetchRule;
 use PHPStan\Rules\Rule;
 
 /**
- * Exercises the CORE PHPStan offsetAccess.notFound rule directly (not a project rule), since
- * FormReplicatorType::hasOffsetValueType() is what this rule consults - a dumpType fixture only
- * checks the resolved type, never the presence/absence of this error.
+ * The core offsetAccess.notFound rule on replicator offsets, the error FormReplicatorType::hasOffsetValueType()
+ * decides.
  *
  * @extends InferenceRuleTest<NonexistentOffsetInArrayDimFetchRule>
  */

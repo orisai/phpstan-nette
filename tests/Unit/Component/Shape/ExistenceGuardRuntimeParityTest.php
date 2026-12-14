@@ -18,8 +18,10 @@ use function class_implements;
 use function class_parents;
 use function get_class;
 
-// A read of a child a container does not hold throws exactly ExistenceGuard::THROWN on the installed line, so a catch
-// of it or of a supertype handles the read.
+/**
+ * A read of a child a container does not hold throws exactly ExistenceGuard::THROWN on the installed line, so a catch
+ * of it or of a supertype handles the read.
+ */
 final class ExistenceGuardRuntimeParityTest extends BaseTestCase
 {
 

@@ -20,9 +20,10 @@ use function dirname;
 use function implode;
 use function sort;
 
-// The rows of design-rulings.md 2026-12-08 for component existence, the fixtures the whole scanned code, in one project
-// type: a read in a class of a name its subclasses change.
 /**
+ * Component existence over the subclass rows fixtures, the whole scanned code, in one project type: a read in a class
+ * of a name its subclasses change.
+ *
  * @extends RuleTestCase<JudgedRule>
  */
 abstract class SubclassRowsExistenceCase extends RuleTestCase

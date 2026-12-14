@@ -5,9 +5,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 use Nette\Application\UI\Control;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 
-// A public method the builder hands the form writes defaults: the form its class's calls hand it is checked, an int
-// written into a text control read back as written (the owner: "It likely works, but I'd still report it because it
-// indicates field lacks validation").
+/**
+ * A public method handed the form writes defaults: an int into a text control is reported, read back as written.
+ */
 final class HelperParamDefaults extends Control
 {
 

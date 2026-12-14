@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 
-// No subclass, no test double.
+/** No subclass, no test double. */
 class HelperControl extends Control
 {
 

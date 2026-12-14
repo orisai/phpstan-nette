@@ -28,9 +28,10 @@ final class LatteConventionNameCollectorTest extends RuleTestCase
 
 	private bool $discoveryStoreEnabled = true;
 
-	// The receiver TYPE is what says which class's convention directory the name lands in, and only
-	// a Scope can answer that. Every other setFile shape in the fixture is deliberately not a
-	// bare-name write: a full path, an empty name, a non-constant argument.
+	/**
+	 * The other setFile shapes of the fixture are no bare-name writes: a full path, an empty name, a non-constant
+	 * argument.
+	 */
 	public function testCollectsTheReceiverClassAndTheBareNameOnly(): void
 	{
 		self::assertSame([ConventionNameWidget::class . '|uploadAgreement'], $this->collected());

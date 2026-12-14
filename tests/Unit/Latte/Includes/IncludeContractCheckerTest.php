@@ -87,9 +87,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		);
 	}
 
-	// A depth-cap cut (a straight, non-cyclic chain deeper than ContextResolver::DEPTH_CAP) must
-	// never surface as orisai.nette.latte.includeCycle from ANY member of the chain - only a true on-stack
-	// cycle cut may (see testDynamicUnknownAndCycleDiagnostics above for that case).
+	/** A chain deeper than the depth cap reports no includeCycle from any member; only an on-stack cycle does. */
 	public function testDeepNonCyclicChainReportsNoIncludeCycleFromAnyMember(): void
 	{
 		$dir = TempDirectory::path('latte-cap-cycle-test');
@@ -186,9 +184,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		self::assertContains('orisai.nette.latte.unknownBlock', $this->idsFor('unknown-block-includer.latte'));
 	}
 
-	// C3d: a file with zero modeled incoming edges cannot be proven standalone (Nette's
-	// auto-layout/setFile()/component-callback wiring attaches invisibly), so its own
-	// {include #ghost} must stay silent rather than false-close on an unknowable block.
+	/** A file with no modelled incoming edge cannot be proven standalone, so its unknown block stays silent. */
 	public function testUnknownBlockSuppressedForZeroIncomingEdgeFile(): void
 	{
 		$dir = $this->isolatedDir('latte-unknown-block-orphan');
@@ -201,8 +197,6 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Control for the above: same unresolved block, but with a modeled includer edge - its graph
-	// is positively modeled, so the diagnostic must still fire.
 	public function testUnknownBlockStillReportedForGraphConnectedFile(): void
 	{
 		$dir = $this->isolatedDir('latte-unknown-block-connected');
@@ -216,9 +210,10 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// C3e: a file with a `@`-prefixed basename cannot be proven standalone even if it has
-	// incoming Latte edges, because Nette's auto-layout discovery ({layout '@layout.latte'})
-	// attaches extenders invisibly by convention, so its own {include #ghost} must stay silent.
+	/**
+	 * A file with an at-prefixed basename is never proven standalone, incoming edges or not: auto-layout discovery
+	 * attaches extenders by convention.
+	 */
 	public function testUnknownBlockSuppressedForAtPrefixedBasename(): void
 	{
 		$dir = $this->isolatedDir('latte-unknown-block-at-prefix');
@@ -232,8 +227,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Control for the above: same unresolved block, but with a regular (non-@) basename and
-	// a modeled includer edge - its graph is positively modeled, so the diagnostic must still fire.
+	/** The same unresolved block in a file with a regular basename and a modelled includer edge is still reported. */
 	public function testUnknownBlockStillReportedForRegularBasenameWithIncomingEdge(): void
 	{
 		$dir = $this->isolatedDir('latte-unknown-block-regular-basename');
@@ -247,8 +241,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Layout-slot idiom, end to end: layout.latte's {ifset #slot}{include #slot}{/ifset} must not
-	// report orisai.nette.latte.unknownBlock once an extender (page.latte) declares {block slot}.
+	/** The layout-slot idiom {ifset #slot}{include #slot}{/ifset} is silent once an extender declares the block. */
 	public function testUnknownBlockNotReportedWhenExtenderDeclaresSlot(): void
 	{
 		$dir = $this->isolatedDir('latte-slot-checker');
@@ -262,8 +255,6 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Negative control: no extender declares this name, so the layout's own {include #slot} must
-	// still be reported.
 	public function testUnknownBlockStillReportedWhenNoExtenderDeclaresSlot(): void
 	{
 		$dir = $this->isolatedDir('latte-slot-checker-negative');
@@ -308,12 +299,10 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		);
 	}
 
-	// The checker must feed narrowed (store-overlaid) provided types into the
-	// definite-NO check, not just ContextResolver. maybe-mismatch-includer.latte provides
-	// `int|string` (wide) for a declared `int` target - a "maybe", stays silent above. Seeding a
-	// captured entry that narrows the SAME arg to `string` (disjoint from the declared `int`) must
-	// turn that "maybe" into a definite mismatch - narrowing only ever ADDS true mismatches, never
-	// removes or fabricates one.
+	/**
+	 * A captured entry narrowing an argument to a type disjoint from the declared one turns a maybe into a definite
+	 * mismatch.
+	 */
 	public function testNarrowedDisjointProvidedTypeNewlyReportsMismatch(): void
 	{
 		$scratchDir = $this->isolatedDir('narrowed-mismatch');
@@ -355,14 +344,10 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// ambig-target.latte itself has ZERO outgoing sites, so checking it directly is vacuous - the
-	// valve under test (checkDeclaredVar's "count($providedTypes) < count($contexts)") only ever
-	// runs against an outgoing site of the file being checked, and only ever gates checkMismatch()
-	// (the earlier "$providedTypes === []" branch handles the fully-absent case on its own, before
-	// the valve is even reached). ambig-mid.latte is that site's real owner: two incoming contexts
-	// (ambig-parent-a passes $maybe as a conflicting string, ambig-parent-b does not pass it at
-	// all), so its own {include 'ambig-target.latte'} (no args) must stay silent rather than report
-	// a mismatch off the one context that does carry the conflicting type.
+	/**
+	 * A file entered with two contexts, one not passing a variable, stays silent on an include of a target declaring
+	 * it.
+	 */
 	public function testVarMissingInOnlySomeContextsNotReported(): void
 	{
 		$ids = $this->idsFor('ambig-mid.latte');
@@ -371,27 +356,18 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		self::assertNotContains('orisai.nette.latte.includeMissingVariable', $ids);
 	}
 
-	// Control for the above: same shape, but ambig-mid-solo.latte has a SINGLE (non-passing)
-	// includer, so $maybe is absent from every one of its (one) contexts - the valve never applies
-	// and the earlier "not provided anywhere, no default" branch must still report.
 	public function testVarMissingInSingleNonPassingContextIsReported(): void
 	{
 		self::assertContains('orisai.nette.latte.includeMissingVariable', $this->idsFor('ambig-mid-solo.latte'));
 	}
 
-	// Reproduces the checker/resolver per-tag scope drift: ContextResolver::buildEdgeContext
-	// merges the includer's topLevelVars for {layout}/{extends} (the child's finished main scope
-	// by the time control reaches the layout), but the checker used to compute "provided" via a
-	// tag-blind array_merge($context->getVars(), $typed['vars']) that never saw those locals -
-	// see EdgeScope, now the single source of per-tag provided-scope logic for both.
+	/** A {layout}/{extends} site sees the includer's top-level vars, as the context resolver builds them. */
 	public function testLayoutSiteSeesIncluderTopLevelVars(): void
 	{
 		self::assertNotContains('orisai.nette.latte.includeMissingVariable', $this->idsFor('layout-drift-child.latte'));
 	}
 
-	// Same drift, opposite direction: the old tag-blind checker code merged in the includer's OWN
-	// context vars even for {sandbox}, which only ever provides its explicit args - producing a
-	// false includeTypeMismatch against a var the target never actually receives from the includer.
+	/** A {sandbox} provides only its explicit args, so a type conflict of an includer-only variable is silent. */
 	public function testSandboxSiteStaysSilentOnIncluderOnlyTypeConflict(): void
 	{
 		self::assertNotContains(
@@ -447,13 +423,10 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Same-file, PARAM-LESS block dispatch reaches its body via real Latte's universal
-	// get_defined_vars()+extract($ʟ_args) prolog - a {foreach}-scoped loop variable (never a
-	// formally declared var anywhere) genuinely reaches such a block at runtime (confirmed via a
-	// direct Latte\Engine probe), a channel EdgeScope's own approximation (the includer's
-	// FORMALLY-declared vars only) cannot see. Checking a body {varType} against that
-	// approximation here would produce a false includeMissingVariable against a value the block
-	// genuinely receives - degrade instead (OPEN).
+	/**
+	 * A same-file param-less block receives the whole scope at runtime, which the edge scope cannot see, so its body
+	 * {varType} degrades.
+	 */
 	public function testSameFileParamlessBlockBodyVarTypeDegradesSilently(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-samefile-paramless');
@@ -472,11 +445,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// The ambient-reach blind spot only threatens the MISSING dimension (a name absent from
-	// EdgeScope's own approximation might still genuinely arrive via get_defined_vars()). It does
-	// NOT threaten MISMATCH: checkMismatch() only ever runs when the name was EXPLICITLY seen via
-	// ArgTyper - the same visibility channel cross-file blocks use - independent of same-file-ness
-	// or ambient reach. A definitely-wrong explicit arg must still be reported here.
+	/** An explicit argument of a definitely wrong type to a same-file param-less block is still reported. */
 	public function testSameFileParamlessBlockBodyVarTypeMismatchReportedWhenArgExplicit(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-samefile-paramless-mismatch');
@@ -492,9 +461,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Control for the above: a block WITH its own declared param never receives the
-	// get_defined_vars() fallback at all (real Latte only emits it for fully param-less blocks),
-	// so an own param is never ambient-reach-ambiguous - same-file dispatch stays checked for it.
+	/** A block with its own declared param never gets the scope fallback, so a missing own param is reported. */
 	public function testSameFileBlockOwnParamMissingReported(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-samefile-ownparam');
@@ -513,8 +480,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// F2 pin: an imported file's own top-level {varType} must never join its block's contract -
-	// the block's own contract is exactly its own params + its own body varTypes, nothing else.
+	/** A block's contract is its own params and its body {varType}s, never an imported file's top-level {varType}. */
 	public function testImportedFileTopLevelVarTypeNeverJoinsBlockContract(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-f2');
@@ -549,9 +515,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Two extenders declaring the same slot name with different contracts is genuinely ambiguous
-	// - never guess which one applies (OPEN), mirroring the per-context ambiguity valve one
-	// dimension over (which defining FILE, not which caller context).
+	/** Two extenders declaring the same slot with different contracts stay silent. */
 	public function testAmbiguousBlockOriginStaysSilent(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-ambiguous-origin');
@@ -604,10 +568,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// A block's own declared param binds POSITIONALLY at the call site; ArgTyper only recognizes
-	// `name: expr`/`name => expr` pairs, so a bare positional argument for it is invisible to the
-	// provided-scope computation - trusting an unrelated same-named ambient value there would risk
-	// a false report, so own-param names are dropped from the contract entirely on such an edge.
+	/** ArgTyper sees no positional argument, so own-param names are dropped from the contract on such an edge. */
 	public function testPositionalBlockArgDegradesRatherThanFalselyReportingMissing(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-positional');
@@ -624,12 +585,10 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// The positional-drop above only unset()s $paramContract - but blockContract() then merges
-	// $paramContract with $bodyVarTypes, and the untyped-own-param + body-{varType} pairing this
-	// feature blesses (testBlockUntypedNativeParamIsNotReported) puts the SAME name into both, so
-	// the merge silently re-adds the name the guard just dropped. missingExempt stays empty here
-	// because $ownParams !== [], so the re-added name falsely reports orisai.nette.latte.includeMissingVariable
-	// on a runtime-satisfied positional edge. The drop must apply to the MERGED contract.
+	/**
+	 * The positional drop applies to the merged contract, so a body {varType} for an own param does not re-add the
+	 * dropped name.
+	 */
 	public function testPositionalArgWithBodyVarTypeForOwnParamDoesNotFalselyReportMissingSameFile(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-positional-bodyvartype-samefile');
@@ -648,8 +607,6 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Cross-file counterpart of the above - same false positive, target block and includer split
-	// across two files.
 	public function testPositionalArgWithBodyVarTypeForOwnParamDoesNotFalselyReportMissingCrossFile(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-positional-bodyvartype-crossfile');
@@ -669,9 +626,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Control for both cases above: a NAMED-arg edge to the identical own-param + body-varType
-	// block must stay fully contract-checked - the merged-contract drop is scoped to
-	// ArgTyper::hasPositionalArgs() sites only, never a blanket exemption for the pairing.
+	/** A named-argument edge to the same block stays checked: the drop applies to positional sites only. */
 	public function testNamedArgWithBodyVarTypeForOwnParamStillReportsMismatch(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-named-bodyvartype-control');
@@ -688,12 +643,10 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// All-contexts semantics, one dimension over from the file-edge case
-	// (testVarMissingInOnlySomeContextsNotReported): user.latte's own {include item} block edge
-	// (cross-file, checkable - not the same-file ambient-reach shape above) is checked against
-	// EVERY context user.latte itself can be entered with - parent-a.latte provides $label
-	// ambiently, parent-b.latte does not, so the block edge must stay silent rather than guess
-	// which caller is "real".
+	/**
+	 * A cross-file block edge is checked against every context of its file, so a variable one includer provides stays
+	 * silent.
+	 */
 	public function testBlockVarProvidedInOnlySomeIncluderContextsStaysSilent(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-ambig-context');
@@ -712,8 +665,6 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Control for the above: a SINGLE non-providing includer context has no ambiguity to hide
-	// behind, so the missing report must still fire.
 	public function testBlockVarMissingInSingleNonProvidingContextIsReported(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-single-context');
@@ -731,14 +682,10 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// F4 (carried from declaration consistency): BlockMacros::extractMethod only emits the
-	// universal extract($ʟ_args) fallback for a FULLY param-less block - the moment a block
-	// declares even one own param, it switches to a positional-only prologue that never extracts
-	// an unmatched named arg (CrossFileScopeParityTest::testOwnParamBlockNeverExtractsUnmatchedExtraArg
-	// pins this at runtime). `extra` here matches neither $label (the own param) nor anything else
-	// bindable - a true "extra" - so it must never count as provided to $extra's own body
-	// {varType} contract entry, a DIFFERENT name from the own param. `label: 'hi'` satisfies the
-	// own param via a matched named arg so this probe isolates the extra's effect alone.
+	/**
+	 * A block with an own param never extracts an unmatched named argument, so it provides nothing to a body {varType}
+	 * of that name.
+	 */
 	public function testUnmatchedNamedExtraNotProvidedToOwnParamBlock(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-f4-extra-not-provided');
@@ -761,10 +708,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Control for the fix above: the identical edge shape against a PARAM-LESS block - real
-	// Latte's get_defined_vars()+extract($ʟ_args) prolog DOES bind an unmatched named arg there
-	// (F4's other, already-modeled half), so this must stay clean; the own-param gate must never
-	// touch this path.
+	/** A param-less block extracts an unmatched named argument, so the same edge stays clean. */
 	public function testUnmatchedNamedExtraStillProvidedToParamlessBlock(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-f4-extra-paramless-control');
@@ -781,8 +725,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 		}
 	}
 
-	// Control for the fix above: a named arg MATCHING the own param's own name is a matched arg,
-	// not an extra - it must still satisfy the own param's contract entry after the fix.
+	/** A named argument matching the own param's name still satisfies it. */
 	public function testMatchedNamedArgStillSatisfiesOwnParamAfterExtraFix(): void
 	{
 		$dir = $this->isolatedDir('latte-block-contract-f4-matched-control');

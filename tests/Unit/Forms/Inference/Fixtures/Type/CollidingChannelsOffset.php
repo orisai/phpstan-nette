@@ -72,7 +72,7 @@ final class CollidingChannelsOffset
 		);
 	}
 
-	// A container handed to a first-party helper holds what the helper adds, and the union keeps both arms.
+	/** A container handed to a first-party helper holds what the helper adds, and the union keeps both arms. */
 	public function aDegradedArmJoinsTheUnionWithoutPoisoningIt(bool $flag): void
 	{
 		$form = new AppForm();
@@ -88,7 +88,7 @@ final class CollidingChannelsOffset
 		);
 	}
 
-	// A control handed to another control's setHtmlAttribute() keeps its class: the read is a control or the container.
+	/** A control handed to another control's setHtmlAttribute() keeps its class: the read is a control or the container. */
 	public function anOpaqueSlotDoesNotShadowTheContainer(bool $flag): void
 	{
 		$form = new AppForm();

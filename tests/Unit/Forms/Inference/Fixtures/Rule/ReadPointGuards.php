@@ -7,10 +7,10 @@ use Nette\Application\UI\Form;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
 
-// Reads of a name a form holds on some paths only: a guard through an alias of the container read, a read after the
-// add in the same branch, through the variable holding the container, a container variable rebound later, a read in
-// a closure created after the add and in the row factory of the add itself are not reported; the read after the
-// branch, through an alias written twice and in a closure created before the add are.
+/**
+ * Reads of a name a form holds on some paths only: guarded, same-branch and later-closure reads are not reported; a
+ * read after the branch, through a twice-written alias or in an earlier closure is.
+ */
 final class ReadPointGuards extends Control
 {
 

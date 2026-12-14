@@ -69,9 +69,6 @@ final class CapturedOverlayTest extends BaseTestCase
 		}
 	}
 
-	// Opt-in gate: a disabled overlay must ignore a store entry that WOULD
-	// narrow the type if enabled - "no store reads" is provable exactly here, since the store
-	// genuinely contains a matching, valid entry and the overlay still must not apply it.
 	public function testDisabledOverlayIgnoresAMatchingStoreEntry(): void
 	{
 		$dir = $this->scratchDir();

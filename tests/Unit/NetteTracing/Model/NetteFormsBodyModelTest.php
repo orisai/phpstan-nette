@@ -9,9 +9,8 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function array_keys;
 
 /**
- * What models/NetteFormsBaseControl.php claims of the installed nette/forms (each supported line): a control's
- * constructor creates no child and sets its caption and value, and the control loads the submitted value once attached
- * to a submitted form.
+ * What the nette/forms control model claims of the installed package: a control's constructor creates no child, and the
+ * control loads the submitted value once attached.
  */
 final class NetteFormsBodyModelTest extends BaseTestCase
 {

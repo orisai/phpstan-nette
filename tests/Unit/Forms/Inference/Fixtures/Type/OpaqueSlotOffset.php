@@ -12,12 +12,12 @@ use function PHPStan\Testing\assertType;
  * about the VALUE alone: the component is still the TextInput/SelectBox that was added, and that
  * class is recorded in the shape's componentTypes.
  *
- * FormShapeProjector::offset() used to answer mixed for every such name. The slots channel already
- * held it, so ShapePath::hasShapedChild() was true and childType()'s componentTypes arm could
- * never be reached - the class was shadowed and thrown away. ContainerModel's leaf arm, the channel
- * every .latte goes through, has always declined an opaque slot and fallen to componentTypes, so
- * the same expression answered with the real control class in a template and with mixed in the
- * builder.
+ * FormShapeProjector::offset() answers such a name with the class from componentTypes, although
+ * the slots channel holds it too and ShapePath::hasShapedChild() is true for it: answering mixed
+ * would shadow the class and throw it away.
+ * ContainerModel's leaf arm, the channel every .latte goes through, declines an opaque slot and
+ * falls to componentTypes the same way, so one expression answers with the real control class in
+ * a template and in the builder.
  *
  * The value axis is unchanged and still unknown: FormShapeUnknownAccessRule reports
  * orisai.nette.forms.partiallyUnknown for these names (pinned by

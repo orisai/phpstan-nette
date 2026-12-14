@@ -85,9 +85,8 @@ final class DeclarationInjectorTest extends BaseTestCase
 
 	public function testMainAndPrepareRenamedEvenWithoutInjectedParams(): void
 	{
-		// No templateType/headerVarType/{parameters} at all - main()/prepare() would stay
-		// zero-parameter, a compatible override of Latte\Runtime\Template. Renamed anyway: the
-		// rename is an unconditional invariant of every generated class, not a per-file decision.
+		// No templateType, headerVarType or {parameters}: main()/prepare() stay zero-parameter, and the
+		// methods are renamed still, as in every generated class.
 		$php = $this->process("{layout 'parent.latte'}\n{var int \$x = 1}\n{\$x}\n");
 
 		self::assertStringContainsString('function latteMain()', $php);
@@ -539,9 +538,8 @@ final class DeclarationInjectorTest extends BaseTestCase
 
 	public function testExtraBlockArgTypeNeverOverridesBodyVarTypeForParamlessBlock(): void
 	{
-		// Same per-variable priority, param-less-block-args-channel side (F4/probe-5): a body
-		// {varType} must win over extraBlockArgTypes()'s own compile-time ArgTyper inference too,
-		// not only over a narrowing-store captured type.
+		// The same per-variable priority on the param-less block args channel: a body {varType} wins
+		// over the compile-time ArgTyper inference of extraBlockArgTypes() too, not only over a captured type.
 		$dir = $this->isolatedDir('paramless-body-vartype-pin');
 		$latte = "{define b}{varType Foo \$x}{\$x}{/define}\n{include b, x: 'val'}\n";
 		FileSystem::write($dir . '/wrap.latte', $latte);
@@ -602,12 +600,10 @@ final class DeclarationInjectorTest extends BaseTestCase
 		}
 	}
 
-	// F4 (probe-5 parity: CrossFileScopeParityTest::testImportExplicitIncludeArgWinsOverParamAndLocal)
-	// - explicit include-args bind into a PARAM-LESS block via Latte's universal extract($ʟ_args),
-	// independent of whether the block declares a matching param. The paired runtime probe pins
-	// 'explicit-arg' actually winning at runtime; these pin the model no longer reporting
-	// $x undefined for it and typing it live (never falling back to mixed).
-
+	/**
+	 * Explicit include args bind into a param-less block through extract($ʟ_args), typed live, whether or not it
+	 * declares a matching param.
+	 */
 	public function testParamlessDefineBlockMaterializesParamFromNamedIncludeArgSameFile(): void
 	{
 		$dir = $this->isolatedDir('paramless-define-samefile');
@@ -744,13 +740,8 @@ final class DeclarationInjectorTest extends BaseTestCase
 
 	public function testExplicitNamedArgWinsOverSameNamedCallerLocalInRecursiveSelfInclude(): void
 	{
-		// Regression pin (real-world shape: a navigation control template's
-		// recursive menu {define item}): a block that includes ITSELF, where
-		// the callee's own materialized param name collides with the CALLER's (its own) same-named
-		// param - the call site's own explicit arg must win (round-1 parity probe
-		// testImportExplicitIncludeArgWinsOverParamAndLocal: extract($ʟ_args) always overwrites a
-		// same-named caller local), never silently fall back to threading the caller's own unrelated
-		// value through untouched.
+		// A block including itself, its materialized param named like the caller's own: the call site's
+		// explicit arg wins, as extract($ʟ_args) overwrites a same-named caller local.
 		$dir = $this->isolatedDir('recursive-self-include-arg-wins');
 		$latte = "{define item}{\$item}{if \$item}{include item, item: 'CHILD'}{/if}{/define}\n"
 			. "{include item, item: 'ROOT'}\n";

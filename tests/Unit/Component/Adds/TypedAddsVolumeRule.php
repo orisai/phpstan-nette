@@ -19,10 +19,11 @@ use function strrpos;
 use function substr;
 
 /**
+ * What each analysed file sends to the end of the run: the facts kept, the sites typed and the methods of each
+ * declaration.
+ *
  * @implements Rule<CollectedDataNode>
  */
-// What each analysed file sends to the end of the run: the facts kept, the sites typed, and the methods of each
-// declaration.
 final class TypedAddsVolumeRule implements Rule
 {
 

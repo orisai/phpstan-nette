@@ -14,8 +14,10 @@ use Tests\OriPhpstan\Nette\Toolkit\FreedIds;
 use function gc_collect_cycles;
 use function spl_object_id;
 
-// The walk makes a context per body and drops one it did not memoise after the body: a context whose evidence was asked
-// stays alive for the walk, so none made later takes its identity and its evidence.
+/**
+ * A context whose evidence was asked stays alive for the walk, so no context made later takes its identity and its
+ * evidence.
+ */
 final class ComponentAddExtractorIdentityTest extends BaseTestCase
 {
 

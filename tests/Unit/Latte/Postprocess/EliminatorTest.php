@@ -79,9 +79,10 @@ final class EliminatorTest extends BaseTestCase
 		self::assertStringContainsString('echo $url', $php);
 	}
 
-	// Latte 3.1.8 escapes the content of <title> and <textarea> with escapeRcData() and an attribute holding an HTML
-	// document (srcdoc) with formatSrcdocAttribute() and escapeHtmlAttr(); earlier releases with escapeText(),
-	// formatAttribute() and escapeAttr().
+	/**
+	 * Latte 3.1.8 escapes title, textarea and srcdoc content with escapeRcData() and formatSrcdocAttribute(); earlier
+	 * releases with escapeText() and formatAttribute().
+	 */
 	public function testRcDataAndHtmlDocumentAttributeEscapingUnwrapped(): void
 	{
 		InstalledVersionsGuard::requireLatteMajor(3);
@@ -97,7 +98,7 @@ final class EliminatorTest extends BaseTestCase
 		self::assertSame(2, substr_count($php, 'echo $h;'));
 	}
 
-	// Latte 3.1.8 applies the URL check null-safely: (($ʟ_tmp = $url) === null ? null : checkUrl($ʟ_tmp)).
+	/** Latte 3.1.8 applies the URL check null-safely: (($ʟ_tmp = $url) === null ? null : checkUrl($ʟ_tmp)). */
 	public function testNullSafeUrlCheckUnwrapped(): void
 	{
 		InstalledVersionsGuard::requireLatteMajor(3);
@@ -109,7 +110,6 @@ final class EliminatorTest extends BaseTestCase
 		self::assertStringContainsString('echo $url;', $php);
 	}
 
-	// A null-safe filter the template writes keeps its guard: only the identity left by an unwrapped URL check goes.
 	public function testNullSafeTemplateFilterKeepsItsGuard(): void
 	{
 		if (InstalledVersionsGuard::latteLine() !== '3.1') {
@@ -164,8 +164,10 @@ final class EliminatorTest extends BaseTestCase
 		self::assertStringNotContainsString('Tracer', $php);
 	}
 
-	// Latte 2 emits printClass(); exit; into prepare(), Latte 3 into the head the injector folds into
-	// latteMain: the body stays reachable and a prepare left empty by the drop goes with it.
+	/**
+	 * Latte 2 emits printClass(); exit; into prepare(), Latte 3 into the head: the body stays reachable and an emptied
+	 * prepare goes.
+	 */
 	public function testTemplatePrintDroppedKeepsTheBodyReachable(): void
 	{
 		$php = $this->process("{templatePrint}\n{varType string \$x}\n{\$x}\n");

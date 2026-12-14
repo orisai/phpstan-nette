@@ -24,14 +24,8 @@ use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
 /**
- * Runs every `// => Type` dumpType fixture in a SINGLE PHPStan analysis (the process and
- * container boot dominate, so one run for all fixtures is ~80x faster than spawning a
- * process per fixture) and asserts each fixture's dumped types against its comments. The
- * batched result is memoised per concrete test class.
- *
- * A `// !! message` comment expects exactly that error reported on its own line. A fixture with
- * at least one of them must match every non-dumpType error reported in it, line by line; the
- * errors of a fixture without them are not checked.
+ * Runs every dumpType fixture of a test class in one PHPStan analysis and asserts its `// => Type` comments; a fixture
+ * with `// !! message` comments expects exactly those errors, each on its line.
  */
 abstract class BatchedDumpTypeTestCase extends BaseTestCase
 {

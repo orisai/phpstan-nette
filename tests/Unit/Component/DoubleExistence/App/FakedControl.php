@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\DoubleExistence\App;
 
 use Nette\Application\UI\Control;
 
-// Doubled by a hand-written double declaring createComponentFaked().
+/** Doubled by a hand-written double declaring createComponentFaked(). */
 class FakedControl extends Control
 {
 

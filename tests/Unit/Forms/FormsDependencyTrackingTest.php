@@ -62,8 +62,10 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 		self::assertFalse($recorder->hasActiveFrame(), 'the tracked frame must be closed again');
 	}
 
-	// A stored answer that read a contributor set stays valid only while the validator folds the same fingerprint; with
-	// no validator nothing can verify it, and it is computed again.
+	/**
+	 * A stored answer that read a contributor set stays valid only while the validator folds the same fingerprint;
+	 * without a validator it is computed again.
+	 */
 	public function testAContributorFingerprintIsValidOnlyWhileTheValidatorFoldsTheSameOne(): void
 	{
 		$recorder = new DependencyRecorder();
@@ -106,8 +108,10 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 		self::assertSame([[FormsValueExtension::class, FormsValueExtension::sourceKey(__FILE__)]], $tracker->values);
 	}
 
-	// PHPStan records a dependency for the analysed file and, outside its walk, for the scope's file too: a key handed
-	// over again in the same context and on the same side of the walk is skipped, and the collector ends with the same.
+	/**
+	 * A key handed over again in the same context and on the same side of the walk is skipped, and the collector ends
+	 * with the same.
+	 */
 	public function testAKeyHandedOverAgainRecordsNothingNewAndIsSkipped(): void
 	{
 		$container = self::getContainer();

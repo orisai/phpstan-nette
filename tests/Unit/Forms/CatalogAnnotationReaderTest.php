@@ -141,9 +141,7 @@ final class CatalogAnnotationReaderTest extends PHPStanTestCase
 	}
 
 	/**
-	 * The control class behind a vendor factory is Nette's own declared return type, read live —
-	 * nothing restates it. Every factory the value catalog types has to answer here, including the
-	 * ones whose value type disagrees with what their class alone would say.
+	 * The control class of every vendor factory the value catalog types is Nette's own declared return type, read live.
 	 */
 	public function testVendorControlClassComesFromNettesOwnReturnType(): void
 	{
@@ -173,9 +171,8 @@ final class CatalogAnnotationReaderTest extends PHPStanTestCase
 	}
 
 	/**
-	 * addInteger()/addFloat() build a TextInput, which the class ladder alone would call `text`; the
-	 * write spec is the one vendor fact the class cannot supply, so it is declared beside the value
-	 * type and nowhere else.
+	 * addInteger() and addFloat() build a TextInput: their write spec is declared beside the value type, the one vendor
+	 * fact the class does not give.
 	 */
 	public function testVendorWriteSpecOverridesOnlyWhereTheClassCannotSayIt(): void
 	{
@@ -332,11 +329,7 @@ final class CatalogAnnotationReaderTest extends PHPStanTestCase
 		return $specs;
 	}
 
-	/**
-	 * An omitted class operand is filled from the declared return type rather than left for the
-	 * caller to rediscover, so the two sources of one class produce one spec and the model cannot
-	 * resolve the explicit spelling any differently from the omission.
-	 */
+	/** An omitted class operand is the declared return type, so the explicit and the omitted spelling give one spec. */
 	public function testAddsTagOnOneLineTakesItsClassFromTheDeclaredReturnType(): void
 	{
 		self::assertSame([['name', 0, 'Nette\Forms\Controls\TextInput']], $this->addsSpecs('addSingleLine'));

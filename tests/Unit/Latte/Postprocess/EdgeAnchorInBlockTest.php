@@ -20,8 +20,10 @@ use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function sort;
 use function strpos;
 
-// A file include inside a block body has its statement in the block's own method, not in a
-// latteMain clone: the edge anchor sits right before that statement there, on every Latte line.
+/**
+ * A file include inside a block has its edge anchor right before its statement in the block's own method, on every
+ * Latte line.
+ */
 final class EdgeAnchorInBlockTest extends BaseTestCase
 {
 
@@ -52,9 +54,9 @@ final class EdgeAnchorInBlockTest extends BaseTestCase
 		}
 	}
 
-	// Two contexts agreeing on every name the anchor records ($user) while differing on a name the
-	// target declares itself ($mode, never captured): the shared block method gets one anchor per
-	// context, each keyed by its own context, right before the include statement.
+	/**
+	 * Two contexts agreeing on every recorded name get one anchor each in the shared block method, keyed by context.
+	 */
 	public function testAgreeingContextsEachAnchorInsideTheBlockMethod(): void
 	{
 		$projectRoot = $this->project("{varType string \$mode}\n{\$user}{\$mode}\n");
@@ -96,8 +98,7 @@ final class EdgeAnchorInBlockTest extends BaseTestCase
 		}
 	}
 
-	// The block method's $user is the union of both contexts (mixed): a capture there would loosen
-	// the type each edge already has, so no anchor is emitted anywhere.
+	/** Contexts disagreeing on a recorded name would loosen it in the shared block method, so no anchor is emitted. */
 	public function testDisagreeingContextsGetNoBlockAnchor(): void
 	{
 		$projectRoot = $this->project("{\$user}\n");
@@ -115,9 +116,7 @@ final class EdgeAnchorInBlockTest extends BaseTestCase
 		}
 	}
 
-	// A named arg's expression is evaluated in the shared block method, whose $extra is typed from
-	// the one context that provides it: captured under the other context's key it would be that
-	// context's type, so a name any context lacks counts as disagreement and no anchor is emitted.
+	/** A name one context lacks counts as disagreement when args are captured, so no anchor is emitted. */
 	public function testNameMissingFromOneContextGetsNoBlockAnchorWhenArgsAreCaptured(): void
 	{
 		$projectRoot = $this->project("{\$user}{\$item}\n", "{include 'x.latte', item: \$extra}");

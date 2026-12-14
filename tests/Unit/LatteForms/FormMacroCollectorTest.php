@@ -201,8 +201,10 @@ final class FormMacroCollectorTest extends BaseTestCase
 		);
 	}
 
-	// Latte 2 wraps an unquoted word in double quotes (PhpWriter::formatWord()), so rows-$id interpolates; Latte 3
-	// parses it as the subtraction 'rows' - $id, which names nothing.
+	/**
+	 * Latte 2 wraps an unquoted word in double quotes, so rows-$id interpolates; Latte 3 parses it as the subtraction
+	 * 'rows' - $id, which names nothing.
+	 */
 	public function testAnUnbracedVariableInANameIsInterpolatedOnLatte2Only(): void
 	{
 		$sites = TestAdapter::create()->extractFacts(
@@ -370,11 +372,10 @@ final class FormMacroCollectorTest extends BaseTestCase
 		);
 	}
 
-	// The cache is shared across runs and outlives any one shape of these classes, so the payload
-	// must be plain arrays: a serialized object graph would be revived into whatever the classes
-	// look like on the next run.
 	public function testCachedSitesAreStoredAsPlainArraysAndRebuildAcrossInstances(): void
 	{
+		// The cache outlives any one shape of these classes: a serialized object graph would be revived into whatever
+		// the classes look like on the next run.
 		$root = $this->projectRoot();
 		$relPath = self::FIXTURE_DIR . '/attr-form-uppercase.latte';
 		$directory = TempDirectory::path('latteforms-collector-test');
@@ -429,8 +430,10 @@ final class FormMacroCollectorTest extends BaseTestCase
 		$cache->clear();
 	}
 
-	// The sites are read by the harvested engine: one with another syntax reads the same source again, never the sites
-	// the default syntax stored.
+	/**
+	 * The sites are read by the harvested engine: one with another syntax reads the same source again, never the sites
+	 * the default syntax stored.
+	 */
 	public function testAnotherHarvestedEngineReadsTheSitesAgain(): void
 	{
 		$root = $this->projectRoot();
@@ -494,10 +497,9 @@ final class FormMacroCollectorTest extends BaseTestCase
 		}
 	}
 
-	// A bare {inputError} reads the last rendered control and names none; only Latte 2 FormMacros
-	// accepts it.
-
 	/**
+	 * A bare {inputError} reads the last rendered control and names none; only Latte 2 FormMacros accepts it.
+	 *
 	 * @group latte2
 	 */
 	public function testBareInputErrorIsNotAReference(): void

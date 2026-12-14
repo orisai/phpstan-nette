@@ -16,9 +16,10 @@ use function trim;
 use const ARRAY_FILTER_USE_KEY;
 use const PHP_BINARY;
 
-// The discovery build of a corpus whose template value reads a form component, so Forms folds its registration index
-// during the walks: each first-party file is parsed once while the kept files hold the corpus, and a file no renderer
-// reads is parsed once however few files are kept.
+/**
+ * The discovery build parses each first-party file once while the kept files hold the corpus, and a file no renderer
+ * reads once however few are kept.
+ */
 final class DiscoveryBuildParseCountTest extends BaseTestCase
 {
 

@@ -30,10 +30,7 @@ use function chmod;
 final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 {
 
-	// Opt-in gate: disabled must never write, even into an already-existing,
-	// already-populated store directory - proven by seeding real content first and asserting the
-	// directory's file listing is byte-for-byte unchanged after processNode() runs with data that
-	// WOULD trigger a write if enabled.
+	/** A disabled writer never writes, even into a populated store directory. */
 	public function testDisabledNeverWritesEvenIntoAnAlreadyPopulatedStoreDirectory(): void
 	{
 		$dir = $this->scratchDir();
@@ -91,10 +88,10 @@ final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 		}
 	}
 
-	// A changed template passes its narrowing on one include per run: the tip bounds the runs left by the longest chain of
-	// includes below a changed template, and says it cannot where that chain passes a block include.
-
 	/**
+	 * The tip bounds the runs left by the longest include chain below a changed template, and says it cannot past a
+	 * block include.
+	 *
 	 * @param array<string, string> $templates
 	 *
 	 * @dataProvider provideRunsLeft
@@ -162,8 +159,10 @@ final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 		];
 	}
 
-	// The writer's errors and its writes depend on the store on disk, never on the collected data
-	// alone, so reuseCollectedDataRuleErrors must never skip it: it declares a value no two runs share.
+	/**
+	 * The writer depends on the store on disk, so reuseCollectedDataRuleErrors never skips it: it declares a value no
+	 * two runs share.
+	 */
 	public function testTheWriterIsNeverReplayedFromAPreviousRun(): void
 	{
 		$dir = $this->scratchDir();
@@ -289,8 +288,8 @@ final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 
 			$rule = $this->writer($dir);
 
-			// a.latte was genuinely reanalyzed this run (e.g. a pipeline change that stopped
-			// emitting the anchor it used to) but LatteEdgeScopeCollector captured nothing for it -
+			// a.latte was reanalyzed this run (a pipeline change that stopped emitting its anchor, say)
+			// but LatteEdgeScopeCollector captured nothing for it -
 			// only the file marker collector reports it.
 			$data = new CollectedDataNode(
 				['/project/a.latte' => [LatteAnalyzedFileMarkerCollector::class => ['a.latte']]],

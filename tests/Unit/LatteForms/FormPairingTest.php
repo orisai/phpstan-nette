@@ -144,8 +144,10 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertCount(1, (new FormPairing($store, ...$this->traced()))->formsFor(self::TEMPLATE, 'simpleForm'));
 	}
 
-	// A second template reading the same pairing is answered from the memo, and still has to depend
-	// on every file the first answer was read from.
+	/**
+	 * A second template reading the same pairing is answered from the memo and still depends on every file the first
+	 * answer was read from.
+	 */
 	public function testAMemoisedPairingReplaysWhatItsFirstAnswerRead(): void
 	{
 		$pairing = new FormPairing(
@@ -250,8 +252,10 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup([], 'nope'));
 	}
 
-	// A container only some paths attach holds what its shape says where it is there, as PHPStan reads an optional key
-	// of an array shape: a name its closed shape lacks is absent (the owner's ruling of 2026-12-13).
+	/**
+	 * A container only some paths attach holds what its shape says where it is there, as PHPStan reads an optional key
+	 * of an array shape.
+	 */
 	public function testMaybePresentContainerIsAClosedPathWhereItIsThere(): void
 	{
 		$form = $this->singleForm([ConditionalRenderer::class], 'conditionalForm');
@@ -309,7 +313,6 @@ final class FormPairingTest extends FormShapeTestCase
 		);
 	}
 
-	// A container built in a method and attached as a component holds what the method added to it.
 	public function testAContainerAttachedAsABuiltComponentHoldsWhatItsBuilderAdded(): void
 	{
 		$form = $this->singleForm([OpaqueContainerRenderer::class], 'opaqueForm');
@@ -623,8 +626,10 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertSame(ResolvedForm::LOOKUP_ABSENT, $form->lookup(['meta'], 'nope', true));
 	}
 
-	// A value names no component the adds of code outside the builder could add: what first-party code adds decides
-	// nothing about it, and it is never judged (LatteFormsRule would judge it on every run).
+	/**
+	 * A value names no component the adds of code outside the builder could add: what first-party code adds decides
+	 * nothing about it, and it is never judged.
+	 */
 	public function testAValueIsNeverUnresolvedOnlyBecauseOfOutsideAdds(): void
 	{
 		$form = new ResolvedForm(
@@ -672,7 +677,7 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertSame(ResolvedForm::LOOKUP_UNRESOLVED, $form->lookup(['rows', 'add'], 'line'));
 	}
 
-	// A decimal own child name is an int key of the shape's maps, and the hint names it as the string it is.
+	/** A decimal own child name is an int key of the shape's maps, and the hint names it as the string it is. */
 	public function testANumericOwnChildIsNamedAsTheSimilarOwnChild(): void
 	{
 		$inner = self::shape(['line' => Certainty::HAPPENS], [], [], new UnknownInfo(), 'App\\Row');
@@ -723,15 +728,10 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertNull($form->identify(['classless', '*'], 'line', true));
 	}
 
-	// The measured false positive this shape resolution exists to prevent, and the two halves of why
-	// it happens. A builder that hands its form to a helper which attaches a replicator has exactly
-	// two possible shapes: with the replicator (the helper was followed) or without it (it was not).
-	// Closing the second one reports every name under the replicator as absent - the two
-	// `question_filter.addNode` findings the corpus produced when the certainty gate was loosened
-	// without following the call. Closing the FIRST cannot: the segment is a known name, and a
-	// replicator's interior is indexed by replica number, so the hop is unresolvable by construction.
-	// So the two are alternatives, not a spectrum - either the helper is followed and the name set
-	// really is complete, or it is not followed and the shape stays open.
+	/**
+	 * A builder handing its form to a helper that attaches a replicator has two shapes: the followed one makes a name
+	 * under the replicator a row, the other stays open.
+	 */
 	public function testAFollowedReplicatorMakesTheNameUnderItARowRatherThanAbsent(): void
 	{
 		$inner = self::shape(['value' => Certainty::HAPPENS], [], [], new UnknownInfo());
@@ -766,10 +766,10 @@ final class FormPairingTest extends FormShapeTestCase
 		);
 	}
 
-	// identify() reads the CHANNEL the shape recorded a component in, not any declared type: a slot
-	// is a control, a container is a container, and an omitted-value component (addSubmit) is a
-	// control the shape carries no slot for at all - which is why the component-type channel has to
-	// be consulted as well, and why `send` here has a class while nothing else records one for it.
+	/**
+	 * identify() reads the channel the shape recorded a component in, not a declared type: a slot is a control, a
+	 * container a container, an addSubmit control a control with no slot.
+	 */
 	public function testIdentifyAnswersFromTheChannelTheShapeRecordedEachComponentIn(): void
 	{
 		$form = $this->singleForm([ClosedRenderer::class], 'simpleForm');
@@ -787,8 +787,10 @@ final class FormPairingTest extends FormShapeTestCase
 		);
 	}
 
-	// The two spellings of one nested path compose here exactly as they do for lookup(), and a hop
-	// that is not a traversable container answers nothing rather than guessing.
+	/**
+	 * The two spellings of one nested path compose as they do for lookup(), and a hop that is no traversable container
+	 * answers nothing.
+	 */
 	public function testIdentifyComposesBothSpellingsOfANestedPath(): void
 	{
 		$form = $this->singleForm([ClosedRenderer::class], 'simpleForm');
@@ -799,9 +801,10 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertNull($form->identify(['address'], 'nope'));
 	}
 
-	// A slot whose VALUE the analyser could not type still knows which control it is: the class lands
-	// in the component-type channel and the slot's own class list stays null, so reading only the
-	// slot would throw away the one piece of evidence the type checks need.
+	/**
+	 * A slot whose value the analyser could not type takes its class from the component-type channel, its own class
+	 * list staying null.
+	 */
 	public function testATypeOpaqueSlotTakesItsClassFromTheComponentTypeChannel(): void
 	{
 		$form = new ResolvedForm(
@@ -834,9 +837,7 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertSame([SubmitButton::class], self::identity($form, [], 'opaque')->getClasses());
 	}
 
-	// A replicator is a Nette\Forms\Container at runtime and the macros cannot tell it from one, so
-	// it answers CONTAINER - with the class the component-type channel carries, which is the only
-	// place a replicator's own class is ever recorded.
+	/** A replicator answers CONTAINER, with the class the component-type channel carries. */
 	public function testAReplicatorIdentifiesAsAContainer(): void
 	{
 		$form = new ResolvedForm(
@@ -862,8 +863,10 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertSame([Container::class], self::identity($form, [], 'rows')->getClasses());
 	}
 
-	// The one shape in which a name's kind is genuinely unknowable: two branches attached it as
-	// different things, so both channels carry it and neither is the answer.
+	/**
+	 * Two branches attaching a name as different things leave its kind unknown: both channels carry it and neither is
+	 * the answer.
+	 */
 	public function testANameTwoBranchesAttachedDifferentlyHasNoIdentity(): void
 	{
 		$form = new ResolvedForm(
@@ -887,9 +890,10 @@ final class FormPairingTest extends FormShapeTestCase
 		);
 	}
 
-	// A hop through a container that is not definitely attached is not a path for the typing, so nothing below it has
-	// an identity there - while the container itself still has one, because presence and kind are independent axes. A
-	// verdict follows the hop, as PHPStan follows an optional key of an array shape.
+	/**
+	 * Nothing below a container that is not definitely attached has an identity, while the container itself has one; a
+	 * verdict follows the hop as PHPStan follows an optional key.
+	 */
 	public function testAMaybeAttachedContainerIsStillAContainerAndAHopForAVerdictOnly(): void
 	{
 		$form = new ResolvedForm(
@@ -915,10 +919,10 @@ final class FormPairingTest extends FormShapeTestCase
 		self::assertSame(ComponentIdentity::KIND_CONTROL, $inside->getKind());
 	}
 
-	// THE GATE, and the whole reason this check reaches further than the absence one. Every reason
-	// the Forms extension calls a LOST-FIELD reason can make a recorded name mean something else, so
-	// it declines; every other reason records something the walk could not ADD, and an add can never
-	// rebind a name Container::addComponent() already holds.
+	/**
+	 * The identity gate declines on every lost-field reason and on no other: only a lost field can make a recorded name
+	 * mean something else.
+	 */
 	public function testTheIdentityGateDeclinesOnLostFieldReasonsAndOnNoOthers(): void
 	{
 		$lost = [...UnknownReason::LOST_FIELD_UNKNOWN_REASONS, UnknownReason::UNRESOLVED_ORIGIN];

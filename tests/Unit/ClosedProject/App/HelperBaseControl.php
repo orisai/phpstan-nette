@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 
-// Abstract, its subclass (HelperBaseChild) does not override the helper.
+/** Abstract, its subclass (HelperBaseChild) does not override the helper. */
 abstract class HelperBaseControl extends Control
 {
 

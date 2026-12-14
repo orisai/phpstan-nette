@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form as UiForm;
 
-// A method running before may add another component under the name the factory creates: the read gives that one.
+/** A method running before may add another component under the name the factory creates: the read gives that one. */
 final class FormCloneLaterAdd extends Control
 {
 

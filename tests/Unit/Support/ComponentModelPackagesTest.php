@@ -20,9 +20,10 @@ use Tests\OriPhpstan\Nette\Toolkit\NoConfiguredCalls;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function array_map;
 
-// Which installed packages relate to nette/component-model (ruling of 2026-11-25): through require, require-dev or
-// conflict, transitively over require and the packages that replace or provide one; a file maps to its package by the
-// installed paths.
+/**
+ * Which installed packages relate to nette/component-model, through require, require-dev or conflict, transitively; a
+ * file maps to its package by the installed paths.
+ */
 final class ComponentModelPackagesTest extends BaseTestCase
 {
 
@@ -110,7 +111,7 @@ final class ComponentModelPackagesTest extends BaseTestCase
 		);
 	}
 
-	// A composer update that changes the relation changes the value the workers' facts depend on.
+	/** A composer update that changes the relation changes the value the workers' facts depend on. */
 	public function testAnUpdateChangingTheRelationInvalidates(): void
 	{
 		$before = $this->installed(['acme/sheet' => ['require' => ['nette/utils' => '^4.0']]]);
@@ -133,7 +134,7 @@ final class ComponentModelPackagesTest extends BaseTestCase
 		);
 	}
 
-	// The real metadata of the installed vendor, as an analysed project's is read.
+	/** The real metadata of the installed vendor, as an analysed project's is read. */
 	public function testInstalledVendor(): void
 	{
 		$packages = ComponentModelPackages::fromProject();

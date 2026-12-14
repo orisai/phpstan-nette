@@ -72,8 +72,7 @@ final class ScopeValueTyperTest extends PHPStanTestCase
 		);
 	}
 
-	// The PHPStan internals the per-body scope pass reaches (docs/internals/supported-versions.md lists them for the
-	// review of a release): a release dropping one fails here, not as a template typed mixed.
+	/** The PHPStan internals the per-body scope pass reaches exist. */
 	public function testThePhpstanInternalsThePassReachesExist(): void
 	{
 		$methods = [
@@ -103,8 +102,10 @@ final class ScopeValueTyperTest extends PHPStanTestCase
 		self::assertTrue(class_exists(ExpressionResultStorage::class));
 	}
 
-	// A description read back is the type the scope gave: shapes stay sealed (a callable array stays callable), lists,
-	// optional and nested keys, class strings, ranges, literals and non-empty types survive the PHPDoc round trip.
+	/**
+	 * A description read back is the type the scope gave: sealed shapes, lists, optional and nested keys, class
+	 * strings, ranges, literals, non-empty types.
+	 */
 	public function testADescriptionReadBackIsTheSameType(): void
 	{
 		$resolver = self::getContainer()->getByType(TypeStringResolver::class);
@@ -132,11 +133,10 @@ final class ScopeValueTyperTest extends PHPStanTestCase
 		});
 	}
 
-
-	// A description is kept only when it reads back as a supertype of what it describes: a name in it may be a type
-	// alias of the class the value came from (PHPStan prints a recursive alias by its name), which the template's global
-	// namespace reads as a class - one colliding with nothing and one naming a real class both become mixed; the
-	// descriptions above read back and stay.
+	/**
+	 * A description is kept only when it reads back as a supertype of what it describes, so a type alias read as a
+	 * class becomes mixed.
+	 */
 	public function testADescriptionReadingBackAsAnotherTypeIsMixed(): void
 	{
 		$resolver = self::getContainer()->getByType(TypeStringResolver::class);

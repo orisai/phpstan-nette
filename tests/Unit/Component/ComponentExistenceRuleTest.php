@@ -192,9 +192,10 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		]);
 	}
 
-	// An arm the trace proves no path enters reports no read or check of a value the trace holds; an arm refused on some
-	// paths only, one the trace decided without assume() (an exact object compared with null) and a finding resting on
-	// the name alone stay.
+	/**
+	 * An arm the trace proves no path enters reports no read or check of a value the trace holds; arms refused on some
+	 * paths only and findings resting on the name alone stay.
+	 */
 	public function testAnArmEveryPathIsRefusedReportsNoRead(): void
 	{
 		$control = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\BranchOutcomes\\RefusedArmsControl';
@@ -220,9 +221,10 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		]);
 	}
 
-	// A component container's offsetGet() never gives null: the right operand of `$this['x'] ?? …` and a `$this['x'] ===
-	// null` arm do not run where the child is held; a foreign ArrayAccess, an array and a child held on some paths
-	// may still fall through.
+	/**
+	 * The right operand of `$this['x'] ?? …` and a `=== null` arm do not run where the child is held; with a foreign
+	 * ArrayAccess, an array or a child held on some paths they may.
+	 */
 	public function testAReadOfAHeldChildNeverGivesNull(): void
 	{
 		$control = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\BranchOutcomes\\CoalescedReadControl';

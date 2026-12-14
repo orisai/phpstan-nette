@@ -15,8 +15,10 @@ use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
-// The classes of an append are resolved once: a later run validates them by the content of the files they were
-// resolved from and the classes found absent, and resolves again only when one of those changed.
+/**
+ * The classes of an append are resolved once and validated later by the content of their files and the classes found
+ * absent.
+ */
 final class ResolvedAppendStoreTest extends PHPStanTestCase
 {
 
@@ -60,8 +62,10 @@ final class ResolvedAppendStoreTest extends PHPStanTestCase
 		self::assertCount(2, $resolutions);
 	}
 
-	// A resolution reusing an answer computed with a question cut has that cut beneath it on every resolution: it is not
-	// stored, kept for the process when resolved with no question open, and resolved once.
+	/**
+	 * A resolution reusing an answer computed with a question cut is not stored, kept for the process when resolved
+	 * with no question open, and resolved once.
+	 */
 	public function testAResolutionWithACutBeneathItOnEveryResolutionIsResolvedOnce(): void
 	{
 		$cache = new Cache(new MemoryCacheStorage());

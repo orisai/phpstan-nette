@@ -15,10 +15,10 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
-// A variable passed by reference between an add and a read may be written by the call: at the syntax tier every
-// variable argument may be, at the scope tier of the body's whole-body pass only those a by-reference parameter takes
-// (Fixtures/Rule/ReadPointEffects.php). Without the scope tier (the read point's other callers) by-reference arguments
-// are not asked.
+/**
+ * A variable passed by reference between an add and a read may be written by the call: every variable argument at the
+ * syntax tier, only by-reference parameters at the scope tier.
+ */
 final class ReadPointByReferenceTest extends PHPStanTestCase
 {
 

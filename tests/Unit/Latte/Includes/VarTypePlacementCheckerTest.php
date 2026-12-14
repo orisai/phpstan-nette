@@ -37,10 +37,7 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 		);
 	}
 
-	// An anonymous {block} (no name at all) is never a call target - TemplateFactExtractor never
-	// records a blockDeclaredVar for it either - so a {varType} at its own top level gets no
-	// exemption from either axis and is checked as an ordinary mid-file local (BlockBodyTracker's
-	// shared name gate, matching TemplateFactExtractor's own blockNames/defineNames one).
+	/** A {varType} at the top level of an anonymous {block} is checked as an ordinary mid-file local. */
 	public function testAnonymousBlockBodyVarTypeIsNotExempt(): void
 	{
 		self::assertSame(
@@ -83,7 +80,7 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 
 	public function testDirectlyAboveForeachNamingTheItemIsSilent(): void
 	{
-		// The owner ruled AGAINST an "the iterable would be the better declaration site" warning -
+		// No warning names the iterable as the better declaration site -
 		// a foreach is a first-class anchor, exactly as it is for PHPStan's own @var.
 		self::assertSame(
 			[],
@@ -199,11 +196,7 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 		);
 	}
 
-	// === the demoted-parameter tip ===
-
-	// A {varType} for a variable the template never binds is a PARAMETER declaration that lost its
-	// header position to a preceding non-header tag: the assignment the message asks for cannot be
-	// written, so the tip names the only real fix.
+	/** A {varType} for a variable the template never binds gets the tip naming the header position, the only fix. */
 	public function testAVariableNeverAssignedAnywhereGetsTheHeaderTip(): void
 	{
 		$diagnostics = $this->diagnosticsFor("{var \$q = 1}\n{varType array<string> \$items}\n{\$items}\n");
@@ -217,8 +210,7 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 		);
 	}
 
-	// Assigned further down: a genuinely misplaced LOCAL declaration, where the message's own remedy
-	// is the right one and the parameter tip would be noise.
+	/** A {varType} for a variable assigned further down is a misplaced local declaration and gets no parameter tip. */
 	public function testAVariableAssignedElsewhereGetsNoTip(): void
 	{
 		$diagnostics = $this->diagnosticsFor("{var \$q = 1}\n{varType string \$x}\n{\$q}\n{var \$x = 'a'}\n");
@@ -247,8 +239,7 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 		self::assertNull($diagnostics[0]->getTip());
 	}
 
-	// An unresolvable {do}/{php} body might assign anything, so "never assigned" is unknown rather
-	// than true - the tip must not claim otherwise.
+	/** An unresolvable {do}/{php} body might assign anything, so the never-assigned tip is suppressed. */
 	public function testAnOpaqueAssignmentAnywhereSuppressesTheTip(): void
 	{
 		$diagnostics = $this->diagnosticsFor(
@@ -300,9 +291,10 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 		);
 	}
 
-	// Only a BARE `{foreach $items as ...}` names its iterable; an expression that merely contains a
-	// variable is not one, matching WrongVariableNameInVarTagRule's `$iterateeExpr instanceof
-	// Variable` gate.
+	/**
+	 * Only a bare `{foreach $items as ...}` names its iterable, as in the iteratee gate of
+	 * WrongVariableNameInVarTagRule.
+	 */
 	public function testForeachOverAnExpressionDoesNotBindTheVariableInsideIt(): void
 	{
 		$diagnostics = $this->diagnosticsFor(
@@ -350,9 +342,7 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 		self::assertSame('orisai.nette.latte.varTypeVariableNotFound', $diagnostics[0]->getIdentifier());
 	}
 
-	// A {do}/{php} body this scanner cannot resolve to a plain variable assignment binds an
-	// unknown set - accepted as an anchor, never name-checked, so an unresolvable expression can
-	// never manufacture a name mismatch.
+	/** A {do}/{php} body not resolvable to a plain assignment is accepted as an anchor, never name-checked. */
 	public function testOpaqueDoBodyIsAcceptedWithoutANameCheck(): void
 	{
 		self::assertSame([], $this->idsFor("{var \$q = 1}\n{varType string \$x}\n{do \$obj->method()}\n"));
@@ -363,12 +353,10 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 		self::assertSame([], $this->idsFor("{var \$q = 1}\n{varType string \$x}\n{php [\$a, \$b] = \$pair}\n"));
 	}
 
-	// === a name already known before this point is accepted, even mismatched ===
-	// Mirrors WrongVariableNameInVarTagRule::processAssign()'s `!$scope->hasVariableType($key)->no()`
-	// guard: a name the scope already knows about is accepted silently regardless of whether it
-	// matches THIS particular anchor - upstream is silent here, so this stays silent too, rather than
-	// inventing a stricter model than the one the owner told us to mirror.
-
+	/**
+	 * A name the scope already knows is accepted even when it mismatches the anchor, as
+	 * WrongVariableNameInVarTagRule::processAssign() does.
+	 */
 	public function testANameKnownFromTheHeaderIsAcceptedEvenWhenItMismatchesTheAnchor(): void
 	{
 		self::assertSame(
@@ -401,8 +389,10 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 		);
 	}
 
-	// processAssign()'s guard also covers the run-of-several-tags case (differentVariable's sibling,
-	// variableNotFound): both fall under the SAME `!$scope->hasVariableType($key)->no()` check.
+	/**
+	 * The known-name guard of processAssign() also covers several assigned variables, so variableNotFound is suppressed
+	 * too.
+	 */
 	public function testAKnownNameSuppressesVariableNotFoundTooOnSeveralAssignedVariables(): void
 	{
 		self::assertSame(
@@ -413,8 +403,7 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 		);
 	}
 
-	// processForeach() has NO such guard upstream (only processAssign()/processStmt() do) - a
-	// foreach mismatch is reported even for a name the header already knows.
+	/** processForeach() has no known-name guard, so a foreach mismatch is reported even for a name the header knows. */
 	public function testAForeachMismatchIsStillReportedEvenWhenTheNameIsKnownFromTheHeader(): void
 	{
 		$diagnostics = $this->diagnosticsFor(
@@ -429,9 +418,7 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 		);
 	}
 
-	// An earlier {do}/{php} this scanner cannot resolve to a plain assignment might bind anything,
-	// so every name is treated as known from that point on - the same MAYBE-counts-as-YES direction
-	// `hasVariableType()->no()` takes on a scope it cannot fully resolve either.
+	/** After an unresolvable {do}/{php} every name counts as known. */
 	public function testAnEarlierOpaqueAssignmentTreatsEveryNameAsKnown(): void
 	{
 		self::assertSame(
@@ -440,8 +427,7 @@ final class VarTypePlacementCheckerTest extends BaseTestCase
 		);
 	}
 
-	// A binding that comes AFTER the {varType} tag must not retroactively make its name "known" -
-	// only what dominates it in the token stream counts, matching a real scope's flow direction.
+	/** A binding after the {varType} tag does not make its name known; only what precedes the tag counts. */
 	public function testANameOnlyBoundAfterTheTagIsStillReportedAsDifferentVariable(): void
 	{
 		$diagnostics = $this->diagnosticsFor(

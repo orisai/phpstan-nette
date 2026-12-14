@@ -64,7 +64,7 @@ final class HarvesterTest extends BaseTestCase
 		);
 	}
 
-	// A test Nette Tester skips on the harvesting PHP (`@phpversion`) has no templates for it.
+	/** A test Nette Tester skips on the harvesting PHP by its phpversion annotation has no templates for it. */
 	public function testATestSkippedOnThePhpVersionIsNotHarvested(): void
 	{
 		$source = new HarvestSource('latte/latte', 'v3.1.10', __DIR__ . '/Fixtures/versioned', ['tests']);

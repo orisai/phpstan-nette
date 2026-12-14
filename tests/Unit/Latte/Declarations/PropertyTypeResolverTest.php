@@ -23,8 +23,10 @@ use function ksort;
 final class PropertyTypeResolverTest extends BaseTestCase
 {
 
-	// UITemplate's `@template C of Control` + `/** @var C */ public Control $control`: a parameter nothing binds stands
-	// for its bound, never for a class named after the letter.
+	/**
+	 * A property typed by a template parameter nothing binds resolves to the parameter's bound, never to a class named
+	 * after the letter.
+	 */
 	public function testUnboundTemplateParameterPropertyResolvesToItsBound(): void
 	{
 		$reflection = new ReflectionClass(TemplateParamPropertyFixture::class);
@@ -77,13 +79,10 @@ final class PropertyTypeResolverTest extends BaseTestCase
 		self::assertSame('array<string>', PropertyTypeResolver::resolve($reflection->getProperty('tags')));
 	}
 
-	// The declared surface is deliberately unfiltered by initialization: a typed property with no
-	// default (absent from getDefaultProperties(), i.e. uninitialized until something writes it) is
-	// a declared parameter exactly like a defaulted one, inherited ones included. Declaring is not
-	// inferring - FactoryProvidedVars::readTemplateClass() answers the opposite question (what does
-	// the factory actually write) and therefore does apply that gate. Only visibility filters here.
-	// See docs/phpstan-latte.md's "A declared property is a parameter even when nothing ever writes
-	// it" limitation for the runtime gap this buys.
+	/**
+	 * A typed property without a default is a declared parameter like a defaulted one, inherited ones included; only
+	 * visibility filters.
+	 */
 	public function testDeclaredSurfaceKeepsTypedPropertiesWithNoDefaultAndDropsOnlyNonPublicOnes(): void
 	{
 		self::assertSame(
@@ -97,9 +96,10 @@ final class PropertyTypeResolverTest extends BaseTestCase
 		);
 	}
 
-	// The generated template class lives in the global namespace, so a docblock type must arrive
-	// there fully qualified against the file that declares the property - the template class's own,
-	// a parent's or a trait's.
+	/**
+	 * A docblock type arrives qualified against the file declaring the property: the template class's own, a parent's
+	 * or a trait's.
+	 */
 	public function testDocblockTypesResolveAgainstTheDeclaringFilesNameScope(): void
 	{
 		$sibling = '\\' . SiblingOption::class;

@@ -6,10 +6,10 @@ use Nette\Bridges\ApplicationLatte\Template;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\LegacyBaseControlReplica;
 use function assert;
 
-// Mirrors the app's legacy base controls' own createTemplate() override:
-// parent::createTemplate() into a local, then setFile()/dynamic-property writes on that
-// local - the real source of the app's KIND_CONVENTION setFile sites, and (via the
-// $template->currency shape) a real control's assignment pattern.
+/**
+ * A createTemplate() override calling parent::createTemplate() into a local, then calling setFile() and writing dynamic
+ * properties on that local.
+ */
 final class ParentCreateTemplateConventionFixture extends LegacyBaseControlReplica
 {
 

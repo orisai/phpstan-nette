@@ -285,11 +285,10 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
-	// An arm the trace proves no path enters (every path handed its condition refused) reports no class-level possible
-	// clone: an if's else, an elseif, the rest after an early return or an assert(), a ternary's arm, the right operand
-	// of `&&` and `||`, a match arm. A match's default arm (the core assumes a strict comparison's false outcome whole,
-	// which proves nothing), an arm refused on some paths only, one the trace decided without assume() and a finding
-	// resting on the cloned value's type stay.
+	/**
+	 * An arm the trace proves no path enters reports no class-level possible clone; an arm refused on some paths only,
+	 * or decided without assume(), stays.
+	 */
 	public function testAnArmEveryPathIsRefusedReportsNoClassLevelClone(): void
 	{
 		$possible = self::possible(FormCloneRefusedArms::class);
@@ -351,10 +350,10 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
-	// A removal anywhere in the analysed files that may detach the form from an object of the class keeps the clone
-	// possible, naming the first one: by the exact type, by a supertype receiver, in a trait, by a name not known, a
-	// detach of the form itself; one that cannot reach it (another receiver, another child, an array, a parent given,
-	// a known name) keeps it certain.
+	/**
+	 * A removal in the analysed files that may detach the form from an object of the class keeps the clone possible,
+	 * naming the first one; one that cannot reach it keeps it certain.
+	 */
 	public function testARemovalInTheAnalysedFilesKeepsTheCloneOfAValueOfAFinalClassPossible(): void
 	{
 		$possible = self::possible(Holding::class);
@@ -378,11 +377,10 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
-	// The receiver and the child of a removal typed `mixed` follow the rulings on explicit and implicit `mixed` as the
-	// adds do: a declared `mixed` or a type that cannot be an object is data, an untyped value counts only where its
-	// method shows a component, where it is read from a component, or where a call gives its parameter a component; a
-	// type allowing an object counts by its object part. A string naming a detaching method counts only in an array with
-	// an object.
+	/**
+	 * The receiver and the child of a removal typed `mixed` count as an add's do: a declared `mixed` is data, an
+	 * untyped value only where a component shows.
+	 */
 	public function testTheReceiverOfARemovalFollowsTheRulingsOnMixed(): void
 	{
 		$possible = self::possible(Holding::class);
@@ -412,10 +410,10 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
-	// An untyped property is data unless a write of the code allowed to write it shows a component (ruling of
-	// 2026-12-06): a `new` of a component, a component type, an element written into it for its elements, a write the
-	// analysis cannot judge or cannot see (a public property, a protected one of a class that is not final, a property
-	// named by an expression, a reference); one written from an untyped parameter is what the calls give it.
+	/**
+	 * An untyped property is data unless a write the code allowed to write it makes shows a component or cannot be
+	 * judged.
+	 */
 	public function testAnUntypedPropertyIsDataUnlessItsWritesShowAComponent(): void
 	{
 		$possible = self::possible(Holding::class);
@@ -441,10 +439,10 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		);
 	}
 
-	// A collection of components is no component: an unset of its element detaches nothing; an element of it is a
-	// component by its type, wherever PHPStan gives it (an offset, a foreach, a callback of array_map() or array_walk(), a
-	// destructuring, array_pop(), reset(), a generator, a recursive type). Elements of a collection given to an untyped
-	// parameter are followed into it (one hop).
+	/**
+	 * A collection of components is no component, an element of it is one by its type wherever PHPStan gives it,
+	 * followed one hop into an untyped parameter.
+	 */
 	public function testCollectionsOfComponentsAndTheirElements(): void
 	{
 		$possible = self::possible(Holding::class);
@@ -468,10 +466,10 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
-	// What a removal reads of an untyped parameter it cannot follow exactly counts once a call gives the parameter a
-	// component or a collection of them (coordinator's default of 2026-12-06): a copy of the parameter as the parameter,
-	// an element of an element and a callback's parameter of array_map() over it as any object. A parameter given only
-	// its caller's untyped parameter (two hops) is not followed.
+	/**
+	 * What a removal reads of an untyped parameter counts once a call gives the parameter a component or a collection
+	 * of them; two hops are not followed.
+	 */
 	public function testWhatARemovalReadsOfAnUntypedParameterCounts(): void
 	{
 		$certain = [self::certain(Holding::class), 10, self::constructed(Holding::class)];
@@ -491,8 +489,9 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
-	// A component given to a parameter whose element is removed: an element of a component is a child of it, of any
-	// class, so it may be a child between.
+	/**
+	 * An element removed from a component given to a parameter is a child of any class, so it may be a child between.
+	 */
 	public function testAnElementOfAComponentGivenIsAnyChild(): void
 	{
 		$this->analyse(

@@ -44,8 +44,10 @@ final class InjectMembersRuleTest extends RuleTestCase
 		return [__DIR__ . '/uninitialized.neon'];
 	}
 
-	// A public inject method assigns as a constructor does, an @inject or #[Inject] property is filled; a protected
-	// inject method nette/di does not call, and any other property, stay uninitialised.
+	/**
+	 * A public inject method assigns as a constructor does, an inject property is filled; a protected inject method
+	 * nette/di does not call, and any other property, stay uninitialised.
+	 */
 	public function testInjectMethodsAndPropertiesInitialise(): void
 	{
 		$this->analyse([__DIR__ . '/Fixtures/InjectedService.php'], self::others());

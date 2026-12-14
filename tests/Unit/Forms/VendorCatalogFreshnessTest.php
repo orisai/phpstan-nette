@@ -48,10 +48,8 @@ final class VendorCatalogFreshnessTest extends BaseTestCase
 	}
 
 	/**
-	 * The gate has to read vendor SOURCE. Once control-value-types.stub is applied, PHPStan answers
-	 * every reflected docblock question about ChoiceControl with the STUB's docblock, so a
-	 * reflection-based check would be comparing the stub against itself and could never fail. Proven
-	 * here by mutating a copy of the vendor source and watching the drift appear.
+	 * The gate reads vendor source, not reflection, which answers from the stub: a mutated copy of the vendor source
+	 * shows the drift.
 	 */
 	public function testAPropertyTagVendorAddsToARedeclaredClassIsReported(): void
 	{
@@ -113,11 +111,7 @@ final class VendorCatalogFreshnessTest extends BaseTestCase
 		self::assertStringContainsString(VendorCatalogFreshness::CATALOG_FIX_HINT, $drifts[0]);
 	}
 
-	/**
-	 * The control class is no longer restated anywhere — it is read live off the vendor factory's own
-	 * declared return type — so a factory that stops declaring one silently unclasses its catalog
-	 * entry, and that is what this catches.
-	 */
+	/** A vendor factory that stops declaring a control return type is reported. */
 	public function testAVendorFactoryThatStopsReturningAControlIsReported(): void
 	{
 		$root = $this->rootWithMutated(
@@ -147,11 +141,7 @@ final class VendorCatalogFreshnessTest extends BaseTestCase
 		self::assertStringContainsString('declares no factory at all', $drifts[0]);
 	}
 
-	/**
-	 * A throwaway project root holding copies of everything the gate reads, one file mutated.
-	 * Copying rather than editing in place keeps the real vendor tree and the committed catalog
-	 * untouched even when an assertion fails mid-test.
-	 */
+	/** A throwaway project root holding copies of everything the gate reads, one file mutated. */
 	private function rootWithMutated(string $relativePath, string $search, string $replace, bool $regex = false): string
 	{
 		$real = __DIR__ . '/../../..';

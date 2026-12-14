@@ -67,8 +67,10 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		);
 	}
 
-	// Joins at every branch of a deep beforeRender() shared by forty actions keep each fact once: the facts stay
-	// proportional to the names, and the walk does not grow with the branches.
+	/**
+	 * Joins at every branch of a deep beforeRender() shared by forty actions keep each fact once, proportional to the
+	 * names.
+	 */
 	public function testRequiresActionsFailsEveryOtherAction(): void
 	{
 		$contexts = [];
@@ -91,7 +93,7 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		);
 	}
 
-	// detectedCsrf() redirects (or fails without a link to make): the path calling it renders nothing.
+	/** detectedCsrf() redirects (or fails without a link to make): the path calling it renders nothing. */
 	public function testDetectedCsrfEndsThePath(): void
 	{
 		$contexts = $this->walk()->factsFor(DetectedCsrfPresenter::class)->getRenderContexts();
@@ -103,7 +105,7 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		);
 	}
 
-	// nette/application 3.3: sendTemplate() runs completeTemplate() with the template it sends.
+	/** nette/application 3.3: sendTemplate() runs completeTemplate() with the template it sends. */
 	public function testACompleteTemplateOverrideRunsWithTheSentTemplate(): void
 	{
 		$contexts = $this->walk()->factsFor(CompleteTemplatePresenter::class)->getRenderContexts();
@@ -117,8 +119,10 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		self::assertSame($expected, $contexts[0]->getVariables());
 	}
 
-	// canonicalize(), lastModified() and restoreRequest() may send a response or let the request run on: the paths that
-	// render are the ones running past them, so what follows is still assigned on every path that renders.
+	/**
+	 * canonicalize(), lastModified() and restoreRequest() may respond or let the request run on: what follows is still
+	 * assigned on every rendering path.
+	 */
 	public function testCallsThatMayRespondLeaveBothOutcomes(): void
 	{
 		$contexts = [];
@@ -134,9 +138,10 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		);
 	}
 
-	// Presenter::run() fires onStartup, onRender and onShutdown; a handler the presenter appends runs there as an arm the
-	// request may skip, its parameters bound to the fired arguments; the template renders after run() returns, so what an
-	// onShutdown handler sets is rendered too.
+	/**
+	 * Handlers of onStartup, onRender and onShutdown run as arms the request may skip, bound to the fired arguments;
+	 * the template renders after run().
+	 */
 	public function testPresenterEventHandlersRunAtTheirPoints(): void
 	{
 		$contexts = $this->walk()->factsFor(LifecycleEventsPresenter::class)->getRenderContexts();
@@ -155,8 +160,10 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		);
 	}
 
-	// A handler code the trace reads appends to an object runs where that object fires the event, bound to the fired
-	// arguments; the handler appended to another object of the class does not run there.
+	/**
+	 * A handler appended to an object runs where that object fires the event, not where another object of the class
+	 * does.
+	 */
 	public function testAHandlerAppendedToAnObjectRunsWhereItFires(): void
 	{
 		$contexts = $this->walk()->factsFor(AppendedHandlerPresenter::class)->getRenderContexts();
@@ -174,7 +181,7 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		);
 	}
 
-	// A SmartObject magic property is read through its getter and written through its setter.
+	/** A SmartObject magic property is read through its getter and written through its setter. */
 	public function testAMagicPropertyRunsItsGetterAndSetter(): void
 	{
 		$contexts = $this->walk()->factsFor(OverriddenGetterControl::class)->getRenderContexts();
@@ -230,11 +237,11 @@ final class RenderContextTracerTest extends PHPStanTestCase
 		}
 	}
 
-	// A pattern links the templates it matches, each a candidate of the render, up to a bound: beyond it the pattern
-	// names nothing. The renderer and its templates are written under the project's scratch, never under tests/: PHPStan 2.3.6
-	// hashes the files of the Composer autoload paths in every analysis spawned meanwhile.
+	/** A path pattern links the templates it matches, each a candidate of the render, up to a bound. */
 	public function testAPathPatternLinksTheTemplatesItMatchesUpToABound(): void
 	{
+		// The renderer and its templates live under the project's scratch, never under tests/: PHPStan hashes the files
+		// of the Composer autoload paths in every analysis spawned meanwhile.
 		$id = str_replace('.', '', uniqid('', true));
 		$scratch = TempDirectory::inProject('pattern-renderer-' . $id);
 		$className = 'PatternRenderer' . $id;

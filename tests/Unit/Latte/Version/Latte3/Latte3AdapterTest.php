@@ -165,8 +165,10 @@ final class Latte3AdapterTest extends BaseTestCase
 		self::assertLessThan(96 * 1024 * 1024, $grown);
 	}
 
-	// nette/forms 3.3: {form scope x} inside a form is the enclosing form's container x (forms->isNested()), at the top
-	// level the component x, as {form x} is.
+	/**
+	 * nette/forms 3.3: {form scope x} inside a form is the enclosing form's container x, at the top level the component
+	 * x.
+	 */
 	public function testANestedFormScopeIsAContainerOfTheEnclosingForm(): void
 	{
 		InstalledVersionsGuard::requireNetteLine('nette/forms', '^3.3');

@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 
 use Nette\Application\UI\Control;
 
-// A file every path overwrites before the render is no file the control renders; a file one branch keeps is.
+/** A file every path overwrites before the render is no file the control renders; a file one branch keeps is. */
 final class DiscoveryOverwrittenFileControl extends Control
 {
 

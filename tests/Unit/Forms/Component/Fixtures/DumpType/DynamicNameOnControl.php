@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
 use Nette\Application\UI\Control;
 use function PHPStan\dumpType;
 
-// A child of a control read by a computed name is the component model's type, never the factories' union.
+/** A child of a control read by a computed name is the component model's type, never the factories' union. */
 final class DynamicNameOnControl extends Control
 {
 

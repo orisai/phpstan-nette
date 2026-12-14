@@ -38,8 +38,10 @@ final class LattePairingRuleTest extends RuleTestCase
 
 	private const FixtureDir = __DIR__ . '/../Bridge/Pairing/Fixtures/App';
 
-	// Deliberately a string literal: the point is a class name reflection cannot resolve, the
-	// shape cache-loaded facts produce after a template class is deleted or renamed.
+	/**
+	 * A string literal naming a class reflection cannot resolve, as cache-loaded facts carry it after the class is
+	 * deleted.
+	 */
 	private const VanishedTemplateClass = 'Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Pairing\\Fixtures\\App\\PairingVanishedTemplateReplica';
 
 	private ?string $cacheDir = null;
@@ -180,8 +182,7 @@ final class LattePairingRuleTest extends RuleTestCase
 		);
 	}
 
-	// The *dynamic* marker must surface as an opaque channel, never rendered as a class name in a
-	// conflict message - analyse() asserting this exact single error pins both halves.
+	/** The dynamic marker surfaces as an opaque channel, never as a class name in a conflict message. */
 	public function testDynamicConventionReturnIsOpaqueNotAConflict(): void
 	{
 		$this->analyse(
@@ -246,8 +247,9 @@ final class LattePairingRuleTest extends RuleTestCase
 		$this->analyse([self::FixtureDir . '/PairingDualChannelControl.php'], []);
 	}
 
-	// Gate pin: judge() throws LogicException on non-qualifying facts by ratified contract - this
-	// fixture crashes the analysis run if the rule's qualification gate is ever removed.
+	/**
+	 * judge() throws on non-qualifying facts, so this fixture crashes the run if the rule's qualification gate goes.
+	 */
 	public function testNonQualifyingClassProducesNothing(): void
 	{
 		$this->analyse([self::FixtureDir . '/PairingNonQualifyingService.php'], []);

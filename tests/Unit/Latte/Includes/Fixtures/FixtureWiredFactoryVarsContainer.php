@@ -10,9 +10,9 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsTemplateR
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsUserService;
 use Tests\OriPhpstan\Nette\Toolkit\TemplateFactories;
 
-// The wired counterpart of FixtureFactoryVarsContainer: the same compiled-container seam, but with
-// both optional TemplateFactory dependencies actually supplied, which is what turns the vendor's
-// `$value !== null` condition from "unknown" into "always true" for $user, $baseUrl and $basePath.
+/**
+ * The wired counterpart of FixtureFactoryVarsContainer: both optional TemplateFactory dependencies supplied.
+ */
 final class FixtureWiredFactoryVarsContainer extends Container
 {
 

@@ -8,10 +8,10 @@ use Nette\InvalidArgumentException;
 use Nette\Utils\ArrayHash;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 
-// A guard of a control on the form whose values are read removes the cause "the control may not exist" from a read of
-// its value: an isset() of it or of anything inside it, a checked getComponent('x', false), an early return and a
-// throwing read that certainly ran before. An open shape keeps the read possible, the tip naming only the unknown
-// flags; a control also disabled on some paths keeps that cause; a guard on another form proves nothing.
+/**
+ * A guard of a control removes the cause that it may not exist from a read of its value; an open shape, a control
+ * disabled on some paths and a guard on another form keep it.
+ */
 final class GuardedValueReads extends Control
 {
 

@@ -241,9 +241,7 @@ final class DependencyEdgeEmitterTest extends BaseTestCase
 		self::assertTrue($posBar < $posFoo, 'slice refs must be emitted sorted by class name');
 	}
 
-	// emit() (LatteEdge_ neighbor refs) and emitSliceRefs() (LatteSlice_ includer refs) are two
-	// independent prepends over the SAME main() body - both must coexist, neither ever clobbers
-	// the other's already-prepended calls.
+	/** emit() and emitSliceRefs() prepend independently over the same main() body, neither clobbering the other. */
 	public function testEmitSliceRefsComposesWithPriorEmitCall(): void
 	{
 		$existing = new Nop();

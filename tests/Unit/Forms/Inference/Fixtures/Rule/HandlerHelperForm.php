@@ -9,7 +9,7 @@ use Nette\Forms\Form;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 
 // A handler hands the form it was registered on to the helpers it calls: the helpers read that form, a name it does not
-// hold does not exist, however public the handler is (the owner's ruling of 2026-11-28).
+// hold does not exist, however public the handler is.
 final class HandlerHelperForm extends Control
 {
 
@@ -45,7 +45,7 @@ final class HandlerHelperForm extends Control
 
 }
 
-// One handler registered on two forms: a name one of them holds is possible, one neither holds does not exist.
+/** One handler registered on two forms: a name one of them holds is possible, one neither holds does not exist. */
 final class HandlerHelperTwoForms extends Control
 {
 
@@ -121,7 +121,7 @@ final class HandlerHelperAlsoCalledElsewhere extends Control
 
 }
 
-// A handler replacing its parameter before the call hands what it assigned: a form the trace does not know.
+/** A handler replacing its parameter before the call hands what it assigned: a form the trace does not know. */
 final class HandlerHelperReassigned extends Control
 {
 
@@ -154,7 +154,7 @@ final class HandlerHelperReassigned extends Control
 
 }
 
-// A container's `onValidate` gives the container, a button's `onClick` the button, whose form is the form holding it.
+/** A container's `onValidate` gives the container, a button's `onClick` the button, whose form is the form holding it. */
 final class HandlerHelperContainerAndButton extends Control
 {
 

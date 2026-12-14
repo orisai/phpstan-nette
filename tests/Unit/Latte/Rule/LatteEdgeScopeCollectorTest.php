@@ -36,10 +36,7 @@ use function str_repeat;
 final class LatteEdgeScopeCollectorTest extends BaseTestCase
 {
 
-	// Opt-in gate: a genuinely matching edgeScope call must still capture
-	// nothing when the collector itself is disabled - proven with a real file + a real manifest
-	// entry the scope has a type for, so this cannot pass by accident (e.g. an unrelated skip
-	// branch firing first).
+	/** A disabled collector captures nothing, even for a real file and a matching manifest entry with a type. */
 	public function testCapturesNothingWhenDisabledEvenForAGenuineEdgeScopeCall(): void
 	{
 		$file = $this->writeTempFile('x');
@@ -209,10 +206,10 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		self::assertSame(['keep' => 'int'], $result['args']);
 	}
 
-	// A named recursive alias describes as its body with the alias's name at the reference (`list<array{…, children:
-	// list<Item>}>`), which the template's global namespace reads as the class Item: the description does not read back
-	// as a supertype of the value's type, so it is not captured for a narrowing slice. An anonymous recursive type reads
-	// back and is kept.
+	/**
+	 * A named recursive alias describes as a class name at its reference, so it is not captured; an anonymous recursive
+	 * type is.
+	 */
 	public function testARecursiveAliasIsCapturedOnlyWhereItsDescriptionReadsBack(): void
 	{
 		$file = $this->writeTempFile('x');

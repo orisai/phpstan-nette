@@ -11,16 +11,8 @@ use function substr_count;
 use const PHP_BINARY;
 
 /**
- * Never-No is load-bearing for a string offset on any of the three shape-carrying types
- * (FormShapeType, FormReplicatorType's own children, FormValuesObjectShapeType): core's own
- * NonexistentOffsetInArrayDimFetchRule reports independently on a definite No, so a No here would
- * double-report against FormShapeUnknownAccessRule's own message for the same access, replacing our
- * domain message with a generic one on top of it. Each case runs the REAL analyse (both rules active,
- * exactly as in production) against a genuinely absent name on a closed shape, and asserts our own
- * message is the ONLY one reported for that access - proving the type answers Maybe (silent to core),
- * never No. Covers all three types individually - a regression scoped to just one of them (as
- * FormValuesObjectShapeType's own explicit createNo() once was) would not be caught by testing only
- * FormShapeType.
+ * A string offset of an absent name on a closed FormShapeType, FormReplicatorType or FormValuesObjectShapeType answers
+ * Maybe, never No, so the rule's message is the only one reported.
  */
 final class NeverNoRegressionTest extends BaseTestCase
 {
@@ -43,7 +35,7 @@ final class NeverNoRegressionTest extends BaseTestCase
 		);
 	}
 
-	// Owner's ruling 2026-11-27: a replicator's createComponent() creates a row for a name its own children lack.
+	/** A replicator's createComponent() creates a row for a name its own children lack. */
 	public function testUnknownNameOnClosedReplicatorOwnShapeIsARow(): void
 	{
 		$this->assertOnlyOurMessage(
@@ -55,11 +47,8 @@ final class NeverNoRegressionTest extends BaseTestCase
 	}
 
 	/**
-	 * The same guarantee on the OTHER channel, and against the other cascade. ContainerModel answers
-	 * every consumer file and every .latte, and it used to hand back an IComponent for a name a closed
-	 * shape proves absent - which core then reported a second time as an undefined method, property or
-	 * offset on top of the rule's own message. It answers the projector's ErrorType now, so each of
-	 * the three member accesses below carries our message and nothing else.
+	 * A name a closed shape lacks, read through the container model's walk, carries the rule's message and no second
+	 * error from the core.
 	 */
 	public function testUnknownNameOnClosedShapeThroughWalkIsReportedOnlyOnce(): void
 	{
@@ -76,10 +65,8 @@ final class NeverNoRegressionTest extends BaseTestCase
 	}
 
 	/**
-	 * The same guarantee at the FORM level, where there was no guarantee to keep: a form-level access
-	 * handed back the form's bare class, so the rule had no shape to read off the accessed node and
-	 * the absence went unreported entirely while core reported each member access on the IComponent.
-	 * The form carries its shape now, so the three accesses below carry our message and nothing else.
+	 * A name a form-level shape lacks carries the rule's message on each member access and no second error from the
+	 * core.
 	 */
 	public function testUnknownNameOnFormLevelShapeIsReportedOnlyOnce(): void
 	{

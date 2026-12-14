@@ -14,11 +14,10 @@ use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\EliminatorRun;
 
-// Inputs are the committed raw snapshots' block shapes: {embed} without Latte 2's dead if (false)
-// mirror, {include parent}, the dynamic {block $name} (3.0 callable array, 3.1 first-class
-// callable, the same wrapper on a dynamic include-file name) and the anonymous filtered block's
-// IIFE. The block methods carry the parameter list DeclarationInjector leaves them with, since the
-// eliminators run after it.
+/**
+ * Inputs are the raw snapshots' block shapes: {embed}, {include parent}, the dynamic {block $name} and the anonymous
+ * filtered block.
+ */
 final class BlockDispatchEliminatorTest extends BaseTestCase
 {
 
@@ -171,9 +170,10 @@ PHP);
 PHP), self::eliminate(ShapeFamily::LATTE_2, $php));
 	}
 
-	// An unpacked item or a key expression gives no position or name: never threaded as a positional value, the array
-	// is evaluated once and each parameter the caller does not thread takes what Latte binds, by its own position (an
-	// own {define} parameter) or by name.
+	/**
+	 * An unpacked item or a key expression is never threaded positionally; each unthreaded parameter takes what Latte
+	 * binds, by position or name.
+	 */
 	public function testUnpackingArgumentsBindOwnParametersByPositionAndName(): void
 	{
 		$php = "<?php\n\nfinal class T extends Latte\\Runtime\\Template\n{\n"

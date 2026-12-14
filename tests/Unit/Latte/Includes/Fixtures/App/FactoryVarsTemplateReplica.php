@@ -5,9 +5,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App;
 use Nette\Bridges\ApplicationLatte\Template;
 use stdClass;
 
-// The vendor DefaultTemplate's own declared surface, replicated: every property untyped with a @var
-// docblock, and $flashes the only one carrying a default. The names are IMPORTED rather than spelled
-// out, which this project's own coding standard requires.
+/**
+ * The vendor DefaultTemplate surface: untyped properties, $flashes the only one with a default.
+ */
 class FactoryVarsTemplateReplica extends Template
 {
 

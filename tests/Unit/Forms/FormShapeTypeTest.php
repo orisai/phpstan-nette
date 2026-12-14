@@ -86,14 +86,7 @@ final class FormShapeTypeTest extends PHPStanTestCase
 		self::assertFalse($a->equals(new ObjectType('Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm')));
 	}
 
-	/**
-	 * FormShapeType::equals() compares describe(precise()), so FormShape::describe() must render a
-	 * replicator's OWN children too - not just its inner row - or two shapes differing only there
-	 * (e.g. one branch of a join added a control straight onto the replicator holder, the other
-	 * didn't) would describe identically and collapse into one during union dedup, silently dropping
-	 * a side's own children. FormReplicatorType::equals() already compares the own shape directly;
-	 * this proves the shape layer (FormShape::describe(), which FormShapeType reuses) does too.
-	 */
+	/** Two shapes differing only in a replicator's own children are not equal, so a union does not collapse them. */
 	public function testEqualsIsSensitiveToReplicatorOwnChildren(): void
 	{
 		$class = 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm';
@@ -147,13 +140,7 @@ final class FormShapeTypeTest extends PHPStanTestCase
 		self::assertTrue($t->hasOffsetValueType(new ConstantStringType('a'))->yes());
 	}
 
-	/**
-	 * componentTypes carries no presence axis (unlike slots/containers/replicators): a name lands
-	 * there from ANY joined branch that added it, never gated on every branch having done so - so
-	 * unlike a real slot/container/replicator match, it must NOT contribute Yes here (only
-	 * classify() treats it as sufficient for staying silent, the safe direction; a false Yes at the
-	 * type level actively misinforms core's issetCheck() about nullability, the unsafe direction).
-	 */
+	/** A componentTypes-only entry does not answer Yes from hasOffsetValueType(): it has no presence axis. */
 	public function testHasOffsetValueTypeNotYesForComponentTypesOnlyEntry(): void
 	{
 		$class = 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm';
@@ -176,10 +163,8 @@ final class FormShapeTypeTest extends PHPStanTestCase
 	}
 
 	/**
-	 * Mirrors Nette's Container::getComponent() splitting a name on IComponent::NameSeparator and
-	 * descending recursively (vendor/nette/component-model/src/ComponentModel/Container.php:116):
-	 * $shape['rep-addNode'] is the same lookup as $shape['rep']['addNode'], where 'addNode' is a
-	 * control added straight onto the replicator holder rather than one of its rows.
+	 * A separator path into a replicator's own child answers Yes, as Nette's Container::getComponent() splits the name
+	 * and descends.
 	 */
 	public function testHasOffsetValueTypeYesForSeparatorPathIntoReplicatorOwnChild(): void
 	{
@@ -199,14 +184,7 @@ final class FormShapeTypeTest extends PHPStanTestCase
 		self::assertTrue($t->hasOffsetValueType(new ConstantStringType('rep-addNode'))->yes());
 	}
 
-	/**
-	 * A slot/container/replicator whose presence is only Certainty::MAYBE (a conditionally-added
-	 * control) must NOT answer Yes either - it might not exist on some path, so a coalesce/isset
-	 * against it must stay conservatively nullable. Confirmed live against a real fixture
-	 * (Inference/Fixtures/Type/Offset.php g1_20): `if ($c) { $form->addText('a'); } $form['a'] ??
-	 * null;` regressed to a non-nullable resolved type when an earlier draft answered Yes here
-	 * regardless of presence.
-	 */
+	/** A slot present on some paths only does not answer Yes, so a coalesce or isset of it stays nullable. */
 	public function testHasOffsetValueTypeNotYesForOnlyMaybePresentSlot(): void
 	{
 		$class = 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm';
@@ -226,11 +204,8 @@ final class FormShapeTypeTest extends PHPStanTestCase
 	}
 
 	/**
-	 * Never No is load-bearing: core's NonexistentOffsetInArrayDimFetchCheck reports on a definite
-	 * No, which would double-report against FormShapeUnknownAccessRule's own message for the same
-	 * unknown access. A closed shape with a genuinely absent name must still degrade to whatever
-	 * the wrapped class alone would answer (Maybe here, since Container's ArrayAccess<string,
-	 * IComponent> stub accepts any string), never escalate to a confident No.
+	 * A closed shape answers an absent name as the wrapped class does, never No, so the core does not report it beside
+	 * the rule.
 	 */
 	public function testHasOffsetValueTypeNeverNoForUnknownName(): void
 	{

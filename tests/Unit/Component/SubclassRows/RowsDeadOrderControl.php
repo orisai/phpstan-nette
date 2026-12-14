@@ -2,7 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Component\SubclassRows;
 
-// A declaration that never runs, without an alias, is no class (design-rulings.md 2026-12-11): RowsOrderControl's
+// A declaration that never runs, without an alias, is no class: RowsOrderControl's
 // 'nope' stays certainly missing.
 if (false) {
 	final class RowsDeadOrderControl extends RowsOrderControl

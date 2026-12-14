@@ -14,8 +14,10 @@ use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
-// The closures of constant expressions (PHP 8.5) are declarations of the tracing core: a read in one is located in that
-// closure, by the event locator and by the read point, whose statements before the read are the closure's own.
+/**
+ * A read in a closure of a constant expression (PHP 8.5) is located in that closure, by the event locator and by the
+ * read point.
+ */
 final class ReadPointDeclarationsTest extends BaseTestCase
 {
 

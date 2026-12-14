@@ -22,9 +22,10 @@ use const T_FUNCTION;
 use const T_USE;
 use const T_WHITESPACE;
 
-// An object's id is another object's once the object is freed: every spl_object_id() call of the extension is listed with
-// what keeps the object alive while its id is used, as docs/internals/object-identity.md classifies it. A new call, or
-// one removed, fails until it is classified there and here.
+/**
+ * Lists every spl_object_id() call of the extension with what keeps the object alive while its id is used: a new or
+ * removed call fails until it is classified.
+ */
 final class ObjectIdentityTest extends BaseTestCase
 {
 

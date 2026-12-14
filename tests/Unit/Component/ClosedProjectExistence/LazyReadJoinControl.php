@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Component\ClosedProjectExistence;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 
-// A child a factory creates, read on one path before a join: after the join a read gives the child it held there.
+/** A child a factory creates, read on one path before a join: after the join a read gives the child it held there. */
 final class LazyReadJoinControl extends Control
 {
 

@@ -26,11 +26,8 @@ final class DicUsageProviderTest extends PHPStanTestCase
 	use VersionGroupGate;
 
 	/**
-	 * The fixture container constructs ChildService and calls configureParent() on it, but BOTH members
-	 * are declared by ParentService. Emitting against the constructed class is the whole fix: the
-	 * ancestor hop is then resolved by the dead-code detector's aggregate stage out of collected class
-	 * definitions, instead of being decided while analysing ParentService.php - a file that PHPStan
-	 * never requeues when ChildService's `extends` clause changes.
+	 * Usages of members ParentService declares are emitted against the constructed ChildService; the dead-code detector
+	 * resolves the ancestor hop out of collected class definitions.
 	 */
 	public function testUsagesAreEmittedAgainstTheConstructedClass(): void
 	{
@@ -53,8 +50,10 @@ final class DicUsageProviderTest extends PHPStanTestCase
 		self::assertSame([], $this->usagesFor(FooService::class));
 	}
 
-	// The answer is the container's alone, so the class's file depends on it as a value: a rebuild that
-	// leaves the called methods as they were re-analyses nothing.
+	/**
+	 * The answer is the container's alone, so the class's file depends on it as a value: a rebuild leaving the called
+	 * methods as they were re-analyses nothing.
+	 */
 	public function testTheAnswerIsTrackedPerClassAndValuedByTheCalledMethods(): void
 	{
 		$provider = self::provider(__DIR__ . '/../Fixtures/fixture-container-loader.php');
@@ -82,7 +81,9 @@ final class DicUsageProviderTest extends PHPStanTestCase
 		self::assertSame([], $this->usagesFor(ChildService::class, null));
 	}
 
-	// Kept per container content and code version: a provider of a later process reads what an earlier one extracted.
+	/**
+	 * Kept per container content and code version: a provider of a later process reads what an earlier one extracted.
+	 */
 	public function testTheUsagesAreExtractedOncePerContainerContentAndCodeVersion(): void
 	{
 		$loader = __DIR__ . '/../Fixtures/fixture-container-loader.php';

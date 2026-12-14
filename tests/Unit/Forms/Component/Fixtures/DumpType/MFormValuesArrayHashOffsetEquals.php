@@ -11,8 +11,8 @@ use function PHPStan\dumpType;
 /**
  * Form values behave equally across every consumption form: array, ArrayHash
  * (universal object crate + ArrayAccess) and stdClass. Property and offset access
- * resolve to the exact field type in all of them — closing the loophole where
- * ArrayHash offset access used to degrade to mixed.
+ * resolve to the exact field type in all of them, an ArrayHash offset access included, never
+ * to mixed.
  */
 final class MFormValuesArrayHashOffsetEquals extends BasicFormControl
 {

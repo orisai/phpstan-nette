@@ -6,13 +6,8 @@ use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
 /**
- * The read-back half of the two class-name sentinels FormShapeAnalyzer writes. Neither spelling
- * names a loadable class, so every consumer of this predicate must degrade rather than wrap them in
- * an object type; a real single class must never be swept along with them.
- *
- * Driven through a provider rather than literal arguments on purpose: this project analyses its own
- * tests, and a pure static predicate called with a constant folds to a constant, which turns every
- * assertion here into an always-true/always-false finding.
+ * The read-back of the two class-name sentinels FormShapeAnalyzer writes: neither names a loadable class, a real single
+ * class is no sentinel.
  */
 final class ReturnShapeSupportClassNameTest extends BaseTestCase
 {
@@ -22,6 +17,8 @@ final class ReturnShapeSupportClassNameTest extends BaseTestCase
 	 */
 	public static function classNameProvider(): iterable
 	{
+		// A provider, not literal arguments: PHPStan analyses these tests and folds the static predicate called with a
+		// constant to a constant, reporting every assertion as always true or false.
 		yield 'null' => [null, true];
 		yield 'mixed sentinel' => ['mixed', true];
 		yield 'leading-slash mixed sentinel' => ['\\mixed', true];

@@ -110,8 +110,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		);
 	}
 
-	// Also the counter-pin of the abstract-silence rule below: this base IS abstract, and its own
-	// dynamic setFile site is a renderable contribution, so its hole stays reported.
+	/** An abstract base's own dynamic setFile site is a renderable contribution, so its hole stays reported. */
 	public function testOwnFileSetFileSiteOfAnAbstractControlBaseKeepsItsCallLine(): void
 	{
 		$this->analyse(
@@ -126,9 +125,9 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		);
 	}
 
-	// The walk follows calls into ancestors, so the descendant's own facts carry the BASE's site
-	// line - a line number that means nothing in the descendant's file. It anchors at the class
-	// declaration instead; the base keeps its own call line (test above).
+	/**
+	 * A descendant's facts carry the base's site line, so the finding anchors at the descendant's class declaration.
+	 */
 	public function testInheritedSetFileSiteAnchorsAtTheDescendantClassDeclaration(): void
 	{
 		$this->analyse(
@@ -143,8 +142,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		);
 	}
 
-	// The abstract base never runs, and every concrete subclass must implement the abstract
-	// convention method: the hole is each subclass's to report.
+	/** Every concrete subclass implements the abstract convention method, so the hole is each subclass's to report. */
 	public function testAbstractConventionMethodOfAnAbstractBaseIsNotReported(): void
 	{
 		$this->analyse([self::FixtureDir . '/DiscoveryStaticReturnBase.php'], []);
@@ -185,8 +183,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		);
 	}
 
-	// The whole view-set is opaque when the presenter name does not reverse-map - the real corpus's
-	// second opaque family. Anchored at the class declaration: the hole has no call site.
+	/** A presenter name that does not reverse-map makes the view set opaque, reported at the class declaration. */
 	public function testUnresolvedPresenterNameIsReportedAtTheClassDeclaration(): void
 	{
 		$this->analyse(
@@ -202,9 +199,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		);
 	}
 
-	// With no templateFactoryContainerLoader configured every presenter reads as unmapped, so the
-	// rule stays silent on that one reason - while the cached fact keeps the opaque, which is what
-	// holds templateMissing open for the class.
+	/**
+	 * Without templateFactoryContainerLoader every presenter reads as unmapped, so that reason is silent while the
+	 * cached fact keeps the opaque.
+	 */
 	public function testWithoutAMappingSourceTheUnmappedPresenterOpaqueIsNotReported(): void
 	{
 		$this->guardLoader = null;
@@ -235,9 +233,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		);
 	}
 
-	// An abstract class is never the class that runs, so an unresolved hole in ITS discovery is
-	// worth reporting only when the class contributes a renderable site of its own. Three pins, not
-	// a blanket isAbstract() skip.
+	/** An abstract class's discovery hole is reported only when it contributes a renderable site of its own. */
 	public function testAbstractClassWithNothingRenderableOfItsOwnIsSilent(): void
 	{
 		$this->analyse([self::FixtureDir . '/DiscoveryUnmappedAbstractEndpoint.php'], []);
@@ -277,7 +273,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		);
 	}
 
-	// The request sets the action and the view after the constructor and the inject methods (ruling 2026-11-19).
+	/** The request sets the action and the view after the constructor and the inject methods. */
 	public function testMutationsInTheConstructorAndInjectMethodsAreReportedAsNoOps(): void
 	{
 		$this->analyse(
@@ -297,8 +293,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		);
 	}
 
-	// A written view exists when its template file does, a written action when it has an action or render method or
-	// a template file (ruling 2026-11-19).
+	/**
+	 * A written view exists when its template file does, a written action when it has an action or render method or a
+	 * template file.
+	 */
 	public function testWrittenViewsAndActionsThatDoNotExistAreReported(): void
 	{
 		$this->analyse([self::FixtureDir . '/DiscoveryMissingWritesPresenter.php'], [
@@ -315,9 +313,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		]);
 	}
 
-	// A template variable or file set up only on paths that redirect or send another response is never used; a
-	// response that may be the template makes it possible (ruling 2026-11-19). A response or a payload rendering the
-	// template uses it, a write after the redirect is no setup a path runs, a write in startup() serves the actions that render, and a helper two actions call is one finding.
+	/**
+	 * A template set up only on paths that redirect or send another response is never used; a response that may be the
+	 * template makes it possible.
+	 */
 	public function testATemplateSetUpOnlyOnPathsSendingNoTemplateIsReported(): void
 	{
 		$this->analyse([self::FixtureDir . '/UnsentSetupPresenter.php'], [
@@ -367,16 +366,16 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		self::assertTrue($errors[0]->canBeIgnored(), 'ineffective mutations must stay baselineable');
 	}
 
-	// setFile has no too-late window in a full-render flow (Task-2 probe), so even a shutdown-phase
-	// setFile stays EFFECTIVE_YES - the uniform model yields no diagnostic here.
+	/** setFile has no too-late window in a full render, so a shutdown-phase setFile is effective and silent. */
 	public function testEffectiveMutationsIncludingAShutdownSetFileAreSilent(): void
 	{
 		$this->analyse([self::FixtureDir . '/SetFilePhasePresenter.php'], []);
 	}
 
-	// EFFECTIVE_MAYBE is the conservative state (a helper reachable from both an effective and an
-	// ineffective phase) - never an ineffective-mutation diagnostic. Where it has an effect it writes a view with no
-	// template file, which is reported.
+	/**
+	 * A possibly effective mutation never gets an ineffective-mutation diagnostic; a view it writes without a template
+	 * file is reported.
+	 */
 	public function testMaybeEffectiveMutationsProduceNoDiagnostic(): void
 	{
 		$this->analyse([self::FixtureDir . '/TwoPhaseHelperViewPresenter.php'], [

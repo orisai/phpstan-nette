@@ -16,8 +16,10 @@ use PHPStan\Type\Type;
 use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
-// The widening check without reportAnyTypeWideningInVarType descends into the values of iterable types: a type whose
-// values nest without end (what a recursive alias `R = list<list<R>>` is) ends at the depth cap instead of looping.
+/**
+ * Without reportAnyTypeWideningInVarType the widening check ends a type nesting without end, such as a recursive alias,
+ * at the depth cap.
+ */
 final class VarTypeExpressionCheckerDepthTest extends PHPStanTestCase
 {
 

@@ -10,9 +10,8 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function iterator_to_array;
 
 /**
- * The model FormsTraceHooks keeps of SmartObject's `$values` on a form or a container, against the installed
- * nette/forms: Container declares no such property, `@property` names it, reading it is getValues() and writing it
- * setValues(), and neither adds nor removes a component.
+ * The model of SmartObject's `$values` against the installed nette/forms: reading it is getValues(), writing it
+ * setValues(), and neither adds or removes a component.
  */
 final class ValuesPropertyModelTest extends BaseTestCase
 {

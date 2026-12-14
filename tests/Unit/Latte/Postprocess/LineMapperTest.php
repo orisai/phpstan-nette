@@ -55,7 +55,6 @@ final class LineMapperTest extends BaseTestCase
 		self::assertSame(9, $map[3]);
 	}
 
-	// Latte 3.1 declarations.latte.php raw snapshot, main(): the marker carries a column.
 	public function testPosMarkerMapsItsLineAndIgnoresTheColumn(): void
 	{
 		$php = "<?php\nclass X {\npublic function main(array \$ʟ_args): void\n{\nextract(\$ʟ_args);\nunset(\$ʟ_args);\n\n"
@@ -76,7 +75,6 @@ final class LineMapperTest extends BaseTestCase
 		self::assertSame(11, $map[17]);
 	}
 
-	// Latte 3.0 declarations.latte.php raw snapshot, prepare(): same `/* line N */` markers as Latte 2.
 	public function testLatte30LineMarkersInPrepare(): void
 	{
 		$php = "<?php\nclass X {\npublic function prepare(): array\n{\nextract(\$this->params);\n\n"

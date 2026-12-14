@@ -10,7 +10,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function array_map;
 use function str_replace;
 
-// Through the installed adapter, so the same argument grammar is pinned on every Latte line.
+/** Pins the argument grammar through the installed adapter, on every Latte line. */
 final class ArgTyperTest extends BaseTestCase
 {
 

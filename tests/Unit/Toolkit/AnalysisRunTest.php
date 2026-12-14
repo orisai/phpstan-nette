@@ -8,7 +8,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 final class AnalysisRunTest extends BaseTestCase
 {
 
-	// A loaded machine makes the restore take over 5 s, which PHPStan then reports with its duration.
+	/** A loaded machine makes the restore take over 5 s, which PHPStan then reports with its duration. */
 	public function testARestoreIsReadWhetherOrNotItsDurationIsReported(): void
 	{
 		$fast = new AnalysisRun([], "Result cache restored. 2 files will be reanalysed.\n");

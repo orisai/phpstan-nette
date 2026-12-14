@@ -11,16 +11,16 @@ use Tests\OriPhpstan\Nette\Toolkit\FactsJson;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 
-// Fact parity with Latte 2: for every fixture valid on both majors, the Declarations, TemplateFacts
-// and FormSite lists the Latte 3 adapter extracts from the node tree equal the Latte 2 token-scanner
-// output committed by Latte2FactsFixtureTest.
 /**
+ * For every fixture valid on both majors the Latte 3 adapter's facts equal the Latte 2 output Latte2FactsFixtureTest
+ * committed.
+ *
  * @group latte3
  */
 final class Latte3FactsParityTest extends BaseTestCase
 {
 
-	// Syntax Latte 3 rejects outright; the adapter reports Latte's own parse error instead of facts.
+	/** Syntax Latte 3 rejects outright; the adapter reports Latte's own parse error instead of facts. */
 	private const LATTE2_ONLY = [
 		'fixtures/ifcurrent.latte' => 'nette/application 3.3 dropped {ifCurrent}',
 		'latteforms/input-error-bare.latte' => 'Latte 3 {inputError} requires an argument (Latte 2 echoed the last {input} error)',
@@ -50,9 +50,10 @@ final class Latte3FactsParityTest extends BaseTestCase
 		);
 	}
 
-	// Fact level only: the header declaration reaches the same Declarations surface as on Latte 2.
-	// Reporting the unknown class is PHPStan's own class.notFound on the injected @param, pinned at
-	// spawn level.
+	/**
+	 * The header declaration reaches the same Declarations surface as on Latte 2; the class.notFound report is pinned
+	 * by a spawn test.
+	 */
 	public function testUnknownVarTypeClassReachesHeaderVarTypesLikeLatte2(): void
 	{
 		$declarations = $this->adapter()

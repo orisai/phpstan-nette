@@ -268,11 +268,10 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 		);
 	}
 
-	// A block-body depth-0 {varType} counts as DECLARED for the manifest exactly like an own
-	// {define} param does above - $declared is never a header var and blockContent has no own
-	// params, so without the body-{varType} exclusion it would sit in the manifest (same shape as
-	// $local in the sibling test above); the body {varType} must exclude it while leaving the
-	// genuinely-undeclared $free local captured.
+	/**
+	 * A depth-0 body {varType} of a same-file param-less block counts as declared and leaves the manifest; undeclared
+	 * locals stay.
+	 */
 	public function testSameFileNoParamsBlockManifestExcludesBodyVarTypeDeclaredName(): void
 	{
 		$this->withProject(
@@ -334,12 +333,7 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 		);
 	}
 
-	// Counterpart of testSameFileNoParamsBlockManifestExcludesBodyVarTypeDeclaredName above for the
-	// imported-block path: the block's own body-{varType} is resolved on its DEFINING file (found
-	// via TemplateEdgeIndex::reachableBlockOrigins(), the same mechanism
-	// IncludeContractChecker::checkBlockDeclaredVars already uses for this exact "which file
-	// declares this block name" problem) rather than the importer's file, since an imported block
-	// is a separate compiled class this pass never scans locally.
+	/** An imported block's body {varType} is resolved on its defining file and excluded from the manifest. */
 	public function testImportedBlockManifestExcludesBodyVarTypeDeclaredName(): void
 	{
 		$this->withProject(
@@ -365,12 +359,10 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 		);
 	}
 
-	// A block name reachable through TWO importable origins (here, two {import}s from the same
-	// includer) with DIFFERENT body varTypes each - the manifest must exclude the UNION of both
-	// origins' declared names, not just one of them (TemplateEdgeIndexTest::
-	// testReachableBlockOriginsListsEveryExtenderDeclaringTheSameSlot pins the origins list
-	// itself; this pins the manifest CONSUMING it). Excluding only $a or only $b would leave the
-	// other wrongly captured; $c belongs to neither origin and must stay in the manifest.
+	/**
+	 * A block reachable through two imported origins excludes the union of both origins' declared names from the
+	 * manifest.
+	 */
 	public function testImportedBlockManifestExcludesUnionOfBothOriginsDeclaredNames(): void
 	{
 		$this->withProject(
@@ -525,14 +517,10 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 		);
 	}
 
-	// Hardening pin: a file-form site whose line-tagged statement is missing from the method body
-	// (the defensive fallback's only trigger - an eliminator folding it away unexpectedly) must
-	// get NO anchor at all, never an end-of-body one. An end-of-body capture could observe a
-	// manifest var's type AFTER a reassignment below the site's real line - a WRONG type, not
-	// merely a wider one - so a miss must degrade the same way the block-dispatch path already
-	// does: skip silently. Drives EdgeAnchorInjector::inject() directly with a hand-built
-	// $stmts tree (bypassing the real compiler/eliminators) so the line-tagged statement can be
-	// made to genuinely vanish, which normal codegen never lets happen.
+	/**
+	 * A file-form site whose line-tagged statement is missing gets no anchor, never an end-of-body one that could see a
+	 * reassigned type.
+	 */
 	public function testFileFormSiteWithNoLineMatchGetsNoAnchorAnywhereNotEvenAtEndOfBody(): void
 	{
 		$this->withProject(

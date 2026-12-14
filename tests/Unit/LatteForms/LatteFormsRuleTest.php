@@ -60,11 +60,10 @@ use function in_array;
 use function is_dir;
 use function sort;
 
-// The diagnostics themselves. Two properties carry the whole file: every reported row is a fixture
-// that stops being reported the moment the rule's decision is broken, and every SILENT row asserts
-// its silence NEXT TO a reported row produced by the same processNode() call - so a rule that went
-// quiet fails on the positive half first. The corpus delta of this feature is zero by design, which
-// makes "no findings" worthless as evidence and these fixtures the only evidence there is.
+/**
+ * The diagnostics of LatteFormsRule: every silent row is asserted next to a reported row of the same processNode()
+ * call.
+ */
 final class LatteFormsRuleTest extends FormShapeTestCase
 {
 
@@ -134,9 +133,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertSame([3], $this->lines($errors));
 	}
 
-	// The reported row above and this silent one come out of the SAME call: `name` is present on the
-	// form, so a rule that reported everything would fail here and a rule that reported nothing
-	// would fail above.
+	/** Comes out of the same call as the reported row above: `name` is present on the form. */
 	public function testPresentControlIsSilentAlongsideItsAbsentSibling(): void
 	{
 		$errors = $this->reported([self::ABSENT => [ClosedRenderer::class]], [self::ABSENT]);
@@ -147,9 +144,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// Both sources of nesting render as one dotted path, and both spellings of the same runtime
-	// lookup produce the same text: the macro chain ({formContainer address} + {input nope}) and the
-	// '-' path ({input address-nope}) are the same component.
+	/** Both sources of nesting, the macro chain and the '-' path, render as one dotted path with the same text. */
 	public function testContainerPathsRenderDottedForBothSpellings(): void
 	{
 		$errors = $this->reported([self::CONTAINER => [ClosedRenderer::class]], [self::CONTAINER]);
@@ -164,8 +159,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertSame([4, 6], $this->lines($errors));
 	}
 
-	// The multi-renderer rule, positive direction: absent from EVERY resolved form, so the message
-	// names every renderer it is absent from.
+	/** Absent from every resolved form: the message names every renderer it is absent from. */
 	public function testNameAbsentFromEveryRendererIsReportedNamingAllOfThem(): void
 	{
 		$errors = $this->reported(
@@ -182,11 +176,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// The renderer list is a DOCUMENTED promise ("sorted and comma-separated", docs/phpstan-latte-forms.md),
-	// so the order the links were recorded in must never reach the message. Same corpus as the row
-	// above, links recorded the other way round. Two mechanisms deliver it today - the store
-	// canonicalises its records by class and the rule sorts what it prints - and this row pins the
-	// promise rather than either one, so removing the last of them is what fails.
+	/**
+	 * The renderer list stays sorted, as the user docs promise, with the links recorded the other way round than in the
+	 * row above.
+	 */
 	public function testTheRendererListIsSortedWhateverOrderTheLinksWereRecordedIn(): void
 	{
 		$errors = $this->reported(
@@ -203,9 +196,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// The multi-renderer rule, negative direction: present in ONE of three linked renderers is the shared partial whose
-	// other two paths provably lack it, so it is possibly missing, the tip naming where (owner's ruling of 2026-12-13).
-	// The row above differs only in the third renderer.
+	/**
+	 * Present in one of three linked renderers, a name is possibly missing on the other two, the tip naming where; the
+	 * row above differs only in the third renderer.
+	 */
 	public function testNamePresentInOneOfThreeRenderersIsPossiblyMissingOnTheOtherTwo(): void
 	{
 		$errors = $this->reported(
@@ -221,11 +215,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		], $this->described($errors));
 	}
 
-	// THE PIN (design §2, review §11.7): an UNRESOLVED renderer must PREVENT the certain report, never be
-	// skipped as "not present". The two runs differ by exactly one linked renderer whose form the
-	// analyser cannot enumerate - reporting "absent from the resolved subset" while that renderer
-	// may well declare the name is the false-positive shape this feature spent four review rounds
-	// removing. What remains is "possibly", the tip naming the open form.
+	/**
+	 * An unresolved linked renderer turns the certain report into a possible one naming the open form, never skipped as
+	 * not present.
+	 */
 	public function testAnUnresolvedRendererBlocksAReportTheClosedOneWouldMake(): void
 	{
 		self::assertCount(
@@ -249,11 +242,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// THE SAME PIN ONE LEVEL UP. A renderer whose COMPONENT does not resolve never becomes a form at
-	// all, so it never reaches lookup() and cannot answer UNRESOLVED there - and the resolved subset
-	// would be reported as if it were the whole truth. Both shapes of that evidence gap (no such
-	// component, and a component the reflector cannot place) must turn the report the closed
-	// renderer alone makes into a possible one naming the renderer.
+	/**
+	 * A renderer whose component does not resolve, no such component or one the reflector cannot place, turns the
+	 * closed renderer's report into a possible one naming it.
+	 */
 	public function testARendererWhoseComponentDoesNotResolveBlocksTheControlReport(): void
 	{
 		self::assertCount(
@@ -280,8 +272,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		}
 	}
 
-	// The certainty gate with no closed renderer at all: an open shape lists a name set the walk
-	// could not finish, so a name it lacks is possibly missing, never certainly.
+	/**
+	 * An open shape lists a name set the walk could not finish, so a name it lacks is possibly missing, never
+	 * certainly.
+	 */
 	public function testAnOpenRendererAloneReportsPossiblyOnly(): void
 	{
 		self::assertSame(
@@ -305,8 +299,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertSame([3], $this->lines($errors));
 	}
 
-	// A {form $var} scope names no component, so nothing inside it can be resolved - while the
-	// literal sibling scope in the same template still is.
+	/**
+	 * A {form $var} scope names no component, so nothing inside it is resolved, while the literal sibling scope in the
+	 * same template is.
+	 */
 	public function testDynamicFormScopeIsSkippedWhileItsLiteralSiblingIsReported(): void
 	{
 		$errors = $this->reported([self::DYNAMIC_FORM => [ClosedRenderer::class]], [self::DYNAMIC_FORM]);
@@ -318,11 +314,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertSame([5], $this->lines($errors));
 	}
 
-	// The nameless-site skip is LOAD-BEARING, not a typing guard: an empty component name resolves to
-	// Nette's own createComponent() hook through 'createComponent' . ucfirst(''), so a renderer that
-	// overrides it with a concrete return type answers a real shape for the empty name. Without the
-	// skip the dynamic scope below is proven to render no form under the name ''. Asserted next to a
-	// reported row from the same call.
+	/**
+	 * An empty component name resolves to Nette's createComponent() hook through ucfirst(''), so a dynamic scope is
+	 * skipped before resolving; asserted next to a reported row.
+	 */
 	public function testDynamicFormScopeIsNeverResolvedAgainstAnOverriddenCreateComponent(): void
 	{
 		$errors = $this->reported(
@@ -339,9 +334,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// Task 1 records the n:ifset guard; this rule honours it. The guarded and the unguarded
-	// reference name components that are equally absent, so only the guard can explain the
-	// difference.
+	/**
+	 * The guarded and the unguarded reference name equally absent components, so only the n:ifset guard explains the
+	 * difference.
+	 */
 	public function testGuardedReferenceIsNotReportedWhileItsUnguardedSiblingIs(): void
 	{
 		$errors = $this->reported([self::GUARDED => [ClosedRenderer::class]], [self::GUARDED]);
@@ -353,9 +349,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertSame([5], $this->lines($errors));
 	}
 
-	// A template the discovery store links to nothing resolves no form at all. Asserted next to a
-	// linked template in the same call, so a rule that silently resolved nothing fails on the other
-	// half.
+	/**
+	 * A template the discovery store links to nothing resolves no form, asserted next to a linked template of the same
+	 * call.
+	 */
 	public function testUnlinkedTemplateYieldsNothingWhileALinkedOneReports(): void
 	{
 		$errors = $this->reported(
@@ -369,8 +366,9 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// The reportable set is the ANALYSED template set, never the whole .latte universe or the whole
-	// store: `other.latte` is linked and would report, but nobody asked PHPStan to analyse it.
+	/**
+	 * The reportable set is the analysed template set: `other.latte` is linked and would report, but is not analysed.
+	 */
 	public function testTemplateOutsideTheAnalysedSetIsNeverReported(): void
 	{
 		$links = [
@@ -385,8 +383,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// {form X} naming a component that is definitely not a form: no instance of it is a form and no
-	// form is an instance of it, so the macro can never render.
+	/**
+	 * {form X} naming a component that is definitely not a form: no instance of it is a form and no form is an instance
+	 * of it, so the macro can never render.
+	 */
 	public function testComponentThatIsDefinitelyNotAFormIsReportedAsAnUnknownForm(): void
 	{
 		$errors = $this->reported([self::ABSENT => [NonFormRenderer::class]], [self::ABSENT]);
@@ -400,11 +400,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertSame([1], $this->lines($errors));
 	}
 
-	// THE WIDENING PIN. IndexShapeResolver falls back to the builder's DECLARED return class, which
-	// is "equal or wider than the store's runtime class" - so a component typed Nette\Forms\Container
-	// may hand back a real Form at runtime. An ANCESTOR of Form is therefore not evidence of
-	// anything, while a class unrelated to Form in both directions is. The two rows differ only in
-	// which of those two the component's class is.
+	/**
+	 * The builder's declared return class may be wider than the runtime one: an ancestor of Form is no evidence, a
+	 * class unrelated to Form both ways is.
+	 */
 	public function testComponentTypedAsAFormAncestorIsNeverReportedAsAnUnknownForm(): void
 	{
 		self::assertCount(
@@ -420,8 +419,9 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// The same UNRESOLVED-blocks discipline for the form scope itself: a renderer that declares no
-	// such component at all proves nothing, so it must cancel the claim the non-form renderer makes.
+	/**
+	 * A renderer that declares no such component proves nothing, so it cancels the claim the non-form renderer makes.
+	 */
 	public function testARendererThatResolvesNothingBlocksTheUnknownFormReport(): void
 	{
 		self::assertSame(
@@ -433,8 +433,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// A form resolving on ONE renderer is a form: the non-form sibling contributes nothing, and the
-	// controls are then checked against the resolved form as usual.
+	/**
+	 * A form resolving on one renderer is a form: the non-form sibling contributes nothing, and the controls are
+	 * checked against the resolved form.
+	 */
 	public function testOneResolvedFormSilencesTheUnknownFormAndTheControlsAreStillChecked(): void
 	{
 		$errors = $this->reported(
@@ -448,12 +450,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// THE TYPE-AWARE CHECKS, all three of them and every silent sibling, out of one processNode()
-	// call over one template. Vendor's own compiled output is what makes each row a mismatch:
-	// {input}/{inputError}/n:name/{label} all call a method Nette\Forms\Container does not declare,
-	// {formContainer} offsets a component that is not an ArrayAccess, and Button::getLabel() is
-	// vendor's own `return null`. The silent half is the same macros over components that CAN answer
-	// them - including {input send} on that very button, which is how a button is meant to render.
+	/**
+	 * The type-aware checks and every silent sibling out of one processNode() call over one template, each mismatch
+	 * read off vendor's compiled output.
+	 */
 	public function testEveryMacroThatCannotAddressItsComponentIsReportedAndNothingElseIs(): void
 	{
 		$errors = $this->reported([self::TYPES => [ClosedRenderer::class]], [self::TYPES]);
@@ -474,8 +474,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertSame([2, 3, 4, 5, 6, 7, 8], $this->lines($errors));
 	}
 
-	// Three identifiers, one per mismatch, so each can be baselined without silencing the others -
-	// and all of them as ignorable and fixer-free as the two the bridge already had.
+	/** One ignorable, fixer-free identifier per mismatch, so each can be baselined without silencing the others. */
 	public function testEachMismatchCarriesItsOwnIgnorableIdentifier(): void
 	{
 		$errors = $this->reported([self::TYPES => [ClosedRenderer::class]], [self::TYPES]);
@@ -501,9 +500,9 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		}
 	}
 
-	// n:label is Latte 2 FormMacros' attribute form of {label}; Latte 3 has <label n:name> only.
-
 	/**
+	 * n:label is Latte 2 FormMacros' attribute form of {label}; Latte 3 has <label n:name> only.
+	 *
 	 * @group latte2
 	 */
 	public function testNLabelAttributeIsALabelReference(): void
@@ -521,8 +520,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertSame([2], $this->lines($errors));
 	}
 
-	// The multi-renderer rule, positive direction: the same mismatch on both linked forms, so the
-	// message names both - sorted, like every other renderer list this rule prints.
+	/**
+	 * The same mismatch on both linked forms: the message names both, sorted like every other renderer list of this
+	 * rule.
+	 */
 	public function testAMismatchHoldingOnEveryLinkedRendererNamesThemAll(): void
 	{
 		$errors = $this->reported(
@@ -538,10 +539,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertCount(7, $errors);
 	}
 
-	// The multi-renderer rule, negative direction: one linked renderer on which these macros are CORRECT is the shared
-	// partial whose other path still fails, so every one of them is possibly unfit, the tip naming both (owner's ruling
-	// of 2026-12-13). A name of another kind on each renderer is unfit on both, each kind its own finding. The row
-	// above differs only in the second renderer.
+	/**
+	 * One linked renderer on which these macros are correct makes each of them possibly unfit, the tip naming both; a
+	 * name of another kind on each renderer is unfit on both.
+	 */
 	public function testARendererTheMacroFitsMakesTheMismatchPossible(): void
 	{
 		$closed = ClosedRenderer::class;
@@ -563,9 +564,9 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// UNRESOLVED BLOCKS the certain verdict, for the type question exactly as for the existence one: a linked renderer
-	// whose component does not resolve may be the one that renders this template, so what the others say about the
-	// name is a subset, never the whole truth - a possible mismatch naming the renderer.
+	/**
+	 * An unresolved linked renderer makes the type mismatch possible, naming the renderer, as for the existence check.
+	 */
 	public function testAnUnresolvedRendererMakesTheTypeMismatchPossible(): void
 	{
 		$errors = $this->described($this->reported(
@@ -583,10 +584,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// UNRESOLVED BLOCKS one level further in, where the site is NOT skipped: both renderers resolve
-	// the form and declare every referenced name, but one of them cannot say what those names ARE.
-	// Skipping it and reporting what the other proves is the false-positive shape the whole feature
-	// is built to avoid - so it must silence all seven findings the first renderer alone makes.
+	/** One renderer that cannot say what its names are silences all seven findings the other renderer alone makes. */
 	public function testARendererWhoseRemovalIsUnnamedStillProvesTheKindOfWhatItHolds(): void
 	{
 		self::assertCount(
@@ -615,10 +613,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// THE REACH ROW, and the one thing that separates this check's gate from the absence check's. The
-	// same form, in one call, answers BOTH: `nope` cannot be called absent because a dynamic add left
-	// the name set unfinished, while `inner` is still definitely a container, because no amount of
-	// unenumerated ADDING can rebind a name the walk did read (addComponent throws on a duplicate).
+	/**
+	 * A form too open to prove absence still answers its known components: `nope` is not absent, `inner` is still a
+	 * container, as an add never rebinds a read name.
+	 */
 	public function testAFormTooOpenToProveAbsenceStillAnswersWhatItsKnownComponentsAre(): void
 	{
 		$errors = $this->reported([self::TYPES_OPEN => [ConditionalRenderer::class]], [self::TYPES_OPEN]);
@@ -635,9 +633,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		self::assertSame([2, 3], $this->lines($errors));
 	}
 
-	// The other half of that gate: the unknown reasons that mean a component may have been LOST -
-	// here a statically-named child pulled out of the form - can rebind a name, so they block. The
-	// companion template reports from the same call, so a rule that went silent everywhere fails.
+	/**
+	 * Unknown reasons meaning a component may have been lost block the type check; the companion template reports from
+	 * the same call.
+	 */
 	public function testAFormThatMayHaveLostAComponentIsTypeCheckedOnWhatItMayStillHold(): void
 	{
 		$errors = $this->reported(
@@ -654,7 +653,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// A form reached from outside its builder holds what the outside code adds to it, which the trace reads.
+	/** A form reached from outside its builder holds what the outside code adds to it, which the trace reads. */
 	public function testAFormMutatedFromOutsideIsTypeCheckedWithWhatTheOutsideCodeAdds(): void
 	{
 		$errors = $this->reported(
@@ -671,8 +670,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// Presence and kind are independent axes here too: a container the builder only SOMETIMES
-	// attaches is still a container on every path that has it, and {input} can address it on none.
+	/**
+	 * A container the builder only sometimes attaches is still a container on every path that has it, and {input} can
+	 * address it on none.
+	 */
 	public function testAConditionallyAttachedContainerIsStillAContainer(): void
 	{
 		$errors = $this->reported(
@@ -689,9 +690,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// Nested names follow PHPStan's nested offset on an array shape (the owner's ruling of 2026-12-13): a container
-	// only some paths attach holds what its shape says where it is there, as an optional key does, so a name it lacks
-	// and a control it holds are certain; a name inside a container the form lacks is the container's finding alone.
+	/**
+	 * Nested names follow PHPStan's nested offset on an array shape: a container some paths attach holds what its shape
+	 * says where it is there.
+	 */
 	public function testANestedNameIsJudgedLikePhpstansNestedOffsetOnAnArrayShape(): void
 	{
 		$errors = $this->reported(
@@ -741,9 +743,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		);
 	}
 
-	// Both identifiers must stay baselineable, and neither may carry a fixer: the rule under-detects
-	// by construction (every unproven situation is silent), so an automated edit would delete
-	// markup that is correct.
+	/**
+	 * Both identifiers stay baselineable and carry no fixer: the rule under-detects, so an automated edit would delete
+	 * correct markup.
+	 */
 	public function testFindingsAreBaselineableAndCarryNoFixPayload(): void
 	{
 		$errors = $this->reported(
@@ -758,8 +761,10 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		}
 	}
 
-	// The field macros' error type and the rule's certain unfit finding come from one verdict (MacroVerdict): on every
-	// reference of the templates, no error type without the finding and no finding without the error type.
+	/**
+	 * The field macros' error type and the rule's certain unfit finding come from one verdict: on every reference,
+	 * neither without the other.
+	 */
 	public function testAnUnfitMacrosErrorTypeAgreesWithTheRulesFinding(): void
 	{
 		$templates = [
@@ -937,11 +942,9 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 		return [TracedShapesForTests::create(self::getContainer(), $cache, [self::RENDERERS]), $cache];
 	}
 
-	// A REAL analysis scope, borrowed exactly as the pairing test borrows one, rather than the stub
-	// the graph rule's test passes: the registered-form walk needs a live scope, and the rule is what
-	// binds it in production too - so a stub would test a binding that never happens.
-
 	/**
+	 * A real analysis scope, as the pairing test borrows one: the registered-form walk needs a live scope.
+	 *
 	 * @return Scope&CollectedDataEmitter&NodeCallbackInvoker&DependencyTracker
 	 */
 	private function scope(): Scope

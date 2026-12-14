@@ -2,9 +2,9 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer;
 
-// A parent reaching two offsets deep into a child control's
-// form on one code path only. The owner IS nameable here ($this['nexusManage']), so the fact is keyed
-// to the class that createComponentNexusManage returns.
+/**
+ * A parent reaching two offsets deep into a child control's form on one path only, the owner nameable.
+ */
 final class ParentPresenterReplica
 {
 

@@ -73,8 +73,10 @@ final class PhpFactsCacheTest extends BaseTestCase
 		self::assertSame($first->getCanonicalHash(), $third->getCanonicalHash());
 	}
 
-	// Facts reusing an answer computed with a question cut (a settled member of a cycle) have that cut beneath them on
-	// every computation: they are not stored, kept for the process when computed with no question open, and computed once.
+	/**
+	 * Facts reusing an answer computed with a question cut are not stored, kept for the process when computed with no
+	 * question open, and computed once.
+	 */
 	public function testFactsWithACutBeneathThemOnEveryComputationAreComputedOnce(): void
 	{
 		$classFile = $this->writeFile('ClassFile.php', 'class-cut-v1');
@@ -150,8 +152,7 @@ final class PhpFactsCacheTest extends BaseTestCase
 		self::assertSame($secondFacts->getCanonicalHash(), $third->getCanonicalHash());
 	}
 
-	// The first-party boundary is a config value no read-set file reflects: the walk's app-root gate
-	// decides which classes qualify, so the envelope compares the normalised value.
+	/** The envelope compares the normalised first-party paths, a config value no read-set file reflects. */
 	public function testRememberRecomputesWhenFirstPartyPathsChange(): void
 	{
 		$classFile = $this->writeFile('ClassFile.php', 'class-fp-v1');
@@ -768,11 +769,9 @@ final class PhpFactsCacheTest extends BaseTestCase
 		self::assertSame(1, $calls);
 	}
 
-	// Relative to the current constant on purpose: every bump (v8: kind-tagged existence-set +
-	// formulas envelope field) automatically pins the immediately superseded envelope shape as
-	// stale.
 	public function testEnvelopeWithAMismatchedFormatVersionReadsAsStale(): void
 	{
+		// Relative to the current format version, so every bump pins the superseded envelope shape as stale.
 		$classFile = $this->writeFile('ClassFile.php', 'class-h-v1');
 		$facts = new PhpRenderFacts([], [], null, [], [$classFile]);
 

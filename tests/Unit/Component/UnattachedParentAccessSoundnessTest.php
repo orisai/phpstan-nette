@@ -80,9 +80,10 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 		);
 	}
 
-	// A statement's assignments are read where they run (PositionEffects::assigned()): a later call in the statement is
-	// answered as in the separate statements. Moved from possibly: 16, 29 and 46 attach the input before its getForm()
-	// runs, no finding (right, as 22); 34 gets a fresh input no one attached, certain (right, as 40).
+	/**
+	 * A statement's assignments are read where they run: a later call in the statement is answered as in separate
+	 * statements.
+	 */
 	public function testAStatementsAssignmentsAreReadWhereTheyRun(): void
 	{
 		$this->analyse([self::Fixtures . '/StatementOrderAttachment.php'], [
@@ -91,9 +92,10 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 		]);
 	}
 
-	// An exception no catch of the inner try matches leaves by a throw, which the outer catch takes: the component the
-	// inner catch would attach is detached there, attached only on the paths the catch widening adds. A closure bound to
-	// another object is not run as written, and a string conversion runs __toString().
+	/**
+	 * An exception no inner catch matches leaves by a throw to the outer catch; a closure bound to another object is
+	 * not run as written, and a string conversion runs __toString().
+	 */
 	public function testAnUncaughtThrowKeepsItsWayOut(): void
 	{
 		$this->analyse(

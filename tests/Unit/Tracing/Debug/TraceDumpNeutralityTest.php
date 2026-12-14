@@ -12,10 +12,10 @@ use function dirname;
 use function sprintf;
 use function str_replace;
 
-// A dumpTrace() call is a debugging aid: analysing a file with dumps gives every other rule the findings it gives the
-// same file without them, and only a dump call records a trace.
-
 /**
+ * A dumpTrace() call is a debugging aid: a file with dumps gives every other rule the findings it gives without them,
+ * and only a dump call records a trace.
+ *
  * @extends RuleTestCase<EveryRuleButTheDump>
  */
 final class TraceDumpNeutralityTest extends RuleTestCase

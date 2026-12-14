@@ -66,7 +66,7 @@ final class FormAddsForm extends RawForm
 
 	/**
 	 * Presence is still decided by the add* NAME, which this method does not have, so a perfectly
-	 * valid tag registers nothing here. Slice 1 supplies the class axis only.
+	 * valid tag registers nothing here: the tag supplies the class axis only.
 	 *
 	 * @form-adds $name Nette\Forms\Controls\TextInput
 	 */

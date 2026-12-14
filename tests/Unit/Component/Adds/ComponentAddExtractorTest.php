@@ -76,9 +76,10 @@ PHP),
 		);
 	}
 
-	// The hops of one expression are not counted against the assignments followed back, a constructor's parameter is
-	// marked with its position for the calls that pass it, a static property is one, and a list of two values the
-	// second of which is a number is no callable.
+	/**
+	 * The hops of one expression do not count against the assignments followed back, a static property is one value,
+	 * and a list whose second value is a number is no callable.
+	 */
 	public function testAValueIsFollowedToTheEndOfItsChainAndAConstructorParameterToItsCalls(): void
 	{
 		$code = <<<'PHP'
@@ -129,7 +130,7 @@ PHP;
 		);
 	}
 
-	// `lookup(X::class)` keeps the class it looks up in the call's name, a lookup of anything else does not.
+	/** `lookup(X::class)` keeps the class in the call's name, a lookup of anything else does not. */
 	public function testALookupOfALiteralClassKeepsTheClass(): void
 	{
 		$code = <<<'PHP'
@@ -160,10 +161,10 @@ PHP;
 		);
 	}
 
-	// A written value that cannot be a component adds nothing (ComponentAddsRuntimeParityTest): a closure, an array, a
-	// literal, an operator's result, a variable only ever assigned one, a scalar parameter; a `new` keeps its classes for
-	// the judgement, anything else stays. A destructuring target and a list whose second value is no string are no
-	// callables, and a static call of the component model's adding methods adds to `$this`.
+	/**
+	 * A closure, an array, a literal, an operator's result, a variable only assigned one and a scalar parameter add
+	 * nothing; a destructuring target and a list whose second value is no string are no callables.
+	 */
 	public function testAValueThatCannotBeAComponentAddsNothing(): void
 	{
 		// The body's evidence for its untyped parameter: the classes it creates and the calls it makes; the method and the

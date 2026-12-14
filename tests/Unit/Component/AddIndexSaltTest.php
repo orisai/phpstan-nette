@@ -18,8 +18,10 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function dirname;
 
-// The add facts are kept under the configuration's salt: a PHP extension loaded for one run whose symbols the
-// analysed code does not mention keeps them, another salt reads every file again.
+/**
+ * The add facts are kept under the configuration's salt: an extension whose symbols the analysed code does not mention
+ * keeps them, another salt reads every file again.
+ */
 final class AddIndexSaltTest extends PHPStanTestCase
 {
 

@@ -5,10 +5,10 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
 use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\Support\FactoryBuiltEditForm;
 use function PHPStan\dumpType;
 
-// The form is built in another class's method and read here, where `$form` is typed by the builder's
-// declared Nette\Forms\Form. The container class comes from the builder's own receiver - RawForm's
-// addContainer(): FormContainer - never from this scope's `$form`; and an offset whose key is a union
-// of literal names is the union of exactly those children.
+/**
+ * A form built in another class's method and read here: a container takes the builder receiver's class, and an offset
+ * keyed by a union of literal names is the union of those children.
+ */
 final class MFactoryBuiltFormReadFromForeignScope
 {
 

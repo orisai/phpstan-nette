@@ -35,15 +35,14 @@ use function is_file;
 use function preg_match;
 use function var_export;
 
-// Committed tripwire: the mirrored formula output is byte-compared against the REAL vendor (and
-// replica) locator methods invoked on reflection-set fixture instances - a vendor upgrade that
-// changes the path algebra fails here, not in production discovery.
+/**
+ * Compares the mirrored formula output byte for byte with the vendor and replica locator methods run on fixture
+ * instances.
+ */
 final class FormulaParityTest extends BaseTestCase
 {
 
-	// One fixture per view formula, keyed by the formula constant: a formula added to VIEW_FORMULAS
-	// without an entry here fails testEveryViewFormulaOffersAWorkingInversion rather than silently
-	// losing its inversion.
+	/** One fixture per view formula, keyed by the formula constant. */
 	private const INVERSION_PROBES = [
 		FormulaVocabulary::VENDOR_TWO_CANDIDATE => [DiscoveryFileViewPresenter::class, 'Fixture:DiscoveryFileView'],
 		FormulaVocabulary::SAMEDIR_SINGLE => [DiscoveryLocatorPresenter::class, 'Fixture:DiscoveryLocator'],
@@ -89,8 +88,10 @@ final class FormulaParityTest extends BaseTestCase
 		);
 	}
 
-	// No templates/ directory next to the presenter nor in its parent: nette/application 3.2.3+ looks next to the
-	// presenter, earlier releases in the parent's templates/.
+	/**
+	 * No templates/ directory next to the presenter nor in its parent: nette/application 3.2.3+ looks next to the
+	 * presenter, earlier releases in the parent's templates/.
+	 */
 	public function testVendorFormulasMatchThePresenterWithItsTemplatesInItsOwnDirectory(): void
 	{
 		$presenter = self::presenter(FlatHomePresenter::class, 'Front:FlatHome', 'detail');
@@ -130,9 +131,7 @@ final class FormulaParityTest extends BaseTestCase
 		);
 	}
 
-	// The inverse is held to the forward formula, not to a hand-written expectation: every view the
-	// reverse enumeration offers must format BACK - through the very method the vendor calls - to a
-	// path that exists on disk.
+	/** Every view the reverse enumeration offers formats back through the vendor method to a path that exists. */
 	public function testEveryReverseEnumeratedViewRoundTripsThroughTheVendorFormula(): void
 	{
 		$presenter = self::presenter(DiscoveryFileViewPresenter::class, 'Fixture:DiscoveryFileView', 'default');
@@ -143,9 +142,7 @@ final class FormulaParityTest extends BaseTestCase
 		self::assertRoundTripsThroughTheFormula($presenter, $offered);
 	}
 
-	// Exhaustiveness driven off the constant, not off a literal list: every formula that declares a
-	// view axis must have a working inverse, or its file-derived views AND its listing probes both
-	// go missing without a symptom.
+	/** Every formula declaring a view axis has a working inverse. */
 	public function testEveryViewFormulaOffersAWorkingInversion(): void
 	{
 		foreach (FormulaVocabulary::VIEW_FORMULAS as $formula) {
@@ -183,8 +180,7 @@ final class FormulaParityTest extends BaseTestCase
 		);
 	}
 
-	// A formula with no view axis says so instead of answering an empty offer, which would read as
-	// "this directory offers no views" and silently narrow the view set.
+	/** A formula without a view axis declares itself uninvertible instead of offering no views. */
 	public function testFormulasWithNoViewAxisDeclareThemselvesUninvertible(): void
 	{
 		$presenter = self::presenter(DiscoveryVendorPresenter::class, 'Fixture:DiscoveryVendor', 'default');
@@ -195,9 +191,7 @@ final class FormulaParityTest extends BaseTestCase
 		}
 	}
 
-	// VIEW_NAME_PATTERN is a mirrored vendor value, so it is pinned against the vendor guard ITSELF
-	// (driven, never re-implemented) over a table that straddles the grammar boundary in both
-	// directions: a vendor upgrade that loosens or tightens the action grammar fails here.
+	/** VIEW_NAME_PATTERN against the vendor action guard itself, over names on both sides of the grammar boundary. */
 	public function testViewNamePatternAcceptsExactlyWhatTheVendorActionGuardAccepts(): void
 	{
 		$names = [
@@ -259,10 +253,10 @@ final class FormulaParityTest extends BaseTestCase
 		);
 	}
 
-	// The property value is restated as a literal here, exactly as the class-named rows restate the
-	// short class name: reading it back off the fixture would make the row agree with any default.
 	public function testDirnamePropertyLcfirstTakesTheNameFromThePropertyDefault(): void
 	{
+		// The property value is restated as a literal: reading it back off the fixture would make the row agree with
+		// any default.
 		$control = new DiscoveryPropertyNameControl();
 
 		self::assertSame(
@@ -271,9 +265,7 @@ final class FormulaParityTest extends BaseTestCase
 		);
 	}
 
-	// The null-property row is what separates this formula from dirname-lcfirst: the derived name is
-	// the DIRECTORY basename, so a fixture whose directory is not named after its class disagrees
-	// with the class-named formula - asserted, not left to inspection.
+	/** A null property derives the directory basename, which differs from the class name in this fixture. */
 	public function testDirnamePropertyLcfirstDerivesTheDirectoryBasenameWhenThePropertyIsNull(): void
 	{
 		$control = new DiscoveryPropertyNameNullControl();
@@ -362,11 +354,10 @@ final class FormulaParityTest extends BaseTestCase
 		}
 	}
 
-	// The guard is DRIVEN, not re-implemented: initGlobalParameters() is invoked on a real presenter
-	// carrying the name as its request's action parameter, so acceptance is whatever
-	// vendor/nette/application/src/Application/UI/Presenter.php decides today. It error()s - i.e.
-	// throws BadRequestException - on rejection, and reaches changeAction() otherwise, which is why
-	// the dispatched action name is the acceptance proof.
+	/**
+	 * Runs the vendor's initGlobalParameters() with the name as the action parameter: a rejection throws, an accepted
+	 * name becomes the action.
+	 */
 	private static function vendorAcceptsActionName(string $name): bool
 	{
 		$presenter = PresenterFactory::inject(new DiscoveryVendorPresenter());
@@ -410,8 +401,10 @@ final class FormulaParityTest extends BaseTestCase
 		];
 	}
 
-	// The replica's own gate, spelled with the mirror's pair - the runtime returns the derived path
-	// when it is a file, else the existing shared fallback, else the derived path anyway.
+	/**
+	 * The replica's runtime choice: the derived path when it is a file, else the existing shared fallback, else the
+	 * derived path.
+	 */
 	private static function mirroredFallbackSelection(string $derived, string $fallback): string
 	{
 		return !is_file($derived) && is_file($fallback) ? $fallback : $derived;

@@ -68,7 +68,7 @@ final class FunctionTableTest extends BaseTestCase
 		);
 	}
 
-	// An anonymous closure has no declaration to reference: known, untyped, never argument-checked.
+	/** An anonymous closure has no declaration to reference: known, untyped, never argument-checked. */
 	public function testHarvestedAnonymousClosureFunctionIsKnownButUntyped(): void
 	{
 		$harvested = self::harvestedWithFunction('myFunction', static fn (int $n = 0): int => $n);
@@ -76,8 +76,7 @@ final class FunctionTableTest extends BaseTestCase
 		self::assertSame([Helpers::class, 'untypedFunction', false], self::table($harvested)->resolve('myfunction'));
 	}
 
-	// Latte 3: an entry matches only a spelling the engine registers; a spelling differing in case
-	// names the registered one.
+	/** Latte 3 matches only a registered spelling; a spelling differing in case names the registered one. */
 	public function testCaseSensitiveNamesMatchOnlyARegisteredSpelling(): void
 	{
 		$table = new FunctionTable(
@@ -124,7 +123,7 @@ final class FunctionTableTest extends BaseTestCase
 		);
 	}
 
-	// Latte 2 resolves every spelling and never names a registered one.
+	/** Latte 2 resolves every spelling and never names a registered one. */
 	public function testCaseInsensitiveNamesMatchEverySpelling(): void
 	{
 		$table = self::table(self::harvestedWithFunction('myFunction', [self::class, 'fixtureFunctionMethod']));
@@ -171,9 +170,10 @@ final class FunctionTableTest extends BaseTestCase
 		self::assertSame([self::filtersClass(), 'clamp', false, false, true, null], $resolved);
 	}
 
-	// See FilterTableTest's identical-in-spirit test - the same last-write-wins runtime precedence
-	// (Engine::addFunction() overwrites, processParams() runs after registration) applies to
-	// functions too.
+	/**
+	 * A per-template function wins over a harvested one of the same name, as processParams() runs after the engine
+	 * registration.
+	 */
 	public function testResolveForTemplatePerTemplateFunctionWinsOverAHarvestedNameCollisionDeterministically(): void
 	{
 		$harvested = self::harvestedWithFunction('docFunction', [self::class, 'fixtureFunctionMethod']);
@@ -218,11 +218,9 @@ final class FunctionTableTest extends BaseTestCase
 		return InstalledVersionsGuard::latteMajor() === 2 ? 'Latte\Runtime\Filters' : 'Latte\Essential\Filters';
 	}
 
-	// Engine::addFunction() keeps the exact spelling as-is (unlike filters, whose harvested keys
-	// are already lowercased by Engine::getFilters()) - the key here is deliberately NOT
-	// lowercased, matching real harvest shape (CustomsHarvester::readFunctions()).
-
 	/**
+	 * Engine::addFunction() keeps the exact spelling, so the key is not lowercased, unlike harvested filter keys.
+	 *
 	 * @param callable(mixed...): mixed $callable
 	 */
 	private static function harvestedWithFunction(string $name, callable $callable): HarvestedCustoms

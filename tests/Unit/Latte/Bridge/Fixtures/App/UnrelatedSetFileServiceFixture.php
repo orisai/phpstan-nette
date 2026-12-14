@@ -5,9 +5,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 final class UnrelatedSetFileServiceFixture
 {
 
-	// A real presenter's createComponentUploadDocument() shape:
-	// $service = $this->agreementFactory->create(...); $service->setFile(...); - a factory
-	// method returning the (unrelated, non-template) receiver, not a plain property fetch.
+	/**
+	 * A factory method returning an unrelated, non-template receiver that setFile() is called on.
+	 */
 	public function create(): self
 	{
 		return $this;

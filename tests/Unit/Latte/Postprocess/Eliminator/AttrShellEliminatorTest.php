@@ -7,8 +7,10 @@ use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\EliminatorRun;
 
-// Inputs are the committed raw snapshots' n:attribute shapes; each case also carries another
-// line's shape to pin that only the bound family's table is consulted.
+/**
+ * Inputs are the raw snapshots' n:attribute shapes; each case carries another line's shape too, so only the bound
+ * family's table is read.
+ */
 final class AttrShellEliminatorTest extends BaseTestCase
 {
 

@@ -168,7 +168,7 @@ final class ConfigurationGuardVersionPairsTest extends BaseTestCase
 		);
 	}
 
-	// Composer's own convention: a tagged release keeps its 'v' prefix, a branch alias its '-dev' form.
+	/** Composer's own convention: a tagged release keeps its 'v' prefix, a branch alias its '-dev' form. */
 	private static function pretty(string $normalized): string
 	{
 		if ($normalized === 'dev-master' || $normalized === '3.1.x-dev') {

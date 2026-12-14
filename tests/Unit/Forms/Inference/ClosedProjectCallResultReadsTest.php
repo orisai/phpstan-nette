@@ -13,8 +13,9 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function dirname;
 use function implode;
 
-// A read of a call's result in a closed project: the form the traced body returns, as in an open one.
 /**
+ * A read of a call's result in a closed project: the form the traced body returns, as in an open one.
+ *
  * @extends RuleTestCase<FormShapeUnknownAccessRule>
  */
 final class ClosedProjectCallResultReadsTest extends RuleTestCase

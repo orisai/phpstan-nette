@@ -30,10 +30,10 @@ use function touch;
 use function unserialize;
 use const PHP_BINARY;
 
-// The pre-analysis build computed in forked workers stores what the build in one process stores, byte for byte,
-// whatever the number of workers and whichever worker dies - but for the values extensions declared: a lookup PHPStan
-// answers from what the process looked up before records no value, so an entry a fresh worker computes may record more
-// of them than the same entry computed after other units in one process, and a stub file may be named by another path.
+/**
+ * The pre-analysis build in forked workers stores what the one-process build stores, byte for byte, whatever the worker
+ * count and whichever worker dies, extension-declared values aside.
+ */
 final class PreAnalysisParallelBuildTest extends BaseTestCase
 {
 

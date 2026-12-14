@@ -20,8 +20,10 @@ use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\ProcessParamsQualificationFixture;
 use function strtolower;
 
-// The table over the installed Latte's own stock filters: Latte 2 lists Latte\Runtime\Filters,
-// Latte 3 the Latte\Essential\Filters instance CoreExtension holds.
+/**
+ * The table over the installed Latte's stock filters: Latte\Runtime\Filters on Latte 2, CoreExtension's
+ * Latte\Essential\Filters on Latte 3.
+ */
 final class FilterTableTest extends BaseTestCase
 {
 
@@ -105,8 +107,7 @@ final class FilterTableTest extends BaseTestCase
 		);
 	}
 
-	// Latte 2's Defaults wraps the mbstring-guarded filters in closures; the fallback map names the
-	// static method, so the resolution never depends on the guard branch PHP took.
+	/** Latte 2 wraps the mbstring-guarded filters in closures; the fallback map names the static method. */
 	public function testMbstringGuardedFiltersResolveToTheStaticMethod(): void
 	{
 		foreach (['capitalize', 'firstupper', 'lower', 'upper'] as $name) {
@@ -165,7 +166,7 @@ final class FilterTableTest extends BaseTestCase
 		);
 	}
 
-	// An anonymous closure has no declaration to reference: known, untyped, never argument-checked.
+	/** An anonymous closure has no declaration to reference: known, untyped, never argument-checked. */
 	public function testHarvestedAnonymousClosureFilterIsKnownButUntyped(): void
 	{
 		$harvested = self::harvestedWithFilter('myFilter', static fn (string $s = ''): string => $s);
@@ -173,7 +174,7 @@ final class FilterTableTest extends BaseTestCase
 		self::assertSame([Helpers::class, 'untypedFilter', false], self::table($harvested)->resolve('myfilter'));
 	}
 
-	// A Latte 2 harvest resolves static callables only; an instance-bound one is still a registered filter.
+	/** A Latte 2 harvest resolves static callables only; an instance-bound one is still a registered filter. */
 	public function testHarvestedCallableWithoutAReferenceableDeclarationIsKnownButUntyped(): void
 	{
 		$harvested = new HarvestedCustoms(['bound' => [new self('bound'), 'fixtureFilterMethod']], [], [], [], [], []);
@@ -194,8 +195,7 @@ final class FilterTableTest extends BaseTestCase
 		);
 	}
 
-	// Latte 3: an entry matches only a spelling the engine registers; a spelling differing in case
-	// names the registered one.
+	/** Latte 3 matches only a registered spelling; a spelling differing in case names the registered one. */
 	public function testCaseSensitiveNamesMatchOnlyARegisteredSpelling(): void
 	{
 		$table = new FilterTable(
@@ -237,7 +237,7 @@ final class FilterTableTest extends BaseTestCase
 		);
 	}
 
-	// Latte 2 resolves every spelling and never names a registered one.
+	/** Latte 2 resolves every spelling and never names a registered one. */
 	public function testCaseInsensitiveNamesMatchEverySpelling(): void
 	{
 		$table = self::table();
@@ -282,11 +282,10 @@ final class FilterTableTest extends BaseTestCase
 		self::assertSame([ProcessParamsQualificationFixture::class, 'docFilter', false, true, false, null], $resolved);
 	}
 
-	// A per-template STATIC method must resolve as isStatic=true, so
-	// FilterRewriter dispatches it as a plain Class::method() StaticCall instead of through
-	// Helpers::templateTypeInstance()->method() - PHPStan's own staticMethod.dynamicCall flags the
-	// latter shape for a genuinely static method at strict level 8 (proven via a real spawn,
-	// TemplateTypeCustomsIntegrationTest::testStaticPerTemplateFilterDispatchesCleanlyThroughARealSpawn).
+	/**
+	 * A per-template static method dispatches as a plain static call, which staticMethod.dynamicCall would otherwise
+	 * flag.
+	 */
 	public function testResolveForTemplateFlagsAPerTemplateStaticFilterAsStatic(): void
 	{
 		$resolved = self::table()->resolveForTemplate(
@@ -312,9 +311,6 @@ final class FilterTableTest extends BaseTestCase
 		self::assertSame([self::filtersClass(), 'upper', false, false, true, null], $resolved);
 	}
 
-	// A DIFFERENT template's declaring class must never see this one's per-template filter -
-	// scoping is per-{templateType} class, resolveForTemplate() taking the class name as an
-	// explicit argument (rather than any ambient/global state) is what makes that hold.
 	public function testResolveForTemplateNeverLeaksAPerTemplateFilterToAnUnrelatedTemplateTypeClass(): void
 	{
 		self::assertNull(
@@ -322,14 +318,10 @@ final class FilterTableTest extends BaseTestCase
 		);
 	}
 
-	// A per-template method always wins over a harvested global of the
-	// SAME lowercase name, deterministically - correct by construction (verified against vendor
-	// Engine::addFilter()/FilterExecutor::add(): registration is last-write-wins, and
-	// processParams() runs inside every render() call, i.e. AFTER engine construction/extension
-	// registration, so a per-template @filter method always overwrites a harvested filter of the
-	// same name for that render). resolveForTemplate() checks the per-template overlay FIRST and
-	// returns immediately on a hit, matching that runtime precedence unconditionally, not merely by
-	// accident of table population order.
+	/**
+	 * A per-template method wins over a harvested filter of the same name, as processParams() runs after the engine
+	 * registration.
+	 */
 	public function testResolveForTemplatePerTemplateFilterWinsOverAHarvestedNameCollisionDeterministically(): void
 	{
 		$harvested = self::harvestedWithFilter('docFilter', [self::class, 'fixtureFilterMethod']);

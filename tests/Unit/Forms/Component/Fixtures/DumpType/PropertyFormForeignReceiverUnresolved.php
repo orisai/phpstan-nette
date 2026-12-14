@@ -11,7 +11,7 @@ class PropertyFormForeignHeldForm extends Form
 }
 
 /**
- * `$other->form` is the documented v1 NON-GOAL: the owner would have to come from the receiver's
+ * `$other->form` is not followed: the owner would have to come from the receiver's
  * type, and every write through every other holder of that object is outside the per-class fold.
  * It resolves to nothing at all — the declared/native types stand — rather than to a shape whose
  * write set was never established.

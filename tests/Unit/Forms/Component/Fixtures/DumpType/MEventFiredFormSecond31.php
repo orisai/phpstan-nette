@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 use function PHPStan\dumpType;
 
-// Before nette/forms 3.3 a second parameter gets the values whatever its type: the builder hands the handler no form.
+/** Before nette/forms 3.3 a second parameter gets the values whatever its type: the builder hands the handler no form. */
 final class MEventFiredFormSecond31 extends Control
 {
 

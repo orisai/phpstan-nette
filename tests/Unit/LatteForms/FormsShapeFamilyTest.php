@@ -19,9 +19,10 @@ use function dirname;
 use function in_array;
 use function str_replace;
 
-// The installed bridge (Latte 2 FormMacros, Latte 3 + nette/forms < 3.3, nette/forms 3.3) compiles
-// the same template three ways; the pipeline reduces all of them to the same Helpers:: calls on the
-// same template lines, which is what FormMacroTypeResolver types $form and every control from.
+/**
+ * Each installed bridge (Latte 2 FormMacros, Latte 3 with nette/forms before 3.3, nette/forms 3.3) compiles to the same
+ * Helpers:: calls on the same template lines.
+ */
 final class FormsShapeFamilyTest extends BaseTestCase
 {
 
@@ -123,8 +124,10 @@ final class FormsShapeFamilyTest extends BaseTestCase
 		self::assertNoBridgeResidue($php);
 	}
 
-	// A form rendered inside an {embed} block layer lives in a block method; on nette/forms 3.3 this
-	// is the provider shape, and the resolver still needs the plain Helpers::form('x') to type $form['x'].
+	/**
+	 * A form inside an {embed} block layer lives in a block method; on nette/forms 3.3 it is the provider shape, and
+	 * the plain Helpers::form('x') still types $form['x'].
+	 */
 	public function testFormInsideAnEmbedBlockLayer(): void
 	{
 		// PHPStan 2.2.9 changed how the generated forms-helper string arguments are printed.
@@ -182,8 +185,10 @@ final class FormsShapeFamilyTest extends BaseTestCase
 		return [$calls, $printer->prettyPrintFile($stmts)];
 	}
 
-	// Latte 2 FormMacros write no line marker for {label}, so its statement borrows the next
-	// marked line; Latte 3 marks every tag.
+	/**
+	 * Latte 2 FormMacros write no line marker for {label}, so its statement borrows the next marked line; Latte 3 marks
+	 * every tag.
+	 */
 	private static function labelLine(int $line, int $latte2Line): int
 	{
 		return InstalledVersionsGuard::latteMajor() === 2 ? $latte2Line : $line;

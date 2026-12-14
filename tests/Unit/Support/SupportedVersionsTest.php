@@ -28,8 +28,10 @@ use function version_compare;
 use const PHP_VERSION;
 use const PREG_SET_ORDER;
 
-// The table of docs/internals/supported-versions.md is the one source: every row is a line of a package with its
-// lowest supported and newest checked release.
+/**
+ * The supported-versions table of the internal docs is the one source: each row is a package line with its lowest
+ * supported and newest checked release.
+ */
 final class SupportedVersionsTest extends BaseTestCase
 {
 
@@ -39,7 +41,7 @@ final class SupportedVersionsTest extends BaseTestCase
 
 	private const NOT_MODELLED = ['orisai/phpstan-trace', 'symfony/polyfill-php80'];
 
-	// PHP is checked per minor version: a patch release is not reviewed.
+	/** PHP is checked per minor version: a patch release is not reviewed. */
 	private const PHP = 'php';
 
 	/**

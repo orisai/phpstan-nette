@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Form;
 
-// Both a generated and a hand-written test double.
+/** Both a generated and a hand-written test double. */
 class BothControl extends Control
 {
 

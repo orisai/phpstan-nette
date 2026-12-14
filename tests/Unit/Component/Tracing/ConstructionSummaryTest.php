@@ -26,8 +26,10 @@ final class ConstructionSummaryTest extends PHPStanTestCase
 		return [dirname(__DIR__, 3) . '/Fixtures/Component/phpstan-test.neon'];
 	}
 
-	// A freed object's id goes to an object created later: nodes are created until every id freed is taken again (a run
-	// of new ids), and each is summarised as its own body, none as the construction script.
+	/**
+	 * Nodes are created until every freed id is taken again, and each is summarised as its own body, none as the
+	 * construction script.
+	 */
 	public function testANodeTakingTheIdOfTheConstructionScriptGetsItsOwnSummary(): void
 	{
 		$tracer = self::getContainer()->getService('orisai.nette.component.attachmentTracer');

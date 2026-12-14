@@ -8,7 +8,7 @@ use DateTimeImmutable;
 final class Asymmetry
 {
 
-	// G11-text-write: no error for any of '', null, non-empty, native string (scalar|Stringable|null) regardless of setNullable/setRequired
+	/** G11-text-write: no error for any of '', null, non-empty, native string (scalar|Stringable|null) regardless of setNullable/setRequired */
 	public function g11_text_write(string $native): void
 	{
 		$form = new AppForm();
@@ -19,7 +19,7 @@ final class Asymmetry
 		$form['a']->setValue($native);
 	}
 
-	// G11-int-write: no error for '', null, '5', 5 (scalar accepted)
+	/** G11-int-write: no error for '', null, '5', 5 (scalar accepted) */
 	public function g11_int_write(): void
 	{
 		$form = new AppForm();
@@ -30,7 +30,7 @@ final class Asymmetry
 		$form['a']->setValue(5);
 	}
 
-	// G11-float-write: no error for '', null, '1.5', 1.5 (scalar accepted)
+	/** G11-float-write: no error for '', null, '1.5', 1.5 (scalar accepted) */
 	public function g11_float_write(): void
 	{
 		$form = new AppForm();
@@ -41,7 +41,7 @@ final class Asymmetry
 		$form['a']->setValue(1.5);
 	}
 
-	// G11-cb-write: no error for '', null, '1', true (scalar|null accepted)
+	/** G11-cb-write: no error for '', null, '1', true (scalar|null accepted) */
 	public function g11_cb_write(): void
 	{
 		$form = new AppForm();
@@ -52,7 +52,7 @@ final class Asymmetry
 		$form['a']->setValue(true);
 	}
 
-	// G11-sel-write: no error for '', null, 'opt', 99 (string|int|null accepted; invalid key not a type error)
+	/** G11-sel-write: no error for '', null, 'opt', 99 (string|int|null accepted; invalid key not a type error) */
 	public function g11_sel_write(): void
 	{
 		$form = new AppForm();
@@ -63,7 +63,7 @@ final class Asymmetry
 		$form['a']->setValue(99);
 	}
 
-	// G11-hid-write: no error for '', null, non-empty, native string (scalar|Stringable|BackedEnum|null)
+	/** G11-hid-write: no error for '', null, non-empty, native string (scalar|Stringable|BackedEnum|null) */
 	public function g11_hid_write(string $native): void
 	{
 		$form = new AppForm();
@@ -74,7 +74,7 @@ final class Asymmetry
 		$form['a']->setValue($native);
 	}
 
-	// G11-date-write: no error for '', null, '2024-01-01', native DateTimeImmutable (DateTimeInterface|string|int|null)
+	/** G11-date-write: no error for '', null, '2024-01-01', native DateTimeImmutable (DateTimeInterface|string|int|null) */
 	public function g11_date_write(): void
 	{
 		$form = new AppForm();
@@ -85,7 +85,7 @@ final class Asymmetry
 		$form['a']->setValue(new DateTimeImmutable());
 	}
 
-	// G11-col-write: no error for '', null, '#fff', '#ffffff' (string|null accepted)
+	/** G11-col-write: no error for '', null, '#fff', '#ffffff' (string|null accepted) */
 	public function g11_col_write(): void
 	{
 		$form = new AppForm();
@@ -96,7 +96,7 @@ final class Asymmetry
 		$form['a']->setValue('#ffffff');
 	}
 
-	// G11-noop-required: no error; identical accepted-set with and without setRequired() (same value accepted both ways)
+	/** G11-noop-required: no error; identical accepted-set with and without setRequired() (same value accepted both ways) */
 	public function g11_noop_required(): void
 	{
 		$without = new AppForm();
@@ -108,7 +108,7 @@ final class Asymmetry
 		$with['a']->setValue('x');
 	}
 
-	// G11-noop-nullable: no error; identical accepted-set with and without setNullable() (write side unchanged)
+	/** G11-noop-nullable: no error; identical accepted-set with and without setNullable() (write side unchanged) */
 	public function g11_noop_nullable(): void
 	{
 		$without = new AppForm();

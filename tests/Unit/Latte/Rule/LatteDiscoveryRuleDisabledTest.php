@@ -85,9 +85,7 @@ final class LatteDiscoveryRuleDisabledTest extends RuleTestCase
 		return [__DIR__ . '/phpstan-test.neon'];
 	}
 
-	// Dormancy pin (the SP2 Task-4 lesson): orisai.nette.latte.enabled off means no findings AND no
-	// walk/cache cost - both fixtures that fire in LatteDiscoveryRuleTest stay silent, and the cache
-	// directory is never even created (the short-circuit precedes remember()).
+	/** With orisai.nette.latte.enabled off the firing fixtures stay silent and the cache directory is never created. */
 	public function testFlagOffIsFullyDormantOnAnOpaqueFixture(): void
 	{
 		$this->analyse([self::FixtureDir . '/DiscoverySetFileOpaquePresenter.php'], []);

@@ -32,10 +32,9 @@ final class SubclassRowsClosedExistenceTest extends SubclassRowsExistenceCase
 		$tip = static fn (string $class, string $factory): string => "No path holds it here, and $class declares no"
 			. " $factory(). Closed project: no subclass of $class declares $factory().";
 
-		// Row 6: the children of an abstract factory's child are what every concrete subclass's factory adds ('inner'),
-		// possibly what some add ('some').
-		// RowsRenamedOldControl is an alias of RowsRenamedControl, its declaration under `if (false)` (declaring
-		// createComponentGhost()) never runs: both names answer alike (design-rulings.md 2026-12-11).
+		// The children of an abstract factory's child are what every concrete subclass's factory adds ('inner'), possibly
+		// what some add ('some'). RowsRenamedOldControl is an alias of RowsRenamedControl, its declaration under `if (false)`
+		// never runs: both names answer alike.
 		return [
 			["Component 'extra' may not exist on $renamed.", 11, $extra],
 			["Component 'ghost' does not exist on $renamed.", 12, $tip($renamed, 'createComponentGhost')],
@@ -76,7 +75,7 @@ final class SubclassRowsClosedExistenceTest extends SubclassRowsExistenceCase
 					. $check('email'),
 			],
 			["Component 'nope' does not exist on $order.", 20, $tip($order, 'createComponentNope')],
-			// An add in a subclass's own body counts as its createComponentSummary() would (design-rulings.md 2026-12-11).
+			// An add in a subclass's own body counts as its createComponentSummary() would.
 			["Component 'summary' may not exist on $order.", 21, $open . "the subclass $summary may hold it" . $check('summary')],
 		];
 	}

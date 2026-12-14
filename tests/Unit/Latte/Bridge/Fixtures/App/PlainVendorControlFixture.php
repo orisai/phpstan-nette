@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App;
 
 use Nette\Application\UI\Control;
 
-// The InfoBar shape: a plain vendor-Control descendant with no app base class, no *Presenter
+// A plain vendor-Control descendant with no application base class, no *Presenter
 // name and no factory call - the vendor reflection surface alone must qualify it.
 final class PlainVendorControlFixture extends Control
 {

@@ -24,9 +24,10 @@ use function str_replace;
 use function strlen;
 use function substr;
 
-// PHPStan's rich parse leaves the namespacedName of an anonymous class uninitialized (AnonymousClassNode replaces the
-// node the NameResolver named) until PHPStan reflects that class in the same process, so a declaration's name is read
-// through DeclaredNames only; the library's own code writing the property is listed.
+/**
+ * The library reads a declaration's name through DeclaredNames only, the rich parse leaving an anonymous class's
+ * namespacedName uninitialized; the code writing the property is listed.
+ */
 final class DeclaredNamesTest extends PHPStanTestCase
 {
 

@@ -159,9 +159,10 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		self::assertNull($resolver->controlClassAt(self::CONTAINERS, 4, 'street', $this->scope()));
 	}
 
-	// A field macro naming a container on every form, or {formContainer} naming a control, is LatteFormsRule's certain
-	// containerAsControl / controlAsContainer by the rule's own verdict (MacroVerdict), typed as an error so that PHPStan
-	// adds no finding on the same expression; a labelless control, a fit macro and a guarded one are not.
+	/**
+	 * A field macro naming a container on every form, or {formContainer} naming a control, is typed as an error by
+	 * LatteFormsRule's own verdict; a labelless, fit or guarded macro is not.
+	 */
 	public function testAnUnfitMacroIsTheRulesVerdict(): void
 	{
 		$resolver = $this->resolver([self::TYPES => [ClosedRenderer::class]]);
@@ -242,8 +243,7 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		self::assertNotContains(UnknownReason::UNPROVEN_COMPLETE, $type->getFormShape()->getUnknown()->getReasons());
 	}
 
-	// The bridge runs only with Forms, Latte and discovery all on; any of them off makes getType() a
-	// pass-through, before the helper call or the offset is even looked at.
+	/** The bridge runs only with Forms, Latte and discovery all on; any of them off makes getType() a pass-through. */
 	public function testDisabledBridgeTypesNothing(): void
 	{
 		$scope = $this->scope();
@@ -328,11 +328,9 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 		return [TracedShapesForTests::create(self::getContainer(), $cache, [self::RENDERERS]), $cache];
 	}
 
-	// A REAL analysis scope, borrowed exactly as the pairing test borrows one, rather than the stub
-	// the graph rule's test passes: the registered-form walk needs a live scope, and the rule is what
-	// binds it in production too - so a stub would test a binding that never happens.
-
 	/**
+	 * A real analysis scope, as the pairing test borrows one: the registered-form walk needs a live scope.
+	 *
 	 * @return Scope&CollectedDataEmitter&NodeCallbackInvoker&DependencyTracker
 	 */
 	private function scope(): Scope

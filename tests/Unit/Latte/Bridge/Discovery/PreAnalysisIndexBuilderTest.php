@@ -116,10 +116,10 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 		}
 	}
 
-	// The store directory is itself inside the universe here - the layout a consumer who points
-	// orisai.nette.latte.discovery.storePath back inside %paths% gets, to keep the granular invalidation channel. The
-	// second build therefore enumerates the first build's OWN generated LatteDiscovery_* files, and
-	// byte-identity is what proves that output never feeds back into the index.
+	/**
+	 * With the store directory inside the analysed paths, a second build reads the first build's generated files and
+	 * still writes identical bytes.
+	 */
 	public function testBuildingTwiceOverAnUnchangedTreeWritesIdenticalBytes(): void
 	{
 		$dir = $this->scratchDir();
@@ -144,10 +144,7 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 		}
 	}
 
-	// excludePaths is part of the universe's identity, not a refinement of it: an excluded file is
-	// never analysed, so no analysis of this configuration can attribute a render to the class in it.
-	// A build ignoring the exclusions claims links no such analysis can see - measured on this project
-	// as three fixture templates and their classes.
+	/** An excluded file is never analysed, so the index holds no class it declares. */
 	public function testAnExcludedFileNamesNoClassTheIndexMayHold(): void
 	{
 		$dir = $this->scratchDir();
@@ -172,9 +169,6 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 		}
 	}
 
-	// The class-kind gate is part of that identity too: a trait's body only ever runs as part of the
-	// class using it, so a trait carrying a render-side surface is a name no analysis of the same
-	// configuration ever attributes a render to, and it must stay out of the store.
 	public function testATraitCarryingARenderSurfaceIsNotAClassAndStaysOutOfTheIndex(): void
 	{
 		$dir = $this->scratchDir();
@@ -195,11 +189,7 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 		}
 	}
 
-	// A file may declare more than one class, and PHP moving a class INTO a file that already
-	// declares one is an ordinary refactor - FileLevelInvalidationTest's class-moved row is exactly
-	// that. The universe must therefore be every class-like in the file, never the file's first: the
-	// aggregate collector this build replaces reported per CLASS, so a first-only walk silently drops
-	// the second renderer's records the moment such a move happens.
+	/** Every class-like a file declares enters the universe, not only the first. */
 	public function testEveryClassInAFileEntersTheUniverseNotJustTheFirst(): void
 	{
 		$dir = $this->scratchDir();
@@ -268,12 +258,10 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 		}
 	}
 
-	// The template half of the same universe: every .latte under %paths% MINUS %excludePaths% gets a
-	// (possibly empty) store file, so DiscoveryRefResolver's file-exists gate lets it reference its own
-	// discovery class from its very first parse. An analysed template INCLUDING an excluded one must
-	// not resurrect it - an include edge is not authority over a file this configuration never
-	// analyses, and the aggregate writer this replaces could not have materialized one either, because
-	// its set came from LatteAnalyzedFileMarkerCollector firing on analysed files only.
+	/**
+	 * Every template under the analysed paths minus the excluded ones gets a store file; an analysed template including
+	 * an excluded one does not revive it.
+	 */
 	public function testAnExcludedTemplateGetsNoStoreFileEvenWhenAnAnalysedTemplateIncludesIt(): void
 	{
 		$dir = $this->scratchDir();
@@ -305,11 +293,9 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 		}
 	}
 
-	// The other half of the same rule, and the one that keeps it from being read as "templates the run
-	// has nothing to say about": only excludePaths removes a template. ignoreErrors is not an input to
-	// this walk at all - a template whose every finding the project silences is analysed exactly like
-	// any other, so it must still get its store file or its self-ref never exists and no record can
-	// ever link it.
+	/**
+	 * Only excludePaths removes a template: one whose every finding ignoreErrors silences still gets its store file.
+	 */
 	public function testATemplateWhoseFindingsAreAllSuppressedStillGetsItsStoreFile(): void
 	{
 		$dir = $this->scratchDir();

@@ -7,8 +7,8 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 final class TracedLocalFormPositions
 {
 
-	// TP-01: Form component 'late' does not exist. — read before the add, it throws on every path: where the trace and
-	// the old engine contradict on a form the body created, the read takes the trace's answer (design-rulings.md)
+	// TP-01: Form component 'late' does not exist. — read before the add, it throws on every path: the read on a form
+	// the body created takes the trace's answer
 	public function tp01(): void
 	{
 		$form = new AppForm();
@@ -16,7 +16,7 @@ final class TracedLocalFormPositions
 		$form->addText('late');
 	}
 
-	// TP-02: no error — the add ran before the read; the trace's form at the read lacks `late`
+	/** TP-02: no error — the add ran before the read; the trace's form at the read lacks `late` */
 	public function tp02(): void
 	{
 		$form = new AppForm();
@@ -25,7 +25,7 @@ final class TracedLocalFormPositions
 		$form->addText('late');
 	}
 
-	// TP-03: Form component 'maybe' may not exist. — added on some paths only
+	/** TP-03: Form component 'maybe' may not exist. — added on some paths only */
 	public function tp03(bool $c): void
 	{
 		$form = new AppForm();
@@ -36,7 +36,7 @@ final class TracedLocalFormPositions
 		$form['maybe'];
 	}
 
-	// TP-04: no error — the read inside the branch that added it; `other` read before its add under ?? finds nothing
+	/** TP-04: no error — the read inside the branch that added it; `other` read before its add under ?? finds nothing */
 	public function tp04(bool $c): void
 	{
 		$form = new AppForm();
@@ -49,7 +49,7 @@ final class TracedLocalFormPositions
 		$form->addText('other');
 	}
 
-	// TP-05: Form component 'first' does not exist. — the rebound local holds the second form, which never got `first`
+	/** TP-05: Form component 'first' does not exist. — the rebound local holds the second form, which never got `first` */
 	public function tp05(): void
 	{
 		$form = new AppForm();

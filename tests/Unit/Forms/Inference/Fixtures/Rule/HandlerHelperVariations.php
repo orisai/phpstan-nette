@@ -32,7 +32,7 @@ final class HandlerHelperVariations extends Control
 
 }
 
-// The handler only hands the form on.
+/** The handler only hands the form on. */
 final class HandlerHelperHandsOnly extends Control
 {
 
@@ -57,7 +57,7 @@ final class HandlerHelperHandsOnly extends Control
 
 }
 
-// The handler reads a name its form holds before handing the form on.
+/** The handler reads a name its form holds before handing the form on. */
 final class HandlerHelperReadsHeldBeforeHanding extends Control
 {
 
@@ -83,7 +83,7 @@ final class HandlerHelperReadsHeldBeforeHanding extends Control
 
 }
 
-// The handler hands the form on before reading a name its form lacks.
+/** The handler hands the form on before reading a name its form lacks. */
 final class HandlerHelperHandsBeforeReadingMissing extends Control
 {
 
@@ -109,7 +109,7 @@ final class HandlerHelperHandsBeforeReadingMissing extends Control
 
 }
 
-// A class that is not final.
+/** A class that is not final. */
 class HandlerHelperNotFinal extends Control
 {
 
@@ -135,7 +135,7 @@ class HandlerHelperNotFinal extends Control
 
 }
 
-// The helper's parameter has another name than the handler's.
+/** The helper's parameter has another name than the handler's. */
 final class HandlerHelperOtherParameterName extends Control
 {
 
@@ -166,7 +166,7 @@ abstract class HandlerHelperBaseControl extends Control
 
 }
 
-// The control extends the application's own base control.
+/** The control extends the application's own base control. */
 final class HandlerHelperOnBaseControl extends HandlerHelperBaseControl
 {
 
@@ -192,7 +192,7 @@ final class HandlerHelperOnBaseControl extends HandlerHelperBaseControl
 
 }
 
-// The handler takes the values too.
+/** The handler takes the values too. */
 final class HandlerHelperWithValues extends Control
 {
 

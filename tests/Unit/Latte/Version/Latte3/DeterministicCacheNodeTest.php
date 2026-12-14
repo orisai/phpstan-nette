@@ -19,8 +19,9 @@ use function property_exists;
 use function str_replace;
 use function substr_count;
 
-// The installed bridge's own print, with only the key argument of createCache() replaced.
 /**
+ * The installed bridge's own print, with only the key argument of createCache() replaced.
+ *
  * @group latte3
  */
 final class DeterministicCacheNodeTest extends BaseTestCase

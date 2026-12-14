@@ -17,11 +17,11 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
 final class ComponentPathAccess
 {
 
-	// CP-01: Form component 'nope-x' does not exist. [orisai.nette.component.noSuchComponent] — THE DETECTION
-	// LOSS this consolidation closed: an intermediate segment in no channel of a CLOSED shape is the
+	// CP-01: Form component 'nope-x' does not exist. [orisai.nette.component.noSuchComponent] — an
+	// intermediate segment in no channel of a CLOSED shape is the
 	// same proven absence as a missing leaf ($form['nope'] on the next row), and Nette throws
-	// "Component with name 'nope' does not exist" for both. Reporting nothing here was the walk
-	// bailing on an unresolvable path when it had in fact resolved one.
+	// "Component with name 'nope' does not exist" for both: the walk resolves the path and
+	// reports it.
 	public function cp01(): void
 	{
 		$form = new AppForm();
@@ -50,7 +50,7 @@ final class ComponentPathAccess
 		$form['outer-nope'];
 	}
 
-	// CP-04: no error — the same path, both segments real
+	/** CP-04: no error — the same path, both segments real */
 	public function cp04(): void
 	{
 		$form = new AppForm();
@@ -59,7 +59,7 @@ final class ComponentPathAccess
 		$form['outer-a'];
 	}
 
-	// CP-05: no error — three real segments, and the un-joined spellings of the same lookup
+	/** CP-05: no error — three real segments, and the un-joined spellings of the same lookup */
 	public function cp05(): void
 	{
 		$form = new AppForm();
@@ -75,7 +75,7 @@ final class ComponentPathAccess
 		$form->getComponent('outer')->getComponent('mid-a');
 	}
 
-	// CP-06: Form component 'outer-mid-nope' does not exist. [orisai.nette.component.noSuchComponent]
+	/** CP-06: Form component 'outer-mid-nope' does not exist. [orisai.nette.component.noSuchComponent] */
 	public function cp06(): void
 	{
 		$form = new AppForm();
@@ -96,9 +96,9 @@ final class ComponentPathAccess
 		$form['outer-nope-a'];
 	}
 
-	// CP-08: no error — an intermediate segment that IS a known child but not a container. Nette
-	// throws "is not container and cannot have 'x' component" at runtime, but the shape carries no
-	// reflection to prove a control class is not itself an IContainer, so this degrades.
+	/**
+	 * CP-08: no error — an intermediate known child that is no container degrades, unprovable without reflection.
+	 */
 	public function cp08(): void
 	{
 		$form = new AppForm();
@@ -118,10 +118,10 @@ final class ComponentPathAccess
 		$form['nope-x'];
 	}
 
-	// CP-10: Form component path 'outer-' has an invalid segment ''; a component name must be a
-	// non-empty alphanumeric string. [orisai.nette.component.shapeInvalidComponentName] — the empty segment a trailing
-	// separator produces can never be in $components (addComponent() applies the same NameRegexp),
-	// so getComponent() throws no matter what the container holds
+	/**
+	 * CP-10: Form component path 'outer-' has an invalid segment ''; a component name must be a non-empty alphanumeric
+	 * string. [orisai.nette.component.shapeInvalidComponentName] — a trailing separator.
+	 */
 	public function cp10(): void
 	{
 		$form = new AppForm();
@@ -158,10 +158,10 @@ final class ComponentPathAccess
 		$form['-'];
 	}
 
-	// CP-14: Form component path 'nope-' has an invalid segment ''; a component name must be a
-	// non-empty alphanumeric string. [orisai.nette.component.shapeInvalidComponentName] — the invalid segment is
-	// reported even though the vendor would fail on 'nope' first: BOTH throw, and validation is
-	// eager because an invalid segment can never be reached without every earlier one resolving
+	/**
+	 * CP-14: Form component path 'nope-' has an invalid segment ''; a component name must be a non-empty alphanumeric
+	 * string. [orisai.nette.component.shapeInvalidComponentName] — eager validation.
+	 */
 	public function cp14(): void
 	{
 		$form = new AppForm();
@@ -169,10 +169,10 @@ final class ComponentPathAccess
 		$form['nope-'];
 	}
 
-	// CP-15: Form component path 'nope-' has an invalid segment ''; a component name must be a
-	// non-empty alphanumeric string. [orisai.nette.component.shapeInvalidComponentName] — and it reports on an OPEN
-	// shape too, the ONE arm of this rule that does not need the shape closed: no build step the
-	// analyser failed to enumerate could ever have registered an empty name
+	/**
+	 * CP-15: Form component path 'nope-' has an invalid segment ''; a component name must be a non-empty alphanumeric
+	 * string. [orisai.nette.component.shapeInvalidComponentName] — on an OPEN shape too.
+	 */
 	public function cp15(string $dynamic): void
 	{
 		$form = new AppForm();
@@ -180,9 +180,9 @@ final class ComponentPathAccess
 		$form['nope-'];
 	}
 
-	// CP-16: Form component 'a b' does not exist. [orisai.nette.component.noSuchComponent] — an invalid SINGLE
-	// name is still classified by absence, exactly as before: with one segment "invalid" and
-	// "absent" are the same failed lookup and the absence machinery already owns it
+	/**
+	 * CP-16: Form component 'a b' does not exist. [orisai.nette.component.noSuchComponent] — an invalid single name.
+	 */
 	public function cp16(): void
 	{
 		$form = new AppForm();
@@ -190,9 +190,9 @@ final class ComponentPathAccess
 		$form['a b'];
 	}
 
-	// CP-17: no error — a decimal FIRST segment under a replicator names a dynamically created ROW
-	// (Kdyby names each replica by its integer index, which Nette casts to a string key), so
-	// $rep['0-x'] really is row 0's 'x' and is not an own child that could be missing
+	/**
+	 * CP-17: no error — a decimal first segment under a replicator names a row: `$rep['0-x']` is row 0's 'x'.
+	 */
 	public function cp17(): void
 	{
 		$form = new AppForm();
@@ -207,7 +207,7 @@ final class ComponentPathAccess
 	}
 
 	// CP-18: nothing reported — a NON-decimal first segment under a replicator that its closed own children lack is a
-	// row the replicator creates on the read (owner's ruling 2026-11-27)
+	// row the replicator creates on the read
 	public function cp18(): void
 	{
 		$form = new AppForm();
@@ -219,7 +219,7 @@ final class ComponentPathAccess
 		$form['rows-nope'];
 	}
 
-	// CP-19: no error — the own child that IS there, in both spellings
+	/** CP-19: no error — the own child that IS there, in both spellings */
 	public function cp19(): void
 	{
 		$form = new AppForm();
@@ -233,9 +233,9 @@ final class ComponentPathAccess
 		$form['rows']->getComponent('addNode');
 	}
 
-	// CP-20: Form component 'nope-x' does not exist. [orisai.nette.component.noSuchComponent] — getComponent()
-	// and offsetGet() are the same operation (ComponentModel\ArrayAccess::offsetGet delegates), so
-	// the joined name reports identically through the method spelling
+	/**
+	 * CP-20: Form component 'nope-x' does not exist. [orisai.nette.component.noSuchComponent] — via getComponent().
+	 */
 	public function cp20(): void
 	{
 		$form = new AppForm();
@@ -256,8 +256,8 @@ final class ComponentPathAccess
 		$form['nope-x'] ?? null;
 	}
 
-	// CP-22: possiblyNoSuchComponent — a path to a MAYBE-present leaf names a child the form holds on some paths only
-	// (ruling 2026-11-22: a name present only on some paths is reported under the weaker identifier)
+	// CP-22: possiblyNoSuchComponent — a path to a MAYBE-present leaf names a child the form holds on some paths only,
+	// reported under the weaker identifier
 	public function cp22(bool $c): void
 	{
 		$form = new AppForm();
@@ -269,9 +269,9 @@ final class ComponentPathAccess
 		$form['outer-a'];
 	}
 
-	// CP-23: no error — a value-less control (a submit button) reached through a path segment: it
-	// contributes no slot at all, only a component type, and the component side must not read that
-	// as absent
+	/**
+	 * CP-23: no error — a value-less control reached through a path segment is a component, not absent.
+	 */
 	public function cp23(): void
 	{
 		$form = new AppForm();

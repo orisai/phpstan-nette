@@ -7,8 +7,7 @@ use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\EliminatorRun;
 
-// Inputs are the shapes each Latte line generates: the committed raw snapshots plus the whole-
-// attribute and escape helpers no fixture happens to exercise (Latte 3.1's HtmlHelpers/XmlHelpers).
+/** Inputs are each Latte line's generated shapes: the raw snapshots plus Latte 3.1's attribute and escape helpers. */
 final class EscapingEliminatorTest extends BaseTestCase
 {
 
@@ -57,9 +56,10 @@ PHP);
 PHP), self::eliminate(ShapeFamily::LATTE_31, $php));
 	}
 
-	// The list/style/data/json/aria/bool formatters accept arrays (data/json also objects), so their
-	// value goes through a typed stand-in rather than a bare echo; the name part and the migration
-	// flag are dropped.
+	/**
+	 * The array-accepting Latte 3.1 formatters go through a typed stand-in; the name part and the migration flag are
+	 * dropped.
+	 */
 	public function testLatte31ArrayAcceptingFormattersGoThroughTypedStandIns(): void
 	{
 		$php = EliminatorRun::template(<<<'PHP'

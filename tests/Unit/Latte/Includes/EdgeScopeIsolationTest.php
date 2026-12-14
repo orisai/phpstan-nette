@@ -21,11 +21,10 @@ use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_map;
 
-// orisai.nette.latte.includeIsolation switches EdgeScope::resolve() from the union every Latte line runs
-// (includer's scope + explicit args) to explicit args only. The probes fix what the flag changes
-// (file-form include/embed) and what it must not (block dispatch, layout/extends, import, sandbox,
-// namedKeys/open).
 /**
+ * includeIsolation switches EdgeScope::resolve() from the includer's scope plus explicit args to explicit args only;
+ * only file-form include and embed change.
+ *
  * @group latte2
  */
 final class EdgeScopeIsolationTest extends PHPStanTestCase
@@ -75,10 +74,10 @@ final class EdgeScopeIsolationTest extends PHPStanTestCase
 		self::assertSame(['extra' => 'mixed'], $scope['vars']);
 	}
 
-	// A block dispatch is a wholly different vendor mechanism from a file include: BlockMacros
-	// compiles {include #block} to renderBlock($name, get_defined_vars() + ...) in Latte 2 and
-	// still hands the surrounding scope to the block in Latte 3. Only the FILE form is what Latte 3
-	// isolates, so a block site must read identically in both flag states.
+	/**
+	 * A block dispatch hands the surrounding scope to the block on every Latte line, so it reads the same in both flag
+	 * states.
+	 */
 	public function testBlockDispatchIsUnaffectedByIsolation(): void
 	{
 		$site = new IncludeTarget('include', IncludeTarget::KIND_STATIC_BLOCK, 'row', null, 'extra: $obj', 1);

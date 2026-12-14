@@ -78,8 +78,10 @@ final class ContainerEventHandlersTest extends PHPStanTestCase
 		);
 	}
 
-	// The handlers the container appends run where the presenter fires the event, bound to the fired arguments; the
-	// compiled container joins the files the facts depend on.
+	/**
+	 * The handlers the container appends run where the presenter fires the event, bound to the fired arguments; the
+	 * compiled container joins the files the facts depend on.
+	 */
 	public function testTheValueOfTheHandlersNamesWhatTheContainerAppends(): void
 	{
 		$source = new ContainerEventHandlers(

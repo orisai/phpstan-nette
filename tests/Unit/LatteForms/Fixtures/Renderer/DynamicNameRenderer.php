@@ -2,9 +2,9 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer;
 
-// Replicates a real form factory's $button->addButton($id):
-// a component attached under a computed name. It contributes no VALUE, so the value axis of
-// UnknownInfo says nothing about it - only the name axis records that a name was lost.
+/**
+ * A component attached under a computed name: it contributes no value, only the name axis records a lost name.
+ */
 final class DynamicNameRenderer
 {
 

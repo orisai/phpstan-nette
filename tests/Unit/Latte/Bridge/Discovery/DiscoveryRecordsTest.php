@@ -118,8 +118,7 @@ final class DiscoveryRecordsTest extends BaseTestCase
 		);
 	}
 
-	// A layout is only ever loaded from inside a view template's own compiled prepare()
-	// (UIRuntime::initialize), so a class that provably renders no view can never reach one.
+	/** A layout loads only from a view template, so a class that renders no view emits no layout record. */
 	public function testViewlessClosedClassEmitsNoLayoutRecord(): void
 	{
 		$facts = self::facts(
@@ -152,7 +151,7 @@ final class DiscoveryRecordsTest extends BaseTestCase
 		);
 	}
 
-	// An unreadable discovery is not a proof of viewlessness - the link stays exactly as today.
+	/** An unreadable discovery is no proof of viewlessness: the layout record stays. */
 	public function testOpaqueDiscoveryKeepsTheLayoutRecord(): void
 	{
 		$facts = self::facts(
@@ -172,8 +171,7 @@ final class DiscoveryRecordsTest extends BaseTestCase
 		);
 	}
 
-	// The corpus case conditions 2 and 3 exist for: a dynamic setFile leaves the view set OPEN,
-	// which is unresolvable rather than empty (PdfPresenter, Error4xxPresenter).
+	/** A dynamic setFile() leaves the view set open, which is unresolvable rather than empty. */
 	public function testOpenViewSetKeepsTheLayoutRecord(): void
 	{
 		$facts = self::facts(
@@ -234,10 +232,10 @@ final class DiscoveryRecordsTest extends BaseTestCase
 		);
 	}
 
-	// rendersAView() has to read the CANDIDATES rather than the appended records: the escaped-root
-	// view candidate above carries no record of its own, yet it still proves the class renders, which
-	// has to unlock an in-root LAYOUT candidate's record. A fixture with no layout candidate (like the
-	// one above) cannot discriminate that from a rendersAView() that reads the records instead.
+	/**
+	 * A view candidate escaping the root, with no record of its own, still proves the class renders and unlocks the
+	 * in-root layout record.
+	 */
 	public function testViewCandidateEscapingRootStillUnlocksTheLayout(): void
 	{
 		$facts = self::facts(
