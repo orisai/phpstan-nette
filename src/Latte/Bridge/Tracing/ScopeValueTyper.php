@@ -74,7 +74,7 @@ use const SORT_STRING;
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 6;
+	private const FORMAT_VERSION = 7;
 
 	private const NODE_PREFIX = 'scope-values|';
 
@@ -682,8 +682,8 @@ final class ScopeValueTyper implements ExpressionTypes
 		return [substr($key, 0, $at), (int) substr($key, $at + 1, $dash - $at - 1), (int) substr($key, $dash + 1)];
 	}
 
-	// Every expression a template value can be read off: an assigned value, an array item, an argument; and the array a
-	// foreach iterates.
+	// Every expression a template value can be read off: an assigned value, an array item, an argument; the array a
+	// foreach iterates and the object a property or a method is read of.
 
 	/**
 	 * @param array<Node> $nodes
@@ -699,11 +699,19 @@ final class ScopeValueTyper implements ExpressionTypes
 			|| $node instanceof Node\Arg
 			|| $node instanceof Node\Stmt\Foreach_
 			|| (
-				($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall)
+				($node instanceof Expr\MethodCall
+					|| $node instanceof Expr\NullsafeMethodCall
+					|| $node instanceof Expr\PropertyFetch
+					|| $node instanceof Expr\NullsafePropertyFetch)
 				&& $node->var instanceof Expr\Variable
 				&& $node->var->name !== 'this'
 			)) as $holder) {
-			if ($holder instanceof Expr\MethodCall || $holder instanceof Expr\NullsafeMethodCall) {
+			if (
+				$holder instanceof Expr\MethodCall
+				|| $holder instanceof Expr\NullsafeMethodCall
+				|| $holder instanceof Expr\PropertyFetch
+				|| $holder instanceof Expr\NullsafePropertyFetch
+			) {
 				$value = $holder->var;
 			} elseif ($holder instanceof Node\ArrayItem || $holder instanceof Node\Arg) {
 				$value = $holder->value;

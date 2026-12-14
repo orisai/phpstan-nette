@@ -21,6 +21,7 @@ use OriPhpstan\Trace\Compose\TraceHooks;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Compose\Values;
 use OriPhpstan\Trace\Summary\BodyNodes;
+use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -80,8 +81,10 @@ use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\EnumCaseReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
@@ -99,6 +102,7 @@ use function is_a;
 use function is_array;
 use function is_float;
 use function is_int;
+use function is_object;
 use function is_string;
 use function spl_object_id;
 use function strncmp;
@@ -132,6 +136,8 @@ final class ComponentTreeModel
 
 	private ?VendorBoundary $boundary;
 
+	private EnumCases $enums;
+
 	/** @var list<string> */
 	private array $typedFiles = [];
 
@@ -140,7 +146,8 @@ final class ComponentTreeModel
 		?HierarchyOverrides $overrides = null,
 		bool $lazyReadsYieldLaterAdds = false,
 		?ExpressionTypes $types = null,
-		?VendorBoundary $boundary = null
+		?VendorBoundary $boundary = null,
+		?MethodSummaries $summaries = null
 	)
 	{
 		// A lazy read on a container a method running after the constructor may have added the child to gives that
@@ -150,16 +157,17 @@ final class ComponentTreeModel
 		$this->lazyReadsYieldLaterAdds = $lazyReadsYieldLaterAdds;
 		$this->types = $boundary === null ? null : $types;
 		$this->boundary = $boundary;
+		$this->enums = new EnumCases($reflectionProvider, $summaries);
 	}
 
-	// The files PHPStan's types of the added names depend on.
+	// The files PHPStan's types of the added names and the enums read depend on.
 
 	/**
 	 * @return list<string>
 	 */
 	public function getReadFiles(): array
 	{
-		return $this->typedFiles;
+		return [...$this->typedFiles, ...$this->enums->getReadFiles()];
 	}
 
 	public static function tree(PathState $state): ComponentTreeState
@@ -1683,6 +1691,38 @@ final class ComponentTreeModel
 		}
 
 		if (
+			($expr instanceof PropertyFetch
+				|| $expr instanceof NullsafePropertyFetch
+				|| (($expr instanceof MethodCall || $expr instanceof NullsafeMethodCall) && $expr->getRawArgs() === []))
+			&& $expr->name instanceof Identifier
+			&& $depth < ComponentTree::MAX_DEPTH
+		) {
+			$cases = $this->enumCasesOf($expr->var, $frame, $depth + 1);
+			if ($cases === null) {
+				return null;
+			}
+
+			$names = [];
+			foreach ($cases as $case) {
+				$value = $expr instanceof PropertyFetch || $expr instanceof NullsafePropertyFetch
+					? $this->enums->property($case, $expr->name->toString())
+					: $this->enums->method($case, $expr->name->toString());
+				$some = $value === null ? null : $this->literalsOf($value, $frame, $integer, $depth + 1);
+				if ($some === null) {
+					return null;
+				}
+
+				foreach ($some as $name) {
+					$names[$name] = true;
+				}
+			}
+
+			$names = array_keys($names);
+
+			return count($names) > self::MAX_NAMES ? null : array_map('strval', $names);
+		}
+
+		if (
 			!$expr instanceof Variable
 			|| !is_string($expr->name)
 			|| $expr->name === 'this'
@@ -1767,7 +1807,29 @@ final class ComponentTreeModel
 		if ($expr instanceof ClassConstFetch) {
 			$value = $this->constantValue($expr, $frame);
 
-			return is_array($value) ? self::literalItems(self::literalOfValue($value)) : null;
+			return is_array($value) && !self::holdsObject($value)
+				? self::literalItems(self::literalOfValue($value))
+				: null;
+		}
+
+		if (
+			$expr instanceof StaticCall
+			&& $expr->class instanceof Name
+			&& $expr->name instanceof Identifier
+			&& strtolower($expr->name->toString()) === 'cases'
+			&& $expr->getRawArgs() === []
+		) {
+			$cases = $this->enums->cases($expr->class, $frame);
+			if ($cases === null || count($cases) > self::MAX_NAMES) {
+				return null;
+			}
+
+			$items = [];
+			foreach ($cases as $position => $case) {
+				$items[] = [new Int_($position), EnumCases::expressionOf($case)];
+			}
+
+			return $items;
 		}
 
 		if (
@@ -1846,6 +1908,98 @@ final class ComponentTreeModel
 		}
 
 		return [$known];
+	}
+
+	// The enum cases an expression may be: a case named, a local bound to one, a parameter bound to one by the caller, a
+	// local whose writes are foreach values or plain assignments of such, else in first-party code the cases PHPStan
+	// types it as; null where it may be anything else or more than MAX_NAMES cases.
+
+	/**
+	 * @return list<EnumCaseReflection>|null
+	 */
+	private function enumCasesOf(Expr $expr, Frame $frame, int $depth): ?array
+	{
+		$case = $this->enums->caseOf($expr, $frame);
+		if ($case !== null) {
+			return [$case];
+		}
+
+		if ($expr instanceof Variable && is_string($expr->name) && $expr->name !== 'this') {
+			$bound = $frame->boundLocal($expr->name);
+			if ($bound !== null) {
+				return $depth >= ComponentTree::MAX_DEPTH ? null : $this->enumCasesOf($bound, $frame, $depth + 1);
+			}
+
+			$node = $frame->getNode();
+			foreach ($node->getParams() as $param) {
+				if ($param->var instanceof Variable && $param->var->name === $expr->name) {
+					$bound = $this->writes($node, $expr->name) ? null : $frame->boundParameter($expr->name);
+					if ($bound !== null && $depth < ComponentTree::MAX_DEPTH) {
+						$cases = $this->enumCasesOf($bound[0], $bound[1], $depth + 1);
+						if ($cases !== null) {
+							return $cases;
+						}
+					}
+				}
+			}
+		}
+
+		if (
+			$this->types === null
+			|| $this->boundary === null
+			|| !$this->boundary->isFirstParty($frame->getStandingFile())
+			|| !$this->typable($expr, $frame, false, 0)
+		) {
+			return null;
+		}
+
+		$read = [];
+		$type = $this->types->typeOf($expr, $frame, $read);
+		foreach ($read as $file) {
+			$this->typedFiles[] = $file;
+		}
+
+		$cases = [];
+		foreach ($type->getEnumCases() as $caseType) {
+			$cases[] = $caseType;
+		}
+
+		if (
+			$cases === []
+			|| count($cases) > self::MAX_NAMES
+			|| !TypeCombinator::union(...$cases)->isSuperTypeOf($type)->yes()
+		) {
+			return null;
+		}
+
+		$reflections = [];
+		foreach ($cases as $caseType) {
+			$reflection = $this->enums->caseOf(
+				new ClassConstFetch(new FullyQualified($caseType->getClassName()), $caseType->getEnumCaseName()),
+				$frame,
+			);
+			if ($reflection === null) {
+				return null;
+			}
+
+			$reflections[] = $reflection;
+		}
+
+		return $reflections;
+	}
+
+	/**
+	 * @param array<mixed> $value
+	 */
+	private static function holdsObject(array $value): bool
+	{
+		foreach ($value as $item) {
+			if (is_object($item) || (is_array($item) && self::holdsObject($item))) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	// The arrays PHPStan types the iterated expression as at the loop, each with every combination of its optional keys,
@@ -1965,7 +2119,29 @@ final class ComponentTreeModel
 		if ($expr instanceof ClassConstFetch) {
 			$value = $this->constantValue($expr, $frame);
 
-			return is_array($value) ? self::literalItems(self::literalOfValue($value)) : null;
+			return is_array($value) && !self::holdsObject($value)
+				? self::literalItems(self::literalOfValue($value))
+				: null;
+		}
+
+		if (
+			$expr instanceof StaticCall
+			&& $expr->class instanceof Name
+			&& $expr->name instanceof Identifier
+			&& strtolower($expr->name->toString()) === 'cases'
+			&& $expr->getRawArgs() === []
+		) {
+			$cases = $this->enums->cases($expr->class, $frame);
+			if ($cases === null || count($cases) > self::MAX_NAMES) {
+				return null;
+			}
+
+			$items = [];
+			foreach ($cases as $position => $case) {
+				$items[] = [new Int_($position), EnumCases::expressionOf($case)];
+			}
+
+			return $items;
 		}
 
 		if (

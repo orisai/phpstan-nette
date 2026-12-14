@@ -19,6 +19,7 @@ use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Compose\Values;
 use OriPhpstan\Trace\Dispatch\DeclarationMemo;
 use OriPhpstan\Trace\Dispatch\DeclaredClasses;
+use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\BinaryOp\Identical;
@@ -88,13 +89,21 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		?DeclarationMemo $memo = null,
 		?ExpressionTypes $types = null,
 		?VendorBoundary $boundary = null,
-		?HierarchyOverrides $overrides = null
+		?HierarchyOverrides $overrides = null,
+		?MethodSummaries $summaries = null
 	)
 	{
 		$this->overrides = $overrides;
 		$this->nette = $nette;
 		$this->reflectionProvider = $reflectionProvider;
-		$this->tree = $tree ?? new ComponentTreeModel($reflectionProvider, $overrides, false, $types, $boundary);
+		$this->tree = $tree ?? new ComponentTreeModel(
+			$reflectionProvider,
+			$overrides,
+			false,
+			$types,
+			$boundary,
+			$summaries,
+		);
 		$this->declared = new DeclaredClasses($reflectionProvider, $memo, $types, $boundary);
 		$this->boundary = $boundary;
 		$this->factories = $factories;

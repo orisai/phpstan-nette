@@ -25,9 +25,22 @@ final class MatrixAssertTest extends BaseTestCase
 
 	public function testEveryMatrixAssertionMatches(): void
 	{
+		$this->assertMatches('MatrixAssert', InstalledVersionsGuard::satisfies('nette/forms', '>=3.3.2') ? 5 : 0);
+	}
+
+	/**
+	 * @requires PHP >= 8.1
+	 */
+	public function testEveryMatrixAssertionOfEnumsMatches(): void
+	{
+		$this->assertMatches('MatrixAssertPhp81', 0);
+	}
+
+	private function assertMatches(string $directory, int $widenedExpected): void
+	{
 		$root = dirname(__DIR__, 3);
 
-		$files = glob(dirname(__DIR__, 2) . '/Doubles/Forms/MatrixAssert/*.php');
+		$files = glob(dirname(__DIR__, 2) . '/Doubles/Forms/' . $directory . '/*.php');
 		self::assertNotFalse($files);
 		self::assertNotSame([], $files);
 
@@ -51,7 +64,9 @@ final class MatrixAssertTest extends BaseTestCase
 			$process->setTimeout(600.0);
 			$process->run();
 
-			/** @var array{files?: array<string, array{messages?: list<array{identifier?: string, line: int, message: string}>}>} $decoded */
+			/**
+			 * @var array{files?: array<string, array{messages?: list<array{identifier?: string, line: int, message: string}>}>, errors?: list<string>} $decoded
+			 */
 			$decoded = Json::decode($process->getOutput(), Json::FORCE_ARRAY);
 			$mismatches = [];
 			$widened = 0;
@@ -72,8 +87,9 @@ final class MatrixAssertTest extends BaseTestCase
 				}
 			}
 
+			self::assertSame([], $decoded['errors'] ?? [], $process->getOutput() . $process->getErrorOutput());
 			self::assertSame([], $mismatches, implode("\n\n", $mismatches));
-			self::assertSame(InstalledVersionsGuard::satisfies('nette/forms', '>=3.3.2') ? 5 : 0, $widened);
+			self::assertSame($widenedExpected, $widened);
 		} finally {
 			$isolated->cleanup();
 		}

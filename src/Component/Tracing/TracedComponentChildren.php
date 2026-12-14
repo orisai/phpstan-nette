@@ -691,6 +691,7 @@ final class TracedComponentChildren implements ComponentChildren
 			null,
 			null,
 			$overrides,
+			$this->summaries,
 		);
 		$composer = new Composer(
 			$this->reflectionProvider,

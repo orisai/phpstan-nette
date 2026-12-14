@@ -231,6 +231,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				['constructions', 'generated', 'keptProperties'],
 				self::PER_TRACE,
 			),
+			'NetteTracing/ComponentTree/EnumCases.php' => ['readFiles' => self::PER_TRACE],
 			'NetteTracing/HierarchyOverrides.php' => array_fill_keys(
 				['valueDependencies', 'tips', 'packageOverrides'],
 				self::PER_TRACE,

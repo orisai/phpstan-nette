@@ -29,6 +29,7 @@ use OriPhpstan\Trace\Compose\TerminatingOperations;
 use OriPhpstan\Trace\Compose\TraceHooks;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Compose\Values;
+use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -181,7 +182,8 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		?ExpressionTypes $types = null,
 		?VendorBoundary $boundary = null,
 		?ExpressionDependencies $dependencies = null,
-		?HierarchyOverrides $overrides = null
+		?HierarchyOverrides $overrides = null,
+		?MethodSummaries $summaries = null
 	)
 	{
 		$this->types = $boundary === null ? null : $types;
@@ -199,6 +201,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			$this->types,
 			$boundary,
 			$overrides,
+			$summaries,
 		);
 		$this->literals = new LiteralTypes($reflectionProvider, $dependencies, $overrides);
 		$this->overrides = $overrides;

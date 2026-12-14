@@ -8,3 +8,4 @@ parameters:
 	paths!:
 		- Fixtures/DumpTypePhp84
 		- ../../../Doubles/Forms/MatrixAssert
+		- ../../../Doubles/Forms/MatrixAssertPhp81

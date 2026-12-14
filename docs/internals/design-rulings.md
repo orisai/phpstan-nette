@@ -2589,23 +2589,31 @@ precision", "Precise optional key over an open shape" and "Conditional means may
   `$values->street` reads a nullable value, as for any optional field, and a plain one where the loop is unrolled
   (below). Pinned by `MatrixAssert/LoopNames` and
   `FormMacroLoopNamesSpawnTest`.
-- **Certain presence where the core unrolls the loop** (OWNER-CONFIRMED 2026-12-14: "Agreed", to the follow-up
-  "Loops over a known array"). "Every key exactly once" is provable only by binding the loop variable item by item,
-  which the core does for a foreach whose body leaves early nowhere and writes no loop variable, over an array literal
-  in its head (owner-approved 2026-11-26) or over the items the domain answers (`TraceHooks::iteratedItems()`,
+- **Certain presence where the core unrolls the loop** (OWNER-CONFIRMED 2026-12-14: "Agreed", to the follow-up "Loops
+  over a known array"). "Every key exactly once" is provable only by binding the loop variable item by item, which the
+  core does for a foreach whose body leaves early nowhere and writes no loop variable, over an array literal in its head
+  (owner-approved 2026-11-26) or over the items the domain answers (`TraceHooks::iteratedItems()`,
   `ComponentTreeModel::iteratedItems()`): a class constant, a parameter the body leaves unchanged bound to a known
   array, a local whose only write is a plain assignment of one in the body's own statements before the loop and whose
   items nothing writes; else, in first-party code, each constant array PHPStan types the expression as at the loop
   (`typedItems()`, OWNER-CONFIRMED 2026-12-14: a conditionally appended array made "sound"), every combination of its
-  optional keys a variant (at most eight), where every local the expression reads is typable with its elements
-  written, appended or unset as PHPStan types them, none taken by reference, iterated by reference, destructured into
-  or handed to a call (`referencesItems()`); an item in every variant is certain, one in some optional, a value PHPStan
-  types as no constant bound to nothing. PHPStan's constant-string types are trusted, PHPDoc included (owner, 2026-12-14:
-  "I'd trust them"). A destructured value (`[$caption, $key]`, `['k' => $a]`) is bound per variable by its literal
-  keys, a key written again in a literal runs once with the later value. Each name the body adds is then certain; a
-  path after the loop ran every item (a call that may throw ends its path), a catch around the loop sees each name
-  optional. Pinned by `MatrixAssert/LoopNames`, `MatrixAssert/LoopNamesCertain`, `MatrixAssert/LoopNamesTyped`,
-  `KnownLoopAddsSpawnTest`.
+  optional keys a variant (at most eight), where every local the expression reads is typable with its elements written,
+  appended or unset as PHPStan types them, none taken by reference, iterated by reference, destructured into or handed
+  to a call (`referencesItems()`); an item in every variant is certain, one in some optional, a value PHPStan types as
+  no constant bound to nothing. PHPStan's constant-string types are trusted, PHPDoc included (owner, 2026-12-14: "I'd
+  trust them"). An enum's `cases()` is known item by item (each case, in order, at most eight; more leave the names
+  dynamic), and a name read off a case is the case's (OWNER-CONFIRMED 2026-12-14): `->name`, `->value` (an int-backed
+  one is an integer, named only where an integer literal is, inside a concatenation: Nette's `$name` is a string), and a
+  method of no parameters whose body is one `return match ($this)`, one `switch ($this)` of returns, or one `return
+  self::MAP[$this->value]` (or `->name`) over a constant array, each arm a literal or a constant of the enum
+  (`EnumCases`); else the one constant PHPStan types the method's return as. A subset literal (`[Suit::Hearts,
+  Suit::Spades]`), a constant listing cases, `array_map()`/`array_column()` over `cases()` and a static method whose
+  return type is a shape of cases come through PHPStan's types (`typedItems()`); a `list<Suit>` gives each case
+  optional. Pinned by `MatrixAssertPhp81/EnumNames`. A destructured value (`[$caption, $key]`, `['k' => $a]`) is bound
+  per variable by its literal keys, a key written again in a literal runs once with the later value. Each name the body
+  adds is then certain; a path after the loop ran every item (a call that may throw ends its path), a catch around the
+  loop sees each name optional. Pinned by `MatrixAssert/LoopNames`, `MatrixAssert/LoopNamesCertain`,
+  `MatrixAssert/LoopNamesTyped`, `KnownLoopAddsSpawnTest`.
 - **A body that may skip or stop an iteration** (`continue`, `break`, `return`, `throw`) adds each name optional, the
   same as a loop the core cannot unroll: nothing else is added, so the form stays closed. Above the core's bound
   (eight items) the names are dynamic as before.

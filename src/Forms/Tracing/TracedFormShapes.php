@@ -252,6 +252,7 @@ final class TracedFormShapes implements FormShapes
 			$this->boundary,
 			new ExpressionDependencies($this->reflectionProvider, $this->cache->recorder()),
 			new HierarchyOverrides($this->finality, $this->boundary, [$this->cache->recorder(), 'recordValue']),
+			$this->summaries,
 		);
 		$hooks->whenSpent(function (): void {
 			$this->spentTraces++;
