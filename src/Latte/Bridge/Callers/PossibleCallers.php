@@ -121,7 +121,7 @@ final class PossibleCallers
 			return false;
 		}
 
-		foreach ([...self::ancestors($declaring), ...$declaring->getInterfaces()] as $ancestor) {
+		foreach ([...self::ancestors($declaring), ...array_values($declaring->getInterfaces())] as $ancestor) {
 			$ancestorFile = $ancestor->getFileName();
 			if (
 				$ancestor->hasMethod($name)
