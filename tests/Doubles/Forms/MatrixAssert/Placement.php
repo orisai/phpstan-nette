@@ -173,7 +173,7 @@ final class Placement
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  a?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}

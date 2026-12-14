@@ -74,7 +74,7 @@ use const SORT_STRING;
 final class ScopeValueTyper implements ExpressionTypes
 {
 
-	private const FORMAT_VERSION = 5;
+	private const FORMAT_VERSION = 6;
 
 	private const NODE_PREFIX = 'scope-values|';
 
@@ -682,7 +682,8 @@ final class ScopeValueTyper implements ExpressionTypes
 		return [substr($key, 0, $at), (int) substr($key, $at + 1, $dash - $at - 1), (int) substr($key, $dash + 1)];
 	}
 
-	// Every expression a template value can be read off: an assigned value, an array item, an argument.
+	// Every expression a template value can be read off: an assigned value, an array item, an argument; and the array a
+	// foreach iterates.
 
 	/**
 	 * @param array<Node> $nodes
@@ -696,6 +697,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			|| $node instanceof Expr\AssignRef
 			|| $node instanceof Node\ArrayItem
 			|| $node instanceof Node\Arg
+			|| $node instanceof Node\Stmt\Foreach_
 			|| (
 				($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall)
 				&& $node->var instanceof Expr\Variable
@@ -705,6 +707,8 @@ final class ScopeValueTyper implements ExpressionTypes
 				$value = $holder->var;
 			} elseif ($holder instanceof Node\ArrayItem || $holder instanceof Node\Arg) {
 				$value = $holder->value;
+			} elseif ($holder instanceof Node\Stmt\Foreach_) {
+				$value = $holder->expr;
 			} elseif (
 				$holder instanceof Expr\Assign
 				|| $holder instanceof Expr\AssignOp

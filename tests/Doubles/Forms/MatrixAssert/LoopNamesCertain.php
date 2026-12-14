@@ -143,11 +143,11 @@ final class LoopNamesCertain
 			$form->addText($name);
 		}
 		$names = ['c'];
+
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  a?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  b?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  c?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}

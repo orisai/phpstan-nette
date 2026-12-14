@@ -2595,10 +2595,17 @@ precision", "Precise optional key over an open shape" and "Conditional means may
   in its head (owner-approved 2026-11-26) or over the items the domain answers (`TraceHooks::iteratedItems()`,
   `ComponentTreeModel::iteratedItems()`): a class constant, a parameter the body leaves unchanged bound to a known
   array, a local whose only write is a plain assignment of one in the body's own statements before the loop and whose
-  items nothing writes. A destructured value (`[$caption, $key]`, `['k' => $a]`) is bound per variable by its literal
+  items nothing writes; else, in first-party code, each constant array PHPStan types the expression as at the loop
+  (`typedItems()`, OWNER-CONFIRMED 2026-12-14: a conditionally appended array made "sound"), every combination of its
+  optional keys a variant (at most eight), where every local the expression reads is typable with its elements
+  written, appended or unset as PHPStan types them, none taken by reference, iterated by reference, destructured into
+  or handed to a call (`referencesItems()`); an item in every variant is certain, one in some optional, a value PHPStan
+  types as no constant bound to nothing. PHPStan's constant-string types are trusted, PHPDoc included (owner, 2026-12-14:
+  "I'd trust them"). A destructured value (`[$caption, $key]`, `['k' => $a]`) is bound per variable by its literal
   keys, a key written again in a literal runs once with the later value. Each name the body adds is then certain; a
   path after the loop ran every item (a call that may throw ends its path), a catch around the loop sees each name
-  optional. Pinned by `MatrixAssert/LoopNames`, `MatrixAssert/LoopNamesCertain`, `KnownLoopAddsSpawnTest`.
+  optional. Pinned by `MatrixAssert/LoopNames`, `MatrixAssert/LoopNamesCertain`, `MatrixAssert/LoopNamesTyped`,
+  `KnownLoopAddsSpawnTest`.
 - **A body that may skip or stop an iteration** (`continue`, `break`, `return`, `throw`) adds each name optional, the
   same as a loop the core cannot unroll: nothing else is added, so the form stays closed. Above the core's bound
   (eight items) the names are dynamic as before.

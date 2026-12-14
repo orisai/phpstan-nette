@@ -63,6 +63,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\Float_;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
@@ -80,6 +81,7 @@ use PhpParser\NodeFinder;
 use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\Type;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
@@ -95,6 +97,7 @@ use function explode;
 use function in_array;
 use function is_a;
 use function is_array;
+use function is_float;
 use function is_int;
 use function is_string;
 use function spl_object_id;
@@ -1548,9 +1551,9 @@ final class ComponentTreeModel
 
 	// Whether PHPStan's type of the expression is taken: each local it reads is a parameter the body leaves unchanged or
 	// one whose every write is a plain assignment or a foreach over such expressions, and the items of an iterated one
-	// are written nowhere (writesItems()): what PHPStan types imprecisely, an element written through the reference of
-	// a by-reference foreach, is left out.
-	private function typable(Expr $expr, Frame $frame, bool $iterated, int $depth): bool
+	// are written nowhere (writesItems()), or, precise, taken by reference nowhere (referencesItems()): what PHPStan
+	// types imprecisely, an element written through the reference of a by-reference foreach, is left out.
+	private function typable(Expr $expr, Frame $frame, bool $iterated, int $depth, bool $precise = false): bool
 	{
 		if ($depth >= ComponentTree::MAX_DEPTH) {
 			return false;
@@ -1574,14 +1577,14 @@ final class ComponentTreeModel
 
 			$bound = $frame->boundLocal($name);
 			if ($bound !== null) {
-				if (!$this->typable($bound, $frame, $iterated, $depth + 1)) {
+				if (!$this->typable($bound, $frame, $iterated, $depth + 1, $precise)) {
 					return false;
 				}
 
 				continue;
 			}
 
-			if ($iterated && $this->writesItems($node, $name)) {
+			if ($iterated && ($precise ? $this->referencesItems($node, $name) : $this->writesItems($node, $name))) {
 				return false;
 			}
 
@@ -1604,7 +1607,7 @@ final class ComponentTreeModel
 			}
 
 			foreach ($written as [$value, $key]) {
-				if (!$this->typable($value, $frame, $iterated || $key !== null, $depth + 1)) {
+				if (!$this->typable($value, $frame, $iterated || $key !== null, $depth + 1, $precise)) {
 					return false;
 				}
 			}
@@ -1819,7 +1822,8 @@ final class ComponentTreeModel
 	// The arrays a foreach over the expression may iterate, item by item, for the core to unroll the loop
 	// (TraceHooks::iteratedItems()): a class constant's, or the one a local or parameter holds - a parameter the body
 	// leaves unchanged bound to one, a local whose only write is a plain assignment of one written in the body's own
-	// statements before the loop, and whose items nothing writes (writesItems()). A value that is no constant
+	// statements before the loop, and whose items nothing writes (writesItems()) -, else in first-party code the
+	// constant arrays PHPStan types the expression as at the loop (typedItems()). A value that is no constant
 	// expression is unknown (null). Null for anything else.
 
 	/**
@@ -1829,7 +1833,7 @@ final class ComponentTreeModel
 	{
 		$items = $this->knownItems($expr, $frame, $expr, 0);
 		if ($items === null) {
-			return null;
+			return $this->typedItems($expr, $frame);
 		}
 
 		$known = [];
@@ -1842,6 +1846,111 @@ final class ComponentTreeModel
 		}
 
 		return [$known];
+	}
+
+	// The arrays PHPStan types the iterated expression as at the loop, each with every combination of its optional keys,
+	// where each is a constant array of at most MAX_NAMES items and the arrays are as many at most: only where every
+	// local the expression reads is written in a way PHPStan types precisely (typable(), an element written, appended
+	// or unset included, none taken by reference). A value PHPStan types as no constant is unknown (null).
+
+	/**
+	 * @return list<list<array{Expr, Expr|null}>>|null
+	 */
+	private function typedItems(Expr $expr, Frame $frame): ?array
+	{
+		if (
+			$this->types === null
+			|| $this->boundary === null
+			|| !$this->boundary->isFirstParty($frame->getStandingFile())
+			|| !$this->typable($expr, $frame, true, 0, true)
+		) {
+			return null;
+		}
+
+		$read = [];
+		$type = $this->types->typeOf($expr, $frame, $read);
+		foreach ($read as $file) {
+			$this->typedFiles[] = $file;
+		}
+
+		if (!$type->isConstantArray()->yes()) {
+			return null;
+		}
+
+		$variants = [];
+		foreach ($type->getConstantArrays() as $array) {
+			if (count($array->getOptionalKeys()) > 3) {
+				return null;
+			}
+
+			foreach ($array->getAllArrays() as $variant) {
+				$keys = $variant->getKeyTypes();
+				$values = $variant->getValueTypes();
+				if (count($keys) > self::MAX_NAMES || count($variants) >= self::MAX_NAMES) {
+					return null;
+				}
+
+				$items = [];
+				foreach ($keys as $position => $key) {
+					$value = $key->getValue();
+					$items[] = [
+						is_int($value) ? new Int_($value) : new String_($value),
+						self::expressionOf($values[$position], 0),
+					];
+				}
+
+				$variants[] = $items;
+			}
+		}
+
+		return $variants;
+	}
+
+	// An expression of the constant value a type holds: a scalar, null, an enum case, an array of them; null for any
+	// other type.
+	private static function expressionOf(Type $type, int $depth): ?Expr
+	{
+		$scalars = $type->getConstantScalarValues();
+		if (count($scalars) === 1 && $type->isConstantScalarValue()->yes()) {
+			$value = $scalars[0];
+
+			return is_string($value)
+				? new String_($value)
+				: (is_int($value)
+					? new Int_($value)
+					: (is_float($value)
+						? new Float_($value)
+						: new ConstFetch(new Name($value === null ? 'null' : ($value ? 'true' : 'false')))));
+		}
+
+		$cases = $type->getEnumCases();
+		if (count($cases) === 1 && $type->isObject()->yes() && $cases[0]->equals($type)) {
+			return new ClassConstFetch(new FullyQualified($cases[0]->getClassName()), $cases[0]->getEnumCaseName());
+		}
+
+		$arrays = $type->getConstantArrays();
+		if (
+			$depth >= ComponentTree::MAX_DEPTH
+			|| count($arrays) !== 1
+			|| !$type->isConstantArray()->yes()
+			|| $arrays[0]->getOptionalKeys() !== []
+		) {
+			return null;
+		}
+
+		$items = [];
+		$values = $arrays[0]->getValueTypes();
+		foreach ($arrays[0]->getKeyTypes() as $position => $key) {
+			$value = self::expressionOf($values[$position], $depth + 1);
+			if ($value === null) {
+				return null;
+			}
+
+			$keyValue = $key->getValue();
+			$items[] = new ArrayItem($value, is_int($keyValue) ? new Int_($keyValue) : new String_($keyValue));
+		}
+
+		return new Array_($items);
 	}
 
 	/**
@@ -2200,6 +2309,71 @@ final class ComponentTreeModel
 		$this->writes[$key] = [$node, $writes];
 
 		return $writes;
+	}
+
+	// Whether the body may change an item of the local's array in a way PHPStan does not type: an element taken by
+	// reference, the array iterated by reference or an element made a loop variable or a destructuring's target, or the
+	// array or an element handed to a call that may take it by reference (writesItems() but for plain element writes,
+	// appends, increments and unset(), which PHPStan types as they are).
+	private function referencesItems(FunctionLike $node, string $name): bool
+	{
+		$key = spl_object_id($node) . "\0references\0" . $name;
+		$known = $this->writes[$key] ?? null;
+		if ($known !== null && $known[0] === $node) {
+			return $known[1];
+		}
+
+		$references = BodyNodes::find(
+			$node->getStmts() ?? [],
+			function (Node $inner) use ($name): bool {
+				if ($inner instanceof Assign && ($inner->var instanceof List_ || $inner->var instanceof Array_)) {
+					return self::writesElement($inner->var, $name);
+				}
+
+				if ($inner instanceof AssignRef) {
+					return self::writesElement($inner->var, $name) || self::rootedAt($inner->expr, $name);
+				}
+
+				if ($inner instanceof Foreach_) {
+					return ($inner->byRef && self::rootedAt($inner->expr, $name))
+						|| self::writesElement($inner->valueVar, $name)
+						|| ($inner->keyVar !== null && self::writesElement($inner->keyVar, $name));
+				}
+
+				if ($inner instanceof FuncCall) {
+					foreach ($inner->getRawArgs() as $arg) {
+						if (
+							$arg instanceof Arg
+							&& $arg->value instanceof ArrayDimFetch
+							&& self::rootedAt($arg->value, $name)
+						) {
+							return true;
+						}
+					}
+
+					return !$this->keepsArguments($inner, $name);
+				}
+
+				if (
+					$inner instanceof MethodCall
+					|| $inner instanceof NullsafeMethodCall
+					|| $inner instanceof StaticCall
+					|| $inner instanceof New_
+				) {
+					foreach ($inner->getRawArgs() as $arg) {
+						if ($arg instanceof Arg && self::rootedAt($arg->value, $name)) {
+							return true;
+						}
+					}
+				}
+
+				return false;
+			},
+			true,
+		) !== [];
+		$this->writes[$key] = [$node, $references];
+
+		return $references;
 	}
 
 	// A write target reaching into the local's array: an element of it, or a destructuring writing one.

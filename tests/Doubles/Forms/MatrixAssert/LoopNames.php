@@ -116,15 +116,15 @@ final class LoopNames
 	{
 		$form = new AppForm();
 		$names = ['a', 'b'];
-		if ($flag) {
-			$names[] = 'c';
-		}
+		if ($flag) { $names[] = 'c'; }
 		foreach ($names as $name) {
 			$form->addText($name);
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  ...<IComponent>,
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  c?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -137,8 +137,8 @@ final class LoopNames
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  presetAll?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  presetYear?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  presetAll: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  presetYear: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -286,8 +286,8 @@ final class LoopNames
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  a?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  b?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -313,8 +313,8 @@ final class LoopNames
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  p_x?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  p_y?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  p_x: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  p_y: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
