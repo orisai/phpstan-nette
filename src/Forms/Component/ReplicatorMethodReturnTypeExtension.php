@@ -32,8 +32,7 @@ final class ReplicatorMethodReturnTypeExtension implements DynamicMethodReturnTy
 
 	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model)
 	{
-		// PHPStan builds type extensions with the container, before the reflection provider knows the
-		// analysed paths (and in the stub validator's container too), so validate on first use.
+		// Validated on first use: PHPStan builds extensions before the reflection provider knows the analysed paths.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->model = $model;

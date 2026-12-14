@@ -5,8 +5,10 @@ namespace OriPhpstan\Nette\Dic\Inject;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 
-// A file judging the inject members of a class depends on what the compiled containers and the first-party
-// callInjects() calls do with them (ContainerInjections), keyed by the class.
+/**
+ * A file judging the inject members of a class depends on what the compiled containers and the first-party
+ * callInjects() calls do with them, keyed by the class.
+ */
 final class InjectionValueExtension implements ResultCacheValueExtension
 {
 

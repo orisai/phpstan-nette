@@ -11,13 +11,10 @@ use function strpos;
 use function substr;
 use function trim;
 
-// A form macro argument is a component NAME only if every NameSeparator segment of it is one:
-// getComponent() explodes on '-' and applies Container::NameRegexp per part, so 'a-b' is a legal
-// (nested) reference while 'a|b', 'foo()' and '$x' are not names at all. Asked of ComponentPath
-// rather than spelled as a regex of its own, so a relaxed NameRegexp upstream moves both channels.
-//
-// A name pattern is a name whose segments may be DYNAMIC_SEGMENT: a segment holding an interpolated value
-// (rows-{$id}, "rows-$id") or a whole argument that is a value (a name or a component object, {input $x}).
+/**
+ * Reads a form macro argument as a component name or a name pattern, whose segments may be DYNAMIC_SEGMENT: an
+ * interpolated value (`rows-{$id}`) or a whole argument that is a value (`{input $x}`).
+ */
 final class ComponentNameSyntax
 {
 

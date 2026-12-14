@@ -63,15 +63,10 @@ use function usort;
 use function version_compare;
 use const SORT_STRING;
 
-// Which typed properties of a first-party template class are assigned on every way it is rendered (design rulings,
-// "Template properties"). Each template class a renderer creates is judged on its own, with the properties its
-// first-party ancestors declare, when every class that may create it is a renderer the trace follows (its render
-// contexts) and no other first-party file may create it or hand on a value of it or of an ancestor; a property is then
-// initialised when every render of an object of the class assigns it before the render - the renderer's own template
-// and one it creates at a site, by the class that creation names - and reported at the render call that does not. A
-// property is answered for the class declaring it, which PHPStan asks, when every concrete first-party class extending
-// it is answered or nothing may create it. Everything else is left to PHPStan's own property.uninitialized.
 /**
+ * Which typed properties of a first-party template class are assigned on every way it is rendered, judged where every
+ * class that may create it is a renderer the trace follows; everything else is left to PHPStan.
+ *
  * @phpstan-import-type Answers from TemplatePropertyStore
  * @phpstan-import-type Finding from TemplatePropertyStore
  */
@@ -80,7 +75,7 @@ final class TemplatePropertyJudge
 
 	public const FORMAT_VERSION = 8;
 
-	// nette/application assigns the factory's variables without catching a TypeError before this version.
+	/** Before this version, nette/application assigns the factory's variables without catching a TypeError. */
 	private const SKIPPING_MISMATCH_SINCE = '3.2.7';
 
 	private const ASSIGNED = 'assigned';
@@ -337,13 +332,10 @@ final class TemplatePropertyJudge
 		return ['classes' => $classes, 'findings' => $findings];
 	}
 
-	// The sites of a renderer the judge cannot follow a template object through, which leave a template class to PHPStan's
-	// property.uninitialized (design rulings, "silence always has a visible reason"): a creation whose class is no
-	// constant, a template object handed on to be rendered where the trace does not read it (stored in a property, passed
-	// to code it does not read), a presenter's per-action template classes. A template handed in as a typed parameter is
-	// a contract and gets none, nor does what another rule reports already (a dynamic template class, pairingOpaque).
-
 	/**
+	 * The sites of a renderer the judge cannot follow a template object through, which leave a template class to
+	 * PHPStan: a creation of no constant class, a template handed on unread, a presenter's per-action template classes.
+	 *
 	 * @param list<string> $creates
 	 * @param array{array<string, string|null>, list<string>}|null $byAction
 	 * @return list<array{string, Finding}>
@@ -425,9 +417,9 @@ final class TemplatePropertyJudge
 		];
 	}
 
-	// A site in the code of the renderer or of an ancestor, else the renderer's class with the site in the tip.
-
 	/**
+	 * A site in the code of the renderer or of an ancestor, else the renderer's class with the site in the tip.
+	 *
 	 * @return array{string, int|null, string|null}
 	 */
 	private function locateSite(ClassReflection $renderer, string $file, int $line): array
@@ -442,9 +434,9 @@ final class TemplatePropertyJudge
 		return [$renderer->getName(), null, sprintf('The site is %s:%d.', basename($file), $line)];
 	}
 
-	// The method a label or an opening names (`Class::method()`), where its class declares it in its own file.
-
 	/**
+	 * The method a label or an opening names (`Class::method()`), where its class declares it in its own file.
+	 *
 	 * @return array{string, int|null, string|null}
 	 */
 	private function locateMethod(ClassReflection $renderer, string $label): array
@@ -470,15 +462,14 @@ final class TemplatePropertyJudge
 		return [$renderer->getName(), null, null];
 	}
 
-	// The answer for a property where its class declares it, which is what PHPStan asks: every concrete first-party class
-	// extending the declaring class (itself included) is judged, or is created by no renderer and nothing may create it;
-	// reported when any of them is. Null leaves it to PHPStan.
-
 	/**
+	 * The answer for a property where its class declares it, which PHPStan asks: every concrete first-party class
+	 * extending the declaring class is judged or may be created by nothing; reported when any of them is.
+	 *
 	 * @param array<string, array<string, TemplatePropertyStore::INITIALISED|TemplatePropertyStore::REPORTED>> $judged
 	 * @param array<string, array<string, bool>> $renderersOf
 	 * @param list<string> $files
-	 * @return TemplatePropertyStore::INITIALISED|TemplatePropertyStore::REPORTED|null
+	 * @return TemplatePropertyStore::INITIALISED|TemplatePropertyStore::REPORTED|null null leaves it to PHPStan
 	 */
 	private function declaredState(
 		string $declaring,
@@ -504,10 +495,10 @@ final class TemplatePropertyJudge
 		return $state;
 	}
 
-	// The first-party classes that are the class or extend it and can be instantiated, found through the files naming each
-	// one's short name.
-
 	/**
+	 * The first-party classes that are the class or extend it and can be instantiated, found through the files naming
+	 * each one's short name.
+	 *
 	 * @return list<string>
 	 */
 	private function concreteSubclasses(string $class): array
@@ -551,7 +542,9 @@ final class TemplatePropertyJudge
 		return $this->subclasses[$class] = $concrete;
 	}
 
-	// The class's name as declared when it is a first-party template class.
+	/**
+	 * The class's name as declared when it is a first-party template class.
+	 */
 	private function firstPartyClass(string $class): ?string
 	{
 		$lineage = $this->lineage($class);
@@ -562,10 +555,10 @@ final class TemplatePropertyJudge
 		return $lineage[0];
 	}
 
-	// One finding per line, template property and kind: renderers sharing a render call (a base class's render())
-	// get the first renderer's finding, naming the others.
-
 	/**
+	 * One finding per line, template property and kind: renderers sharing a render call (a base class's render()) get
+	 * the first renderer's finding, naming the others.
+	 *
 	 * @param list<Finding> $findings
 	 * @return list<Finding>
 	 */
@@ -607,10 +600,10 @@ final class TemplatePropertyJudge
 		return $deduplicated;
 	}
 
-	// The classes a renderer may create its templates of, its own and those it creates at a site, and whether its render
-	// contexts are every way it renders them.
-
 	/**
+	 * The classes a renderer may create its templates of, its own and those it creates at a site, and whether its
+	 * render contexts are every way it renders them.
+	 *
 	 * @return array{list<string>, list<string>, bool, array{array<string, string|null>, list<string>}|null}
 	 */
 	private function creations(ClassReflection $renderer, PhpRenderFacts $facts): array
@@ -684,11 +677,10 @@ final class TemplatePropertyJudge
 		return [$creates, $atSites, $followed, $byAction];
 	}
 
-	// The per-action template classes of a presenter (Presenter::formatTemplateClass(): `<Base><Action>Template` where
-	// such a template class exists, else `<Base>Template`): of the actions its requests enter by and the views, which
-	// hold every action changeAction() sets.
-
 	/**
+	 * The per-action template classes of a presenter (`<Base><Action>Template` where it exists, else `<Base>Template`)
+	 * of the actions its requests enter by and of the views, which hold every action changeAction() sets.
+	 *
 	 * @return list<string>
 	 */
 	private function perActionClasses(ClassReflection $presenter, PhpRenderFacts $facts): array
@@ -716,15 +708,11 @@ final class TemplatePropertyJudge
 		return $classes;
 	}
 
-	// The class Presenter::formatTemplateClass() gives the template of each action the presenter's requests enter by,
-	// null for the factory's own: provable when the action in effect wherever the template is created is the entry
-	// action - nothing changes the action (no changeAction() or switch() on the presenter's paths, none on another
-	// object than `$this` in first-party code), the template is not created before Presenter::run() sets the action (a
-	// constructor or inject method touching it) and the class is Nette's (no formatTemplateClass() or
-	// checkTemplateClass() of the project). Null otherwise.
-
 	/**
-	 * @return array{array<string, string|null>, list<string>}|null
+	 * The class Presenter::formatTemplateClass() gives the template of each action the presenter's requests enter by
+	 * (null for the factory's own), where the action in effect wherever the template is created is the entry action.
+	 *
+	 * @return array{array<string, string|null>, list<string>}|null null where that is not provable
 	 */
 	private function actionClasses(ClassReflection $presenter, PhpRenderFacts $facts): ?array
 	{
@@ -806,14 +794,13 @@ final class TemplatePropertyJudge
 		return false;
 	}
 
-	// The classes the template object a context renders may be, by its creation (RenderContextFact::CREATED_*): the class
-	// argument or the class `new` names, the factory's own class for TemplateFactory::createTemplate() without one, the
-	// renderer's own template classes for its createTemplate() without one; null where a creation names no class the
-	// trace knows, or the trace did not see the object created.
-
 	/**
+	 * The classes the template object a context renders may be, by its creation: the class it names, else the
+	 * factory's own class or the renderer's own template classes.
+	 *
 	 * @param list<string> $own
-	 * @return list<string>|null
+	 * @return list<string>|null null where a creation names no class the trace knows, or the trace did not see the
+	 *   object created
 	 */
 	private function createdClasses(RenderContextFact $context, array $own): ?array
 	{
@@ -845,11 +832,10 @@ final class TemplatePropertyJudge
 		return array_values(array_unique($classes));
 	}
 
-	// Whether a render context of the renderer may render an object of the template class: its own contexts when the
-	// class is one of its own - a presenter's naming convention class only in the contexts of the action it is the
-	// class of -, another context when its creation may create the class or is unknown.
-
 	/**
+	 * Whether a render context may render an object of the template class: an own context for an own class (a
+	 * presenter's convention class only of its action), another one where its creation may create the class.
+	 *
 	 * @param list<string> $ownClasses
 	 * @param array{array<string, string|null>, list<string>}|null $byAction
 	 */
@@ -889,9 +875,9 @@ final class TemplatePropertyJudge
 		return false;
 	}
 
-	// The first-party template classes an object of the class is: the class and its ancestors.
-
 	/**
+	 * The first-party template classes an object of the class is: the class and its ancestors.
+	 *
 	 * @return list<string>
 	 */
 	private function lineage(string $class): array
@@ -923,15 +909,14 @@ final class TemplatePropertyJudge
 		return $reflection->isClass() && $reflection->is(UiTemplate::class);
 	}
 
-	// The files that may name the template class: its own and its subclasses', and the files the traces of its
-	// renderers read. Null when another first-party file may create the template, render it or hand it on; a file only
-	// reading or writing its properties is no reason (a write is namedOutside()'s), and neither is test code unless it
-	// counts (component.adds.fromTests).
-
 	/**
+	 * The files that may name the template class: its own and its subclasses', and the files the traces of its
+	 * renderers read; a file only reading or writing its properties, or uncounted test code, is no obstacle.
+	 *
 	 * @param array<string, array{PhpRenderFacts, bool, list<string>, array{array<string, string|null>, list<string>}|null}> $renderers
 	 * @param list<string> $files
-	 * @return array<string, true>|null
+	 * @return array<string, true>|null null where another first-party file may create the template, render it or hand
+	 *   it on
 	 */
 	private function allowedFiles(string $templateClass, array $renderers, array $files): ?array
 	{
@@ -1007,9 +992,9 @@ final class TemplatePropertyJudge
 		return false;
 	}
 
-	// The classes a use's value may be, a method's result ("class::method") resolved by its declared return type.
-
 	/**
+	 * The classes a use's value may be, a method's result ("class::method") resolved by its declared return type.
+	 *
 	 * @param list<string> $classes
 	 * @return list<string>
 	 */
@@ -1065,12 +1050,11 @@ final class TemplatePropertyJudge
 		return $this->fileUses[$file];
 	}
 
-	// The properties PHPStan reports as uninitialized unless something assigns them, declared by the class or a
-	// first-party ancestor, each with the class declaring it: natively typed, without a default, not static, not
-	// promoted or readonly, and not written by a constructor of the declaring class or the one the class runs.
-
 	/**
-	 * @return array<string, string>
+	 * The properties PHPStan reports as uninitialized unless something assigns them, declared by the class or a
+	 * first-party ancestor and written by no constructor the class runs.
+	 *
+	 * @return array<string, string> property => declaring class
 	 */
 	private function judgedProperties(string $templateClass): array
 	{
@@ -1126,15 +1110,12 @@ final class TemplatePropertyJudge
 		return $lines === false ? '' : implode('', array_slice($lines, $start - 1, $end - $start + 1));
 	}
 
-	// Null leaves the property to PHPStan, an empty list says it is initialised, otherwise the findings where the
-	// contract is called: at each render call (a presenter's render<View>() or action<View>() method, else the class)
-	// whose renders do not all assign it, or whose template factory cannot assign it.
-
 	/**
 	 * @param array<string, array{PhpRenderFacts, bool, list<string>, array{array<string, string|null>, list<string>}|null}> $renderers
 	 * @param array<string, true> $allowed
 	 * @param list<string> $files
-	 * @return list<array{string, Finding}>|null
+	 * @return list<array{string, Finding}>|null null leaves the property to PHPStan, empty says it is initialised,
+	 *   otherwise the findings at each render call whose renders or template factory do not all assign it
 	 */
 	private function judgeProperty(
 		string $templateClass,
@@ -1182,11 +1163,10 @@ final class TemplatePropertyJudge
 		return $findings;
 	}
 
-	// A render of a `new` object of a control some path of which attaches another object of it: certain at the site when,
-	// judged with no $presenter from the template factory, every render path of the control misses the property
-	// (attachment()).
-
 	/**
+	 * The renders of a `new` object of a control another object of which some path attaches: certain at the site when,
+	 * judged with no `$presenter` from the template factory, every render path of the control misses the property.
+	 *
 	 * @param array{PhpRenderFacts, bool, list<string>, array{array<string, string|null>, list<string>}|null} $judged
 	 * @param array<string, true> $allowed
 	 * @param list<string> $files
@@ -1388,7 +1368,9 @@ final class TemplatePropertyJudge
 		return $findings;
 	}
 
-	// Where the template object a context renders is created, for a template created at a site.
+	/**
+	 * Where the template object a context renders is created, for a template created at a site.
+	 */
 	private static function createdAt(RenderContextFact $context): ?string
 	{
 		if ($context->isOwn()) {
@@ -1415,12 +1397,11 @@ final class TemplatePropertyJudge
 		return $tip === null ? $where : $tip . ' ' . $where;
 	}
 
-	// Where the contract of a render is called: the statement rendering the template in a first-party class; for a
-	// presenter, whose template Nette sends, its render<View>() method, else its action<View>() method; otherwise the
-	// renderer's class, with the reason. The line is null for the class's own line.
-
 	/**
-	 * @return array{string, int|null, string|null}
+	 * Where the contract of a render is called: the render statement in a first-party class; for a presenter its
+	 * render<View>() method, else its action<View>() method; otherwise the renderer's class, with the reason.
+	 *
+	 * @return array{string, int|null, string|null} the class, the line (null for the class's own line) and the reason
 	 */
 	private function locate(string $renderer, RenderContextFact $context): array
 	{
@@ -1499,9 +1480,9 @@ final class TemplatePropertyJudge
 		)];
 	}
 
-	// A line in the code of a first-party class (not a trait it uses), reported where the class is analysed.
-
 	/**
+	 * A line in the code of a first-party class (not a trait it uses), reported where the class is analysed.
+	 *
 	 * @return array{string, int}|null
 	 */
 	private function ownedLine(string $class, string $file, int $line): ?array
@@ -1588,12 +1569,10 @@ final class TemplatePropertyJudge
 			&& version_compare($this->applicationVersion, self::SKIPPING_MISMATCH_SINCE, '<');
 	}
 
-	// What the template factory writes for the template object a context renders: for the renderer's own template and
-	// one its own createTemplate() creates, as for its own; for TemplateFactory::createTemplate() by the control it is
-	// given; nothing for `new`; for an object whose creation the trace did not see, as for its own unless a template comes
-	// from a static create(). Creations that disagree leave it unknown.
-
 	/**
+	 * What the template factory writes for the template object a context renders, by its creation: as for the own
+	 * template, by the control given to the factory, or nothing for `new`; creations that disagree leave it unknown.
+	 *
 	 * @param list<string> $ownClasses
 	 * @return array{self::ASSIGNED|self::UNKNOWN|self::MAYBE|self::MISSING|self::MISMATCH, string|null}|null
 	 */
@@ -1652,8 +1631,10 @@ final class TemplatePropertyJudge
 		return count($answers) === 1 ? array_values($answers)[0] : [self::UNKNOWN, null];
 	}
 
-	// The templates a renderer creates besides its own come from the template factory, unless one comes from a static
-	// create().
+	/**
+	 * Whether the templates a renderer creates besides its own come from the template factory: none from a static
+	 * create().
+	 */
 	private static function createsOthersThroughTheFactory(PhpRenderFacts $facts): bool
 	{
 		foreach ($facts->getTemplateClassCandidates() as $candidate) {
@@ -1665,15 +1646,13 @@ final class TemplatePropertyJudge
 		return true;
 	}
 
-	// What the template factory writes into a template it creates for the renderer (TemplateFactory::createTemplate():
-	// each non-null value of a declared property; before nette/application 3.2.7 a value the property's type rejects
-	// throws a TypeError, since then it is skipped), and Presenter::sendTemplate()'s #[TemplateVariable] properties:
-	// assigned, a mismatch naming the value, maybe with the reason, unknown where it depends on what the analysis cannot
-	// see, null where it writes nothing.
-
 	/**
+	 * What the template factory writes into a template it creates for the renderer (each non-null value of a declared
+	 * property, a rejected one throwing before SKIPPING_MISMATCH_SINCE), and the `#[TemplateVariable]` properties.
+	 *
 	 * @param PhpRenderFacts::CONTROL_*|string|null $control
-	 * @return array{self::ASSIGNED|self::UNKNOWN|self::MAYBE|self::MISSING|self::MISMATCH, string|null}|null
+	 * @return array{self::ASSIGNED|self::UNKNOWN|self::MAYBE|self::MISSING|self::MISMATCH, string|null}|null the state
+	 *   with the mismatched value or the reason; null where it writes nothing
 	 */
 	private function factoryAssigns(
 		string $templateClass,
@@ -1797,16 +1776,10 @@ final class TemplatePropertyJudge
 		)];
 	}
 
-	// Whether the control is attached to a presenter whenever it renders: every first-party creation of it is a component
-	// factory (createComponent<Name>()) of a presenter or of a control attached itself, or an addComponent() of one, and no
-	// first-party file renders or hands on an object of it otherwise; a render() of a variable the body attached on every
-	// path before renders it attached (AttachmentFlow). Outside names the site rendering it outside a presenter, and lists
-	// the renders of a `new` object of it no path attached unless its own code hands itself on; never attached, when every
-	// render outside is such a render, no object of it is attached or handed on anywhere (an attach whose variable was
-	// replaced since counts, the object stays attached) and the container is known to register nothing that may give one
-	// (registered()). Test code counts only with component.adds.fromTests.
-
 	/**
+	 * Whether the control is attached to a presenter whenever it renders: every first-party creation of it is a
+	 * component factory or an addComponent(), and no first-party file renders or hands on an object of it otherwise.
+	 *
 	 * @return array{self::ATTACHED|self::OUTSIDE|self::NEVER_ATTACHED|self::UNKNOWN, string|null, list<string>, list<array{string, int, string|null}>}
 	 */
 	private function attachment(string $control): array
@@ -1978,10 +1951,10 @@ final class TemplatePropertyJudge
 		return $this->attachments[$control] = [self::ATTACHED, null, $roots, []];
 	}
 
-	// Whether the container may give an object of the control: its code names the class (a service, a generated factory,
-	// an object a setup creates inline and attaches), or it registers a service whose type is a class related to it or no
-	// class, or one whose create() or get() returns such (a generated factory or accessor, whose setup may attach what it
-	// gives); without the container any may.
+	/**
+	 * Whether the container may give an object of the control: its code names the class, or a service, or what its
+	 * create() or get() returns, is of a class related to it or of none; without the container any may.
+	 */
 	private function registered(string $control): bool
 	{
 		$types = $this->templateFactoryDefault->resolveServiceTypes();
@@ -2036,8 +2009,9 @@ final class TemplatePropertyJudge
 		return $reflection->is($control) || $this->reflectionProvider->getClass($control)->is($reflection->getName());
 	}
 
-
-	// A render of a `new` object of a class that is not the control or a subclass of it.
+	/**
+	 * Whether the render is of a `new` object of a class that is not the control or a subclass of it.
+	 */
 	private function rendersAnother(?string $fresh, string $control): bool
 	{
 		return $fresh !== null
@@ -2046,8 +2020,10 @@ final class TemplatePropertyJudge
 			&& !$this->reflectionProvider->getClass($fresh)->is($control);
 	}
 
-	// Whether the control's own code, or a first-party ancestor's or trait's, hands `$this` on, so an object of it may
-	// attach itself.
+	/**
+	 * Whether the control's own code, or a first-party ancestor's or trait's, hands `$this` on, so an object of it may
+	 * attach itself.
+	 */
 	private function passesItself(string $control): bool
 	{
 		$reflection = $this->reflectionProvider->getClass($control);
@@ -2087,11 +2063,10 @@ final class TemplatePropertyJudge
 		return $mentioning;
 	}
 
-	// The first site outside the render paths that may write the property onto an object of the template class: a
-	// write of `->property` on a value declared as the class or one of its supertypes, a template the trace knows the
-	// call of, or a value of unknown class in a file naming such a type or an onCreate handler.
-
 	/**
+	 * The first site outside the render paths that may write the property onto an object of the template class: on a
+	 * value of the class or a supertype, a template the trace knows, or a value of unknown class where such may be.
+	 *
 	 * @param array<string, true> $allowed
 	 * @param list<string> $files
 	 */

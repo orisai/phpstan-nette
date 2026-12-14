@@ -23,10 +23,10 @@ use function strtolower;
 use function substr;
 use const PREG_SET_ORDER;
 
-// What one first-party file outside the render paths does with objects of the classes it names (TemplatePropertyJudge):
-// the classes it creates and exposes, and each use of a value - its receiver classes as far as the file declares them
-// (a native or PHPDoc type, `new`, a template the trace knows the calls of), `?` when it does not.
 /**
+ * What one first-party file outside the render paths does with objects of the classes it names: the classes it creates
+ * and exposes, and each use of a value with its receiver classes as far as the file declares them, `?` when it does not.
+ *
  * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>, flow: 'attached'|'fresh'|'open'|null, fresh: string|null}
  * @phpstan-type Creation array{kind: 'new'|'class'|'static', class: string, line: int, inClass: string|null, method: string|null}
  */
@@ -39,8 +39,7 @@ final class FileUses
 
 	private const TEMPLATE_GETTERS = ['template', 'gettemplate', 'createtemplate'];
 
-	// Methods of the component model taking a class name to select among components that exist already: the class names
-	// no object they create.
+	/** Methods of the component model selecting existing components by a class name, which creates no object. */
 	private const CLASS_FILTERS = ['getcomponents', 'lookup', 'lookuppath', 'monitor', 'unmonitor'];
 
 	/** @var array<string, true> */
@@ -132,15 +131,19 @@ final class FileUses
 		return $this->uses;
 	}
 
-	// Whether code of the class hands `$this` on as a value (an argument, an assigned or a stored value), so an object of
-	// it may attach itself.
+	/**
+	 * Whether code of the class hands `$this` on as a value (an argument, an assigned or a stored value), so an object
+	 * of it may attach itself.
+	 */
 	public function passesItself(string $class): bool
 	{
 		return isset($this->passesItself[strtolower($class)]);
 	}
 
-	// Whether the file calls changeAction() or switch() on another object than `$this`, a presenter's action set from
-	// outside its own code.
+	/**
+	 * Whether the file calls changeAction() or switch() on another object than `$this`, setting a presenter's action
+	 * from outside its own code.
+	 */
 	public function changesAction(): bool
 	{
 		return $this->changesAction;
@@ -276,10 +279,10 @@ final class FileUses
 		$this->renders += $flow->renders();
 	}
 
-	// The classes each variable of a body may hold: its declared types and the classes it is assigned from, unknown when
-	// neither names one.
-
 	/**
+	 * Collects the classes each variable of a body may hold: its declared types and the classes it is assigned from,
+	 * unknown when neither names one.
+	 *
 	 * @param array<Node> $nodes
 	 * @param array<string, list<string>> $variables
 	 */
@@ -647,10 +650,9 @@ final class FileUses
 		}
 	}
 
-	// The classes PHPDoc tags give, keyed by the variable (`''` for a tag without one), resolved by the file's imports.
-
 	/**
-	 * @return array<string, list<string>>
+	 * @return array<string, list<string>> the classes PHPDoc tags give, resolved by the file's imports, by variable
+	 *   (`''` for a tag without one)
 	 */
 	private function docTypes(string $text, string $tag): array
 	{

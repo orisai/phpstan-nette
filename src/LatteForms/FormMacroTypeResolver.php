@@ -31,13 +31,10 @@ use function in_array;
 use function ltrim;
 use function spl_object_id;
 
-// The bridge's second consumer of the template -> renderer -> shape join, this one at analysis
-// time: the eliminator leaves {form x} as Helpers::form('x') (UiForm) and every control reference as
-// Helpers::formField('x') (BaseControl), and this resolver narrows both to the class the paired
-// builder really attached. A paired {label x} is Helpers::formLabel('x') (Html), a typed alias of
-// formField('x')->getLabel() that needs no narrowing. Every rule below is one-sided like LatteFormsRule's: an unresolved
-// renderer, a second resolved form, a dynamic name or two renderers disagreeing on a class all keep
-// the eliminator's wide type. A wrong narrow type is the failure this ranks worst.
+/**
+ * Narrows the compiled `Helpers::form('x')` and `Helpers::formField('x')` to the class the paired builder attached;
+ * anything less than one class all renderers agree on keeps the wide type.
+ */
 final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 {
 
@@ -72,8 +69,7 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 		MacroSuitability $suitability
 	)
 	{
-		// Type extensions are built before the reflection provider knows the analysed paths (and in
-		// the stub validator's container too), so validate on first use.
+		// Type extensions are built before the reflection provider knows the analysed paths, so validate on first use.
 		$this->guard = $guard;
 		$this->collector = $collector;
 		$this->pairing = $pairing;
@@ -149,10 +145,10 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 		return count(array_unique($classes)) === 1 ? $classes[0] : null;
 	}
 
-	// The macro LatteFormsRule certainly reports as unfit on every reference at the line, by its own verdict (MacroVerdict):
-	// a container a field macro names (containerAsControl), a control {formContainer} names (controlAsContainer). The
-	// macro fails at runtime, so its value is typed as an error and PHPStan adds nothing on it. A reference under a
-	// container of a dynamic name gets none: the rows proof of such a name is the end of the run's (LatteFormsRule).
+	/**
+	 * Whether LatteFormsRule certainly reports the macro at the line as unfit on every reference, so its value is typed
+	 * as an error; never under a container of a dynamic name.
+	 */
 	public function isUnfitAt(string $templateRelPath, int $line, string $name, bool $container): bool
 	{
 		$found = false;
@@ -190,11 +186,10 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 		return $found;
 	}
 
-	// What the name of a macro at the line is on each form the template's renderers pair it with; null where the line
-	// names it on several forms or container paths, a renderer is unresolved or no form pairs.
-
 	/**
-	 * @return non-empty-list<ComponentIdentity|null>|null
+	 * What the name of a macro at the line is on each form the template's renderers pair it with.
+	 *
+	 * @return non-empty-list<ComponentIdentity|null>|null null where the line names it on several forms or container paths, a renderer is unresolved or no form pairs
 	 */
 	private function identitiesAt(string $templateRelPath, int $line, string $name): ?array
 	{

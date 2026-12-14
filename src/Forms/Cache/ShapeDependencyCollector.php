@@ -22,8 +22,7 @@ final class ShapeDependencyCollector
 
 	public function record(FormShape $shape): void
 	{
-		// Over-records (e.g. value-type classes referenced only by name): a spurious
-		// dependency costs a recompute, never a stale shape.
+		// Over-records: a spurious dependency costs a recompute, never a stale shape.
 		$classes = [];
 		$this->collect($shape, $classes);
 

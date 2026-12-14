@@ -2,9 +2,10 @@
 
 namespace OriPhpstan\Nette\Component\Tree;
 
-// What may add a child of a name to an object of a class after its constructor, none when nothing can. With the classes
-// of an instance, the name is a path whose last name is asked of the child at the path before it, an object of those
-// classes, held by an object of the class.
+/**
+ * What may add a child of a name to an object of a class after its constructor, none when nothing can; with the classes
+ * of an instance, the last name of the path is asked of the child at the path before it.
+ */
 interface ChildAdds
 {
 

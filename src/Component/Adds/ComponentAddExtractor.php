@@ -86,24 +86,29 @@ use function strtolower;
 use function substr;
 
 /**
+ * The facts ComponentAddIndex keeps of one file's syntax tree.
+ *
  * @phpstan-type Receiver array{string|null, string, list<list<string>>, array{string, int}|null, list<array{string, int}>}
  * @phpstan-type PropertyWrite array{string|null, string, self::WRITE_*, list<list<string>>, int, array{string, int}|null}
  * @phpstan-type References array{array<string, true>, array<string, array<string, true>>, list<array{string, string, list<list<string>>, string|null}>, array<string, true>}
  * @phpstan-import-type AddData from ComponentAdd
  * @phpstan-import-type Declaration from DeclaredHierarchy
  */
-// The facts ComponentAddIndex keeps of one file's syntax tree.
 final class ComponentAddExtractor
 {
 
-	// The assignments followed back from a value; the hops of one expression (a call chain, a property, an element) are
-	// not counted, as the expression bounds them.
+	/**
+	 * The most assignments followed back from a value, not counting the hops within one expression (a call chain, a
+	 * property, an element).
+	 */
 	private const MAX_DEPTH = 6;
 
 	private const MAX_ORIGIN = 32;
 
-	// The array functions taking a callback: the callback's argument, and for each of its parameters the argument whose
-	// elements it takes.
+	/**
+	 * The array functions taking a callback: the callback's argument, and for each of its parameters the argument whose
+	 * elements it takes.
+	 */
 	private const CALLBACKS = [
 		'array_map' => [0, [0 => 1]],
 		'array_filter' => [1, [0 => 0]],
@@ -114,19 +119,17 @@ final class ComponentAddExtractor
 		'uasort' => [1, [0 => 0, 1 => 0]],
 	];
 
-	// A marker of func_get_args()'s array, whose elements are what follows it; never part of a fact.
+	/** A marker of func_get_args()'s array, whose elements are what follows it; never part of a fact. */
 	private const ARGUMENTS = 'args';
 
-	// The origins a value may have; beyond them it is unknown, which keeps a value reassigned in a loop of calls from
-	// growing a set of chains of every length.
+	/** The most origins a value may have; beyond them it is unknown. */
 	private const MAX_ORIGINS = 16;
 
 	private const SELF = "\0self";
 
 	private const MAX_EVIDENCE = 64;
 
-	// What a write gives a property (propertyWrites()): the value, a value of an element, something the syntax cannot
-	// judge for either, or the argument of a call that may take it by reference.
+	/** A write of propertyWrites() giving the property its value. */
 	public const WRITE_VALUE = 'value';
 
 	public const WRITE_ELEMENT = 'element';
@@ -135,11 +138,13 @@ final class ComponentAddExtractor
 
 	public const WRITE_UNKNOWN_ELEMENT = 'unknown-element';
 
+	/** The property handed to a call that may take it by reference. */
 	public const WRITE_ARGUMENT = 'argument';
 
+	/** An element of the property handed to a call that may take it by reference. */
 	public const WRITE_ELEMENT_ARGUMENT = 'element-argument';
 
-	// The PHPDoc type names no object can be.
+	/** The PHPDoc type names no object can be. */
 	private const SCALAR_DOC_TYPES = [
 		'array',
 		'list',
@@ -186,8 +191,10 @@ final class ComponentAddExtractor
 		'max',
 	];
 
-	// The functions taking an array by reference that only reorder it, remove from it or move its pointer; array_splice()
-	// writes its replacement as elements.
+	/**
+	 * The functions taking an array by reference that only reorder it, remove from it or move its pointer;
+	 * array_splice() writes its replacement as elements.
+	 */
 	private const REORDERING = [
 		'sort',
 		'rsort',
@@ -237,9 +244,11 @@ final class ComponentAddExtractor
 	/** @var list<list<list<string>>> */
 	private array $sites = [];
 
-	// The variables whose origins are being followed.
-
-	/** @var array<string, true> */
+	/**
+	 * The variables whose origins are being followed.
+	 *
+	 * @var array<string, true>
+	 */
 	private array $following = [];
 
 	/** @var array<int, true> */
@@ -264,10 +273,6 @@ final class ComponentAddExtractor
 	/** @var list<PropertyWrite> */
 	private array $writes = [];
 
-	// With sites, also the positions of the expressions each fact was read from, where PHPStan's types of them may
-	// refine it (TypedAddSites), and the facts a site of which calls a method on what a call, a property or an element
-	// gives, which PHPStan may type as `mixed` of a component (TypedAddSites::COMPONENT_MIXED).
-
 	/**
 	 * @param array<string, true> $replaced the methods a model replaces (ModelledMembers::replaced()), never read
 	 */
@@ -278,7 +283,11 @@ final class ComponentAddExtractor
 
 	/**
 	 * @param array<Node> $ast
-	 * @return array{list<AddData>, list<Declaration>, list<list<list<string>>>, array<int, true>, References}
+	 * @param bool $sites whether to keep also the positions of the expressions each fact was read from, where PHPStan's
+	 *   types of them may refine it (TypedAddSites)
+	 * @return array{list<AddData>, list<Declaration>, list<list<list<string>>>, array<int, true>, References} the
+	 *   facts, the declarations, with sites their positions and the facts a site of which calls a method on what a call,
+	 *   a property or an element gives, which PHPStan may type as `mixed` of a component (TypedAddSites::COMPONENT_MIXED)
 	 */
 	public function extract(array $ast, bool $sites = false): array
 	{
@@ -311,13 +320,13 @@ final class ComponentAddExtractor
 		return [$this->adds, $this->declarations, $this->sites, $this->widening, $this->references];
 	}
 
-	// The variables a removal (ComponentRemovalCollector) acts through or names its child or its object by, by their
-	// position (TypedAddSites::key()): the class and the member of their body, their origins, and the method or
-	// function and the position of the untyped parameter they are, through the variables closures capture by value.
-
 	/**
+	 * The variables a removal (ComponentRemovalCollector) acts through or names its child or its object by.
+	 *
 	 * @param array<Node> $ast
-	 * @return array<string, Receiver>
+	 * @return array<string, Receiver> by position (TypedAddSites::key()): the class and the member of their body, their
+	 *   origins, and the method or function and the position of the untyped parameter they are, through the variables
+	 *   closures capture by value
 	 */
 	public function receivers(array $ast): array
 	{
@@ -331,15 +340,14 @@ final class ComponentAddExtractor
 		}
 	}
 
-	// The writes of the file to an instance property of the name, on any object: the class and the member of their body,
-	// what they write and its origins (for an argument, the callee as the facts name it, and its position), and the
-	// method or function and the position of the untyped parameter a written variable is (parameterOf()). A promoted
-	// constructor parameter writes its value; a reference taken, a destructuring, a foreach target and a property named
-	// by an expression are unknown.
-
 	/**
+	 * The writes of the file to an instance property of the name, on any object; a reference taken, a destructuring, a
+	 * foreach target and a property named by an expression write something unknown.
+	 *
 	 * @param array<Node> $ast
-	 * @return list<PropertyWrite>
+	 * @return list<PropertyWrite> the class and the member of their body, what they write and its origins (for an
+	 *   argument, the callee as the facts name it, and its position), and the method or function and the position of
+	 *   the untyped parameter a written variable is (parameterOf())
 	 */
 	public function propertyWrites(array $ast, string $property): array
 	{
@@ -443,8 +451,10 @@ final class ComponentAddExtractor
 		}
 	}
 
-	// A call handed the property or an element of it, which a parameter taken by reference may write: array_push() and
-	// array_unshift() write the other arguments as elements, any other callee by the reflection of its parameter.
+	/**
+	 * The writes of a call handed the property or an element of it: array_push() and array_unshift() write the other
+	 * arguments as elements, any other callee as the reflection of its by-reference parameter tells.
+	 */
 	private function writingCall(CallLike $call, AddContext $context, string $property): void
 	{
 		$callee = null;
@@ -548,11 +558,9 @@ final class ComponentAddExtractor
 		}
 	}
 
-	// Whether the expression is the property (its value), an element of it at any depth, or a property named by an
-	// expression, which may be it.
-
 	/**
-	 * @return self::WRITE_VALUE|self::WRITE_ELEMENT|self::WRITE_UNKNOWN|null
+	 * @return self::WRITE_VALUE|self::WRITE_ELEMENT|self::WRITE_UNKNOWN|null whether the expression is the property
+	 *   (its value), an element of it at any depth, or a property named by an expression, which may be it
 	 */
 	private function writtenProperty(Expr $expr, string $property): ?string
 	{
@@ -710,7 +718,6 @@ final class ComponentAddExtractor
 
 		$variables = [];
 		foreach ($expressions as $expression) {
-			// The collection an element is read from: `$holders[0]->setParent(null)`.
 			if ($expression instanceof ArrayDimFetch) {
 				$expression = $expression->var;
 			}
@@ -739,8 +746,10 @@ final class ComponentAddExtractor
 		];
 	}
 
-	// A closure or an arrow function given to an array function as its callback: the arrays whose elements each of its
-	// parameters takes, by the parameter's position.
+	/**
+	 * Keeps for a closure or an arrow function given to an array function as its callback the arrays whose elements
+	 * each of its parameters takes, by the parameter's position.
+	 */
 	private function callback(Node $node, AddContext $context): void
 	{
 		if (!$node instanceof FuncCall || !$node->name instanceof Name || $node->isFirstClassCallable()) {
@@ -771,9 +780,9 @@ final class ComponentAddExtractor
 		$this->callbacks[spl_object_id($callback)] = [$elements, $context];
 	}
 
-	// What a callback's parameter takes: an element of the array its array function gives it.
-
 	/**
+	 * What a callback's parameter takes: an element of the array its array function gives it.
+	 *
 	 * @return list<list<string>>
 	 */
 	private function callbackOrigins(string $name, AddContext $context, int $depth): array
@@ -804,10 +813,10 @@ final class ComponentAddExtractor
 		return $origins;
 	}
 
-	// The untyped parameters the variable may be an element of, one level deep: a foreach over the parameter, or an
-	// element of it read into the variable (`$first = $holders[0]`).
-
 	/**
+	 * The untyped parameters the variable may be an element of, one level deep: a foreach over the parameter, or an
+	 * element of it read into the variable (`$first = $holders[0]`).
+	 *
 	 * @return list<array{string, int}>
 	 */
 	private function elementParametersOf(string $name, AddContext $context): array
@@ -889,10 +898,10 @@ final class ComponentAddExtractor
 		return null;
 	}
 
-	// What may call a method by its name: a call whose arguments the facts hand, on `$this`, `self`, `static` or
-	// `parent` by the class making it and on anything else by its name alone, and anything else naming it — a
-	// first-class callable, a string, a property a magic accessor reads or writes; a call, a property or a callable
-	// array whose method is named by an expression is a marker of the receiver's origins (Instances).
+	/**
+	 * Keeps what may call a method by its name, by the class making the call on `$this`, `self`, `static` or `parent`;
+	 * a member named by an expression is a marker of the receiver's origins (Instances).
+	 */
 	private function reference(Node $node, AddContext $context): void
 	{
 		if ($node instanceof MethodCall || $node instanceof NullsafeMethodCall) {
@@ -999,8 +1008,12 @@ final class ComponentAddExtractor
 		return [['type', $class->toString()]];
 	}
 
-	// The method a context belongs to, `class::method` in lower case, a closure's that of the body creating it; an empty
-	// string for code no method holds (a function, a script, a class's own declarations), which always runs.
+	/**
+	 * The method a context belongs to, a closure's being that of the body creating it.
+	 *
+	 * @return string `class::method` in lower case, an empty string for code no method holds (a function, a script, a
+	 *   class's own declarations), which always runs
+	 */
 	public static function memberKey(AddContext $context): string
 	{
 		return self::key($context->getClass(), $context->getMember());
@@ -1056,8 +1069,8 @@ final class ComponentAddExtractor
 
 	private function sites(Node $node, AddContext $context): void
 	{
-		// An operator other than `??=` writes what it computes from the child read, and an increment or decrement adds
-		// nothing (ComponentAddsRuntimeParityTest): no component reaches offsetSet().
+		// An operator other than `??=` writes what it computes from the child read and an increment or decrement adds
+		// nothing, so no component reaches offsetSet().
 		if (
 			($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp)
 			&& $node->var instanceof ArrayDimFetch
@@ -1127,8 +1140,8 @@ final class ComponentAddExtractor
 
 		if ($node instanceof StaticCall) {
 			if (!$node->class instanceof Name && $node->name instanceof Identifier) {
-				// A static call on a class an expression names: a call of the method on that class, typed by the classes
-				// PHPStan gives the expression (ruling 2026-11-26), any class in the syntax.
+				// A static call on a class an expression names calls the method on any class in the syntax; the classes
+				// PHPStan gives the expression narrow it.
 				$this->handed(
 					$context,
 					['method', $node->name->toString(), 'class'],
@@ -1205,12 +1218,10 @@ final class ComponentAddExtractor
 		);
 	}
 
-	// A call of an `add*()` method, which adds a child under its first argument where the receiver is a form container
-	// (`$form->addText('x')`, a catalog factory, a first-party one). A receiver a `new` of the body creates is the
-	// builder's own form, whose adds the trace reads; a first-party `add*()` method adding through `$this` under its own
-	// parameter is no add of its own: its calls name the child.
-
 	/**
+	 * A call of an `add*()` method, which adds a child under its first argument where the receiver is a form container;
+	 * none on a `new` of the body, nor in a first-party `add*()` method adding through `$this` under its own parameter.
+	 *
 	 * @param MethodCall|NullsafeMethodCall $call
 	 */
 	private function formsAdd(Expr $call, string $method, AddContext $context): void
@@ -1257,10 +1268,8 @@ final class ComponentAddExtractor
 		return false;
 	}
 
-	// The arguments a call is given, a placeholder of a partial application as null.
-
 	/**
-	 * @return array<int, Arg|null>
+	 * @return array<int, Arg|null> a placeholder of a partial application as null
 	 */
 	private static function arguments(CallLike $call): array
 	{
@@ -1329,9 +1338,9 @@ final class ComponentAddExtractor
 		);
 	}
 
-	// The arrays a destructuring assigns into, which are no values.
-
 	/**
+	 * Marks the arrays a destructuring assigns into, which are no values.
+	 *
 	 * @param List_|Array_ $target
 	 */
 	private function targets(Expr $target): void
@@ -1344,12 +1353,11 @@ final class ComponentAddExtractor
 		}
 	}
 
-	// What a written value may be where it may be a component: the classes a `new` creates (judged by ComponentAdds), or
-	// [] for anything else; null where it cannot be one, which no component model accepts (addComponent() takes an
-	// IComponent, ComponentAddsRuntimeParityTest). Variables are followed through their assignments as origins() does.
-
 	/**
-	 * @return list<string>|null
+	 * What a written value may be, its variables followed through their assignments as origins() does.
+	 *
+	 * @return list<string>|null the classes a `new` creates, [] for anything else that may be a component, null where
+	 *   it cannot be one
 	 */
 	private function valueClasses(Expr $expr, AddContext $context, int $depth): ?array
 	{
@@ -1419,8 +1427,10 @@ final class ComponentAddExtractor
 		return self::cannotBeObject($expr) ? [] : null;
 	}
 
-	// A value no object can be: a literal (an interpolated string included), an array, a closure, and what an operator
-	// other than `??` and `|>` computes (PHP's own number objects being no components).
+	/**
+	 * Whether no object can be the value: a literal (an interpolated string included), an array, a closure, and what an
+	 * operator other than `??` and `|>` computes (PHP's own number objects being no components).
+	 */
 	private static function cannotBeObject(Expr $expr): bool
 	{
 		return $expr instanceof Scalar
@@ -1462,11 +1472,10 @@ final class ComponentAddExtractor
 			);
 	}
 
-	// A variable of a function-like: what its parameter declares (a scalar type or a variadic one is none), and what
-	// each of its assignments gives where every one is a plain assignment; a variable nothing assigns is undefined. A
-	// variable of a script may come from the code including it.
-
 	/**
+	 * The classes a function-like's variable may be: what its parameter declares (none for a scalar or variadic type)
+	 * and what its assignments give where all are plain; nothing where none assigns it, unknown in a script.
+	 *
 	 * @return list<string>|null
 	 */
 	private function variableClasses(string $name, AddContext $context, int $depth): ?array
@@ -1586,9 +1595,9 @@ final class ComponentAddExtractor
 		], $context, $site);
 	}
 
-	// A fact equal to one the file already has answers as that one does; its sites are each place it was read at.
-
 	/**
+	 * Keeps a fact once, a fact equal to one the file already has with each place it was read at as one of its sites.
+	 *
 	 * @param AddData $fact
 	 * @param array<string, Expr|null> $site
 	 */
@@ -1684,10 +1693,10 @@ final class ComponentAddExtractor
 		}
 	}
 
-	// An array written as an argument holds no object itself; what its items may be is kept (`arr`) for the calls given
-	// a collection of components (ComponentAdds::fedGiven()), no value of the fact otherwise.
-
 	/**
+	 * What the items of an array written as an argument may be (`arr`), for the calls given a collection of components
+	 * (ComponentAdds::fedGiven()); the array itself holds no object.
+	 *
 	 * @return list<list<string>>
 	 */
 	private function itemOrigins(Array_ $array, AddContext $context): array
@@ -1712,9 +1721,9 @@ final class ComponentAddExtractor
 		return $origins === [] ? [['none']] : $origins;
 	}
 
-	// The values an unpacked argument spreads: those of func_get_args() where it is all the array may be, else unknown.
-
 	/**
+	 * The values an unpacked argument spreads: those of func_get_args() where it is all the array may be, else unknown.
+	 *
 	 * @return list<list<string>>
 	 */
 	private function unpackedOrigins(Expr $value, AddContext $context): array
@@ -1729,9 +1738,10 @@ final class ComponentAddExtractor
 		return self::wrapped('iter', [], $origins);
 	}
 
-	// The names a call's arguments spell matter only to a constructor, which may be nette/application's form's.
-
 	/**
+	 * Whether the call may be a constructor, which may be nette/application's form's, the only callee whose argument
+	 * names matter.
+	 *
 	 * @param list<string> $callee
 	 */
 	private static function mayConstructForm(array $callee): bool
@@ -1775,7 +1785,6 @@ final class ComponentAddExtractor
 			return false;
 		}
 
-		// A list whose second value is no string is no callable (`[$column++, 1]`, `[$row, ['a' => 1]]`, `[$a, null]`).
 		if (self::cannotBeString($method->value)) {
 			return false;
 		}
@@ -1948,8 +1957,8 @@ final class ComponentAddExtractor
 	 */
 	private function variableOrigins(string $name, AddContext $context, int $depth): array
 	{
-		// A variable followed again while its own origins are followed depends on itself (`$values = $values['filter']`,
-		// a loop of such assignments): the cycle is its fixpoint, resolved where the variable is (selfDependent()).
+		// A variable followed again while its own origins are followed depends on itself
+		// (`$values = $values['filter']`): the cycle is its fixpoint, resolved where the variable is.
 		$following = spl_object_id($context) . ' ' . $name;
 		if (isset($this->following[$following])) {
 			return [[self::SELF, $name]];
@@ -1979,11 +1988,10 @@ final class ComponentAddExtractor
 		return $this->variables[$key] = $origins;
 	}
 
-	// The origins of a variable whose assignments read the variable itself: an origin reaching the variable again
-	// through element reads and iterations only (`dim`, `iter`) is any number of them applied to its other origins
-	// (`dims`, ruling 2026-11-26); through anything else (a call, a property), or with no other origin, it is unknown.
-
 	/**
+	 * The origins of a variable whose assignments read it: a cycle through element reads and iterations only (`dim`,
+	 * `iter`) is any number of them on its other origins (`dims`); any other cycle, or no other origin, is unknown.
+	 *
 	 * @param list<list<string>> $origins
 	 * @return list<list<string>>
 	 */
@@ -2030,7 +2038,7 @@ final class ComponentAddExtractor
 		$function = $context->getFunction();
 		$origins = [];
 		if ($function !== null) {
-			// A parameter of a constructor is what its callers pass, which ComponentAdds resolves in a project.
+			// A parameter of a constructor is what its callers pass, which ComponentAdds resolves.
 			$constructor = $function instanceof ClassMethod
 				&& $function->name->toLowerString() === '__construct'
 				&& $context->thisOrigin() === ['this'];
@@ -2057,8 +2065,8 @@ final class ComponentAddExtractor
 						&& ($function instanceof ClassMethod || $function instanceof Function_)
 						&& self::documentsObjects($function, $name)
 					) {
-						// An array whose PHPDoc may name objects (`array<IComponent>`): its declared type, which the
-						// reflection reads.
+						// An array whose PHPDoc may name objects (`array<IComponent>`) is its declared type, as
+						// reflection reads it.
 						$typeOrigins = [[
 							'declared',
 							$function instanceof ClassMethod ? $function->name->toString() : DeclaredNames::ofFunction(
@@ -2069,7 +2077,7 @@ final class ComponentAddExtractor
 					}
 
 					if (self::declaresData($function, $param, $name)) {
-						// Declared `mixed` explicitly: data, never a container (ruling of 2026-11-25).
+						// Declared `mixed` explicitly: data, never a container.
 						$typeOrigins = [['none']];
 					} elseif ($constructor && !$param->variadic && !$param->byRef) {
 						$typeOrigins = self::wrapped('param', [(string) $position], $typeOrigins);
@@ -2079,8 +2087,8 @@ final class ComponentAddExtractor
 						&& $param->type === null
 					) {
 						// What the callers pass, a possible container where the body shows component evidence
-						// (ComponentAdds::untypedEvidence(), ruling of 2026-11-25), else what the calls proved to give
-						// the method's or the function's parameter a component give it (ComponentAdds::fedOf()).
+						// (ComponentAdds::untypedEvidence()), else what the calls proved to give the method's or the
+						// function's parameter a component give it (ComponentAdds::fedOf()).
 						$typeOrigins = [$this->evidencing ? ['untyped'] : self::untypedOrigin(
 							$this->evidenceOf($context),
 							$function,
@@ -2092,11 +2100,10 @@ final class ComponentAddExtractor
 				}
 			}
 
-			// A callback's parameter is also an element of the array its array function gives it.
 			$origins = self::union($origins, $this->callbackOrigins($name, $context, $depth));
 
-			// A variable captured by value is what the creating body's variable may be (ruling 2026-11-26); by reference,
-			// anything may write it later.
+			// A variable captured by value is what the creating body's variable may be; by reference, anything may
+			// write it later.
 			$outer = $context->getOuter();
 			if ($function instanceof Closure) {
 				foreach ($function->uses as $use) {
@@ -2172,18 +2179,11 @@ final class ComponentAddExtractor
 		return $origins === [] ? [['none']] : $origins;
 	}
 
-	// What a body shows of components, for its untyped parameters: the classes it creates, the calls and element reads
-	// it makes (their origins, which ComponentAdds types), the native class types of its parameters and return, `d`
-	// where a doc comment may declare more (`p` for its parameters only, where no return gives anything but `$this`, a
-	// scalar or null); `*` where a declared type cannot be read (a dynamic class created, a
-	// receiver the syntax lost, `object`, a closure's doc comment, more than MAX_EVIDENCE of them). A dynamic call is no
-	// evidence.
-	// The values func_get_args() holds in a function-like: its parameters' current values and, beyond them, what its
-	// callers pass, which counts as an untyped parameter does (ruling of 2026-11-25). Null where a variadic or a
-	// by-reference parameter makes them unknown.
-
 	/**
-	 * @return list<list<string>>|null
+	 * The values func_get_args() holds in a function-like: its parameters' current values and, beyond them, what its
+	 * callers pass, which counts as an untyped parameter does.
+	 *
+	 * @return list<list<string>>|null null where a variadic or a by-reference parameter makes them unknown
 	 */
 	private function argumentOrigins(AddContext $context, int $depth): ?array
 	{
@@ -2226,6 +2226,14 @@ final class ComponentAddExtractor
 		return ['untyped', $evidence];
 	}
 
+	/**
+	 * What a body shows of components, for its untyped parameters; a dynamic call is no evidence.
+	 *
+	 * @return string the classes it creates, the origins of the calls and element reads it makes, the native class
+	 *   types of its parameters and return, `d` where a doc comment may declare more (`p` for its parameters only, where
+	 *   no return gives anything but `$this`, a scalar or null); `*` where a declared type cannot be read (a dynamic
+	 *   class created, a receiver the syntax lost, `object`, a closure's doc comment, more than MAX_EVIDENCE of them)
+	 */
 	private function evidenceOf(AddContext $context): string
 	{
 		$id = spl_object_id($context);
@@ -2264,7 +2272,7 @@ final class ComponentAddExtractor
 	 */
 	private function signatureEvidence(FunctionLike $function, array &$atoms): void
 	{
-		// A declared return counts unless every return gives `$this`, a scalar or null (ruling 2026-11-26).
+		// A declared return counts unless every return gives `$this`, a scalar or null.
 		$returnCounts = FunctionReturns::returnsNothingElse($function) !== true;
 		if (self::documents($function, $returnCounts)) {
 			$atoms[$returnCounts ? 'd' : 'p'] = true;
@@ -2339,7 +2347,7 @@ final class ComponentAddExtractor
 
 				$atoms['n' . $node->class->toString()] = true;
 			} elseif (
-				// A dynamic call declares no type the rule could read: no evidence (ruling 2026-11-26).
+				// A dynamic call declares no type the rule could read: no evidence.
 				!self::isDynamicCall($node)
 				&& ($node instanceof MethodCall
 				|| $node instanceof NullsafeMethodCall
@@ -2382,8 +2390,10 @@ final class ComponentAddExtractor
 			|| ($node instanceof FuncCall && !$node->name instanceof Name);
 	}
 
-	// Whether a PHPDoc tag of the parameter names anything but the types no object can be (scalars, arrays of them):
-	// `array<IComponent>`, `list<Control>`, a shape, an alias.
+	/**
+	 * Whether a PHPDoc tag of the parameter names anything but the types no object can be (scalars, arrays of them):
+	 * `array<IComponent>`, `list<Control>`, a shape, an alias.
+	 */
 	private static function documentsObjects(FunctionLike $function, string $name): bool
 	{
 		$doc = $function->getDocComment();
@@ -2410,7 +2420,9 @@ final class ComponentAddExtractor
 		return false;
 	}
 
-	// A parameter declared `mixed`, natively or by every PHPDoc tag naming it.
+	/**
+	 * Whether the parameter is declared `mixed`, natively or by every PHPDoc tag naming it.
+	 */
 	private static function declaresData(FunctionLike $function, Param $param, string $name): bool
 	{
 		if ($param->type !== null) {
@@ -2438,13 +2450,11 @@ final class ComponentAddExtractor
 		return true;
 	}
 
-	// The nodes of a context's body by the variables they may assign, and the variables something else may set there, in
-	// the body or a function-like or class in it: a variable no statement assigns is undefined, an array once written,
-	// unless a call may write it by reference, a closure capturing it by reference may, or a variable variable,
-	// `extract()`, `include` or `eval()` may (true).
-
 	/**
-	 * @return array{array<string, list<Node>>, array<string, true>|true}
+	 * @return array{array<string, list<Node>>, array<string, true>|true} the nodes of a context's body by the variables
+	 *   they may assign, and the variables something else may set there, in the body or a function-like or class in it:
+	 *   a call by reference, a closure capturing by reference, or true for a variable variable, `extract()`, `include`
+	 *   or `eval()`
 	 */
 	private function memoOf(AddContext $context): array
 	{
@@ -2585,10 +2595,10 @@ final class ComponentAddExtractor
 		return $elsewhere;
 	}
 
-	// The variables a call may write through a by-reference parameter: one of PHP's own functions only where that
-	// parameter is by reference, PHP's own reflection telling, any other call wherever the variable is passed.
-
 	/**
+	 * The variables a call may write through a by-reference parameter: one of PHP's own functions only where that
+	 * parameter is by reference, PHP's own reflection telling, any other call wherever the variable is passed.
+	 *
 	 * @return list<string>
 	 */
 	private static function writtenArguments(CallLike $call): array
@@ -2741,9 +2751,10 @@ final class ComponentAddExtractor
 		return count($left) > self::MAX_ORIGINS ? [['unknown']] : $left;
 	}
 
-	// `lookup(X::class)` gives an X where it is Component::lookup(), which is final: the call's name keeps the class.
-
 	/**
+	 * The class a `lookup(X::class)` call keeps in its name, as it gives an X where it is Component::lookup(), which is
+	 * final.
+	 *
 	 * @param MethodCall|NullsafeMethodCall $call
 	 */
 	private static function lookedUpClass(Expr $call): string
@@ -2767,7 +2778,9 @@ final class ComponentAddExtractor
 		return ComponentAdd::LOOKUP_SEPARATOR . $argument->value->class->toString();
 	}
 
-	// `$this['a']['b']` and `$this->getComponent('a')` of literal names.
+	/**
+	 * The path of `$this['a']['b']` and `$this->getComponent('a')` of literal names.
+	 */
 	private static function childPath(Expr $expr): ?string
 	{
 		$segments = [];

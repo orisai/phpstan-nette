@@ -41,11 +41,11 @@ final class DiscoveryStore
 
 	private string $storeDirPath;
 
-	// Lazy, never read at construction time (SiteScopeStore's own discipline): every consumer with
-	// orisai.nette.latte.discovery.enabled off short-circuits before calling any method below, so a stray
-	// pre-existing store directory is never glob()'d or include()'d when the flag is off.
-
-	/** @var array<string, list<DiscoveryRecord>>|null */
+	/**
+	 * Loaded on first use, never at construction: with discovery off, the store directory is never read.
+	 *
+	 * @var array<string, list<DiscoveryRecord>>|null
+	 */
 	private ?array $loadedEntries = null;
 
 	/** @var list<string>|null */
@@ -87,11 +87,9 @@ final class DiscoveryStore
 		return $linked;
 	}
 
-	// The re-derivation universe for the writer: every class whose facts carried a discovery, even
-	// with zero records - a chosen candidate whose template does not exist YET only flips through
-	// its recorded existence probe, and only indexed classes get their envelope re-validated.
-
 	/**
+	 * The classes the writer re-derives: every class whose facts carried a discovery, even one without records.
+	 *
 	 * @return list<string>
 	 */
 	public function linkedClasses(): array
@@ -102,10 +100,7 @@ final class DiscoveryStore
 				$universe[$className] = true;
 			}
 
-			// An unreadable or malformed index means "unavailable, recompute" - never "empty". Every
-			// class owning records in the store belongs to the universe whatever the index file says,
-			// so a corrupted index can never make the writer treat live records as vanished and empty
-			// their store files.
+			// Whatever the index says, else a corrupted index would make the writer empty the files of live records.
 			foreach ($this->entries() as $records) {
 				foreach ($records as $record) {
 					$universe[$record['class']] = true;
@@ -136,19 +131,17 @@ final class DiscoveryStore
 		return $this->loadedRoots === false ? null : $this->loadedRoots;
 	}
 
-	// Ref-emission gate (SiteScopeStore::hasSlice() precedent): a template references its own
-	// discovery class only when the store file already exists on disk - referencing a class whose
-	// file does not exist would be a class.notFound error, never acceptable.
+	/**
+	 * Whether the template's store file exists, the condition for referencing its discovery class.
+	 */
 	public function hasTemplateFile(string $relPath): bool
 	{
 		return is_file(self::templateFilePath($this->storeDirPath, $relPath));
 	}
 
-	// Per-template compile-key salt (LatteCompiler), keyed by the compiled template's own class name:
-	// LatteAnalysisCache persists across runs, so a store-wide salt would make EVERY cached
-	// CompileResult unreachable on any single-record change. Empty-record templates share the
-	// no-records salt deliberately - a never-linked template's store file appearing must not churn
-	// its compile key.
+	/**
+	 * The compile-key salt of a compiled template class: a hash of its records, one shared salt for none.
+	 */
 	public function recordsSaltForTemplateClass(string $templateClassName): string
 	{
 		if ($this->loadedRecordSalts === null) {
@@ -186,9 +179,7 @@ final class DiscoveryStore
 			}
 		}
 
-		// Every previously-loaded template file is rewritten too: a template whose records
-		// vanished keeps an EMPTY file - deleting it would leave the template's cached self-ref
-		// pointing at a class.notFound.
+		// A template whose records vanished keeps an empty file: deleting it would break its cached self-reference.
 		$targets = [];
 		foreach (array_keys($this->entries()) as $relPath) {
 			$targets[$relPath] = true;
@@ -239,12 +230,9 @@ final class DiscoveryStore
 		return $changed;
 	}
 
-	// Convergence seam (SiteScopeStore::bootstrap() precedent): the template->store-class dependency
-	// edge must exist BEFORE a record change can propagate through it. PreAnalysisIndexBuilder
-	// materializes the same set through replaceWith(); this entry point stays for a harness that
-	// wants the empty files without a build. Never touches a file that already exists.
-
 	/**
+	 * Creates the empty store file of each template that has none, without a build.
+	 *
 	 * @param list<string> $templateRels
 	 */
 	public static function bootstrap(string $storeDirPath, array $templateRels): void
@@ -332,13 +320,10 @@ final class DiscoveryStore
 		FileSystem::rename($tmp, $file);
 	}
 
-	// The class declaration is guarded by class_exists() and RECORDS_HASH exists purely for
-	// PHPStan's own exported-node diffing of this file's real bytes - the byte change a record
-	// rewrite makes IS the signature-level difference that reanalyzes the self-referencing
-	// template (SiteScopeStore::sliceContents() precedent). Only the trailing `return` is what
-	// loadAll() consumes.
-
 	/**
+	 * A template's store file: a class whose RECORDS_HASH changes with the records, so PHPStan re-analyses the template
+	 * referencing it, and the records returned for loadAll().
+	 *
 	 * @param list<DiscoveryRecord> $records
 	 */
 	private static function templateFileContents(string $relPath, array $records): string
@@ -388,8 +373,7 @@ final class DiscoveryStore
 	}
 
 	/**
-	 * Canonical record order - class, then view, then kind, then certainty - with exact
-	 * duplicates collapsed, so regeneration is byte-identical regardless of derivation order.
+	 * The records ordered by class, view, kind and certainty, exact duplicates collapsed.
 	 *
 	 * @param list<DiscoveryRecord> $records
 	 * @return list<DiscoveryRecord>
@@ -568,8 +552,7 @@ final class DiscoveryStore
 			return [];
 		}
 
-		// A malformed entry is SKIPPED, never a reason to discard the whole index (loadAll()'s own
-		// per-file discipline): linkedClasses() backfills every record-owning class regardless.
+		// A malformed entry is skipped, never the whole index.
 		$index = [];
 		foreach ($data as $className) {
 			if (!is_string($className)) {

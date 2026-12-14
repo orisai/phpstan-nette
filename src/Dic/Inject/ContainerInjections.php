@@ -25,20 +25,13 @@ use function substr;
 use function version_compare;
 
 /**
+ * Which inject members the compiled containers set on objects of a class: the objects they create of the class or of a
+ * subclass (a service, an object a generated factory creates) and the members each gets.
+ *
  * @phpstan-type Product array{string, string, string, array<string, true>}
  * @phpstan-type Index array{array<string, array<string, true>>, array<string, Site>, array<string, Site>, list<Product>}
  * @phpstan-import-type Site from InjectionSites
  */
-// Which inject members the compiled containers set on objects of a class (docs/internals/dic.md#inject-members): the
-// objects they create of the class or of a subclass — a service, an object a generated factory creates — and the
-// members each gets. A subclass is read from the container's wiring where it lists every type of every service (the
-// default `di › export › types: true`) and from reflection otherwise and for what a factory creates. A presenter is
-// judged as any class (its service gets the inject tag nette/application adds unless the configuration overrides it);
-// one no container creates is injected by the presenter factory on nette/application 3.1 and 3.2 and cannot be created
-// on 3.3. Without a container loader, for a class a first-party callInjects() may reach, and where a container does not
-// create the object itself, every member counts as injected.
-// What every answer reads is read once per run, in the main process ahead of the workers (InjectionsMetaExtension): a
-// forked worker inherits it, a spawned one reads the sites of each container from the cache, kept per container content.
 final class ContainerInjections
 {
 
@@ -180,8 +173,10 @@ final class ContainerInjections
 		return InjectAnswer::ofSites($sites);
 	}
 
-	// A presenter no container creates: the presenter factory of nette/application 3.1 and 3.2 creates it and calls
-	// callInjects() on it, 3.3 refuses to create it (PresenterFactoryCallback).
+	/**
+	 * A presenter no container creates: the presenter factory of nette/application 3.1 and 3.2 creates it and calls
+	 * callInjects() on it, 3.3 refuses to create it.
+	 */
 	private function unregisteredPresenter(): InjectAnswer
 	{
 		$version = NetteInstalledVersions::get()->getVersion('nette/application');
@@ -192,13 +187,10 @@ final class ContainerInjections
 		return InjectAnswer::assumed('the presenter factory injects a presenter no container creates');
 	}
 
-	// Per container, read once: the services its wiring lists under each type (by lower-case type) with their sites, none
-	// where the wiring does not list every service under its own type (a restricted `di › export › types`, which may
-	// omit any type); the services whose created class the wiring does not stand for
-	// (a `new` of a subclass of the declared type, every service where the wiring is not trusted), judged by reflection;
-	// and what generated factories create.
-
 	/**
+	 * Per container, read once: the services its wiring lists under each type with their sites, the services whose
+	 * created class the wiring does not stand for, and what generated factories create.
+	 *
 	 * @return Index
 	 */
 	private function indexOf(ContainerMetadata $metadata): array
@@ -317,7 +309,9 @@ final class ContainerInjections
 		return isset($this->ancestors[$object][strtolower($className)]);
 	}
 
-	// An object a callInjects() is given may be of the class: its classes and the class are related either way.
+	/**
+	 * An object a callInjects() is given may be of the class: its classes and the class are related either way.
+	 */
 	private function related(string $object, string $className): bool
 	{
 		if ($this->isA($object, $className)) {

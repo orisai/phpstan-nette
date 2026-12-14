@@ -38,8 +38,7 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 
 	public function __construct(ConfigurationGuard $guard, bool $enabled, FormShapeCache $cache, FormShapes $shapes)
 	{
-		// PHPStan builds type extensions with the container, before the reflection provider knows the
-		// analysed paths (and in the stub validator's container too), so validate on first use.
+		// Validated on first use: PHPStan builds type extensions before the reflection provider knows the analysed paths.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->cache = $cache;
@@ -75,13 +74,8 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 
 		$this->resolving[$guardKey] = true;
 		try {
-			// phpstan-nette compatibility — load-bearing, do not change to a DynamicMethodReturnTypeExtension:
-			// PHPStan 2.1.x UNIONS the non-null results of ALL matching DynamicMethodReturnTypeExtensions, and
-			// phpstan-nette's ComponentModelArrayAccessDynamicReturnTypeExtension already types $container['x'].
-			// ExpressionTypeResolverExtension runs first and short-circuits on the first non-null. Re-entering
-			// $scope->getType($expr) under the guard yields phpstan-nette/native's own answer; we act ONLY when
-			// that is exactly bare Nette\ComponentModel\IComponent (phpstan-nette bailed = the real case), so we
-			// cleanly OVERRIDE only there and otherwise DEFER (no regression to already-resolved components).
+			// Overrides only the bare IComponent phpstan-nette and the stub answer: a DynamicMethodReturnTypeExtension would be
+			// unioned with phpstan-nette's answer instead.
 			$would = $scope->getType($expr);
 			$read = $this->offsetGetType($expr, $scope, $would);
 			if ($read !== null) {
@@ -125,7 +119,9 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 		}
 	}
 
-	// The form an object of the class holds at the component, its own children for the empty name.
+	/**
+	 * The form an object of the class holds at the component, its own children for the empty name.
+	 */
 	private function shape(string $ownerClass, string $name): ?FormShape
 	{
 		if ($name !== '' && !ComponentPath::isValidSegment($name)) {
@@ -138,10 +134,11 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 		return $answer->getShape();
 	}
 
-	// $childName is a component PATH, not necessarily a single name - $this['form']['a-b'] is the same runtime lookup as
-	// $this['form']['a']['b'], so the shared ShapePath walk descends the intermediate segments before the leaf is read
-	// off a channel. A walk that cannot reach a leaf (or a leaf in neither channel) is null, which leaves the caller on
-	// the native stub's answer.
+	/**
+	 * The class of the child at a component path (`a-b` is `a`, then `b`), read off the shared ShapePath walk.
+	 *
+	 * @return string|null null where the walk reaches no leaf in either channel
+	 */
 	private static function lookupChild(FormShape $shape, string $childName): ?string
 	{
 		$walk = ShapePath::walk($shape, ComponentPath::split($childName));
@@ -161,9 +158,10 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 		return isset($slots[$leaf]) ? $slots[$leaf]->getControlClass() : null;
 	}
 
-	// PHPStan 2.3 narrows isset($c['x']) through Type::getOffsetValueType(), which never asks the offsetGet()
-	// dynamic return type extensions, and later reads of the offset keep that answer: the declared
-	// IComponent. The plain read's answer is the offsetGet() call's.
+	/**
+	 * The offsetGet() call's answer for a plain read: PHPStan narrows `isset($c['x'])` through getOffsetValueType(),
+	 * never asking offsetGet()'s extensions, and later reads keep the declared IComponent.
+	 */
 	private function offsetGetType(ArrayDimFetch $expr, Scope $scope, Type $would): ?Type
 	{
 		if ($expr->dim === null || $would->getObjectClassNames() !== [IComponent::class]) {

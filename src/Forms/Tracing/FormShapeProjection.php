@@ -29,10 +29,8 @@ use function in_array;
 use function strpos;
 
 /**
- * A traced form as the Forms shape (FormShape): the children the tree holds under the container's identity - their
- * names, presence and classes, a container nested, a replicator with its row (the row factory run with a row) and its
- * own children - and each control's value from its record (FieldValues). Why the tree may hold children the path
- * does not name becomes the shape's unknown reasons.
+ * A traced form as the Forms shape (FormShape): the children the tree holds under the container's identity, each
+ * control's value from its record, and why the tree may hold children the path does not name as unknown reasons.
  */
 final class FormShapeProjection
 {
@@ -109,11 +107,9 @@ final class FormShapeProjection
 		return TypeCanonicalizer::canonicalizeShape($shape);
 	}
 
-	// A replicator's row, with its scoped buttons: they scope the form the row is in, a control of the row in a scope
-	// being a scope the form's reading does not know.
-
 	/**
-	 * @return array{FormShape, list<ScopedSubmitter>}
+	 * @return array{FormShape, list<ScopedSubmitter>} a replicator's row with its scoped buttons, which scope the form
+	 *     the row is in
 	 */
 	public function projectRow(FormsTraceState $state, string $id, string $class): array
 	{
@@ -128,10 +124,10 @@ final class FormShapeProjection
 		return [TypeCanonicalizer::canonicalizeShape($shape), $submitters];
 	}
 
-	// The row of the replicators the ids are, as the parents holding them project it under the name they hold it at;
-	// null where one is no replicator or no parent holds it.
-
 	/**
+	 * The row of the replicators the ids are, as the parents holding them project it under the name they hold it at;
+	 * null where one is no replicator or no parent holds it.
+	 *
 	 * @param non-empty-array<string, true> $ids
 	 */
 	public function rows(FormsTraceState $state, array $ids): ?FormShape
@@ -178,7 +174,9 @@ final class FormShapeProjection
 		return $row === null ? null : TypeCanonicalizer::canonicalizeShape($row);
 	}
 
-	// A trace that spent its budget holds every container open for it.
+	/**
+	 * A trace that spent its budget holds every container open for it.
+	 */
 	private function opened(FormsTraceState $state): FormsTraceState
 	{
 		return $this->spent
@@ -186,12 +184,9 @@ final class FormShapeProjection
 			: $state;
 	}
 
-	// Each button below the container with a validation scope (ScopedSubmitter, as ValidationScopes builds it), with the
-	// names of the container's children in its scope: its click handlers, whether they end the request (HandlerEnds) or
-	// empty onSuccess (the replicator's buttons), and the buttons of the replicators' rows.
-
 	/**
-	 * @return list<array{ScopedSubmitter, list<string>}>
+	 * @return list<array{ScopedSubmitter, list<string>}> each button below the container with a validation scope, the
+	 *     buttons of the replicators' rows included, with the names of the container's children in its scope
 	 */
 	private function submitters(FormsTraceState $state, string $root, bool $nested): array
 	{
@@ -303,11 +298,11 @@ final class FormShapeProjection
 		return $end;
 	}
 
-	// The row factories a replicator may build its rows with: the one setFactory() last set on every path, otherwise the
-	// one it was created with joined with each one setFactory() set on some path (null stands for the created one).
-
 	/**
-	 * @return non-empty-list<string|null>
+	 * The row factories a replicator may build its rows with: the one setFactory() last set on every path, otherwise the
+	 * one it was created with joined with each one setFactory() set on some path.
+	 *
+	 * @return non-empty-list<string|null> null for the factory the replicator was created with
 	 */
 	private static function rowFactories(?FieldRecord $record): array
 	{
@@ -344,9 +339,10 @@ final class FormShapeProjection
 		return true;
 	}
 
-	// The own children of a replicator leave out the rows Kdyby's own code created (a row read by a name its own children
-	// lack, a default row): Kdyby's replicator code adds rows only (KdybyReplicatorModelTest), which the replicator's
-	// row shape stands for.
+	/**
+	 * @param bool $replicatorOwn the own children of a replicator, which leave out the rows Kdyby's own code created
+	 *     (a row read by a name its own children lack, a default row)
+	 */
 	private function container(
 		FormsTraceState $state,
 		string $id,

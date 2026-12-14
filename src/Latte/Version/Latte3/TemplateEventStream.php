@@ -17,14 +17,10 @@ use function max;
 use function trim;
 use function usort;
 
-// Reduces the pre-pass node tree to the flat token stream the Latte 2 fact scanners walked: fed by
-// one NodeTraverser pass (enter/leave), ordered by source offset afterwards because intermediate
-// and closing tags are only known on the node they belong to.
-//
-// n:attribute-derived nodes are transparent - Latte 2 tokenised them as HTML attributes, never as
-// macro tags, so they open no body and count for no line macro; the element they decorate carries
-// their one token-level fact (an n:foreach binding). Custom passthrough bodies are transparent for
-// depth too, exactly as Latte 2's fixed pair-tag list made them.
+/**
+ * Reduces the pre-pass node tree to the token stream the Latte 2 fact scanners walked, ordered by source offset;
+ * n:attribute nodes and custom passthrough bodies are transparent, as they were no macro pairs to Latte 2.
+ */
 final class TemplateEventStream
 {
 

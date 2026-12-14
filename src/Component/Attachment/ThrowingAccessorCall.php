@@ -8,16 +8,8 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\MethodReflection;
 
 /**
- * Whether one call site of a parent accessor is the throwing form.
- *
- * Both consumers of ParentAccessors need this same answer and would otherwise each carry their own
- * copy of the argument arithmetic: the rule reports on a detached receiver only where the call
- * throws, and the return-type extension removes the declared null only where the call throws. A
- * disagreement between the two would be visible as a type that says "never null" beside a rule that
- * says the call may answer null, so they read one implementation.
- *
- * Anything unreadable answers false, which for both consumers is the quiet direction: no report, and
- * the declared nullable type left alone.
+ * Whether one call site of a parent accessor is the throwing form, for the rule and the return-type extension alike;
+ * anything unreadable is not.
  */
 final class ThrowingAccessorCall
 {
@@ -82,8 +74,7 @@ final class ThrowingAccessorCall
 			$position++;
 		}
 
-		// Absent means the default, which is true for every entry in the table - including the one
-		// whose parameter reflection does not report the argument at all.
+		// Absent is the default, true for every accessor, also the one whose reflection does not report the parameter.
 		return $argument === null || $scope->getType($argument->value)->isTrue()->yes();
 	}
 

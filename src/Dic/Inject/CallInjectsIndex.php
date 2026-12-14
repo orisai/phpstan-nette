@@ -32,10 +32,10 @@ use function sort;
 use function stripos;
 use function strtolower;
 
-// Every first-party call of callInjects() — `$container->callInjects($x)`, `InjectExtension::callInjects($container, $x)`
-// — with the classes the object may be of as the syntax tells: a `new`, a variable every assignment of which in the
-// function is a `new` or a `createInstance(X::class)`, a parameter of a class type; anything else may be any object
-// (`*`). Kept per file under its content hash; a file not spelling `callInjects` is not parsed.
+/**
+ * Every first-party call of callInjects() with the classes the object may be of as the syntax tells (`*` for any
+ * object), kept per file under its content hash; a file not spelling `callInjects` is not parsed.
+ */
 final class CallInjectsIndex
 {
 

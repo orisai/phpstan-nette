@@ -7,10 +7,10 @@ use function strpbrk;
 use function strtr;
 use function substr;
 
-// One argument of an include-family tag as the installed Latte tokenizes it: a `name: expr` /
-// `name => expr` pair (a constant string key `'name' => expr` too), a spread, an item whose key is an
-// expression (`$k => expr`), or a bare positional expression. A lone variable or literal is classified
-// so the consumer never tokenizes the expression itself; a spread's variable is its unpacked one.
+/**
+ * One argument of an include-family tag as the installed Latte tokenizes it: a named pair, a spread, an item
+ * keyed by an expression or a positional expression, with a lone variable or literal classified.
+ */
 final class TagArgument
 {
 
@@ -61,8 +61,10 @@ final class TagArgument
 		$this->keyVariable = $keyVariable;
 	}
 
-	// The value of a constant string key as PHP reads it, null for a string the analysis does not
-	// read (an interpolating or escaping double-quoted one).
+	/**
+	 * @return string|null the value of a constant string key as PHP reads it, null for an interpolating or escaping
+	 *   double-quoted one
+	 */
 	public static function constantKey(string $literal): ?string
 	{
 		$quote = $literal[0] ?? '';
@@ -106,7 +108,9 @@ final class TagArgument
 		return $this->literalType;
 	}
 
-	// The key expression of an item keyed by an expression, null for every other argument.
+	/**
+	 * @return string|null the key expression of an item keyed by an expression, null for every other argument
+	 */
 	public function getKeySource(): ?string
 	{
 		return $this->keySource;

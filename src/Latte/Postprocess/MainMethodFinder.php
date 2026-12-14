@@ -25,10 +25,7 @@ final class MainMethodFinder
 			return null;
 		}
 
-		// Contexts non-empty: DeclarationInjector removes latteMain in favour of N
-		// latteMain_ctx{i} clones. Both diagnostics and dependency edges only need to land once, so
-		// the first clone (ctx0, canonicalHash-ordered) stands in for the removed,
-		// un-contextualized main.
+		// With contexts, DeclarationInjector replaces latteMain by latteMain_ctx{i} clones; the first stands in for it.
 		foreach ($class->stmts as $stmt) {
 			if (
 				$stmt instanceof ClassMethod

@@ -26,21 +26,13 @@ use const SORT_STRING;
 final class PhpRenderFacts
 {
 
-	// The FIRST ARGUMENT every path to Nette\Bridges\ApplicationLatte\TemplateFactory::createTemplate()
-	// ends up passing, joined over the whole class. It decides two of the factory's own injected
-	// variables and nothing else: $control IS that argument, and $presenter is
-	// $control->getPresenterIfExists(). SELF is the renderer's own instance (Control::createTemplate()
-	// and Presenter::createTemplate() both pass $this, and a call site may pass it explicitly), NONE
-	// is a standalone $factory->createTemplate() that passes no control at all, OTHER is an argument
-	// this walk cannot resolve to either - including two call sites of the same class disagreeing.
-	// Absent (null) means no createTemplate() path was observed at all, which is a different answer
-	// again and must stay distinguishable from OTHER for no reason other than honesty: both deny the
-	// variables, but only OTHER says something was seen.
-
+	/** Every path passes the renderer's own instance as the control of TemplateFactory::createTemplate(). */
 	public const CONTROL_SELF = 'self';
 
+	/** A TemplateFactory::createTemplate() passing no control. */
 	public const CONTROL_NONE = 'none';
 
+	/** A control the walk cannot resolve to the renderer or none, or call sites disagreeing. */
 	public const CONTROL_OTHER = 'other';
 
 	/** @var array<string, AssignmentFact> */
@@ -156,7 +148,7 @@ final class PhpRenderFacts
 		sort($readSet, SORT_STRING);
 		$this->readSet = $readSet;
 
-		// Walk encounter order is already deterministic and IS the canonical order - never sorted.
+		// The walk's order is deterministic and canonical: never sorted.
 		$this->templateClassCandidates = $templateClassCandidates;
 
 		ksort($views, SORT_STRING);
@@ -358,7 +350,10 @@ final class PhpRenderFacts
 	}
 
 	/**
-	 * @return self::CONTROL_*|null
+	 * The control argument every path to TemplateFactory::createTemplate() passes, which `$control` and `$presenter`
+	 * of the template come from.
+	 *
+	 * @return self::CONTROL_*|null null where no createTemplate() path was observed
 	 */
 	public function getCreateTemplateControl(): ?string
 	{
@@ -402,20 +397,19 @@ final class PhpRenderFacts
 		return $this->openFunctionSites;
 	}
 
-	// The renders of the class's templates, path by path; none when no path renders one the walk can see.
-
 	/**
-	 * @return list<RenderContextFact>
+	 * @return list<RenderContextFact> the renders of the class's templates, path by path; none when no path renders one
+	 *   the walk can see
 	 */
 	public function getRenderContexts(): array
 	{
 		return $this->renderContexts;
 	}
 
-	// The methods no lifecycle path calls that change the view or the own template's file: a caller outside may
-	// make any path render what they set.
-
 	/**
+	 * The methods no lifecycle path calls that change the view or the own template's file: a caller outside may make
+	 * any path render what they set.
+	 *
 	 * @return list<string>
 	 */
 	public function getRenderTargetOpeners(): array
@@ -423,26 +417,28 @@ final class PhpRenderFacts
 		return $this->renderTargetOpeners;
 	}
 
-	// The template objects the class hands on at the end of its paths to be rendered outside the trace, way by way.
-
 	/**
-	 * @return list<RenderContextFact>
+	 * @return list<RenderContextFact> the template objects the class hands on at the end of its paths to be rendered
+	 *   outside the trace, way by way
 	 */
 	public function getEndContexts(): array
 	{
 		return $this->endContexts;
 	}
 
-	// A presenter whose own template only the traced sends render: a template no context reaches is rendered elsewhere.
+	/**
+	 * Whether only the traced sends render the presenter's own template: a template no context reaches is rendered
+	 * elsewhere.
+	 */
 	public function isLifecycleTraced(): bool
 	{
 		return $this->lifecycleTraced;
 	}
 
-	// The template variables and files a presenter sets up only on paths that send no template: every path running the
-	// write redirects or sends another response, certain where none of those responses may render the template.
-
 	/**
+	 * The template variables and files a presenter sets up only on paths that redirect or send another response,
+	 * certain where none of those responses may render the template.
+	 *
 	 * @return list<array{kind: 'assign'|'setFile', name: string|null, file: string, line: int, certainty: Certainty::HAPPENS|Certainty::MAYBE, actions: list<string>}>
 	 */
 	public function getUnsentSetups(): array

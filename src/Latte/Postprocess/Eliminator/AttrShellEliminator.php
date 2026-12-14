@@ -39,20 +39,22 @@ use function is_string;
 final class AttrShellEliminator extends EliminatorVisitor
 {
 
-	// n:attr's attribute printer: the $ʟ_tmp array assignment before it is inlined as its first argument.
+	/** n:attr's attribute printer: the $ʟ_tmp array assignment before it is inlined as its first argument. */
 	public const ROLE_ATTRIBUTES = 'attributes';
 
-	// n:tag's tag-name validator assigned to $ʟ_tmp; the temp is renamed in the three statements
-	// that make up the opening tag.
+	/**
+	 * n:tag's tag-name validator assigned to $ʟ_tmp; the temp is renamed in the three statements
+	 * that make up the opening tag.
+	 */
 	public const ROLE_TAG_CHANGE = 'tagChange';
 
-	// The per-element closing-tag temp indexed by element: $ʟ_tag[N] -> $latteTagN.
+	/** The per-element closing-tag temp indexed by element: $ʟ_tag[N] -> $latteTagN. */
 	public const ROLE_TAG_ARRAY = 'tagArray';
 
-	// The scalar closing-tag temp: $ʟ_tag -> $latteTag.
+	/** The scalar closing-tag temp: $ʟ_tag -> $latteTag. */
 	public const ROLE_TAG_SCALAR = 'tagScalar';
 
-	// The per-element snapshot of the scalar temp: $ʟ_tags[N] -> $latteTagN.
+	/** The per-element snapshot of the scalar temp: $ʟ_tags[N] -> $latteTagN. */
 	public const ROLE_TAG_SNAPSHOT = 'tagSnapshot';
 
 	private const TMP_TEMP = "\u{29F}_tmp";

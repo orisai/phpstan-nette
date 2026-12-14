@@ -6,8 +6,10 @@ use Closure;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\PathState;
 
-// One of the bodies a request may run while processing its signal: a handle<Signal>() method or a callback a
-// form event fires. At most one runs, and a request without a signal runs none.
+/**
+ * One of the bodies a request may run while processing its signal: a handle<Signal>() method or a callback a form event
+ * fires; at most one runs, and a request without a signal runs none.
+ */
 final class SignalArm
 {
 

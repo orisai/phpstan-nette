@@ -8,15 +8,14 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
 
 /**
+ * A template's reads of a child of its renderers whose answer depends on what first-party code may add, judged at the
+ * end of the run. Not registered: TemplateComponentExistenceRule emits the data.
+ *
  * @phpstan-type Pending array{string, string, string, int, array<string, Partial>, string|null, bool}
  * @phpstan-import-type Partial from ChildExistence
  *
  * @implements Collector<Node, Pending>
  */
-// A template's reads of a child of its renderers whose answer depends on what first-party code may add, emitted by
-// TemplateComponentExistenceRule and judged at the end of the run (TemplatePendingJudgement): the name, the type named in
-// the message, the renderer variable, the line, the tree's answer of each renderer, and the provenance tip of the line.
-// Not registered: the data is emitted by the rule.
 final class PendingTemplateExistenceCollector implements Collector
 {
 

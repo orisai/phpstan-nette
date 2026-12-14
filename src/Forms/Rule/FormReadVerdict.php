@@ -5,9 +5,10 @@ namespace OriPhpstan\Nette\Forms\Rule;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use PHPStan\Rules\IdentifierRuleError;
 
-// What a read of a form child by name gets in the analysis: the findings reported at it, or the instances whose adds
-// decide it at the end of the run. A certain verdict is a read that throws on every path, which the read's type carries
-// as PHPStan's error type (FormAccessExpressionTypeResolver), so PHPStan adds nothing on what follows it.
+/**
+ * What a read of a form child by name gets: the findings reported at it, or the instances whose adds decide it at the
+ * end of the run; a certain verdict is a read that throws on every path, typed as PHPStan's error type.
+ */
 final class FormReadVerdict
 {
 

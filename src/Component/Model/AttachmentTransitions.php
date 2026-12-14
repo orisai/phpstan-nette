@@ -17,11 +17,10 @@ use function strncmp;
 use function strtolower;
 use function trait_exists;
 
-// The calls of nette/component-model that move a component's parent, each definite because the vendor method either
-// succeeds completely or throws: addComponent() attaches its argument (a name clash, a circular reference and a
-// refused validateParent() throw), removeComponent() detaches it, setParent(null) detaches the receiver and
-// setParent($parent) attaches it, and getComponent() creates a child of the receiver, running a factory of its own.
-// offsetSet() of the component model is addComponent(); nette/forms' override of addComponent() adds as it does.
+/**
+ * The calls of nette/component-model, and nette/forms' override of addComponent(), that move a component's parent, each
+ * definite as the vendor method either succeeds completely or throws.
+ */
 final class AttachmentTransitions
 {
 
@@ -69,8 +68,10 @@ final class AttachmentTransitions
 		return null;
 	}
 
-	// A method of the component model's own (offsetSet(), which adds the component it is given, getComponent(),
-	// offsetGet()): declared by its container, or by the ArrayAccess trait a component class uses.
+	/**
+	 * Whether a method is the component model's own (offsetSet(), getComponent(), offsetGet()): declared by its
+	 * container, or by the ArrayAccess trait a component class uses.
+	 */
 	public static function isComponentModelMethod(ReflectionMethod $method): bool
 	{
 		if ($method->getDeclaringClass()->getName() === Container::class) {
@@ -87,8 +88,10 @@ final class AttachmentTransitions
 		return $trait !== false && realpath($file) === realpath($trait);
 	}
 
-	// A container whose lazy read may run a factory of its own: one named for the child, or an override of
-	// createComponent().
+	/**
+	 * Whether a container's lazy read may run a factory of its own: one named for the child, or an override of
+	 * createComponent().
+	 */
 	public static function declaresFactory(ClassReflection $class): bool
 	{
 		foreach ($class->getNativeReflection()->getMethods() as $method) {

@@ -17,9 +17,8 @@ use function in_array;
 use function spl_object_id;
 
 /**
- * Determines the on* event a node is lexically nested in — e.g. a getValues() call
- * inside `$form->onSuccess[] = function (...) { ... }` is in the 'onSuccess' event.
- * Lets the form-values projection know it runs in a validated context.
+ * Determines the on* event a node is lexically nested in, e.g. a getValues() call inside
+ * `$form->onSuccess[] = function (...) { ... }` is in the 'onSuccess' event.
  */
 final class EventContextLocator
 {

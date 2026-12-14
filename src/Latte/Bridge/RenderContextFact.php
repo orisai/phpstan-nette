@@ -11,9 +11,10 @@ use function ksort;
 use function sort;
 use const SORT_STRING;
 
-// One render of a template by a renderer on one path: the path in words, the view and file it renders (when
-// way along the path registers it and, when not, why - plus what the path registers only after the render.
 /**
+ * One render of a template by a renderer on one path: the path in words, the view and file it renders, what the path
+ * registers on the template (always or, when not, why) and what only after the render.
+ *
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
  * @phpstan-type Assignment array{always: bool, type: string, reason: string|null}
  * @phpstan-type FileAlternative array{kind: 'literal'|'pattern'|'unknown', path: string}
@@ -27,22 +28,22 @@ use const SORT_STRING;
 final class RenderContextFact
 {
 
-	// TemplateFactory::createTemplate(): the class argument, null for the factory's own class.
+	/** TemplateFactory::createTemplate(): the class argument, null for the factory's own class. */
 	public const CREATED_BY_FACTORY = 'factory';
 
-	// A control's own createTemplate(): the class argument, null for the control's own template class.
+	/** A control's own createTemplate(): the class argument, null for the control's own template class. */
 	public const CREATED_BY_CONTROL = 'control';
 
 	public const CREATED_BY_NEW = 'new';
 
-	// The keys of the site slot the parameter join reads.
+	/** A key of the site slot the parameter join reads, as CALLERS and GENERIC are. */
 	public const PASSED_AT = 'passedAt';
 
 	public const CALLERS = 'callers';
 
 	public const GENERIC = 'generic';
 
-	// A creation whose class the trace cannot name.
+	/** A creation whose class the trace cannot name. */
 	public const CREATED_UNKNOWN = 'unknown';
 
 	private string $label;
@@ -241,10 +242,9 @@ final class RenderContextFact
 		return $read;
 	}
 
-	// The shape keeps the site a plain array: one more nested shape in ContextShape makes PHPStan give up on the facts'
-	// whole array shape. A presenter's own context has no site; the slot keeps its entry action instead.
-
 	/**
+	 * The site of a stored slot, a plain array; a presenter's own context has no site, its slot keeps the entry action.
+	 *
 	 * @param array<string, int|string|null>|null $site
 	 * @return RenderSite|null
 	 */
@@ -321,70 +321,71 @@ final class RenderContextFact
 		return $this->variables;
 	}
 
-	// The files a render may name when no single literal does: literals, patterns (`*` for an unknown part of the
-	// file name) and an unknown file.
-
 	/**
-	 * @return list<FileAlternative>
+	 * @return list<FileAlternative> the files a render may name when no single literal does: literals, patterns (`*`
+	 *   for an unknown part of the file name) and an unknown file
 	 */
 	public function getAlternatives(): array
 	{
 		return $this->alternatives;
 	}
 
-	// A render through a Latte\Engine of its own, which no template factory set up: no factory variables, providers or
-	// filters of the factory reach it.
+	/**
+	 * Whether the render goes through a Latte\Engine of its own, which no template factory set up: no factory
+	 * variables, providers or filters reach it.
+	 */
 	public function isEngine(): bool
 	{
 		return $this->engine;
 	}
 
-	// A render of the renderer's own template ($this->template), not of one it created or an engine of its own.
+	/**
+	 * Whether the render is of the renderer's own template (`$this->template`), not one it created or an engine's.
+	 */
 	public function isOwn(): bool
 	{
 		return $this->own;
 	}
 
-	// The statement rendering the template, in the code of the class it names (null in a function or a script); null
-	// for a presenter's template Nette sends.
-
 	/**
-	 * @return RenderSite|null
+	 * The statement rendering the template, in the code of the class it names.
+	 *
+	 * @return RenderSite|null null in a function or a script, and for a presenter's template Nette sends
 	 */
 	public function getSite(): ?array
 	{
 		return $this->site;
 	}
 
-	// The action a presenter's request entered by, for its own template (the view may be another, set by setView()).
+	/**
+	 * The action a presenter's request entered by, for its own template (the view may be another, set by setView()).
+	 */
 	public function getAction(): ?string
 	{
 		return $this->action;
 	}
 
-	// Where the template object rendered was created and of which class (TemplateRegistry::CREATED_*), one per creation
-	// the render may render; none for the renderer's own template and an object whose creation the trace did not see.
-
 	/**
-	 * @return list<ContextCreation>
+	 * @return list<ContextCreation> where the rendered template object was created and of which class, one per creation
+	 *   the render may render; none for the renderer's own template and an object whose creation the trace did not see
 	 */
 	public function getCreations(): array
 	{
 		return $this->creations;
 	}
 
-	// For a render inside a call made by the way into the renderer's code, of a template object the trace follows from
-	// its creation, the site of that call (Callers\MethodCallIndex): the object the call passes.
+	/**
+	 * For a render inside a call made by the way into the renderer's code, of a template object the trace follows from
+	 * its creation, the site of that call: the object the call passes.
+	 */
 	public function getPassedAt(): ?string
 	{
 		return $this->passedAt;
 	}
 
-	// For a template object the method received in a parameter, where every call passing it is written - the
-	// method's callers in a closed project, or of a private method - when that is all the ways in; null otherwise.
-
 	/**
-	 * @return list<string>|null
+	 * @return list<string>|null for a template object the method received in a parameter, the sites of every call
+	 *   passing it when they are all the ways in (a closed project, a private method); null otherwise
 	 */
 	public function getCallers(): ?array
 	{
@@ -392,8 +393,8 @@ final class RenderContextFact
 	}
 
 	/**
-	 * For a method rendering what its callers pass (@orisai-latte-generic-render), or called by such methods only, the
-	 * sites of the calls of it that may run, through those methods.
+	 * For a method rendering what its callers pass (`@orisai-latte-generic-render`), or called by such methods only,
+	 * the sites of the calls of it that may run, through those methods.
 	 *
 	 * @return list<string>|null
 	 */
@@ -437,10 +438,9 @@ final class RenderContextFact
 		];
 	}
 
-	// The slot keeps beside the site what the parameter join reads (getPassedAt(), getCallers()), which the siteless
-	// facts keep (LatteRenderFactsValueExtension::sitelessKey()).
-
 	/**
+	 * The site slot: the site, or a presenter's entry action, with what the parameter join reads beside it.
+	 *
 	 * @return array<string, int|string|null>|null
 	 */
 	private function siteToArray(): ?array

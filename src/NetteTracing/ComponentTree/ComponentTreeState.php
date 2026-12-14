@@ -12,11 +12,12 @@ use function implode;
 use function ksort;
 use function strlen;
 use function strncmp;
-// The children each container a path follows holds, by parent: per name whether the container holds it (a certainty,
-// conditional is maybe) and the objects it may be, and the reasons a container may hold children the path does not
-// name (open). A container the path does not follow is not kept: what it holds is unknown.
 use const SORT_STRING;
 
+/**
+ * The children each container a path follows holds, by parent: per name whether it holds it and the objects it may
+ * be, and the reasons a container may hold children the path does not name; a container not followed is not kept.
+ */
 final class ComponentTreeState implements ComponentTreeHolder
 {
 
@@ -32,7 +33,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 
 	public const BUDGET = 'the trace spent its budget, so it did not read all code that may add a child';
 
-	// The name of a child a guard on the child's parent proved (`$form->getParent() === $c`), its own name not known.
+	/**
+	 * The name of a child a guard on the child's parent proved (`$form->getParent() === $c`), its own name not known.
+	 */
 	private const GUARDED = "\0parentOf:";
 
 	/** @var array<string, array<int|string, array{Certainty::*, array<string, true>}>> */
@@ -66,7 +69,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return $tree;
 	}
 
-	// Whether the tree holds everything another one holds: joining it changes nothing.
+	/**
+	 * Whether the tree holds everything another one holds: joining it changes nothing.
+	 */
 	public function covers(self $other): bool
 	{
 		$joined = $this->joinedWith($other, '');
@@ -120,7 +125,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return array_keys($this->open);
 	}
 
-	// This tree with each container the other one follows open for what it is open for there.
+	/**
+	 * This tree with each container the other one follows open for what it is open for there.
+	 */
 	public function withOpennessOf(self $other): self
 	{
 		$open = $this->open;
@@ -133,7 +140,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return new self($this->children, $open);
 	}
 
-	// A container followed from here on, holding no child, or open for the reason.
+	/**
+	 * A container followed from here on, holding no child, or open for the reason.
+	 */
 	public function withParent(string $parent, ?string $openReason = null): self
 	{
 		if (isset($this->open[$parent])) {
@@ -164,9 +173,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return $this->open[$parent] === [] ? Certainty::NEVER : Certainty::MAYBE;
 	}
 
-	// The presence of a child were the container not open for the reason.
-
 	/**
+	 * The presence of a child were the container not open for the reason.
+	 *
 	 * @return Certainty::*
 	 */
 	public function presenceUnless(string $parent, string $name, string $reason): string
@@ -209,9 +218,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return array_keys($this->open[$parent] ?? []);
 	}
 
-	// The container holds the child from here on, as one of the objects (an object the trace does not know when none).
-
 	/**
+	 * The container holds the child from here on, as one of the objects (an object the trace does not know when none).
+	 *
 	 * @param array<string, true> $held
 	 */
 	public function withPresent(string $parent, string $name, array $held): self
@@ -226,9 +235,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return new self($children, $this->open);
 	}
 
-	// The container may hold the child from here on: the call adding it may be on another object.
-
 	/**
+	 * The container may hold the child from here on: the call adding it may be on another object.
+	 *
 	 * @param array<string, true> $held
 	 */
 	public function withMaybePresent(string $parent, string $name, array $held): self
@@ -247,9 +256,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return new self($children, $this->open);
 	}
 
-	// An object the trace does not know is the child named for its parent and name.
-
 	/**
+	 * An object the trace does not know is the child named for its parent and name.
+	 *
 	 * @param array<string, true> $held
 	 * @return array<string, true>
 	 */
@@ -280,7 +289,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return new self($children, $this->open);
 	}
 
-	// The child may have been removed: held on the paths it was not.
+	/**
+	 * The child may have been removed: held on the paths it was not.
+	 */
 	public function withMaybeAbsent(string $parent, string $name): self
 	{
 		$presence = $this->presence($parent, $name);
@@ -294,9 +305,10 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return new self($children, $this->open);
 	}
 
-	// The container holds one of the objects as a child under a name not known, as a guard on the object's parent proved.
-
 	/**
+	 * The container holds one of the objects as a child under a name not known, as a guard on the object's parent
+	 * proved.
+	 *
 	 * @param non-empty-array<string, true> $held
 	 */
 	public function withGuardedChild(string $parent, array $held): self
@@ -312,9 +324,10 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return new self($children, $this->open);
 	}
 
-	// The object is no child of the container, as a guard on its parent proved: no name holds it, so a name holding only
-	// it is absent where the container is closed (an open one may hold an object the path does not know under it); null
-	// where the container holds it for certain.
+	/**
+	 * The object is no child of the container, as a guard on its parent proved: a name holding only it is absent where
+	 * the container is closed; null where the container holds it for certain.
+	 */
 	public function withoutChild(string $parent, string $object): ?self
 	{
 		if (!isset($this->open[$parent])) {
@@ -344,7 +357,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return new self($children, $this->open);
 	}
 
-	// What the guards proved of the container's children may no longer hold: a child may have been detached.
+	/**
+	 * What the guards proved of the container's children may no longer hold: a child may have been detached.
+	 */
 	public function withGuardsWeakened(string $parent): self
 	{
 		$children = $this->children;
@@ -357,9 +372,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return $children === $this->children ? $this : new self($children, $this->open);
 	}
 
-	// What the guards proved of the objects' parents may no longer hold: one of them may have been detached.
-
 	/**
+	 * What the guards proved of the objects' parents may no longer hold: one of them may have been detached.
+	 *
 	 * @param array<string, true> $objects
 	 */
 	public function withGuardsOfWeakened(array $objects): self
@@ -380,8 +395,10 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return $children === $this->children ? $this : new self($children, $this->open);
 	}
 
-	// A name taken out of the container may have been a guarded child, unless every object it may be is one the trace
-	// knows and none a guard proved.
+	/**
+	 * A name taken out of the container may have been a guarded child, unless every object it may be is one the trace
+	 * knows and none a guard proved.
+	 */
 	public function withGuardsWeakenedByRemoval(string $parent, string $name): self
 	{
 		$held = $this->held($parent, $name);
@@ -394,9 +411,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return $held === [] ? $this->withGuardsWeakened($parent) : $this->withGuardsOfWeakened($held);
 	}
 
-	// Whether a guard proved a child of one of the objects or one of them a child.
-
 	/**
+	 * Whether a guard proved a child of one of the objects or one of them a child.
+	 *
 	 * @param array<string, true> $objects
 	 */
 	public function guards(array $objects): bool
@@ -421,8 +438,10 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return strncmp($name, self::GUARDED, strlen(self::GUARDED)) === 0;
 	}
 
-	// The container may hold any child from here on, one removed before included; what code reaching it may have
-	// detached, a guarded child among them, no longer held for certain.
+	/**
+	 * The container may hold any child from here on, one removed before included; what code reaching it may have
+	 * detached, a guarded child among them, is no longer held for certain.
+	 */
 	public function withOpened(string $parent, string $reason): self
 	{
 		if (!isset($this->open[$parent])) {
@@ -445,7 +464,9 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return new self($children, $open);
 	}
 
-	// Every container the path follows open for the reason.
+	/**
+	 * Every container the path follows open for the reason.
+	 */
 	public function withEveryOpened(string $reason): self
 	{
 		$tree = $this;

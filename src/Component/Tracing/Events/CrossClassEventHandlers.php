@@ -28,13 +28,10 @@ use function sha1;
 use function sort;
 use function strtolower;
 
-// Handlers first-party code of any class appends to an event of an object of another class (EventAppendIndex), for
-// the class or one related to it: every append whose object may be of the class runs at every fire, each as an arm
-// the event may skip, a never-called appending method included (ruling 2026-11-22). The handler runs in the frame of
-// the appending method, foreign: its `$this` is an object of the appending class the trace does not follow, and the
-// variable holding the object appended to holds the firing object. The appending files, and those the classes of the
-// object were read from, join the read set. What each append's object may be is kept across runs
-// (ResolvedAppendStore).
+/**
+ * Handlers first-party code of any class appends to an event of an object of another class, for the class or one
+ * related to it: every append whose object may be of the class runs at every fire, as an arm the event may skip.
+ */
 final class CrossClassEventHandlers implements EventHandlerSource
 {
 
@@ -110,9 +107,9 @@ final class CrossClassEventHandlers implements EventHandlerSource
 		return sha1(serialize($matched));
 	}
 
-	// The firing class's own name and supertypes, lower case, kept across runs like the appends' classes.
-
 	/**
+	 * The firing class's own name and supertypes, lower case, kept across runs like the appends' classes.
+	 *
 	 * @return array<string, true>
 	 */
 	private function supertypesOf(string $className): array
@@ -198,7 +195,9 @@ final class CrossClassEventHandlers implements EventHandlerSource
 		return [$handler, $frame, $held];
 	}
 
-	// The classes the object appended to may be of, and the files that answer was read from, kept across runs.
+	/**
+	 * The classes the object appended to may be of, and the files that answer was read from, kept across runs.
+	 */
 	private function resolved(EventAppend $append): ResolvedAppend
 	{
 		return $this->store->remember(
@@ -260,9 +259,9 @@ final class CrossClassEventHandlers implements EventHandlerSource
 		return new ResolvedAppend($classes, $read, $kin, $files, array_values(array_unique($absent)));
 	}
 
-	// The files declaring the class, its ancestors and traits, and the classes they import PHPDoc types from.
-
 	/**
+	 * The files declaring the class, its ancestors and traits, and the classes they import PHPDoc types from.
+	 *
 	 * @param array<string, true> $files
 	 */
 	private function declarationFiles(ClassReflection $class, array &$files): void
@@ -292,9 +291,9 @@ final class CrossClassEventHandlers implements EventHandlerSource
 		}
 	}
 
-	// The class's own name, parents and interfaces, lower case, as a subclass check reads them.
-
 	/**
+	 * The class's own name, parents and interfaces, lower case, as a subclass check reads them.
+	 *
 	 * @return list<string>
 	 */
 	private static function kin(ClassReflection $class): array

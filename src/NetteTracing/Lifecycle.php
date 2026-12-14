@@ -28,17 +28,10 @@ use function strtolower;
 use function substr;
 use function usort;
 
-// The entry paths of a presenter and of a control, in the order nette/application runs them.
-//
-// Presenter::run() (3.1, 3.2, 3.3): after the constructor and the inject methods, checkRequirements(), startup(),
-// action<Action>() (3.2+: switch() re-dispatches), the signal (handle<Signal>() or a form event), beforeRender(),
-// render<View>() (3.2+: switch() sets the view and re-dispatches), afterRender(), sendTemplate(); a redirect, a
-// forward, another response or terminate() skips to the shutdown, error() and an uncaught exception skip
-// everything. shutdown() runs before the response is sent, so a full-page render follows it. Each action is a
-// path: an action exists when a template file of its view does, its methods are optional.
-//
-// A control renders when its parent template calls one of its render<Part>() methods; the template is rendered at
-// the explicit render calls of that method, and a signal may run before it.
+/**
+ * The entry paths of a presenter and of a control, in the order nette/application runs them: Presenter::run() of 3.1 to
+ * 3.3, and a control's render<Part>() methods its parent template calls, a signal possibly before.
+ */
 final class Lifecycle
 {
 
@@ -62,18 +55,22 @@ final class Lifecycle
 
 	public const PHASE_SHUTDOWN = 'shutdown';
 
-	// A method called from outside the class, at a time nothing proves.
+	/**
+	 * A method called from outside the class, at a time nothing proves.
+	 */
 	public const PHASE_EXTERNAL = 'external';
 
-	// The action of a presenter no action or render method and no template names: run() runs its lifecycle for any
-	// action requested, which renders only what a step of it sets.
+	/**
+	 * The action of a presenter no action or render method and no template names: run() runs its lifecycle for any
+	 * action requested, which renders only what a step of it sets.
+	 */
 	public const UNKNOWN_ACTION = "\0action";
 
 	private const MAX_SWITCHES = 5;
 
-	// The paths leaving by a throw or an exit are also handed back on their own.
-
 	/**
+	 * The paths leaving by a throw or an exit are also handed back on their own.
+	 *
 	 * @param list<string> $actions
 	 * @param list<SignalArm> $signals
 	 * @param Closure(PathState): PathState $sendTemplate
@@ -194,10 +191,10 @@ final class Lifecycle
 		return $final;
 	}
 
-	// Presenter::run() fires onStartup before startup(), onRender after beforeRender() and onShutdown before shutdown(),
-	// with the presenter (and the response for onShutdown, which the trace does not know).
-
 	/**
+	 * Presenter::run() fires onStartup before startup(), onRender after beforeRender() and onShutdown before
+	 * shutdown(), with the presenter (and the response for onShutdown, which the trace does not know).
+	 *
 	 * @param list<PathState> $states
 	 * @return list<PathState>
 	 */
@@ -211,10 +208,10 @@ final class Lifecycle
 		return $composer->fireEvent($event, $arguments, $states)->states(Flow::NEXT);
 	}
 
-	// nette/application 3.3: sendTemplate() hands the template to completeTemplate() before it sends it, so a first-party
-	// override runs on every path sending the presenter's own template, with that template.
-
 	/**
+	 * nette/application 3.3: sendTemplate() hands the template to completeTemplate() before it sends it, so a
+	 * first-party override runs on every path sending the presenter's own template, with that template.
+	 *
 	 * @param list<PathState> $sent
 	 * @param list<PathState> $shutdown
 	 * @param list<PathState> $final
@@ -287,11 +284,10 @@ final class Lifecycle
 		return $final;
 	}
 
-	// The container calls a control's inject methods only when it creates the control as a service with inject
-	// enabled; a control created in a createComponent<Name>() factory gets none. Which one a control is, is
-	// container state the trace does not read, so they may or may not have run before the render.
-
 	/**
+	 * A control's inject methods, which may or may not have run before the render: the container calls them only when
+	 * it creates the control as a service with inject enabled, which is container state the trace does not read.
+	 *
 	 * @param list<PathState> $states
 	 * @param list<ReflectionMethod> $injects
 	 * @param list<PathState> $final
@@ -331,10 +327,10 @@ final class Lifecycle
 		return $flow->states(Flow::NEXT);
 	}
 
-	// A method called from outside the class, at a time nothing proves: it runs after the constructor only. The paths
-	// returning from the method, and those leaving by a throw or an exit, are also handed back on their own.
-
 	/**
+	 * A method called from outside the class, at a time nothing proves: it runs after the constructor only; the paths
+	 * returning from it and those leaving by a throw or an exit are also handed back on their own.
+	 *
 	 * @param list<PathState> $returned
 	 * @param list<PathState> $failed
 	 * @return list<PathState>
@@ -366,7 +362,9 @@ final class Lifecycle
 		return $final;
 	}
 
-	// The step a presenter's own method runs in when nette/application calls it, the external one for any other.
+	/**
+	 * The step a presenter's own method runs in when nette/application calls it, the external one for any other.
+	 */
 	public static function presenterPhaseOf(string $method): string
 	{
 		$phase = [
@@ -399,9 +397,9 @@ final class Lifecycle
 		return self::PHASE_EXTERNAL;
 	}
 
-	// The public inject<Name>() methods, in name order: the container calls each once, in no proven order.
-
 	/**
+	 * The public inject<Name>() methods, in name order: the container calls each once, in no proven order.
+	 *
 	 * @return list<ReflectionMethod>
 	 */
 	private static function injectMethods(Composer $composer): array
@@ -453,10 +451,10 @@ final class Lifecycle
 		return $live;
 	}
 
-	// Component::tryCall(): a public, non-static, non-abstract method of that name runs after checkRequirements() is
-	// given its reflection, as it is for an action, a render and a signal method.
-
 	/**
+	 * Component::tryCall(): a public, non-static, non-abstract method of that name runs after checkRequirements() is
+	 * given its reflection, as it is for an action, a render and a signal method.
+	 *
 	 * @param list<PathState> $states
 	 */
 	public static function tryCall(Composer $composer, string $name, array $states): Flow
@@ -487,12 +485,10 @@ final class Lifecycle
 		return $called;
 	}
 
-	// AccessPolicy (nette/application 3.2+) checks the #[Requires] of the presenter class before checkRequirements(),
-	// and of each action, render and signal method before it runs: a request whose action is not listed in `actions`
-	// fails with error(), and `actions` on a method of a class other than a presenter throws. The other arguments
-	// depend on the request, which may pass them.
-
 	/**
+	 * AccessPolicy (nette/application 3.2+) checks the #[Requires] of the presenter class before checkRequirements(),
+	 * and of each action, render and signal method before it runs.
+	 *
 	 * @param list<AttributeReflection> $attributes
 	 * @param list<PathState> $states
 	 */

@@ -47,9 +47,10 @@ use ReflectionMethod;
 use function in_array;
 use function strtolower;
 
-// The library's model of the nette/application calls a traced body does not enter: what changes the action or
-// the view, what ends the request, and the conditions a presenter decides on its own action and view. Verified
-// against nette/application 3.1, 3.2 and 3.3 (Presenter::run(), Component, Presenter).
+/**
+ * The library's model of the nette/application calls a traced body does not enter: what changes the action or the view,
+ * what ends the request, and the conditions a presenter decides on its own action and view.
+ */
 final class NetteModel
 {
 
@@ -63,37 +64,48 @@ final class NetteModel
 
 	public const VAR_SENT = 'sent';
 
-	// The step of the lifecycle a path is in (Lifecycle::PHASE_*).
+	/**
+	 * The step of the lifecycle a path is in (Lifecycle::PHASE_*).
+	 */
 	public const VAR_PHASE = 'phase';
 
-	// How a path ended the request before sending its template: with a response (RESPONDED_RESPONSE) or by leaving
-	// for another request (RESPONDED_REDIRECT), which renders nothing; the two are kept apart.
+	/**
+	 * How a path ended the request before sending its template: with a response (RESPONDED_RESPONSE) or by leaving for
+	 * another request (RESPONDED_REDIRECT), which renders nothing; the two are kept apart.
+	 */
 	public const VAR_RESPONDED = 'responded';
 
 	public const RESPONDED_RESPONSE = 'response';
 
 	public const RESPONDED_REDIRECT = 'redirect';
 
-	// The lifecycle step a path ended the request in with a response or a redirect, and the call ending it: paths
-	// ending in different steps or at different calls are kept apart.
+	/**
+	 * The lifecycle step a path ended the request in with a response or a redirect, and the call ending it: paths
+	 * ending in different steps or at different calls are kept apart.
+	 */
 	public const VAR_RESPONDED_IN = 'respondedIn';
 
 	public const VAR_RESPONDED_AT = 'respondedAt';
 
-	// sendTemplate(): the response is the template, rendered once the request has been shut down.
+	/**
+	 * sendTemplate(): the response is the template, rendered once the request has been shut down.
+	 */
 	public const ABORT_TEMPLATE = Flow::ABORT_PREFIX . 'template';
 
-	// A redirect, a forward, another response or terminate(): shut down, nothing rendered.
+	/**
+	 * A redirect, a forward, another response or terminate(): shut down, nothing rendered.
+	 */
 	public const ABORT_RESPONSE = Flow::ABORT_PREFIX . 'response';
 
-	// switch() (3.2+): the action or render method of another action runs instead.
+	/**
+	 * switch() (3.2+): the action or render method of another action runs instead.
+	 */
 	public const ABORT_SWITCH = Flow::ABORT_PREFIX . 'switch';
 
-	// The nette/application and nette/component-model classes the model answers for, the template factory included (a
-	// template it creates is a fresh one, its variables FactoryProvidedVars' model) and the value objects keeping a
-	// component only to read it (a link, the link generator, the component reflections): a method they declare is
-	// never followed. What it does to the request is boundaryCall()'s; what it does to a domain's objects is nothing, which
-	// NetteModelParityTest pins by running them.
+	/**
+	 * The nette/application and nette/component-model classes the model answers for, the template factory and the value
+	 * objects keeping a component only to read it included: a method they declare is never followed.
+	 */
 	public const MODELLED_CLASSES = [
 		IComponent::class,
 		IContainer::class,
@@ -129,10 +141,10 @@ final class NetteModel
 	/** @var array<string, list<string>> */
 	private array $earlyTerminatingByMethod = [];
 
-	// PHPStan's earlyTerminatingMethodCalls: methods of a class (and of its descendants, as PHPStan reads them)
-	// that never return.
-
 	/**
+	 * PHPStan's earlyTerminatingMethodCalls: methods of a class (and of its descendants, as PHPStan reads them) that
+	 * never return.
+	 *
 	 * @param array<string, list<string>> $earlyTerminatingMethodCalls
 	 */
 	public function __construct(array $earlyTerminatingMethodCalls = [])
@@ -152,9 +164,9 @@ final class NetteModel
 		return in_array($class, self::MODELLED_CLASSES, true);
 	}
 
-	// A response a presenter sends is sent once the request ends (`Application::run()`): its send() runs.
-
 	/**
+	 * A response a presenter sends is sent once the request ends (`Application::run()`): its send() runs.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @return list<array{Expr, string}>
 	 */
@@ -252,8 +264,10 @@ final class NetteModel
 		return isset($this->earlyTerminatingByMethod[strtolower($methodName)]);
 	}
 
-	// A method PHPStan's earlyTerminatingMethodCalls lists for the receiver's class: PHPStan applies an entry to the class
-	// it names and to its descendants.
+	/**
+	 * A method PHPStan's earlyTerminatingMethodCalls lists for the receiver's class: PHPStan applies an entry to the
+	 * class it names and to its descendants.
+	 */
 	public function terminates(ClassReflection $receiver, ReflectionMethod $target): bool
 	{
 		foreach ($this->earlyTerminatingByMethod[strtolower($target->getName())] ?? [] as $class) {
@@ -361,7 +375,9 @@ final class NetteModel
 		return $found;
 	}
 
-	// The current action or view a presenter path is known to have; null for anything else.
+	/**
+	 * The current action or view a presenter path is known to have; null for anything else.
+	 */
 	private function lifecycleValue(Expr $expr, PathState $state): ?string
 	{
 		if (!$state->hasVar(self::VAR_ACTION)) {

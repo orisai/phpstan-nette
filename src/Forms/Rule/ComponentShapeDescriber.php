@@ -19,10 +19,8 @@ use PHPStan\Type\VerbosityLevel;
 use function sort;
 
 /**
- * Resolves the component shape behind an expression (a wizard, a form/container, or an opaque
- * component) and renders it to the compact PHPStan-shape block shared by dumpComponent (which
- * prints it) and assertComponent (which compares it to an expected literal). Read value types
- * narrow to their post-validation form in a validated / onSuccess context, like getValues().
+ * Resolves the component shape behind an expression and renders the block dumpComponent prints and assertComponent
+ * compares; read value types narrow in a validated context, as getValues() does.
  */
 final class ComponentShapeDescriber
 {
@@ -114,7 +112,7 @@ final class ComponentShapeDescriber
 	 */
 	private static function sortedClassNames(Type $type): array
 	{
-		// PHPStan's union member order is an implementation detail that changed between releases.
+		// PHPStan's union member order is an implementation detail that differs between releases.
 		$classNames = $type->getObjectClassNames();
 		sort($classNames);
 

@@ -27,9 +27,10 @@ final class TemplateFactExtractor
 
 	private const LAYOUT_TAGS = ['extends', 'layout'];
 
-	// Parser::parseMacroTag() gives the implicit-print shorthand ({$expr}, or an explicit {=$expr})
-	// this synthetic name - it is compiled code the developer wrote directly, not a hidden macro
-	// transformation, so it is excluded from lineMacros (see getLineMacros()'s own doc).
+	/**
+	 * The name Parser::parseMacroTag() gives {$expr} and {=$expr}, code the developer wrote directly, so no line
+	 * macro.
+	 */
 	private const IMPLICIT_PRINT_TAG = '=';
 
 	private ConfiguredParser $parsers;
@@ -62,16 +63,10 @@ final class TemplateFactExtractor
 		$lineMacros = [];
 		$layoutMode = null;
 
-		// 1-indexed column of the NEXT token's first character - every token's own $text is a
-		// literal slice of the raw source (concatenating them in order reproduces it exactly), so
-		// running this counter across every token (not just MACRO_TAG ones, which is why this
-		// must update before the type-check `continue` below) gives each macro tag's real column.
+		// 1-indexed column of the next token, counted over every token, so updated before the type check below.
 		$column = 1;
 
-		// A {varType} matches the innermost open {block}/{define}'s own top level only - one
-		// nested inside an {if}/{foreach} within it is an ordinary mid-file declaration instead,
-		// and a nested {define} gets its own frame that shadows the outer one without ever mixing
-		// their maps. Shared with DeclarationScanner's placement exemption - see BlockBodyTracker.
+		// A {varType} matches the innermost open {block}/{define}'s own top level only, as in DeclarationScanner.
 		$blocks = new BlockBodyTracker();
 
 		foreach ($tokens as $index => $token) {
@@ -81,9 +76,7 @@ final class TemplateFactExtractor
 				? $column + strlen($token->text)
 				: strlen($token->text) - $lastNewlineOffset;
 
-			// n:attribute pairs (n:if, n:foreach, ...) never emit MACRO_TAG tokens - only
-			// HTML_ATTRIBUTE_BEGIN/END - so their bodies are invisible to this depth tracker;
-			// e.g. tags inside <div n:if> count as top-level, same as outside the div.
+			// n:attribute pairs emit no MACRO_TAG tokens, so tags inside <div n:if> count as top-level.
 			if ($token->type !== Token::MACRO_TAG) {
 				continue;
 			}
@@ -94,9 +87,7 @@ final class TemplateFactExtractor
 				continue;
 			}
 
-			// Every occurrence is recorded (never deduped by name): two same-named macro tags on
-			// one line sit at different columns and are genuinely distinct locations - collapsing
-			// them would throw away the precision columns exist to provide.
+			// Every occurrence is recorded: two same-named tags on one line sit at different columns.
 			if ($token->name !== '' && $token->name !== self::IMPLICIT_PRINT_TAG) {
 				$lineMacros[$token->line][] = ['name' => $token->name, 'column' => $tokenColumn];
 			}
@@ -164,11 +155,10 @@ final class TemplateFactExtractor
 		);
 	}
 
-	// {layout none} / {layout auto} produce no include site at all (extractIncludeTarget() below
-	// returns null for both), so the DECLARATION itself has to be recorded separately - it is what
-	// decides whether vendor's presenter-side auto-layout walk still runs for this template.
-
 	/**
+	 * The layout mode a {layout} declares: none and auto produce no include site but decide whether the
+	 * presenter's auto-layout lookup runs.
+	 *
 	 * @return TemplateFacts::LAYOUT_MODE_*
 	 */
 	private function layoutModeFor(Token $token): string
@@ -194,10 +184,7 @@ final class TemplateFactExtractor
 			return null;
 		}
 
-		// BlockMacros/CoreMacros never reconcatenate modifiers into the tokenizer for these
-		// tags (unlike {var}/{varType}): modifiers stay real escape filters (e.g. |noescape),
-		// and reconcatenating them here would make fetchWord()'s '|'-continuation swallow the
-		// filter suffix into the target.
+		// Not reconcatenated with the modifiers, which stay escape filters here: fetchWord() would swallow them.
 		$tokens = new MacroTokens($token->value);
 
 		if ($tag === 'include' || $tag === 'embed') {
@@ -351,14 +338,8 @@ final class TemplateFactExtractor
 		return $result;
 	}
 
-	// Companion to scanTopLevelVarLiterals(), but for {default}: DeclarationScanner's typedDefaults
-	// only records a {default} occurrence when it carries an explicit type (see its
-	// scanVarDeclarations()), so an untyped `{default $x = 1}` is otherwise invisible to a
-	// declared-target-var satisfaction check. This records every top-level {default} name -
-	// typed or not - so that gap can be closed without resolving a type.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> every top-level {default} name, typed or not; DeclarationScanner records the typed ones only
 	 */
 	private function scanTopLevelDefaultNames(string $value): array
 	{
@@ -397,12 +378,10 @@ final class TemplateFactExtractor
 		return $names;
 	}
 
-	// Mirrors DeclarationScanner::scanVarType() (type-then-variable, not name-then-'=' like
-	// scanTopLevelVarLiterals()): {varType} carries an explicit type ahead of the variable, so the
-	// vendor tag-regex "|" modifier-split trap (e.g. "int|null $x") is handled the same way -
-	// by the caller reconcatenating $token->value . $token->modifiers before this ever tokenizes it.
-
 	/**
+	 * Reads the type and the variable of a {varType}, as DeclarationScanner::scanVarType(); the caller
+	 * reconcatenates the modifiers, which hold the '|' of a union type.
+	 *
 	 * @return array{string, string}|null
 	 */
 	private function scanBlockVarType(string $value): ?array

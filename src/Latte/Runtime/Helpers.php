@@ -298,10 +298,9 @@ final class Helpers
 	{
 	}
 
-	// What Latte binds a block parameter to ($ʟ_args[position] ?? $ʟ_args['name']), typed by
-	// BlockArgumentReturnTypeExtension.
-
 	/**
+	 * What Latte binds a block parameter to: `$ʟ_args[position] ?? $ʟ_args['name']`.
+	 *
 	 * @param array<mixed> $args
 	 * @return mixed
 	 */

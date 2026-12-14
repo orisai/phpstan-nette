@@ -11,6 +11,8 @@ use PHPStan\Collectors\Collector;
 use PHPStan\Node\FileNode;
 
 /**
+ * Marks every analysed template, for the narrowing writer and the discovery-store readers.
+ *
  * @implements Collector<FileNode, string>
  */
 final class LatteAnalyzedFileMarkerCollector implements Collector
@@ -22,11 +24,6 @@ final class LatteAnalyzedFileMarkerCollector implements Collector
 
 	private bool $discoveryStoreEnabled;
 
-	// Three consumers across two opt-in flags: LatteSiteScopeWriterRule behind narrowing,
-	// LatteTemplateGraphRule and LatteFormsRule behind the discovery-store flag, which they ride for
-	// their REPORTABLE TEMPLATE SET alone - no writer stands behind that flag any more, so
-	// discoveryStoreEnabled here gates the marker for two pure readers. The marker fires when either
-	// flag needs it and stays per-file waste-free when both are off.
 	public function __construct(ConfigurationGuard $guard, LatteUniverse $universe)
 	{
 		$this->universe = $universe;

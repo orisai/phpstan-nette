@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Latte;
 
 use PHPStan\Analyser\Scope;
 
-// Public API: a rule with fixNode() must consult supportsFixes() so .latte-derived nodes are never rewritten.
+/** Tells a rule with fixNode() whether the analysed file can take a fix; a compiled template cannot. */
 final class FixSupport
 {
 
@@ -12,9 +12,6 @@ final class FixSupport
 	{
 	}
 
-	// Latte-materialized files have no real token stream: RuleErrorBuilder::fixNode() renders
-	// its preview via printFormatPreserving(), which walks TokenStream positions that only exist
-	// for genuinely lexed .php source and crashes (Internal error) against our compiled output.
 	public static function supportsFixes(Scope $scope): bool
 	{
 		return !TemplatePath::is($scope->getFile());

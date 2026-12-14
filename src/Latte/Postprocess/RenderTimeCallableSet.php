@@ -9,10 +9,10 @@ use PhpParser\Node\Expr\Closure;
 use function strtolower;
 use function usort;
 
-// One template's render-time filters or functions, resolved: [class, method, isContentAware, isStatic,
-// stub]. Latte 2 files them under their lowercase name, so two spellings registered with different
-// callables there are one name of no known signature.
 /**
+ * One template's render-time filters or functions, resolved; on Latte 2 two spellings registered with different
+ * callables are one name of no known signature.
+ *
  * @phpstan-import-type OpenSite from RenderTimeCustoms
  */
 final class RenderTimeCallableSet
@@ -105,11 +105,9 @@ final class RenderTimeCallableSet
 		return $this->entries[$this->caseSensitive ? $writtenName : strtolower($writtenName)] ?? null;
 	}
 
-	// The callables a name is registered with when the renderers reaching the template register different ones, each
-	// with the renderers registering it: the call is checked against every one.
-
 	/**
-	 * @return list<array{array{string, string, bool, bool, Closure|null}, list<string>}>
+	 * @return list<array{array{string, string, bool, bool, Closure|null}, list<string>}> the callables a name is
+	 *     registered with when the renderers reaching the template register different ones, each with its renderers
 	 */
 	public function variants(string $writtenName): array
 	{
@@ -125,11 +123,9 @@ final class RenderTimeCallableSet
 		return $this->spellings[strtolower($writtenName)] ?? null;
 	}
 
-	// The first site opening the set, for the possibly-unknown finding to name: ordered by what the message
-	// names, so a line shift in the renderer never changes it.
-
 	/**
-	 * @return OpenSite|null
+	 * @return OpenSite|null the first site opening the set, ordered by what the message names, so a line shift in the
+	 *     renderer never changes it
 	 */
 	public function firstOpenSite(): ?array
 	{
@@ -142,13 +138,19 @@ final class RenderTimeCallableSet
 		return $sites[0] ?? null;
 	}
 
-	// Why a registered name may still be missing in this template: some render reaching it does not register it.
+	/**
+	 * @return string|null why a registered name may still be missing in this template: a render reaching it that does
+	 *     not register it
+	 */
 	public function witness(string $writtenName): ?string
 	{
 		return $this->witnesses[$this->caseSensitive ? $writtenName : strtolower($writtenName)] ?? null;
 	}
 
-	// The render registering a name only after rendering this template, when no render registers it before.
+	/**
+	 * @return string|null the render registering the name only after rendering this template, when no render registers
+	 *     it before
+	 */
 	public function lateRegistration(string $writtenName): ?string
 	{
 		return $this->late[$this->caseSensitive ? $writtenName : strtolower($writtenName)] ?? null;

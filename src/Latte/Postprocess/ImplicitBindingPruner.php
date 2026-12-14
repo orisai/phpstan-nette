@@ -55,21 +55,24 @@ final class ImplicitBindingPruner
 
 	public const ATTRIBUTE = 'latte.implicitBinding';
 
-	// $iterations = 0 / $iterations++ around a Latte 2 {foreach}: kept only when the function reads the counter.
+	/** $iterations = 0 / $iterations++ around a Latte 2 {foreach}: kept only when the function reads the counter. */
 	public const KIND_COUNTER = 'counter';
 
-	// A statement whose assignment is dropped whole when the value is never read, e.g. the hoisted $iterator.
+	/** A statement whose assignment is dropped whole when the value is never read, e.g. the hoisted $iterator. */
 	public const KIND_STATEMENT = 'statement';
 
-	// An assignment whose binding is dropped and whose value is kept when the binding is never read.
+	/** An assignment whose binding is dropped and whose value is kept when the binding is never read. */
 	public const KIND_VALUE = 'value';
 
 	private const TEMP_PREFIX = "\u{29F}_";
 
-	// An extract() the analysis writes itself, binding only variables the function reads: no poison.
+	/** An extract() the analysis writes itself, binding only variables the function reads: no poison. */
 	public const PATH_VARIABLES_ATTRIBUTE = 'latte.pathVariables';
 
-	// get_defined_vars() is no read: Latte passes it to blocks, whose reads arrive as edge manifests.
+	/**
+	 * Calls that may touch any variable, so nothing is pruned in their function; get_defined_vars() is none, Latte
+	 * passes it to blocks, whose reads arrive as edge manifests.
+	 */
 	private const POISON_FUNCTIONS = ['compact', 'extract', 'parse_str'];
 
 	/** @var array<int, true> */

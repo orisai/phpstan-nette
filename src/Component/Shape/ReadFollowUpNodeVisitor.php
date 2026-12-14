@@ -17,9 +17,10 @@ use PHPStan\Type\ObjectType;
 use function is_array;
 use function sprintf;
 
-// Marks an expression another expression directly calls a method on, reads an offset of or a property of, so a read of a
-// child that does not exist can say what PHPStan reports next on its IComponent type (the doubled finding of a certainly
-// missing component, follow-ups.md).
+/**
+ * Marks an expression another expression directly calls a method on, reads an offset of or a property of, so a read of
+ * a child that does not exist can say what PHPStan reports next on its IComponent type.
+ */
 final class ReadFollowUpNodeVisitor extends NodeVisitorAbstract
 {
 
@@ -44,8 +45,7 @@ final class ReadFollowUpNodeVisitor extends NodeVisitorAbstract
 		return null;
 	}
 
-	// The sentence of a certainly missing child's tip naming PHPStan's own finding on the same line, which the read's
-	// IComponent type causes.
+	/** The sentence of a certainly missing child's tip naming PHPStan's own finding on the same line. */
 	public static function tip(string $followUp): string
 	{
 		return sprintf(
@@ -55,8 +55,9 @@ final class ReadFollowUpNodeVisitor extends NodeVisitorAbstract
 		);
 	}
 
-	// What PHPStan reports on the expression read as IComponent, where it is: a call of a method, an offset or a property
-	// IComponent does not declare.
+	/**
+	 * @return string|null PHPStan's finding on the read typed IComponent: a method, an offset or a property it lacks
+	 */
 	public static function followUp(Expr $read, Scope $scope): ?string
 	{
 		$followUp = $read->getAttribute(self::ATTRIBUTE);

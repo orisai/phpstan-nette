@@ -22,15 +22,16 @@ use function substr;
 final class DependencyRecorder
 {
 
-	// A dependency key opening with this NUL-led sentinel is a contributor fingerprint, not a file path
-	// (no filesystem path contains a NUL byte); the ipKey follows it. stillValid routes such a key to
-	// the fingerprint validator instead of hashing it as a file.
+	/**
+	 * Prefix of a dependency key holding a contributor fingerprint (no file path contains a NUL byte); the ipKey follows.
+	 */
 	private const FINGERPRINT_PREFIX = "\0fingerprint\x1f";
 
 	private const ABSENT_CLASS_PREFIX = "\0absentClass\x1f";
 
-	// A value a ResultCacheValueExtension answers (the class hierarchy's, Hierarchy\Finality::dependency()): the
-	// extension class and the key follow it, the value recorded is the one the computation saw.
+	/**
+	 * Prefix of a dependency key holding a value a ResultCacheValueExtension answers; the extension class and the key follow.
+	 */
 	private const VALUE_PREFIX = "\0value\x1f";
 
 	/** @var list<array<string, string>> */
@@ -90,10 +91,9 @@ final class DependencyRecorder
 		return (string) substr($dependencyKey, strlen(self::FINGERPRINT_PREFIX));
 	}
 
-	// A memo serving the value must replay these on every later read: a reader in another file depends
-	// on what the first computation read.
-
 	/**
+	 * Computes the value with the dependencies it read; a memo serving the value must replay them on every later read.
+	 *
 	 * @template T
 	 * @param callable(): T $compute
 	 * @return array{0: T, 1: array<string, string>}
@@ -124,10 +124,9 @@ final class DependencyRecorder
 	}
 
 	/**
-	 * Detach the whole frame stack so a nested computation records into a clean slate — its reads
-	 * cannot reach the enclosing frames. The returned handle restores them via restoreFrames().
+	 * Detaches the whole frame stack, so a nested computation records into a clean slate.
 	 *
-	 * @return list<array<string, string>>
+	 * @return list<array<string, string>> the detached frames, for restoreFrames()
 	 */
 	public function detachFrames(): array
 	{
@@ -145,7 +144,9 @@ final class DependencyRecorder
 		$this->frames = $saved;
 	}
 
-	// Into the innermost frame: a nested read is a dependency of every enclosing shape too, which endFrame() hands over.
+	/**
+	 * Records the file into the innermost frame; endFrame() hands it over to the enclosing frames.
+	 */
 	public function record(string $file): void
 	{
 		$top = array_key_last($this->frames);
@@ -188,11 +189,7 @@ final class DependencyRecorder
 	}
 
 	/**
-	 * Record a key's contributor fingerprint into the active frames. An entry answered inside a frame
-	 * EMBEDS that answer, whose correctness depends on the key's contributor set (which sites register
-	 * for it) — a set no per-file dependency captures, since a registration in a file created after the
-	 * entry was written never appears among the recorded files. On the next run stillValid refolds the
-	 * universe and re-derives the fingerprint; a moved set invalidates the entry.
+	 * Records a key's contributor fingerprint into the active frames; stillValid() refolds the universe and compares it.
 	 */
 	public function recordFingerprint(string $ipKey, string $fingerprint): void
 	{
@@ -204,10 +201,9 @@ final class DependencyRecorder
 		$this->frames[$top][self::FINGERPRINT_PREFIX . $ipKey] = $fingerprint;
 	}
 
-	// The bridge between the store's records and PHPStan's result cache: whatever the computation
-	// read becomes a dependency of the analysed file.
-
 	/**
+	 * Hands whatever the computation reads to the tracker as dependencies of the analysed file.
+	 *
 	 * @template T
 	 * @param callable(): T $compute
 	 * @return T
@@ -242,7 +238,9 @@ final class DependencyRecorder
 		return $value;
 	}
 
-	// The dependencies track() handed to a tracker.
+	/**
+	 * The number of dependencies track() handed to a tracker.
+	 */
 	public function handedOver(): int
 	{
 		return $this->handedOver;
@@ -279,9 +277,11 @@ final class DependencyRecorder
 		}
 	}
 
-	// PHPStan records a dependency for the analysed file, and outside its walk for the scope's file as well
-	// (ValueDependencyCollector::record()), so a key handed over again in the same context and on the same side of the
-	// walk records nothing new. Null where that is not known: everything is handed over.
+	/**
+	 * The side of PHPStan's walk a handed dependency is recorded for: the analysed file, outside the walk the scope's file.
+	 *
+	 * @return string|null null where not known: everything is handed over
+	 */
 	private function handedAs(DependencyTracker $tracker): ?string
 	{
 		// @phpstan-ignore phpstanApi.class (the scope ValueDependencyCollector reads)
@@ -329,9 +329,7 @@ final class DependencyRecorder
 	{
 		foreach ($dependencies as $file => $hash) {
 			if (strncmp($file, self::FINGERPRINT_PREFIX, strlen(self::FINGERPRINT_PREFIX)) === 0) {
-				// A contributor fingerprint: refold the universe and compare. A null current
-				// fingerprint (universe unenumerable) or a missing validator leaves the set
-				// unverifiable, so the embedding entry is treated as invalid (recompute) — sound.
+				// An unverifiable fingerprint (no validator, universe unenumerable) invalidates the entry.
 				$ipKey = (string) self::fingerprintIpKey($file);
 				if (
 					$this->fingerprintValidator === null
@@ -391,8 +389,11 @@ final class DependencyRecorder
 		return [$parts[0], $parts[1] ?? ''];
 	}
 
-	// A value is the same for the whole run, as PHPStan reads it once per run too; null where no extension answers it,
-	// which no recorded value equals.
+	/**
+	 * The value an extension answers for the key, read once per run as PHPStan reads it.
+	 *
+	 * @return string|null null where no extension answers it, which no recorded value equals
+	 */
 	private function currentValue(string $dependencyKey): ?string
 	{
 		if (array_key_exists($dependencyKey, $this->currentValues)) {

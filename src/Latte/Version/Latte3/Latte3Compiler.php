@@ -49,12 +49,10 @@ use const E_USER_DEPRECATED;
 use const E_USER_WARNING;
 use const SORT_STRING;
 
-// Engine::parse() -> applyPasses() -> generate(), the same three steps Engine::compile() runs, over
-// the harvested engine's extensions and features (or, with nothing harvested, a fixed extension
-// set) with AnalysisExtension registered last. Unknown tags and attributes are
-// claimed as passthrough and retried, the way LatteCompiler does for Latte 2 - Latte 3 has no
-// unknown-tag hook, only the CompileException from TemplateParser::getTagParser() /
-// TemplateParserHtml::prepareNAttrs().
+/**
+ * Compiles like Engine::compile(), over the harvested engine's extensions and features or a fixed extension set,
+ * with AnalysisExtension last; unknown tags and attributes are claimed as passthrough and retried.
+ */
 final class Latte3Compiler
 {
 
@@ -62,13 +60,15 @@ final class Latte3Compiler
 
 	private const FIXED_SET_SALT = 'fixed-set';
 
-	// Latte 3.0 only; 3.1 has no FunctionCallableNode.
+	/** Latte 3.0 only; 3.1 has no FunctionCallableNode. */
 	private const FUNCTION_CALLABLE_NODE = 'Latte\\Compiler\\Nodes\\Php\\Expression\\FunctionCallableNode';
 
 	private const FUNCTION_CASE_MISMATCH_PATTERN = "~^Case mismatch on function name '([^']+)', correct name is '([^']+)'\\.$~";
 
-	// Latte 2 core/bridge tags Latte 3 dropped ({ifCurrent} only with nette/application 3.3): their
-	// "Unexpected tag" is a migration error, never a custom tag worth a passthrough.
+	/**
+	 * Latte 2 core and bridge tags Latte 3 dropped ({ifCurrent} only with nette/application 3.3), whose "Unexpected
+	 * tag" is a migration error, never a custom tag.
+	 */
 	private const LATTE2_ONLY_TAGS = [
 		'includeblock' => true,
 		'ifCurrent' => true,
@@ -76,7 +76,7 @@ final class Latte3Compiler
 		'use' => true,
 	];
 
-	// Tags only a paired parser asks for; no extension registers them on their own.
+	/** Tags only a paired parser asks for; no extension registers them on their own. */
 	private const INTERMEDIATE_TAGS = [
 		'else' => true,
 		'elseif' => true,
@@ -94,8 +94,10 @@ final class Latte3Compiler
 		$this->family = $family;
 	}
 
-	// What the compile engine depends on beyond the source: the harvested extensions, functions and
-	// features, or the fixed set - whose CacheExtension depends on nette/caching being installed.
+	/**
+	 * What the compile engine depends on beyond the source: the harvested extensions, functions and features, or the
+	 * fixed set, whose CacheExtension depends on nette/caching being installed.
+	 */
 	public function engineSalt(): string
 	{
 		$harvested = $this->harvested();
@@ -253,8 +255,7 @@ final class Latte3Compiler
 			);
 		}
 
-		// Engine::generate() names the class by its configuration hash (Engine::getTemplateClass());
-		// the analysis needs the caller's deterministic name in the otherwise unchanged code.
+		// Engine::generate() names the class by its configuration hash; the analysis needs the caller's name.
 		$hashedClass = $engine->getTemplateClass($templateName);
 		if (strpos($code, $hashedClass) === false) {
 			throw new LogicException("Generated code does not declare the expected class $hashedClass.");
@@ -319,12 +320,10 @@ final class Latte3Compiler
 		return strncmp($name, 'n:', 2) === 0 ? substr($name, 2) : $name;
 	}
 
-	// The stock filters and functions of the fixed set, so the table the rewriter resolves against
-	// and the names the compiler accepts agree; harvested ones join the tables as HarvestedCustoms.
-	// CoreExtension's inline lambdas (|limit, hasBlock(), hasTemplate(), and without mbstring or nette/utils the
-	// throwing stand-ins of the case filters and |webalize) have no static target of
-	// their own and UIExtension registers isLinkCurrent()/isModuleCurrent() and, from nette/application
-	// 3.2, |absoluteUrl only with a presenter; Helpers stands in for all of them.
+	/**
+	 * The stock filters and functions of the fixed set, with Helpers standing in for the callables of no static
+	 * target: CoreExtension's inline lambdas and those UIExtension registers only with a presenter.
+	 */
 	public function defaultCallables(): DefaultCallables
 	{
 		$engine = $this->createFixedEngine();
@@ -351,8 +350,10 @@ final class Latte3Compiler
 		);
 	}
 
-	// Engine's own defaults (CoreExtension, SandboxExtension) plus the nette bridges the DI extension
-	// would add and the translator tags Latte 2 had in its core. Strict types stay off on every line.
+	/**
+	 * Engine's own defaults plus the nette bridges the DI extension would add and the translator tags Latte 2 had in
+	 * its core, with strict types off.
+	 */
 	private function createFixedEngine(): Engine
 	{
 		$engine = new Engine();
@@ -368,11 +369,10 @@ final class Latte3Compiler
 		return $engine;
 	}
 
-	// The harvested extensions in the project's order on a fresh engine, which already carries the
-	// CoreExtension and SandboxExtension every Engine constructs with; functions added to the
-	// project engine directly (not through an extension) are registered too, so CoreExtension's
-	// customFunctions pass compiles their calls the way the project's engine does. The features are
-	// copied as the engine stores them - the key format differs between 3.0 and 3.1.
+	/**
+	 * A fresh engine with the harvested extensions in the project's order, the functions added to the project engine
+	 * directly and the features as the engine stores them, whose key format differs between 3.0 and 3.1.
+	 */
 	private function createHarvestedEngine(HarvestedCustoms $harvested): Engine
 	{
 		$engine = new Engine();
@@ -420,10 +420,10 @@ final class Latte3Compiler
 		return $engine;
 	}
 
-	// The analysis extension is added last with the effective tag map of everything before it, so
-	// TagRecorder wraps the parser Latte itself would have dispatched to.
-
 	/**
+	 * An engine with the analysis extension added last with the effective tag map of everything before it, so
+	 * TagRecorder wraps the parser Latte itself would dispatch to.
+	 *
 	 * @param array<string, bool> $passthroughTags
 	 * @param array<string, true> $passthroughAttributes
 	 */
@@ -458,12 +458,9 @@ final class Latte3Compiler
 		return $this->harvester !== null ? $this->harvester->harvest() : HarvestedCustoms::empty();
 	}
 
-	// Only a name the engine has never heard of is a custom tag worth a passthrough: a known tag or
-	// attribute reported as unexpected is misplaced ({else} outside {if}, {ifcontent} for
-	// n:ifcontent, n:inner-name), and one in a <script> or <style> is an unescaped brace.
-
 	/**
-	 * @return array{string, bool}|null
+	 * @return array{string, bool}|null the unknown name and whether it is an attribute; null for a known tag or
+	 *     attribute reported as misplaced and for an unescaped brace in a <script> or <style>
 	 */
 	private function matchUnknown(string $message, Engine $engine): ?array
 	{
@@ -498,23 +495,18 @@ final class Latte3Compiler
 		return [$name, $isAttribute];
 	}
 
-	// Latte 2's PassthroughMacro was AUTO_CLOSE: paired when a closing tag exists - its own or the
-	// generic {/} - and void otherwise.
-	// A Latte 3 parser is one or the other (a generator expects its closing tag), so the source
-	// decides - textually, so a {/foo} inside a {* comment *} or a string also pairs the name, the
-	// same way a name used both paired and unpaired in one template falls back to Latte's own
-	// parse error.
+	/**
+	 * Whether the source holds a closing tag of the name, its own or {/}, which makes its passthrough paired as Latte
+	 * 2's AUTO_CLOSE one; textual, so a closing tag in a comment or a string counts.
+	 */
 	private function hasClosingTag(string $source, string $name): bool
 	{
 		return preg_match('~\{/(?:' . preg_quote($name, '~') . ')?\s*\}~', $source) === 1;
 	}
 
-	// Latte 3.0's customFunctionsPass resolves a function spelled in another case than registered and
-	// warns once per call or first-class callable, in traversal order, without a line; their lines are
-	// read before the pass replaces them. Latte 3.1 does not warn.
-
 	/**
-	 * @return array<string, list<int>>
+	 * @return array<string, list<int>> name as written => lines of every function call and first-class callable, in
+	 *     traversal order, the order Latte 3.0's customFunctionsPass warns of a case mismatch without a line
 	 */
 	private static function functionCallLines(Node $node): array
 	{

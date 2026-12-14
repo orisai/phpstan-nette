@@ -5,10 +5,10 @@ namespace OriPhpstan\Nette\Component\Tracing\Events;
 use function in_array;
 use function strtolower;
 
-// The classes the object an append writes to may be of, the files of the tree answer they were read from, and for each
-// class its own name and supertypes (lower case; null for a class that does not exist), which decide whether the
-// append may reach a firing class without reflecting the class again. Kept across runs with what it was resolved from:
-// the files of every class reflected for it and the classes found absent (ResolvedAppendStore).
+/**
+ * The classes the object an append writes to may be of, the files of the tree answer they were read from, and per class
+ * its own name and supertypes, kept across runs with the files and absent classes it was resolved from.
+ */
 final class ResolvedAppend
 {
 
@@ -92,11 +92,10 @@ final class ResolvedAppend
 		return $this->absent;
 	}
 
-	// One of the classes is the firing class, a supertype or a subtype of it, given the firing class's own name and
-	// supertypes in lower case.
-
 	/**
-	 * @param array<string, true> $supertypes
+	 * One of the classes is the firing class, a supertype or a subtype of it.
+	 *
+	 * @param array<string, true> $supertypes the firing class's own name and supertypes in lower case
 	 */
 	public function mayBe(string $className, array $supertypes): bool
 	{

@@ -28,10 +28,10 @@ use function is_string;
 use function spl_object_id;
 use function strtolower;
 
-// The type of a read of a child (`$c['x']`, `$c->getComponent('x')`, `$c->offsetGet('x')`): the type the rest of the
-// analysis gives it, narrowed to the classes the component tree proves. An ExpressionTypeResolverExtension, not a
-// DynamicMethodReturnTypeExtension: PHPStan unions the answers of every dynamic return type extension of a method, and
-// phpstan-nette already types offsetGet().
+/**
+ * The type of a read of a child (`$c['x']`, `$c->getComponent('x')`, `$c->offsetGet('x')`): the type the rest of the
+ * analysis gives it, narrowed to the classes the component tree proves.
+ */
 final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 {
 
@@ -143,8 +143,10 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		return self::withPresence($narrowed, $nullable, $certain);
 	}
 
-	// `getComponent('x', false)` is null where the child may be missing: not null where the tree holds it on every path,
-	// nullable elsewhere. A form's children are the Forms shape's, a narrowing of the read (a null check) the scope's.
+	/**
+	 * `getComponent('x', false)` is null where the child may be missing: not null where the tree holds it on every
+	 * path, nullable elsewhere; a form's children are the Forms shape's, a narrowing of the read the scope's.
+	 */
 	private function nullableRead(Expr $expr, Type $receiverType, Scope $scope): bool
 	{
 		if (
@@ -170,7 +172,9 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		return $certain ? TypeCombinator::removeNull($type) : TypeCombinator::addNull($type);
 	}
 
-	// A narrowing of the read itself (instanceof, isset()) is the scope's.
+	/**
+	 * A narrowing of the read itself (instanceof, isset()) is the scope's.
+	 */
 	private function dynamicRead(Expr $expr, Type $receiverType, Expr $name, Scope $scope): ?Type
 	{
 		if ($scope->hasExpressionType($expr)->yes()) {
@@ -196,8 +200,10 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		);
 	}
 
-	// A read on a receiver this resolver narrowed from mixed is what a read on mixed is, unless the rest of the analysis
-	// knows better than the component model's own IComponent: narrowing the receiver must not make the read wider.
+	/**
+	 * A read on a receiver this resolver narrowed from mixed is what a read on mixed is, unless the rest of the
+	 * analysis knows better than the component model's own IComponent.
+	 */
 	private function readOnNarrowedMixed(Expr $expr, Expr $receiver, Scope $scope): ?Type
 	{
 		if (!isset($this->fromMixed[self::nodeKey($scope, $receiver)])) {
@@ -309,8 +315,10 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		return [$expr->var, $args[0]->value, isset($args[1])];
 	}
 
-	// The path of literal names a receiver reads from `$this` ('' for `$this` itself), or null. A handler's parameter
-	// that is the object the handler was registered on reads from that object's path (HandlerSenders).
+	/**
+	 * The path of literal names a receiver reads from `$this` ('' for `$this` itself), or null; a handler's parameter
+	 * that is the object the handler was registered on reads from that object's path.
+	 */
 	private function pathFromThis(Expr $receiver, Scope $scope): ?string
 	{
 		$segments = [];

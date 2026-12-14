@@ -17,14 +17,10 @@ final class RichAttributeDecorator
 		$this->container = $container;
 	}
 
-	// PHPStan core rules (e.g. ContinueBreakInLoopRule) read attributes that only RichParser's
-	// NodeVisitor extensions collection sets (RichParser::parseString), never populated for an AST that never
-	// went through RichParser - which is every .latte-derived AST, since LatteRoutingParser builds
-	// its own synthetic tree instead of delegating to RichParser. Re-running the same
-	// visitors here (minus NameResolver/pipe transformers, which RichParser runs separately and
-	// which our own pipeline's parser already applies/doesn't need) closes that gap.
-
 	/**
+	 * Sets the node attributes PHPStan core rules such as ContinueBreakInLoopRule read, which only RichParser's
+	 * visitors set and a .latte-derived AST never goes through.
+	 *
 	 * @param array<Stmt> $stmts
 	 * @return array<Stmt>
 	 */

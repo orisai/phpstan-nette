@@ -72,9 +72,9 @@ final class ChildAnswer
 		$this->created = $created;
 	}
 
-	// The classes the child may be; empty when the trace knows none.
-
 	/**
+	 * The classes the child may be; empty when the trace knows none.
+	 *
 	 * @param Data $data
 	 */
 	public static function fromArray(array $data): self
@@ -106,9 +106,9 @@ final class ChildAnswer
 		return $this->openReasons;
 	}
 
-	// The first-party files the answer was read from: an edit of one may change it.
-
 	/**
+	 * The first-party files the answer was read from: an edit of one may change it.
+	 *
 	 * @return list<string>
 	 */
 	public function getReadFiles(): array
@@ -116,23 +116,21 @@ final class ChildAnswer
 		return $this->readFiles;
 	}
 
-	// The presence were the only children the trace does not name those the class's own map may get after its
-	// constructor (a later method, a subclass, outside code), which ComponentAdds answers; for a path of several names,
-	// those the child holding the last name may get after the read created it (getInstanceClasses()); null where the
-	// map is open for another reason too.
-
 	/**
-	 * @return Certainty::*|null
+	 * The presence were the only children the trace does not name those the class's map may get after its constructor
+	 * (ComponentAdds answers them), or for a longer path those the child holding the last name may get.
+	 *
+	 * @return Certainty::*|null null where the map is open for another reason too
 	 */
 	public function getPresenceIfClosed(): ?string
 	{
 		return $this->presenceIfClosed;
 	}
 
-	// For a path of several names whose presence is pending, the classes of the child at the path before the last name:
-	// an object the trace created or an unreadable call returned, whose later adds decide (rulings of 2026-11-26).
-
 	/**
+	 * For a path of several names whose presence is pending, the classes of the child at the path before the last name:
+	 * an object the trace created or an unreadable call returned, whose later adds decide.
+	 *
 	 * @return list<string>
 	 */
 	public function getInstanceClasses(): array
@@ -140,17 +138,18 @@ final class ChildAnswer
 		return $this->instanceClasses;
 	}
 
-	// Whether every object the child may be is one the trace created with `new`, so that its classes are exact: no
-	// subclass's factory reaches it.
+	/**
+	 * Whether every object the child may be is one the trace created with `new`, so that its classes are exact: no
+	 * subclass's factory reaches it.
+	 */
 	public function isCreated(): bool
 	{
 		return $this->created;
 	}
 
-	// The class hierarchy values the answer rests on (Hierarchy\Finality::dependency()): a subclass added or removed
-	// anywhere may change it.
-
 	/**
+	 * The class hierarchy values the answer rests on: a subclass added or removed anywhere may change it.
+	 *
 	 * @return list<array{string, string}>
 	 */
 	public function getValueDependencies(): array
@@ -173,9 +172,9 @@ final class ChildAnswer
 		return $answer;
 	}
 
-	// The tips of the closed project's answers the traces behind the answer rest on (HierarchyOverrides::getTips()).
-
 	/**
+	 * The tips of the closed project's answers the traces behind the answer rest on.
+	 *
 	 * @return list<string>
 	 */
 	public function getClosedTips(): array
@@ -183,7 +182,9 @@ final class ChildAnswer
 		return $this->closedTips;
 	}
 
-	// The analysed file depends on the files the answer was read from and on the class hierarchy values it rests on.
+	/**
+	 * The analysed file depends on the files the answer was read from and on the class hierarchy values it rests on.
+	 */
 	public function track(Scope $scope): void
 	{
 		if (!$scope instanceof DependencyTracker) {

@@ -16,7 +16,9 @@ use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
 use function strtolower;
 
-// What a call does to a component tree in the component model's words, for dumpTrace().
+/**
+ * What a call does to a component tree in the component model's words, for dumpTrace().
+ */
 final class ComponentTreeTraceLabeller implements TraceLabeller
 {
 

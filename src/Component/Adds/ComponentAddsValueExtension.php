@@ -12,9 +12,10 @@ use function strncmp;
 use function substr;
 use const DIRECTORY_SEPARATOR;
 
-// What the facts a worker resolves depend on beside the files: which installed packages relate to the component model
-// (PACKAGES), what a DI configuration may call (CONFIGURED), and for a file whether it is test code whose adds do not
-// count (its path).
+/**
+ * What the facts a worker resolves depend on beside the files: the installed component-model packages (PACKAGES), what
+ * a DI configuration may call (CONFIGURED), and for a file (its path) whether it is test code whose adds do not count.
+ */
 final class ComponentAddsValueExtension implements ResultCacheValueExtension
 {
 

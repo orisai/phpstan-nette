@@ -19,23 +19,26 @@ final class RegistrationFact
 
 	public const KIND_PARAM_MUTATION = 'paramMutation';
 
-	// The owner of a mutated component, as far as syntax can name it: the mutating class itself
-	// ($this['x']->addText()), one of its own components ($this['ctrl']['x']->addText()), or nothing
-	// nameable ($local['x']->addText(), a dynamic outer offset) - in which case every class is a
-	// candidate owner.
+	/**
+	 * Owners of a mutated component as syntax names them: the mutating class, one of its own components, or nothing
+	 * nameable (every class is a candidate owner).
+	 */
 	public const OWNER_SELF = 'self';
 
 	public const OWNER_COMPONENT = 'component';
 
 	public const OWNER_UNKNOWN = 'unknown';
 
-	// The mutated component of a site that reached one without naming it ($this['ctrl']->getForm()
-	// ->addText()). No Nette component name can spell it, so it collides with none: every component
-	// of the resolved owner is a candidate, and componentMutationSites folds it into every lookup.
+	/**
+	 * The mutated component of a site that reached one without naming it, a name no Nette component can have: every
+	 * component of the resolved owner is a candidate.
+	 */
 	public const MUTATED_ANY = '*';
 
-	// How the mutating statement reaches the access: spelled on it as the receiver or offset-write
-	// target (direct), or through a local copy, a setParent() argument, a getter hop or a hand-over.
+	/**
+	 * How the mutating statement reaches the access: as its receiver or offset-write target (direct), or through a
+	 * local copy, a setParent() argument, a getter hop or a hand-over (indirect).
+	 */
 	public const VIA_DIRECT = 'direct';
 
 	public const VIA_INDIRECT = 'indirect';
@@ -123,9 +126,9 @@ final class RegistrationFact
 	}
 
 	/**
-	 * A method parameter mutated by the method itself ($handOverCallee null) or handed on to another
-	 * callee, which is what makes the mutation of a HANDED-OVER component decidable: passing a
-	 * component to a method that only reads it registers nothing.
+	 * A method parameter mutated by the method itself or handed on to another callee.
+	 *
+	 * @param string|null $handOverCallee the callee key the parameter is handed on to, null when the method mutates it
 	 */
 	public static function paramMutation(
 		string $paramClass,
@@ -162,10 +165,10 @@ final class RegistrationFact
 		return new self($kind, $data);
 	}
 
-	// The universe-wide key a hand-over is decided against: the callee's method name and the argument
-	// position, deliberately NOT its class. A syntactic fold cannot resolve the receiver's runtime
-	// class, so the coarser key answers for every class declaring that method - conservative in the
-	// direction that matters, since one mutating implementation opens every hand-over to the name.
+	/**
+	 * The universe-wide key a hand-over is judged against: the callee's method name and argument position, not its
+	 * class.
+	 */
 	public static function calleeKey(string $method, int $paramIdx): string
 	{
 		return $method . "\0" . $paramIdx;

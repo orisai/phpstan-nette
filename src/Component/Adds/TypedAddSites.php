@@ -20,18 +20,20 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function substr;
 
-// The expressions of the file a worker analyses whose type may refine a fact of the syntactic extraction: the receiver of
-// an add, a written value, a handed argument and the receiver of a call handed one, by their position.
+/**
+ * The expressions of the file a worker analyses whose type may refine a fact of the syntactic extraction: the receiver
+ * of an add, a written value, a handed argument and the receiver of a call handed one, by their position.
+ */
 final class TypedAddSites
 {
 
-	// An object of no known class (`object`, an interface-less accessory), which may be any container.
+	/** An object of no known class (`object`, an interface-less accessory), which may be any container. */
 	public const OBJECT = 'o';
 
-	// `mixed` a component gives (a call, a property or an element of one), which may be a container.
+	/** `mixed` a component gives (a call, a property or an element of one), which may be a container. */
 	public const COMPONENT_MIXED = 'm';
 
-	// `mixed` nothing connects with components, which counts as no container (ruling of 2026-11-24).
+	/** `mixed` nothing connects with components, which counts as no container. */
 	public const UNRELATED = 'x';
 
 	private string $file = '';
@@ -51,13 +53,10 @@ final class TypedAddSites
 	/** @var array<string, true> */
 	private array $pending = [];
 
-	// The sites of the facts a file keeps, for a receiver the methods called on it where PHPStan's types of it decide
-	// what the call runs, and the classes the file's data profiles already.
-
 	/**
-	 * @param list<list<list<string>>> $sites
-	 * @param array<string, list<string>> $methods
-	 * @param list<string> $profiled
+	 * @param list<list<list<string>>> $sites the sites of the facts the file keeps
+	 * @param array<string, list<string>> $methods by receiver, the methods called on it whose run its types decide
+	 * @param list<string> $profiled the classes the file's data profiles already
 	 */
 	public function expect(string $file, array $sites, array $methods = [], array $profiled = []): void
 	{
@@ -91,7 +90,7 @@ final class TypedAddSites
 		return $this->methods[$key] ?? [];
 	}
 
-	// Whether the class is profiled in the file's data for the first time.
+	/** Whether the class is profiled in the file's data for the first time. */
 	public function profiles(string $className): bool
 	{
 		if (isset($this->profiled[$className])) {
@@ -103,8 +102,10 @@ final class TypedAddSites
 		return true;
 	}
 
-	// Whether a read pending on the class is the first of this analysis of the file, whose data then carries the class's
-	// pending profile; a file analysed again in the same process sends it again.
+	/**
+	 * Whether a read pending on the class is the first of this analysis of the file, whose data then carries the
+	 * class's pending profile; a file analysed again in the same process sends it again.
+	 */
 	public function firstPending(string $file, string $className): bool
 	{
 		if ($file !== $this->file) {
@@ -120,7 +121,7 @@ final class TypedAddSites
 		return true;
 	}
 
-	// Whether the site is the expression naming the class of a static call: an object or a class string.
+	/** Whether the site is the expression naming the class of a static call: an object or a class string. */
 	public function namesClass(string $key): bool
 	{
 		return isset($this->classNames[$key]);
@@ -150,12 +151,10 @@ final class TypedAddSites
 		return $start < 0 || $end < 0 ? null : $start . ':' . $end;
 	}
 
-	// The classes an object the expression may be is one of ([] where it is no object), an object of no known class, or
-	// `mixed` given by a component or by anything else; null where a variable holds `mixed`, whose origin the syntax
-	// follows.
-
 	/**
-	 * @return list<string>|self::OBJECT|self::COMPONENT_MIXED|self::UNRELATED|null
+	 * @return list<string>|self::OBJECT|self::COMPONENT_MIXED|self::UNRELATED|null the classes an object the expression
+	 *   may be is one of ([] where it is no object), an object of no known class, or `mixed` given by a component or by
+	 *   anything else; null where a variable holds `mixed`, whose origin the syntax follows
 	 */
 	public static function describe(Expr $expr, Type $type, Scope $scope, ?ComponentAdds $adds = null)
 	{
@@ -185,8 +184,7 @@ final class TypedAddSites
 			return null;
 		}
 
-		// A declared untyped property, and an element of it, is data unless its writes show a component (ruling of
-		// 2026-12-06).
+		// A declared untyped property, and an element of it, is data unless its writes show a component.
 		$property = $expr;
 		while ($property instanceof ArrayDimFetch) {
 			$property = $property->var;
@@ -216,7 +214,7 @@ final class TypedAddSites
 			: self::UNRELATED;
 	}
 
-	// A call or a magic property read of nette's data getters on every class the receiver may be (NetteDataGetters).
+	/** Whether the expression is a call or a magic property read of nette's data getters on every receiver class. */
 	private static function givesData(Expr $expr, Scope $scope): bool
 	{
 		$call = $expr instanceof MethodCall || $expr instanceof NullsafeMethodCall;
@@ -241,7 +239,7 @@ final class TypedAddSites
 		return $classes !== [];
 	}
 
-	// The object a call, a property or an element is read from, whose `mixed` it may be.
+	/** The object a call, a property or an element is read from, whose `mixed` it may be. */
 	public static function receiverOf(Expr $expr): ?Expr
 	{
 		return $expr instanceof MethodCall || $expr instanceof NullsafeMethodCall

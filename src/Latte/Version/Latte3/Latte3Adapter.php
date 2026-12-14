@@ -24,8 +24,10 @@ use function memory_get_usage;
 use function sha1;
 use function strtolower;
 
-// Holds no Latte 3 object itself: LatteVersionAdapterFactory may class_exists() and construct it
-// where Latte 3 is not installed, so everything Latte-typed lives in the compiler's parse results.
+/**
+ * Holds no Latte 3 object itself: LatteVersionAdapterFactory may class_exists() and construct it
+ * where Latte 3 is not installed, so everything Latte-typed lives in the compiler's parse results.
+ */
 final class Latte3Adapter implements LatteVersionAdapter
 {
 
@@ -69,9 +71,10 @@ final class Latte3Adapter implements LatteVersionAdapter
 		);
 	}
 
-	// Keyed like LatteCompiler's Latte 2 entries - source, class, harvest and discovery salts, the
-	// family and adapter - plus the relative path, which the generated code and the facts carry.
-	// Only a successful compile is cached, with its facts resolved.
+	/**
+	 * Compiles the template, cached like LatteCompiler's Latte 2 entries and also by the relative path, which the
+	 * generated code and the facts carry; only a successful compile is cached.
+	 */
 	public function compile(string $source, string $className, string $relativePath): CompiledTemplate
 	{
 		if ($this->cache === null) {
@@ -195,9 +198,10 @@ final class Latte3Adapter implements LatteVersionAdapter
 		return $compiled;
 	}
 
-	// Latte 3's parser leaves every parse behind as reference cycles (engine, parser, tags, nodes),
-	// about 0.4 MB apiece, and PHPStan runs with the cycle collector disabled. A collection walks
-	// everything PHPStan holds, so it runs only once enough garbage may have piled up.
+	/**
+	 * Collects the reference cycles Latte 3 parses leave, which PHPStan's disabled cycle collector never frees, once
+	 * enough of them may have piled up.
+	 */
 	private static function collectParserCycles(): void
 	{
 		if (memory_get_usage() - self::$collectedAtUsage < self::COLLECT_AFTER_BYTES) {
@@ -208,7 +212,7 @@ final class Latte3Adapter implements LatteVersionAdapter
 		self::$collectedAtUsage = memory_get_usage();
 	}
 
-	// Read before generate(): the passes mutate the parsed tree in place.
+	/** The facts of the parse, read before generate(), whose passes mutate the tree in place. */
 	private function factsOf(ParsedTemplate $parsed, string $source, string $relativePath): ExtractedFacts
 	{
 		return (new NodeFactsExtractor())->extract($parsed, $source, $relativePath);

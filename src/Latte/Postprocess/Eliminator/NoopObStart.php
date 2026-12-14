@@ -12,8 +12,10 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use function count;
 
-// The output-discarding ob_start() every capturing shell opens with: Latte 2 passes an empty
-// closure, Latte 3 an arrow function returning ''.
+/**
+ * The output-discarding ob_start() every capturing shell opens with: Latte 2 passes an empty
+ * closure, Latte 3 an arrow function returning ''.
+ */
 final class NoopObStart
 {
 

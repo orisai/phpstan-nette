@@ -18,17 +18,10 @@ use function substr_compare;
 use const DIRECTORY_SEPARATOR;
 use const SORT_STRING;
 
-// Static path algebra of every known template-file discovery formula, mirrored byte-for-byte from
-// its origin (FormulaParityTest is the committed tripwire): the vendor formulas from
-// Nette\Application\UI\Presenter::formatTemplateFiles()/formatLayoutTemplateFiles(), the app
-// formulas from the locator overrides tests/phpstan.neon assigns via orisai.nette.latte.discovery.formulas.
-// Runtime-only inputs are projected to their static defaults: $this->view is the resolved view
-// name, $this->layout is unset ('layout'), a control's $this->file override is unset (short class
-// name) - the file_exists gate on that override is invisible per-class, so the derived
-// convention path is the candidate, and the same holds for the property-named formula's is_file
-// gate on its property value. The shared-fallback formula's fixed second candidate is
-// recorded in normalized form - the app spells it __DIR__ . '/../BaseControl/templates/...', a
-// self-cancelling hop equal to the declaring dir's own templates/ subdir.
+/**
+ * The template paths of every known discovery formula, mirrored from its origin, with the runtime-only inputs at their
+ * static defaults (the resolved view, the default layout, no `$this->file` override).
+ */
 final class FormulaVocabulary
 {
 
@@ -58,9 +51,7 @@ final class FormulaVocabulary
 		self::DIRNAME_PROPERTY_LCFIRST,
 	];
 
-	// The action-name guard of Nette\Application\UI\Presenter::initGlobalParameters(), mirrored: it
-	// error()s on the request's action parameter immediately before changeAction() (which validates
-	// nothing itself), so no request can dispatch to a name outside it.
+	/** The action-name guard of Presenter::initGlobalParameters(): no request dispatches to a name outside it. */
 	public const VIEW_NAME_PATTERN = '#^[a-zA-Z0-9][a-zA-Z0-9_\x7f-\xff]*$#D';
 
 	public static function isKnown(string $formula): bool
@@ -70,13 +61,11 @@ final class FormulaVocabulary
 			|| $formula === self::VENDOR_LAYOUT_WALK;
 	}
 
-	// nette/application 3.2.3+ (the $sameDirectory argument): when neither the presenter's directory nor its parent
-	// has a templates/ directory, the view is <dir>/<view>.latte and the layouts are <dir>/@<layout>.latte, then
-	// @<layout>.latte up one directory per module level. Earlier releases always take the parent's templates/.
-
 	/**
 	 * @param self::VENDOR_TWO_CANDIDATE|self::SAMEDIR_SINGLE $formula
 	 * @param callable(string): bool $isDir
+	 * @param bool $sameDirectory whether a presenter whose directory and parent have no templates/ directory has its
+	 *   templates beside it (nette/application 3.2.3+)
 	 * @return list<string>
 	 */
 	public static function viewCandidates(
@@ -107,21 +96,13 @@ final class FormulaVocabulary
 		];
 	}
 
-	// The REVERSE of viewCandidates(): every view formula is a path function whose only variable
-	// segment is the view name, so it inverts - list the directory the fixed part names and recover
-	// the view from what is left. Nette makes both dispatch methods optional, so this is the only
-	// channel that sees a view whose template file is all there is of it. A formula with no view
-	// axis (the layout walk, the convention formulas) answers null rather than an empty list:
-	// "cannot be inverted" is not "offers no views". null is reserved for that explicit answer -
-	// anything on the view axis without a branch here, and anything unrecognised, throws, because
-	// answering null by omission would silently drop both the views and the listing probes. The
-	// recovered name is held to the vendor's own action-name grammar (the initGlobalParameters()
-	// guard), which is what keeps @layout.latte, block partials and dotted leftovers out.
-
 	/**
+	 * The reverse of viewCandidates(): the views of the template files listed where the formula puts them, held to
+	 * VIEW_NAME_PATTERN.
+	 *
 	 * @param callable(string): bool $isDir
 	 * @param callable(string): list<string> $listDirectory
-	 * @return list<string>|null
+	 * @return list<string>|null null for a known formula with no view axis; a view formula without an inverse throws
 	 * @throws LogicException
 	 */
 	public static function offeredViews(
@@ -151,8 +132,7 @@ final class FormulaVocabulary
 			throw new LogicException("Unknown discovery formula $formula cannot be inverted.");
 		}
 
-		// Deduplicated as a LIST, never through array keys: a numeric view name (the 404/405 error
-		// templates) would come back out of an array key as an int.
+		// Deduplicated as a list: a numeric view name would come back out of an array key as an int.
 		$views = [];
 		foreach ($scans as [$directory, $prefix]) {
 			foreach ($listDirectory($directory) as $name) {
@@ -220,8 +200,7 @@ final class FormulaVocabulary
 			$list[] = "$dir$templates/@$layout.latte";
 			$dir = dirname($dir);
 
-			// The vendor do/while condition with its string truthiness spelled out ('' and '0'
-			// are the only falsy strings; the splitName() reassignment operand is always truthy).
+			// The vendor do/while condition, its string truthiness spelled out.
 			if ($dir === '' || $dir === '0' || $module === '' || $module === '0') {
 				break;
 			}
@@ -261,8 +240,9 @@ final class FormulaVocabulary
 			. lcfirst($shortClassName) . '.latte';
 	}
 
-	// The fixed second candidate of the shared-fallback formula, anchored at the file DECLARING the
-	// locator override (the entry class only shapes the derived first candidate).
+	/**
+	 * The fixed second candidate of the shared-fallback formula, anchored at the file declaring the locator override.
+	 */
 	public static function conventionFallbackCandidate(string $declaringFile, string $sharedFallback): string
 	{
 		return dirname($declaringFile) . DIRECTORY_SEPARATOR . 'templates'
@@ -270,10 +250,9 @@ final class FormulaVocabulary
 			. $sharedFallback;
 	}
 
-	// The name is the property's resolved default; only its null case derives one, from the lcfirst
-	// DIRECTORY basename and never the short class name - a class whose directory is named
-	// differently gets the directory's name. The origin applies basename()'s '.php' strip to that
-	// directory, where it is inert; mirrored as spelled rather than tidied away.
+	/**
+	 * The template the property's default names, or for null the lcfirst basename of the class's directory.
+	 */
 	public static function conventionPropertyCandidate(string $classFile, ?string $propertyValue): string
 	{
 		$path = dirname($classFile);

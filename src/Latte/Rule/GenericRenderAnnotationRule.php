@@ -23,8 +23,10 @@ use function in_array;
 use function sprintf;
 use function strtolower;
 
-// An `@orisai-latte-generic-render` names a parameter of a Latte template type the method renders or passes on.
 /**
+ * Checks that an `@orisai-latte-generic-render` names a parameter of a Latte template type the method renders or
+ * passes on.
+ *
  * @implements Rule<InClassMethodNode>
  */
 final class GenericRenderAnnotationRule implements Rule

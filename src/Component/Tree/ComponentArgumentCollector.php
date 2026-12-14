@@ -29,17 +29,13 @@ use function array_values;
 use function strtolower;
 
 /**
+ * Every argument of an analysed file's calls proved to be a component, or an element of which may be one, by the callee
+ * and the position of its parameter: what an untyped parameter removing or adding from its value is given.
+ *
  * @phpstan-import-type Argument from ComponentRemovals
  *
  * @implements Collector<CallLike, non-empty-list<Argument>>
  */
-// Every argument of an analysed file's calls proved to be a component, by the method or function the call resolves to
-// and the position of its parameter (ComponentRemovals): what an untyped parameter of that callee removing from its
-// value is given (design-rulings.md, the receivers of a removal); and every argument an element of which may be one
-// (an array or an iterable of components, one level deep), for a removal through an element of the parameter. The adds
-// read the same data for an untyped parameter of theirs (ComponentAdds::fedOf()). Test code is not counted, as for the
-// removals and the adds. An argument holding components only deeper is kept too, as any object, for a removal or an add
-// through a value read deeper from the parameter (ComponentRemovals::feeds()).
 final class ComponentArgumentCollector implements Collector
 {
 
@@ -140,8 +136,10 @@ final class ComponentArgumentCollector implements Collector
 		return $arguments === [] ? null : $arguments;
 	}
 
-	// The components an element of an array or an iterable may be (its value type's component part, one level deep); an
-	// array of values of no declared type is data.
+	/**
+	 * The components an element of an array or an iterable may be (its value type's component part, one level deep); an
+	 * array of values of no declared type is data.
+	 */
 	private static function elementComponents(Type $type): ?Type
 	{
 		if ($type->isIterable()->no()) {

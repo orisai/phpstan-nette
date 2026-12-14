@@ -28,11 +28,10 @@ use function strlen;
 use function strncmp;
 use function strtolower;
 
-// What nette/forms does to the component tree, as its sources on every supported line do (FormFactoriesParityTest,
-// FormFactoriesFreshnessTest): a factory of Container or Form adds a new control of a fixed class under the name it is
-// given (or a fixed name) and returns it, Container::addComponent() adds the component it is given, and every other
-// method nette/forms declares adds and removes no child, but those that run code they are handed or change a tree
-// (FOLLOWED), whose bodies are followed.
+/**
+ * What nette/forms does to the component tree: a factory adds a new control of a fixed class and returns it,
+ * addComponent() adds the component it is given, and every other method changes no child, but the FOLLOWED ones.
+ */
 final class FormFactories
 {
 
@@ -62,13 +61,15 @@ final class FormFactories
 		'addupload' => UploadControl::class,
 	];
 
-	// Form::addProtection() adds its control under Form::ProtectorId.
+	/** Form::addProtection(), which adds its control under Form::ProtectorId. */
 	public const PROTECTION = 'addprotection';
 
 	public const PROTECTOR_NAME = '_token_';
 
-	// Run code they are handed (validators, handlers, renderers), read a child lazily or remove one.
-
+	/**
+	 * The methods whose bodies are followed: they run code they are handed (validators, handlers, renderers), read a
+	 * child lazily or remove one.
+	 */
 	public const FOLLOWED = [
 		'Nette\\Forms\\Blueprint::generateLatte',
 		'Nette\\Forms\\Blueprint::latte',
@@ -130,8 +131,7 @@ final class FormFactories
 		'Nette\\Forms\\Validator::validateValid',
 	];
 
-	// Declare `static` and return another object: a new condition branch, or the rules a branch ends in.
-
+	/** The methods declaring `static` that return another object: a new condition branch, or the rules it ends in. */
 	public const OTHER_RETURNS = [
 		'Nette\\Forms\\Rules::addCondition',
 		'Nette\\Forms\\Rules::addConditionOn',
@@ -139,9 +139,10 @@ final class FormFactories
 		'Nette\\Forms\\Rules::endCondition',
 	];
 
-	// The methods a body of the package calls on its own object (`$this->m()`, `static::m()`, `$this[...]`), whose override
-	// in a class outside it a claimed body would run.
-
+	/**
+	 * The methods a body of the package calls on its own object (`$this->m()`, `static::m()`, `$this[...]`), whose
+	 * override in a class outside it a claimed body would run.
+	 */
 	public const SELF_CALLED = [
 		'add',
 		'addcomponent',
@@ -247,7 +248,7 @@ final class FormFactories
 		'validaterule',
 	];
 
-	// Classes outside the package whose overrides of its methods were reviewed: they change no child.
+	/** Classes outside the package whose overrides of its methods change no child. */
 	public const REVIEWED_OVERRIDES = ['Nette\\Application\\UI\\Form'];
 
 	private const PACKAGE_NAMESPACE = 'Nette\\Forms\\';
@@ -259,10 +260,9 @@ final class FormFactories
 	{
 	}
 
-	// The class a factory creates and the position of the name argument, or the fixed name; null for any other method.
-
 	/**
-	 * @return array{class-string, int|string}|null
+	 * @return array{class-string, int|string}|null the class a factory creates and the name argument's position or the
+	 *   fixed name, null for any other method
 	 */
 	public static function factory(ReflectionMethod $method): ?array
 	{
@@ -283,10 +283,10 @@ final class FormFactories
 			&& strtolower($method->getName()) === 'addcomponent';
 	}
 
-	// Whether a class overrides, outside the package, a method a body of the package calls on itself: a claimed body would
-	// run the override, so nothing is claimed on an object of the class and every body is followed.
-
 	/**
+	 * Whether a class overrides, outside the package, a method a body of the package calls on itself: nothing is
+	 * claimed on an object of such a class, every body is followed.
+	 *
 	 * @param ReflectionClass<covariant object> $class
 	 */
 	public static function overridesPackage(ReflectionClass $class): bool
@@ -318,8 +318,10 @@ final class FormFactories
 		return self::$overriding[$name] = $overrides;
 	}
 
-	// A claimed method declaring `static`, `self` or `$this` (natively or in its PHPDoc) returns its receiver, but those
-	// returning another object.
+	/**
+	 * Whether a claimed method returns its receiver: it declares `static`, `self` or `$this` (natively or in its
+	 * PHPDoc) and is none of OTHER_RETURNS.
+	 */
 	public static function returnsReceiver(ReflectionMethod $method): bool
 	{
 		if (in_array($method->getDeclaringClass()->getName() . '::' . $method->getName(), self::OTHER_RETURNS, true)) {
@@ -334,8 +336,10 @@ final class FormFactories
 		return preg_match('~@return\\s+(static|self|\\$this)\\b~', (string) $method->getDocComment()) === 1;
 	}
 
-	// A method of nette/forms whose effect on the tree this model states: a factory, addComponent(), or one changing
-	// no child.
+	/**
+	 * Whether this model states the effect of a method of nette/forms on the tree: a factory, addComponent(), or one
+	 * changing no child.
+	 */
 	public static function claims(ReflectionMethod $method): bool
 	{
 		$declaring = $method->getDeclaringClass()->getName();

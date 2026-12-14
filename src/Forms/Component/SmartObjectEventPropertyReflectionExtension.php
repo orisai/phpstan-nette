@@ -26,8 +26,7 @@ final class SmartObjectEventPropertyReflectionExtension implements PropertiesCla
 
 	public function __construct(ConfigurationGuard $guard)
 	{
-		// PHPStan builds reflection extensions with the container, before the reflection provider knows
-		// the analysed paths (and in the stub validator's container too), so validate on first use.
+		// Validated on first use: PHPStan builds extensions before the reflection provider knows the analysed paths.
 		$this->guard = $guard;
 	}
 

@@ -14,9 +14,10 @@ use function strpos;
 use function substr;
 use const SORT_STRING;
 
-// The file a template object renders, as one value a path can carry: a literal path, the alternatives a
-// non-literal argument may name (patterns, literals, unknown), or the opaque marker.
 /**
+ * The file a template object renders, as one value a path can carry: a literal path, the alternatives a non-literal
+ * argument may name (patterns, literals, unknown), or the opaque marker.
+ *
  * @phpstan-import-type Alternative from TemplatePathResolver
  */
 final class TemplateFiles
@@ -48,10 +49,10 @@ final class TemplateFiles
 		return $known ? self::PREFIX . implode("\n", $entries) : TemplateRegistry::FILE_OPAQUE;
 	}
 
-	// The file of either of two joined paths: the alternatives of both, a path that set no file, or one no literal
-	// names, an unknown one.
-
 	/**
+	 * The file of either of two joined paths: the alternatives of both; with a path that set no file, or one no literal
+	 * names, an unknown one.
+	 *
 	 * @param string|false|null $left
 	 * @param string|false|null $right
 	 * @return string|false

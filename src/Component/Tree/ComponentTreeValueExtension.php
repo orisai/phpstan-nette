@@ -10,7 +10,9 @@ use function strncmp;
 use function substr;
 use const DIRECTORY_SEPARATOR;
 
-// The tokens of a file a component tree answer was read from: a body edit re-analyses the readers, a comment does not.
+/**
+ * The tokens of a file a component tree answer was read from: a body edit re-analyses the readers, a comment does not.
+ */
 final class ComponentTreeValueExtension implements ResultCacheValueExtension
 {
 

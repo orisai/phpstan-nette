@@ -47,10 +47,10 @@ use function in_array;
 use function spl_object_id;
 use function strtolower;
 
-// The component tree as a domain of its own (ComponentTreeModel), whose state is the tree: a call that may create a
-// container is followed into its body, and one whose body is not entered creates an open container of the class it
-// declares. A generated factory (an interface declaring only `create()`, returning a class) constructs that class.
-// Factories an area declares (ContainerFactories) add their child as nette/forms' do.
+/**
+ * The component tree as a domain of its own, whose state is the tree: a call that may create a container is followed
+ * into its body, or creates an open container of the class it declares where its body is not entered.
+ */
 final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 {
 
@@ -109,13 +109,17 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		$this->factories = $factories;
 	}
 
-	// A property of the traced object whose form is asked: a container assigned to it stays in sight.
+	/**
+	 * A property of the traced object whose form is asked: a container assigned to it stays in sight.
+	 */
 	public function keepProperty(string $name): void
 	{
 		$this->keptProperties[$name] = true;
 	}
 
-	// A container stored where the trace does not keep it is out of sight from there on (ComponentTreeModel::stored()).
+	/**
+	 * A container stored where the trace does not keep it is out of sight from there on.
+	 */
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
 	{
 		return $this->tree->stored($stmt, $frame, $state, $this, $this->keptProperties);
@@ -126,8 +130,10 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		return false;
 	}
 
-	// The component model's ArrayAccess trait is modelled in every class using it, nette/forms' containers included, and
-	// nette/forms on an object of a class overriding none of its methods.
+	/**
+	 * The component model's ArrayAccess trait is modelled in every class using it, nette/forms' containers included,
+	 * and nette/forms on an object of a class overriding none of its methods.
+	 */
 	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		return $this->nette->models($target)
@@ -316,8 +322,10 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		return $this->nette->mayTerminate($methodName);
 	}
 
-	// A parameter compared with null is decided where the bodies entered bind it to a literal (`new Form()` leaving the
-	// name null).
+	/**
+	 * A parameter compared with null is decided where the bodies entered bind it to a literal (`new Form()` leaving the
+	 * name null).
+	 */
 	public function condition(Expr $condition, Frame $frame, PathState $state): ?bool
 	{
 		$decided = $this->nette->condition($condition, $state);
@@ -350,8 +358,9 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		return $null === null ? null : ($condition instanceof Identical ? $null : !$null);
 	}
 
-	// A check of a child by a literal name holds it present or absent in the code entered on its outcome
-	// (ComponentTreeModel::assumed()).
+	/**
+	 * A check of a child by a literal name holds it present or absent in the code entered on its outcome.
+	 */
 	public function assume(Expr $condition, bool $outcome, Frame $frame, PathState $state): ?PathState
 	{
 		return $this->tree->assumed($condition, $outcome, $frame, $state, $this);
@@ -362,12 +371,12 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		return $expr instanceof ConstFetch && strtolower($expr->name->toString()) === 'null';
 	}
 
-	// False when a call on objects the trace knows cannot have returned null: the method every receiver's class resolves
-	// it to declares a return type without null, or it is getComponent($name, false) of a name every receiver certainly
-	// holds; null when the path does not decide it.
-
 	/**
+	 * False when a call on objects the trace knows cannot have returned null: every receiver's resolved method declares a
+	 * return type without null, or it is getComponent($name, false) of a name every receiver certainly holds.
+	 *
 	 * @param MethodCall|NullsafeMethodCall $call
+	 * @return bool|null null when the path does not decide it
 	 */
 	private function returnsNull($call, Frame $frame, PathState $state): ?bool
 	{
@@ -456,10 +465,10 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		);
 	}
 
-	// The files declaring the properties and methods whose declared types named a class, and those of the classes named:
-	// the answer depends on them as on the bodies the trace read.
-
 	/**
+	 * The files declaring the properties and methods whose declared types named a class, and those of the classes
+	 * named: the answer depends on them as on the bodies the trace read.
+	 *
 	 * @return list<string>
 	 */
 	public function getReadFiles(): array
@@ -467,8 +476,10 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		return [...$this->declared->getReadFiles(), ...$this->tree->getReadFiles()];
 	}
 
-	// A call that may return a container whose body is not entered, or a followed one: an allocation for the core, which
-	// then knows its class and follows the bodies it is handed to; positioned at the method name, so no `new` shares it.
+	/**
+	 * A call that may return a container whose body is not entered, or a followed one: an allocation for the core,
+	 * positioned at the method name, so no `new` shares it.
+	 */
 	private function madeId(CallLike $call, Frame $frame): ?string
 	{
 		if (
@@ -514,7 +525,9 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		return $class->getName();
 	}
 
-	// A factory of nette/forms the model answers creates the container itself, as does one an area declares.
+	/**
+	 * A factory of nette/forms the model answers creates the container itself, as does one an area declares.
+	 */
 	private function createsModelled(Expr $receiver, string $name, Frame $frame): bool
 	{
 		$owner = $this->declared->classOf($receiver, $frame, 1);
@@ -534,7 +547,9 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		return FormFactories::factory($method) !== null && !$this->overridesPackage($owner, $frame);
 	}
 
-	// The class overrides a method of nette/forms its bodies call on themselves, or a subclass may.
+	/**
+	 * The class overrides a method of nette/forms its bodies call on themselves, or a subclass may.
+	 */
 	private function overridesPackage(ClassReflection $class, Frame $frame): bool
 	{
 		$class = $this->overrides === null ? $class : $this->overrides->canonical($class);
@@ -543,9 +558,10 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 			|| ($this->overrides !== null && $this->overrides->mayOverridePackage($class, $frame));
 	}
 
-	// The class a generated factory's method constructs: an interface's only method `create()`, declaring one class
-	// that can be instantiated, which no code of the scanned set implements (a class or a counted test double): code the
-	// trace does not read may run instead.
+	/**
+	 * The class a generated factory's method constructs: an interface's only method `create()`, declaring one class
+	 * that can be instantiated, which no code of the scanned set implements.
+	 */
 	private function generated(ReflectionMethod $target, Frame $frame): ?string
 	{
 		$key = $target->getDeclaringClass()->getName() . '::' . $target->getName();

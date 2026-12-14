@@ -3,13 +3,11 @@
 namespace OriPhpstan\Nette\Component\Adds;
 
 /**
+ * One first-party site that may add a child to a container (ADD), or that hands a value that may be an object to a call
+ * (HAND).
+ *
  * @phpstan-type AddData array{0: self::ADD|self::HAND, 1: string|null, 2: string, 3: list<list<string>>, 4: list<string>, 5: list<string>, 6: int, 7: array<int|string, list<string>>, 8: string|null, 9: list<string>}
  */
-// One first-party site that may add a child to a container (ADD: the receiver's origins and the name, none when it is
-// not a literal or a class constant), or that hands a value that may be an object to a call (HAND: the argument's
-// origins, the callee, the argument's position or name, and for a constructor the names the call's arguments spell; an
-// ADD's callee is the method of an `add*()` call, FORMS_ADD first). An
-// add's value is the classes a `new` written there creates, none when it may be anything else.
 final class ComponentAdd
 {
 
@@ -17,7 +15,7 @@ final class ComponentAdd
 
 	public const HAND = 'hand';
 
-	// The callee of an ADD that is an `add*()` call, which adds only to a form container.
+	/** The first element of the callee of an ADD that is an `add*()` call, which adds only to a form container. */
 	public const FORMS_ADD = 'forms';
 
 	public const UNPACKED = -2;
@@ -120,7 +118,7 @@ final class ComponentAdd
 	}
 
 	/**
-	 * @return list<list<string>>
+	 * @return list<list<string>> the receiver's origins of an ADD, the argument's of a HAND
 	 */
 	public function getOrigins(): array
 	{
@@ -128,7 +126,7 @@ final class ComponentAdd
 	}
 
 	/**
-	 * @return list<string>
+	 * @return list<string> the name of an ADD, none when it is not a literal or a class constant
 	 */
 	public function getName(): array
 	{
@@ -136,7 +134,7 @@ final class ComponentAdd
 	}
 
 	/**
-	 * @return list<string>
+	 * @return list<string> the callee of a HAND; of an ADD the method of an `add*()` call, FORMS_ADD first
 	 */
 	public function getCallee(): array
 	{
@@ -154,17 +152,17 @@ final class ComponentAdd
 	}
 
 	/**
-	 * @return list<string>
+	 * @return list<string> the classes a `new` written there creates, none when it may be anything else
 	 */
 	public function getValue(): array
 	{
 		return $this->value;
 	}
 
-	// The kind an origin starts from, past its hops (a call, a property, an element, an iteration, a constructor's
-	// parameter).
-
 	/**
+	 * The kind an origin starts from, past its hops (a call, a property, an element, an iteration, a constructor's
+	 * parameter).
+	 *
 	 * @param list<string> $origin
 	 */
 	public static function root(array $origin): string
@@ -183,7 +181,7 @@ final class ComponentAdd
 	}
 
 	/**
-	 * @return list<string>
+	 * @return list<string> for a constructor, the name the call's argument at the position or of the parameter spells
 	 */
 	public function argumentNameAt(int $position, string $parameter): array
 	{

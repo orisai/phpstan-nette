@@ -13,14 +13,12 @@ use function sort;
 use const SORT_STRING;
 
 /**
+ * The verdict on one reference of a form macro, for LatteFormsRule's finding and the field macros' error type alike;
+ * possibly() answers what the resolved forms contradict where no certain verdict holds.
+ *
  * @phpstan-type Mismatch array{kind: MacroSuitability::MISMATCH_*, classes: list<string>, renderers: list<string>, similarOwnChild: string|null}
  * @phpstan-type Evidence array{renderers: list<string>, present: list<string>, lacking: list<string>, open: array<string, list<string>>, unknown: list<string>, unfit: list<string>, unresolved: list<string>}
  */
-// LatteFormsRule's verdict on one reference of a form macro, and the field macros' error type from the same verdict
-// (FormMacroTypeResolver): a certain finding and an error type never stand without each other. Where no certain
-// verdict holds, possibly() answers what the forms that did resolve contradict: a name none of them is known to hold
-// while one of them is open or a renderer is unresolved, a name some hold and others provably lack, a component of the
-// wrong kind on some of them. A name nothing is known about on any resolved form has no possibly verdict either.
 final class MacroVerdict
 {
 
@@ -40,12 +38,8 @@ final class MacroVerdict
 	}
 
 	/**
-	 * An argument that is no name pattern names nothing, and an existence-checked reference is the author's own
-	 * declaration that presence is conditional (offsetExists throws for nobody) - the same exemption the Forms
-	 * extension's own does-not-exist rule makes for isset() in PHP. A name absent from forms open only for outside
-	 * adds is judged by the adds of every file at the end of the run (PendingFormMacroRule), so no verdict here.
-	 * Absence and mismatch are mutually exclusive by construction - a name reported absent resolves to no component
-	 * on any form - so the two never double-report the same line.
+	 * The certain verdict; none for an argument that is no name pattern, a guarded reference, or a name absent only
+	 * from forms open for outside adds, judged at the end of the run.
 	 *
 	 * @param list<ResolvedForm> $forms
 	 * @return array{self::ABSENT, list<string>}|array{self::MISMATCH, array{kind: MacroSuitability::MISMATCH_*, classes: list<string>, renderers: list<string>, similarOwnChild: string|null}}|null
@@ -235,13 +229,9 @@ final class MacroVerdict
 		return $classes;
 	}
 
-	// The same multi-renderer join one question further in, and it declines for one more reason than
-	// absence does: a mismatch must be the SAME mismatch on every linked renderer's form. A name that
-	// is a container on one and a control on another is a shared partial whose two paths disagree,
-	// which is the analysis being unable to tell a bug from a legitimate pattern - exactly what a
-	// single PRESENT means for absence.
-
 	/**
+	 * The mismatch of the name, the same on every linked renderer's form.
+	 *
 	 * @param list<ResolvedForm> $forms
 	 * @return array{kind: MacroSuitability::MISMATCH_*, classes: list<string>, renderers: list<string>, similarOwnChild: string|null}|null
 	 */

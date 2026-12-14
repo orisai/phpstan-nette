@@ -3,11 +3,8 @@
 namespace OriPhpstan\Nette\Forms\Graph;
 
 /**
- * One component registration ContainerRegistrationDetector read out of a container method's body.
- *
- * What it records is only what the two consumers ask: which of the method's own parameters carries
- * the component's name (null when the name is a literal, a constant, a property, or anything else
- * the declaration does not parameterise), and whether the registration is reached unconditionally.
+ * One component registration ContainerRegistrationDetector read out of a container method's body: the method's own
+ * parameter carrying the component's name, and whether the registration is reached unconditionally.
  */
 final class DetectedRegistration
 {

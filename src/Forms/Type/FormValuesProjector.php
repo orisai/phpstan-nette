@@ -22,31 +22,15 @@ use PHPStan\Type\UnionType;
 use stdClass;
 
 /**
- * The single projection of a FormShape into the PHPStan type of its values:
- * getValues() (object crate or array), the on* callback $values param, and a single
- * field (member). $filled narrows required fields to their post-validation type
- * inside a validated context (onSuccess / after isValid()).
+ * The projection of a FormShape into the PHPStan type of its values: getValues() (object crate or array), an on*
+ * callback's values parameter and a single field.
  */
 final class FormValuesProjector
 {
 
 	/**
-	 * Whether a class named as getValues()'s $returnType is a universal object CRATE - a bag Nette
-	 * fills with whatever fields the form has - rather than a mapped DTO, which is the whole of the
-	 * decision between projecting a shape into it and handing back the bare class.
-	 *
-	 * A DTO declares its own properties and PHPStan types them natively off the class, so wrapping it
-	 * in a projected shape would claim fields the class does not have and FormValuesMappedTypeRule
-	 * already checks the write side. A crate declares none: ArrayHash is an ArrayAccess/IteratorAggregate
-	 * over dynamic properties and stdClass has no members at all, so the bare class answers `mixed` for
-	 * every field read and the projection is the only thing that can carry a type at all.
-	 *
-	 * ONE definition, because both getValues() channels ask it of the same call:
-	 * FormGetValuesDynamicReturnTypeExtension for a form the walk resolved, and
-	 * FormAccessExpressionTypeResolver for a tracked local inside a builder file. The second one did not
-	 * have it - it answered every class-string argument with the bare class - so
-	 * `$form->getValues(stdClass::class)` lost its fields inside the file that BUILDS the form while
-	 * `$this['form']->getValues(stdClass::class)` one method away kept them.
+	 * Whether a class named as getValues()'s $returnType is a universal object crate (ArrayHash, stdClass), which gets
+	 * the projected shape, rather than a mapped DTO, which PHPStan types natively.
 	 */
 	public static function isUniversalCrate(string $className): bool
 	{
@@ -54,9 +38,9 @@ final class FormValuesProjector
 	}
 
 	/**
-	 * Object view of getValues(): a universal object crate ($objectClass, an
-	 * ArrayHash or stdClass) carrying typed fields, precise for both property and
-	 * offset access.
+	 * Object view of getValues(): a universal object crate carrying typed fields.
+	 *
+	 * @param bool $filled narrow required fields to their type after validation (onSuccess, after isValid())
 	 */
 	public static function projectObject(
 		FormShape $shape,
@@ -93,10 +77,8 @@ final class FormValuesProjector
 	}
 
 	/**
-	 * A MAYBE field (conditionally added) is absent from the values when not added;
-	 * reading a missing key on the ArrayHash/array crate yields null, so the value is
-	 * widened to nullable rather than marked optional (optional access would resolve
-	 * to ERROR on a direct ->field read).
+	 * A field that may be absent from the values reads as null, so its value is widened to nullable rather than marked
+	 * optional (an optional property resolves to an error on a direct `->field` read).
 	 */
 	private static function maybeNullable(Type $value, bool $maybe): Type
 	{
@@ -138,8 +120,7 @@ final class FormValuesProjector
 			);
 		}
 
-		// An open shape couldn't enumerate every field — there may be more keys we never saw,
-		// so the values array is unsealed (sound) rather than claiming exactly the known keys.
+		// An open shape may hold more keys: the values array is unsealed.
 		if ($shape->getUnknown()->hasUnknown()) {
 			$builder->makeUnsealed(new StringType(), new MixedType());
 		}
@@ -148,8 +129,7 @@ final class FormValuesProjector
 	}
 
 	/**
-	 * A single field of the values object: the same per-field projection projectObject
-	 * uses, with MAYBE presence widened to nullable for direct access.
+	 * A single field of the values object, projected as projectObject() does.
 	 */
 	public static function member(FormShape $shape, string $name, bool $filled = false, bool $validated = false): Type
 	{
@@ -191,10 +171,8 @@ final class FormValuesProjector
 	}
 
 	/**
-	 * A nested container's value. Nette hands the child the parent's property type as its
-	 * return type, which a crate parent (ArrayHash, stdClass, the array view) has none of,
-	 * so the child's own setMappedType() decides; without one it is the crate or array
-	 * shape of its fields. A mapped parent DTO is typed natively and not projected here.
+	 * A nested container's value under a crate parent: the child's own setMappedType(), otherwise the crate or array
+	 * shape of its fields.
 	 */
 	private static function containerType(FormShape $child, bool $asObject, bool $filled): Type
 	{
@@ -206,18 +184,17 @@ final class FormValuesProjector
 		return $asObject ? self::projectObject($child, ArrayHash::class, $filled) : self::projectArray($child, $filled);
 	}
 
-	// getValues() returns a replicator's replica collection as a Nette\Utils\ArrayHash (a nested
-	// container mapped through getUntrustedValues), so it is Countable and offset-accessible — not
-	// the plain array<int|string, …> the array view (projectArray, getValues(Form::Array)) keeps.
+	/**
+	 * The rows of a replicator in the object view: an ArrayHash, unlike the array view's `array<int|string, …>`.
+	 */
 	private static function replicatorObjectCollection(ReplicatorShape $replicator, bool $filled): Type
 	{
 		return new GenericObjectType(ArrayHash::class, [self::replicatorItemType($replicator, true, $filled)]);
 	}
 
 	/**
-	 * A replica's value type. When the item container maps itself to a DTO
-	 * ($item->setMappedType()), each replica is that object; otherwise it is the
-	 * inner crate/array shape.
+	 * A row's value: the class its container maps to (`$row->setMappedType()`), the inner crate or array shape
+	 * otherwise.
 	 */
 	private static function replicatorItemType(ReplicatorShape $replicator, bool $asObject, bool $filled): Type
 	{

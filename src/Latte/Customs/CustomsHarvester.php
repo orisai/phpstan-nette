@@ -56,9 +56,7 @@ final class CustomsHarvester
 			return HarvestedCustoms::empty();
 		}
 
-		// Outside the containment on purpose: a reader the factory cannot provide for the installed
-		// Latte is a defect of this library, and swallowing it would pass off an empty harvest as the
-		// project's real customs.
+		// Outside the containment: a missing reader is a defect of this library, never an empty harvest.
 		$reader = $this->adapterFactory->createEngineReader();
 
 		$sourceSalt = $this->extensionSourceSalt;
@@ -70,9 +68,9 @@ final class CustomsHarvester
 		return $this->withLoaderFilters($harvested);
 	}
 
-	// The loaders' answers for every filter name the analysed templates may use join the salt, so a
-	// loader that starts or stops answering one of them invalidates both caches. The same memoised
-	// probe answers FilterTable later, so the salt and the analysis agree within a process.
+	/**
+	 * Adds the loaders' answers for every filter name the analysed templates may use to the salt.
+	 */
 	private function withLoaderFilters(HarvestedCustoms $harvested): HarvestedCustoms
 	{
 		$universe = $this->universe;
@@ -80,8 +78,7 @@ final class CustomsHarvester
 			return $harvested;
 		}
 
-		// Without the salt lines a loader answer could change unseen by both caches, so a failed scan
-		// drops the loaders: their filters report possibly unknown rather than serve a stale analysis.
+		// A failed scan drops the loaders: without the salt lines their answers could change unseen by both caches.
 		return $this->contained(
 			static fn (): HarvestedCustoms => $harvested->withLoaderFilters(
 				FilterNameScan::scan($universe->files()),
@@ -89,13 +86,9 @@ final class CustomsHarvester
 		) ?? $harvested->withoutFilterLoaders('the analysed templates could not be scanned for filter names');
 	}
 
-	// No per-template line exists here - harvest runs once per analysis, not once per compiled
-	// template - so every severity is contained and dropped, same vendor-internal-noise policy
-	// LatteCompiler applies to its own non-deprecation captures; a throwing body degrades to null.
-	// The window also covers our own resolve()/reader code, not just vendor calls - an accepted
-	// trade consistent with harvest's silent-degradation contract.
-
 	/**
+	 * Runs the body with every error severity contained and dropped; a throwing body gives null.
+	 *
 	 * @template T
 	 * @param callable(): (T|null) $body
 	 * @return T|null

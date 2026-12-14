@@ -15,14 +15,9 @@ final class PropertyTypeResolver
 	{
 	}
 
-	// Shared by every consumer that needs a {templateType} class's whole declared-parameter
-	// surface (DeclaredVarsResolver's own declared-vars map, DeclarationConsistencyChecker's
-	// native side) - one reflection walk, so the two can never independently drift on which
-	// properties count or how each one's type resolves.
-
 	/**
 	 * @param class-string $class
-	 * @return array<string, string>
+	 * @return array<string, string> property name => type of every public property of the class
 	 * @throws ReflectionException
 	 */
 	public static function resolveAllPublic(string $class): array
@@ -36,10 +31,8 @@ final class PropertyTypeResolver
 		return $types;
 	}
 
-	// $leaf is the class the property is read on: its `@extends` chain binds the declaring class's template parameters.
-
 	/**
-	 * @param ReflectionClass<object>|null $leaf
+	 * @param ReflectionClass<object>|null $leaf the class the property is read on, whose extends tags bind the declaring class's template parameters
 	 */
 	public static function resolve(ReflectionProperty $property, ?ReflectionClass $leaf = null): string
 	{

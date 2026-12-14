@@ -43,8 +43,10 @@ final class ControlAcceptedTypeResolver
 		$this->typeStringResolver = $typeStringResolver;
 	}
 
-	// nette/forms 3.3.2, the release adding setFixedValue(), lets ChoiceControl::setValue() take a scalar or Stringable
-	// and compares its string form with the item keys.
+	/**
+	 * Whether `ChoiceControl::setValue()` takes a scalar or Stringable and compares its string form with the item keys
+	 * (nette/forms 3.3.2 and later, recognised by `setFixedValue()`).
+	 */
 	public static function scalarChoice(ReflectionProvider $reflectionProvider): bool
 	{
 		return $reflectionProvider->getClass(BaseControl::class)->hasNativeMethod('setFixedValue');
@@ -85,8 +87,9 @@ final class ControlAcceptedTypeResolver
 		}
 	}
 
-	// A choice control whose written value is not checked against its items (`checkDefaultValue(false)`) accepts what a
-	// checked one does.
+	/**
+	 * Maps an unchecked choice spec (`checkDefaultValue(false)`) to the checked one, which accepts the same values.
+	 */
 	public static function checked(string $spec): string
 	{
 		return $spec === self::UNCHECKED_CHOICE || $spec === self::UNCHECKED_MULTICHOICE

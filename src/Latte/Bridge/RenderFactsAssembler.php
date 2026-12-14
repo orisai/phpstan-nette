@@ -67,10 +67,10 @@ use function substr;
 use function usort;
 use const SORT_STRING;
 
-// The render facts of a renderer, assembled from what the trace of it observes (RenderContextTracer): the render
-// contexts, the views, mutations and setFile() targets (LifecycleSiteFacts), the template class (TemplateClassCandidates)
-// and the discovery candidates. It follows no call of its own.
 /**
+ * The render facts of a renderer, assembled from what its trace observes: the render contexts, the views, mutations
+ * and setFile() targets, the template class and the discovery candidates.
+ *
  * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
  */
 final class RenderFactsAssembler
@@ -78,7 +78,7 @@ final class RenderFactsAssembler
 
 	private const CREATE_TEMPLATE_METHOD = 'createTemplate';
 
-	// The most files one pattern links: beyond it, the pattern says too little to name the templates rendered.
+	/** The most files one pattern links: beyond it, the pattern says too little to name the templates rendered. */
 	public const MAX_PATTERN_FILES = 64;
 
 	private const ACTION_METHOD_PREFIX = 'action';
@@ -171,20 +171,25 @@ final class RenderFactsAssembler
 		);
 	}
 
-	// The renderer name of a script: its path as the discovery store names files.
-
-	// How many times the traces entered a body (RenderContextTracer::getBodiesEntered()).
+	/**
+	 * How many times the traces entered a body.
+	 */
 	public function getBodiesEntered(): int
 	{
 		return $this->tracer->getBodiesEntered();
 	}
 
+	/**
+	 * The renderer name of a script: its path as the discovery store names files.
+	 */
 	public function scriptName(string $file): string
 	{
 		return $this->discoveryResolver->relativize($file);
 	}
 
-	// Frees what the walks parsed and summarized once they read more files than kept; a later walk reads it again.
+	/**
+	 * Frees what the walks parsed and summarized once they read more files than kept; a later walk reads it again.
+	 */
 	public function release(int $keptFiles = 0): void
 	{
 		if ($this->summaries->filesReadSinceRelease() > $keptFiles) {
@@ -200,7 +205,11 @@ final class RenderFactsAssembler
 		return $facts;
 	}
 
-	// The facts of a class or script that does not render, found without a walk; null for one that renders.
+	/**
+	 * The facts of a class or script that does not render, found without a walk.
+	 *
+	 * @return PhpRenderFacts|null null for one that renders
+	 */
 	public function nonRenderingFactsFor(string $className): ?PhpRenderFacts
 	{
 		return $this->facts($className, false);
@@ -246,10 +255,10 @@ final class RenderFactsAssembler
 		return $this->tracedFacts($classReflection, $readSet);
 	}
 
-	// The trace is run for every action a method or a template file gives; the views, the mutations and the setFile()
-	// targets are read off where its paths ran them (LifecycleSiteFacts).
-
 	/**
+	 * The facts of a trace run for every action a method or a template file gives; the views, the mutations and the
+	 * setFile() targets are read off where its paths ran them.
+	 *
 	 * @param list<string> $readSet
 	 */
 	private function tracedFacts(ClassReflection $classReflection, array $readSet): PhpRenderFacts
@@ -388,8 +397,10 @@ final class RenderFactsAssembler
 		);
 	}
 
-	// A script renders through what its top-level statements and functions call: a template locator's method, an
-	// engine it creates, a template it creates.
+	/**
+	 * The facts of a script, rendering through what its top-level statements and functions call: a template locator's
+	 * method, an engine it creates, a template it creates.
+	 */
 	private function factsForScript(string $name, bool $walk): ?PhpRenderFacts
 	{
 		$file = $this->discoveryResolver->absolutize($name);
@@ -494,9 +505,10 @@ final class RenderFactsAssembler
 		return false;
 	}
 
-	// Every file the renders name - a literal one, each file a pattern matches in its directory, up to
-	// MAX_PATTERN_FILES - is a candidate of the view rendering it; the probes reading them are the facts' inputs,
-	// so creating or deleting a matching template recomputes them.
+	/**
+	 * The discovery with every file the renders name (a literal one, each file a pattern matches, up to
+	 * MAX_PATTERN_FILES) as a candidate of the view rendering it, with the probes reading them.
+	 */
 	private function withRenderTargets(DiscoveryFact $discovery, bool $presenter): DiscoveryFact
 	{
 		$added = [];
@@ -573,9 +585,9 @@ final class RenderFactsAssembler
 			|| $this->callsALocatedMethod($classReflection, $methods);
 	}
 
-	// The calls and the instantiations of each method of the file, in their order, found in one pass for the checks.
-
 	/**
+	 * The calls and the instantiations of each method of the file, in their order, found in one pass for the checks.
+	 *
 	 * @return list<array{calls: list<MethodCall|StaticCall>, news: list<New_>}>
 	 */
 	private function callsAndInstantiations(string $file): array
@@ -685,9 +697,9 @@ final class RenderFactsAssembler
 			: $discovery->withLocated($opaques, $missing, $probes);
 	}
 
-	// A class rendering through a Latte engine of its own - created in place or held in a property.
-
 	/**
+	 * Whether the class renders through a Latte engine of its own, created in place or held in a property.
+	 *
 	 * @param list<array{calls: list<MethodCall|StaticCall>, news: list<New_>}> $methods
 	 */
 	private function usesAnEngine(ClassReflection $classReflection, array $methods): bool
@@ -723,7 +735,9 @@ final class RenderFactsAssembler
 		return false;
 	}
 
-	// A first-party method taking a template object, which renders what its callers pass.
+	/**
+	 * Whether a first-party method takes a template object, rendering what its callers pass.
+	 */
 	private function takesATemplate(ClassReflection $classReflection): bool
 	{
 		foreach ($classReflection->getNativeReflection()->getMethods() as $method) {
@@ -770,10 +784,10 @@ final class RenderFactsAssembler
 		return false;
 	}
 
-	// A createTemplate() on a receiver only the trace can type (a parameter, a local) or none can: the trace decides
-	// whether it creates a template.
-
 	/**
+	 * Whether the call is a createTemplate() on a receiver only the trace can type (a parameter, a local) or none can,
+	 * left to the trace.
+	 *
 	 * @param MethodCall|StaticCall $call
 	 */
 	private function onAnUntypedReceiver(Node $call, ClassReflection $classReflection): bool
@@ -810,10 +824,10 @@ final class RenderFactsAssembler
 		return $chain;
 	}
 
-	// The traits the class itself uses and the traits those use - not its parents' traits, which the
-	// parents' own turn in the ancestor chain walks with the right lexical class.
-
 	/**
+	 * The traits the class itself uses and the traits those use, not its parents' traits: each ancestor of the chain
+	 * walks its own with the right lexical class.
+	 *
 	 * @return array<string, ClassReflection>
 	 */
 	private static function usedTraits(ClassReflection $class): array
@@ -835,12 +849,11 @@ final class RenderFactsAssembler
 		return $traits;
 	}
 
-	// The methods of the class the trace ran that may name its template class: first-party ones, and the resolved
-	// createTemplate() wherever it is declared (the Nette model's own is not run). In the order of the class chain, then
-	// of the files and lines, so the first candidate of a channel is the nearest one.
-
 	/**
-	 * @return list<array{ClassMethod, ClassReflection}>
+	 * The methods of the class the trace ran that may name its template class: first-party ones and the resolved
+	 * createTemplate(), nearest first.
+	 *
+	 * @return list<array{ClassMethod, ClassReflection}> in the order of the class chain, then of the files and lines
 	 */
 	private function runBodies(ClassReflection $entryClass): array
 	{
@@ -874,8 +887,12 @@ final class RenderFactsAssembler
 		return $ordered;
 	}
 
-	// Nette dispatch names firstUpper() the suffix, so a lowercase (or absent) follow-up
-	// character can never round-trip to this method name.
+	/**
+	 * The view a dispatch method name gives: Nette upper-cases the first character of the suffix, so a lowercase or
+	 * absent one never dispatches.
+	 *
+	 * @return string|null null for a name that is no dispatch method of the prefix
+	 */
 	private static function dispatchSuffixOf(string $name, string $prefix): ?string
 	{
 		$prefixLength = strlen($prefix);
@@ -939,8 +956,7 @@ final class RenderFactsAssembler
 			return ['certainty' => $certainty, 'sites' => $sites, 'sources' => $sources];
 		}
 
-		// Any definite deriver settles membership - the strongest contribution wins. Unlike write
-		// certainty, this answers "is the name in the set", not "does this write always run".
+		// Any definite deriver settles membership of the name in the set, unlike the certainty of a write.
 		return [
 			'certainty' => $existing['certainty'] === Certainty::HAPPENS ? Certainty::HAPPENS : $certainty,
 			'sites' => array_merge($existing['sites'], $sites),

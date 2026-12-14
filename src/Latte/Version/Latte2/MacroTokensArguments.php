@@ -8,10 +8,10 @@ use function ltrim;
 use function strpos;
 use function trim;
 
-// The MacroTokens grammar every Latte 2 consumer of an argument list used to run itself:
-// `name: expr` / `name => expr` pairs, `(expand)` and `...` spreads, items keyed by a string literal
-// or an expression (`$k => expr`) and bare expressions, comma-separated at depth 0. A symbol not
-// followed by `=>`/`:` is the start of a bare expression.
+/**
+ * Parses a Latte 2 argument list: `name: expr`/`name => expr` pairs, `(expand)` and `...` spreads, keyed items and
+ * bare expressions, comma-separated at depth 0.
+ */
 final class MacroTokensArguments
 {
 

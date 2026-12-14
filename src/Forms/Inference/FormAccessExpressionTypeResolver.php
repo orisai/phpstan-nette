@@ -122,8 +122,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		$this->catalog = $catalogReader;
 		$this->shapes = $shapes;
 		$this->submitters = new SubmitterContext($model);
-		// PHPStan builds type extensions with the container, before the reflection provider knows the
-		// analysed paths (and in the stub validator's container too), so validate on first use.
+		// PHPStan builds type extensions before the reflection provider knows the analysed paths: validate on first use.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->cache = $cache;
@@ -134,8 +133,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	}
 
 	/**
-	 * Inside an onSuccess callback the form is valid, so getValues() projects the
-	 * post-validation (filled) shape — required fields are non-null/non-empty.
+	 * Whether the expression is inside an onSuccess callback, where getValues() projects the filled shape.
 	 */
 	private function isValidatedContext(Expr $expr, Scope $scope): bool
 	{
@@ -156,9 +154,10 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		return $type === null || !$this->isStored($expr, $scope) ? $type : FormShapeType::unpositioned($type);
 	}
 
-	// A form's shape is the form where the expression is read. A value written elsewhere - the value of an assignment, an
-	// item of an array, what a closure returns or a generator yields - is kept by PHPStan as it was there, while the object
-	// may change through another name before the copy is read: it carries the form's class alone.
+	/**
+	 * Whether the expression is a value PHPStan keeps for a later read (an assigned value, an array item, a returned or
+	 * yielded value), which carries the form's class alone, as the object may change through another name meanwhile.
+	 */
 	private function isStored(Expr $expr, Scope $scope): bool
 	{
 		$file = $scope->getFile();
@@ -291,13 +290,10 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		return $expr instanceof CallLike ? $this->callResultType($expr, $scope) : null;
 	}
 
-	// A read FormShapeUnknownAccessRule reports as certainly missing at the read is PHPStan's error type, decided by the
-	// rule's own judge, so PHPStan adds nothing on what follows the read; the same name read by `getComponent($name,
-	// false)` is null, and a hop of an existence check FormExistenceCheckConstantRule reports as never held is an error
-	// too. A read decided at the end of the run stays the
-	// component model's type.
-
 	/**
+	 * Whether FormShapeUnknownAccessRule's judge reports the read as certainly missing at the read, which types it as
+	 * PHPStan's error type (null for `getComponent($name, false)`).
+	 *
 	 * @param ArrayDimFetch|MethodCall $expr
 	 * @param Scope&DependencyTracker $scope
 	 */
@@ -322,8 +318,10 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		}
 	}
 
-	// PHPStan asks the extension before the type a condition specified for the expression, so a read under
-	// `if ($form['x']->getValue())` keeps that narrowing only through the intersection.
+	/**
+	 * Intersects the answer with the type a condition specified for the expression, which PHPStan asks only after the
+	 * extension.
+	 */
 	private function narrowed(Expr $expr, Type $type, Scope $scope, string $key): Type
 	{
 		if (!$scope->hasExpressionType($expr)->yes()) {
@@ -340,13 +338,10 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		return $narrowed instanceof NeverType ? $type : $narrowed;
 	}
 
-	// A local the trace holds a form in at the read: one the body created and no container holds (a form read through a
-	// local alias of a component is the component's), on every path reaching the read. Only a local PHPStan already
-	// knows holds a forms container is asked, so a body holding none is never traced; the trace answers each body once
-	// and keeps the answer in the shape store. A rebound local holds the object the last assignment reaching the read
-	// gave it, which never got the names added to the one it held before (TracedLocalFormPositions TP-05).
-
 	/**
+	 * The type of a local the trace holds a form in at the read: one the body created and no container holds, on every
+	 * path reaching the read.
+	 *
 	 * @param Scope&DependencyTracker $scope
 	 */
 	private function variableType(Variable $expr, Scope $scope): ?Type
@@ -363,11 +358,10 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		));
 	}
 
-	// The object a call gives where the body reads it (`$this->create()['x']`), as the body's trace holds the call's
-	// result: a call whose body the trace does not follow gives nothing of the trace. A read by name is the component
-	// tree's.
-
 	/**
+	 * The object a call gives where the body reads it (`$this->create()['x']`), as the body's trace holds the call's
+	 * result.
+	 *
 	 * @param Scope&DependencyTracker $scope
 	 */
 	private function callResultType(CallLike $expr, Scope $scope): ?Type
@@ -394,8 +388,9 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		));
 	}
 
-	// Only a call a method or an offset is called on reads its result where it is made: the body's trace is asked for
-	// no other call.
+	/**
+	 * Whether a method or an offset is called on the call's result, the only calls the body's trace is asked for.
+	 */
 	private function isReceiver(CallLike $expr, Scope $scope): bool
 	{
 		$file = $scope->getFile();
@@ -419,11 +414,10 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		return isset($this->receiverCalls[$file][$expr->getStartFilePos() . ':' . $expr->getEndFilePos()]);
 	}
 
-	// The type a first-party callee declares, as the variants of its signature give it: the call's own type is the one
-	// this resolver gives, and asking the scope for it inside its resolution keeps the type without the trace's answer.
-	// A method of a package is typed by the package's model (`addText()`, `addContainer()`).
-
 	/**
+	 * The type a first-party callee declares, from its signature's variants, never from the scope, which would cache
+	 * the call's type without the trace's answer.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall|FuncCall $expr
 	 */
 	private function declaredReturn(CallLike $expr, Scope $scope): ?Type
@@ -559,8 +553,9 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		return $this->replayed($this->shapes->local($class->getName(), $function->getName(), $name, $at));
 	}
 
-	// The object at the read is taken where the body created it or a container it created holds it (an object read
-	// through a local alias of a component is the component's, which the local's own type carries).
+	/**
+	 * Replays the dependencies of the trace's answer into the active frames.
+	 */
 	private function replayed(LocalAnswer $answer): LocalAnswer
 	{
 		$this->cache->recorder()->replay($answer->getDependencies());
@@ -568,11 +563,9 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		return $answer;
 	}
 
-	// PHPStan 2.3 resolves a variable's carrier outside Scope::getType(), while the analyzer's own
-	// getType() of that variable inside the resolution caches the uncarried type in the scope, so
-	// a receiver read through the scope can miss the carrier.
-
 	/**
+	 * The receiver's type, for a variable the trace's before the scope's: the scope can hold the type without its carrier.
+	 *
 	 * @param Scope&DependencyTracker $scope
 	 */
 	private function receiverType(Expr $var, Scope $scope): Type
@@ -598,11 +591,6 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		try {
 			$baseType = $this->receiverType($expr->var, $scope);
 			if ($baseType instanceof FormReplicatorType) {
-				// Delegates to the type's own getOffsetValueType(): an integer offset is the inner
-				// row (identical to the old hard-coded reconstruction below), a constant string
-				// matching a child added straight onto the replicator holder (e.g. an "addNode"
-				// submit button) is THAT child's type, and anything else degrades to IComponent -
-				// never hard-coding the row for every offset regardless of what it actually is.
 				return $baseType->getOffsetValueType($scope->getType($expr->dim));
 			}
 
@@ -620,11 +608,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				return null;
 			}
 
-			// Nette's Container::getComponent() splits a name on IComponent::NameSeparator and descends
-			// recursively (vendor/nette/component-model/src/ComponentModel/Container.php:116), so
-			// $form['filter']['rep-addNode'] is the SAME lookup as $form['filter']['rep']['addNode'] at
-			// runtime. Both spellings go through the shared ShapePath walk here; a name with no
-			// separator is a one-segment path, which the projector resolves with plain offset().
+			// Nette splits a name on IComponent::NameSeparator, so `['rep-addNode']` is the lookup `['rep']['addNode']`.
 			if (count($strings) === 1) {
 				$type = FormShapeProjector::offsetPath($baseType->getFormShape(), ComponentPath::split($strings[0]));
 
@@ -767,22 +751,8 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 	}
 
 	/**
-	 * getValues($class) named a class, and which class decides whether the form's own values shape goes
-	 * into it: a universal CRATE (ArrayHash, stdClass) is a bag Nette fills with the form's fields and
-	 * carries no members of its own, so the projection is the only thing that can type a field read on
-	 * it, while a mapped DTO declares its own properties and PHPStan types those natively.
-	 * FormValuesProjector::isUniversalCrate() is the one place that line is drawn, asked here and by
-	 * FormGetValuesDynamicReturnTypeExtension, which is the channel the same call takes when the
-	 * receiver is not a tracked local.
-	 *
-	 * This used to hand back the bare class for BOTH, so `$form->getValues(stdClass::class)` resolved to
-	 * `stdClass` with every field `mixed` inside the file that builds the form, while
-	 * `$this['form']->getValues(stdClass::class)` in the same class kept `stdClass{name: string, …}`.
-	 * The no-arg spelling never lost anything, which is why the gap survived: it is the crate ARGUMENT
-	 * that was unreachable for the projection.
-	 *
-	 * A class-string the analysis cannot resolve to exactly one class name keeps the bare answer, which
-	 * is the degrade this method already had - there is no shape to choose a crate for.
+	 * The type of getValues($class): a universal crate (ArrayHash, stdClass) filled with the form's values shape, a
+	 * mapped DTO carrying the shape, or the bare class when the class-string names no single class.
 	 */
 	private function crateType(Type $argType, FormShape $shape, bool $filled): Type
 	{
@@ -806,8 +776,9 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		return count($strings) === 1 && $strings[0]->getValue() === 'array';
 	}
 
-	// SmartObject reads `$form->values` through getValues(), so the property is typed as that call wherever it is
-	// answered: by the methodCallType() above for a tracked local, by FormGetValuesDynamicReturnTypeExtension otherwise.
+	/**
+	 * Types `$form->values` as the getValues() call SmartObject reads it through.
+	 */
 	private function valuesPropertyType(PropertyFetch $expr, Scope $scope): ?Type
 	{
 		$guardKey = $scope->getFile() . '|' . spl_object_id($expr);

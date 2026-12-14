@@ -13,8 +13,10 @@ use PhpParser\Node\Identifier;
 use function array_key_exists;
 use function is_string;
 
-// The parent accessor calls of one traced body, by position, what each read of a named child in it finds, what each
-// clone in it copies, and the files the trace read.
+/**
+ * The parent accessor calls of one traced body, by position, what each read of a named child in it finds, what each
+ * clone in it copies, and the files the trace read.
+ */
 final class AttachmentTrace
 {
 
@@ -81,8 +83,10 @@ final class AttachmentTrace
 		return $receiver->getStartFilePos() . ':' . $receiver->getEndFilePos() . ':' . $name;
 	}
 
-	// A local, `$this`, a property of `$this` or a child of either read by literal names: what the path holds there, with
-	// no call evaluated again.
+	/**
+	 * Whether the expression is a local, `$this`, a property of `$this` or a child of either read by literal names:
+	 * what the path holds there, with no call evaluated again.
+	 */
 	public static function holdsValueOf(Expr $expr): bool
 	{
 		while ($expr instanceof ArrayDimFetch) {
@@ -100,34 +104,32 @@ final class AttachmentTrace
 		return $expr instanceof Variable && is_string($expr->name);
 	}
 
-	// Whether the receiver holds the child once the read has run, on every path reaching it, the reasons it may hold
-	// children the trace does not name, and whether the receiver is the traced object alone.
-
 	/**
-	 * @return array{Certainty::*, list<string>, bool}|null
+	 * @return array{Certainty::*, list<string>, bool}|null whether the receiver holds the child once the read has run
+	 *   on every path, the reasons it may hold children the trace does not name, and whether the receiver is the traced
+	 *   object alone
 	 */
 	public function readAt(Expr $receiver, string $name): ?array
 	{
 		return $this->reads[self::readKey($receiver, $name)] ?? null;
 	}
 
-	// The classes of the forms containers attached to every object a clone copies, on every path reaching it, directly
-	// or under children, and the classes of those children; null where a path may copy none.
-
 	/**
-	 * @return array{non-empty-list<string>, list<string>}|null
+	 * @return array{non-empty-list<string>, list<string>}|null the classes of the forms containers attached to every
+	 *   object the clone copies on every path, directly or under children, and the classes of those children; null
+	 *   where a path may copy none
 	 */
 	public function formsClonedAt(Expr $operation): ?array
 	{
 		return $this->clones[self::cloneKey($operation)] ?? null;
 	}
 
-	// For a clone of `$this` not proven on every path, each path reaching it as the alternatives proving it: a name every
-	// object `$this` may hold under which must be a form, with the forms the path holds there, or null for a path the trace
-	// proves alone (AttachmentTraceHooks::getDeferred()); null where a path proves nothing or every path is proven.
-
 	/**
-	 * @return non-empty-list<list<array{string|null, list<string>}>>|null
+	 * For a clone of `$this` not proven on every path, each path reaching it as the alternatives proving it: a name
+	 * whose objects must be forms, with the forms the path holds there, or null for a path proven alone.
+	 *
+	 * @return non-empty-list<list<array{string|null, list<string>}>>|null null where a path proves nothing or every
+	 *   path is proven
 	 */
 	public function deferredAt(Expr $operation): ?array
 	{
@@ -137,13 +139,14 @@ final class AttachmentTrace
 		return $paths === null || $paths === [] || ($this->clones[$key] ?? null) !== null ? null : $paths;
 	}
 
-	// Whether some path of the trace reached the clone.
 	public function reachesClone(Expr $operation): bool
 	{
 		return array_key_exists(self::cloneKey($operation), $this->clones);
 	}
 
-	// Whether the node of the traced body lies in an arm the trace proves no path enters (RefusedArms).
+	/**
+	 * Whether the node of the traced body lies in an arm the trace proves no path enters.
+	 */
 	public function isRefused(Node $node): bool
 	{
 		return $this->refusedArms !== null && $this->refusedArms->holds($node);
@@ -162,19 +165,19 @@ final class AttachmentTrace
 		return $this->readFiles;
 	}
 
-	// The class hierarchy values (extension class, key) the closed-project answers of the trace rest on.
-
 	/**
-	 * @return list<array{string, string}>
+	 * The class hierarchy values the closed-project answers of the trace rest on.
+	 *
+	 * @return list<array{string, string}> extension class and key
 	 */
 	public function getValueDependencies(): array
 	{
 		return $this->valueDependencies;
 	}
 
-	// What the closed-project answers of the trace assume, for the tip of a certain finding.
-
 	/**
+	 * What the closed-project answers of the trace assume, for the tip of a certain finding.
+	 *
 	 * @return list<string>
 	 */
 	public function getClosedTips(): array

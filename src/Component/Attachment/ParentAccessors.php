@@ -13,43 +13,8 @@ use function array_key_exists;
 use function array_keys;
 
 /**
- * The methods that reach `Component::lookup()` and let it THROW, and the argument at each call site
- * that decides whether it does.
- *
- * `lookup()` walks upward from `$this->parent`. On a component with no parent the walk never starts,
- * and with `$throw` left at its default it raises `Nette\InvalidStateException` instead of answering
- * null. Everything in the family below is that one method wearing a different name, so the whole
- * table is a statement about which spelling routes there and where its `$throw` sits - not about
- * what any of them returns.
- *
- * The table is keyed by DECLARING class, never by receiver class, because Nette overrides several of
- * these to stop throwing: `Nette\Forms\Form::getForm()` returns `$this`, and `Presenter` does the
- * same for `getPresenter()`, `getPresenterIfExists()` and `getUniqueId()`. Keying on the receiver
- * would claim a form throws when asked for its own form. Resolving the declaring class also makes a
- * project override drop out of the table by construction, which is the safe direction: an override
- * this cannot read claims nothing.
- *
- * `Nette\Application\UI\Component::getPresenter()` is the entry no signature read would produce. On
- * nette/application 3.1 it declares NO parameters and takes one anyway (3.2 declares `bool $throw = true`):
- *
- *     public function getPresenter(): ?Presenter
- *     {
- *         if (func_num_args()) { trigger_error(…); $throw = func_get_arg(0); }
- *         return $this->lookup(Presenter::class, $throw ?? true);
- *     }
- *
- * so `getPresenter(false)` is legal (with a deprecation) while looking like an arity error, and
- * older Nette declared the parameter outright. Argument 0 is therefore recorded as its `$throw`
- * although reflection reports the method as taking none. That single fact is the reason this table
- * is a vendor fact WITH A VERSION rather than a constant, and the reason
- * ComponentModelApiFreshnessTest runs the installed code rather than comparing a copied signature:
- * every entry here is behaviourally re-derived on each run of `make phpstan-forms-vendor-fresh`,
- * and a lookup-backed accessor Nette adds later fails that gate rather than silently going
- * unreported.
- *
- * `Nette\Application\UI\Component::getUniqueId()` has no `$throw` at all - it hands `lookupPath()`
- * a hardcoded `true` - so it is recorded with a null argument index, meaning it throws whenever the
- * receiver is detached.
+ * The methods that reach `Component::lookup()` and let it throw on a component with no parent, by declaring class, and
+ * the argument at each call site that decides whether they do.
  */
 final class ParentAccessors
 {
@@ -83,10 +48,6 @@ final class ParentAccessors
 	];
 
 	/**
-	 * The spelling of the same question that answers null instead of throwing. `getUniqueId()` has
-	 * none: an id is a path through ancestors and there is no path to hand back.
-	 */
-	/**
 	 * Methods that throw on a detached component because they call an accessor of the table above: method => declaring
 	 * class => that accessor. Whether they throw is the accessor's answer for the receiver (a presenter answers itself).
 	 */
@@ -100,6 +61,7 @@ final class ParentAccessors
 		'getSnippetId' => [UiControl::class => self::GET_UNIQUE_ID],
 	];
 
+	/** The spelling of the same question that answers null instead of throwing; `getUniqueId()` has none. */
 	private const NO_THROW_SPELLING = [
 		self::LOOKUP => 'lookup($type, false)',
 		self::LOOKUP_PATH => 'lookupPath($type, false)',
@@ -113,8 +75,7 @@ final class ParentAccessors
 	}
 
 	/**
-	 * The names worth looking at, as a lookup set. It is the cheap gate the walk runs before it
-	 * builds any state at all: a body that never spells one of these can produce no report.
+	 * The methods of both tables, as a lookup set: a body spelling none of them gives no report.
 	 *
 	 * @return array<string, true>
 	 */
@@ -130,23 +91,26 @@ final class ParentAccessors
 	}
 
 	/**
-	 * Null means the method takes no $throw and throws unconditionally on a detached receiver, so
-	 * callers must have asked isThrowingAccessor() first - a pair this does not know answers null
-	 * too, and reading that as "always throws" would report on any method sharing a name.
+	 * Ask isThrowingAccessor() first: a pair this does not know answers null too.
+	 *
+	 * @return int|null the argument index of `$throw`, null where the method takes none and always throws on a detached
+	 *   receiver
 	 */
 	public static function throwArgument(string $declaringClass, string $method): ?int
 	{
 		return self::THROW_ARGUMENT[$method][$declaringClass] ?? null;
 	}
 
-	// The accessor a method of the second table calls, null for any other method.
+	/**
+	 * @return string|null the accessor a method of THROUGH_ACCESSOR calls, null for any other method
+	 */
 	public static function throughAccessor(string $declaringClass, string $method): ?string
 	{
 		return self::THROUGH_ACCESSOR[$method][$declaringClass] ?? null;
 	}
 
 	/**
-	 * The second table, flattened, for the freshness gate.
+	 * THROUGH_ACCESSOR, flattened.
 	 *
 	 * @return list<array{class-string, string, string}> declaring class, method, accessor
 	 */
@@ -168,7 +132,7 @@ final class ParentAccessors
 	}
 
 	/**
-	 * The whole table, flattened, for the freshness gate to re-derive entry by entry.
+	 * THROW_ARGUMENT, flattened.
 	 *
 	 * @return list<array{string, string, int|null}> declaring class, method, $throw argument index
 	 */

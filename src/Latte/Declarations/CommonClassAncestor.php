@@ -7,15 +7,10 @@ use function get_parent_class;
 use function is_a;
 use function ltrim;
 
-// The widening two disagreeing renderer types fold to. The true type of a variable in a template
-// rendered by R1..Rn is the UNION of their types, so any common supertype over-approximates it and
-// can only miss findings, never invent them; the deepest common class is the tightest such answer.
-//
-// A union would be tighter still, and is rejected on message size - a layout shared by dozens of
-// presenters would carry a dozens-wide union in its injected @var and in every error it produces.
-//
-// Classes only: class_exists() answers false for an interface, so two types sharing only an
-// interface widen to mixed rather than to that interface.
+/**
+ * The deepest common class ancestor two disagreeing renderer types widen to; `mixed` for types sharing only an
+ * interface or not bare class names.
+ */
 final class CommonClassAncestor
 {
 
@@ -34,14 +29,11 @@ final class CommonClassAncestor
 		$left = ltrim($a, '\\');
 		$right = ltrim($b, '\\');
 
-		// class_exists() is the same gate FactoryProvidedVars::readTemplateClass() uses; a docblock
-		// type that is no bare class name (a union, a generic) falls through to the no-answer below.
 		if (!RuntimeClasses::isClass($left) || !RuntimeClasses::isClass($right)) {
 			return self::NO_COMMON_ANCESTOR;
 		}
 
-		// Emitted with a leading backslash because compiled templates carry NO namespace - a bare
-		// name in an injected @var resolves to the global one.
+		// Compiled templates have no namespace, so the name is fully qualified.
 		foreach (self::chain($left) as $candidate) {
 			if (is_a($right, $candidate, true)) {
 				return '\\' . $candidate;

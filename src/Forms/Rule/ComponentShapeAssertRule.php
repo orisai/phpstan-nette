@@ -8,9 +8,8 @@ use PHPStan\Analyser\Scope;
 use function count;
 
 /**
- * The assert counterpart of ComponentShapeDumpRule: renders the resolved shape of the first
- * argument the same way dumpComponent does and reports a mismatch against the literal second
- * argument. Modelled on PHPStan's own assertType test helper.
+ * The assert counterpart of ComponentShapeDumpRule: reports a mismatch of the first argument's shape, rendered as
+ * dumpComponent renders it, against the literal second argument.
  */
 final class ComponentShapeAssertRule extends BaseDumpAssertRule
 {

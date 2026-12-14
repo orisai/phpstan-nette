@@ -29,18 +29,14 @@ use const JSON_UNESCAPED_SLASHES;
 use const JSON_UNESCAPED_UNICODE;
 
 /**
+ * Every first-party write that may add a child to a container, and every call handing a value that may be an object to
+ * other code, as plain facts per file read from the syntax, kept in one cache entry under each file's content hash.
+ *
  * @phpstan-type Entry array{string, list<Declaration>, string}
  * @phpstan-type Run array{string|null, string, list<array{ComponentAdd::ADD|ComponentAdd::HAND, list<list<string>>, list<string>, list<string>, int, array<int|string, list<string>>, string|null, 7?: list<string>}>}
  * @phpstan-import-type AddData from ComponentAdd
  * @phpstan-import-type Declaration from DeclaredHierarchy
  */
-// Every first-party write that may add a child to a container, as plain facts per file: `addComponent()`,
-// `offsetSet()`, an element write (`$x['name'] = …`, `$x[] = …`, `??=`, `++`, destructuring and `foreach` targets), a
-// dynamic method call and a callable array that may name either, each with the name it adds (a literal, a class
-// constant, or none) and the origins its receiver may come from; and every call handing a value that may be an object
-// to another function, method or constructor, which may be code the index does not read. The facts of a file a run
-// analyses its worker reads from the file's own syntax tree (TypedAddsCollector); those of every other file are read
-// here on demand, at the end of the run, and kept in one cache entry, each file's facts under its content hash.
 final class ComponentAddIndex implements AddFacts
 {
 
@@ -100,8 +96,10 @@ final class ComponentAddIndex implements AddFacts
 		$this->configSalt = $configSalt;
 	}
 
-	// What else than a file's content its facts depend on: the parser's PHP version and the configuration's salt, which
-	// holds what of PHP's own functions a reflection reads (which write by reference).
+	/**
+	 * What else than a file's content its facts depend on: the parser's PHP version and the configuration's salt, which
+	 * holds what of PHP's own functions a reflection reads (which write by reference).
+	 */
 	public static function runtime(?PhpVersion $phpVersion, ?PhpstanConfigSalt $configSalt): string
 	{
 		return ($phpVersion === null ? '' : $phpVersion->getVersionId()) . '|'
@@ -216,12 +214,11 @@ final class ComponentAddIndex implements AddFacts
 		return $overrides;
 	}
 
-	// The entry of every first-party file in the order of their paths, null for a file given, read on demand otherwise
-	// and kept for later runs.
-
 	/**
+	 * The entry of every first-party file in the order of their paths, read on demand and kept for later runs.
+	 *
 	 * @param array<string, mixed> $given
-	 * @return array<string, Entry|null>
+	 * @return array<string, Entry|null> null for a file given
 	 */
 	public function entriesExcept(array $given): array
 	{
@@ -279,9 +276,9 @@ final class ComponentAddIndex implements AddFacts
 		return Instances::incomplete();
 	}
 
-	// Whether the given files are every first-party file.
-
 	/**
+	 * Whether the given files are every first-party file.
+	 *
 	 * @param array<string, mixed> $given
 	 */
 	public function covers(array $given): bool
@@ -295,7 +292,7 @@ final class ComponentAddIndex implements AddFacts
 		return true;
 	}
 
-	// Forgets the facts read in this process.
+	/** Forgets the facts read in this process. */
 	public function release(): void
 	{
 		$this->stored = null;
@@ -403,10 +400,10 @@ final class ComponentAddIndex implements AddFacts
 		return $this->stored;
 	}
 
-	// A file's facts as JSON, each run of facts of one class and member under one head; a file spelling a name that is
-	// not valid UTF-8 serialised.
-
 	/**
+	 * A file's facts as JSON, each run of facts of one class and member under one head; a file spelling a name that is
+	 * not valid UTF-8 serialised.
+	 *
 	 * @param list<AddData> $adds
 	 */
 	public static function encode(array $adds): string
@@ -427,7 +424,7 @@ final class ComponentAddIndex implements AddFacts
 		try {
 			return json_encode($runs, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 		} catch (JsonException $e) {
-			// A name that is not valid UTF-8: transported from a worker, the facts have to be ASCII (Packed).
+			// A name that is not valid UTF-8, which PHPStan's transport from a worker does not survive.
 			return 'b' . base64_encode(serialize($adds));
 		}
 	}

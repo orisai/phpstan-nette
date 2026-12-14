@@ -11,9 +11,10 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 
-// Whether a type proves a component: its object part is a component class, a class not known or an object of no known
-// class; `mixed` is judged by the rulings on it, not here. What an array or an iterable may hold is read level by
-// level, a type seen before (a recursive type unfolds to itself) ending its branch.
+/**
+ * Whether a type proves a component: its object part is a component class, a class not known or an object of no known
+ * class; `mixed` does not, its callers judge it.
+ */
 final class ComponentTypes
 {
 
@@ -47,8 +48,10 @@ final class ComponentTypes
 		return false;
 	}
 
-	// Whether a value of an array or an iterable of the type, at any depth, may be a component; deeper than MAX_DEPTH
-	// levels of different types it may.
+	/**
+	 * Whether a value of an array or an iterable of the type, at any depth, may be a component; a type seen before ends
+	 * its branch, and deeper than MAX_DEPTH levels of different types it may.
+	 */
 	public static function mayContainComponent(Type $type, ReflectionProvider $reflectionProvider): bool
 	{
 		$seen = [];

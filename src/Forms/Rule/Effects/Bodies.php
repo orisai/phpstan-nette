@@ -10,9 +10,10 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 
-// The tracing core's variable effects of a body the read point asks about: a function-like's, or of statements no
-// function-like holds (a file's or a namespace's top level, a closure's statements handed alone), which the core keeps
-// on the list's first statement, so they live as long as the parsed file.
+/**
+ * The tracing core's variable effects of a body the read point asks about: a function-like's, or of statements no
+ * function-like holds, kept on the list's first statement as long as the parsed file lives.
+ */
 final class Bodies
 {
 

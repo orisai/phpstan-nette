@@ -13,21 +13,8 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 
 /**
- * The declared `?Presenter` on a throwing accessor is a lie on the default path.
- *
- * `Component::lookup()` answers null only when it is told not to throw; with `$throw` true - which
- * every one of these leaves as its default - the not-found case raises instead of returning. So
- * `getPresenter()`, `getForm()`, `lookup($type)` and `lookupPath()` never hand back null, and the
- * nullable return type they declare describes their OTHER call site, the one that passes false.
- *
- * The narrowing is therefore per call site rather than per method, off the same
- * ThrowingAccessorCall the unattached-access rule asks, and it degrades to the declared type
- * wherever the `$throw` argument cannot be read. `getPresenterIfExists()` is untouched: it is the
- * honestly nullable member of the family and the spelling this rule's tips point people at.
- *
- * The receiver class is the root of the whole component model, so one extension covers every
- * declaring class in the table; which of them is being called is decided by the table, not by the
- * registration.
+ * Removes the declared null of a parent accessor at each call site where `$throw` reads as true or is absent, as the
+ * accessor throws there instead of answering null.
  */
 final class ParentAccessorReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {
@@ -38,8 +25,7 @@ final class ParentAccessorReturnTypeExtension implements DynamicMethodReturnType
 
 	public function __construct(ConfigurationGuard $guard, bool $enabled)
 	{
-		// PHPStan builds type extensions with the container, before the reflection provider knows the
-		// analysed paths (and in the stub validator's container too), so validate on first use.
+		// PHPStan builds type extensions before the reflection provider knows the analysed paths: validate on use.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 	}
@@ -59,13 +45,8 @@ final class ParentAccessorReturnTypeExtension implements DynamicMethodReturnType
 
 		$name = $methodReflection->getName();
 
-		// lookup() is already claimed by phpstan-nette's own
-		// ComponentLookupDynamicReturnTypeExtension, which is registered for the same class and
-		// answers a Type unconditionally, so whichever of the two the container happens to order
-		// first would win. Standing aside is what makes the outcome deterministic rather than a
-		// registration-order accident; the cost is that its narrowing stays the partial one it has
-		// always been - null removed only where $throw is spelled out as true, not where it is left
-		// at the default that also throws.
+		// phpstan-nette's own extension answers lookup() of the same class unconditionally: standing aside keeps the
+		// result independent of the registration order.
 		if ($name === ParentAccessors::LOOKUP) {
 			return false;
 		}

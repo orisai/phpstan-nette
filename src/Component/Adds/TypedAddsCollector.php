@@ -28,6 +28,9 @@ use function strtolower;
 use function substr;
 
 /**
+ * The facts of the analysed file that may give a reason, its declarations with the methods a judgement asks about, and
+ * the sites of the facts kept; an empty array for a file that has none, so the end of the run knows it was analysed.
+ *
  * @phpstan-type FileAdds array{string, string, list<list<list<string>>>, string}|array{}
  * @phpstan-type Extracted array{list<AddData>, list<Declaration>, list<list<list<string>>>, array<int, true>, References}
  * @phpstan-type InstanceFacts array{list<string>, array<string, list<string>>, list<array{string, string, list<string>|null, list<string>}>, array<string, array{list<string>, list<string>}>, list<array{string, string, int, list<string>, bool}>, list<string>}
@@ -40,11 +43,6 @@ use function substr;
  *
  * @implements Collector<FileNode, FileAdds>
  */
-// The facts of the analysed file that may give a reason (ComponentAdds::mayGiveReason()), the declarations with the
-// methods a judgement asks about (a line each, encodeDeclarations()), and the sites of the facts kept; an empty array
-// for a file that has none, so the end of the run knows the file was analysed. What the extractor reads of a PHP file
-// is kept in PHPStan's cache directory under the file's content hash, so a run analysing an unchanged file does not
-// walk it again.
 final class TypedAddsCollector implements Collector
 {
 
@@ -276,16 +274,14 @@ final class TypedAddsCollector implements Collector
 		];
 	}
 
-	// What Instances needs of the file: the methods it names otherwise than by a call, those it calls on `$this` by the
-	// class calling them, the markers with the classes their receivers may be, the methods of its classes only a call
-	// the analysis sees can enter, the instances its calls of methods hand, and the methods it calls on other
-	// receivers; null where it has none of them.
-
 	/**
 	 * @param list<AddData> $adds
 	 * @param list<Declaration> $declarations
 	 * @param References $references
-	 * @return InstanceFacts|null
+	 * @return InstanceFacts|null what Instances needs of the file: the methods it names otherwise than by a call, those
+	 *   it calls on `$this` by the calling class, the markers with the classes their receivers may be, the methods of its
+	 *   classes only a call the analysis sees can enter, the instances its calls of methods hand, and the methods it
+	 *   calls on other receivers; null where it has none of them
 	 */
 	private function instanceFacts(array $adds, array $declarations, array $references, ComponentAdds $local): ?array
 	{
@@ -338,6 +334,8 @@ final class TypedAddsCollector implements Collector
 	}
 
 	/**
+	 * The declarations as one string, a line each.
+	 *
 	 * @param list<Declaration> $declarations
 	 */
 	public static function encodeDeclarations(array $declarations): string
@@ -371,11 +369,9 @@ final class TypedAddsCollector implements Collector
 		return $declarations;
 	}
 
-	// The facts of a trait's file a class of the analysed file uses, with whether each may widen, read as the trait's
-	// own worker reads them.
-
 	/**
-	 * @return list<array{AddData, bool}>
+	 * @return list<array{AddData, bool}> the facts of a trait's file a class of the analysed file uses, with whether each
+	 *   may widen, read as the trait's own worker reads them
 	 */
 	private function traitFacts(string $file): array
 	{

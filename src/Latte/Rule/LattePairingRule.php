@@ -66,14 +66,10 @@ final class LattePairingRule implements Rule
 	 */
 	public function processNode(Node $node, Scope $scope): array
 	{
-		// Before any other work: a flag-off consumer must pay no walk or cache cost at all.
 		if (!$this->enabled) {
 			return [];
 		}
 
-		// Compiled LatteTpl_* classes report the .latte file itself as their source - raw Latte
-		// source is unparseable for the walk, and pairing describes hand-written render-side
-		// classes, never compiled template output.
 		if (TemplatePath::is($scope->getFile())) {
 			return [];
 		}
@@ -91,7 +87,7 @@ final class LattePairingRule implements Rule
 			static fn (): PhpRenderFacts => $walk->factsFor($className),
 		);
 
-		// Shared qualification gate: judge() throws on non-qualifying facts by ratified contract.
+		// judge() throws on non-qualifying facts.
 		if (!Qualification::qualifies($facts)) {
 			return [];
 		}
@@ -124,12 +120,10 @@ final class LattePairingRule implements Rule
 		return $errors;
 	}
 
-	// The judge deliberately emits one conflict per declaration candidate (phpdoc and
-	// genericBinding carrying the same declared class are two conflicts); reporting merges them by
-	// (kind, declaredClass, runtimeClass) while keeping every channel named. Public static: the
-	// dumpLattePairing renderer (LatteDebugDumpRule) shares this exact dedup.
-
 	/**
+	 * Merges the judge's conflicts, one per declaration candidate, by kind, declared and runtime class, keeping every
+	 * channel named.
+	 *
 	 * @param list<PairingConflict> $conflicts
 	 * @return list<array{declaredClass: string, runtimeClass: string, declaredChannels: list<string>, runtimeChannels: list<string>, line: int|null}>
 	 */

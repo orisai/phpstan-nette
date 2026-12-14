@@ -12,8 +12,10 @@ use function ksort;
 use function sha1;
 use const SORT_STRING;
 
-// The values extensions declare through DependencyTracker while a body is typed by the scope, recorded into every
-// envelope being computed: no read-set file reflects them, so the envelope re-asks each value's extension.
+/**
+ * The values extensions declare through DependencyTracker while a body is typed by the scope, recorded into every
+ * envelope being computed, which re-asks each value's extension.
+ */
 final class ValueDependencyLog
 {
 
@@ -64,9 +66,9 @@ final class ValueDependencyLog
 		}
 	}
 
-	// Values recorded with what they are now, as their extensions answer.
-
 	/**
+	 * Records the values with what they are now, as their extensions answer.
+	 *
 	 * @param list<array{string, string}> $keys
 	 */
 	public function recordCurrent(array $keys): void
@@ -106,7 +108,9 @@ final class ValueDependencyLog
 		return true;
 	}
 
-	// A value is the same for the whole run, as PHPStan reads it once per run too.
+	/**
+	 * The value an extension answers, asked once per run as PHPStan asks it.
+	 */
 	private function currentValue(string $extensionClass, string $key): ?string
 	{
 		$id = $extensionClass . "\0" . $key;

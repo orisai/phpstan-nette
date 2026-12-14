@@ -17,8 +17,10 @@ use PhpParser\Node\Name;
 use PhpParser\NodeVisitorAbstract;
 use function strtolower;
 
-// Marks the values a statement adds to a container explicitly (an element write, addComponent(), offsetSet()) with the
-// receiver they are added to, and the arguments of is_callable(), which calls nothing.
+/**
+ * Marks the values a statement adds to a container explicitly (an element write, addComponent(), offsetSet()) with the
+ * receiver they are added to, and the arguments of is_callable(), which calls nothing.
+ */
 final class DirectFactoryCallVisitor extends NodeVisitorAbstract
 {
 

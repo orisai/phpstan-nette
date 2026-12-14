@@ -16,11 +16,8 @@ use function strncmp;
 use function strtolower;
 
 /**
- * The factories of form containers the Forms catalog declares, for a body the trace does not follow: a vendor method
- * whose only `@form-adds` names a class (the child named by that parameter), a replicator factory of the catalog
- * (`addDynamic()`, an extension method of Kdyby's replicator: its container under the first argument), and a method a
- * container does not declare natively whose `@method` returns one component class from an `add*()` name, which adds
- * it under its first argument as the walk's naming convention takes it.
+ * The factories of form containers the Forms catalog declares, for a body the trace does not follow (a vendor
+ * `@form-adds` method naming a class, a catalog replicator factory, an `add*()` `@method` returning a component class).
  */
 final class CatalogContainerFactories implements ContainerFactories
 {
@@ -102,11 +99,9 @@ final class CatalogContainerFactories implements ContainerFactories
 		return !$reflection->isInterface() && !$reflection->isAbstract() && $reflection->is(Container::class);
 	}
 
-	// An override of the factory declaring a subclass of the catalog's container it returns (a test double's
-	// `addDynamic(): CustomRepeaterContainer`) creates that subclass.
-
 	/**
-	 * @return class-string
+	 * @return class-string the catalog's container, or the subclass of it an override of the factory declares it
+	 *     returns (`addDynamic(): CustomRepeaterContainer`)
 	 */
 	private function declaredSubclass(?ReflectionMethod $target, string $class): string
 	{

@@ -16,10 +16,8 @@ use function str_repeat;
 use const SORT_STRING;
 
 /**
- * Renders a component shape in PHPStan-shape style, multi-line and indented: a form/container
- * is `ClassName{ field: …, … }`; an input is `ControlClass<write-type, read-type>` (or bare
- * `ControlClass` when $formValues is off); a replicator is `ReplicatorClass<array<int|string, item>>`;
- * an open shape carries a trailing `...<IComponent>` member. $maxDepth truncates deep blocks.
+ * Renders a component shape in PHPStan-shape style, multi-line and indented (`ClassName{ field: …, … }`,
+ * `ControlClass<write-type, read-type>`, `ReplicatorClass<array<int|string, item>>`, an open shape's `...<IComponent>`).
  */
 final class ComponentShapeRenderer
 {
@@ -39,6 +37,10 @@ final class ComponentShapeRenderer
 		$this->acceptedTypeResolver = $acceptedTypeResolver;
 	}
 
+	/**
+	 * @param int|null $maxDepth the depth past which blocks are truncated
+	 * @param bool $formValues false renders an input as its bare control class
+	 */
 	public function render(
 		FormShape $shape,
 		?int $maxDepth = null,
@@ -160,10 +162,6 @@ final class ComponentShapeRenderer
 				. $this->renderSlot($slots[$name], $componentTypes[$name] ?? null);
 		}
 
-		// A componentTypes-only member - a value-less control - so there is no shaped channel above to
-		// read a marker off and its own axis is the one that answers. The three arms above each read
-		// their channel's presence the same way; this member type simply had no presence to read until
-		// componentTypes grew one, so it rendered unmarked whether the control was conditional or not.
 		return $name . $this->optionalMarker($shape->componentTypePresence($name)) . ': '
 			. $this->className($componentTypes[$name] ?? null);
 	}
@@ -237,10 +235,9 @@ final class ComponentShapeRenderer
 	}
 
 	/**
-	 * Every child name across slots, containers, replicators and opaque component types, sorted
-	 * so the dump is deterministic regardless of the order the store recorded them in.
+	 * Every child name across slots, containers, replicators and opaque component types.
 	 *
-	 * @return list<string>
+	 * @return list<string> sorted
 	 */
 	private function orderedChildren(FormShape $shape): array
 	{

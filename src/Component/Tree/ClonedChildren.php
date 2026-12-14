@@ -37,20 +37,21 @@ use function strtolower;
 use function usort;
 
 /**
+ * What a clone copies of the children attached to the object it clones, as the component trace of the body holding it
+ * or the construction of the value's final class answers; at the end of the run, which removals may detach them.
+ *
  * @phpstan-type RemovalSite array{string, Removal}
  * @phpstan-import-type Described from ComponentRemovals
  * @phpstan-import-type Removal from ComponentRemovals
  * @phpstan-import-type Subclass from HierarchyAnswer
  */
-// What a clone copies of the children attached to the object it clones: as the component trace of the method or
-// function holding it answers before the clone's statement runs, or as the construction of the final class the value
-// is of answers; the files read declared to the scope. And, at the end of the run, which collected removals may detach
-// what the construction attached (ComponentRemovalCollector).
 final class ClonedChildren
 {
 
-	// The component model's own API (the detaching methods themselves) and nette/application's classes, none of which
-	// detaches a child unless called to (nette/component-model 3.0 to 4.0, nette/application 3.1 to 3.3).
+	/**
+	 * The component model's own API and nette/application's classes, none of which detaches a child unless called to
+	 * (nette/component-model 3.0 to 4.0, nette/application 3.1 to 3.3).
+	 */
 	private const NOT_DETACHING = ['Nette\\ComponentModel\\', 'Nette\\Application\\'];
 
 	private AttachmentTracer $tracer;
@@ -81,19 +82,14 @@ final class ClonedChildren
 		$this->finality = $finality;
 	}
 
-	// A clone of `$this` the trace proves on some paths only once the class's children of a name are known
-	// (AttachmentTrace::deferredAt()), with what the analysis decides of each name: the classes whose adds the end of the
-	// run judges, the forms the factories or constructors give the objects of the class, and the subclass reasons of the
-	// adds index the analysis judged; kept only where every object of the class is of a class whose factory or
-	// constructor gives forms the trace created keeping nette/forms' __clone() alone, its tree open for nothing but what a
-	// method running after the constructor may add: a final class; in a closed project the class itself with each
-	// concrete scanned subclass overriding the factory (createComponent<Name>() or createComponent(), itself, through a
-	// class between or a trait), or, for an abstract class, each concrete scanned subclass (judgedClasses()). The adds of
-	// every file decide the rest at the end of the run (GuardedClonePendingJudgement). The first array is null where a
-	// path keeps no alternative, the last the reasons naming a subclass that kept a name from being proven.
-
 	/**
-	 * @return array{non-empty-list<non-empty-list<array{string|null, list<string>}>>|null, array<string, array{list<string>, list<string>, list<string>}>, list<string>, list<string>}|null
+	 * A clone of `$this` the trace proves on some paths only once the class's children of a name are known, with what
+	 * the analysis decides of each name; kept only where every object of the class is of a class judged here.
+	 *
+	 * @return array{non-empty-list<non-empty-list<array{string|null, list<string>}>>|null, array<string, array{list<string>, list<string>, list<string>}>, list<string>, list<string>}|null the
+	 *   alternatives of each path (null where a path keeps none), per name the classes whose adds the end of the run
+	 *   judges, the forms given and the subclass reasons, and last the reasons naming a subclass that kept a name from
+	 *   being proven
 	 */
 	public function deferredAt(Expr $clone, Scope $scope): ?array
 	{
@@ -188,17 +184,13 @@ final class ClonedChildren
 		return [$added, array_values(array_unique($forms)), $tips, $judgedReasons];
 	}
 
-	// The classes whose factory and constructor give every object of the class its children under the name, with the
-	// closed project's assumptions and the subclass reasons of the adds index they answer (ComponentAdds); null where the
-	// objects of the class may run a factory not judged here. A final class is its own; an open project judges no other
-	// class; in a closed project the class's concrete scanned subclasses overriding the factory join it, an abstract class
-	// is its concrete scanned subclasses (itself, read as final, where it has none), and a subclass using a trait the index
-	// does not read or an anonymous one among them keeps it unjudged (design-rulings.md, "The outcome a branch is entered
-	// on").
-
 	/**
+	 * The classes whose factory and constructor give every object of the class its children under the name, with the
+	 * closed project's assumptions and the subclass reasons of the adds index they answer.
+	 *
 	 * @param list<string> $refusals
-	 * @return array{non-empty-list<string>, list<string>, list<string>}|null
+	 * @return array{non-empty-list<string>, list<string>, list<string>}|null null where the objects of the class may
+	 *   run a factory not judged here
 	 */
 	private function judgedClasses(
 		ClassReflection $class,
@@ -314,12 +306,13 @@ final class ClonedChildren
 		return false;
 	}
 
-	// The forms the factory or constructor of the class gives its objects under the name, with the closed project's
-	// assumptions of the answer; null where an object they give may be no form the trace created keeping nette/forms'
-	// __clone(), or the class's tree is open for more than what a method running after the constructor may add.
-
 	/**
-	 * @return array{list<string>, list<string>}|null
+	 * The forms the factory or constructor of the class gives its objects under the name, with the closed project's
+	 * assumptions of the answer.
+	 *
+	 * @return array{list<string>, list<string>}|null null where an object they give may be no form the trace created
+	 *   keeping nette/forms' __clone(), or the class's tree is open for more than what a method running after the
+	 *   constructor may add
 	 */
 	private function decidedFor(string $className, string $name, bool $exact, Scope $scope): ?array
 	{
@@ -368,11 +361,10 @@ final class ClonedChildren
 			&& $reflection->getNativeMethod('__clone')->getDeclaringClass()->getName() === FormsContainer::class;
 	}
 
-	// The concrete scanned subclasses of the class a value of it may be in a closed project, whose factories it may run
-	// (the lax reading of design-rulings.md 2026-12-08); none in an open project, where a value reads what its class
-	// defines, for an anonymous subclass, or where the index does not answer. The answer depends on the class's hierarchy.
-
 	/**
+	 * The concrete scanned subclasses of the class a value of it may be in a closed project, whose factories it may
+	 * run; none in an open project, for an anonymous subclass, or where the index does not answer.
+	 *
 	 * @return list<ClassReflection>
 	 */
 	public function concreteSubclasses(ClassReflection $class, Scope $scope): array
@@ -397,12 +389,12 @@ final class ClonedChildren
 		return $subclasses;
 	}
 
-	// The classes of the forms containers attached to every object the clone copies, as children or under children, on
-	// every path reaching it (added, assigned or created through a factory before it), and the classes of the children
-	// between; null where a path may copy none, or inside a closure.
-
 	/**
-	 * @return array{non-empty-list<string>, list<string>}|null
+	 * The forms containers attached to every object the clone copies, as children or under children, on every path
+	 * reaching it.
+	 *
+	 * @return array{non-empty-list<string>, list<string>}|null the classes of the forms and of the children between;
+	 *   null where a path may copy none, or inside a closure
 	 */
 	public function formsAt(Expr $clone, Scope $scope): ?array
 	{
@@ -416,8 +408,10 @@ final class ClonedChildren
 		return $trace->formsClonedAt($clone);
 	}
 
-	// Whether the trace of the body holding the clone of a value it holds proves no path reaches it: no path did, and it
-	// lies in an arm every path the trace handed was refused on (AttachmentTrace::isRefused()).
+	/**
+	 * Whether the trace of the body holding the clone of a value it holds proves no path reaches it: it lies in an arm
+	 * every path the trace handed was refused on.
+	 */
 	public function refusedAt(Expr $clone, Expr $cloned, Scope $scope): bool
 	{
 		$trace = AttachmentTrace::holdsValueOf($cloned) ? $this->tracer->traceAt($scope) : null;
@@ -430,16 +424,13 @@ final class ClonedChildren
 		return !$trace->reachesClone($clone) && $trace->isRefused($clone);
 	}
 
-	// The classes of the forms containers the construction of each class attaches on every path, as children or under
-	// children, and of the children between, where each class is constructed as written (final; in a closed project
-	// one nothing extends, or each of the concrete subclasses running its constructor, AttachmentTracer::
-	// constructedClasses()), the construction neither runs the clone nor lets the object escape, and no code of the
-	// class's hierarchy or of a child's between detaches a child or may detach one; null otherwise. Other code detaching
-	// one is not looked for (the narrow proof, design-rulings.md).
-
 	/**
+	 * The forms containers the construction of each class attaches on every path, as children or under children, where
+	 * each class is constructed as written and nothing in its hierarchy or a child's between may detach a child.
+	 *
 	 * @param non-empty-list<string> $classes
-	 * @return array{non-empty-list<string>, list<string>}|null
+	 * @return array{non-empty-list<string>, list<string>}|null the classes of the forms and of the children between;
+	 *   null otherwise
 	 */
 	public function formsConstructed(array $classes, Expr $clone, Scope $scope): ?array
 	{
@@ -496,9 +487,9 @@ final class ClonedChildren
 		return [array_values(array_unique($forms)), array_values(array_unique($between))];
 	}
 
-	// The closed project's assumptions the construction of the classes rests on (AttachmentTracer::constructionTip()).
-
 	/**
+	 * The closed project's assumptions the construction of the classes rests on.
+	 *
 	 * @param non-empty-list<string> $classes known to reflection
 	 * @return list<string>
 	 */
@@ -515,11 +506,11 @@ final class ClonedChildren
 		return array_values($tips);
 	}
 
-	// Whether code of the class's hierarchy (its methods, inherited or from traits, and property hooks) detaches a child
-	// or may detach one, with the files declaring the hierarchy.
-
 	/**
-	 * @return array{bool, list<string>}
+	 * Whether code of the class's hierarchy (its methods, inherited or from traits, and property hooks) detaches a
+	 * child or may detach one.
+	 *
+	 * @return array{bool, list<string>} the answer and the files declaring the hierarchy
 	 */
 	private function detaching(string $class): array
 	{
@@ -587,8 +578,10 @@ final class ClonedChildren
 		return false;
 	}
 
-	// A call detaching a child, a call by a dynamic name, a function called by a value or through call_user_func(), a
-	// detaching method named in a string, or an unset() of an element (offsetUnset() of a container among them).
+	/**
+	 * A call detaching a child, a call by a dynamic name, a function called by a value or through call_user_func(), a
+	 * detaching method named in a string, or an unset() of an element.
+	 */
 	private static function detaches(Node $body): bool
 	{
 		return (new NodeFinder())->findFirst([$body], static function (Node $node): bool {
@@ -632,11 +625,10 @@ final class ClonedChildren
 		return $described;
 	}
 
-	// The removals of every analysed file, by the file holding the code (a trait's own) and the line, each untyped
-	// parameter waiting for a component given one by the calls that do (ComponentRemovals::fed()), with the site naming
-	// both.
-
 	/**
+	 * The removals of every analysed file, by the file holding the code (a trait's own) and the line, each untyped
+	 * parameter waiting for a component given one by the calls that do.
+	 *
 	 * @return list<RemovalSite>
 	 */
 	public static function removals(CollectedDataNode $node): array
@@ -699,10 +691,9 @@ final class ClonedChildren
 		return $sites;
 	}
 
-	// The sites of the removals that may detach a form from an object of the cloned classes or a child between
-	// (ComponentRemovals::concerns()).
-
 	/**
+	 * The sites of the removals that may detach a form from an object of the cloned classes or a child between.
+	 *
 	 * @param list<RemovalSite> $removals
 	 * @param list<Described> $holders the cloned classes and the children between
 	 * @param list<Described> $held the forms and the children between

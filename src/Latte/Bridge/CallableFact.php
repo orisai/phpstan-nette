@@ -34,36 +34,36 @@ final class CallableFact
 
 	public const OPEN_LOADER = 'filter loader';
 
-	// Template variables passed in an array whose keys the trace cannot read (setParameters($array), render($file,
-	// $array)).
+	/** Template variables passed in an array whose keys the trace cannot read (`setParameters($array)`). */
 	public const OPEN_PARAMETERS = 'parameters array';
 
 	public const OPEN_UNREADABLE = 'unreadable registration';
 
-	// A file included where a local holds the template object: what the file does to it is not traced.
+	/** A file included where a local holds the template object: what the file does to it is not traced. */
 	public const OPEN_INCLUDE = 'include';
 
-	// The template object handed to code the trace does not read: a call it cannot resolve, a body it cannot read.
+	/** The template object handed to code the trace does not read: a call it cannot resolve, a body it cannot read. */
 	public const OPEN_UNREAD_CALL = 'unread call';
 
-	// The template object stored where the trace does not follow it: a property, an array, a local it does not track.
+	/** The template object stored where the trace does not follow it: a property, an array, an untracked local. */
 	public const OPEN_STORED = 'stored';
 
-	// The renderer holding its template handed to code the trace does not read.
+	/** The renderer holding its template handed to code the trace does not read. */
 	public const OPEN_RENDERER_UNREAD_CALL = 'renderer in unread call';
 
-	// The renderer holding its template stored where the trace does not follow it.
+	/** The renderer holding its template stored where the trace does not follow it. */
 	public const OPEN_RENDERER_STORED = 'renderer stored';
 
-	// The renderer's template property given an object the trace does not follow.
+	/** The renderer's template property given an object the trace does not follow. */
 	public const OPEN_REPLACED = 'replaced';
 
-	// A template object whose creation the trace cannot attribute: a createTemplate() on a receiver it cannot type, a
-	// template a parameter or an unread call hands over.
+	/**
+	 * A template object whose creation the trace cannot attribute: a createTemplate() on a receiver it cannot type, a
+	 * template a parameter or an unread call hands over.
+	 */
 	public const OPEN_UNATTRIBUTED = 'unattributed';
 
-	// The template class declaring the variables, which PHPStan's reflection does not know (the method of
-	// the opening names the class).
+	/** The template class declaring the variables is unknown to PHPStan's reflection (the opening's method names it). */
 	public const OPEN_UNLOADABLE_TEMPLATE_CLASS = 'unloadable template class';
 
 	private string $name;
@@ -190,11 +190,9 @@ final class CallableFact
 		return $this->sites;
 	}
 
-	// The callables a name is registered with when they differ between the ways registering it, each with the
-	// renderers registering it; empty when every way registers the one callable of the fact itself.
-
 	/**
-	 * @return list<Variant>
+	 * @return list<Variant> the callables a name is registered with when they differ between the ways registering it,
+	 *   each with its renderers; empty when every way registers the fact's own callable
 	 */
 	public function getVariants(): array
 	{
@@ -237,7 +235,9 @@ final class CallableFact
 		);
 	}
 
-	// The fact as one renderer registers it: each callable of it names the renderer.
+	/**
+	 * The fact as one renderer registers it: each callable of it names the renderer.
+	 */
 	public function renderedBy(string $renderer): self
 	{
 		$variants = [];
@@ -259,10 +259,10 @@ final class CallableFact
 		);
 	}
 
-	// A method's identity is the declaration it runs (`$body`, `file:line`): two classes using one trait method share it.
-	// Registrations of one name have no order the analysis can prove - from different methods of one class, or from
-	// different renderers of one template -, so a name registered with different callables keeps every one of them;
-	// one method two classes reach through a trait is one callable, under the first of their names.
+	/**
+	 * Both facts as one: every distinct callable of the name is kept as a variant; a trait method two classes reach is
+	 * one callable (identified by its declaration, `file:line`), under the first of their names.
+	 */
 	public function mergedWith(self $other): self
 	{
 		$merged = [];

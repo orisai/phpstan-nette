@@ -6,8 +6,10 @@ use PHPStan\Reflection\AdditionalConstructorsExtension;
 use PHPStan\Reflection\ClassReflection;
 use function strtolower;
 
-// The inject methods nette/di calls after the constructor initialise what they assign, as the constructor does, unless
-// the compiled containers create objects of the class and none of them gets the method (ContainerInjections).
+/**
+ * The inject methods nette/di calls after the constructor initialise what they assign, as the constructor does, unless
+ * the compiled containers create objects of the class and none of them gets the method.
+ */
 final class InjectConstructorsExtension implements AdditionalConstructorsExtension
 {
 

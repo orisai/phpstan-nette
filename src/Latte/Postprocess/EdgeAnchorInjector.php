@@ -82,30 +82,10 @@ final class EdgeAnchorInjector
 		$this->includeIsolation = $includeIsolation;
 	}
 
-	// One anchor statement per outgoing file-form/layout-chain edge, injected into every
-	// latteMain_ctx{i} clone this includer has (cloning already ran - DeclarationInjector splices
-	// clones in BEFORE the eliminator traverser this pass runs after). The clone's own numeric
-	// suffix only locates $contexts[$index] - contextsFor() already returns canonicalHash-sorted
-	// contexts (ContextResolver::dedupeAndSort), the same order DeclarationInjector re-derives for
-	// clone naming. The store key's own context-id component is that context's canonicalHash(),
-	// not the ordinal, so a key can never resolve against the wrong context.
-	// Consume-time contract: store lookups key by context canonical hash, so
-	// ContextResolver must derive the identical hash for the identical context - the fingerprint
-	// fold depends on it.
-	//
-	// Block-dispatch sites (KIND_STATIC_BLOCK) ride the SAME per-clone loop above, since
-	// BlockDispatchEliminator - like the file-form eliminators - runs AFTER cloning too: a
-	// same-file target (found in this class's own $methodsByName) already got rewritten to a
-	// direct $this->blockXxx(...) call at the site's line; a target BlockDispatchEliminator
-	// couldn't resolve locally (imported via {import}, or a layout-slot block only an extender
-	// declares) stays a $this->renderBlock(...) call instead (both of BlockDispatchEliminator's
-	// own rewrite attempts fail identically: methodsByName lookup misses, and the vendor-compiled
-	// args are already a literal [] for a cross-file target, never a get_defined_vars() FuncCall
-	// dropGetDefinedVarsArg() could match) - either way the dispatch stays IN PLACE at the site's
-	// line, in the enclosing clone, so the same tryInsertAtLine() line-search finds it. See
-	// buildBlockAnchor()'s own comment for how same-file vs. imported changes the manifest shape.
-
 	/**
+	 * Injects into every latteMain_ctx{i} clone an anchor statement per outgoing file-form, layout-chain and
+	 * block-dispatch edge, right before the statement at the site's line.
+	 *
 	 * @param array<Stmt> $stmts
 	 * @param list<TemplateContext> $contexts
 	 */
@@ -223,17 +203,8 @@ final class EdgeAnchorInjector
 					$allContexts,
 				)
 			) {
-				// A file-form site inside a {block}/{define}/{snippet} body has its line-tagged
-				// statement in that block's own method, never in a clone: the anchor goes next to it
-				// there. The block method is shared by every clone and its params are the UNION of
-				// the contexts' types (DeclarationInjector::buildUnionParams, a union on
-				// disagreement), so a capture there is only the per-context truth when every context
-				// declares the same type for each name it would record - otherwise the edge already
-				// knows better than the block scope and the anchor is skipped (a missed capture is
-				// the safe direction). A block-dispatch site nested in a non-cloned block method
-				// stays unanchored (a wrong-scope capture would be worse than none), as does a
-				// file-form site whose statement vanished; insertAtEnd() is never a fallback here,
-				// it could capture a manifest var AFTER a reassignment below the site's real line.
+				// The block method is shared by every clone, so the anchor goes there only when the contexts agree on the
+				// recorded names; inserting at the method end instead could capture a variable after its reassignment.
 				$this->insertIntoBlockMethod($methodsByName, $site->getLatteLine(), $anchor);
 			}
 		}
@@ -283,18 +254,9 @@ final class EdgeAnchorInjector
 		return $this->makeAnchorExpression($relativePath, $site, $contextId, $manifest, $argItems);
 	}
 
-	// Block-dispatch counterpart of the file-form branch above: BlockDispatchEliminator has
-	// already run by this point (same ordering guarantee as the file-form case), so a SAME-FILE
-	// target's block method already carries its FINAL declared param names (own {define} params
-	// merged with inherited header params) as real PHP Param nodes - reading them directly off
-	// $methodsByName is the single source of truth BlockDispatchEliminator's own rebuildDirectCall()
-	// used to decide the same thing, so there is no risk of the two drifting apart. A target NOT
-	// found in $methodsByName (imported via {import}, or a layout-slot block only an extender
-	// declares) never got a direct-call rewrite either (BlockDispatchEliminator's own methodsByName
-	// lookup fails identically), so the dispatch stays a renderBlock() call - see class doc comment.
-
 	/**
-	 * @param array<string, ClassMethod> $methodsByName
+	 * @param array<string, ClassMethod> $methodsByName the methods of the class, a same-file target's with its final
+	 *     params; a target not among them is dispatched by renderBlock()
 	 */
 	private function buildBlockAnchor(
 		IncludeTarget $site,
@@ -350,16 +312,10 @@ final class EdgeAnchorInjector
 		return new Expression($call, ['startLine' => $site->getLatteLine(), 'endLine' => $site->getLatteLine()]);
 	}
 
-	// Caller locals a bare/untyped-header block leaves untyped: the includer's own context vars
-	// (its formally-declared params) UNION its top-level {var} locals - the same static
-	// approximation EdgeScope's layout branch already uses for "child's finished scope" - minus
-	// whatever the callee's FINAL param list (own {define} params + inherited header params,
-	// already materialized on $calleeMethod by DeclarationInjector) already declares, minus the
-	// callee's own body-depth-0 {varType} names (DeclaredVarsResolver::forBlock) - a
-	// contractually-typed block var is never call-site-narrowed, same per-variable priority as a
-	// file-form target's own declared vars (buildManifest() above).
-
 	/**
+	 * The caller variables a same-file block leaves untyped: the includer's context variables and top-level {var}
+	 * locals, minus the callee's final params and its body {varType} names.
+	 *
 	 * @return list<string>
 	 */
 	private function buildSameFileBlockManifest(
@@ -391,20 +347,10 @@ final class EdgeAnchorInjector
 		return $manifest;
 	}
 
-	// An imported/layout-slot block is a SEPARATE compiled class in a file this pass never scans
-	// locally, so its own {define}/{block} PARAM names still aren't available here - only its
-	// body-depth-0 {varType} names are (DeclaredVarsResolver::forBlock on the DEFINING file,
-	// resolved via TemplateEdgeIndex::reachableBlockOrigins() - the same mechanism
-	// IncludeContractChecker::checkBlockDeclaredVars already uses for this exact "which file
-	// declares this block name" problem). An ambiguous name (more than one reachable origin) unions
-	// every origin's declared names rather than skipping, unlike checkBlockDeclaredVars's own
-	// single-origin-only contract check: over-EXCLUDING from a manifest is always the safe
-	// direction (a declared-target var never reads a captured type anyway), whereas guessing which
-	// origin's CONTRACT applies is not. Caller {var} locals are deliberately NOT unioned in:
-	// RuntimeParityTest (testImportedBlockRunsInImporterScope) proves they never reach an imported
-	// block at runtime.
-
 	/**
+	 * The context variables an imported or layout-slot block leaves untyped, without the body {varType} names of every
+	 * reachable origin of the block; caller {var} locals never reach such a block.
+	 *
 	 * @return list<string>
 	 */
 	private function buildImportedBlockManifest(
@@ -435,12 +381,9 @@ final class EdgeAnchorInjector
 		return $this->edgeIndex->declarationsFor($absoluteFile)->getDefineParams()[$blockName] ?? [];
 	}
 
-	// Per-variable priority, applied per-param instead of per-file: a TYPED own param
-	// ({define b, string $a}) is a declaration, so it never takes a captured type, exactly like a
-	// file-form target's declared var (buildManifest() above) - only an UNTYPED own param
-	// ({define b, $a}) captures its arg expression's real Scope type.
-
 	/**
+	 * The captured arguments of a block dispatch: only an untyped own param takes the captured type.
+	 *
 	 * @param array<int, array{string|null, string}> $ownParams
 	 * @return list<ArrayItem>
 	 */
@@ -464,13 +407,8 @@ final class EdgeAnchorInjector
 		return $items;
 	}
 
-	// Manifest = provided names (EdgeScope's own per-tag algebra) minus the explicit arg
-	// names (those are captured with their real expression type via buildArgItems() instead of a
-	// same-named ambient variable lookup) minus whatever the target already declares (per-variable
-	// priority keeps the store minimal - a declared-target var never reads a captured type anyway).
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the names the site provides, minus its explicit argument names and the names the target declares
 	 */
 	private function buildManifest(IncludeTarget $site, string $includerAbsolute, TemplateContext $context): array
 	{
@@ -517,9 +455,9 @@ final class EdgeAnchorInjector
 		return $items;
 	}
 
-	// Degradation rule: an arg expression this project's own parser cannot parse (e.g. leftover
-	// Latte filter syntax) is omitted rather than crashing the whole pipeline - the target simply
-	// keeps today's mixed-typed behaviour for that one arg.
+	/**
+	 * @return Expr|null null for an argument the PHP parser cannot parse, such as leftover filter syntax
+	 */
 	private function parseExpr(string $source): ?Expr
 	{
 		try {
@@ -533,12 +471,10 @@ final class EdgeAnchorInjector
 		return $first instanceof Expression ? $first->expr : null;
 	}
 
-	// The block method holding a file-form site's statement: any non-clone method with a statement
-	// at the site's line ({block}/{define}/{snippet} bodies keep their own line numbers), never
-	// lattePrepare (its statements borrow the head's last line). Every clone inserts its own
-	// anchor here, one per context, all right before the same statement.
-
 	/**
+	 * Inserts the anchor before the site's statement in a block method, never in a clone or in lattePrepare, whose
+	 * statements borrow the head's last line.
+	 *
 	 * @param array<string, ClassMethod> $methodsByName
 	 */
 	private function insertIntoBlockMethod(array $methodsByName, int $line, Expression $anchor): void
@@ -554,14 +490,10 @@ final class EdgeAnchorInjector
 		}
 	}
 
-	// The names a block anchor would record: the manifest, or - once explicit args are captured
-	// too, their expressions may read any provided name - every name ANY context provides: a name
-	// one context lacks types the shared block method from the other, and would be captured under
-	// the wrong key.
-
 	/**
 	 * @param list<TemplateContext> $allContexts
-	 * @return list<string>
+	 * @return list<string> the names a block anchor would record: the manifest, or with explicit arguments, which may
+	 *     read any provided name, every name any context provides
 	 */
 	private function capturedNames(
 		IncludeTarget $site,
@@ -608,11 +540,9 @@ final class EdgeAnchorInjector
 		return true;
 	}
 
-	// A returned array from leaveNode() replaces the matched node in whatever Stmt-array property
-	// currently holds it (top-level main body, an If_/Foreach_/TryCatch/... branch, at any nesting
-	// depth) - the same NodeTraverser splice mechanism every eliminator in this directory already
-	// relies on - so the anchor lands next to the real call site even when it is nested under
-	// {if}/{foreach}, without hand-rolling a parent-tracking walk over every Stmt subtype.
+	/**
+	 * Inserts the anchor before the statement starting at the line, at any nesting depth.
+	 */
 	private function tryInsertAtLine(ClassMethod $method, int $line, Expression $anchor): bool
 	{
 		$visitor = new class ($line, $anchor) extends NodeVisitorAbstract {

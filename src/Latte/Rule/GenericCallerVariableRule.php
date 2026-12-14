@@ -16,9 +16,10 @@ use function serialize;
 use function sprintf;
 use function substr_count;
 
-// A render passing a template to a method rendering what its callers pass, where the method is still a way to the
-// template of its own, reports at its call each variable the template reads that it does not assign, or only may.
 /**
+ * Reports at a render passing a template to a method rendering what its callers pass each variable the template
+ * reads that the render does not assign, or only may.
+ *
  * @implements Rule<CollectedDataNode>
  */
 final class GenericCallerVariableRule implements Rule

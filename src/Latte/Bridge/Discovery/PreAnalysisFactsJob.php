@@ -6,8 +6,10 @@ use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use OriPhpstan\Trace\Support\SpawnedJob;
 use function explode;
 
-// A unit of the pre-analysis build computed ahead of it (PreAnalysisIndexBuilder::computeAhead()), in a worker forked or
-// spawned: its facts found without a walk, or walked, stored for the build to read.
+/**
+ * A unit of the pre-analysis build computed ahead of it in a forked or spawned worker: its facts found without a walk,
+ * or walked, stored for the build to read.
+ */
 final class PreAnalysisFactsJob implements SpawnedJob
 {
 
@@ -30,7 +32,9 @@ final class PreAnalysisFactsJob implements SpawnedJob
 		return $kind . "\0" . $unit;
 	}
 
-	// Whether the unit has facts found without a walk: false for one that renders.
+	/**
+	 * @return bool whether the unit has facts found without a walk: false for one that renders
+	 */
 	public function run(string $job): bool
 	{
 		PhpstanRuntimeStubs::ensureLoaded();

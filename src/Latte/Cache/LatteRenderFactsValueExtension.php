@@ -18,9 +18,7 @@ use function strlen;
 use function strncmp;
 use function substr;
 
-// Keyed by a render-side class, valued by its render facts: they are read off the class's ancestors'
-// method bodies, probed template paths, directory listings and the live container, none of which a
-// change of the class's own file reflects.
+/** Result cache value of a render-side class: the hash of its render facts. */
 final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 {
 
@@ -28,7 +26,7 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 
 	private const SITE_KEYS = ['line' => true, 'site' => true, 'sites' => true];
 
-	// What a render context's site slot keeps for the parameter join, which a caller's edit changes.
+	/** What a render context's site slot keeps for the parameter join. */
 	private const KEPT_SITE_KEYS = [
 		RenderContextFact::PASSED_AT => true,
 		RenderContextFact::CALLERS => true,
@@ -45,10 +43,10 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 		$this->renderFactsCache = $renderFactsCache;
 	}
 
-	// For a reader that reports nothing at the renderer's lines - a template - so that a comment or
-	// a blank line in the renderer re-analyses only the renderer. A template reads which renderers reach it from the
-	// discovery store file it references, never the renderer's candidates and probes: a template created or deleted
-	// beside it changes those, and re-analyses only the templates whose records change.
+	/**
+	 * The key of the class's facts without sites, discovery candidates and probes, for a reader that reports nothing at
+	 * the renderer's lines (a template).
+	 */
 	public static function sitelessKey(string $className): string
 	{
 		return self::SITELESS_PREFIX . $className;

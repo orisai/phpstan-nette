@@ -14,10 +14,10 @@ use function preg_match;
 use function sprintf;
 use function strncmp;
 
-// PHPStan's own message for a template variable read PathVariableRule reports with its reason: "might not be
-// defined" for a variable PHP assigns on some paths only, "Undefined variable" for one assigned only after the render
-// or, where a renderer assigns variables the trace cannot name, for an unknown one - and for the latter also an
-// isset(), empty() or `??` PHPStan calls never defined.
+/**
+ * Drops PHPStan's own message for a template variable read PathVariableRule reports with its reason, and its
+ * never-defined message for an existence check of a variable the trace cannot name.
+ */
 final class PathVariableIgnoreExtension implements IgnoreErrorExtension
 {
 

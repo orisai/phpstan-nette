@@ -4,8 +4,10 @@ namespace OriPhpstan\Nette\Latte\Runtime;
 
 use Nette\Utils\Html;
 
-// What a `{input x:$key}`/`{label x:$key /}` part reference assumes of a control the analysis could
-// not resolve: BaseControl declares both getters without the key a choice control accepts.
+/**
+ * What a `{input x:$key}`/`{label x:$key /}` part reference assumes of a control the analysis could not resolve: the
+ * part getters with the key a choice control accepts.
+ */
 interface PartAddressableControl
 {
 

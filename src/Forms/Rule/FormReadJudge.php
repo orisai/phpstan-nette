@@ -47,8 +47,10 @@ use function in_array;
 use function is_string;
 use function substr;
 
-// The one decision on a read of a form child by name, asked by FormShapeUnknownAccessRule for its findings and by
-// FormAccessExpressionTypeResolver for the read's type.
+/**
+ * The one decision on a read of a form child by name, asked by FormShapeUnknownAccessRule for its findings and by
+ * FormAccessExpressionTypeResolver for the read's type.
+ */
 final class FormReadJudge
 {
 
@@ -89,9 +91,9 @@ final class FormReadJudge
 		$this->container = new ObjectType(NetteContainer::class);
 	}
 
-	// A hop of an existence check FormExistenceCheckConstantRule reports as never held.
-
 	/**
+	 * Whether the hop of an existence check is one FormExistenceCheckConstantRule reports as never held.
+	 *
 	 * @param Scope&DependencyTracker $scope
 	 */
 	public function judgeCheckedHop(ArrayDimFetch $node, Scope $scope): bool
@@ -120,7 +122,9 @@ final class FormReadJudge
 		return FormReadVerdict::none();
 	}
 
-	// `getComponent($name, false)` of a name the throwing read of which is certainly missing: it returns null.
+	/**
+	 * `getComponent($name, false)` of a name the throwing read of which is certainly missing: it returns null.
+	 */
 	public function judgeLookup(MethodCall $node, Scope $scope): FormReadVerdict
 	{
 		return $node->getAttribute(ExistenceCheckMarkingNodeVisitor::ATTRIBUTE) === true
@@ -129,10 +133,8 @@ final class FormReadJudge
 	}
 
 	/**
-	 * getComponent($name) and offsetGet($name) are the throwing access — equivalent to
-	 * $form[$name] (Nette\ComponentModel\ArrayAccess::offsetGet delegates to getComponent),
-	 * so a statically-absent name is reported the same way. getComponent($name, false) is the
-	 * no-throw existence check (returns null) and is left alone, like isset($form[$name]).
+	 * getComponent($name) and offsetGet($name), the throwing access equivalent to `$form[$name]`; the no-throw
+	 * `getComponent($name, false)` is left alone, like isset($form[$name]).
 	 */
 	private function processMethodCall(MethodCall $node, Scope $scope, bool $lookup = false): FormReadVerdict
 	{
@@ -200,14 +202,18 @@ final class FormReadJudge
 		);
 	}
 
-	// The only method calls judge() and judgeLookup() decide: any other call is no read of a child.
+	/**
+	 * Whether the call is one judge() and judgeLookup() decide: any other call is no read of a child.
+	 */
 	public static function readsChildByName(MethodCall $node): bool
 	{
 		return $node->name instanceof Identifier
 			&& in_array($node->name->toString(), ['getComponent', 'offsetGet'], true);
 	}
 
-	// The receivers a read is judged on, a replicator or one resolvedShape() can give a shape: any other read is none.
+	/**
+	 * Whether a read is judged on the receiver: a replicator or one resolvedShape() can give a shape.
+	 */
 	private function mayHoldNamedChildren(Type $base): bool
 	{
 		return $base instanceof FormReplicatorType
@@ -215,8 +221,10 @@ final class FormReadJudge
 			|| $this->container->isSuperTypeOf($base)->yes();
 	}
 
-	// The shape of a form or container read by name: its carrier, or the shape the analysis resolves for a receiver
-	// typed by its class alone — an event handler's parameter, a component read in another method.
+	/**
+	 * The shape of a form or container read by name: its carrier, or the shape the analysis resolves for a receiver
+	 * typed by its class alone (an event handler's parameter, a component read in another method).
+	 */
 	private function componentShape(Expr $receiver, Expr $read, Type $base, Scope $scope): ?FormShape
 	{
 		$shape = $this->resolvedShape($receiver, $read, $base, $scope);
@@ -292,9 +300,8 @@ final class FormReadJudge
 
 	private function processArrayDimFetch(ArrayDimFetch $node, Scope $scope): FormReadVerdict
 	{
-		// A write (`$form['x'] = $control`, `unset($form['x'])`) adds or removes the child, it reads nothing. isset() of
-		// the same access around it, or before it with an early return, proved it there, also of the read a variable is
-		// an alias of.
+		// A write (`$form['x'] = $control`, `unset($form['x'])`) reads nothing; isset() of the same access around it, or before
+		// it with an early return, proved it there, also of the read a variable is an alias of.
 		if (
 			$node->dim === null
 			|| $scope->isInExpressionAssign($node)
@@ -344,15 +351,8 @@ final class FormReadJudge
 	}
 
 	/**
-	 * The component-side entry point splits the name and hands it to the shared ShapePath walk;
-	 * the $values side never does, because $values is a data hash rather than a component tree and a
-	 * '-' in a field name means nothing there.
-	 *
-	 * Nette's Container::getComponent() splits a name on IComponent::NameSeparator and descends
-	 * recursively as long as each segment is itself a container (vendor/nette/component-model/src/
-	 * ComponentModel/Container.php:116), so $form['filter']['rep-addNode'] is the SAME lookup as
-	 * $form['filter']['rep']['addNode'] at runtime - a literal, single-segment check on the joined
-	 * name would never match and always report noSuchComponent.
+	 * The component-side entry point: splits the name on the separator for the shared ShapePath walk, as getComponent()
+	 * descends a joined name; the values side never splits.
 	 *
 	 * @param string|null $displayName the name to put in the reported message, when it differs from
 	 * $name (the lookup key) - a separator path reports the FULL name the user wrote (e.g.
@@ -454,22 +454,14 @@ final class FormReadJudge
 			return FormReadVerdict::none();
 		}
 
-		// A control that contributes no VALUE still EXISTS as a component. addSubmit(), addImageButton(),
-		// addImage() and addReCaptcha() (given a literal name) are examples that resolve to
-		// KIND_OMITTED - so does any CUSTOM add* returning a SubmitButton/ImageButton subclass (see
-		// NetteEffectiveControlValueTypeResolver::resolveControlType()) - which the shape records
-		// into componentTypes and deliberately never into slots - "omitted" names the value side, not
-		// the component side. Without this clause every one of those reads as a non-existent component;
-		// it surfaced on Kdyby Replicator's removeNode/<name>-addNode buttons only because replicator
-		// templates reference those constantly.
+		// A control contributing no value (a submit or image button, a custom add* returning one) still exists: the shape
+		// records it in componentTypes, never in slots.
 		if (isset($shape->getComponentTypes()[$name])) {
 			return FormReadVerdict::none();
 		}
 
-		// A shape open because components are added dynamically, or because fields were lost, may hold the name: an
-		// explicit read of it is possibly missing (design ruling of 2026-11-23).
-		// An add that certainly ran before the read in the read's own code proves the name whatever the shape held before
-		// it, a shape the form had when the method was called, say.
+		// An open shape may hold the name, so an explicit read of it is possibly missing; an add that certainly ran before the
+		// read in its own code proves the name whatever the shape held before.
 		if ($this->addedBefore($node, $name, $displayName, $scope)) {
 			return FormReadVerdict::none();
 		}
@@ -504,23 +496,8 @@ final class FormReadJudge
 	}
 
 	/**
-	 * Maps the shared ShapePath walk onto this rule's ABSENCE question. The walk itself is the
-	 * same one FormShapeProjector::offsetPath() asks for a TYPE and FormShapeType asks about
-	 * DEFINITE existence; only the mapping below is this rule's.
-	 *
-	 * The two arms that REPORT are the two the walk proves:
-	 *
-	 * - OUTCOME_MISSING - an intermediate segment in no channel of its container at all. Nette
-	 *   throws "Component with name 'x' does not exist" there, and a closed shape proves it, so this
-	 *   is classified exactly like a missing leaf (openness and the lost-field reasons still gate
-	 *   it). Returning [] here instead was a detection loss: $form['nope-x'] on a closed shape
-	 *   reported nothing while $form['nope'] reported, for the one lookup Nette performs identically.
-	 * - OUTCOME_INVALID_NAME - a segment Container::addComponent() could never have registered, so
-	 *   getComponent() throws whatever the container holds. Unlike every other arm this does not
-	 *   depend on the shape being closed.
-	 *
-	 * OUTCOME_NOT_CONTAINER degrades, per this rule's OPEN discipline: the shape carries no
-	 * reflection to prove a control class is not itself an IContainer.
+	 * Maps the shared ShapePath walk onto the absence question: a missing intermediate segment is classified as a missing
+	 * leaf, an invalid name is reported whatever the shape holds, a segment not proven a container degrades.
 	 *
 	 * @param non-empty-list<string> $segments
 	 * @param non-empty-list<array{string, string, non-empty-list<string>, bool}>|null $instance
@@ -572,12 +549,8 @@ final class FormReadJudge
 	}
 
 	/**
-	 * A path that has reached a replicator - either directly (the accessed expression's own type IS
-	 * a FormReplicatorType) or through a '-'-joined segment (classifyPath() above). A FIRST segment
-	 * that is decimal or that the own children lack is a ROW the replicator's createComponent()
-	 * creates on the read (owner's ruling 2026-11-27) - never missing, and not judged below it.
-	 * A name of an own child (e.g. `$rep->addSubmit('addNode', …)`) is classified against the own
-	 * shape like any other path.
+	 * A path that reached a replicator, directly or through a joined segment: a first segment that is decimal or no own
+	 * child is a row createComponent() creates on the read, never missing; an own child's is classified as any path.
 	 *
 	 * @param non-empty-list<string> $segments
 	 */
@@ -596,13 +569,11 @@ final class FormReadJudge
 		return $this->classifyPath($ownShape, $segments, $node, $displayName, $scope);
 	}
 
-	// The form instances a read may be on, where the analysis knows them: the path of literal names the class reads it
-	// at from `$this`, or the forms the createComponent<Name>() factories of the class append a handler to, or the
-	// components the forms a helper is handed are held at (the handler's tier), read on the first parameter unwritten
-	// before the read; each the class, the path and the classes of the form.
-
 	/**
-	 * @return non-empty-list<array{string, string, non-empty-list<string>, bool}>|null
+	 * The form instances a read may be on: by the path of literal names the class reads it at from `$this`, the forms the
+	 * class's createComponent<Name>() factories append a handler to, or the components the forms a helper is handed are at.
+	 *
+	 * @return non-empty-list<array{string, string, non-empty-list<string>, bool}>|null each the class, the path and the classes of the form; null where the analysis does not know them
 	 */
 	private function instances(Expr $receiver, Expr $read, Type $base, Scope $scope): ?array
 	{
@@ -645,10 +616,10 @@ final class FormReadJudge
 		return $instances;
 	}
 
-	// The classes of the object the tree holds at the path where the trace created it, so that they are exact, else
-	// those the read's type names.
-
 	/**
+	 * The classes of the object the tree holds at the path where the trace created it, so that they are exact, else those
+	 * the read's type names.
+	 *
 	 * @param non-empty-list<string> $classes
 	 * @return array{string, string, non-empty-list<string>, bool}
 	 */
@@ -659,9 +630,10 @@ final class FormReadJudge
 		return [$owner, $path, $created ?? $classes, $created !== null];
 	}
 
-	// A shape open only because code outside the method building it mutates the form in a way the shape's fold cannot
-	// read, or holding names only such code adds: the adds of first-party code to the instance decide, at the end of the
-	// run. A closed shape keeps its answer.
+	/**
+	 * Whether the shape is open only because code outside the building method mutates the form unreadably, or holds names
+	 * only such code adds, so that the adds of first-party code to the instance decide at the end of the run.
+	 */
 	private static function openOnlyOutside(FormShape $shape): bool
 	{
 		$reasons = array_merge($shape->getUnknown()->getReasons(), $shape->getUnknown()->getNameReasons());
@@ -689,7 +661,9 @@ final class FormReadJudge
 		return $aliased !== null && ExistenceGuard::guarded($aliased, $nameExpr, $scope);
 	}
 
-	// A name the form holds on some paths only is there where a statement that certainly ran before the read added it.
+	/**
+	 * Whether a statement that certainly ran before the read added the name the form holds on some paths only.
+	 */
 	private function addedBefore(Expr $read, string $name, string $displayName, Scope $scope): bool
 	{
 		return $displayName === $name

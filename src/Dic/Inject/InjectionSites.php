@@ -9,27 +9,29 @@ use function strncmp;
 use function strtolower;
 
 /**
+ * Where a compiled container creates an object and which members it sets on it, read from the generated code alone;
+ * `*` is a callInjects() on the object.
+ *
  * @phpstan-type Site array{0: string, 1: string|null, 2: array<string, true>}
  */
-// Where a compiled container creates an object and which members it sets on it, read from the generated code alone:
-// a service's createService<Name>() and a generated factory's create(), the class its `new` creates (or the declared
-// return type), the methods it calls and the properties it assigns on `$service` (InjectExtension compiles inject
-// methods and properties as such setups, nette/di 3.1 and 3.2, the lazy ghost's initializer included). An object
-// another service's method makes (`$service = $this->getService('maker')->make()`) is the service's declared type and
-// gets the setups the container compiles for it, as any other (ruling of 2026-11-26). `*` is a callInjects() on the
-// object.
 final class InjectionSites
 {
 
 	public const ALL = '*';
 
-	// A method of the container class; its parameters and return type may wrap onto the next lines.
+	/**
+	 * A method of the container class; its parameters and return type may wrap onto the next lines.
+	 */
 	private const METHOD = '~^\t(?:(?:public|protected|private|static|final) )*function (\w+)\((?:\)(?:: \??\\\\?([\w\\\\]+))?)?~';
 
-	// The end of a wrapped signature, with the return type.
+	/**
+	 * The end of a wrapped signature, with the return type.
+	 */
 	private const SIGNATURE_END = '~^\t+\)(?:: \??\\\\?([\w\\\\]+))?(?: \{)?\s*$~';
 
-	// A value the definition creates otherwise; not an accessor's or an alias's getService(), nor the container itself.
+	/**
+	 * A value the definition creates otherwise; not an accessor's or an alias's getService(), nor the container itself.
+	 */
 	private const OTHER_CREATION = '~^\s+(?:\$service = |return (?!\$service;|\$this;|\$this->(?:container->)?getService\([^()]*\);))~';
 
 	private const PRODUCT = '~^\t\t\t(?:(?:public|protected|private|static|final) )*function (\w+)\((?:[^)]*\)(?:: \??\\\\?([\w\\\\]+))?)?~';

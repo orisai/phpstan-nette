@@ -9,12 +9,10 @@ use function array_key_exists;
 use function is_callable;
 use function strtolower;
 
-// Asks the harvested engine's filter loaders for a name its static filters lack, the way the
-// runtime does on the first call of that name: with the name as written in the template. Latte 2
-// files a loader's answer under the lowercase name, after which every spelling reaches it, so a
-// spelling its loaders decline is asked once more in lowercase ($lowercaseFallback) - at runtime
-// that spelling works only once another one has loaded the filter. Answers are memoised per
-// written name, a decline (or a loader that throws) included.
+/**
+ * Asks the harvested engine's filter loaders for a filter name as written in the template, memoised per
+ * name; with the lowercase fallback, a declined spelling is asked once more in lowercase.
+ */
 final class FilterLoaderProbe
 {
 

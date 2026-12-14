@@ -21,10 +21,10 @@ use function is_string;
 use function ksort;
 use function max;
 
-// The events TracedFormShapes fires stand for Nette firing them: each handler is handed the object at the positions the
-// event passes it at by EventSenders::handlerPositions(), the decision the handler's own answer uses, the object's form
-// where the event gives it instead (EventSenders::formPositionsFor(), a button's onClick), and nothing the trace knows
-// elsewhere (a form's values are no object of the trace).
+/**
+ * The arguments of a handler of an event TracedFormShapes fires: the object at the positions the event passes it at
+ * (EventSenders::handlerPositions()), the object's form where the event gives it instead, nothing elsewhere.
+ */
 final class FiredHandlerArguments implements HandlerArguments
 {
 

@@ -34,9 +34,7 @@ final class LatteAnalysisCache
 	{
 		$this->directory = $baseDirectory . '/v' . ($codeVersion ?? LatteCodeVersion::get());
 
-		// Content-addressed / manifest-keyed entries are self-validating, so no clearing —
-		// only drop directories from older code versions, once, from the main process
-		// (workers share this run's directory).
+		// Entries are self-validating; only the main process drops other code versions, workers share this directory.
 		$isWorker = ($_SERVER['argv'][1] ?? null) === 'worker';
 		if (!$isWorker && !isset(self::$prunedBaseDirectories[$baseDirectory])) {
 			self::$prunedBaseDirectories[$baseDirectory] = true;

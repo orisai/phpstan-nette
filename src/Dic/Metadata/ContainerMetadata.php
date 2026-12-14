@@ -181,8 +181,10 @@ final class ContainerMetadata
 		return $this->parameters;
 	}
 
-	// nette/di 3.1.10+ computes a dynamic parameter on its first read (getDynamicParameter()): its value is the
-	// snapshot's, and the set of keys is not enumerated.
+	/**
+	 * nette/di 3.1.10+ computes a dynamic parameter on its first read (getDynamicParameter()): its value is the
+	 * snapshot's, and the set of keys is not enumerated.
+	 */
 	public function hasDynamicParameters(): bool
 	{
 		return $this->dynamicParameters;

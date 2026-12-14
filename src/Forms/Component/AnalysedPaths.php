@@ -11,9 +11,7 @@ final class AnalysedPaths
 {
 
 	/**
-	 * The declared paths with every symlink resolved once, so the containment test below is a string
-	 * comparison and not a syscall per path per question. It is asked once per registering call site
-	 * now, which the per-question realpath sweep it replaced would have made a hot loop.
+	 * The declared paths with every symlink resolved once, so the containment test is a string comparison, not a syscall.
 	 *
 	 * @var list<string>
 	 */

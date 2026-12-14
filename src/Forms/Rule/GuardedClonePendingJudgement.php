@@ -20,12 +20,11 @@ use function sprintf;
 use function usort;
 
 /**
+ * Judges the clones of `$this` waiting on a name once the run has the adds of every file: certain where each path has
+ * a name proven to hold a form or a form the trace holds, else possible.
+ *
  * @phpstan-import-type PendingGuardedClone from PendingGuardedCloneCollector
  */
-// The clones of `$this` waiting on a name (FormCloneRule), judged once the run has the adds of every file: a name is a
-// form for certain where every add the analysed code may make under it to an object of the class adds an object of a
-// forms container class keeping nette/forms' __clone() created there, its factory's forms decided in the analysis; the
-// clone throws where each path reaching it has a name so proven or a form the trace holds, else it stays possible.
 final class GuardedClonePendingJudgement implements PendingJudgement
 {
 
@@ -134,10 +133,10 @@ final class GuardedClonePendingJudgement implements PendingJudgement
 		return $errors;
 	}
 
-	// Every add of the analysed code that may give an object of the classes a child of the name adds a form created
-	// there; a subclass declaring the factory is no reason where the analysis judged its factory.
-
 	/**
+	 * Whether every add of the analysed code that may give an object of the classes a child of the name adds a form created
+	 * there; a subclass declaring the factory is no reason where the analysis judged its factory.
+	 *
 	 * @param list<string> $classes
 	 * @param list<string> $judged
 	 */

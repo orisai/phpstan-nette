@@ -8,9 +8,8 @@ use OriPhpstan\Trace\Compose\DomainState;
 use function assert;
 
 /**
- * The forms domain on one path: the component tree (children, presence, identity) and, by the tree's identities, the
- * record of each control and container a modelled call changed. A record is kept by the paths that hold its object;
- * a path that does not hold it says nothing of it, so a join keeps the one record there is.
+ * The forms domain on one path: the component tree and, by its identities, the record of each control and container
+ * a modelled call changed; a join keeps the record of the paths holding its object.
  */
 final class FormsTraceState implements ComponentTreeHolder
 {

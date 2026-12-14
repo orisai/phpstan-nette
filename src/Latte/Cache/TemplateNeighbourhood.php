@@ -17,9 +17,10 @@ use function sha1;
 use function sort;
 use const SORT_STRING;
 
-// A template's analysis reads its includers' contexts, its targets' declarations and block tables,
-// its layouts and the discovery records of all of them, transitively along every edge: the
-// connected component of the template graph is the smallest set no edge leaves.
+/**
+ * The connected components of the template graph: the smallest sets of templates no edge leaves, which bound what the
+ * analysis of a template reads.
+ */
 final class TemplateNeighbourhood
 {
 
@@ -60,10 +61,9 @@ final class TemplateNeighbourhood
 		return $component === null ? [$relativePath] : $this->members[$component];
 	}
 
-	// The renderers of every template the component holds: their resolved template class and control
-	// axis feed the factory-provided variables of each member, and through the contexts its includes.
-
 	/**
+	 * The renderer classes of every template of the component.
+	 *
 	 * @return list<string>
 	 */
 	public function rendererClasses(string $relativePath): array
@@ -85,10 +85,9 @@ final class TemplateNeighbourhood
 		return $classes;
 	}
 
-	// Every template whose include sites can feed a context of this one: its includers, transitively,
-	// along the edges ContextResolver walks.
-
 	/**
+	 * Every template whose include sites can feed a context of this one: its includers, transitively.
+	 *
 	 * @return list<string>
 	 */
 	public function ancestors(string $relativePath): array
@@ -96,13 +95,11 @@ final class TemplateNeighbourhood
 		return $this->upward($relativePath)['ancestors'];
 	}
 
-	// The discovery records of the renderers whose engine renders this template: its own, and those of every
-	// template above it, since an included, embedded, imported or layout template is rendered by its includer's
-	// engine - each with the template carrying it, its kind and its view, so a reader can tell which of a
-	// renderer's paths render the template.
-
 	/**
-	 * @return list<array{class: string, kind: string, view: string|null, template: string}>
+	 * The discovery records of the renderers whose engine renders this template: its own and those of every template
+	 * above it.
+	 *
+	 * @return list<array{class: string, kind: string, view: string|null, template: string}> each with the template carrying it
 	 */
 	public function renderingRecordsReaching(string $relativePath): array
 	{
@@ -150,9 +147,9 @@ final class TemplateNeighbourhood
 		return ['ancestors' => $ancestors, 'records' => array_values($records)];
 	}
 
-	// The templates outside the analysed paths this one reads the header of (TemplateEdgeIndex::outsideReads()).
-
 	/**
+	 * The templates outside the analysed paths this one reads the header of.
+	 *
 	 * @return list<string>
 	 */
 	public function outsideReads(string $relativePath): array

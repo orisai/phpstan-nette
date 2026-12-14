@@ -10,10 +10,10 @@ use function count;
 use function ltrim;
 use function trim;
 
-// The argument grammar MacroTokensArguments reads for Latte 2, over Latte 3's tag lexer: `name:
-// expr` / `name => expr` pairs, `(expand)` and `...` spreads, items keyed by a string literal or an
-// expression (`$k => expr`) and bare expressions, comma-separated at depth 0. An identifier not
-// followed by `=>`/`:` starts a bare expression.
+/**
+ * MacroTokensArguments over Latte 3's tag lexer: `name: expr`/`name => expr` pairs, `(expand)` and `...` spreads,
+ * keyed items and bare expressions, comma-separated at depth 0.
+ */
 final class TagLexerArguments
 {
 

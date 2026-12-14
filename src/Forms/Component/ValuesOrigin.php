@@ -57,10 +57,8 @@ final class ValuesOrigin
 	}
 
 	/**
-	 * The form whose values a read reads, spelled as the code spells it where the read can name it: the receiver of a
-	 * getValues() call, also through the variable it was last assigned to, or the first parameter of the handler whose
-	 * later parameter the values are. Its variable must not be written between the values and the read, so a guard on
-	 * that spelling is a guard on that form.
+	 * The form whose values a read reads, as the code spells it: the getValues() receiver, also through the variable it
+	 * was last assigned to, or the handler's first parameter; its variable is not written between the values and the read.
 	 */
 	public function formOf(Expr $values, Expr $read, Scope $scope): ?Expr
 	{
@@ -104,7 +102,9 @@ final class ValuesOrigin
 		return null;
 	}
 
-	// A write of the variable the expression is rooted at, in the function, ending between the two positions.
+	/**
+	 * Whether a write of the variable the expression is rooted at, in the function, ends between the two positions.
+	 */
 	private static function writtenBetween(FunctionLike $function, Expr $expr, int $from, int $to): bool
 	{
 		while ($expr instanceof ArrayDimFetch || $expr instanceof MethodCall || $expr instanceof PropertyFetch) {
@@ -156,7 +156,9 @@ final class ValuesOrigin
 			&& in_array($expr->name->toLowerString(), ['getvalues', 'getuntrustedvalues', 'getunsafevalues'], true);
 	}
 
-	// The last assignment to the variable that ends before the read, in the function holding the read.
+	/**
+	 * The last assignment to the variable that ends before the read, in the function holding the read.
+	 */
 	public static function lastAssignBefore(
 		ContainerModel $model,
 		Variable $variable,

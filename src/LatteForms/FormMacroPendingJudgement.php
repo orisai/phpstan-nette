@@ -9,11 +9,11 @@ use function implode;
 use function usort;
 
 /**
+ * Judges a form macro naming a control absent from every form of its renderers, some open only for outside adds, by
+ * what first-party code may add to those forms.
+ *
  * @phpstan-import-type Pending from PendingFormMacroCollector
  */
-// A form macro naming a control absent from every form of its renderers, some of them open only for outside adds: the
-// control does not exist where nothing first-party code may do adds it to any of those forms, and may not exist where
-// something may, the tip naming what.
 final class FormMacroPendingJudgement implements PendingJudgement
 {
 

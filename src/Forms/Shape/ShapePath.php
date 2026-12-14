@@ -12,53 +12,17 @@ use function count;
 use function preg_match;
 
 /**
- * THE one place that knows what a Nette component-name path means over a form shape. Every consumer
- * that resolves `$form['bar-baz']`, `$form['bar']['baz']`, `getComponent('bar-baz')` or
- * `getComponent('bar')->getComponent('baz')` goes through here, because all four are the SAME
- * runtime lookup and disagreeing about that is how this extension grew four separate walks. The
- * name syntax itself - splitting a path, which segment is a name - is the component model's,
- * ComponentPath.
- *
- * THE VENDOR (vendor/nette/component-model/src/ComponentModel/Container.php:116):
- *
- *     [$name] = $parts = explode(self::NameSeparator, $name, 2);
- *     if (!isset($this->components[$name])) { if (!preg_match(self::NameRegexp, $name)) throw …; … }
- *     if ($component !== null) {
- *         if (!isset($parts[1])) return $component;
- *         elseif ($component instanceof IContainer) return $component->getComponent($parts[1], $throw);
- *         elseif ($throw) throw …"is not container and cannot have '$parts[1]' component";
- *     } elseif ($throw) throw …"Component with name '$name' does not exist";
- *
- * The limit-2 explode plus the recursion is a full explode as long as every hop is an IContainer,
- * which is exactly the walk below; ArrayAccess::offsetGet() delegates straight to getComponent()
- * (casting an int offset to string first), so offset access and getComponent() are one operation.
- *
- * THE EDGE CASES, all read off that body rather than off whichever copy looked most complete:
- *
- * - An EMPTY segment ('bar-', '-baz', 'bar--baz', or a bare '-') can never be in $components,
- *   because addComponent() applies the same NameRegexp - so the regexp arm fires and getComponent()
- *   throws NO MATTER what the container holds. That makes an invalid segment a PROVEN failure, the
- *   only stopping outcome the walk can be certain about, and it is why validation is eager: to
- *   reach a later segment at all, every earlier one must have been found, which an invalid name
- *   never is.
- * - A NUMERIC segment is an ordinary name: NameRegexp accepts digits, PHP folds the '0' array key
- *   to int 0, and addComponent() stores it under that key - so a name and an int offset meet. A
- *   replicator names each row by its integer index, which is what makes `$rep['0-field']` a real
- *   shape (row 0's 'field') rather than a miss, and isRowKey() is what tells the two apart.
- * - A segment is looked up BEFORE it is validated, so for a SINGLE segment "invalid" and "absent"
- *   are indistinguishable outcomes of one failed lookup; only a path makes invalidity independent
- *   of what the shape knows. ComponentPathWalk::OUTCOME_INVALID_NAME is therefore multi-segment
- *   only.
+ * What a Nette component-name path (`$form['a-b']`, `$form['a']['b']`, `getComponent('a-b')`) means over a form shape,
+ * as Container::getComponent() resolves it.
  */
 final class ShapePath
 {
 
-	/** A replicator row key - Kdyby names each replica by its integer index, cast to a string key. */
+	/** A replicator row key: a replicator names each row by its integer index. */
 	private const ROW_KEY_PATTERN = '~^\d++$~';
 
 	/**
-	 * A purely-decimal segment, which under a replicator is indistinguishable from a dynamically
-	 * created row - unresolvable as an own child, resolvable as a row.
+	 * A purely decimal segment, under a replicator a dynamically created row.
 	 */
 	public static function isRowKey(string $segment): bool
 	{
@@ -66,26 +30,8 @@ final class ShapePath
 	}
 
 	/**
-	 * isRowKey()'s counterpart for an offset whose VALUE is not statically known - the case a
-	 * constant segment string can never answer, because there is no segment to split and match.
-	 * `PHPStan\Type\Type::isDecimalIntegerString()` (PHPStan 2.2.2, backed by
-	 * `Accessory\AccessoryDecimalIntegerStringType`) proves exactly the property that matters: its
-	 * own docblock says yes() is "guaranteed to be cast to an integer in an array key" and no() is
-	 * "guaranteed to stay as string". Ordinary code reaches yes() without any annotation - `(string)
-	 * $i` is typed `decimal-int-string`, and so is a variable inside a `ctype_digit()` guard - which
-	 * is what makes this worth having: `$rep[(string) $i]` used to degrade to IComponent.
-	 *
-	 * It is NOT isRowKey() lifted to types, and callers must not treat it as such. The library
-	 * predicate models PHP's array-key coercion, while isRowKey() models the names a replicator
-	 * actually generates, so they diverge at both ends: '-1' coerces to an int key (yes) but is not a
-	 * row and not even a legal single segment, and '007' does not coerce (no) yet is all-digits and
-	 * therefore indistinguishable from a row to isRowKey(). They agree on every name a replicator
-	 * does generate ('0', '1', …). Every offset that HAS a constant value is therefore still decided
-	 * by split() + isRowKey(); this answers only the offsets that have none.
-	 *
-	 * Yes and Maybe are the only useful answers. A no() proves the offset is not a row, but proving
-	 * that yields no NAME, so the own-children arm still has nothing to look up - which is why no()
-	 * is not acted on anywhere.
+	 * Whether an offset with no constant value is a row key (an integer or a decimal-int-string); an offset with
+	 * a constant value is decided by isRowKey(), which differs for names like '-1' and '007'.
 	 */
 	public static function isRowKeyType(Type $offsetType): TrinaryLogic
 	{
@@ -100,8 +46,7 @@ final class ShapePath
 	}
 
 	/**
-	 * The three channels that carry a shape of their own - the ones FormShapeProjector::offset() can
-	 * resolve a type from, as opposed to componentTypes, which carries only a class name.
+	 * Any of the three channels that carry a shape of their own (not componentTypes, which carries only a class name).
 	 */
 	public static function hasShapedChild(FormShape $shape, string $name): bool
 	{
@@ -111,25 +56,8 @@ final class ShapePath
 	}
 
 	/**
-	 * A name the shape proves DEFINITELY exists: a channel that holds it, whose presence for it is
-	 * Certainty::HAPPENS on every path.
-	 *
-	 * The arm ORDER is the contract, not a formality. componentTypes is the SOLE record of a
-	 * value-less control (a KIND_OMITTED addSubmit()) and a class-name COMPANION to a name one of the
-	 * three shaped channels already owns, and its presence axis cannot mean both at once. Asking the
-	 * shaped channels first settles it: whenever a shaped channel holds the name, that channel's
-	 * presence is the answer and the componentTypes arm is unreachable for it; the last arm therefore
-	 * only ever answers where componentTypes is the only record there is.
-	 *
-	 * Until the axis existed this method returned false for every componentTypes-only name, which made
-	 * an UNCONDITIONALLY added submit button answer exactly like a conditional one, and
-	 * `$form['save'] ?? null` kept a null arm for a control that provably exists. The naive fix -
-	 * returning true on the mere EXISTENCE of a componentTypes entry - is the reason it stayed
-	 * unfixed for so long: a name was accumulated into that map from any joined branch
-	 * that added it, so it flipped the conditional case too and misinformed core's issetCheck() about
-	 * nullability (confirmed live). What makes the last arm safe now is not the arm, it is
-	 * FormShape::joinBranch() MEETING
-	 * the certainty beside the class name, exactly as the shaped channels have always done.
+	 * Whether a channel holds the name with Certainty::HAPPENS presence; a shaped channel holding it answers
+	 * before componentTypes.
 	 */
 	public static function hasDefiniteChild(FormShape $shape, string $name): bool
 	{
@@ -153,15 +81,8 @@ final class ShapePath
 	}
 
 	/**
-	 * The three-valued presence of one child, which is hasDefiniteChild() plus the one other
-	 * definite answer a shape can give: a CLOSED shape holding the name in no channel proves it
-	 * absent. That NEVER is the same proof FormShapeUnknownAccessRule reports absence from, so a
-	 * consumer reading it here can never contradict the report the rule makes about the same name.
-	 *
-	 * It lives beside hasDefiniteChild() rather than in either consumer because both the shape walk
-	 * (deciding whether a lazy read attaches) and the existence-check rule (deciding whether an
-	 * isset is constant) need exactly this, and two spellings of "closed and absent" would be two
-	 * places for the precedence to drift.
+	 * The presence of one child: HAPPENS as hasDefiniteChild(), NEVER for a closed shape holding the name in no
+	 * channel, MAYBE otherwise.
 	 */
 	public static function childPresence(FormShape $shape, string $name): string
 	{
@@ -193,14 +114,18 @@ final class ShapePath
 		return $walk->isLeaf() && self::hasDefiniteChild($walk->getShape(), $walk->getSegment());
 	}
 
-	// A replicator's createComponent() creates a row for every valid name it does not hold (owner's ruling 2026-11-27):
-	// a decimal name, or a name the own children lack, is never missing.
+	/**
+	 * Whether the segment names a row: a replicator's createComponent() creates one for every valid name it does not
+	 * hold, so a decimal name, or a name the own children lack, is never missing.
+	 */
 	public static function isRowSegment(FormShape $own, string $segment): bool
 	{
 		return self::isRowKey($segment) || (ComponentPath::isValidSegment($segment) && !self::hasChild($own, $segment));
 	}
 
-	// A name the own children lack is certainly a row only where the own children are closed.
+	/**
+	 * Whether the segment certainly names a row: a name the own children lack only where the own children are closed.
+	 */
 	public static function isCertainRowSegment(FormShape $own, string $segment): bool
 	{
 		return self::isRowKey($segment)
@@ -231,16 +156,11 @@ final class ShapePath
 	}
 
 	/**
-	 * The walk itself: descend every segment but the last, report where it stopped. $segments is
-	 * always non-empty (split() of any string yields at least one element).
-	 *
-	 * $requireDefinitePresence is the one axis consumers legitimately disagree on. A question about
-	 * DEFINITE existence (FormShapeType::hasOffsetValueType(), which core's issetCheck() takes
-	 * literally) must refuse a hop through a container that might not be attached; a question about
-	 * a TYPE or about ABSENCE must not, because a MAYBE container still names real children and
-	 * refusing there would lose the answer rather than sharpen it.
+	 * Descends every segment but the last and reports where it stopped.
 	 *
 	 * @param non-empty-list<string> $segments
+	 * @param bool $requireDefinitePresence stop at a hop that may not be attached (for a question of definite
+	 *     existence, not of a type or absence)
 	 */
 	public static function walk(
 		FormShape $shape,
@@ -250,10 +170,7 @@ final class ShapePath
 	{
 		$count = count($segments);
 
-		// Eager, and sound because of it: an invalid segment is never in $components, so to have
-		// reached it every earlier segment must have resolved and getComponent() must throw. The
-		// message names the invalid segment rather than whichever earlier one the vendor happens to
-		// fail on first - the verdict is the same either way.
+		// Validated before the walk: getComponent() throws for an invalid segment of a path whatever the container holds.
 		if ($count > 1) {
 			foreach ($segments as $segment) {
 				if (!ComponentPath::isValidSegment($segment)) {
@@ -283,8 +200,6 @@ final class ShapePath
 					);
 				}
 
-				// The whole remainder, not just a leaf: what the rest of the path means past a
-				// replicator is the replicator's decision (row vs own child), not the walk's.
 				return ComponentPathWalk::replicator(
 					$current,
 					$segment,

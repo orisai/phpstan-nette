@@ -14,10 +14,8 @@ use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\Type;
 
 /**
- * PHPStan 2.3.6 reads the receiver of a nested isset()/?? link from the scope state
- * (MutatingScope::getStateType()), which skips the expression type resolvers that give a form
- * variable its shape, so `$form['a']['b'] ?? null` lost a definite path. The links are asked
- * here through Scope::getType(), as 2.3.5 asked them.
+ * Types the links of a nested isset()/?? chain on a form through Scope::getType(), as the scope state PHPStan reads
+ * them from skips the expression type resolvers that give a form variable its shape.
  */
 final class FormExistenceCheckTypeResolver implements ExpressionTypeResolverExtension
 {

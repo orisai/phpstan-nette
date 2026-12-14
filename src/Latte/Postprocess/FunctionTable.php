@@ -59,18 +59,21 @@ final class FunctionTable
 		return $this->table[$lowerName] ?? null;
 	}
 
-	// A harvested Latte 3 function whose first parameter is typed Latte\Runtime\Template: the
-	// compiled call's leading $this is its real first argument, not the one FunctionExecutor skips.
+	/**
+	 * Whether the function is a harvested Latte 3 one whose first parameter is typed `Latte\Runtime\Template`: the
+	 * compiled call's leading $this is its real first argument.
+	 */
 	public function receivesTemplate(string $lowerName): bool
 	{
 		return isset($this->templateAware[$lowerName]);
 	}
 
-	// See FilterTable::resolveForTemplate()'s own doc - identical contract, mirrored here for
-	// per-template FUNCTION entries.
-
 	/**
-	 * @return array{string, string, bool, bool, bool, ClosureExpr|null}|null
+	 * Resolves a function by the template's {templateType} customs, the functions registered at render time and the
+	 * table; case-sensitive names match as written.
+	 *
+	 * @return array{string, string, bool, bool, bool, ClosureExpr|null}|null class, method, content-aware,
+	 *     per-template, static, the closure standing in for a callable no template can reference
 	 */
 	public function resolveForTemplate(
 		string $lowerName,
@@ -100,7 +103,7 @@ final class FunctionTable
 			: [$base[0], $base[1], $base[2], false, !isset($this->instanceDispatch[$lowerName]), null];
 	}
 
-	// See FilterTable::registeredSpelling().
+	/** The registered spelling a case-sensitive miss differs from only in case, if any. */
 	public function registeredSpelling(
 		string $writtenName,
 		?string $templateTypeClass,
@@ -165,11 +168,10 @@ final class FunctionTable
 		return [$fallback[0], $fallback[1], true];
 	}
 
-	// Same degrade as FilterTable::registerHarvested() - a harvested callable without a declaration to
-	// reference is known but untyped (Helpers::untypedFunction()); a built-in of the same lowercase name
-	// always wins.
-
 	/**
+	 * Registers a harvested function; a callable without a declaration to reference is known but untyped
+	 * (Helpers::untypedFunction()), and a stock function of the same lowercase name wins.
+	 *
 	 * @param callable(mixed...): mixed $callable
 	 */
 	private function registerHarvested(string $name, callable $callable, bool $extensionHarvest): void

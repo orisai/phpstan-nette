@@ -10,8 +10,10 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Stmt;
 use function assert;
 
-// What a construction traced by AttachmentTracer::construction() runs: the statements and calls reached in every body,
-// by file, and whether the object created escapes, at the statement after the construction, on some path.
+/**
+ * What a construction traced by AttachmentTracer::construction() runs: the statements and calls reached in every body,
+ * by file, and whether the object created escapes, at the statement after the construction, on some path.
+ */
 final class ConstructionObserver implements PathObserver
 {
 

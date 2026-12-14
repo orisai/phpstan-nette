@@ -52,12 +52,10 @@ use function ucfirst;
 use function usort;
 use const PREG_SPLIT_DELIM_CAPTURE;
 
-// The files a template file argument may name, read from the AST alone: a literal path; a pattern where parts
-// are not literal (`__DIR__ . '/' . $view . '.latte'`, `sprintf('%s/%s.latte', __DIR__, $name)`), `*` standing
-// for each unknown part of a `.latte` file name in a literal directory, the name not wholly unknown; every alternative of a `??`, a `?:` or a local assigned more than
-// once; the return values of a method of the traced object - late-bound, so a vendor body followed for a subclass
-// reaches the subclass's override; or unknown.
 /**
+ * The files a template file argument may name, read from the AST alone: a literal path, a pattern (`*` for each unknown
+ * part of a file name in a literal directory), the alternatives of a choice, a late-bound method's returns, or unknown.
+ *
  * @phpstan-type Alternative array{kind: self::LITERAL|self::PATTERN|self::UNKNOWN, path: string}
  */
 final class TemplatePathResolver
@@ -123,10 +121,10 @@ final class TemplatePathResolver
 		return $alternatives;
 	}
 
-	// A path built from literal and unknown parts: a pattern when its directory is literal and only the file name
-	// has unknown parts, else unknown.
-
 	/**
+	 * A path built from literal and unknown parts: a pattern when its directory is literal and only the file name has
+	 * unknown parts, else unknown.
+	 *
 	 * @return Alternative
 	 */
 	private static function alternativeOf(?string $part): array
@@ -291,10 +289,10 @@ final class TemplatePathResolver
 		return [null];
 	}
 
-	// The name of a class an expression names: `static::class`, `$this::class` and `get_class($this)` the traced
-	// class, `self::class` the class whose source holds it.
-
 	/**
+	 * The name of a class an expression names: `static::class`, `$this::class` and `get_class($this)` the traced class,
+	 * `self::class` the class whose source holds it.
+	 *
 	 * @param Name|Expr $class
 	 */
 	private static function className($class, ClassReflection $entryClass, ClassReflection $lexicalClass): ?string
@@ -325,11 +323,10 @@ final class TemplatePathResolver
 		return $class->toString();
 	}
 
-	// The string functions a name of a template is built with from a class name: `lcfirst()`, `ucfirst()`, the
-	// class itself (`get_class($this)`, `get_called_class()`) and the last segment of an `explode()` (`array_pop()`,
-	// `end()` of a local assigned one).
-
 	/**
+	 * The parts of a template name built from a class name: `lcfirst()`, `ucfirst()`, the class itself, and the last
+	 * segment of an `explode()` (`array_pop()`, `end()` of a local assigned one).
+	 *
 	 * @param Node\Stmt\ClassMethod|Node\Stmt\Function_|Closure|ArrowFunction $node
 	 * @param array<string, true> $stack
 	 * @return list<string|null>

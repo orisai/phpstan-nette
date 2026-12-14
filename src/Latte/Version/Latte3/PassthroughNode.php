@@ -7,8 +7,10 @@ use Latte\Compiler\Nodes\AreaNode;
 use Latte\Compiler\Nodes\StatementNode;
 use Latte\Compiler\PrintContext;
 
-// An unknown tag or n:attribute claimed by the analysis extension: prints nothing of its own and
-// keeps its content (or the element it decorates) compiled as usual.
+/**
+ * An unknown tag or n:attribute claimed by the analysis extension: prints nothing of its own and
+ * keeps its content (or the element it decorates) compiled as usual.
+ */
 final class PassthroughNode extends StatementNode
 {
 

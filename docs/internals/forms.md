@@ -127,7 +127,7 @@ Two pieces of code answer `$form['x']`, chosen by the root of the expression:
 Rules for both:
 
 - **They must not be merged.** `walk()` answers a component-tree lookup that throws, `offset()` a shape lookup that
-  models absence; they differ on four axes documented in the leaf arm of `walk()`: the container and slot union, the
+  models absence; they differ on four axes ([implementation notes](implementation-notes.md#formscomponent)): the container and slot union, the
   `FormShapeProjector::isUsableInnerShape()` gate, `classHop()` (the projector has none) and the root reason. A merge
   with no effect on an application broke six fixture-pinned behaviours.
 - `FormShapeProjector` calls `childType() ?? unknownLeaf()` in that order: `offset()` first reopens the blind spot of

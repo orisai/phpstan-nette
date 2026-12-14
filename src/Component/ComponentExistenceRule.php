@@ -206,10 +206,10 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		return $error === null ? [] : [$error];
 	}
 
-	// An existence check whose answer the tree proves: the child is held after the check's lazy read on every path (a
-	// factory makes it so), or no path holds it on a closed container.
-
 	/**
+	 * An existence check whose answer the tree proves: the child is held after the check's lazy read on every path, or
+	 * no path holds it on a closed container.
+	 *
 	 * @return list<IdentifierRuleError>
 	 */
 	private function check(Node $node, Expr $receiver, Expr $nameExpr, string $spelling, Scope $scope): array
@@ -263,12 +263,9 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			&& strtolower($function->getName()) === '__construct';
 	}
 
-	// The class answers first: a child it holds after the read on every path is there whatever the body did, and only
-	// a read it does not prove asks the trace of the body holding it, which is the costlier answer.
-
-	// The answer, or the tree's partial answers where the adds of every file decide, judged at the end of the run.
-
 	/**
+	 * The answer, or the tree's partial answers where the adds of every file decide, judged at the end of the run.
+	 *
 	 * @param list<string> $classes
 	 * @return array{0: Certainty::*, 1: list<string>, 2?: list<string>}|array{pending: non-empty-list<Partial>}|null
 	 */
@@ -368,8 +365,10 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		}
 	}
 
-	// The trace of the body holding a read of a value it holds proves no path reaches the read: no path did, and it lies
-	// in an arm every path the trace handed was refused on (AttachmentTrace::isRefused()).
+	/**
+	 * Whether the trace of the body holding a read of a value it holds proves no path reaches the read: it lies in an
+	 * arm every path the trace handed was refused on.
+	 */
 	private function refused(Node $node, Expr $receiver, Scope $scope): bool
 	{
 		$trace = AttachmentTrace::holdsValueOf($receiver) ? $this->tracer->traceAt($scope) : null;
@@ -377,12 +376,12 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		return $trace !== null && $trace->isRefused($node);
 	}
 
-	// What the trace of the body holding the read found the receiver holding there, unless the receiver is $this and
-	// the body did not add the child itself: the class answers that. With the tips of the closed project's answers the
-	// trace rests on.
-
 	/**
-	 * @return array{Certainty::*, list<string>, list<string>}|null
+	 * What the trace of the body holding the read found the receiver holding there, with the tips of the closed-project
+	 * answers the trace rests on.
+	 *
+	 * @return array{Certainty::*, list<string>, list<string>}|null null where the receiver is $this and the body did
+	 *   not add the child itself: the class answers that
 	 */
 	private function observed(Expr $receiver, string $name, Scope $scope): ?array
 	{
@@ -452,12 +451,11 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		return $partials === [] ? null : $partials;
 	}
 
-	// The classes of a container the receiver is, null where it may be anything else, a form container, whose existence
-	// the Forms shape answers, or a class reading its children its own way (an offsetGet() or getComponent() other than
-	// the component model's).
-
 	/**
-	 * @return list<string>|null
+	 * The classes of a container the receiver is.
+	 *
+	 * @return list<string>|null null where it may be anything else, a form container or a class reading its children
+	 *   its own way
 	 */
 	private function containerClasses(Expr $receiver, string $method, Scope $scope): ?array
 	{

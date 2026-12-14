@@ -2,18 +2,10 @@
 
 namespace OriPhpstan\Nette\LatteForms;
 
-// WHAT a named component is, as opposed to WHETHER it exists - the second question the join can
-// answer once a name resolves, and the whole input to the type-aware macro checks.
-//
-// The kind is STRUCTURAL, not nominal: it is the channel the Forms shape recorded the component in
-// (a container the walk descended into, a replicator, a value-bearing slot, an omitted-value
-// component), which is decided by the builder call that attached it rather than by any declared
-// type. A replicator is a container here because that is what Nette makes it at runtime - the
-// macros cannot tell the two apart either.
-//
-// The classes are whatever class evidence that channel carries, and null when it carries none.
-// Null is not "no classes": it is the analyser declining to say, and every check that needs a class
-// declines with it.
+/**
+ * What a named component is, for the type-aware macro checks: the kind of the Forms shape channel it is recorded in
+ * (a replicator is a container) and that channel's class evidence.
+ */
 final class ComponentIdentity
 {
 
@@ -49,14 +41,14 @@ final class ComponentIdentity
 	}
 
 	/**
-	 * @return list<string>|null
+	 * @return list<string>|null null when the channel carries no class evidence
 	 */
 	public function getClasses(): ?array
 	{
 		return $this->classes;
 	}
 
-	// A row named by a literal segment, set when the replicator's own children hold a similar name (a typo of it).
+	/** For a row named by a literal segment, the replicator's own child of a similar name. */
 	public function getSimilarOwnChild(): ?string
 	{
 		return $this->similarOwnChild;

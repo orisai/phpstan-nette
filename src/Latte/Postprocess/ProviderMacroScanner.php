@@ -12,28 +12,10 @@ use PhpParser\Node\Stmt;
 use PhpParser\NodeFinder;
 use function in_array;
 
-// Finds the compiled sites of every macro that dereferences a control-gated provider
-// ($this->global->uiControl/uiPresenter, and $this->global->snippetDriver - built from the
-// control's own snippetBridge, see ProviderAvailabilityChecker's own class doc) - the SAME
-// PropertyFetch-off-$this->global shape UiMacroEliminator/FormsMacroEliminator/
-// BlockDispatchEliminator already key their own matching on (GlobalPropertyFetchMatcher), read
-// here for detection rather than elimination.
-//
-// TWO PASSES, because the eliminators themselves resolve one ambiguity and erase another:
-//   - {form x} (uiControl["x"]) and {form $var} (is_object($var) ? $var : uiControl[$var]) both
-//     contain a raw uiControl reference, but only the FIRST needs it unconditionally - $var may
-//     always be an already-resolved object, which never touches uiControl at runtime.
-//     FormsMacroEliminator already tells the two apart (Helpers::form() vs Helpers::formObject()),
-//     so {form} is read from its POST-elimination output instead of re-deriving that split here.
-//   - {control name} and {control $var} (is_object($var) ? $var : uiControl->getComponent($var))
-//     collapse into the identical Helpers::component() either way - UiMacroEliminator itself never
-//     preserves that distinction downstream, so neither does this: scanRaw() reports every
-//     uiControl->getComponent() call, static or dynamic name alike, matching the pipeline's own
-//     established precision for this one macro.
-// Every other construct (link/plink/ifCurrent/snippet) has no such ambiguity at all, so scanRaw()
-// reads them straight off the RAW, pre-elimination AST - BlockDispatchEliminator's own snippetDriver
-// enter()/leave() shell is DROPPED entirely (only the try body survives), so a snippet site has no
-// post-elimination trace to read at all.
+/**
+ * Finds the compiled sites of every macro dereferencing a control-gated provider (uiControl, uiPresenter,
+ * snippetDriver): scanRaw() before the eliminators, scanForms() after them.
+ */
 final class ProviderMacroScanner
 {
 
@@ -135,10 +117,7 @@ final class ProviderMacroScanner
 			return [self::MACRO_IF_CURRENT, self::PROVIDER_UI_PRESENTER];
 		}
 
-		// 'enter' alone: every {snippet}/{snippetArea} shape (static, dynamic, attribute-form
-		// n:snippet) opens with exactly one snippetDriver->enter() call, so this is a single,
-		// non-duplicating anchor per tag - unlike leave()/getHtmlId(), which either coincide with
-		// it on separate, redundant statements or are absent for the plain block-form tag.
+		// enter() alone: every {snippet}/{snippetArea} shape calls it exactly once.
 		if ($methodName === 'enter' && GlobalPropertyFetchMatcher::matches($node->var, self::PROVIDER_SNIPPET_DRIVER)) {
 			return [self::MACRO_SNIPPET, self::PROVIDER_SNIPPET_DRIVER];
 		}
@@ -146,9 +125,7 @@ final class ProviderMacroScanner
 		return null;
 	}
 
-	// A rebuilt Helpers:: call (FormsMacroEliminator's own StaticCall construction) carries no
-	// startLine of its own - only its retained argument expression (the ORIGINAL {form x} name
-	// literal/expression) does, reused as-is rather than rebuilt.
+	/** The line of a rebuilt Helpers call, which only its retained argument carries. */
 	private function lineOf(StaticCall $call): int
 	{
 		$line = $call->getStartLine();

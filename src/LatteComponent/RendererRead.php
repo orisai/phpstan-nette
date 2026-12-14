@@ -20,10 +20,10 @@ use function is_string;
 use function ltrim;
 use function strtolower;
 
-// A read of a child a template makes on its renderer: `$control['x']`, `$presenter['x']`, `getComponent('x')` or
-// `offsetGet('x')` on either, through literal names (`$control['a']['b']`), and the `{control x}` the compiled template
-// reads through the control provider (Helpers::component('x')). `{form x}` is not one: nette/forms 3.3's nested
-// `{form scope x}` compiles to the same Helpers::form('x') and reads a container of the outer form.
+/**
+ * A read of a child a template makes on its renderer through literal names: `$control['x']`, `$presenter['x']`,
+ * getComponent() or offsetGet() on either, and `{control x}`; never `{form x}`, which may read an outer form's container.
+ */
 final class RendererRead
 {
 
@@ -104,13 +104,13 @@ final class RendererRead
 		return $this->nameExpr;
 	}
 
-	// The second argument of getComponent(), null for every throwing read.
+	/** The second argument of getComponent(), null for every throwing read. */
 	public function getThrow(): ?Expr
 	{
 		return $this->throw;
 	}
 
-	// `{control x}` reads the child through the control provider, which is `$control`.
+	/** The `{control x}` read, through the control provider, which is `$control`. */
 	private static function provider(StaticCall $call): ?self
 	{
 		if (

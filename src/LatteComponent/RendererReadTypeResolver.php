@@ -19,12 +19,10 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function spl_object_id;
 
-// A template's read of a child of its renderer is the read on each class rendering the template, joined: the type the
-// rest of the analysis gives the same read with the renderer variable narrowed to that class (TemplateRenderers: in an
-// open project a subclass of another renderer is read as that renderer), where the template's own `$control` is the
-// renderers' common ancestor. A read
-// inside a form is the Forms shape's, a renderer whose read is the component model's own IComponent leaves the read to
-// the rest of the analysis, and a join of the classes that type already has keeps it, with its carrier.
+/**
+ * Types a template's read of a child of its renderer as the reads with the renderer variable narrowed to each class
+ * rendering the template, joined.
+ */
 final class RendererReadTypeResolver implements ExpressionTypeResolverExtension
 {
 
@@ -125,8 +123,7 @@ final class RendererReadTypeResolver implements ExpressionTypeResolverExtension
 			return $narrowed;
 		}
 
-		// Answered rather than declined, as the component area's resolver does: a resolver after this one re-entering
-		// the scope would otherwise take this one's answer.
+		// Answered rather than declined: a later resolver re-entering the scope would otherwise take this one's answer.
 		return ReadNarrowing::sameClasses($would, $joined) ? $would : $joined;
 	}
 

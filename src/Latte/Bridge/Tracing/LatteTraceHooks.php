@@ -53,35 +53,36 @@ use function strncmp;
 use function strtolower;
 use const SORT_STRING;
 
-// The Latte domain on top of the Nette model: statements register filters and functions on template objects and
-// render them; calls change the action and view or end the request.
 /**
+ * The Latte domain on top of the Nette model: statements register filters and functions on template objects and
+ * render them; calls change the action and view or end the request.
+ *
  * @phpstan-import-type Creation from TemplateRegistry
  */
 final class LatteTraceHooks implements TraceHooks, PositionEffects
 {
 
-	// The file setFile() gave the renderer's own template on this path: paths setting different files stay apart.
+	/** The file setFile() gave the renderer's own template on this path: paths setting different files stay apart. */
 	public const VAR_FILE = 'file';
 
-	// The setFile() site (getSites()) that set the own template's file last, null for the file it was created with.
+	/** The setFile() site that set the own template's file last, null for the file it was created with. */
 	public const VAR_FILE_SITE = 'fileSite';
 
-	// The file site of a render with a file argument, which renders that file whatever the template's own is.
+	/** The file site of a render with a file argument, which renders that file whatever the template's own is. */
 	public const FILE_SITE_EXPLICIT = "\0explicit";
 
 	public const FILE_OPAQUE = "\0opaque";
 
-	// A render with a file argument: a lifecycle site linking that file without setting it.
+	/** A render with a file argument: a lifecycle site linking that file without setting it. */
 	public const SITE_RENDER = 'render';
 
-	// An assignment to a variable of the renderer's own template: a lifecycle site naming the variable.
+	/** An assignment to a variable of the renderer's own template: a lifecycle site naming the variable. */
 	public const SITE_ASSIGN = 'assign';
 
-	// A setFile() on the renderer's own template, beside its file site.
+	/** A setFile() on the renderer's own template, beside its file site. */
 	public const SITE_OWN_FILE = 'ownFile';
 
-	// The mark of a site in code of a running body no path reaches, after the step of the path that left the body.
+	/** The mark of a site in code of a running body no path reaches, after the step of the path that left the body. */
 	public const UNREACHABLE = "\0unreachable";
 
 	private const VIEW_MUTATIONS = [
@@ -190,7 +191,9 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return $this->statement($stmt, false, $frame, $state);
 	}
 
-	// A statement at its end; a split one's calls were read where they were made (called()).
+	/**
+	 * A statement at its end; a split one's calls were read where they were made (called()).
+	 */
 	private function statement(Stmt $stmt, bool $split, Frame $frame, PathState $state): PathState
 	{
 		$node = $frame->getNode();
@@ -357,11 +360,10 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return $state->withDomain($domain);
 	}
 
-	// The renderer's own template property given template objects the trace follows: the own template is the object
-	// stored from here on, with what was registered on it, where it was created and its file; a local holding the one
-	// object stored holds the own template, and one holding the replaced template no longer does.
-
 	/**
+	 * The renderer's own template property given template objects the trace follows: the own template is the object
+	 * stored from here on, with its registrations, creation and file; locals follow the stored object.
+	 *
 	 * @param list<string> $from
 	 * @return array{TemplateTraceState, PathState}
 	 */
@@ -407,10 +409,10 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return [$domain, $state];
 	}
 
-	// An effect on a value that may be one of several template objects is one on each that may not happen: an
-	// assignment is conditional, a registration opens what it registers, a file is unknown.
-
 	/**
+	 * An effect on a value that may be one of several template objects is one on each that may not happen: an
+	 * assignment is conditional, a registration opens what it registers, a file is unknown.
+	 *
 	 * @param list<array<string, mixed>> $effects
 	 * @return list<array<string, mixed>>
 	 */
@@ -449,8 +451,11 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return $expanded;
 	}
 
-	// The own template's file as a path variable: null for the convention template, an opaque marker for a file
-	// no literal names.
+	/**
+	 * The own template's file as a path variable, an opaque marker for a file no literal names.
+	 *
+	 * @return string|null null for the convention template
+	 */
 	public static function initialFile(TemplateRegistry $creation): ?string
 	{
 		$file = $creation->getFile();
@@ -471,10 +476,9 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return $file === self::FILE_OPAQUE ? TemplateRegistry::FILE_OPAQUE : $file;
 	}
 
-	// The statement rendering a template, with the class whose code holds it (null in a function or a script).
-
 	/**
-	 * @return array{file: string, line: int, class: string|null}
+	 * @return array{file: string, line: int, class: string|null} the statement rendering a template, with the class
+	 *   whose code holds it (null in a function or a script)
 	 */
 	private static function renderSite(Frame $frame, int $line): array
 	{
@@ -624,7 +628,9 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return $through;
 	}
 
-	// A write into an element of the variable, or `??=`, keeps what the variable held and defines it.
+	/**
+	 * The domain with a variable assigned; a write into an element of it, or `??=`, keeps what it held and defines it.
+	 */
 	private static function withAssigned(
 		TemplateTraceState $domain,
 		string $identity,
@@ -659,7 +665,9 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return $registry->withVariable($name, TypeCombinator::union($existing['type'], $type));
 	}
 
-	// The renderer's own template rendered once the request ends: the response of a presenter's sendTemplate().
+	/**
+	 * The renderer's own template rendered once the request ends: the response of a presenter's sendTemplate().
+	 */
 	public function sendTemplate(PathState $state): PathState
 	{
 		$domain = $state->getDomain();
@@ -846,11 +854,11 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return false;
 	}
 
-	// What the class registers on any of its template objects, wherever the paths do it, with every site of it: the
-	// renderer's registrations when no render of it is seen.
-
 	/**
-	 * @return array<string, list<array{file: string, line: int}>>
+	 * What the class registers on any of its template objects, wherever the paths do it: the renderer's registrations
+	 * when no render of it is seen.
+	 *
+	 * @return array<string, list<array{file: string, line: int}>> every site of each registration
 	 */
 	public function getAnywhereSites(): array
 	{
@@ -1069,10 +1077,10 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return null;
 	}
 
-	// Presenter::setLayout(): a layout the template's {layout auto} looks for besides the default one; false disables it
-	// and true names no layout file anyone writes, so neither is a site.
-
 	/**
+	 * Presenter::setLayout(): a layout the template's {layout auto} looks for besides the default one; false disables it
+	 * and true names no layout file anyone writes, so neither is a site.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @return array{string, PathState}|null
 	 */
@@ -1098,11 +1106,10 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		))];
 	}
 
-	// A setView(), changeAction(), switch(), setFile() or a render with a file argument the path ran, in the lifecycle
-	// step it is in; one in a step that comes too late or too early for the view, reached through a public method an
-	// outside caller may also call at any time, is also run from outside.
-
 	/**
+	 * A view or file mutation the path ran, in its lifecycle step; one in a step too late or too early for the view,
+	 * reached through a public method an outside caller may call at any time, is also run from outside.
+	 *
 	 * @param MutationFact::KIND_*|self::SITE_RENDER|self::SITE_ASSIGN|self::SITE_OWN_FILE $kind
 	 * @param array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null $target
 	 */
@@ -1142,21 +1149,18 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return $domain;
 	}
 
-	// The methods of the traced object a path ran, with the class whose source holds each and its file.
-
 	/**
-	 * @return list<array{ClassMethod, ClassReflection, string}>
+	 * @return list<array{ClassMethod, ClassReflection, string}> the methods of the traced object a path ran, with the
+	 *   class whose source holds each and its file
 	 */
 	public function getBodies(): array
 	{
 		return array_values($this->bodies);
 	}
 
-	// The methods storing into the renderer's own template property where they are run from outside, at a time nothing
-	// proves: any render may come after one.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the methods storing into the renderer's own template property where they are run from
+	 *   outside, at a time nothing proves: any render may come after one
 	 */
 	public function getReplacements(): array
 	{
@@ -1166,7 +1170,9 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return $labels;
 	}
 
-	// The renderer's template replaced by an object the trace does not follow, in the method of the label.
+	/**
+	 * The renderer's template replaced by an object the trace does not follow, in the method of the label.
+	 */
 	public static function replaced(TemplateRegistry $registry, string $label): TemplateRegistry
 	{
 		$registry = $registry->loweredAll('before ' . $label . ' replaces the template');
@@ -1268,10 +1274,10 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return $this->overrides !== null && $this->overrides->mayOverride($target, $receiver, $frame);
 	}
 
-	// A setFile() or a render with a file argument a running body holds past the point every path left it: the file
-	// was meant to be rendered, so it stays a candidate of the renderer that no path renders.
-
 	/**
+	 * A setFile() or a render with a file argument a running body holds past the point every path left it: the file
+	 * stays a candidate of the renderer that no path renders.
+	 *
 	 * @param list<Stmt> $stmts
 	 */
 	public function unreachable(array $stmts, Frame $frame, PathState $state): PathState

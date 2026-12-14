@@ -18,9 +18,10 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Type;
 use function count;
 
-// One hop of an existence check (`isset($form['a']['b'])`, `offsetExists()`): whether the receiver holds the name once
-// the check has run. FormExistenceCheckConstantRule reports a hop never held, and the type side types that hop as
-// PHPStan's error type, so PHPStan adds nothing on the hops under it: one decision for both.
+/**
+ * One hop of an existence check (`isset($form['a']['b'])`, `offsetExists()`): whether the receiver holds the name once
+ * the check has run, one answer for FormExistenceCheckConstantRule and for the type of the hop.
+ */
 final class ExistenceCheckHop
 {
 
@@ -46,11 +47,10 @@ final class ExistenceCheckHop
 	}
 
 	/**
-	 * One hop: the name it looks for and the Certainty that the receiver holds it once the check has
-	 * run. Null where the hop cannot be judged at all.
+	 * One hop: the name it looks for and the Certainty that the receiver holds it once the check has run.
 	 *
 	 * @param Scope&DependencyTracker $scope
-	 * @return array{string, string}|null
+	 * @return array{string, string}|null null where the hop cannot be judged at all
 	 */
 	public function presence(Expr $receiver, Expr $offset, Scope $scope): ?array
 	{
@@ -67,8 +67,7 @@ final class ExistenceCheckHop
 
 		$name = $names[0];
 
-		// Component-path semantics stay in ComponentPath: a name it will not walk as one segment is
-		// one this rule has no presence for, so it is refused rather than guessed at.
+		// A name ComponentPath will not walk as one segment has no presence, so it is refused rather than guessed at.
 		if (!ComponentPath::isValidSegment($name)) {
 			return null;
 		}
@@ -102,17 +101,10 @@ final class ExistenceCheckHop
 	}
 
 	/**
-	 * Whether the receiver declares Nette's factory for the name; null where the class cannot be
-	 * resolved and neither answer is available.
+	 * Whether the receiver declares Nette's factory for the name; an unreadable class is not answered TRUE, as TRUE here
+	 * claims a constant check.
 	 *
-	 * The walk asks the same question and resolves an unreadable class to TRUE, because there the
-	 * true answer keeps the call descendable and a descent degrades. Here TRUE is the answer that
-	 * CLAIMS - a declared factory makes the check constantly true - so the same shortcut would
-	 * report a constant condition off a class nobody read. The two directions are opposite for the
-	 * same reason: whichever answer degrades is the safe one, and which that is depends on what the
-	 * consumer does with it.
-	 *
-	 * @return Certainty::HAPPENS|Certainty::NEVER|Certainty::UNKNOWN|null
+	 * @return Certainty::HAPPENS|Certainty::NEVER|Certainty::UNKNOWN|null null where the class cannot be resolved
 	 */
 	private function declaresComponentFactory(Type $receiverType, string $childName, DependencyTracker $scope): ?string
 	{

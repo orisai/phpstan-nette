@@ -7,10 +7,10 @@ use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 
-// The one shape every $this->global->{property} read (uiControl/uiPresenter/snippetDriver/
-// formsStack, i.e. any UIRuntime-provided global) is matched against - UiMacroEliminator,
-// FormsMacroEliminator, BlockDispatchEliminator and ProviderMacroScanner each used to carry an
-// identical private isGlobalPropertyFetch() copy; extracted here so the shape is defined once.
+/**
+ * Matches a `$this->global->property` read of a runtime-provided global (uiControl, uiPresenter, snippetDriver,
+ * formsStack).
+ */
 final class GlobalPropertyFetchMatcher
 {
 

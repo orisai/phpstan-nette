@@ -7,9 +7,7 @@ use PHPStan\DependencyInjection\Container;
 use PHPStan\Reflection\BetterReflection\BetterReflectionSourceLocatorFactory;
 use PHPStan\Testing\TestCaseSourceLocatorFactory;
 
-// Builds the locator betterReflectionSourceLocator! wraps. Under PHPStan's own test harness
-// (TestCase.neon) the phar's locator is the test one, and overriding the service must not swap it
-// for the production one, or every RuleTestCase with this extension loaded reflects differently.
+/** Builds the locator betterReflectionSourceLocator! wraps: the test one under PHPStan's test harness. */
 final class InnerSourceLocatorFactory
 {
 

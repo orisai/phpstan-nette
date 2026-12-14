@@ -21,26 +21,8 @@ use function array_reverse;
 use function count;
 
 /**
- * `isset($form['x'])` whose answer the shape already knows.
- *
- * `Nette\ComponentModel\ArrayAccess::offsetExists()` is `getComponent($name, false) !== null`, so it
- * runs the same lazy create-and-attach block every read does. Two consequences, and the second is
- * the one that is easy to invert:
- *
- * - a child the shape holds makes the check constantly TRUE, as it would for a plain array;
- * - **a `createComponentX` factory ALSO makes it constantly TRUE**, because the check creates and
- *   attaches the child as a side effect. The interesting always-FALSE case is therefore
- *   *neither held nor buildable*, not "not held".
- *
- * `ContainerLazyRead::holdsChildAfterRead()` owns that table; this rule supplies the two inputs it
- * needs and nothing else. The presence comes from `ShapePath::childPresence()`, whose NEVER is
- * the same closed-and-absent proof `FormShapeUnknownAccessRule` reports absence from - so the two
- * rules can never disagree about a name, and they can never both speak about one either:
- * `ExistenceCheckMarkingNodeVisitor` marks an isset chain precisely so the absence rule stays
- * silent on it, and this rule reports only what that visitor marked.
- *
- * A Maybe is silent, as is a name the shape cannot walk, an unresolvable receiver and a
- * non-constant offset.
+ * Reports an `isset($form['x'])` whose answer the shape already knows: always where the child is held or buildable by
+ * a createComponent<Name>() factory, never where it is neither; a Maybe is silent.
  *
  * @implements MultipleNodeTypesRule<Expr>
  */
@@ -109,20 +91,8 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 	}
 
 	/**
-	 * The whole offset chain the check walks, not the last hop alone.
-	 *
-	 * `isset($form['outer']['x'])` short-circuits: PHP asks the outer container for 'outer' first and
-	 * answers false without ever looking for 'x' if it is not there. The two directions therefore
-	 * need different amounts of the chain:
-	 *
-	 * - **never** needs ONE hop to be provably absent. Every hop above it is then unreachable and
-	 *   every hop below it is irrelevant - the check is false whether or not the rest resolves - so
-	 *   the innermost proven-absent hop is both the proof and the name worth reporting.
-	 * - **always** needs EVERY hop to be provably present. A hop this cannot prove leaves the check
-	 *   able to answer false, and reporting the last hop alone would call an outer guard redundant on
-	 *   the strength of what is inside the container it is guarding. That is the shape the corpus
-	 *   actually contains (`isset($form['group_action']['submit'])`), so it is the shape that decides
-	 *   the design.
+	 * Classifies the whole offset chain the check walks: never where one hop is provably absent, the innermost such hop
+	 * reported, always only where every hop is provably present.
 	 *
 	 * @param Scope&DependencyTracker $scope
 	 * @return list<IdentifierRuleError>

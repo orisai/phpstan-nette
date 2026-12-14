@@ -6,9 +6,10 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use function fnmatch;
 use const FNM_PATHNAME;
 
-// The renders of a renderer that may render a template its discovery record links to it: those of the record's
-// view, rendering its file, or rendering a file or view the trace cannot name. None, when the renderer has renders
-// and no path of it renders the template - it exists by convention, but only an outside caller may render it.
+/**
+ * The renders of a renderer that may render a template its discovery record links to it: those of the record's view,
+ * rendering its file, or rendering a file or view the trace cannot name.
+ */
 final class RenderContextSelection
 {
 
@@ -51,7 +52,9 @@ final class RenderContextSelection
 		return $reaching;
 	}
 
-	// No alternatives, or an unknown one, may be any file.
+	/**
+	 * Whether the render's file alternatives may be the template: no alternatives, or an unknown one, may be any file.
+	 */
 	private static function alternativesMatch(RenderContextFact $context, string $template): bool
 	{
 		$alternatives = $context->getAlternatives();
@@ -87,6 +90,9 @@ final class RenderContextSelection
 		return true;
 	}
 
+	/**
+	 * Whether the renderer has renders and no path of it renders the template: only an outside caller may render it.
+	 */
 	public static function isUnrendered(PhpRenderFacts $facts, string $kind, ?string $view, string $template): bool
 	{
 		return ($facts->getRenderContexts() !== [] || $facts->isLifecycleTraced())
@@ -95,8 +101,9 @@ final class RenderContextSelection
 			&& self::endsReaching($facts, $kind, $view, $template) === [];
 	}
 
-	// A presenter no path of which sends a template renders no view and so no layout: it is no renderer of a template
-	// its discovery links to it, unless it hands one on.
+	/**
+	 * Whether a presenter no path of which sends a template, and which hands none on, renders no view and so no layout.
+	 */
 	public static function rendersNoView(PhpRenderFacts $facts, string $kind, ?string $view, string $template): bool
 	{
 		return $facts->isLifecycleTraced()
@@ -104,19 +111,19 @@ final class RenderContextSelection
 			&& self::isUnrendered($facts, $kind, $view, $template);
 	}
 
-	// Where no traced render reaches the template: the template objects the renderer hands on at the end of its paths
-	// whose file may be it.
-
 	/**
-	 * @return list<RenderContextFact>
+	 * @return list<RenderContextFact> the template objects the renderer hands on at the end of its paths whose file may
+	 *   be the template
 	 */
 	public static function endsReaching(PhpRenderFacts $facts, string $kind, ?string $view, string $template): array
 	{
 		return self::among($facts->getEndContexts(), $kind, $view, $template);
 	}
 
-	// Why a render lacks a name, without repeating the render: a branch in the very method the render is named by is
-	// just conditional.
+	/**
+	 * Why a render lacks a name, without repeating the render: a branch in the very method the render is named by is
+	 * just conditional.
+	 */
 	public static function reasonFor(string $label, string $reason): string
 	{
 		return $reason === 'conditionally in ' . $label ? 'conditionally' : $reason;

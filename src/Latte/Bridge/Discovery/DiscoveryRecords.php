@@ -8,11 +8,9 @@ use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use function strncmp;
 use const DIRECTORY_SEPARATOR;
 
-// Records derive from CHOSEN + EXISTING candidates only, so every record links an analysable
-// template; non-existing or non-chosen candidates stay facts-only and are read from the facts
-// envelope by the templateMissing consumer, never from the store.
-
 /**
+ * The discovery store records of a class: one per chosen, existing candidate inside the project root.
+ *
  * @phpstan-import-type DiscoveryRecord from DiscoveryStore
  */
 final class DiscoveryRecords
@@ -36,13 +34,10 @@ final class DiscoveryRecords
 
 		$recordsByTemplate = [];
 		foreach ($discovery->getViewCandidates() as $view => $candidates) {
-			// PHP coerced a numeric view name (the 404/405 error views) to an int array key on the
-			// way in; the store's own record validator accepts a string or null view only.
+			// A numeric view name is an int key; the store's record validator accepts a string or null view only.
 			$view = (string) $view;
 			$viewFact = $views[$view] ?? null;
-			// The '' bucket (controls, class-level presenter writes) has no view axis and no
-			// ViewFact; per-class facts prove nothing about its reachability - UNKNOWN, the
-			// four-state default, never an overclaimed HAPPENS.
+			// The '' bucket (controls, class-level presenter writes) has no ViewFact: nothing proves its reachability.
 			$certainty = $viewFact !== null ? $viewFact->getCertainty() : Certainty::UNKNOWN;
 
 			foreach ($candidates as $candidate) {
@@ -58,8 +53,7 @@ final class DiscoveryRecords
 
 		if (self::mayReachALayout($discovery, $facts)) {
 			foreach ($discovery->getLayoutCandidates() as $candidate) {
-				// The layout channel is view-independent by vendor design; no per-class fact proves
-				// when it renders - UNKNOWN, same as the '' bucket.
+				// The layout channel is view-independent: no per-class fact proves when it renders.
 				self::append($recordsByTemplate, $candidate, $className, null, Certainty::UNKNOWN);
 			}
 		}
@@ -77,17 +71,9 @@ final class DiscoveryRecords
 		return $recordsByTemplate;
 	}
 
-	// Presenter::findLayoutTemplateFile() is called from more than one live site in the vendor tree
-	// (UIRuntime::initialize() and the {extends auto}/{layout auto} macro alike), but every one of
-	// them sits inside a compiled VIEW TEMPLATE's own initialization. A class that renders no view
-	// never executes any of them, and sendTemplate() errors on the missing view first, so a
-	// convention layout linked to such a class is unreachable by construction rather than merely
-	// unlikely.
-	//
-	// The two escapes are what keep this from false-closing: an unreadable discovery or an OPEN view
-	// set means the view set is UNRESOLVABLE, not empty. Both are live on this corpus - PdfPresenter
-	// and Error4xxPresenter each pick their template with a dynamic setFile() - and without them the
-	// layout they really do render would be reported orphaned.
+	/**
+	 * Whether the class may load a layout: it renders a view, or its discovery or its view set cannot be resolved.
+	 */
 	private static function mayReachALayout(DiscoveryFact $discovery, PhpRenderFacts $facts): bool
 	{
 		return self::rendersAView($discovery)
@@ -95,8 +81,9 @@ final class DiscoveryRecords
 			|| $facts->hasOpenViewSet();
 	}
 
-	// Deliberately read off the CANDIDATES rather than the records appended above: a view candidate
-	// that escaped the project root carries no record yet still proves the class renders something.
+	/**
+	 * Whether a view candidate is chosen and exists, one outside the project root included.
+	 */
 	private static function rendersAView(DiscoveryFact $discovery): bool
 	{
 		foreach ($discovery->getViewCandidates() as $candidates) {
@@ -125,8 +112,7 @@ final class DiscoveryRecords
 			return;
 		}
 
-		// A candidate that escaped the project root stays absolute (CandidatePath's own
-		// relativization contract) - no analysable template can carry its record.
+		// A candidate outside the project root stays absolute: no analysable template can carry its record.
 		$path = $candidate->getPath();
 		if (strncmp($path, DIRECTORY_SEPARATOR, 1) === 0) {
 			return;

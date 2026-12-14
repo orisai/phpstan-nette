@@ -90,10 +90,10 @@ final class ContextResolver
 		return $this->resolveContexts($projectRelativePath);
 	}
 
-	// The classes whose declared method returns typed an unpacked or key argument of an edge reaching this template,
-	// at any include hop above it: the template's contexts depend on them as on the templates (ArgTyper::callClasses()).
-
 	/**
+	 * The classes whose declared method returns typed an unpacked or key argument of an edge reaching this template,
+	 * at any include hop above it.
+	 *
 	 * @return list<string>
 	 */
 	public function argumentCallClasses(string $projectRelativePath): array
@@ -136,13 +136,10 @@ final class ContextResolver
 		return array_values($this->cutEdges);
 	}
 
-	// A depth-cap cut (a straight, non-cyclic chain deeper than DEPTH_CAP) is a DIFFERENT failure
-	// mode from a true on-stack cycle cut: which edge gets cut depends on DFS visitation order,
-	// which is caller/entry-point dependent for a long enough chain - reporting it as
-	// orisai.nette.latte.includeCycle would make that diagnostic worker/traversal-order-dependent. Kept in its
-	// own bucket so cutCycleEdges() stays exclusively true-cycle cuts.
-
 	/**
+	 * The edges cut on a non-cyclic chain deeper than `DEPTH_CAP`, kept apart from the cycle cuts as which edge is cut
+	 * depends on the traversal order.
+	 *
 	 * @return list<array{includer: string, latteLine: int, target: string}>
 	 */
 	public function depthCapCuts(): array
@@ -158,15 +155,9 @@ final class ContextResolver
 		return $this->resolveContextsTracked($rel)['contexts'];
 	}
 
-	// A node is "tainted" when its own resolution - or any child it recursed into - had an edge
-	// truncated by the stack-cut guard below. A cut's outcome depends on which files are already
-	// on the DFS stack, which depends on the caller's entry point, so a tainted node's result is
-	// call-order-dependent and must never be memoized: caching it would let a later, differently
-	// -ordered call read back a truncated result computed for a different traversal. Untainted
-	// nodes are a pure function of the (fixed) graph and are safe to memoize permanently.
-
 	/**
-	 * @return array{contexts: list<TemplateContext>, tainted: bool}
+	 * @return array{contexts: list<TemplateContext>, tainted: bool} `tainted`: an edge of the node or of a node it
+	 *   recursed into was cut, so the result depends on the entry point and is not memoised
 	 */
 	private function resolveContextsTracked(string $rel): array
 	{
@@ -185,10 +176,7 @@ final class ContextResolver
 			$includerRel = $edge['includer'];
 			$site = $edge['site'];
 
-			// A discovery marker names a renderer CLASS, not a template, and carries no variable
-			// payload by construction - it can neither be recursed into nor contribute a context, so
-			// it is dropped before the cycle/depth bookkeeping rather than after (a marker reaching
-			// the depth cap would otherwise taint this node's memoization for nothing).
+			// Before the cycle/depth checks: a discovery marker reaching the depth cap would taint the memo for nothing.
 			if ($site->getKind() === IncludeTarget::KIND_DISCOVERY) {
 				continue;
 			}
@@ -250,15 +238,10 @@ final class ContextResolver
 		return ['contexts' => $resolved, 'tainted' => $tainted];
 	}
 
-	// The WEAKEST layer of every context this file has: TemplateFactory injects its variables into
-	// the template object before rendering, so they are ambient, and anything the file declares or
-	// an include site passes explicitly wins over them by construction (existing keys are never
-	// overwritten below). Applied to edge contexts too, not only the root one: a template the store
-	// links to a renderer is rendered directly whatever else includes it, and under Latte 2 an
-	// include hands the target the includer's whole param set anyway, so the variables reach it
-	// through the includer's own contexts as well.
-
 	/**
+	 * Adds the TemplateFactory's variables to every context, root and edge ones, never overwriting a variable the
+	 * context has.
+	 *
 	 * @param list<TemplateContext> $contexts
 	 * @return list<TemplateContext>
 	 */
@@ -306,12 +289,10 @@ final class ContextResolver
 		return $overlaid;
 	}
 
-	// What the renderers of this template assign in PHP, weaker still than the factory's variables (an include
-	// argument, a declaration and the includer's own variables win): defined, possibly undefined with the reason, or
-	// undefined because assigned only after the render. A template declaring {templateType} or {parameters} states
-	// its whole variable set, so nothing is added there.
-
 	/**
+	 * Adds what the template's renderers assign in PHP, after the factory's variables, unless the template declares
+	 * `{templateType}` or `{parameters}`, which state its whole variable set.
+	 *
 	 * @param list<TemplateContext> $contexts
 	 * @return list<TemplateContext>
 	 */
@@ -374,11 +355,9 @@ final class ContextResolver
 		return $overlaid;
 	}
 
-	// Keyed by the cut edge's own identity so a tainted node re-resolving on a later call (never
-	// memoized - see resolveContextsTracked()) re-discovers the same cuts without duplicating
-	// them; cutCycleEdges() must stay stable across repeated calls to the same entry point.
 	private function recordCutEdge(string $includerRel, int $latteLine, string $target): void
 	{
+		// Keyed by the edge, as a tainted node re-resolving on a later call finds the same cuts again.
 		$key = $includerRel . '#' . $latteLine . '#' . $target;
 		$this->cutEdges[$key] = ['includer' => $includerRel, 'latteLine' => $latteLine, 'target' => $target];
 	}
@@ -408,29 +387,14 @@ final class ContextResolver
 
 		$provenance = $this->edgeProvenance($includerRel, $includerAbsolute, $site, $context, $scope['namedKeys']);
 
-		// EDGE-LOCAL, and the one factory variable pair that is: $control/$presenter name the
-		// RENDERER'S OWN IDENTITY, so an includer's value describes the includer, never the target.
-		// Latte 2 really does hand the target the includer's whole param set, so keeping it would not
-		// be wrong - it would be one context per includer for every shared partial, since each
-		// carries a different class. Measured on this corpus: app/templates/@layout.latte went from 4
-		// contexts to 41, multiplying every one of its findings (and its baseline counts) by ten. The
-		// target's OWN records answer for it instead, right after this in overlayFactoryVars(), and a
-		// target with no records of its own is left without the variable: a partial reading
-		// $presenter then reports variable.undefined (a false positive, the price of not
-		// multiplying contexts). Only the still-inherited factory value is dropped: an include site passing
-		// $control explicitly has overwritten the provenance and keeps its value. Dropped BEFORE the
-		// captured overlay below: a capture re-observes or narrows a name the edge provides, it must
-		// never carry the includer's identity back in (an {include}d partial that is also an
-		// auto-layout extender would otherwise hand every layout one more context per renderer).
+		// The inherited factory $control/$presenter describe the includer, not the target; dropped before the capture.
 		foreach (FactoryProvidedVars::RENDERER_IDENTITY_VARIABLES as $name) {
 			if (strpos($provenance[$name] ?? '', self::FACTORY_PROVENANCE_PREFIX) === 0) {
 				unset($scope['vars'][$name], $provenance[$name]);
 			}
 		}
 
-		// What the includer's renderers assign is the target's too, but the target joins it with every other way it
-		// is rendered (RendererVariables walks up to every renderer reaching it): carried per includer it would make a
-		// variable look certain on one includer's way and tell the includers apart, one context each.
+		// The target joins its renderers' variables itself, over every way it is rendered.
 		foreach ($scope['vars'] as $name => $_) {
 			if (
 				($provenance[$name] ?? '') === self::RENDERER_PROVENANCE
@@ -440,11 +404,7 @@ final class ContextResolver
 			}
 		}
 
-		// Narrowing overlay, delegated to the shared helper so ContextResolver and
-		// IncludeContractChecker can never independently drift (see EdgeScope's own drift-warning
-		// comment for the hazard this avoids). The declared-target overlay below always runs after
-		// and always wins per variable, so a captured type can never override a target's own
-		// declaration, by construction alone.
+		// The declared-target overlay must run after this one, so a capture never overrides a declaration.
 		$overlaid = $this->capturedOverlay->overlay(
 			$scope['vars'],
 			$scope['namedKeys'],
@@ -481,8 +441,7 @@ final class ContextResolver
 			}
 		}
 
-		// A variable the includer has only possibly, other than one its renderers assign (the target joins those
-		// itself), reaches the target the same way unless the site passes it or the target declares it.
+		// A variable the includer has only possibly reaches the target so, unless the site passes it or the target declares it.
 		$maybe = [];
 		foreach ($context->getMaybe() as $name => $reason) {
 			if (
@@ -495,8 +454,7 @@ final class ContextResolver
 			}
 		}
 
-		// A name the arguments provide on some of their values only is the target's possibly; one the target declares
-		// is the include's to report (IncludeContractChecker).
+		// Names the arguments provide possibly; a declared one is IncludeContractChecker's to report.
 		foreach ($scope['maybe'] as $name => [$type, $reason]) {
 			if (array_key_exists($name, $declaredTarget) || array_key_exists($name, $vars)) {
 				continue;
@@ -525,14 +483,9 @@ final class ContextResolver
 		return sprintf("the {%s} in '%s' on line %d %s", $site->getTag(), $includerRel, $site->getLatteLine(), $reason);
 	}
 
-	// Per-var provenance (consumed by dumpLatteVarOrigin) for the edge-provided scope ONLY - the
-	// captured-overlay and declared-target overlays each layer their own label on top in
-	// buildEdgeContext(), same order those overlays themselves apply in. namedKeys already identifies
-	// exactly the "explicit arg" names for every tag (see EdgeScope::resolve - sandbox's vars IS its
-	// namedKeys, include/embed/layout's namedKeys is the args subset, import's is empty), so the only
-	// tag needing extra handling here is layout/extends' own top-level-var contribution.
-
 	/**
+	 * Per-variable provenance of the edge-provided scope, before the captured and declared-target overlays.
+	 *
 	 * @param array<string, string> $namedKeys
 	 * @return array<string, string>
 	 */

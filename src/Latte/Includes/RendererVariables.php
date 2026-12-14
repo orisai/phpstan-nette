@@ -32,16 +32,10 @@ use function sprintf;
 use function usort;
 use const SORT_STRING;
 
-// The template variables PHP code assigns before rendering a template ($template->x = …, setParameters(), add(),
-// render($file, [...])), read off the renders of every renderer reaching the template - its own discovery records and
-// those of every template whose engine renders it through an include, embed, import or layout: a
-// variable every render assigns is defined with the union of the assigned types, one some renders assign only (on
-// some paths, conditionally, in a signal handler, by another renderer of a shared template) is possibly undefined
-// with a witness naming a render lacking it, one assigned only after the render is undefined with the render named,
-// and a render assigning variables it does not name (a dynamic name, an array the trace cannot read) makes every
-// other variable possibly undefined. A renderer whose template class is not Nette's DefaultTemplate (nor the bare
-// Template floor) declares its variables in that class: it is the interface, and the trace stops there.
 /**
+ * The template variables PHP code assigns before rendering a template, read off the renders of every renderer
+ * reaching it directly or through an includer; a variable some renders do not assign is possibly undefined.
+ *
  * @phpstan-type Resolved array{vars: array<string, string>, maybe: array<string, string>, late: array<string, string>, open: string|null}
  * @phpstan-type CallerCheck array{site: string, caller: string, method: string, vars: array<string, string|null>}
  */
@@ -176,10 +170,7 @@ final class RendererVariables
 					? self::contextsReaching($className, $facts, $record['kind'], $record['view'], $template)
 					: $this->engineContextsReaching($className, $facts, $record['kind'], $record['view'], $template);
 
-				// A template above that no path of its renderer renders is a way down to this one only when no
-				// known one is.
-				// A presenter renders only on its lifecycle paths, so one no path of which renders this template counts
-				// like a template above that none renders.
+				// A template above, or a presenter, that no path renders is a way here only when no rendered one is.
 				$elsewhere = ($template !== $projectRelativePath || $facts->isLifecycleTraced())
 					&& RenderContextSelection::isUnrendered($facts, $record['kind'], $record['view'], $template);
 				foreach ($contexts as $context) {
@@ -238,9 +229,10 @@ final class RendererVariables
 		return $resolved;
 	}
 
-	// Nette's DefaultTemplate and the bridge's Template it extends take any variable, and the bare Template floor names
-	// no class, so what PHP assigns is what the template gets; any other template class declares the template's
-	// variables, and nothing is traced through it.
+	/**
+	 * Whether what PHP assigns is what the template gets: its template class is DefaultTemplate, the bridge's
+	 * Template or unnamed; any other class declares the template's variables.
+	 */
 	private function tracesVariables(PhpRenderFacts $facts): bool
 	{
 		$verdict = $this->judge()->judge($facts);
@@ -281,10 +273,10 @@ final class RendererVariables
 			: $facts->getRenderContexts();
 	}
 
-	// A renderer whose template class declares its variables: its renders through an engine of its own still pass what
-	// they pass, every other way is the interface, which defines every variable the class declares.
-
 	/**
+	 * The renders of a renderer whose template class declares its variables: those through an engine of its own as
+	 * traced, every other way as the class declares.
+	 *
 	 * @return list<RenderContextFact>
 	 */
 	private function engineContextsReaching(
@@ -312,8 +304,10 @@ final class RendererVariables
 		return $engine;
 	}
 
-	// A renderer without a render the walk sees: its assignments anywhere, a conditional one as maybe - every one when
-	// no path of it renders the template.
+	/**
+	 * A renderer without a render the walk sees: its assignments anywhere, a conditional one as maybe, every one when
+	 * no path of it renders the template.
+	 */
 	private static function classContext(
 		string $className,
 		PhpRenderFacts $facts,
@@ -333,16 +327,17 @@ final class RendererVariables
 		return new RenderContextFact($className, null, null, false, [], [], [], [], [], $variables, []);
 	}
 
-	// A way to the template no known render takes, or one that hands it none of the includer's variables.
+	/**
+	 * A way to the template no known render takes, or one that hands it none of the includer's variables.
+	 */
 	private static function lackingContext(string $label): RenderContextFact
 	{
 		return new RenderContextFact($label, null, null, false, [], [], [], [], [], [], []);
 	}
 
-	// A renderer whose template class is the interface: the render assigns nothing the trace follows, the class declares
-	// what the template has; a class PHP cannot load leaves the variables open.
-
 	/**
+	 * A render through a template class that declares the variables; a class PHP cannot load leaves them open.
+	 *
 	 * @param array{string, array<string, string>|null}|null $declared
 	 */
 	private static function interfaceContext(string $className, ?array $declared): RenderContextFact

@@ -26,10 +26,10 @@ use function strpos;
 use function strtolower;
 use function version_compare;
 
-// Reads what Engine::parse()/addExtension() would use: the extensions in registration order (their
-// getTags() keys are the tag names), the static filters, functions and providers, and the feature
-// flags. Filter loaders are invisible to Engine::getFilters() and are asked per name instead
-// (filterLoaders()); Latte 3 has no function loaders.
+/**
+ * Reads what Engine::parse() would use: the extensions in registration order, the static filters, functions and
+ * providers, and the features; filter loaders are asked per name, Latte 3 has no function loaders.
+ */
 final class Latte3EngineReader implements LatteEngineReader
 {
 
@@ -77,9 +77,10 @@ final class Latte3EngineReader implements LatteEngineReader
 		return $settings;
 	}
 
-	// FilterExecutor::__get() is the runtime's own question: it answers a static filter, else asks
-	// the loaders in _dynamic order and keeps the first answer as a static one, else throws. The
-	// answer is read back from _static because __get() hands out a FilterInfo-aware filter wrapped.
+	/**
+	 * Asks the filter loaders as FilterExecutor::__get() does, reading the answer back from _static, as __get() hands
+	 * out a FilterInfo-aware filter wrapped.
+	 */
 	private static function filterLoaders(Engine $engine): ?FilterLoaderProbe
 	{
 		$executor = self::privateValue(Engine::class, 'filters', $engine);
@@ -120,13 +121,10 @@ final class Latte3EngineReader implements LatteEngineReader
 		return $property->getValue($object);
 	}
 
-	// Extensions nette/application adds to the engine only at render time: TemplateFactory adds
-	// UIExtension to an engine without one up to nette/application 3.2 (3.3 leaves it to the DI
-	// extension's LatteFactory setup) and Template::setTranslator() adds TranslatorExtension. A
-	// harvested engine without them would call {link}, {control} or {_} unknown although they work at
-	// runtime.
-
 	/**
+	 * The extensions plus those nette/application adds only at render time: UIExtension by TemplateFactory up to
+	 * nette/application 3.2, TranslatorExtension by Template::setTranslator().
+	 *
 	 * @param array<Extension> $registered
 	 * @return list<Extension>
 	 */
@@ -153,13 +151,11 @@ final class Latte3EngineReader implements LatteEngineReader
 		return $extensions;
 	}
 
-	// TemplateParser::addTags(): a later registration overwrites an earlier one, an n:-prefixed name
-	// is an attribute only, and a generator tag parser also becomes the n:, n:inner- and n:tag-
-	// attribute of its name.
-
 	/**
 	 * @param list<Extension> $extensions
-	 * @return array<string, class-string>
+	 * @return array<string, class-string> tag name => extension class, as TemplateParser::addTags() registers them: a
+	 *     later registration overwrites, an n:-prefixed name is an attribute only, a generator also becomes the n:,
+	 *     n:inner- and n:tag- attribute
 	 */
 	private static function tagClassesByName(array $extensions): array
 	{

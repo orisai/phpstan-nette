@@ -20,39 +20,38 @@ use function in_array;
 use function strtolower;
 
 /**
+ * What an operation that may detach a component concerns, by the classes PHPStan's types allow, described so that the
+ * end of the run decides without reflection: a class's name, its lowercase ancestors and interfaces, whether final.
+ *
  * @phpstan-type Described array{string, list<string>, int}
  * @phpstan-type Fed array{0: string, 1: int, 2: list<string>|null, 3?: true, 4?: true}
  * @phpstan-type Removal array{self::REMOVE|self::UNSET|self::DETACH|self::DYNAMIC, int, list<Described>|null, list<Described>|null, string|null, Fed|null, Fed|null}
  * @phpstan-type Argument array{0: string|null, 1: string, 2: int, 3: list<Described>|null, 4: int, 5?: bool, 6?: true}
  * @phpstan-import-type Profile from ClassProfiles
  */
-// What an operation that may detach a component concerns, by the classes PHPStan's types allow (design-rulings.md,
-// the full typed-clone proof): a class described by its name, its ancestors and interfaces (lowercase, itself among
-// them) and whether no class can extend it or it is an interface, so the end of the run decides without reflection.
-// A list of described classes is what an object may be; null is any object. A removal is its kind, its line, the
-// receiver, the child (where removeComponent() names it), in a trait the trait's file, and for the receiver and the
-// child an untyped parameter they are where nothing else shows a component (Fed: the method or function, lowercase,
-// the position and the ancestors of the class declaring it, null where a trait declares it, whether they are an element
-// of it and whether they are deeper in it, any object then), which only the arguments of calls proved to be components
-// make objects. An argument is the class declaring the callee (null for a function), the callee, the position, the
-// classes of the component given, the line, and, for an element of the parameter, whether those are the elements of a
-// collection given (an array or an iterable of components, one level deep) or the children of a component given (any
-// component), and whether the value may hold a component only deeper than that.
 final class ComponentRemovals
 {
 
 	public const DETACHING = ['removecomponent', 'offsetunset', 'setparent'];
 
-	// removeComponent() on the receiver: a child of the receiver, the argument.
+	/**
+	 * removeComponent() on the receiver: a child of the receiver, the argument.
+	 */
 	public const REMOVE = 'remove';
 
-	// unset($receiver[…]) or offsetUnset(): a child of the receiver, of any name.
+	/**
+	 * unset($receiver[…]) or offsetUnset(): a child of the receiver, of any name.
+	 */
 	public const UNSET = 'unset';
 
-	// setParent() with a parent that may be null on the receiver: the receiver itself, from its parent.
+	/**
+	 * setParent() with a parent that may be null on the receiver: the receiver itself, from its parent.
+	 */
 	public const DETACH = 'detach';
 
-	// A method of the receiver by a name not known, or any of them on any object (a string naming one).
+	/**
+	 * A method of the receiver by a name not known, or any of them on any object (a string naming one).
+	 */
 	public const DYNAMIC = 'dynamic';
 
 	private const FINAL = 1;
@@ -79,9 +78,9 @@ final class ComponentRemovals
 		return [$class->getName(), $ancestors, $flags];
 	}
 
-	// A described class as ClassProfiles profiles it, for the judgement of the adds at the end of the run.
-
 	/**
+	 * A described class as ClassProfiles profiles it, for the judgement of the adds at the end of the run.
+	 *
 	 * @param Described $described
 	 * @return Profile
 	 */
@@ -96,11 +95,11 @@ final class ComponentRemovals
 		];
 	}
 
-	// The classes an object of the type may be: an empty list where it is no object, null where the type allows an
-	// object of a class it does not name (object, mixed) or of a class not known. An iterable object is a Traversable.
-
 	/**
-	 * @return list<Described>|null
+	 * The classes an object of the type may be; an iterable object is a Traversable.
+	 *
+	 * @return list<Described>|null an empty list where it is no object, null where the type allows an object of a class
+	 *   it does not name (object, mixed) or of a class not known
 	 */
 	public static function describe(Type $type, ReflectionProvider $reflectionProvider): ?array
 	{
@@ -137,11 +136,10 @@ final class ComponentRemovals
 		return $described;
 	}
 
-	// Whether the removal may detach the form from an object of the cloned class or a child between: the receiver may be
-	// one holding it (removeComponent() of a child that may be the form or a child between, an unset of any name), may
-	// be the form or a child between (setParent()), or may be any of them (a name not known).
-
 	/**
+	 * Whether the removal may detach the form from an object of the cloned class or a child between: its receiver may
+	 * hold it, be it, or be any of them.
+	 *
 	 * @param Removal $removal
 	 * @param list<Described> $holders the cloned classes and the children between
 	 * @param list<Described> $held the forms and the children between
@@ -164,10 +162,10 @@ final class ComponentRemovals
 		return self::mayBeAny($receivers, [...$holders, ...$held]);
 	}
 
-	// The removal as each call giving its untyped parameters a component makes it, with the site of that call; the
-	// removal itself where no parameter waits for one, none where no call gives one.
-
 	/**
+	 * The removal as each call giving its untyped parameters a component makes it, with the site of that call; the
+	 * removal itself where no parameter waits for one, none where no call gives one.
+	 *
 	 * @param Removal $removal
 	 * @param array<string, list<array{Argument, string}>> $arguments by argumentKey()
 	 * @return list<array{Removal, string|null}>
@@ -200,13 +198,10 @@ final class ComponentRemovals
 		return $variants;
 	}
 
-	// Whether a call's argument is what an untyped parameter waits for: a call of the method or function declaring it,
-	// by the class the call resolves the method to (an ancestor of the class holding the parameter: an override or an
-	// implementation of an interface's method runs it; null for a parameter of a trait's method, of any class using
-	// it), the component itself for the parameter, the children of a component or the elements of a collection for an
-	// element of it, and any of them where it is read deeper (deep).
-
 	/**
+	 * Whether a call's argument is what an untyped parameter waits for: a call of the method or function declaring it,
+	 * by the class the call resolves the method to, giving the component, its children or a collection's elements.
+	 *
 	 * @param array{0: string, 1: int, 2: list<string>|null, 3?: true, 4?: true} $fed
 	 * @param Argument $argument
 	 */
@@ -252,10 +247,10 @@ final class ComponentRemovals
 		return false;
 	}
 
-	// Whether an object may be of both classes: one extends or implements the other, or neither is final and one is an
-	// interface (a subclass may implement it).
-
 	/**
+	 * Whether an object may be of both classes: one extends or implements the other, or neither is final and one is an
+	 * interface.
+	 *
 	 * @param Described $a
 	 * @param Described $b
 	 */

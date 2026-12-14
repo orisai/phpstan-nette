@@ -22,24 +22,8 @@ use function spl_object_id;
 use function strtolower;
 
 /**
- * A form held in `$this->prop`, said in the only vocabulary the shape walk speaks.
- *
- * The walk tracks ONE VARIABLE NAME: every mutation it can attribute is spelled `$name->add*()`,
- * `$name['x'] = …` or `unset($name['x'])`, and a
- * property-held form matches none of those spellings. It is not modelled imprecisely — it is unspoken.
- * So rewrite() hands the walk a CLONE of a method body in which every `$this->prop` reads as a
- * variable of a name no PHP source can bind, followed by a return of it. The existing fold then
- * applies verbatim, rebind markers, factory/constructor compensations and all, and no second walker
- * exists to drift away from the first.
- *
- * The clone is not optional: the analysis AST of a file is shared with every other consumer of it.
- *
- * The scans answer what the rewrite cannot. bindsProperty() names the fold's sources.
- * hasUnattributableAccess() names the writes the fold structurally cannot follow — a receiver other
- * than `$this` (legal for a private property between two instances of the declaring class), a
- * dynamic property name, a by-ref or compound binding, or a return that hands the form to a caller —
- * each of which must OPEN the resulting shape, because a shape silently missing a member is the
- * false "this field does not exist" this whole channel is built to avoid.
+ * Scans of a method's use of a form held in `$this->prop`: the plain bindings the trace folds, and the accesses it
+ * cannot attribute, which open the shape.
  */
 final class PropertyFormAccess
 {
@@ -77,10 +61,8 @@ final class PropertyFormAccess
 	}
 
 	/**
-	 * Whether the method binds the property with a plain assignment — the one binding family the fold
-	 * can read, since the rewritten `$name = …` is exactly what its rebind kinds and its factory /
-	 * constructor compensations are written against. Every other binding family reaches the caller
-	 * through hasUnattributableAccess() instead.
+	 * Whether the method binds the property with a plain assignment, the one binding the fold reads; every other binding
+	 * is an unattributable access.
 	 */
 	public static function bindsProperty(ClassMethod $method, string $propertyName): bool
 	{
@@ -120,8 +102,10 @@ final class PropertyFormAccess
 		});
 	}
 
-	// Whether the method only reads what the property holds: every `$this->prop` is read by name (`[…]` not written to),
-	// by a property (`->values`) or by a method of a form that changes nothing.
+	/**
+	 * Whether the method only reads what the property holds: every `$this->prop` is read by name (`[…]` not written to),
+	 * by a property (`->values`) or by a method of a form that changes nothing.
+	 */
 	public static function onlyReadsProperty(ClassMethod $method, string $propertyName): bool
 	{
 		$fetches = [];

@@ -30,11 +30,10 @@ use function in_array;
 use function is_string;
 use function max;
 
-// Which scoped buttons (ValidationScopes) can have submitted the form where its values are read, and so which
-// controls may be missing there. A click handler runs before onSuccess: a button whose handlers end the request on
-// every path or empty onSuccess does not reach it; every scoped button reaches onError and onSubmit. In a button's own onClick it
-// is the submitter, and getValues() reads exactly its scope. A condition on `$button->isSubmittedBy()`,
-// `$form->isSubmitted() === $button` or `$form->isSubmitted() instanceof ...` narrows the submitters.
+/**
+ * Which scoped buttons (ValidationScopes) can have submitted the form where its values are read, and so which
+ * controls may be missing there.
+ */
 final class SubmitterContext
 {
 
@@ -91,10 +90,9 @@ final class SubmitterContext
 	}
 
 	/**
-	 * Whether each scoped button of the shape reaches a read at $at: null when none does, else the buttons that may
-	 * (false) or certainly (true) submitted the form there.
+	 * Whether each scoped button of the shape reaches a read at $at.
 	 *
-	 * @return array<string, bool>
+	 * @return array<string, bool> the buttons that may (false) or certainly (true) have submitted the form there, empty when none does
 	 */
 	public function reachingAt(FormShape $shape, Expr $at, Scope $scope): array
 	{
@@ -237,7 +235,9 @@ final class SubmitterContext
 		return null;
 	}
 
-	// `$form['save']` or `$form->addSubmit('save')...`: the button's name.
+	/**
+	 * The name of a button spelled `$form['save']` or `$form->addSubmit('save')...`.
+	 */
 	private static function buttonName(Expr $button): ?string
 	{
 		while ($button instanceof MethodCall) {
@@ -259,7 +259,9 @@ final class SubmitterContext
 		return $button instanceof ArrayDimFetch ? ComponentPath::offsetName($button->dim) : null;
 	}
 
-	// A button named in the shape: an unscoped one, when no scoped button matched.
+	/**
+	 * Whether the button is named in the shape: an unscoped one, when no scoped button matched.
+	 */
 	private static function isButtonOf(Expr $button, FormShape $shape): bool
 	{
 		$name = self::buttonName($button);

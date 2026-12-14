@@ -34,8 +34,7 @@ final class FormValuesParamTypeResolver implements ExpressionTypeResolverExtensi
 
 	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model)
 	{
-		// PHPStan builds type extensions with the container, before the reflection provider knows the
-		// analysed paths (and in the stub validator's container too), so validate on first use.
+		// Validated on first use: PHPStan builds extensions before the reflection provider knows the analysed paths.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->model = $model;
@@ -77,8 +76,7 @@ final class FormValuesParamTypeResolver implements ExpressionTypeResolverExtensi
 			return null;
 		}
 
-		// onSuccess fires only when the form is valid, so its values are the
-		// post-validation (filled) shape; onValidate/onError/onSubmit are not.
+		// onSuccess fires only on a valid form, so its values are the filled shape; onValidate/onError/onSubmit are not.
 		$filled = (new ValidatedContext($this->model))->isFilledEventParam($expr, $scope);
 		$paramTypeName = ltrim($paramTypeName, '\\');
 		if (

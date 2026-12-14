@@ -44,9 +44,7 @@ final class ExistenceCheckMarkingNodeVisitor extends NodeVisitorAbstract
 			&& $node->name instanceof Identifier
 			&& $node->name->toString() === 'removeComponent'
 		) {
-			// removeComponent($form->getComponent('x') / $form['x']) reads the child that still
-			// exists at that point, before the removal; the shape is already the post-removal
-			// shape, so exempt the removal target from the does-not-exist report.
+			// The removed child still exists when removeComponent() reads it, but the shape already lacks it.
 			foreach ($node->getArgs() as $arg) {
 				$this->markComponentAccess($arg->value);
 			}

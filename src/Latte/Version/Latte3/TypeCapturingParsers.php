@@ -22,10 +22,10 @@ use function strlen;
 use function substr;
 use function trim;
 
-// Re-implements the CoreExtension declaration tags so their arguments are recorded: Latte's own
-// VarTypeNode/TemplateTypeNode discard them at parse time, VarNode drops the assignment types and
-// ParametersNode keeps only the whitespace-free printed form. The returned nodes are Latte's own
-// (or print-identical subclasses), so the generated code is unchanged.
+/**
+ * Re-implements the CoreExtension declaration tags to record the arguments Latte's own nodes discard or print
+ * without whitespace; the returned nodes are Latte's own or print-identical subclasses.
+ */
 final class TypeCapturingParsers
 {
 
@@ -80,8 +80,10 @@ final class TypeCapturingParsers
 		return new VarTypeDeclarationNode($declaration);
 	}
 
-	// Mirrors VarNode::create() (Latte 3.0.26 and 3.1.6 parse identically), keeping the type each
-	// assignment was declared with.
+	/**
+	 * VarNode::create() (Latte 3.0.26 and 3.1.6 parse identically), keeping the type each assignment was declared
+	 * with.
+	 */
 	private function var(Tag $tag): VarDeclarationNode
 	{
 		$tag->expectArguments();
@@ -124,8 +126,10 @@ final class TypeCapturingParsers
 		return $node;
 	}
 
-	// Mirrors ParametersNode::create() (Latte 3.0.26 and 3.1.6 are identical here), adding the
-	// source slices of each type and default.
+	/**
+	 * ParametersNode::create() (Latte 3.0.26 and 3.1.6 are identical here), adding the source slices of each type and
+	 * default.
+	 */
 	private function parameters(Tag $tag): ParametersNode
 	{
 		if (!$tag->isInHead()) {
@@ -196,8 +200,10 @@ final class TypeCapturingParsers
 		);
 	}
 
-	// TagParser::$text is the raw argument text, leading whitespace included, and its tokens keep
-	// template offsets: the text's first offset is the first token's offset minus that whitespace.
+	/**
+	 * The template offset of the tag's argument text: its first token's offset minus the leading whitespace
+	 * TagParser::$text keeps.
+	 */
 	private function textBase(Tag $tag): int
 	{
 		$text = $tag->parser->text;
@@ -226,7 +232,7 @@ final class TypeCapturingParsers
 		);
 	}
 
-	// Latte 3.0's TokenStream::peek() is nullable past the end, 3.1's is not.
+	/** The position of a token; Latte 3.0's TokenStream::peek() is nullable past the end, 3.1's is not. */
 	private static function positionOf(?Token $token): ?Position
 	{
 		return $token === null ? null : $token->position;

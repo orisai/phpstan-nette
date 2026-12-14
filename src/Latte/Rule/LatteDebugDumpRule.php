@@ -53,17 +53,8 @@ use const SORT_STRING;
 final class LatteDebugDumpRule implements Rule
 {
 
-	// Shared with LatteProvenanceTipRule, which excludes this identifier from tip decoration - a
-	// debug dump is a diagnostic the developer wrote directly, never generated code needing its
-	// origin explained.
 	public const IDENTIFIER = 'orisai.nette.latte.debugDump';
 
-	// Compiled Latte classes carry no `namespace` statement (LatteCompiler emits straight into the
-	// global namespace), so the documented usage - the bare, unqualified {do
-	// dumpLatteIncluders()} - never resolves to the OriPhpstan\Nette\Latte\Testing\... FQN at the AST
-	// level; it stays the plain short name. Both forms are matched (case-insensitively, like every
-	// other identifier this rule compares) - the short names are distinctive enough that a
-	// collision with an unrelated global function of the same name is a non-issue.
 	private const FN_INCLUDERS_FQN = 'oriphpstan\nette\latte\testing\dumplatteincluders';
 
 	private const FN_INCLUDERS_SHORT = 'dumplatteincluders';
@@ -148,19 +139,15 @@ final class LatteDebugDumpRule implements Rule
 
 		$funcName = strtolower(ltrim($node->name->toString(), '\\'));
 
-		// Render facts describe a PHP class, not the hosting template, so unlike the
-		// template-centric dumps below this one fires from any analyzed context - matched before
-		// the .latte scope gate.
+		// Render facts, pairing and discovery describe a PHP class, so they are dumped from any analysed file.
 		if ($funcName === self::FN_RENDER_FACTS_FQN || $funcName === self::FN_RENDER_FACTS_SHORT) {
 			return [$this->dumpRenderFacts($node, $scope)];
 		}
 
-		// The pairing verdict describes a PHP class too - same any-context firing as render facts.
 		if ($funcName === self::FN_PAIRING_FQN || $funcName === self::FN_PAIRING_SHORT) {
 			return [$this->dumpPairing($node, $scope)];
 		}
 
-		// Discovery describes a PHP class as well - same any-context firing.
 		if ($funcName === self::FN_DISCOVERY_FQN || $funcName === self::FN_DISCOVERY_SHORT) {
 			return [$this->dumpDiscovery($node, $scope)];
 		}
@@ -527,7 +514,7 @@ final class LatteDebugDumpRule implements Rule
 			)
 			: $walk->factsFor($className);
 
-		// The shared qualification gate: judge() throws on non-qualifying facts by contract.
+		// judge() throws on non-qualifying facts.
 		if (!Qualification::qualifies($facts)) {
 			return $this->error(
 				"class: {$className}\nno pairing: " . $this->describeFactlessClass($className, $facts),
@@ -538,8 +525,6 @@ final class LatteDebugDumpRule implements Rule
 		$verdict = $this->pairingJudge->judge($facts);
 
 		$lines = ['class: ' . $className];
-		// A *dynamic* primary/candidate renders TemplateClassFact's never-a-class marker verbatim -
-		// by construction not a valid class name, and the judge keeps it out of every conflict.
 		$lines[] = sprintf(
 			'primary: %s (%s, %s)',
 			$verdict->getPrimaryClass(),
@@ -635,8 +620,7 @@ final class LatteDebugDumpRule implements Rule
 		}
 
 		$discovery = $facts->getDiscovery();
-		// Qualifying facts the walk itself produced always carry one; hand-built or restored facts
-		// need not, and an all-empty dump would read as "discovery ran and found nothing".
+		// Hand-built or restored facts may carry none, which must not read as "discovery found nothing".
 		if ($discovery === null) {
 			return $this->error("class: {$className}\nno discovery: facts carry no discovery fact", $node);
 		}
@@ -664,8 +648,6 @@ final class LatteDebugDumpRule implements Rule
 		} else {
 			$lines[] = 'view candidates:';
 			foreach ($discovery->getViewCandidates() as $view => $candidates) {
-				// A control (and a viewless presenter holding class-level writes) lands in the
-				// empty-string bucket, which needs a name of its own to render.
 				$label = (string) $view === '' ? '(no view)' : (string) $view;
 				$lines[] = $candidates === [] ? $label . ': (none)' : $label . ':';
 				foreach ($candidates as $candidate) {
@@ -743,9 +725,7 @@ final class LatteDebugDumpRule implements Rule
 		);
 	}
 
-	// The m6-corrected texts: distinguishing "unknown" from "known but built-in/no-file" needs a
-	// reflection probe the walk's empty facts cannot carry; without the provider the read-set is
-	// the only (coarser) signal, collapsing both into "class not found".
+	/** Why a class has no facts to dump; without a reflection provider an unknown and a file-less class read alike. */
 	private function describeFactlessClass(string $className, PhpRenderFacts $facts): string
 	{
 		$nonQualifying = 'class does not qualify'
@@ -859,12 +839,9 @@ final class LatteDebugDumpRule implements Rule
 		return implode(', ', $parts);
 	}
 
-	// Maps the current scope back to the context that produced it: DeclarationInjector clones
-	// main() once per context (TemplateContext::sortByHash order), naming each clone
-	// latteMain_ctx<i> - a scope whose function name doesn't match that pattern (main/prepare/a
-	// block, none of which are context-cloned) has no single context to attribute to.
-
 	/**
+	 * The context whose `latteMain_ctx<i>` clone of main() the scope is in; null outside such a clone.
+	 *
 	 * @param list<TemplateContext> $contexts
 	 */
 	private function contextForScope(Scope $scope, array $contexts): ?TemplateContext

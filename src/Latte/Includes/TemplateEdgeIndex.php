@@ -81,7 +81,6 @@ final class TemplateEdgeIndex
 		$this->discoveryStoreEnabled = $discoveryStoreEnabled;
 	}
 
-	// What a {templateType} class or a typed template class declares (TemplateClassProperties).
 	public function getTemplateClassProperties(): TemplateClassProperties
 	{
 		return $this->templateClassProperties;
@@ -109,9 +108,9 @@ final class TemplateEdgeIndex
 		return TemplateFacts::fromArray($data);
 	}
 
-	// The template's own declarations, read through the installed Latte's adapter like factsFor():
-	// every consumer that used to scan the file itself (contract checks, declared-vars resolution,
-	// placement checks, the templateType collector and the debug dump) asks here instead.
+	/**
+	 * The template's own declarations, read through the installed Latte's adapter.
+	 */
 	public function declarationsFor(string $absoluteFile): Declarations
 	{
 		return $this->findDeclarations($absoluteFile)
@@ -146,13 +145,10 @@ final class TemplateEdgeIndex
 		);
 	}
 
-	// The layout files vendor's presenter-side auto-layout walk puts ABOVE this template - no .latte
-	// tag in it names them (that walk is exactly what phase 1 could not model). Kept OUT of
-	// outgoingSites(): those sites are checked one by one for their own contracts and hashed into
-	// EdgeFingerprint, and a synthetic line-0 site has neither a reportable location nor a place in
-	// a fingerprint derived from the file's own text. Reachability is the one thing it does feed.
-
 	/**
+	 * The layouts the presenter's auto-layout lookup puts above this template, which no tag of it names; they feed
+	 * block reachability only, never `outgoingSites()`.
+	 *
 	 * @return list<string>
 	 */
 	public function autoLayoutAncestors(string $projectRelativePath): array
@@ -183,14 +179,8 @@ final class TemplateEdgeIndex
 		return $names;
 	}
 
-	// Single source of truth for "which name is reachable" (reachableBlockNames() above) AND
-	// "which file(s) actually declare it" (IncludeContractChecker's block-contract resolution) -
-	// deriving the former from this rather than keeping a second, independently-walked name-only
-	// traversal is what prevents the two from ever disagreeing about reachability (same hazard
-	// EdgeScope's own drift-warning comment documents for provided-scope computation).
-
 	/**
-	 * @return array<string, list<string>>
+	 * @return array<string, list<string>> reachable block name => the files declaring it
 	 */
 	public function reachableBlockOrigins(string $projectRelativePath): array
 	{
@@ -199,11 +189,7 @@ final class TemplateEdgeIndex
 		$visited = [];
 		$origins = $this->collectReachableBlockOrigins($projectRelativePath, $visited);
 
-		// Layout-slot idiom: {ifset #slot}{include #slot}{/ifset} in a layout, where `slot` is
-		// declared only by templates extending the layout. The ancestor walk above never sees it
-		// (descendants are invisible going up), so extenders are unioned in here too, transitively
-		// through grandchild extenders. OPEN: over-approximates across every extender, not just
-		// whichever one actually renders.
+		// A layout's slot may be declared only by its extenders, transitively; all of them count, not the one rendering.
 		$extenderVisited = [];
 		$origins = $this->mergeOrigins(
 			$origins,
@@ -219,11 +205,12 @@ final class TemplateEdgeIndex
 		return $origins;
 	}
 
-	// The blocks a new template of the file has (`{include block from file}`): its own and those its layouts and
-	// imports give it. `open` when a layout or an import of that chain is known at runtime only.
-
 	/**
-	 * @return array{origins: array<string, list<string>>, open: bool}
+	 * The blocks a new template of the file has (`{include block from file}`): its own and those its layouts and
+	 * imports give it.
+	 *
+	 * @return array{origins: array<string, list<string>>, open: bool} `open` when a layout or an import of that chain
+	 *   is known at runtime only
 	 */
 	public function fileBlockOrigins(string $projectRelativePath): array
 	{
@@ -273,8 +260,10 @@ final class TemplateEdgeIndex
 		return $absolute !== null && $this->universe->contains($absolute);
 	}
 
-	// The file whose header a static file site reads: an analysed template, or one outside the analysed paths the
-	// universe lets be read (LatteUniverse::outsideFile()). Only its declarations and block tables are read of it.
+	/**
+	 * The file whose declarations and block tables a static file site reads: an analysed template, or one outside the
+	 * analysed paths the universe lets be read.
+	 */
 	public function headerFile(IncludeTarget $site): ?string
 	{
 		if ($site->getKind() !== IncludeTarget::KIND_STATIC_FILE) {
@@ -299,11 +288,10 @@ final class TemplateEdgeIndex
 		return $this->universe->outsideFile($relativePath);
 	}
 
-	// The templates outside the analysed universe this one reads the header of: its own static targets (existing,
-	// absent or excluded, so that creating one counts as an edit) and those its block tables reach through layouts
-	// and imports, transitively.
-
 	/**
+	 * The templates outside the analysed universe this one reads the header of, absent and excluded ones included:
+	 * its own static targets and those its block tables reach through layouts and imports, transitively.
+	 *
 	 * @return list<string>
 	 */
 	public function outsideReads(string $projectRelativePath): array
@@ -378,9 +366,7 @@ final class TemplateEdgeIndex
 		$this->incoming = $this->hydrateIncoming($maps['incoming']);
 		$this->outgoing = $this->hydrateOutgoing($maps['outgoing']);
 
-		// Never folded into the cached blob above: that blob is keyed by manifest() (the .latte
-		// universe's own content hashes), which no store record participates in, so caching
-		// discovery edges under it would serve stale edges after a record-only change.
+		// Not cached with the folded maps: their key holds no store record, so a record-only change would go stale.
 		$this->ingestDiscovery();
 	}
 
@@ -425,10 +411,10 @@ final class TemplateEdgeIndex
 		];
 	}
 
-	// CLASS->FILE marker edges (one per distinct renderer class + record marker) plus the auto-layout
-	// edges those records imply. A marker carries no variable payload at all - it exists so that a
-	// template reached only through invisible PHP-side wiring stops looking unreached, which is what
-	// the checkers' own zero-incoming-edge valves key off.
+	/**
+	 * Adds a class-to-file marker edge per renderer class and record marker, so a template reached only from PHP is
+	 * not unreached, and the auto-layout edges the records imply.
+	 */
 	private function ingestDiscovery(): void
 	{
 		if ($this->discoveryStore === null || !$this->discoveryStoreEnabled) {
@@ -444,9 +430,7 @@ final class TemplateEdgeIndex
 
 		foreach ($this->discoveryStore->allLinkedTemplates() as $rel) {
 			foreach ($this->discoveryStore->recordsForTemplate($rel) as $record) {
-				// Certainty is deliberately not part of the marker: two records differing only in
-				// how sure the walk was state the same wiring fact, and folding certainty in would
-				// duplicate the edge for no consumer's benefit.
+				// Without the certainty: records differing only in it state the same wiring.
 				$marker = $record['view'] === null ? $record['kind'] : $record['kind'] . ':' . $record['view'];
 				$markers[$rel][$record['class']][$marker] = true;
 
@@ -517,11 +501,9 @@ final class TemplateEdgeIndex
 		$this->autoLayoutAncestors = $sortedAncestors;
 	}
 
-	// Store records arrive canonically ordered, but the derived edge set is assembled across two
-	// passes and two keying dimensions - re-canonicalizing here is what keeps incomingEdges()
-	// byte-identical run to run whatever order the store's own iteration produced.
-
 	/**
+	 * Sorts and deduplicates the discovery edges, so `incomingEdges()` is identical whatever order they were assembled in.
+	 *
 	 * @param array<string, list<array{includer: string, site: IncludeTarget}>> $incoming
 	 * @return array<string, list<array{includer: string, site: IncludeTarget}>>
 	 */
@@ -555,12 +537,10 @@ final class TemplateEdgeIndex
 		return $canonical;
 	}
 
-	// The owner-ratified suppression rule, runtime-proven by LayoutSuppressionParityTest against
-	// nette/application's UIRuntime::initialize()/UIMacros::macroExtends(): a template that declares
-	// ANY {layout}/{extends} of its own - including {layout none} and a dynamic {layout $var} - takes
-	// the auto-layout walk out of play for itself, and a template declaring no {block}/{define} at
-	// all never triggers it either (initialize() bails on an empty block set). {layout auto} is the
-	// one declaration that REQUESTS the walk, unconditionally.
+	/**
+	 * Whether the auto-layout applies: always under `{layout auto}`, never under another `{layout}`/`{extends}`, else
+	 * only when the template declares a block.
+	 */
 	private function autoLayoutApplies(string $renderedRel, string $layoutRel): bool
 	{
 		$renderedAbsolute = $this->absoluteFor($renderedRel);
@@ -710,11 +690,10 @@ final class TemplateEdgeIndex
 		return $hash === false ? sha1($absoluteFile) : $hash;
 	}
 
-	// LatteUniverse exposes only relativePath() (absolute -> relative), never the reverse;
-	// derived once from its first enumerated file (every file shares the same projectRoot
-	// prefix) so resolvedPath values (already in that coordinate system - see
-	// TemplateFactExtractor::normalizePath) can be turned back into the absolute path
-	// contains() requires.
+	/**
+	 * The absolute path of a project-relative one, by the prefix of the universe's first file; null for an empty
+	 * universe.
+	 */
 	private function absoluteFor(string $relativePath): ?string
 	{
 		$prefix = $this->pathPrefix();

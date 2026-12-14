@@ -4,7 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use Exception;
 
-// The syntax cannot tell whether a body shows component evidence (ComponentAddExtractor::evidenceOf()).
+/** The syntax cannot tell whether a body shows component evidence. */
 final class CannotTell extends Exception
 {
 

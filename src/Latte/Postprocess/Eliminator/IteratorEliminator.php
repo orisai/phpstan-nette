@@ -30,10 +30,10 @@ use function spl_object_id;
 final class IteratorEliminator extends EliminatorVisitor
 {
 
-	// The CachingIterator class {foreach} instantiates.
+	/** The CachingIterator class {foreach} instantiates. */
 	public const ROLE_CACHING_ITERATOR = 'cachingIterator';
 
-	// The n:foreach $iterations counter Latte 2 keeps next to the iterator.
+	/** The n:foreach $iterations counter Latte 2 keeps next to the iterator. */
 	public const ROLE_ITERATIONS_VAR = 'iterationsVar';
 
 	private const ITERATOR_TEMP = "\u{29F}_it";
@@ -208,11 +208,10 @@ final class IteratorEliminator extends EliminatorVisitor
 		return $stmts;
 	}
 
-	// Latte 3.1.11 calls the loop tags' methods on $ʟ_it ({first}, {last}, {sep}, {skipIf}, {iterateWhile}, the {else}
-	// of a {foreach}), not on $iterator a template may overwrite: the calls read $latteIterator, which a hoisted foreach
-	// whose body or {else} reads it assigns beside $iterator.
-
 	/**
+	 * Hoists the $ʟ_it temp Latte 3.1.11 calls the loop tags' methods on as $latteIterator, assigned beside
+	 * $iterator in a foreach whose body or {else} reads it.
+	 *
 	 * @param array<Stmt> $stmts
 	 * @return array<Stmt>
 	 */

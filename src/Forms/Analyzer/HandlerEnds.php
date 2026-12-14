@@ -48,10 +48,10 @@ use function count;
 use function is_string;
 use function strtolower;
 
-// Whether a click handler ends the request on every path (HAPPENS), on some (MAYBE) or on none the analysis can read
-// (NEVER): a throw, exit, or a call of a method that never returns (`@return never`: redirect(), redirectUrl(),
-// forward(), sendResponse(), sendJson(), sendPayload(), terminate(), error()). A handler whose body cannot be read
-// may continue.
+/**
+ * Whether a click handler ends the request (a throw, exit, or a call of a never-returning method) on every path
+ * (HAPPENS), on some (MAYBE) or on none it can read (NEVER).
+ */
 final class HandlerEnds
 {
 
@@ -68,7 +68,9 @@ final class HandlerEnds
 		$this->recorder = $recorder;
 	}
 
-	// A handler written in a body of the class, read where no scope is at hand (the traced form shapes).
+	/**
+	 * Reads a handler written in a body of the class where no scope is at hand.
+	 */
 	public function ofHandlerOf(Expr $handler, ?ClassReflection $owner): string
 	{
 		return $this->ofHandlerIn($handler, $owner, new OutOfClassScope());

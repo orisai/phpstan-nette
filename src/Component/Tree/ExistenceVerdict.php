@@ -12,8 +12,10 @@ use function implode;
 use function in_array;
 use function sprintf;
 
-// The findings of a read and of an existence check of a child in PHP, from the joined answer of the classes the receiver
-// may be: shared by the rule judging in the analysis and the one judging at the end of the run.
+/**
+ * The findings of a read and of an existence check of a child in PHP, from the joined answer of the classes the
+ * receiver may be: shared by the rule judging in the analysis and the one judging at the end of the run.
+ */
 final class ExistenceVerdict
 {
 

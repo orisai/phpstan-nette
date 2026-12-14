@@ -106,9 +106,12 @@ final class LatteUniverse
 		return in_array($file, $this->files(), true);
 	}
 
-	// A template outside the analysed paths whose header an analysed template may read: it exists, lies inside the
-	// project root and is not excluded from scanning, as PHPStan reads a class outside its paths but never one it
-	// excludes.
+	/**
+	 * A template outside the analysed paths whose header an analysed template may read: it exists, lies inside the
+	 * project root and is not excluded from scanning.
+	 *
+	 * @return string|null the absolute path, null for a template that may not be read
+	 */
 	public function outsideFile(string $relativePath): ?string
 	{
 		if (array_key_exists($relativePath, $this->outsideFiles)) {
@@ -129,8 +132,10 @@ final class LatteUniverse
 		return $this->scanExcluder !== null && $this->scanExcluder->isExcludedFromAnalysing($absoluteFile);
 	}
 
-	// What an analysed template read of an outside template, for the result cache: its content, its absence, or that
-	// it is excluded.
+	/**
+	 * What an analysed template read of an outside template, for the result cache: its content, its absence, or that
+	 * it is excluded.
+	 */
 	public function outsideDigest(string $relativePath): string
 	{
 		$absolute = $this->projectRoot . '/' . $relativePath;
@@ -171,8 +176,7 @@ final class LatteUniverse
 			}
 		}
 
-		// A file outside projectRoot makes ProjectRelativePath::relativize()'s str_replace() a
-		// silent no-op, collapsing the whole class-name scheme; fail loud instead.
+		// ProjectRelativePath::relativize() silently keeps a path outside projectRoot, breaking the class-name scheme.
 		$prefix = $this->projectRoot . '/';
 		foreach ($files as $file) {
 			if (substr_compare($file, $prefix, 0, strlen($prefix)) !== 0) {

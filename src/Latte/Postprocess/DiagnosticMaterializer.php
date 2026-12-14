@@ -40,8 +40,7 @@ final class DiagnosticMaterializer
 
 		$main = MainMethodFinder::find($stmts);
 		if ($main === null) {
-			// A non-empty AST with no main() is not a shape LatteCompiler ever produces; report the
-			// diagnostics as top-level statements rather than silently dropping them (bulletproof).
+			// LatteCompiler never produces such an AST; the diagnostics are not dropped.
 			return array_merge($reportStmts, $stmts);
 		}
 
@@ -116,9 +115,7 @@ final class DiagnosticMaterializer
 			'stmts' => [$main],
 		], ['startLine' => 1, 'endLine' => 1]);
 
-		// A parsed class always carries this - NameResolver sets it while walking the real AST.
-		// This class never goes through that visitor (it is built by hand, after a compile failure),
-		// so the typed property is left uninitialized; PHPStan's own reflection reads it unconditionally.
+		// NameResolver never visits this class, and PHPStan's reflection reads the typed property unconditionally.
 		$class->namespacedName = new Name($className);
 
 		return $class;

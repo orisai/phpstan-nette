@@ -12,14 +12,7 @@ use PHPStan\Type\Type;
 use function spl_object_id;
 
 /**
- * $form['field']->getValue() resolves to the same value type as the matching
- * member of $form->getValues() — both are `$control->getValue()` at runtime.
- *
- * Implemented as an ExpressionTypeResolverExtension (not a
- * DynamicMethodReturnTypeExtension) on purpose: getValue() is declared
- * `@return mixed` on Nette\Forms\Controls\BaseControl, and for controls that do
- * not override it (e.g. Checkbox) PHPStan unions a dynamic-extension result with
- * that native mixed, widening it back to mixed. An ExpressionTypeResolverExtension
+ * `$form['field']->getValue()`, typed as the matching member of `$form->getValues()`.
  * runs first and short-circuits, so the precise type wins for every control.
  */
 final class FormControlGetValueTypeResolver implements ExpressionTypeResolverExtension
@@ -36,8 +29,7 @@ final class FormControlGetValueTypeResolver implements ExpressionTypeResolverExt
 
 	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model)
 	{
-		// PHPStan builds type extensions with the container, before the reflection provider knows the
-		// analysed paths (and in the stub validator's container too), so validate on first use.
+		// Validated on first use: PHPStan builds extensions before the reflection provider knows the analysed paths.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->model = $model;

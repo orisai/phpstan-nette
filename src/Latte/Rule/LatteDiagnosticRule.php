@@ -72,10 +72,7 @@ final class LatteDiagnosticRule implements Rule
 			$builder->tip($tip);
 		}
 
-		// Deliberately no fixNode() anywhere in this rule: the pipeline's own diagnostics include
-		// deadness-style findings (orisai.nette.latte.orphanTemplate) built on UNDER-detected usage, where an
-		// auto-fix would delete files that are genuinely rendered - see TemplateTypeChecker's
-		// constraint note. Nothing here is ever a FixableNodeRuleError.
+		// No fixNode(): a finding built on under-detected usage (orphanTemplate) would delete templates that are rendered.
 		return [$builder->build()];
 	}
 

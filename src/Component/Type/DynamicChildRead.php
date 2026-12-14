@@ -11,10 +11,10 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeUtils;
 
-// A read of a child by a name that is not a constant is the component model's declared type, never the union of the
-// children the analysis knows: shapes are treated as closed, while at runtime another package may have added the child
-// read, of any type (design ruling of 2026-11-23). A carrier answering an offset of its own, a replicator's row, keeps
-// its answer.
+/**
+ * The type of a read of a child by a name that is not a constant: the component model's declared type, or the answer of
+ * a carrier answering an offset of its own (a replicator's row).
+ */
 final class DynamicChildRead
 {
 

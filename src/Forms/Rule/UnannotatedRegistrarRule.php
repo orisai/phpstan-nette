@@ -17,26 +17,8 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 
 /**
- * A generic adder in ANALYSED code that has not declared what it adds.
- *
- * Nothing is wrong with the shape this reports on: the body is walked, so the registration resolves
- * today whether or not the tag is there, and this rule opens nothing. What it reports is
- * forward-looking — the registration is visible only for as long as the declaration stays inside the
- * analysed paths, and the day the class is extracted into a package the walk loses it with no
- * diagnostic at all. The tag is the fix, and it costs one line.
- *
- * Which methods it may ask that of is the whole difficulty, and the answer is: only those a tag could
- * actually describe. `@form-adds` says "this parameter carries the component's name", so a method
- * registering exactly one component under one of its own parameters is annotatable and a method
- * registering several, or under a literal name, or on some paths only, is not — extraction loses
- * information there too, but no tag could have carried it, so asking for one would be noise. Neither
- * finality nor visibility is consulted: both were tried and say nothing, a specific form being as
- * often non-final and public as a generic one.
- *
- * The analysed/vendor line is drawn from the injected config paths with realpath containment, never
- * from a `vendor/` spelling: it is the same universe every other gate in this extension uses, and
- * being a property of the project rather than of the invocation is what keeps a single-file run's
- * answer equal to a whole-project one.
+ * Reports a container method in the analysed paths registering exactly one component under one of its own parameters
+ * without a `@form-adds` tag, which the walk loses once the class leaves the analysed paths.
  *
  * @implements Rule<ClassMethod>
  */
@@ -91,9 +73,7 @@ final class UnannotatedRegistrarRule implements Rule
 		}
 
 		$classReflection = $scope->isInClass() ? $scope->getClassReflection() : null;
-		// A trait declares no receiver, so `$this->addText(...)` in its body registers on whatever
-		// class uses it — which this declaration cannot name, and the container gate cannot be applied
-		// to. The using class's own methods are still reported.
+		// A trait declares no receiver, so the container gate cannot apply; the using class's own methods are still reported.
 		if ($classReflection === null || $classReflection->isTrait()) {
 			return [];
 		}
@@ -121,10 +101,8 @@ final class UnannotatedRegistrarRule implements Rule
 			return [];
 		}
 
-		// The DECLARING entity, not the class the body is being analysed in the context of. A trait body
-		// is analysed once per using class, so naming the using class produces one finding per user of
-		// a method written once — four of them for this repo's own shared container trait. Naming the
-		// trait makes those four one error, which is also where the tag would be written.
+		// The declaring entity, not the class the body is analysed in: a trait body is analysed once per using class, and
+		// naming the trait reports its method once, where the tag would be written.
 		$trait = $scope->getTraitReflection();
 		$origin = ($trait !== null ? $trait->getName() : $classReflection->getName()) . '::' . $methodName . '()';
 
@@ -142,11 +120,8 @@ final class UnannotatedRegistrarRule implements Rule
 	}
 
 	/**
-	 * Two questions, because they fail differently. A tag written HERE silences the rule whatever it
-	 * says: an occurrence the reader refuses is FormAddsAnnotationRule's to report, and reporting it
-	 * twice would ask an author to add a tag they have already written. An INHERITED tag naming this
-	 * parameter silences it too, that being the whole point of validating a declaration once — but only
-	 * a valid one reaches here, an invalid one having been reported where it was written.
+	 * Whether a tag already declares the adds: one written here, whatever it says (a refused one is reported by
+	 * FormAddsAnnotationRule), or a valid inherited one naming this parameter.
 	 */
 	private function alreadyDeclared(ClassMethod $node, MethodReflection $method, ?string $parameter): bool
 	{

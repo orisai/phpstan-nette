@@ -76,12 +76,7 @@ use function substr;
 
 /**
  * The forms domain over the component tree's hooks: the tree adds, removes and reads the children, and the modelled
- * calls on a control or container a first-party body makes change its record (FieldRecord) - `setRequired()`,
- * `setNullable()`, `setDisabled()`, `setOmitted()`, `setDefaultValue()`, `setValue()`, `setFixedValue()`, `setItems()`,
- * `checkDefaultValue()`, `addRule()` and the rules of a condition chain (`addCondition()` … `endCondition()`, held as
- * the rules of the control at a depth), `setMappedType()`, `setValidationScope()`, `setDefaults()`/`setValues()` on
- * a container (the writes the trace sees, a literal array key by key), and the handlers appended to a form's events.
- * A replicator's row factory is kept by its container and name, to be run with a row.
+ * calls a first-party body makes on a control or container change its record (FieldRecord).
  */
 final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOperations
 {
@@ -238,10 +233,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		$this->tree->keepProperty($name);
 	}
 
-	// The row factories of a replicator added under the name to the parent (one per add the paths may run), or of the
-	// replicator object created with it, each with the class it is written in, its file and the traced object's class.
-
 	/**
+	 * The row factories of a replicator added under the name to the parent (one per add the paths may run), or of the
+	 * replicator object created with it, each with the class it is written in, its file and the traced object's class.
+	 *
 	 * @return list<array{Expr, ClassReflection, string, ClassReflection}>
 	 */
 	public function rowFactory(string $replicator, string $parent, string $name, ?string $replaced = null): array
@@ -262,9 +257,9 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		$this->rowFactories[$key][] = [$factory, $frame->getLexicalClass(), $frame->getFile(), $frame->getEntryClass()];
 	}
 
-	// What each call of the probed method on the traced object is handed as the probed argument, with the state there.
-
 	/**
+	 * What each call of the probed method on the traced object is handed as the probed argument, with the state there.
+	 *
 	 * @return list<array{FormsTraceState, array<string, true>}>
 	 */
 	public function getProbed(): array
@@ -280,8 +275,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return [...$this->tree->getReadFiles(), ...$this->typedFiles];
 	}
 
-	// An object of unknown origin added under a literal name in first-party code is at least the class PHPStan declares
-	// it as (a parameter typed BaseControl).
+	/**
+	 * An object of unknown origin added under a literal name in first-party code is at least the class PHPStan declares
+	 * it as (a parameter typed BaseControl).
+	 */
 	private function declaredChild(Expr $parent, Expr $name, Expr $value, Frame $frame, PathState $state): PathState
 	{
 		$domain = $state->getDomain();
@@ -375,8 +372,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $this->literals->stringOf($expr, $frame);
 	}
 
-	// A written value: its literal type, or PHPStan's type of it where it is written in first-party code (null for
-	// anything else, any value a control accepts).
+	/**
+	 * A written value: its literal type, or PHPStan's type of it where it is written in first-party code (null for
+	 * anything else, any value a control accepts).
+	 */
 	private function written(Expr $value, Frame $frame): ?Type
 	{
 		$literal = $this->literals->of($value, $frame);
@@ -467,10 +466,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $state->withDomain($domain);
 	}
 
-	// A container read from a property of the traced object the trace saw no write to (assigned by a constructor, an
-	// injection or code the trace does not read) is one object of the property's declared class, created where the
-	// trace does not read: the same in every method of the class, holding what the code the trace reads adds to it and
-	// open for the rest. A property the statement assigns holds what is assigned to it from there on.
+	/**
+	 * A container read from a property of the traced object the trace saw no write to is one object of the property's
+	 * declared class, the same in every method of the class and open for what the trace does not read.
+	 */
 	private function heldInProperties(Node $node, Frame $frame, PathState $state): PathState
 	{
 		if ($frame->isForeign() || $frame->isFree()) {
@@ -554,8 +553,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			: null;
 	}
 
-	// The locals a control is assigned to: a scoped button is named by them where its submission is tested
-	// (`$quick->isSubmittedBy()`).
+	/**
+	 * The locals a control is assigned to: a scoped button is named by them where its submission is tested
+	 * (`$quick->isSubmittedBy()`).
+	 */
 	private function heldIn(string $name, Expr $value, Frame $frame, PathState $state): PathState
 	{
 		$domain = $state->getDomain();
@@ -575,8 +576,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $changed ? $state->withDomain($domain) : $state;
 	}
 
-	// Reading the values changes no child: what the followed body hands to code the trace does not read (a mapped
-	// object's constructor, the controls' getters) does not reach the tree.
+	/**
+	 * Reading the values changes no child: what the followed body hands to code the trace does not read (a mapped
+	 * object's constructor, the controls' getters) does not reach the tree.
+	 */
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool
 	{
 		return in_array(
@@ -591,8 +594,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $this->tree->models($target, $receiver, $frame);
 	}
 
-	// A first-party add method tagged `@form-adds` (one name) or `@form-replicator` (on itself or the class it returns) is
-	// what its tag says: the catalog's container factory answers it, not its body (the user guide: the tag wins).
+	/**
+	 * A first-party add method tagged `@form-adds` (one name) or `@form-replicator` (on itself or the class it returns) is
+	 * what its tag says: the catalog's container factory answers it, not its body.
+	 */
 	public function replaces(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		$declaring = $target->getDeclaringClass()->getName();
@@ -631,11 +636,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $effect ?? $this->extensionAdd($receiver, $call, $frame, $state);
 	}
 
-	// An `add*()` method a container does not declare (an extension method registered at runtime,
-	// `Container::extensionMethod()`) with a literal name adds a child of that name whose class the trace does not know,
-	// and may add others: the container is open for it.
-
 	/**
+	 * An `add*()` method a container does not declare (`Container::extensionMethod()`) with a literal name adds a child
+	 * of that name whose class the trace does not know, and may add others: the container is open for it.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @return array{0: string, 1: PathState}|null
 	 */
@@ -692,8 +696,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $this->tree->callsBack($target, $call, $frame, $state);
 	}
 
-	// An allocation of a Kdyby replicator whose own code - its constructor, attached() and the methods they reach - first-party
-	// code does not override.
+	/**
+	 * An allocation of a Kdyby replicator whose own code (its constructor, attached() and the methods they reach)
+	 * first-party code does not override.
+	 */
 	private function isKdybyReplicator(string $id): bool
 	{
 		if (!ValueId::isAllocation($id) || !$this->reflectionProvider->hasClass(ValueId::allocatedClass($id))) {
@@ -707,9 +713,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 				=== KdybyReplicatorContainer::class;
 	}
 
-	// Kdyby's replicator code, and the vendor code it calls, adds and removes rows only (KdybyReplicatorModelTest): what it
-	// hands to code the trace does not read (getContainers() filtering getComponents(), a magic read of `$this->form`)
-	// opens nothing. A first-party body it calls back (the row factory) is judged on its own.
+	/**
+	 * Whether the frame runs in Kdyby's replicator code, which adds and removes rows only: what it hands to code the
+	 * trace does not read opens nothing.
+	 */
 	private function inKdybyReplicator(Frame $frame): bool
 	{
 		for ($at = $frame; $at !== null; $at = $at->getCaller()) {
@@ -809,8 +816,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $frame === $this->firing ? [] : $this->tree->eventHandlers($call, $receiver, $frame);
 	}
 
-	// Whether a handler stored on the object may add a component: a closure whose body calls an `add*()` method or
-	// writes an offset, or a handler whose body is not at hand.
+	/**
+	 * Whether a handler stored on the object may add a component: a closure whose body calls an `add*()` method or
+	 * writes an offset, or a handler whose body is not at hand.
+	 */
 	public function mayAddOnEvent(string $id): bool
 	{
 		return isset($this->registering[$id]);
@@ -833,10 +842,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		) !== null;
 	}
 
-	// The frame TracedFormShapes fires the events of the traced forms in: each fired event runs the callables the code
-	// the trace read stored on it, and while they run nothing is handed to code the trace does not read - what a
-	// handler hands to such code opens nothing. A call on a container the
-	// handler captured is followed as anywhere else.
+	/**
+	 * The frame TracedFormShapes fires the events of the traced forms in: while the handlers run, what they hand to
+	 * code the trace does not read opens nothing.
+	 */
 	public function fireIn(?Frame $frame): void
 	{
 		$this->firing = $frame;
@@ -847,10 +856,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $this->tree->terminates($target, $receiver, $frame);
 	}
 
-	// A clone of a local, a property of `$this` or a child of either holding only forms containers the trace created,
-	// whose class keeps nette/forms' __clone(), which throws (FormCloneVendorTest); anything else may complete.
-
 	/**
+	 * A clone of a local, a property of `$this` or a child of either holding only forms containers the trace created,
+	 * whose class keeps nette/forms' __clone(), which throws; anything else may complete.
+	 *
 	 * @return non-empty-list<string>|null
 	 */
 	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?array
@@ -898,8 +907,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return [NotImplementedException::class];
 	}
 
-	// A local, a property of `$this` or a child of either read by literal names: what the path holds there, with no call
-	// evaluated again.
+	/**
+	 * A local, a property of `$this` or a child of either read by literal names: what the path holds there, with no call
+	 * evaluated again.
+	 */
 	private static function readsHeld(Expr $expr): bool
 	{
 		while ($expr instanceof ArrayDimFetch) {
@@ -956,8 +967,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return ($allocated ?? $state)->withDomain($domain->withRecord($id, new FieldRecord()));
 	}
 
-	// SmartObject's `$container->values` is getValues(), and writing it setValues() (`@property ArrayHash $values` of
-	// Nette\Forms\Container, ValuesPropertyModelTest).
+	/**
+	 * SmartObject's `$container->values` is getValues(), and writing it setValues() (`@property ArrayHash $values` of
+	 * Nette\Forms\Container).
+	 */
 	public function magicAccessor(ClassReflection $class, string $property, bool $write): ?string
 	{
 		if ($property === 'values' && $class->is(Container::class)) {
@@ -1063,10 +1076,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $this->tree->unreachable($stmts, $frame, $state);
 	}
 
-	// The record of each object the call created (an allocation at its name), the items of a choice control read from
-	// its third argument.
-
 	/**
+	 * The record of each object the call created (an allocation at its name), the items of a choice control read from
+	 * its third argument.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 */
 	private function created(string $factory, $call, Frame $frame, PathState $state): PathState
@@ -1120,10 +1133,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $state->withDomain($domain);
 	}
 
-	// A child added under the value of a parameter a `@form-adds $name Class` tag names, in the tagged body or a body it
-	// hands the parameter to, is of the tag's class; the body still decides its modifiers.
-
 	/**
+	 * A child added under the value of a parameter a `@form-adds $name Class` tag names, in the tagged body or a body it
+	 * hands the parameter to, is of the tag's class; the body still decides its modifiers.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @return class-string|null
 	 */
@@ -1283,10 +1296,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $this->reflectionProvider->getClass(BaseControl::class)->hasNativeMethod('setFixedValue');
 	}
 
-	// The replicator's add and remove buttons (kdyby/forms-replicator): addRemoveOnClick() scopes the button to nothing,
-	// both empty the form's onSuccess in their click handler and run the callback they are handed there.
-
 	/**
+	 * The replicator's add and remove buttons (kdyby/forms-replicator): addRemoveOnClick() scopes the button to nothing,
+	 * both empty the form's onSuccess in their click handler and run the callback they are handed there.
+	 *
 	 * @param MethodCall|NullsafeMethodCall $call
 	 */
 	private function replicatorClick(FieldRecord $record, string $method, $call, Frame $frame): FieldRecord
@@ -1304,10 +1317,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $record;
 	}
 
-	// The line of the call on the button made from outside the button's own methods: a scope a method of the button sets
-	// on itself belongs to the call of that method.
-
 	/**
+	 * The line of the call on the button made from outside the button's own methods: a scope a method of the button sets
+	 * on itself belongs to the call of that method.
+	 *
 	 * @param MethodCall|NullsafeMethodCall $call
 	 */
 	private static function outsideLine($call, Frame $frame): int
@@ -1327,13 +1340,11 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $site->getStartLine();
 	}
 
-	// A switch method's argument (`setRequired($value = true)`): happens or never by its literal, unknown otherwise; a
-	// call that may be on another object too is maybe. `checkDefaultValue(false)` switches the check off. A message
-	// PHPStan types a string in first-party code (`setRequired(t('…'))`) switches it on: a message is taken as not empty.
-	// A flag PHPStan types true or false there (a local holding a literal, a constant expression) switches by it.
-
 	/**
-	 * @return Certainty::*
+	 * A switch method's argument (`setRequired($value = true)`) by its literal or PHPStan's constant type of it; a
+	 * message PHPStan types a string (`setRequired(t('…'))`) switches it on.
+	 *
+	 * @return Certainty::* unknown for an unreadable argument, maybe for a call that may be on another object too
 	 */
 	private function switched(?Expr $arg, Frame $frame, bool $exact, bool $inverted = false): string
 	{
@@ -1399,8 +1410,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $ids;
 	}
 
-	// The values `setDefaults()`/`setValues()` write: each key of a literal array the controls it names, a nested array
-	// a container's; a value of unknown structure every control below the container.
+	/**
+	 * The values `setDefaults()`/`setValues()` write: each key of a literal array the controls it names, a nested array
+	 * a container's; a value of unknown structure every control below the container.
+	 */
 	private function writtenValues(
 		FormsTraceState $domain,
 		string $container,
@@ -1484,8 +1497,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		}
 	}
 
-	// Kdyby's setFactory() replaces the row factory: the replacement is kept under a key the replicator's record holds as
-	// the call's argument, so the factory of each path is the last one called on it.
+	/**
+	 * Kdyby's setFactory() replaces the row factory: the replacement is kept under a key the replicator's record holds as
+	 * the call's argument, so the factory of each path is the last one called on it.
+	 */
 	private function keepReplacedRowFactory(Expr $factory, Frame $frame): string
 	{
 		if (!self::isRowFactory($factory)) {
@@ -1516,7 +1531,9 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			: null;
 	}
 
-	// A closure, an arrow function, a first-class callable, a callable array or an invokable object created there.
+	/**
+	 * A closure, an arrow function, a first-class callable, a callable array or an invokable object created there.
+	 */
 	private static function isRowFactory(Expr $factory): bool
 	{
 		return $factory instanceof Closure
@@ -1575,7 +1592,9 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return [(int) $depth, substr($id, strlen(self::RULES_PREFIX) + strlen($depth) + 1)];
 	}
 
-	// A whole-container disabler (`@form-disabler`) disables every control below the container.
+	/**
+	 * A whole-container disabler (`@form-disabler`) disables every control below the container.
+	 */
 	private static function disabled(
 		FormsTraceState $domain,
 		string $container,

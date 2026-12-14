@@ -26,19 +26,18 @@ use function strlen;
 use function strncmp;
 
 /**
- * What getValue() of a nette/forms control class may return in any configuration of the control, as the class itself
- * stores it (ControlClassValuesRuntimeParityTest pins every entry on the installed lines): a text control or a hidden
- * field holds what setValue() accepts (any scalar or Stringable, '' for null) and a filter or a cast rule writes
- * through setValue(), so a validated read holds the same; a checkbox casts to bool; a choice control answers a key of
- * its items, a multi-choice control a list of them. A class the table does not know - a custom control, a nette class
- * whose getValue() a subclass outside nette/forms overrides - has none. And the values isFilled() is false for, by the
- * class declaring it.
+ * What getValue() of a nette/forms control class may return in any configuration of the control, and the values
+ * isFilled() is false for.
  */
 final class ControlClassValues
 {
 
 	private const NAMESPACE = 'Nette\\Forms\\';
 
+	/**
+	 * @return Type|null null for a class the table does not know (a custom control, a subclass outside nette/forms
+	 *     overriding getValue() or setValue())
+	 */
 	public static function valueType(ClassReflection $class): ?Type
 	{
 		if (!self::declaredInPackage($class, 'getValue') || !self::declaredInPackage($class, 'setValue')) {

@@ -9,8 +9,10 @@ use PHPStan\Analyser\Scope;
 use function count;
 use function is_string;
 
-// What the template prologue's marker locals say about a variable read: why it might not be defined, why it is
-// undefined, why the variable set is not known completely.
+/**
+ * What the template prologue's marker locals say about a variable read: why it might not be defined, why it is
+ * undefined, why the variable set is not known completely.
+ */
 final class PathVariableReasons
 {
 

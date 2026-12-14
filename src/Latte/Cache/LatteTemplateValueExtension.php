@@ -137,8 +137,10 @@ final class LatteTemplateValueExtension implements ResultCacheValueExtension
 		return $storedKey;
 	}
 
-	// The factory-default template class and the wired dependencies FactoryProvidedVars reads from
-	// the live container. "No container to ask" must not hash like a container wiring neither.
+	/**
+	 * The factory-default template class and the wired dependencies FactoryProvidedVars reads from the live container;
+	 * `absent` without a container to ask, unlike a container wiring neither.
+	 */
 	private function templateFactorySalt(): string
 	{
 		$resolver = $this->templateFactoryDefault;

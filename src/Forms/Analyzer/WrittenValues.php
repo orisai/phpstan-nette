@@ -7,13 +7,16 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\NodeFinder;
 
-// The values a builder writes with `$form->setDefaults([…])` or `setValues([…])`: a text control keeps a written value
-// as it is until a submission replaces it, so each control the literal array names reads it back outside a validated
-// context.
+/**
+ * The values a builder writes with `$form->setDefaults([…])` or `setValues([…])`, which each named control reads back
+ * outside a validated context.
+ */
 final class WrittenValues
 {
 
-	// A value whose type the scope of the builder's start gives: one reading no local variable.
+	/**
+	 * Whether the value reads no local variable, so the scope of the builder's start types it.
+	 */
 	public static function followed(Expr $value): bool
 	{
 		return (new NodeFinder())->findFirst(

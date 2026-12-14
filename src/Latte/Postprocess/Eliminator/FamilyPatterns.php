@@ -7,10 +7,10 @@ use OriPhpstan\Nette\Latte\Postprocess\FilterRewriter;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use function sprintf;
 
-// The generated-code shapes each post-processing consumer matches, per shape family. Names every
-// line shares stay constants on the consumer; a family-specific shape lives here, so a new Latte
-// line is a new column of this table. The core shapes follow the Latte line, the forms shapes the
-// forms bridge.
+/**
+ * The generated-code shapes each post-processing consumer matches, per shape family: the core shapes by the
+ * Latte line, the forms shapes by the forms bridge.
+ */
 final class FamilyPatterns
 {
 
@@ -270,11 +270,10 @@ final class FamilyPatterns
 		]);
 	}
 
-	// Latte 2 FormMacros and Latte 3 + nette/forms 3.1.7-3.2 push the form on $this->global->formsStack
-	// and call the static FormsLatte\Runtime; the first offsets end($this->global->formsStack)['x'] into
-	// $ʟ_input/$ʟ_label temps, the second resolves Runtime::item('x', $this->global) into $ʟ_label/
-	// $ʟ_elem. nette/forms 3.3 keeps the scope inside the $this->global->forms Runtime instance
-	// (begin/get/getScope/renderFormBegin/renderFormEnd/end).
+	/**
+	 * The forms shapes: Latte 2 and nette/forms 3.1.7-3.2 push the form on formsStack and call the static Runtime,
+	 * nette/forms 3.3 keeps the scope in the `$this->global->forms` Runtime instance.
+	 */
 	private static function formsMacro(string $bridge): PatternSet
 	{
 		if ($bridge === ShapeFamily::FORMS_PROVIDER) {

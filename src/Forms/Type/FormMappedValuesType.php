@@ -7,8 +7,10 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;
 
-// The object a form's values are mapped into (getValues(Dto::class), setMappedType()), with the shape of the form it was
-// read from: a property whose control may be missing from the values may be left uninitialized (FormValueReadRule).
+/**
+ * The object a form's values are mapped into (getValues(Dto::class), setMappedType()), with the shape of the form it was
+ * read from (a property whose control may be missing from the values may be left uninitialized).
+ */
 final class FormMappedValuesType extends ObjectType
 {
 

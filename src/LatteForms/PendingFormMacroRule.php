@@ -12,12 +12,11 @@ use PHPStan\Node\FileNode;
 use PHPStan\Rules\Rule;
 
 /**
+ * Sends the references of a template whose absence only the adds of every file decide to the end of the run, per
+ * template file.
+ *
  * @implements Rule<FileNode>
  */
-// The references of a template whose absence only the adds of every file decide, sent per template file to the end of
-// the run (PendingFormMacroCollector), so the rule PHPStan runs on every run (LatteFormsRule) judges no adds: the
-// template is analysed again where its pairing changes (the pairing's files are its dependencies, as for the macro
-// typing), and the judgement runs again where the collected adds of any file change.
 final class PendingFormMacroRule implements Rule
 {
 

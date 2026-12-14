@@ -111,10 +111,10 @@ use function spl_object_id;
 use function strncmp;
 use function strtolower;
 
-// The component model's tree on one path, for any domain whose state carries it (ComponentTreeHolder): the component
-// model's operations (ComponentTree) and nette/forms' factories (FormFactories) add, remove and lazily read children,
-// a read running the factory it needs first (callsBack()) once per path, and a container the trace loses sight of may
-// hold any child from then on.
+/**
+ * The component model's tree on one path, for any domain whose state carries it: the component model's operations and
+ * nette/forms' factories add, remove and lazily read children; a container out of sight may hold any child.
+ */
 final class ComponentTreeModel
 {
 
@@ -163,9 +163,9 @@ final class ComponentTreeModel
 		$this->enums = new EnumCases($reflectionProvider, $summaries);
 	}
 
-	// The files PHPStan's types of the added names and the enums read depend on.
-
 	/**
+	 * The files PHPStan's types of the added names and the enums read depend on.
+	 *
 	 * @return list<string>
 	 */
 	public function getReadFiles(): array
@@ -194,11 +194,10 @@ final class ComponentTreeModel
 		return ComponentTree::isChild($id);
 	}
 
-	// A container stored where the trace does not keep it - in an array, a property of the traced object, a static
-	// property - is out of sight from there on: what is added through the copy is not seen. A property of the traced
-	// object whose form is asked (kept) and an array local the core keeps by key keep it in sight.
-
 	/**
+	 * A container stored where the trace does not keep it is out of sight from there on, unless in a property of the
+	 * traced object whose form is asked or an array local the core keeps by key.
+	 *
 	 * @param array<string, true> $kept
 	 */
 	public function stored(Stmt $stmt, Frame $frame, PathState $state, TraceHooks $hooks, array $kept = []): PathState
@@ -265,9 +264,9 @@ final class ComponentTreeModel
 			&& isset($kept[$target->name->toString()]);
 	}
 
-	// The assignments of a statement that may store a value elsewhere than in a local.
-
 	/**
+	 * The assignments of a statement that may store a value elsewhere than in a local.
+	 *
 	 * @param Expression|Return_ $stmt
 	 * @return list<Assign>
 	 */
@@ -333,7 +332,9 @@ final class ComponentTreeModel
 		return true;
 	}
 
-	// A container a `new` creates is followed from there on, holding no child.
+	/**
+	 * A container a `new` creates is followed from there on, holding no child.
+	 */
 	public static function allocated(ClassReflection $class, string $id, PathState $state): PathState
 	{
 		return $class->is(IContainer::class) ? self::withTree($state, self::tree($state)->withParent($id)) : $state;
@@ -500,11 +501,10 @@ final class ComponentTreeModel
 		return $throwing && ($throws || $mayThrow) ? [Flow::THROW, $changed, $changed] : [Flow::NEXT, $changed];
 	}
 
-	// A method returning an ancestor of its receiver (getParent(), lookup() of a class, a forms getForm()) returns the
-	// container holding a child the tree follows, else an object the trace does not know, and changes no child; null for
-	// any other method or a receiver no followed container holds.
-
 	/**
+	 * A method returning an ancestor of its receiver (getParent(), lookup() of a class, a forms getForm()) returns the
+	 * container holding a child the tree follows, else an unknown object; null for any other method or receiver.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 */
 	public function ancestorCall(
@@ -578,10 +578,10 @@ final class ComponentTreeModel
 		return $known ? self::withResult($call, $frame, $state, $result) : null;
 	}
 
-	// The nearest ancestor of the class of each object, as the state's tree holds it: unknown where an object is held on
-	// some paths only, by a slot that may hold another one, or by nothing the tree follows.
-
 	/**
+	 * The nearest ancestor of the class of each object, as the state's tree holds it: unknown where an object is held
+	 * on some paths only, by a slot that may hold another one, or by nothing the tree follows.
+	 *
 	 * @param array<string, true> $ids
 	 * @param class-string $type
 	 * @return array<string, true>
@@ -667,10 +667,8 @@ final class ComponentTreeModel
 		return $found;
 	}
 
-	// The class a lookup() names, '' for the root or one the trace cannot read.
-
 	/**
-	 * @return class-string|''
+	 * @return class-string|'' the class a lookup() names, '' for the root or one the trace cannot read
 	 */
 	private function lookedUp(?Expr $expr): string
 	{
@@ -697,10 +695,10 @@ final class ComponentTreeModel
 		return $this->reflectionProvider->getClass($class)->getName();
 	}
 
-	// A method of nette/forms: a factory adds a new control of its class under the name and returns it, any other returns
-	// its receiver where it declares so and changes no child.
-
 	/**
+	 * A method of nette/forms: a factory adds a new control of its class under the name and returns it, any other
+	 * returns its receiver where it declares so and changes no child.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @return array{0: string, 1: PathState}
 	 */
@@ -725,10 +723,9 @@ final class ComponentTreeModel
 		return $this->created($factory[0], $factory[1], $call, $frame, $state, $hooks);
 	}
 
-	// A child whose object the trace does not know, named for its parent and name, so a join with a path holding a known
-	// object keeps that it may be another one.
-
-	// The trace runs the constructor of a final class: no code ran on the object before it.
+	/**
+	 * The trace runs the constructor of a final class: no code ran on the object before it.
+	 */
 	private static function inFinalConstructor(Frame $frame): bool
 	{
 		$root = $frame;
@@ -739,9 +736,9 @@ final class ComponentTreeModel
 		return strtolower($root->getMethodName()) === '__construct' && $root->getEntryClass()->isFinal();
 	}
 
-	// The factory of the name declares a return that may be no component (none declared, a nullable one, void).
-
 	/**
+	 * The factory of the name declares a return that may be no component (none declared, a nullable one, void).
+	 *
 	 * @param ReflectionClass<covariant object> $class
 	 */
 	private static function factoryMayReturnNone(ReflectionClass $class, string $name): bool
@@ -763,6 +760,9 @@ final class ComponentTreeModel
 	}
 
 	/**
+	 * A child whose object the trace does not know, named for its parent and name, so a join with a path holding a known
+	 * object keeps that it may be another one.
+	 *
 	 * @return array<string, true>
 	 */
 	private static function unknownChild(string $parent, string $name): array
@@ -772,9 +772,9 @@ final class ComponentTreeModel
 		return $child === null ? [] : [$child => true];
 	}
 
-	// A factory an area declares (ContainerFactories): a new child of its class under the name, returned.
-
 	/**
+	 * A factory an area declares: a new child of its class under the name, returned.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @return array{0: string, 1: PathState}
 	 */
@@ -904,9 +904,9 @@ final class ComponentTreeModel
 		return $tree;
 	}
 
-	// The containers the call's receiver may be that the tree follows, with the class each dispatches on.
-
 	/**
+	 * The containers the call's receiver may be that the tree follows, with the class each dispatches on.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 * @return array<string, ReflectionClass<covariant object>>
 	 */
@@ -991,8 +991,10 @@ final class ComponentTreeModel
 		return [];
 	}
 
-	// The one object a read of a child by a literal name is on every path, on the container the receiver is: the child
-	// the container holds on every path where that is a single object.
+	/**
+	 * The one object a read of a child by a literal name is on every path, on the container the receiver is: the child
+	 * the container holds on every path where that is a single object.
+	 */
 	public function heldChildOf(Expr $expr, string $parent, Frame $frame, PathState $state): ?string
 	{
 		$read = $this->childRead($expr, $frame);
@@ -1010,11 +1012,10 @@ final class ComponentTreeModel
 		return count($held) === 1 ? array_key_first($held) : null;
 	}
 
-	// The receiver and the literal name of a read of a child (`$c['x']`, `getComponent('x')`, `offsetGet('x')`), the
-	// name null where it is no literal; null for an expression that is no read of a child.
-
 	/**
-	 * @return array{Expr, string|null}|null
+	 * @return array{Expr, string|null}|null the receiver and the literal name of a read of a child (`$c['x']`,
+	 *   `getComponent('x')`, `offsetGet('x')`), the name null where it is no literal; null for an expression that is no
+	 *   read of a child
 	 */
 	public function childRead(Expr $expr, Frame $frame): ?array
 	{
@@ -1036,10 +1037,10 @@ final class ComponentTreeModel
 		return null;
 	}
 
-	// The objects a read of a child may be, null for an expression that is no read of a child.
-
 	/**
-	 * @return array<string, true>|null
+	 * The objects a read of a child may be.
+	 *
+	 * @return array<string, true>|null null for an expression that is no read of a child
 	 */
 	public function childValue(Expr $expr, Frame $frame, PathState $state, TraceHooks $hooks): ?array
 	{
@@ -1098,14 +1099,15 @@ final class ComponentTreeModel
 		return $ids;
 	}
 
-	// What a read of a child by a literal name finds on the path before it runs: whether each container the receiver may
-	// be holds the child once the lazy read has run, the reasons one may hold children the path does not name, whether
-	// the receiver is the traced object alone and the path did nothing under the name (the class answers that read), and
-	// the name; UNKNOWN for a receiver the tree does not follow, null for a call that reads no named child.
-
 	/**
+	 * What a read of a child by a literal name finds on the path before it runs; UNKNOWN for a receiver the tree does
+	 * not follow.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
-	 * @return array{Certainty::*, list<string>, bool, string}|null
+	 * @return array{Certainty::*, list<string>, bool, string}|null whether each container the receiver may be holds the
+	 *   child once the lazy read has run, the reasons one may hold children the path does not name, whether the
+	 *   receiver is the traced object alone and the path did nothing under the name (the class answers that read), and
+	 *   the name; null for a call that reads no named child
 	 */
 	public function readPresence(
 		ReflectionMethod $target,
@@ -1179,12 +1181,12 @@ final class ComponentTreeModel
 			: [$presence, array_keys($reasons), $onThis, $name];
 	}
 
-	// A joined name (`a-b`) the receiver holds every hop of on the path: the read runs no factory and gives what the last
-	// hop holds; null where a hop may not be held.
-
 	/**
+	 * A joined name (`a-b`) the receiver holds every hop of on the path: the read runs no factory and gives what the
+	 * last hop holds.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
-	 * @return array{0: string, 1: PathState}|null
+	 * @return array{0: string, 1: PathState}|null null where a hop may not be held
 	 */
 	private static function heldPath($call, string $name, Frame $frame, PathState $state, TraceHooks $hooks): ?array
 	{
@@ -1211,12 +1213,12 @@ final class ComponentTreeModel
 		return [Flow::NEXT, self::withResult($call, $frame, $state, $held)];
 	}
 
-	// The containers the last segment of a name is read on, from the objects the receiver may be, and that segment:
-	// every hop before it held on the path by each container the tree follows; null where one may not be.
-
 	/**
+	 * The containers the last segment of a name is read on, from the objects the receiver may be, and that segment:
+	 * every hop before it held on the path by each container the tree follows.
+	 *
 	 * @param array<string, true> $ids
-	 * @return array{non-empty-array<string, true>, string}|null
+	 * @return array{non-empty-array<string, true>, string}|null null where one may not be
 	 */
 	private static function hops(string $name, array $ids, ComponentTreeState $tree): ?array
 	{
@@ -1239,12 +1241,13 @@ final class ComponentTreeModel
 		return $ids === [] || $last === '' ? null : [$ids, $last];
 	}
 
-	// The objects an offsetUnset() of a literal name takes out of the containers its receiver may be, after the lazy read
-	// it starts with, and whether it is one object every path held there; null for a call that unsets no named child.
-
 	/**
+	 * The objects an offsetUnset() of a literal name takes out of the containers its receiver may be, after the lazy
+	 * read it starts with.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
-	 * @return array{array<string, true>, bool}|null
+	 * @return array{array<string, true>, bool}|null the objects and whether it is one object every path held there;
+	 *   null for a call that unsets no named child
 	 */
 	public function unsetChildren(
 		ReflectionMethod $target,
@@ -1284,11 +1287,10 @@ final class ComponentTreeModel
 		return [$objects, $certain && count($objects) === 1];
 	}
 
-	// The children a foreach over getComponents() of a container the tree follows yields: each the path may hold, and a
-	// child the trace does not know where the container is open. Empty for anything else, a deep or filtered iteration
-	// included.
-
 	/**
+	 * The children a foreach over getComponents() of a followed container yields: each the path may hold, and an
+	 * unknown child where the container is open; empty for anything else, a deep or filtered iteration too.
+	 *
 	 * @return array<string, true>
 	 */
 	public function iteratedChildren(Expr $expr, Frame $frame, PathState $state, TraceHooks $hooks): array
@@ -1358,10 +1360,10 @@ final class ComponentTreeModel
 		return self::withTree($state, $tree->withGuardsOfWeakened($reachable));
 	}
 
-	// The path entering code on the outcome of a check of a child by a literal name on the one container the receiver
-	// is (`isset($c['x'])`, `$c->offsetExists('x')`, `$c->getComponent('x', false)` truthy, compared with null or checked
-	// by `instanceof`), its lazy read already run: the child held as the adds held it, or absent; null where the tree
-	// holds the other outcome for certain. The path unchanged for any other condition.
+	/**
+	 * The path entering code on the outcome of a check of a child by a literal name on the one container the receiver
+	 * is; null where the tree holds the other outcome for certain, unchanged for any other condition.
+	 */
 	public function assumed(
 		Expr $condition,
 		bool $outcome,
@@ -1414,11 +1416,12 @@ final class ComponentTreeModel
 			: $tree->withAbsent($parent, $name));
 	}
 
-	// The read of a child a condition checks, whether the outcome holds the child present and whether it is a read that
-	// throws for a missing child compared with null; null for null outcomes (`instanceof` false) and any other condition.
-
 	/**
-	 * @return array{Expr, bool, bool}|null
+	 * The read of a child a condition checks.
+	 *
+	 * @return array{Expr, bool, bool}|null the read, whether the outcome holds the child present and whether it is a
+	 *   read that throws for a missing child compared with null; null for null outcomes (`instanceof` false) and any
+	 *   other condition
 	 */
 	private function checkedChild(Expr $condition, bool $outcome): ?array
 	{
@@ -1475,8 +1478,10 @@ final class ComponentTreeModel
 		return null;
 	}
 
-	// The class of the container declares offsetGet() returning no null (the component model's ArrayAccess), which every
-	// subclass keeps (a covariant return).
+	/**
+	 * The class of the container declares offsetGet() returning no null (the component model's ArrayAccess), which
+	 * every subclass keeps (a covariant return).
+	 */
 	private function offsetGetGivesNoNull(string $parent, Frame $frame): bool
 	{
 		$class = $this->classOf($parent, $frame);
@@ -1489,7 +1494,9 @@ final class ComponentTreeModel
 		return $type !== null && !$type->allowsNull();
 	}
 
-	// `getComponent($name, false)`: null for a child it does not hold.
+	/**
+	 * `getComponent($name, false)`: null for a child it does not hold.
+	 */
 	private static function isNonThrowingRead(Expr $expr): bool
 	{
 		return $expr instanceof MethodCall
@@ -1507,9 +1514,10 @@ final class ComponentTreeModel
 		return $expr instanceof ConstFetch && $expr->name->toLowerString() === 'null';
 	}
 
-	// A literal name: a string, a class constant or a concatenation of them, a parameter handed one down unchanged
-	// through the bodies the trace entered (`addText($name)` passing it on to `addComponent()`), or a local every write
-	// of which gives one; null for several.
+	/**
+	 * A literal name: a string, a class constant or a concatenation of them, a parameter handed one down unchanged
+	 * through the bodies the trace entered, or a local every write of which gives one; null for several.
+	 */
 	private function literalOf(Expr $expr, Frame $frame, bool $integer = false): ?string
 	{
 		$names = $this->literalsOf($expr, $frame, $integer);
@@ -1517,10 +1525,10 @@ final class ComponentTreeModel
 		return $names !== null && count($names) === 1 ? $names[0] : null;
 	}
 
-	// The names an add may give its child: the literal names of the argument, else in first-party code the constant
-	// strings PHPStan types it as (a loop variable over a constant array, a call PHPStan folds), at most MAX_NAMES.
-
 	/**
+	 * The names an add may give its child: the literal names of the argument, else in first-party code the constant
+	 * strings PHPStan types it as, at most MAX_NAMES.
+	 *
 	 * @return list<string>|null
 	 */
 	private function addedNames(Expr $expr, Frame $frame, bool $integer): ?array
@@ -1560,10 +1568,10 @@ final class ComponentTreeModel
 		return $names === [] || count($names) > self::MAX_NAMES ? null : array_map('strval', $names);
 	}
 
-	// Whether PHPStan's type of the expression is taken: each local it reads is a parameter the body leaves unchanged or
-	// one whose every write is a plain assignment or a foreach over such expressions, and the items of an iterated one
-	// are written nowhere (writesItems()), or, precise, taken by reference nowhere (referencesItems()): what PHPStan
-	// types imprecisely, an element written through the reference of a by-reference foreach, is left out.
+	/**
+	 * Whether PHPStan's type of the expression is taken: each local it reads is an unchanged parameter or one written
+	 * only by plain assignments or foreach over such expressions, its items unwritten (precise: unreferenced).
+	 */
 	private function typable(Expr $expr, Frame $frame, bool $iterated, int $depth, bool $precise = false): bool
 	{
 		if ($depth >= ComponentTree::MAX_DEPTH) {
@@ -1627,14 +1635,12 @@ final class ComponentTreeModel
 		return true;
 	}
 
-	// The literal names an expression may be: a ternary either arm's. A local not handed in is any of what its writes in
-	// the body give - each a plain assignment of such a name, or a foreach key or value (destructured too) over an array
-	// whose items itemsOf() knows -, in whatever order they run, none for a foreach over an empty array; null where a
-	// write is anything else (a compound or by-reference assignment, a by-reference argument of a function, a
-	// destructuring assignment, a variable variable), the body never writes it, or the names are more than MAX_NAMES.
-
 	/**
-	 * @return list<string>|null
+	 * The literal names an expression may be: either arm of a ternary, a local not handed in any of what its plain
+	 * writes in the body give, in whatever order they run.
+	 *
+	 * @return list<string>|null none for a foreach over an empty array; null where a write is anything else, the body
+	 *   never writes the local, or the names are more than MAX_NAMES
 	 */
 	private function literalsOf(Expr $expr, Frame $frame, bool $integer = false, int $depth = 0): ?array
 	{
@@ -1805,13 +1811,11 @@ final class ComponentTreeModel
 		return count($names) > self::MAX_NAMES ? null : array_map('strval', $names);
 	}
 
-	// The items of an array the trace knows without a scope, key and value, in order: an array literal with literal or
-	// implicit keys, a class constant, and a local or a parameter bound to one whose every write is one of them and
-	// whose items nothing writes (an element written, appended or unset, taken by reference, iterated by reference or
-	// handed to a call the trace cannot tell takes it by value); null for anything else.
-
 	/**
-	 * @return list<array{Expr, Expr}>|null
+	 * The items of an array the trace knows without a scope, key and value, in order: an array literal, a class
+	 * constant, or a local or a parameter bound to one whose every write is one of them and whose items nothing writes.
+	 *
+	 * @return list<array{Expr, Expr}>|null null for anything else
 	 */
 	private function itemsOf(Expr $expr, Frame $frame, int $depth): ?array
 	{
@@ -2300,10 +2304,10 @@ final class ComponentTreeModel
 		return $items;
 	}
 
-	// An array literal holding a constant's value: a string, an integer and an array of them as written, anything else
-	// a value no name is read from.
-
 	/**
+	 * An array literal holding a constant's value: a string, an integer and an array of them as written, anything else
+	 * a value no name is read from.
+	 *
 	 * @param array<mixed> $value
 	 */
 	private static function literalOfValue(array $value): Array_
@@ -2323,10 +2327,10 @@ final class ComponentTreeModel
 		return new Array_($items);
 	}
 
-	// What a destructuring takes from an item at the path of keys leading to the variable; null where the item is no
-	// array literal holding it.
-
 	/**
+	 * What a destructuring takes from an item at the path of keys leading to the variable; null where the item is no
+	 * array literal holding it.
+	 *
 	 * @param list<int|string> $path
 	 */
 	private static function element(Expr $value, array $path): ?Expr
@@ -2354,12 +2358,11 @@ final class ComponentTreeModel
 		return $value;
 	}
 
-	// The keys a destructuring takes the variable at, outermost first (`[$a, [, $b]]` takes $b at 1, 1); null where it
-	// is not taken once under literal keys.
-
 	/**
+	 * The keys a destructuring takes the variable at, outermost first (`[$a, [, $b]]` takes $b at 1, 1).
+	 *
 	 * @param List_|Array_ $target
-	 * @return list<int|string>|null
+	 * @return list<int|string>|null null where it is not taken once under literal keys
 	 */
 	private static function destructuredAt(Expr $target, string $name): ?array
 	{
@@ -2411,9 +2414,10 @@ final class ComponentTreeModel
 		return $found;
 	}
 
-	// Whether the body may change an item of the local's array without assigning the local: an element written,
-	// appended, unset or taken by reference, the array iterated by reference or an element made a loop variable, or the
-	// array or an element handed to a call that may take it by reference (a function by its reflection, any other call).
+	/**
+	 * Whether the body may change an item of the local's array without assigning the local: written, appended, unset,
+	 * taken or iterated by reference, or handed to a call that may take it by reference.
+	 */
 	private function writesItems(FunctionLike $node, string $name): bool
 	{
 		$key = spl_object_id($node) . "\0items\0" . $name;
@@ -2558,7 +2562,9 @@ final class ComponentTreeModel
 		return $references;
 	}
 
-	// A write target reaching into the local's array: an element of it, or a destructuring writing one.
+	/**
+	 * A write target reaching into the local's array: an element of it, or a destructuring writing one.
+	 */
 	private static function writesElement(Expr $target, string $name): bool
 	{
 		if ($target instanceof ArrayDimFetch) {
@@ -2611,11 +2617,11 @@ final class ComponentTreeModel
 			: null;
 	}
 
-	// The values a body's writes give a local, a closure, an arrow function or a class declared in it apart (a closure
-	// using it by reference is a write); null where a write gives no plain value.
-
 	/**
-	 * @return list<array{Expr, bool|null, list<int|string>}>|null
+	 * The values a body's writes give a local, a closure, an arrow function or a class declared in it apart (a closure
+	 * using it by reference is a write).
+	 *
+	 * @return list<array{Expr, bool|null, list<int|string>}>|null null where a write gives no plain value
 	 */
 	private function definitions(FunctionLike $node, string $name): ?array
 	{
@@ -2647,10 +2653,10 @@ final class ComponentTreeModel
 		return $plain ? $values : null;
 	}
 
-	// Whether a node of the body leaves the local a plain value, the values it assigns added: an assigned value, or the
-	// key (true) or the value at the destructuring's path (false) of each item a foreach iterates.
-
 	/**
+	 * Whether a node of the body leaves the local a plain value, the values it assigns added: an assigned value, or the
+	 * key (true) or the value at the destructuring's path (false) of each item a foreach iterates.
+	 *
 	 * @param list<array{Expr, bool|null, list<int|string>}> $values
 	 */
 	private function defines(Node $inner, string $name, array &$values): bool
@@ -2715,8 +2721,10 @@ final class ComponentTreeModel
 		return !$inner instanceof FuncCall || $this->keepsArguments($inner, $name);
 	}
 
-	// Whether a function call leaves the local as it was: it is no argument the function takes by reference, and the
-	// function writes no local of the caller (`extract()`, `parse_str()`).
+	/**
+	 * Whether a function call leaves the local as it was: it is no argument the function takes by reference, and the
+	 * function writes no local of the caller (`extract()`, `parse_str()`).
+	 */
 	private function keepsArguments(FuncCall $call, string $name): bool
 	{
 		if (!$call->name instanceof Name) {
@@ -2768,8 +2776,10 @@ final class ComponentTreeModel
 		return true;
 	}
 
-	// Whether a parameter the body leaves unchanged is bound to null, through the bodies entered, as far as the bound
-	// expression tells: true for `null`, false for a scalar, an array or a `new`, null for anything else.
+	/**
+	 * Whether a parameter the body leaves unchanged is bound to null, through the bodies entered, as far as the bound
+	 * expression tells: true for `null`, false for a scalar, an array or a `new`, null for anything else.
+	 */
 	public function boundToNull(Variable $variable, Frame $frame, int $depth = 0): ?bool
 	{
 		if (!is_string($variable->name) || $depth >= ComponentTree::MAX_DEPTH) {
@@ -2795,7 +2805,9 @@ final class ComponentTreeModel
 		return $expr instanceof Variable ? $this->boundToNull($expr, $in, $depth + 1) : null;
 	}
 
-	// Whether a body may change what a variable of its own holds after it is bound.
+	/**
+	 * Whether a body may change what a variable of its own holds after it is bound.
+	 */
 	private function writes(FunctionLike $node, string $name): bool
 	{
 		$key = spl_object_id($node) . "\0" . $name;
@@ -2875,7 +2887,9 @@ final class ComponentTreeModel
 			&& $this->reflectionProvider->getFunction($expr->name, null)->getName() === 'strval';
 	}
 
-	// The ArrayAccess methods cast an integer name to a string; the container's own methods take a string.
+	/**
+	 * The ArrayAccess methods cast an integer name to a string; the container's own methods take a string.
+	 */
 	private static function takesInteger(ReflectionMethod $target): bool
 	{
 		return strncmp(strtolower($target->getName()), 'offset', 6) === 0;

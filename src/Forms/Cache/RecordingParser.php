@@ -24,9 +24,7 @@ final class RecordingParser implements Parser
 	 */
 	public function parseFile(string $file): array
 	{
-		// A borrowed/virtual analysis scope (e.g. the end-of-run CollectedDataNode scope) reports a
-		// non-file path; reading it would fatal in FileReader, so degrade to an empty AST — real
-		// analysed files are always readable, so this never changes behaviour for them.
+		// A virtual scope (the end-of-run CollectedDataNode scope) reports a non-file path, which FileReader would fatal on.
 		if (!is_file($file)) {
 			return [];
 		}

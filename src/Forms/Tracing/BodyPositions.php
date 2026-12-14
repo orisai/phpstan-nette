@@ -11,9 +11,10 @@ use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt;
 
-// The paths of one trace reaching each statement and call of a body and leaving it, with the activation whose locals
-// they hold there. A closure's body is left out: the trace runs a stored callback where it is stored, not where Nette
-// fires it.
+/**
+ * The paths of one trace reaching each statement and call of a body and leaving it, with the activation whose locals
+ * they hold there; a closure's body is left out (the trace runs a stored callback where it is stored).
+ */
 final class BodyPositions implements PathObserver
 {
 
@@ -37,8 +38,11 @@ final class BodyPositions implements PathObserver
 	/** @var list<array{string, PathState}> */
 	private array $thrown = [];
 
-	// The body is the function-like starting at the node offset (-1 for a script's synthetic node), its statements
-	// between the two offsets.
+	/**
+	 * @param int $node the start offset of the body's function-like, -1 for a script's synthetic node
+	 * @param int $start the offset the body's statements start at
+	 * @param int $end the offset the body's statements end at
+	 */
 	public function __construct(string $file, int $node, int $start, int $end)
 	{
 		$this->file = $file;
@@ -97,10 +101,9 @@ final class BodyPositions implements PathObserver
 		}
 	}
 
-	// The innermost statement or call holding the offset with the paths reaching it, null where no traced path reaches one.
-
 	/**
-	 * @return array{Stmt|CallLike, list<array{string, PathState}>}|null
+	 * @return array{Stmt|CallLike, list<array{string, PathState}>}|null the innermost statement or call holding the
+	 *     offset with the paths reaching it, null where no traced path reaches one
 	 */
 	public function at(int $offset): ?array
 	{
@@ -114,21 +117,18 @@ final class BodyPositions implements PathObserver
 		return $best === null ? null : [$best[3], $best[2]];
 	}
 
-	// The call a method is called on (`$this->create()['x']`, the core's offsetGet() on the call, or
-	// `$this->create()->getValues()`) with the paths reaching the methods called on its result.
-
 	/**
-	 * @return array<string, array{CallLike, list<array{string, PathState}>}>
+	 * @return array<string, array{CallLike, list<array{string, PathState}>}> each call a method is called on
+	 *     (`$this->create()['x']`, `$this->create()->getValues()`) with the paths reaching the methods called on it
 	 */
 	public function results(): array
 	{
 		return $this->results;
 	}
 
-	// The paths returning from the body; where none does, those leaving it otherwise (a read throwing on every path).
-
 	/**
-	 * @return list<array{string, PathState}>
+	 * @return list<array{string, PathState}> the paths returning from the body; where none does, those leaving it
+	 *     otherwise (a read throwing on every path)
 	 */
 	public function getLeft(): array
 	{

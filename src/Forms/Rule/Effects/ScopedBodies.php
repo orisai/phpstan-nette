@@ -12,11 +12,10 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Trait_;
 
-// The scope tier of the body holding a read: the tracing core's whole-body pass (ScopeWalks, ScopePass) of a method of
-// a class, of a trait as the class using it (its own tier, ScopeFacts::inContext()) or of a function, run once per
-// body, context and process, kept only when no open question but its own cut it. A read typed inside that pass asks
-// about its body again and is cut: it answers at the syntax tier, as a trait's method read without the class using it,
-// a file's top level and an anonymous class's method do.
+/**
+ * The scope tier of the body holding a read: the tracing core's whole-body pass of a method, of a trait's method as the
+ * class using it, or of a function, run once per body, context and process.
+ */
 final class ScopedBodies
 {
 
@@ -35,8 +34,10 @@ final class ScopedBodies
 		$this->questions = $questions;
 	}
 
-	// Whether the body's scope tier is complete in the context ('' its own, a trait method's the class using it), after a
-	// pass run here when it was not.
+	/**
+	 * Whether the body's scope tier is complete in the context ('' its own, a trait method's the class using it), after a
+	 * pass run here when it was not.
+	 */
 	public function complete(string $file, VariableEffects $body, ?ClassLike $class, ?string $context = null): bool
 	{
 		$node = $body->getNode();

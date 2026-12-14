@@ -37,11 +37,10 @@ use function strtolower;
 use const PREG_OFFSET_CAPTURE;
 use const PREG_SET_ORDER;
 
-// Handlers the DI container appends to an event of what its factories create (a service's factory method, a generated
-// factory's create()), for the class or a subclass of it: a setup such as `- '$onStartup[]' = [@handler, started]` compiles to
-// `$service->onStartup[] = [$this->getService('handler'), 'started']`. A handler naming a service, a type or a class
-// runs as a method of an object of that class; one the compiled code does not name that way (a closure, an expression)
-// is not run.
+/**
+ * Handlers the DI container appends to an event of what its factories create, for the class or a subclass: a handler
+ * naming a service, a type or a class runs as a method of an object of that class; any other is not run.
+ */
 final class ContainerEventHandlers implements EventHandlerSource
 {
 
@@ -126,7 +125,9 @@ final class ContainerEventHandlers implements EventHandlerSource
 		return sha1(serialize($matched));
 	}
 
-	// The class a factory of the container creates is the traced class or a subclass of it.
+	/**
+	 * The class a factory of the container creates is the traced class or a subclass of it.
+	 */
 	private function produces(string $produced, string $className): bool
 	{
 		$className = strtolower($className);
@@ -260,11 +261,11 @@ final class ContainerEventHandlers implements EventHandlerSource
 	}
 
 	/**
-	 * The appends of a compiled container per class its factories create (a service's factory method, a generated
-	 * factory's create()), as plain facts: the event, the kind of the receiver, the receiver and the method. Only the
-	 * appended expressions are parsed, and none is kept.
+	 * The appends of a compiled container per class its factories create, as plain facts; only the appended expressions
+	 * are parsed, and none is kept.
 	 *
-	 * @return array<string, list<array{string, string, string, string}>>
+	 * @return array<string, list<array{string, string, string, string}>> class => the event, the kind of the receiver, the
+	 *   receiver and the method
 	 */
 	private function appends(string $file): array
 	{

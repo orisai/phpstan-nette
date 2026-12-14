@@ -13,8 +13,10 @@ use PHPStan\Type\UnionType;
 use function count;
 use function in_array;
 
-// The type the rest of the analysis gives a read of a child, narrowed to the classes the component model proves: it
-// never replaces a better answer. A class set naming the component model's own IComponent knows nothing.
+/**
+ * The type the rest of the analysis gives a read of a child, narrowed to the classes the component model proves; it
+ * never replaces a better answer.
+ */
 final class ReadNarrowing
 {
 
@@ -29,6 +31,7 @@ final class ReadNarrowing
 		$this->narrowings = $narrowings;
 	}
 
+	/** Whether a class set proves something: it names classes, none of them the component model's own IComponent. */
 	public static function knows(Type $classes): bool
 	{
 		$names = TypeCombinator::removeNull($classes)->getObjectClassNames();
@@ -36,7 +39,11 @@ final class ReadNarrowing
 		return $names !== [] && !in_array(IComponent::class, $names, true);
 	}
 
-	// The read's type narrowed to the classes, its nullability kept; null when that narrows nothing.
+	/**
+	 * The read's type narrowed to the classes, its nullability kept.
+	 *
+	 * @return Type|null null when that narrows nothing
+	 */
 	public function narrowedRead(Type $would, Type $classes): ?Type
 	{
 		$nullable = !$would instanceof MixedType && !$would->isNull()->no();
@@ -51,8 +58,11 @@ final class ReadNarrowing
 		return $nullable ? TypeCombinator::addNull($narrowed) : $narrowed;
 	}
 
-	// The type the rest of the analysis gives narrowed to the classes, an area's carrier keeping its shape; null when
-	// that narrows nothing.
+	/**
+	 * The type the rest of the analysis gives narrowed to the classes, an area's carrier keeping its shape.
+	 *
+	 * @return Type|null null when that narrows nothing
+	 */
 	private function narrowed(Type $base, Type $tree): ?Type
 	{
 		if ($base instanceof ErrorType || $base instanceof NeverType) {
@@ -79,8 +89,10 @@ final class ReadNarrowing
 		return $common instanceof NeverType ? null : $common;
 	}
 
-	// A class the tree proves beside those of the type, related to none of them, is a component the read may give: the
-	// Forms shape answers only the forms a factory returns.
+	/**
+	 * The type joined with each class the tree proves that relates to none of its classes: a component the read may
+	 * give, as a Forms shape answers only the forms a factory returns.
+	 */
 	private static function widened(Type $base, Type $plain, Type $tree): ?Type
 	{
 		if (!$plain->isObject()->yes()) {
@@ -97,7 +109,7 @@ final class ReadNarrowing
 		return $others === [] ? null : TypeCombinator::union($base, ...$others);
 	}
 
-	// Two types of the same classes, compared without their nullability and carriers.
+	/** Whether two types are of the same classes, compared without their nullability and carriers. */
 	public static function sameClasses(Type $a, Type $b): bool
 	{
 		$a = self::plain(TypeCombinator::removeNull($a));
@@ -106,8 +118,10 @@ final class ReadNarrowing
 		return $a->isSuperTypeOf($b)->yes() && $b->isSuperTypeOf($a)->yes();
 	}
 
-	// Compared by class: an area's carrier may answer for more than its class (a validated form is narrower than one
-	// not proven validated), which is no class the tree proves.
+	/**
+	 * The type by its classes alone: an area's carrier may answer for more than its class (a validated form is narrower
+	 * than one not proven validated), which is no class the tree proves.
+	 */
 	private static function plain(Type $type): Type
 	{
 		$classes = $type->isObject()->yes() ? $type->getObjectClassNames() : [];
@@ -123,7 +137,7 @@ final class ReadNarrowing
 		return TypeCombinator::union(...$plain);
 	}
 
-	// Of a union, the one member of the class carries it.
+	/** An area's carrier of the type narrowed to the class; of a union, the one member of the class carries it. */
 	private function carrier(Type $base, string $class): ?Type
 	{
 		if ($base instanceof UnionType) {

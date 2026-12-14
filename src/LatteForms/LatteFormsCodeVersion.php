@@ -9,7 +9,7 @@ use function sha1;
 final class LatteFormsCodeVersion
 {
 
-	// Every area the bridge code can load (CodeVersionSaltReachTest).
+	/** Every source area the bridge code can load. */
 	public const SALTED_PACKAGES = [
 		'Component/Adds',
 		'Component/ComponentTracingCodeVersion.php',

@@ -2,8 +2,9 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge;
 
-// The one shared qualification predicate over walked facts: a resolved template class IS the
-// qualification signal - the walk leaves it null for unknown and non-qualifying classes alike.
+/**
+ * Whether walked facts qualify their class: the walk resolves a template class only for a qualifying one.
+ */
 final class Qualification
 {
 

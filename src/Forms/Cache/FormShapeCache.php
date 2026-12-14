@@ -80,13 +80,8 @@ final class FormShapeCache
 		?PhpstanConfigSalt $configSalt = null
 	)
 	{
-		// The wiring supplies recorder + shapeDependencies; codeVersion defaults to the real
-		// analyser version. All are optional only for direct-construction tests.
 		$this->recorder = $recorder ?? new DependencyRecorder();
 		$this->shapeDependencies = $shapeDependencies;
-		// The class a custom container/replicator falls back to when its concrete type can't be
-		// resolved from the call site. Configured per analysed application via wiring; the Nette
-		// base is only the inert default for direct-construction tests.
 		$this->defaultContainerClass = $defaultContainerClass ?? NetteContainer::class;
 		$this->baseDirectory = $baseDirectory;
 		// A traced shape depends on what the trace counts as first party and on which calls end a request.
@@ -104,8 +99,7 @@ final class FormShapeCache
 	}
 
 	/**
-	 * User catalogs are read through the reflection provider, which knows the analysed classes only
-	 * once analysis runs - so the directory is resolved on first use, not at container build.
+	 * The store directory, resolved on first use: the reflection provider knows the analysed classes only once analysis runs.
 	 */
 	private function directory(): string
 	{
@@ -122,9 +116,8 @@ final class FormShapeCache
 			), 0, 16);
 		}
 
-		// Content-validated, so no clearing — only drop directories of other analyser versions, once
-		// per process. Every process of a run shares this run's directory, and the main process may
-		// never open the store at all now that a run answered from the result cache needs no salt.
+		// Content-validated, so only directories of other analyser versions are dropped, once per process: the main process
+		// may never open the store.
 		if (!isset(self::$prunedBaseDirectories[$this->baseDirectory])) {
 			self::$prunedBaseDirectories[$this->baseDirectory] = true;
 			self::pruneOtherVersions($this->baseDirectory, $directory);
@@ -198,13 +191,9 @@ final class FormShapeCache
 	}
 
 	/**
-	 * A value kept across runs and processes while every dependency it was computed from has its recorded state: a pure
-	 * function of the key and the dependencies, so whichever process computes it first, the others read the same value.
-	 * The computation returns the value with its dependencies, or null dependencies for a value that may not be kept (one
-	 * computed with a cycle cut short, which depends on what asked first). Nothing is replayed: the value carries what
-	 * its readers depend on.
+	 * A value kept across runs and processes while every dependency it was computed from keeps its recorded state.
 	 *
-	 * @param callable(): array{0: mixed, 1: array<string, string>|null} $compute
+	 * @param callable(): array{0: mixed, 1: array<string, string>|null} $compute the value with its dependencies, or null dependencies for a value that may not be kept
 	 * @return mixed
 	 */
 	public function rememberValidated(string $key, callable $compute)
@@ -235,12 +224,8 @@ final class FormShapeCache
 	}
 
 	/**
-	 * The RegistrationIndex's built reverse maps, content-addressed by a universe manifest hash (the
-	 * sorted file => content-hash set the fold reduces). A hit is unconditionally valid: the manifest
-	 * captures every universe file's content and this versioned directory captures the extraction code,
-	 * so no per-dependency validation applies. One process folds and writes under an exclusive lock;
-	 * peers reaching the same manifest while it folds block, then load its result — the whole-universe
-	 * fold runs once per manifest per run instead of once per demanding worker.
+	 * The RegistrationIndex's built reverse maps, content-addressed by a universe manifest hash; one process folds them
+	 * under an exclusive lock, peers reaching the same manifest wait and load its result.
 	 *
 	 * @param callable(): array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>} $compute
 	 * @return array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>}
@@ -256,7 +241,7 @@ final class FormShapeCache
 
 		$lock = $this->acquireLock($key);
 		try {
-			// Re-read under the lock: a peer may have folded and written the entry while we waited.
+			// Re-read under the lock: a peer may have folded and written the entry in the meantime.
 			$loaded = $this->readRegistrationIndexEntry($key);
 			if ($loaded !== null) {
 				return $loaded;

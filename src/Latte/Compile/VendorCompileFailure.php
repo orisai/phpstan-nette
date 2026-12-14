@@ -10,9 +10,7 @@ use function dirname;
 use function strpos;
 use const DIRECTORY_SEPARATOR;
 
-// Engine::compile() turns anything a vendor tag parser, macro or pass throws into the template's
-// CompileException ("Thrown exception '...'"); a throwable from this library's own code stays an
-// internal error.
+/** The template error message of a throwable from vendor Latte compilation; one from this library is rethrown. */
 final class VendorCompileFailure
 {
 

@@ -47,12 +47,10 @@ use function strncmp;
 use function strtolower;
 use function substr;
 
-// The object a handler's parameter is, as a path of literal names from `$this`: a method of the class appended only to
-// events of `$this` or of a child read by literal names (`$this['grid']->onAnchor[] = [$this, 'anchored']`), every
-// append on the same path, at a position the event passes its object at (EventSenders), the parameter never written in
-// the method; a method named anywhere else in the class (a direct call, a callable handed elsewhere) has no path. The
-// owner's rulings of 2026-11-28 and 2026-11-29: a handler receives the object it was registered on, its public
-// visibility is incidental, also in a class that is not final (a subclass's registrations are not read).
+/**
+ * The object a handler's parameter is, as a path of literal names from `$this`: a method of the class appended only to
+ * events of `$this` or of a child read by literal names, the parameter never written; none for one named elsewhere.
+ */
 final class HandlerSenders
 {
 
@@ -261,9 +259,9 @@ final class HandlerSenders
 		}
 	}
 
-	// A local a component factory assigns once and returns on every return is the component it creates.
-
 	/**
+	 * The local a component factory assigns once and returns on every return, the component it creates.
+	 *
 	 * @return list<string>|null
 	 */
 	private static function createdBy(Expr $receiver, ClassMethod $method): ?array

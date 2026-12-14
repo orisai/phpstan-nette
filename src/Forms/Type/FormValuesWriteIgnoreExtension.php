@@ -13,8 +13,7 @@ use PHPStan\Type\TypeCombinator;
 use function array_key_exists;
 
 /**
- * A values crate is a real ArrayHash/stdClass, so writing one of its fields is legal at runtime, but
- * the object-shape property it is typed by is read-only and a writable one cannot be supplied.
+ * Ignores PHPStan's read-only error for a write of a values crate's field, which an ArrayHash/stdClass allows at runtime.
  */
 final class FormValuesWriteIgnoreExtension implements IgnoreErrorExtension
 {

@@ -33,24 +33,24 @@ use function ksort;
 use function spl_object_id;
 use function strtolower;
 
-// Which arguments of an `on*` event are the object the handler was registered on (its sender). Read from the code
-// firing the event: every `$this->onFoo(…)` (SmartObject's magic call) and `Arrays::invoke($this->onFoo, …)` in the
-// object's class and its ancestors up to the class declaring the property, their traits included, passes `$this` at the
-// same positions, and the property is read nowhere else but by `count()`, `isset()`, `empty()`, `??` and writes. The events
-// nette/forms dispatches by the handler's parameter types (Container::resolveHandlerArguments()) are a table:
-// `onSuccess` and `onValidate` give the form to the first parameter, on nette/forms 3.3 to either of the first two
-// whose type the form is; `onClick` gives the button's form to such a parameter of a type the form is, else the button,
-// and `onInvalidClick` the button to the first.
+/**
+ * Which arguments of an `on*` event are the object the handler was registered on (its sender), read from the code
+ * firing the event, and for the events nette/forms dispatches by the handler's parameter types from a table.
+ */
 final class EventSenders
 {
 
+	/**
+	 * The events nette/forms dispatches by the handler's parameter types, true where the dispatch by types (3.3) may give
+	 * the object to either of the first two parameters.
+	 */
 	private const DISPATCHED = [
 		'nette\forms\form' => ['onSuccess' => true],
 		'nette\forms\container' => ['onValidate' => true],
 		'nette\forms\controls\submitbutton' => ['onClick' => true, 'onInvalidClick' => false],
 	];
 
-	// Form::invokeHandlers() checks the form before the button it fires onClick of.
+	/** The events whose dispatch checks the form before the button (Form::invokeHandlers() firing onClick). */
 	private const FORM_FIRST = ['nette\forms\controls\submitbutton' => ['onClick' => true]];
 
 	private const FORM = 'Nette\Forms\Form';
@@ -86,11 +86,10 @@ final class EventSenders
 		return $this->positions[$key];
 	}
 
-	// The positions of the handler's parameters that receive the object: those the event passes it at, and of an event
-	// nette/forms dispatches by the parameter types only those Container::resolveHandlerArguments() gives it to - an
-	// untyped first parameter or one whose declared class the object is an instance of; any other gets the values.
-
 	/**
+	 * The positions of the handler's parameters that receive the object: those the event passes it at, and of an event
+	 * dispatched by type only an untyped first parameter or one whose declared class the object is an instance of.
+	 *
 	 * @return list<int>
 	 */
 	public function handlerPositions(string $class, string $event, ReflectionFunctionAbstract $handler): array
@@ -98,11 +97,11 @@ final class EventSenders
 		return $this->positionsFor($class, $event, self::parameterTypes($handler));
 	}
 
-	// handlerPositions() of a handler given by the declared class of each parameter (null untyped, false of another
-	// type), or by null where its parameters are not known: of an event dispatched by type such a handler is given none.
-
 	/**
-	 * @param list<string|false|null>|null $parameters
+	 * handlerPositions() of a handler given by the declared class of each parameter.
+	 *
+	 * @param list<string|false|null>|null $parameters null untyped, false of another type; null where the parameters are
+	 *   not known, which of an event dispatched by type gives none
 	 * @return list<int>
 	 */
 	public function positionsFor(string $class, string $event, ?array $parameters): array
@@ -144,11 +143,10 @@ final class EventSenders
 		return $typed;
 	}
 
-	// The positions of the handler's parameters that receive the form of the object instead: of an event whose
-	// dispatch checks the form first (a button's onClick through Form::invokeHandlers()), a parameter of a class the
-	// form is an instance of, or a form subclass.
-
 	/**
+	 * The positions of the handler's parameters that receive the form of the object instead: of an event whose dispatch
+	 * checks the form first, a parameter of a class the form is an instance of, or a form subclass.
+	 *
 	 * @param list<string|false|null>|null $parameters
 	 * @return list<int>
 	 */
@@ -185,8 +183,10 @@ final class EventSenders
 		return $types;
 	}
 
-	// Whether nette/forms gives the object to a parameter by its declared type (resolveHandlerArguments()): an untyped
-	// first parameter or one whose type the object is an instance of.
+	/**
+	 * Whether nette/forms gives the object to a parameter by its declared type: an untyped first parameter or one whose
+	 * type the object is an instance of.
+	 */
 	public function dispatchesByType(string $class, string $event): bool
 	{
 		if (!$this->reflectionProvider->hasClass($class)) {
@@ -201,7 +201,7 @@ final class EventSenders
 			)][$event]);
 	}
 
-	// Whether the event gives a parameter the form of the object it is fired on (formPositionsFor()).
+	/** Whether the event gives a parameter the form of the object it is fired on. */
 	public function givesForm(string $class, string $event): bool
 	{
 		if (!$this->reflectionProvider->hasClass($class)) {
@@ -341,11 +341,9 @@ final class EventSenders
 		return null;
 	}
 
-	// The positions of `$this` of each site firing the event, null where the property is read in a way that may fire it
-	// otherwise.
-
 	/**
-	 * @return list<list<int>>|null
+	 * @return list<list<int>>|null the positions of `$this` of each site firing the event, null where the property is
+	 *   read in a way that may fire it otherwise
 	 */
 	private static function sites(ClassLike $class, string $event, bool $isMethod): ?array
 	{

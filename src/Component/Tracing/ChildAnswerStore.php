@@ -25,12 +25,10 @@ use function is_string;
 use function sha1;
 use function sort;
 
-// The component tree's answers kept in PHPStan's cache directory across runs and processes, valid while every file the
-// trace read has its recorded content and every class the trace or a read first-party file names and the reflection
-// did not know is still absent and every class hierarchy value the answer rests on (ChildAnswer::getValueDependencies())
-// is still current: a warm validation hashes files, reflects and reads values, and traces nothing. Salted by the code
-// that traces and the configuration types depend on.
 /**
+ * The component tree's answers kept in PHPStan's cache directory across runs and processes, valid while the files, the
+ * absent classes and the class hierarchy values the answer rests on are unchanged; a warm validation traces nothing.
+ *
  * @phpstan-import-type Data from ChildAnswer as ChildAnswerData
  */
 final class ChildAnswerStore
@@ -167,7 +165,10 @@ final class ChildAnswerStore
 		]);
 	}
 
-	// A value is the same for the whole run, as PHPStan reads it once per run too; null where no extension answers it.
+	/**
+	 * The current value of a class hierarchy value, the same for the whole run as PHPStan reads it once per run too;
+	 * null where no extension answers it.
+	 */
 	private function currentValue(string $extension, string $key): ?string
 	{
 		$id = $extension . "\0" . $key;

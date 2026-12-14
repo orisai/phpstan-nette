@@ -29,10 +29,8 @@ use function in_array;
 use function sprintf;
 
 /**
- * A read of a form field the values may not hold — an omitted or disabled control, one added, disabled or omitted on
- * some paths only, one a scoped button that may have submitted the form leaves out: from an ArrayHash (a warning,
- * null), an array (a missing key) or a mapped object (an uninitialized property, which throws). isset(), ??, a
- * condition checking the field before the read and a condition proving which button submitted the form guard it.
+ * Reports a read of a form field the values may not hold: an omitted or disabled control, one added, disabled or omitted
+ * on some paths only, or one a scoped button that may have submitted the form leaves out.
  *
  * @implements Rule<Expr>
  */
@@ -49,8 +47,8 @@ final class FormValueReadRule implements Rule
 
 	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model)
 	{
-		// An ignore-error extension holds the rule, and PHPStan builds those before the reflection provider knows the
-		// analysed paths (the stub validator), so validate on first use.
+		// Validated on first use: an ignore-error extension holds the rule, and PHPStan builds those before the reflection
+		// provider knows the analysed paths.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->model = $model;
@@ -240,7 +238,9 @@ final class FormValueReadRule implements Rule
 		return $causes === [] ? null : [$certain, $causes];
 	}
 
-	// A guard of the control proves it exists, not what its flags are (ruling 2026-11-26).
+	/**
+	 * Whether a guard of the control proves it exists; it proves nothing of its flags.
+	 */
 	private function established(Expr $read, string $name, Scope $scope): bool
 	{
 		return ($read instanceof PropertyFetch || $read instanceof NullsafePropertyFetch || $read instanceof ArrayDimFetch)
@@ -263,7 +263,7 @@ final class FormValueReadRule implements Rule
 
 	/**
 	 * A name the shape has no field of: certainly missing from a closed shape, possibly from an open one, whose fields
-	 * the analysis does not all know (design ruling of 2026-11-23).
+	 * the analysis does not all know.
 	 *
 	 * @return array{bool, list<string>}|null
 	 */
@@ -293,7 +293,10 @@ final class FormValueReadRule implements Rule
 		];
 	}
 
-	// A typed property without a default of a class mapped through its properties: an unset one stays uninitialized.
+	/**
+	 * Whether the property is typed without a default in a class mapped through its properties, so an unset one stays
+	 * uninitialized.
+	 */
 	private static function mayStayUninitialized(FormMappedValuesType $values, string $name): bool
 	{
 		$class = $values->getClassReflection();

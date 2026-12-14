@@ -54,9 +54,10 @@ use function strpos;
 use function strtolower;
 use function substr;
 
-// The Latte domain's reading of a summarised statement: which expressions are the template, its engine or a
-// local holding either, what a registration's callable is, what a setFile() or render() argument names. Every
-// answer comes from the AST and reflection, so it is the same whichever scope asks.
+/**
+ * The Latte domain's reading of a summarised statement: which expressions are the template, its engine or a local
+ * holding either, what a registration's callable is, what a file argument names; from the AST and reflection alone.
+ */
 final class TemplateRecognizer
 {
 
@@ -91,8 +92,9 @@ final class TemplateRecognizer
 		$this->absentClassLog = $absentClassLog;
 	}
 
-	// The facts bake in every answer that a class does not exist; a cached envelope is only as fresh
-	// as those answers.
+	/**
+	 * Whether the class exists; an answer that it does not is logged, as the facts' envelope depends on it.
+	 */
 	public function hasClass(string $className): bool
 	{
 		if ($this->reflectionProvider->hasClass($className)) {
@@ -189,8 +191,7 @@ final class TemplateRecognizer
 			&& $expr->name instanceof Identifier
 			&& $expr->name->toString() === self::TEMPLATE_PROPERTY
 		) {
-			// Never trusted by name alone: a $template property on a class whose declared type is
-			// not Template-ish (a mailer service reusing the name) must not count as an origin.
+			// Never by name alone: a `$template` property of another type (a mailer's) is no origin.
 			return $this->isTemplateIshType($this->templatePropertyType($entryClass));
 		}
 
@@ -207,13 +208,10 @@ final class TemplateRecognizer
 		return $this->isTrustedTemplateReturningCall($expr, self::CREATE_TEMPLATE_METHOD, $entryClass, $declaringClass);
 	}
 
-	// The one shared trust boundary every receiver-filtered domain (assignments, setFile, render)
-	// consumes as-is: a createTemplate()/getTemplate() call is trusted if and only if the receiver
-	// class's own method has a Template-ish return type - one uniform rule across ->, self::,
-	// parent::, static:: and explicit-FQCN forms, $this-> included (no name-only shortcut: an
-	// entry class whose own createTemplate()/getTemplate() returns a non-template is rejected the
-	// same as an unrelated service receiver would be). No caller may widen this - only
-	// isTemplateOrigin() itself may grow it.
+	/**
+	 * Whether a call of the method is trusted to return a template: the receiver class's own method of the name has a
+	 * template return type, whatever form the call takes (`$this->`, `self::`, `parent::`, a class name).
+	 */
 	public function isTrustedTemplateReturningCall(
 		Expr $expr,
 		string $methodName,
@@ -482,8 +480,10 @@ final class TemplateRecognizer
 			);
 	}
 
-	// The declaration a `Class::method` target runs, `file:line`: a trait method is one declaration for every class
-	// using it.
+	/**
+	 * The declaration a `Class::method` target runs, `file:line`: a trait method is one declaration for every class
+	 * using it.
+	 */
 	public function methodBody(string $target): string
 	{
 		$pos = strpos($target, '::');
@@ -554,12 +554,7 @@ final class TemplateRecognizer
 			return ['kind' => SetFileFact::KIND_LITERAL, 'path' => $literalPath, 'conventionMethod' => null];
 		}
 
-		// Convention-derivable: every known real convention-derivable site
-		// (getTemplateFilePath()) is a zero-external-input call on the class's own $this -
-		// a variable or a getter on any other receiver is opaque, since its value cannot be
-		// derived from this call site alone. Deliberately NOT isTemplateOrigin()/the receiver-type
-		// filter reused - this asks "is the ARGUMENT a self-derived call", not "is the RECEIVER a
-		// template", a different (narrower) question that happens to look structurally similar.
+		// A convention path is a call on `$this` with no outside input; a getter of any other receiver is opaque.
 		if ($argExpr instanceof MethodCall && $argExpr->var instanceof Variable && $argExpr->var->name === 'this') {
 			return [
 				'kind' => SetFileFact::KIND_CONVENTION,
@@ -581,8 +576,11 @@ final class TemplateRecognizer
 		return $first instanceof Arg ? $first->value : null;
 	}
 
-	// Reflection only, no Scope. Anything outside these shapes resolves to null, which the
-	// caller widens to `mixed` - the OPEN-discipline fallback for unwalkable shapes.
+	/**
+	 * The type of an expression by reflection alone, no scope.
+	 *
+	 * @return Type|null null for any other shape, which the caller widens to `mixed`
+	 */
 	public function typeOfExpr(Expr $expr, ClassReflection $entryClass, ClassReflection $declaringClass): ?Type
 	{
 		$literal = $this->literalType($expr);
@@ -649,8 +647,10 @@ final class TemplateRecognizer
 		return null;
 	}
 
-	// General (non-call-following-bounded) receiver resolution for RHS type extraction - never
-	// drives call-following or read-set growth, only answers "what class does this belong to".
+	/**
+	 * The class a receiver expression is of, for typing an assigned value; it never drives call-following or the read
+	 * set.
+	 */
 	public function classOfReceiverExpr(
 		Expr $expr,
 		ClassReflection $entryClass,
@@ -701,8 +701,11 @@ final class TemplateRecognizer
 			: null;
 	}
 
-	// __DIR__ resolves lexically to the file the code is textually written in, which is $file
-	// here (the currently-walked ancestor/helper's own file) - never the entry class's file.
+	/**
+	 * The literal path an expression names.
+	 *
+	 * @param string $file the file the code is written in, which `__DIR__` resolves to, never the entry class's file
+	 */
 	public function resolveLiteralPath(Expr $expr, string $file): ?string
 	{
 		$literal = $this->resolveLiteralStringPart($expr, $file);
@@ -712,9 +715,7 @@ final class TemplateRecognizer
 
 		$real = realpath($literal);
 
-		// A target .latte file need not exist for this to still be a genuine static absolute
-		// path - falls back to the concatenated (unresolved) value rather than null, so a
-		// moved/missing target is never mistaken for an unresolvable (opaque) argument.
+		// A missing target is still a literal path, never an opaque argument.
 		return $real === false ? $literal : $real;
 	}
 

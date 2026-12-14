@@ -104,9 +104,9 @@ final class ComponentAddsDumpRule implements Rule
 		return [];
 	}
 
-	// Judged at the end of the run, with the adds of every file.
-
 	/**
+	 * A dump finding, judged at the end of the run with the adds of every file.
+	 *
 	 * @return RuleErrorBuilder<IdentifierRuleError>
 	 */
 	public static function dump(string $className, string $name, ComponentAdds $adds): RuleErrorBuilder

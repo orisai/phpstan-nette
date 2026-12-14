@@ -2,9 +2,10 @@
 
 namespace OriPhpstan\Nette\Component\Adds;
 
-// What the end-of-run judgement of a process did: the facts it judged from what their workers resolved, those it typed
-// itself (a fact left to the end of the run, a file no worker analysed), the classes it reflected, and how often it had
-// to reflect.
+/**
+ * What the end-of-run judgement of a process did: facts judged from what their workers resolved, facts it typed itself,
+ * classes it reflected, and how often it had to reflect.
+ */
 final class JudgementStatistics
 {
 

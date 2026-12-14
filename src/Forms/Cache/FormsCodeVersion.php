@@ -17,10 +17,7 @@ final class FormsCodeVersion
 {
 
 	/**
-	 * Every area the Forms code can load (CodeVersionSaltReachTest). It is not the Forms tree alone:
-	 * component-model machinery the walk consumes lives outside it, and a cache keyed on the Forms
-	 * digest would keep serving entries an edit to that machinery has invalidated. Adding an area costs
-	 * a single full invalidation.
+	 * Every area the Forms code can load, the component-model machinery outside the Forms tree included.
 	 */
 	public const SALTED_PACKAGES = [
 		'Component',
@@ -56,13 +53,10 @@ final class FormsCodeVersion
 		return self::$versions[$memoKey] = sha1($serialized);
 	}
 
-	// The declared paths decide which files count as project code: ContainerModel's vendor-method
-	// gates, the registrar convention check and the index containment gate all branch on
-	// AnalysedPaths::isAnalysed(), and the shapes derived under one answer persist under content-only
-	// keys. Normalised so a reordered, duplicated or symlinked declaration of the same universe
-	// shares one store.
-
 	/**
+	 * Digest of the declared paths, which decide what counts as project code; a reordered, duplicated or symlinked
+	 * declaration of the same universe shares one store.
+	 *
 	 * @param list<string> $analysedPaths
 	 */
 	public static function pathsDigest(array $analysedPaths): string
@@ -95,8 +89,9 @@ final class FormsCodeVersion
 		return self::$filesDigest = SourceTreeDigest::of($roots);
 	}
 
-	// Serialized Type layouts change across phpstan/phpstan releases, so a persisted entry
-	// built by one installed version must not be served to another.
+	/**
+	 * The installed phpstan/phpstan version, whose releases change the serialized Type layouts.
+	 */
 	private static function phpstanVersion(): string
 	{
 		if (self::$phpstanVersion !== null) {

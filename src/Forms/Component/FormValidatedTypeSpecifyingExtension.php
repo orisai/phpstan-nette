@@ -19,9 +19,8 @@ use PHPStan\Type\MethodTypeSpecifyingExtension;
 use function in_array;
 
 /**
- * Inside `if ($form->isValid())` / `if ($form->isSuccess())` the form has passed
- * validation, so the truthy branch narrows the form to a validated FormShapeType —
- * a getValues() there then projects the filled (post-validation) shape.
+ * Narrows the form to a validated FormShapeType in the truthy branch of `$form->isValid()` or `$form->isSuccess()`,
+ * where getValues() projects the filled shape.
  */
 final class FormValidatedTypeSpecifyingExtension implements MethodTypeSpecifyingExtension, TypeSpecifierAwareExtension
 {
@@ -36,8 +35,7 @@ final class FormValidatedTypeSpecifyingExtension implements MethodTypeSpecifying
 
 	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model)
 	{
-		// PHPStan builds type-specifying extensions with the container, before the reflection provider
-		// knows the analysed paths (and in the stub validator's container too), so validate on first use.
+		// Validated on first use: PHPStan builds extensions before the reflection provider knows the analysed paths.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->model = $model;
@@ -98,9 +96,8 @@ final class FormValidatedTypeSpecifyingExtension implements MethodTypeSpecifying
 	}
 
 	/**
-	 * What a condition on the form's validity proves is remembered as the value of `$form->hasErrors()`: false where
-	 * `isValid()`, `isSuccess()` or `!hasErrors()` holds, true where `!isValid()` or `hasErrors()` does; a join of the
-	 * two forgets it.
+	 * What a condition on the form's validity proves, remembered as the value of `$form->hasErrors()`: false where
+	 * `isValid()`, `isSuccess()` or `!hasErrors()` holds, true where `!isValid()` or `hasErrors()` does.
 	 */
 	public static function hasErrorsOf(Expr $form): MethodCall
 	{

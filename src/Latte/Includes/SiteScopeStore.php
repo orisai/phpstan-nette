@@ -31,14 +31,11 @@ final class SiteScopeStore
 
 	private string $storeDirPath;
 
-	// Lazy, never read at construction time: every public method below that needs the loaded
-	// entries goes through entries() - a caller that never calls get()/sliceHash()/
-	// replaceForIncluders() (e.g. every narrowing consumer when orisai.nette.latte.narrowing.enabled is off,
-	// which short-circuits BEFORE reaching this class at all) never touches the store directory,
-	// keeping the opt-in flag's "no store reads" claim literally true regardless of whether a
-	// store directory happens to exist on disk for a downstream consumer who hasn't opted in.
-
-	/** @var array<string, array{sha: string, vars: array<string, string>, args: array<string, string>}>|null */
+	/**
+	 * Loaded on first use only, so a run with narrowing off never reads the store directory.
+	 *
+	 * @var array<string, array{sha: string, vars: array<string, string>, args: array<string, string>}>|null
+	 */
 	private ?array $loadedEntries = null;
 
 	public function __construct(string $storeDirPath)
@@ -65,19 +62,15 @@ final class SiteScopeStore
 		return sha1(self::exportArray($slice, 0));
 	}
 
-	// The value sliceHash() produces for an includer with zero matching entries - true whether
-	// the store is missing, present-but-empty, or simply has no entry for that includer.
-	// Narrowing-disabled callers (LatteRoutingParser) use this
-	// directly instead of calling sliceHash() at all, so the fingerprint's 4th param never depends
-	// on whether a store directory happens to exist on disk when the flag is off.
+	/**
+	 * The value `sliceHash()` gives an includer without matching entries, used without reading the store when
+	 * narrowing is off.
+	 */
 	public static function emptySliceHash(): string
 	{
 		return sha1(self::exportArray([], 0));
 	}
 
-	// Routing-parser ref emission reads this BEFORE deciding whether to
-	// emit a `Helpers::analyzed(\LatteSlice_X::class)` reference on a target - referencing a slice
-	// class whose file does not exist would be a class.notFound error, never acceptable.
 	public function hasSlice(string $includerRel): bool
 	{
 		return is_file(self::sliceFilePath($this->storeDirPath, $includerRel));
@@ -143,14 +136,11 @@ final class SiteScopeStore
 		return array_values($changed);
 	}
 
-	// A slice goes when the includer it records is no longer a file under $projectRoot - a fact on
-	// disk, so a run over part of the paths or one served from the result cache never prunes the
-	// slice of a template it merely did not analyse. A slice which records no includer (written
-	// before the header existed, and empty) goes only when $pruneUnattributed: the run analysed
-	// every configured path and still did not write it.
-
 	/**
+	 * Removes every slice whose recorded includer is no longer a file under the project root.
+	 *
 	 * @param list<string> $writtenIncluderRels
+	 * @param bool $pruneUnattributed whether to remove a slice recording no includer too
 	 * @return list<string>
 	 */
 	public function pruneDeletedIncluders(
@@ -190,10 +180,9 @@ final class SiteScopeStore
 		return $pruned;
 	}
 
-	// Two sites sharing includer/line/target/context (e.g. two identical {include} tags written on
-	// one physical line) collide on this key: the last capture deterministically overlays BOTH
-	// edges. Deterministic and safe-direction (never a wrong-context read), but one edge's args can
-	// leak into the other's overlay - distinct-line sites are unaffected.
+	/**
+	 * Two sites with the same includer, line, target and context share the key, and the last capture overlays both.
+	 */
 	public static function key(string $includerRel, int $latteLine, string $rawTarget, string $contextHash): string
 	{
 		return $includerRel . '#' . $latteLine . '#' . $rawTarget . '#' . $contextHash;
@@ -211,13 +200,10 @@ final class SiteScopeStore
 		return $this->loadedEntries;
 	}
 
-	// Bootstrap of the directory at orisai.nette.latte.narrowing.storePath: materializes it plus one
-	// empty slice for every includer of the current universe that doesn't already have one - a
-	// target->slice dependency edge must exist BEFORE a capture change can propagate through it.
-	// Never touches a slice that already exists, so re-running this against an
-	// already-populated store cannot clobber real captures.
-
 	/**
+	 * Creates the store directory and an empty slice for every includer without one, so a target's dependency on
+	 * the slice exists before a capture changes it.
+	 *
 	 * @param list<string> $includerRels
 	 */
 	public static function bootstrap(string $storeDirPath, array $includerRels): void
@@ -268,13 +254,10 @@ final class SiteScopeStore
 		FileSystem::rename($tmp, $file);
 	}
 
-	// The class declaration is guarded by class_exists(): the SAME class name (path-derived from
-	// the includer's rel path, see SliceClassName) can be `include`d multiple times within one PHP
-	// process - once per SiteScopeStore instance constructed against a store containing this
-	// includer's slice - and a bare `class` statement would fatal with "Cannot redeclare class" on
-	// the second inclusion. Only the trailing `return` (never affected by the guard) is what this
-	// class's own loadAll() actually consumes; CAPTURES_HASH exists purely for PHPStan's own
-	// exported-node diffing of this file's real bytes, never read at runtime by this project.
+	/**
+	 * The slice file: its class is guarded, as one process includes the file once per store instance, and only the
+	 * returned entries are read; `CAPTURES_HASH` serves PHPStan's exported-node diffing.
+	 */
 	private static function sliceContents(string $includerRel, string $exportedEntries): string
 	{
 		$className = SliceClassName::forPath($includerRel);
@@ -299,8 +282,10 @@ final class SiteScopeStore
 		return $storeDirPath . '/' . SliceClassName::forPath($includerRel) . '.php';
 	}
 
-	// The INCLUDER header, else the includer of the first entry key (slices written before the
-	// header); either one counts only when the file name is the one that includer's slice gets.
+	/**
+	 * The `INCLUDER` header, else the includer of the first entry key; either counts only when the file name is the
+	 * one that includer's slice gets.
+	 */
 	private static function recordedIncluder(string $file): ?string
 	{
 		if (preg_match(

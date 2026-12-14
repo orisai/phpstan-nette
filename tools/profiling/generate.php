@@ -460,7 +460,7 @@ for ($i = 0; $i < $F; $i++) {
 
 // ---------------------------------------------------------------- cooperation controls: the form of a factory service a
 // private property of an abstract base holds, built in the base with containers and an abstract hook, rendered by each
-// final subclass's template (added 2026-11-27; the apps generated before have none)
+// final subclass's template
 $C = max(2, intdiv($F, 10));
 w("$a/Control/Forms/BaseCooperationControl.php", <<<'PHP'
 <?php declare(strict_types = 1);

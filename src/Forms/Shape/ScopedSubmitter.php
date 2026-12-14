@@ -5,10 +5,10 @@ namespace OriPhpstan\Nette\Forms\Shape;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use function sprintf;
 
-// A submit button with a validation scope: when it submits the form, getValues() reads only the controls of its
-// scope. Its click handlers run, for a valid form, before onSuccess: one ending the request (a redirect, a response,
-// a throw) on every path or emptying the form's onSuccess (the replicator's buttons) keeps onSuccess from running.
-// onError and onSubmit still see it: they run for an invalid form, when the click handlers do not.
+/**
+ * A submit button with a validation scope: when it submits the form, getValues() reads only the controls of its
+ * scope.
+ */
 final class ScopedSubmitter
 {
 
@@ -73,12 +73,18 @@ final class ScopedSubmitter
 		return $this->buttonClass;
 	}
 
-	// False when a scope's controls cannot be read: a control left out of the shape's reading may still be in it.
+	/**
+	 * False when a scope's controls cannot be read: a control left out of the shape's reading may still be in it.
+	 */
 	public function isScopeKnown(): bool
 	{
 		return $this->scopeKnown;
 	}
 
+	/**
+	 * Whether onSuccess may run after the button's click handlers: none ends the request on every path or empties
+	 * the form's onSuccess.
+	 */
 	public function reachesOnSuccess(): bool
 	{
 		return $this->endsRequest !== Certainty::HAPPENS && !$this->clearsOnSuccess;

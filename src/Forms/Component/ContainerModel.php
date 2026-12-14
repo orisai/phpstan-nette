@@ -130,10 +130,9 @@ final class ContainerModel
 		$this->catalogReader = $catalogReader;
 	}
 
-	// $methodBodyNodeCache is keyed by spl_object_id() of Class_/ClassMethod nodes owned by
-	// $fileClassesCache. Each entry pins the method node itself ('m'), so a live entry's id
-	// cannot be reused by another node; both caches are cleared together to bound memory to the
-	// current file, not to avoid an id collision.
+	/**
+	 * Clears the per-file caches when the analysed file changes, bounding their memory to the current file.
+	 */
 	private function evictOnFileChange(string $file): void
 	{
 		if ($this->currentFile === $file) {
@@ -196,8 +195,7 @@ final class ContainerModel
 			}
 		}
 
-		// A name that is not a constant is the component model's IComponent, answered before this model is asked
-		// (ComponentModelAccessDynamicReturnTypeExtension::dynamicRead()).
+		// A name that is not a constant is answered as IComponent before this model is asked.
 		return null;
 	}
 
@@ -265,8 +263,11 @@ final class ContainerModel
 		return count($types) === 1 ? $types[0] : TypeCombinator::union(...$types);
 	}
 
-	// The union of the immediate children of a closed shape, null where one cannot be typed or the shape is open.
-	// The immediate children of a closed shape, never where it has none.
+	/**
+	 * The union of the immediate children of a closed shape, never where it has none.
+	 *
+	 * @return Type|null null where a child cannot be typed or the shape is open
+	 */
 	public function immediateChildrenOf(FormShape $shape): ?Type
 	{
 		if ($shape->getUnknown()->getReasons() !== []) {
@@ -282,10 +283,9 @@ final class ContainerModel
 	}
 
 	/**
-	 * The union of every immediate child type for getComponents(). Returns null when any child
-	 * cannot be typed (an untyped slot, a classless container, a replicator with no recorded
-	 * class), so getComponents() keeps its declared type rather than a union
-	 * too narrow to hold all children.
+	 * The union of every immediate child type for getComponents().
+	 *
+	 * @return Type|null null when a child cannot be typed (an untyped slot, a classless container, a replicator with no recorded class)
 	 */
 	private function immediateChildrenUnion(FormShape $shape): ?Type
 	{
@@ -336,11 +336,10 @@ final class ContainerModel
 	}
 
 	/**
-	 * Recursively collects every leaf control type; returns false when the set may be
-	 * incomplete (an open shape, an unknown-typed slot, or an opaque non-structural child),
-	 * so the caller falls back to the broad iterator rather than an unsound narrowing.
+	 * Collects every leaf control type recursively.
 	 *
 	 * @param list<Type> $types
+	 * @return bool false when the set may be incomplete (an open shape, an unknown-typed slot, an opaque non-structural child)
 	 */
 	private function collectLeafControls(FormShape $shape, array &$types): bool
 	{
@@ -377,12 +376,11 @@ final class ContainerModel
 		return $complete;
 	}
 
-	// The closed shapes behind an iterator-method receiver: resolved from the expression, or carried by a FormShapeType
-	// or a union of them (a form held in a variable, containers getComponents() yielded and instanceof narrowed). One
-	// open shape returns null, so the declared iterator type stands rather than an unsound narrowing.
-
 	/**
-	 * @return non-empty-list<FormShape>|null
+	 * The closed shapes behind an iterator-method receiver: resolved from the expression, or carried by a FormShapeType
+	 * or a union of them (a form held in a variable, containers getComponents() yielded and instanceof narrowed).
+	 *
+	 * @return non-empty-list<FormShape>|null null where one shape is open, so the declared iterator type stands
 	 */
 	private function shapesForIterator(Expr $receiver, Scope $scope): ?array
 	{
@@ -495,10 +493,10 @@ final class ContainerModel
 			: $this->receiverClassWalk($root, $chain, $scope);
 	}
 
-	// A component of a receiver no local names (a property, a call's result) typed as one component holder class that is
-	// no form: the class's answer for the component, as for `$this` in that class.
-
 	/**
+	 * The class's answer for a component of a receiver no local names (a property, a call's result), typed as one
+	 * component holder class that is no form, as for `$this` in that class.
+	 *
 	 * @param list<string> $chain
 	 */
 	private function receiverClassWalk(Expr $root, array $chain, Scope $scope): ?Type
@@ -519,13 +517,11 @@ final class ContainerModel
 	}
 
 	/**
-	 * The component-access walk, shared by every root kind: it peels `getComponent('x')` /
-	 * `offsetGet('x')` / `['x']` hops off the expression, unshifting each name onto $chain, and
-	 * hands back whatever expression is left underneath — the ROOT, which it does not judge. Null
-	 * means a HOP was unreadable (a `$form[]` push, an argumentless access call), which is a
-	 * different answer from a root this or that caller does not recognise.
+	 * Peels the `getComponent('x')`, `offsetGet('x')` and `['x']` hops off the expression, unshifting each name onto
+	 * $chain, and returns the root left underneath, which it does not judge.
 	 *
 	 * @param list<string> $chain
+	 * @return Expr|null null where a hop is unreadable (a `$form[]` push, an argumentless access call)
 	 */
 	private function peel(Expr $cur, Scope $scope, array &$chain): ?Expr
 	{
@@ -564,8 +560,7 @@ final class ContainerModel
 	}
 
 	/**
-	 * The Variable-rooted specialisation of peel(), which is what every store-backed resolution
-	 * below is written against. A root of any other kind is that caller's business, not this one's.
+	 * peel() for a Variable root, which every store-backed resolution is written against.
 	 *
 	 * @param  list<string> $chain
 	 * @return array{0: Variable, 1: list<string>}|null
@@ -577,9 +572,9 @@ final class ContainerModel
 		return $root instanceof Variable ? [$root, $chain] : null;
 	}
 
-	// A child of a form read at one point of a body is read there too.
-
 	/**
+	 * A child of a form read at one point of a body is read there too.
+	 *
 	 * @param FormShapeType|FormReplicatorType $root
 	 */
 	private static function positionedLike(Type $root, ?Type $child): ?Type
@@ -640,8 +635,10 @@ final class ContainerModel
 		return $held === null ? null : $this->walk($held, array_merge([$node->name], $chain), $scope);
 	}
 
-	// A local holding a container the trace knows, a container of a form the body built included (`$c =
-	// $form->addContainer('c')`).
+	/**
+	 * A local holding a container the trace knows, a container of a form the body built included
+	 * (`$c = $form->addContainer('c')`).
+	 */
 	private function heldLocal(Variable $node, Scope $scope): ?FormShape
 	{
 		$class = $scope->getClassReflection();
@@ -713,21 +710,8 @@ final class ContainerModel
 				return new ObjectType(IComponent::class);
 			}
 
-			// THE FORM LEVEL - the same question the $i >= $count arm below answers after a descent, so
-			// the same answer, spelled the same way. It handed back the bare class unconditionally
-			// before, which is why `{var $form = $control['form']}` - the receiver every template
-			// writes - carried no shape at all: offset PRESENCE, the getValues() projection and
-			// FormShapeUnknownAccessRule's report are all read off THIS node, so none of them was
-			// reachable from a template however much the shape held. An absence was not reported once
-			// here, it was not reported at all, while core reported every member access on the
-			// IComponent that stood in for it.
-			//
-			// isUsableInnerShape() is what keeps the wrap honest, and it is not a formality: a shape
-			// that is empty AND open recorded nothing, so wrapping it would turn "nothing was read"
-			// into a positive claim about the form's fields - and about the names classHop() below
-			// still resolves through createComponent<Name> factories, which a shape has no channel
-			// for. TwoHopResolvesThroughDeclaredClasses.php and MPropertyFetchReturnResolves.php are
-			// among the fixtures that break the moment the gate is dropped.
+			// The form itself wraps its shape, so offset presence, the getValues() projection and FormShapeUnknownAccessRule
+			// work on `$control['form']`; an empty open shape recorded nothing and stays the bare class.
 			if ($shape->getClassName() === null) {
 				return null;
 			}
@@ -747,9 +731,7 @@ final class ContainerModel
 		while ($i <= $count - 2) {
 			$replicators = $current->getReplicators();
 			if (isset($replicators[$chain[$i]]) && isset($chain[$i + 1])) {
-				// A NON-CONSTANT offset is a row whose index nothing can name, so the walk itself has to
-				// swap $current for the inner row shape and carry on - only this arm can, because only it
-				// keeps the recursion context and the classHop() reach the arms below need.
+				// A non-constant offset is a row: only this arm swaps to the row shape, keeping the recursion context and classHop().
 				if ($chain[$i + 1] === self::REPLICATOR_OFFSET_SENTINEL) {
 					$inner = $this->replicatorInnerShape($current, $chain[$i], $ctx);
 					if ($inner === null) {
@@ -764,19 +746,8 @@ final class ContainerModel
 					continue;
 				}
 
-				// Every NAMED remainder is handed whole to the shared walk, which owns the row-vs-own-child
-				// decision Nette makes at a replicator (a decimal name is a dynamically created row, e.g.
-				// 'rep-0-x'; anything else is a control added straight onto addDynamic()'s return value,
-				// e.g. 'rep-addNode'). Nette's Container::getComponent() splits a joined name on
-				// IComponent::NameSeparator (ComponentPath::split()), so peel() delivers 'rep-addNode' here
-				// already split. Without this arm the segment misses the container lookup below and
-				// classHop() goes looking for a createComponentRep() that a replicator never has, leaving
-				// the whole access at the bare IComponent the native stub answers. A name the shared walk
-				// cannot prove degrades there to the wrapped class's own ArrayAccess answer; an ErrorType
-				// means the wrapped class could not be reflected at all, which is not an answer - both fall
-				// through to the arms below rather than being reported as a resolution. A sentinel further
-				// down the chain is not a NAME at all, so the shared walk cannot read it and the whole
-				// remainder is left to the arms below.
+				// A named remainder goes to the shared walk, which decides between a row (a decimal name) and an own child of the
+				// replicator; a name it cannot prove, an ErrorType and a remainder holding a sentinel fall through to the arms below.
 				$rest = [$chain[$i], ...array_slice($chain, $i + 1)];
 				if (!in_array(self::REPLICATOR_OFFSET_SENTINEL, $rest, true)) {
 					$ownType = FormShapeProjector::offsetPath($current, $rest);
@@ -807,61 +778,11 @@ final class ContainerModel
 			: new ObjectType($current->getClassName());
 		}
 
-		// THE LEAF ARM, and the ONE way it deliberately answers differently from
-		// FormShapeProjector::offset()/childType(). It was measured against the projector rather than
-		// carried forward from a note, because they were silently different before, and silently
-		// different is how three spellings of one lookup drifted apart in the first place.
-		//
-		// The QUESTION first, because the rest follows from it. This arm resolves a COMPONENT-TREE
-		// lookup, and that lookup THROWS: Nette's Container::getComponent() raises for a name that is not
-		// attached rather than returning anything (which is also why createComponentFallback() strips
-		// NullType off this channel). So no name this arm may refuse - whatever it cannot resolve
-		// degrades, through classHop() below and then to null and the wrapped class's own
-		// ArrayAccess<string, IComponent>, and this arm never yields an ErrorType: a read the rule reports
-		// as certainly missing is typed so by FormAccessExpressionTypeResolver from the rule's own verdict
-		// (FormReadJudge), before any extension is asked.
-		//
-		// WHICH answer an expression gets is not a property of the expression. The projector is gated on
-		// the FILE: FormAccessExpressionTypeResolver::getType() bails on
-		// !hasAnyTrackedForm($scope->getFile()), so `$form['x']` on a tracked local form variable is the
-		// projector's answer inside a file that BUILDS a form and this arm's answer everywhere else -
-		// every .latte (50 distinct templates reach this arm in the current corpus) and every PHP file
-		// that only consumes a form. Inside a builder file BOTH are live at once and the ROOT decides:
-		// measured on MUnionContainerBranchesResolves.php, `$form['bag']` in the builder resolves through
-		// the projector to `TextInput` while `$this['form']['bag']` in the same class stays on this arm
-		// and keeps the union. Two owners for one runtime lookup is why each divergence below has to be a
-		// decision.
-		//
-		// classHop() below is an entire resolution channel the projector does not have: a name no channel
-		// of the shape holds is looked up as a createComponent<Name>() factory and the walk continues
-		// into its result. 23 distinct sites in the current corpus resolve through it and through
-		// nothing else - every `$this['xxxForm']`/`$this['grid']` in a presenter, grid or control - and
-		// the projector's answer for those same names is unknownLeaf()'s mixed or ErrorType.
-		//
-		// NO LONGER a divergence, and both are worth naming because each was one:
-		//
-		// 1. CHANNEL ORDER, including the union. The four outcomes below - union the container and slot
-		//    channels when both name the leaf, otherwise the one that does, otherwise the degrade for a
-		//    channel that holds the name but can name no class - are offset()'s outcomes too, in this
-		//    order. Two branches can fill one name with a container in one and a control in the other and
-		//    either can be the component actually attached, so collapsing to one channel drops a real
-		//    possibility; the projector used to take the slot channel first and return from it, folding
-		//    MUnionContainerBranchesResolves.php's `TextInput|FormContainer{inner: string}` to
-		//    `TextInput` and letting an OPAQUE slot shadow a container beside it. No corpus site names
-		//    one child in both channels, so the fixtures are the only thing holding this -
-		//    MUnionContainerBranchesResolves.php on this channel, CollidingChannelsOffset.php on the
-		//    other, measured head-to-head as equal on every collision either can express. The REPLICATOR
-		//    channel is a member of neither union: this arm reaches its replicator branch only below,
-		//    through a componentTypes entry, and offset() keeps it a fall-through for the same reason.
-		//
-		// 2. isUsableInnerShape(). It is one predicate now, living beside the carriers it gates
-		//    (FormShapeProjector::isUsableInnerShape()), and both channels ask it of the same shapes -
-		//    this arm before wrapping a container or a replicator leaf, offset() before building the
-		//    same two carriers for the same shape one hop earlier. It used to be private here and absent
-		//    there, so an unresolvable multiplier/replicator was `IComponent` through this arm and
-		//    `FormContainer{}`/`array<int, FormContainer{}>` through the projector for one expression;
-		//    ReplicatorNonEnumerableStaysIComponent.php and ReplicatorUntypedParamStaysIComponent.php now hold that
-		//    answer on whichever channel replies.
+		// The leaf arm answers a component-tree lookup, which throws: it refuses no name and never yields an ErrorType,
+		// degrading through classHop() to null. It stays apart from FormShapeProjector::offset()/childType(), which answer
+		// the same lookup for another root, and agrees with them on the channel order (container and slot channels unioned
+		// when both name the leaf, the replicator channel in neither) and on the isUsableInnerShape() gate; classHop()
+		// through createComponent<Name>() factories is its own.
 		$leaf = $chain[$count - 1];
 		// A computed name is not narrowed to the children the shape knows: another package may have added the one read.
 		if ($leaf === self::REPLICATOR_OFFSET_SENTINEL) {
@@ -903,31 +824,8 @@ final class ContainerModel
 			if (isset($replicatorsAtLeaf[$leaf])) {
 				$inner = $replicatorsAtLeaf[$leaf]->getInner();
 				if (FormShapeProjector::isRowShape($inner)) {
-					// The leaf IS the replicator, not one of its rows. FormShapeType would pair the
-					// replicator's own class with the INNER ROW's shape, losing getContainers()/
-					// createOne() - ReplicatorMethodReturnTypeExtension matches on the replicator's OWN
-					// class, not the row's. FormReplicatorType wraps that own class instead - built by
-					// FormShapeProjector::replicatorType(), the one place that recipe lives, so this arm
-					// decides only WHETHER a replicator type is warranted here (a usable or an open row
-					// shape, isRowShape(), and a known component class) and never HOW one is put together - so those
-					// methods resolve; hasOffsetValueType() answers Yes for an integer offset (closing
-					// the int-offset offsetAccess.notFound gap for THIS shape) and for a constant STRING
-					// offset matching one of the replicator's OWN children (e.g. an "addNode" submit
-					// button added on the addDynamic() return value); getOffsetValueType() resolves such
-					// a child to its own type instead of the row. Any other constant string stays
-					// delegated to the wrapped class (Maybe - silent, never reported; never No, per
-					// FormReplicatorType::hasOffsetValueType()'s own docblock) - the wrapped-class
-					// fallback documented in docs/forms-static-analysis.md still applies wherever a
-					// container never reaches a FormReplicatorType at all (e.g. a plain, untracked
-					// container). A non-string, non-integer offset (null/bool/float) is left entirely to
-					// the wrapped class too, with no never-No guarantee - only the string/int cases above
-					// are proven. The descending path above never hits this: $current has already swapped
-					// to the inner shape through REPLICATOR_OFFSET_SENTINEL.
-					//
-					// The projector declines a replicator whose own or ROW class it cannot name, rather
-					// than wrapping a placeholder class - a stricter cut of the same call this gate
-					// already makes, so it cannot fire behind isRowShape(). Falling through to
-					// the componentTypes answer below is the degrade either way.
+					// The leaf is the replicator itself: FormReplicatorType keeps its own class, which
+					// ReplicatorMethodReturnTypeExtension matches on, where FormShapeType would pair it with the row's shape.
 					$replicatorType = FormShapeProjector::replicatorType($current, $leaf, $replicatorsAtLeaf[$leaf]);
 					if ($replicatorType !== null) {
 						return $replicatorType;
@@ -957,16 +855,11 @@ final class ContainerModel
 			return null;
 		}
 
-		// A segment Nette\ComponentModel\Container::addComponent() could never have registered names no
-		// component, so no createComponent<Name> can answer for it - and ucfirst('') is '', which finds
-		// Container::createComponent() ITSELF and resolves a joined name like 'outer-' to that method's
-		// shape. The int-offset sentinel is not a name either and is excluded by the same check.
+		// A segment addComponent() could not register names no component, and ucfirst('') would find createComponent() itself.
 		if (!ComponentPath::isValidSegment($segment)) {
 			return null;
 		}
 
-		// A component host is a forms container or any UI component (presenters, controls, and
-		// form-building controls — which are all Nette\Application\UI\Component descendants).
 		$class = new ObjectType($current->getClassName());
 		$isComponentHost = (new ObjectType(NetteContainer::class))->isSuperTypeOf($class)->yes()
 		|| (new ObjectType(UiComponent::class))->isSuperTypeOf($class)->yes();
@@ -1028,9 +921,8 @@ final class ContainerModel
 	}
 
 	/**
-	 * The form `$button->getForm()` returns inside a button-event handler: a closure registered as
-	 * `<chain off the form>->onClick[] = function (SubmitButton $button) {…}`, or a method registered
-	 * as `[$this, 'method']` there. The button is the handler's first parameter, as Nette passes it.
+	 * The form `$button->getForm()` returns inside a button-event handler: a closure added to `onClick[]` of a chain off
+	 * the form, or a method registered as `[$this, 'method']` there, the button being its first parameter.
 	 */
 	public function resolveButtonFormShape(MethodCall $call, Scope $scope): ?FormShape
 	{
@@ -1182,9 +1074,9 @@ final class ContainerModel
 	}
 
 	/**
-	 * The on* event a closure parameter belongs to (e.g. 'onSuccess'), or null when
-	 * the variable is not a parameter of an on*-assigned closure. Lets callers narrow
-	 * required fields only in validated contexts (onSuccess).
+	 * The on* event a closure parameter belongs to (e.g. 'onSuccess').
+	 *
+	 * @return string|null null when the variable is not a parameter of an on*-assigned closure
 	 */
 	public function eventCallbackName(Variable $node, Scope $scope): ?string
 	{
@@ -1239,8 +1131,7 @@ final class ContainerModel
 	}
 
 	/**
-	 * Whether $expr sits lexically inside an onSuccess callback — i.e. the form is
-	 * valid there, so getValues() should project the filled shape.
+	 * Whether $expr sits lexically inside an onSuccess callback, where the form is valid.
 	 */
 	public function isOnSuccessContext(Expr $expr, Scope $scope): bool
 	{
@@ -1289,9 +1180,8 @@ final class ContainerModel
 	}
 
 	/**
-	 * Whether the enclosing method is registered as an onSuccess handler — `$x->onSuccess[]
-	 * = [$this, 'method']` or `$this->method(...)` — so its form parameter is validated and
-	 * getValues() there projects the filled shape, just as inside an onSuccess closure.
+	 * Whether the enclosing method is registered as an onSuccess handler, `$x->onSuccess[] = [$this, 'method']` or
+	 * `$this->method(...)`.
 	 */
 	public function isOnSuccessHandlerMethod(Scope $scope): bool
 	{
@@ -1328,10 +1218,9 @@ final class ContainerModel
 
 	/**
 	 * The events a values read at $at runs in, each with the object whose event it is (`$button` of
-	 * `$button->onClick[] = ...`): the closure enclosing it, or else the enclosing method's registrations. Null outside
-	 * an event handler.
+	 * `$button->onClick[] = ...`): the closure enclosing it, or else the enclosing method's registrations.
 	 *
-	 * @return list<array{string, Expr}>|null
+	 * @return list<array{string, Expr}>|null null outside an event handler
 	 */
 	public function handlerContextsAt(Expr $at, Scope $scope): ?array
 	{
@@ -1351,8 +1240,6 @@ final class ContainerModel
 
 		return $contexts === [] ? null : $contexts;
 	}
-
-	// The closure or arrow function enclosing $at, or else the enclosing method.
 
 	/**
 	 * @return array<Node\Stmt>
@@ -1420,8 +1307,10 @@ final class ContainerModel
 		return $assigns;
 	}
 
-	// `[$this, 'method']`, `$this->method(...)`, and with the class given: `[self::class, 'method']`,
-	// `'Class::method'`, `self::method(...)`.
+	/**
+	 * Whether the callable targets the method: `[$this, 'method']`, `$this->method(...)`, and with the class given
+	 * `[self::class, 'method']`, `'Class::method'`, `self::method(...)`.
+	 */
 	private function callableTargetsMethod(Expr $expr, string $method, ?string $class = null): bool
 	{
 		$names = static fn (string $name): bool => $class !== null
@@ -1476,9 +1365,7 @@ final class ContainerModel
 			return $type->getFormShape();
 		}
 
-		// A bare form variable inside an onSuccess handler — the closure's typed form
-		// parameter, a use()/arrow capture, or the form parameter of a method handler.
-		// Each resolves to the registration form's stored (scope-correct) shape.
+		// A bare form variable of an onSuccess handler resolves to the registration form's stored shape.
 		if ($expr instanceof Variable && is_string($expr->name) && $expr->name !== 'this') {
 			$handlerShape = $this->eventCallbackFormParamShape($expr, $scope)
 			?? $this->paramShapeForVariable($expr, $scope);
@@ -1493,11 +1380,6 @@ final class ContainerModel
 			return null;
 		}
 
-		// The property slot is a root kind of its own rather than an extension of unwind()'s: unwind
-		// answers "which VARIABLE does this chain hang off", the contract every store-backed
-		// resolution below is written against, and a property root answers a different question with
-		// a different owner. Peeling is what the two share, so peeling is what was extracted — the
-		// chain underneath ($this->form['sub']['deep']) is walked by the very same loop either way.
 		if ($root instanceof PropertyFetch) {
 			$propertyShape = $this->propertyRootShape($root, $scope);
 
@@ -1520,20 +1402,8 @@ final class ContainerModel
 	}
 
 	/**
-	 * `$this->prop` as a form root — the property-slot sibling of the class-component root above.
-	 * The shape it returns is the property's OWN, so a chain hanging off it descends from index 0
-	 * rather than from 1: nothing has been consumed to obtain it.
-	 *
-	 * Two deliberate refusals:
-	 *
-	 * - a receiver other than `$this` ($other->form) resolves to NOTHING in v1. Its owner would have
-	 *   to come from the receiver's type, and every write through every other holder of that object
-	 *   sits outside the per-class fold — the question the property's own visibility answers here,
-	 *   asked again about a receiver. Half-answering it is how a false close is born.
-	 * - a receiver whose type is not a Nette container never reaches the resolver. That gate is
-	 *   COST, not correctness: classPropertyFormShape enumerates and locates every method of the
-	 *   owning class before it can report a miss, and `$this->logger` / `$this->translator` and
-	 *   their kind outnumber form-held properties by orders of magnitude in any real file.
+	 * `$this->prop` as a form root: the property's own shape, so a chain off it descends from index 0. Another receiver
+	 * resolves to nothing, and a receiver not typed as a Nette container never reaches the resolver.
 	 */
 	private function propertyRootShape(PropertyFetch $root, Scope $scope): ?FormShape
 	{
@@ -1556,10 +1426,8 @@ final class ContainerModel
 	}
 
 	/**
-	 * Sole source of a property-held form's shape, mirroring classComponentShape: the index twin
-	 * computes on demand, wrapped in loadInterprocedural so the store entry survives as a
-	 * demand-side cache with the generator's file reads recorded as its dependencies. There is no
-	 * vendor fallback here — a property in vendor code is nothing this channel models.
+	 * The shape of a property-held form, computed by the index twin on demand and kept in the store through
+	 * loadInterprocedural(); a property of vendor code has none.
 	 */
 	private function classPropertyShape(string $ownerFqcn, string $property): ?FormShape
 	{
@@ -1569,10 +1437,10 @@ final class ContainerModel
 	}
 
 	/**
-	 * The full shape for any component expression, for introspection (dumpComponent):
-	 * a form/container resolves to its own shape; a non-Container UI component that declares
-	 * createComponentXxx factories resolves to a synthetic parent whose children are those
-	 * sub-components' shapes; anything else stays unresolved (rendered opaquely by the rule).
+	 * The full shape of a component expression for dumpComponent: a form's own, or a synthetic parent of the shapes of a
+	 * UI component's createComponent<Name>() factories.
+	 *
+	 * @return FormShape|null null for anything else
 	 */
 	public function resolveComponentShape(Expr $expr, Scope $scope): ?FormShape
 	{
@@ -1610,13 +1478,7 @@ final class ContainerModel
 				$containers[$childName] = $childShape;
 				if ($childShape->getClassName() !== null) {
 					$componentTypes[$childName] = $childShape->getClassName();
-					// Every entry here is a class-name COMPANION to the $containers entry written one
-					// line up, so this axis is never the one that answers for it (ShapePath::
-					// hasDefiniteChild() reaches the containers arm first and returns there). It is
-					// recorded anyway, at the certainty the container itself gets - a createComponent<X>
-					// factory is a declared method, so Nette creates the child on first access and it
-					// cannot be conditionally absent - because the alternative is an entry whose
-					// presence is unrecorded, which is exactly the state this axis exists to remove.
+					// Recorded at the container's certainty, as a declared factory's child cannot be conditionally absent.
 					$componentTypePresence[$childName] = Certainty::HAPPENS;
 				}
 			}
@@ -1661,11 +1523,10 @@ final class ContainerModel
 	}
 
 	/**
-	 * getValues() on a @form-wizard component (the contributte/forms-wizard pattern):
-	 * a constant array keyed by step number, each entry the corresponding step form's
-	 * getValues type. Steps may be skipped at runtime (the wizard's startup() can skip
-	 * them), so every entry is optional. Returns null when the receiver is not a wizard,
-	 * letting the native return type stand.
+	 * getValues() of a wizard component: a constant array keyed by step number, each entry, optional as a step may
+	 * be skipped, the step form's values.
+	 *
+	 * @return Type|null null when the receiver is not a wizard
 	 */
 	public function resolveWizardValuesType(Expr $receiver, Scope $scope): ?Type
 	{
@@ -1695,11 +1556,9 @@ final class ContainerModel
 	}
 
 	/**
-	 * The per-step form shapes of a wizard, keyed by ascending step number, for
-	 * introspection (dumpComponent). A step whose form cannot be shaped maps to
-	 * null (rendered open). Returns null when the receiver is not a wizard.
+	 * The per-step form shapes of a wizard, keyed by ascending step number, for dumpComponent.
 	 *
-	 * @return array<int, FormShape|null>|null
+	 * @return array<int, FormShape|null>|null null for a step whose form cannot be shaped; null when the receiver is not a wizard
 	 */
 	public function resolveWizardStepShapes(Expr $receiver, Scope $scope): ?array
 	{
@@ -1729,11 +1588,9 @@ final class ContainerModel
 	}
 
 	/**
-	 * Discover createStep1, createStep2, … ascending until the next is absent, each
-	 * resolved to its form shape (null when unresolvable) via the same per-method
-	 * resolution that shapes createComponentXxx.
+	 * The forms of createStep1(), createStep2(), … up to the first absent one, shaped as createComponent<Name>() is.
 	 *
-	 * @return array<int, FormShape|null>
+	 * @return array<int, FormShape|null> null for a step that cannot be shaped
 	 */
 	private function wizardStepShapes(Type $receiverType, WizardMeta $meta): array
 	{
@@ -1764,9 +1621,7 @@ final class ContainerModel
 	}
 
 	/**
-	 * Value type of a single control access ($container[key]) — i.e. the type of
-	 * $container[key]->getValue(), which equals the corresponding member of
-	 * $container->getValues().
+	 * The value type of a single control access (`$container['key']`), the member of `$container->getValues()` it matches.
 	 */
 	public function resolveControlValueType(Expr $controlAccess, Scope $scope): ?Type
 	{
@@ -1957,8 +1812,7 @@ final class ContainerModel
 			return null;
 		}
 
-		// Walking the form-building method types the calls inside this closure, whose receiver is the
-		// parameter being resolved - without the guard the resolution re-enters itself without end.
+		// Guarded: walking the building method types the calls in this closure, which re-enters this resolution.
 		$guardKey = "\0guard\0event\0" . $scope->getFile() . ':' . $capturingClosure->getStartFilePos();
 		if ($this->questions->guard($guardKey)) {
 			return null;
@@ -2226,15 +2080,10 @@ final class ContainerModel
 	}
 
 	/**
-	 * The registered form's constructed class for a bare handler-param variable, when it is strictly
-	 * more specific than the DECLARED param type — so a reader can narrow `$form` (declared base
-	 * Nette\…\Form) to the class it is actually registered with (AppForm). Resolved scope-free
-	 * and walk-free (resolveMethodParamClass), so typing the variable never recurses into the offset
-	 * walk it enables. Null when the variable is not a Form/Container param, the registered class is
-	 * unresolvable, or it equals / is not a subtype of the declared type — the declared type then
-	 * stands unchanged, never overridden by an unrelated or coarser answer. Also null inside an
-	 * anonymous function: the match below is by NAME against the enclosing METHOD's params, and a
-	 * closure param/variable shadowing that name would otherwise be misattributed to it.
+	 * The registered form's constructed class for a bare handler-param variable, where it is strictly more specific than
+	 * the declared parameter type; resolved scope-free, so typing the variable never recurses into the offset walk.
+	 *
+	 * @return string|null null when the variable is no Form/Container parameter, the class is unresolvable or no strict subtype, and inside an anonymous function, whose parameters may shadow the method's
 	 */
 	public function paramClassForVariable(Variable $node, Scope $scope): ?string
 	{
@@ -2295,9 +2144,6 @@ final class ContainerModel
 
 			$resolvedType = new ObjectType(ltrim($resolvedClass, '\\'));
 
-			// Narrow only to a STRICT subtype of the declared param class: equal keeps the declared render,
-			// and a resolved class that is not a subtype (never-a-subtype / unrelated) must never override
-			// the declared type.
 			return $declaredType->isSuperTypeOf($resolvedType)->yes() && !$declaredType->equals($resolvedType)
 				? ltrim($resolvedClass, '\\')
 				: null;
@@ -2306,7 +2152,9 @@ final class ContainerModel
 		return null;
 	}
 
-	// The form a method of the class builds and returns (a wizard's step).
+	/**
+	 * The form a method of the class builds and returns (a wizard's step).
+	 */
 	private function stepShape(Type $receiverType, string $method): ?FormShape
 	{
 		$classes = $receiverType->getObjectClassNames();
@@ -2321,7 +2169,9 @@ final class ContainerModel
 		return $shape === null || ReturnShapeSupport::isClassNameUnresolved($shape->getClassName()) ? null : $shape;
 	}
 
-	// The trace's form of a local at a read where the body created it and no container holds it.
+	/**
+	 * The trace's form of a local at a read where the body created it and no container holds it.
+	 */
 	private function tracedLocalAt(string $class, string $method, string $variable, int $at): ?FormShape
 	{
 		$answer = $this->shapes->local($class, $method, $variable, $at);
@@ -2330,7 +2180,11 @@ final class ContainerModel
 		return $answer->isCreated() ? $answer->getShape() : null;
 	}
 
-	// The class of a traced form a read may take, null where the trace does not know where the form comes from.
+	/**
+	 * The class of a traced form a read may take.
+	 *
+	 * @return string|null null where the trace does not know where the form comes from
+	 */
 	private static function tracedClassOf(?FormShape $traced): ?string
 	{
 		$class = $traced === null ? null : $traced->getClassName();

@@ -26,12 +26,8 @@ use function strtolower;
 use function substr;
 
 /**
- * Whether the code holding a read of a form value has established that the control of the value exists, on the form
- * whose values are read: a guard of the control or of anything nested inside it (`isset($form['x'])`,
- * `isset($form['x']['child'])`, a checked `getComponent('x', false)`, an early return when missing — PHPStan's own
- * narrowing at the read), or a throwing read of it in a statement that certainly ran before the read
- * (`try { $form['x']; } catch (...) { return; }`). It removes only the cause "the control may not exist"; whether the
- * control is disabled, omitted or out of a validation scope is not proven by it.
+ * Whether the code holding a read of a form value has established that the value's control exists on the form read: a
+ * guard of it or of anything nested in it, or a throwing read of it that certainly ran before the read.
  */
 final class ControlExistence
 {
@@ -105,9 +101,9 @@ final class ControlExistence
 		);
 	}
 
-	// The root spelling and the names of a chain of child reads by literal names, or null.
-
 	/**
+	 * The root spelling and the names of a chain of child reads by literal names.
+	 *
 	 * @return array{string, list<string>}|null
 	 */
 	private static function chain(Expr $expr): ?array

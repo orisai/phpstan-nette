@@ -22,10 +22,10 @@ use function substr;
 use function uasort;
 use const SORT_STRING;
 
-// The view, mutation and setFile facts of a renderer, read off where its traced paths ran each setView(),
-// changeAction(), switch(), setFile() and render with a file (LatteTraceHooks::getSites()): in which lifecycle step,
-// on which way into the class, and whether every path of that way that renders ran it.
 /**
+ * The view, mutation and setFile facts of a renderer, read off where its traced paths ran each lifecycle site: in which
+ * step, on which way into the class, and whether every path of that way that renders ran it.
+ *
  * @phpstan-type Site array{kind: MutationFact::KIND_*|LatteTraceHooks::SITE_RENDER|LatteTraceHooks::SITE_ASSIGN|LatteTraceHooks::SITE_OWN_FILE, file: string, line: int, argument: string|null, target: array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}|null}
  * @phpstan-type EndState array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, renders: list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>, fileSite: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}
  * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
@@ -48,12 +48,13 @@ final class LifecycleSiteFacts
 		Lifecycle::PHASE_EXTERNAL => MutationFact::PHASE_OUTSIDE,
 	];
 
-	// Presenter::run() sets the view after the constructor and the inject methods and reads it last in
-	// sendTemplate(), after afterRender(), before shutdown() (LifecycleStepsParityTest, ViewMutationParityTest).
-	// The responses that render nothing of the presenter's own template; sendResponse() and sendTemplate() with a
-	// template may render it.
+	/** The responses that render nothing of the presenter's own template. */
 	private const NON_TEMPLATE_RESPONSES = ['sendjson', 'sendpayload'];
 
+	/**
+	 * Whether a view write of each step counts: Presenter::run() sets the view after the constructor and the inject
+	 * methods, and sendTemplate() reads it after afterRender(), before shutdown().
+	 */
 	private const VIEW_EFFECTIVENESS = [
 		MutationFact::PHASE_CREATE_TEMPLATE => MutationFact::EFFECTIVE_MAYBE,
 		MutationFact::PHASE_CONSTRUCT => MutationFact::EFFECTIVE_NO,
@@ -222,11 +223,11 @@ final class LifecycleSiteFacts
 		return $this->setFiles;
 	}
 
-	// The layouts a setLayout() some traced path runs names, null for a dynamic one. The layout is looked for when the
-	// template renders, after every step, so any call counts.
-
 	/**
-	 * @return list<string|null>
+	 * The layouts a setLayout() some traced path runs names, in any step: the layout is looked for when the template
+	 * renders.
+	 *
+	 * @return list<string|null> null for a dynamic one
 	 */
 	public function getLayouts(): array
 	{
@@ -262,11 +263,9 @@ final class LifecycleSiteFacts
 		return $this->unsentSetups;
 	}
 
-	// The views a path renders the own template of: true where some path renders it with no file set, the formula's
-	// file, false where every one renders a file a setFile() set.
-
 	/**
-	 * @return array<string, bool>
+	 * @return array<string, bool> the views a path renders the own template of: true where some path renders it with no
+	 *   file set (the formula's file), false where every one renders a file a setFile() set
 	 */
 	public function getFormulaViews(): array
 	{
@@ -302,10 +301,10 @@ final class LifecycleSiteFacts
 		return $this->entries;
 	}
 
-	// The views the paths send that a mutation they ran names: certain where every path of a way into the class that
-	// sends a view sends that one. A path sending a view no literal names opens the view set.
-
 	/**
+	 * The views the paths send that a mutation they ran names: certain where every path of a way into the class that
+	 * sends a view sends that one. A path sending a view no literal names opens the view set.
+	 *
 	 * @param array<string, Site> $sites
 	 * @param list<EndState> $states
 	 * @param array<string, array<int, array{always: bool, live: bool, phases: array<MutationFact::PHASE_*, true>}>> $runs
@@ -395,13 +394,10 @@ final class LifecycleSiteFacts
 		$this->views[$view] = $existing;
 	}
 
-	// A setFile() or a render with a file argument: a candidate of the view each path running it sends (of the way into
-	// the class it is, for a control), certain where every such path that renders ran it; of every view when every path
-	// that renders did. It is the chosen file where a path running it renders it: a setFile() on the own template unless
-	// every path running it renders another file it sets later, a render or a file of another template object wherever
-	// it runs. One run from outside is a candidate of no view that is never chosen.
-
 	/**
+	 * A setFile() or a render with a file as a candidate of the view each path running it sends, certain where every
+	 * such path that renders ran it, chosen where a path running it renders it; a run from outside is never chosen.
+	 *
 	 * @param Site $site
 	 * @param list<EndState> $states
 	 * @param array<int, array{always: bool, live: bool, phases: array<MutationFact::PHASE_*, true>}> $runs
@@ -578,11 +574,10 @@ final class LifecycleSiteFacts
 		);
 	}
 
-	// A template variable or file written only on paths that send no template: every path running it redirects or
-	// responds without rendering the template, none of them from outside or a hook run on its own. Certain where no
-	// response may be the template.
-
 	/**
+	 * A template variable or file written only on paths that redirect or respond without rendering the template, none
+	 * of them from outside or a hook run on its own; certain where no response may be the template.
+	 *
 	 * @param Site $site
 	 * @param list<EndState> $states
 	 * @param array<int, array{always: bool, live: bool, phases: array<MutationFact::PHASE_*, true>}> $runs
@@ -633,10 +628,10 @@ final class LifecycleSiteFacts
 		];
 	}
 
-	// A file createTemplate() sets is rendered where a path renders the template with the file it was created with, or
-	// where no path renders the template at all.
-
 	/**
+	 * Whether a file createTemplate() sets is rendered: a path renders the template with the file it was created with,
+	 * or no path renders the template at all.
+	 *
 	 * @param list<EndState> $states
 	 */
 	private static function rendersCreatedFile(array $states): bool
@@ -663,9 +658,10 @@ final class LifecycleSiteFacts
 		return !$rendered;
 	}
 
-	// A path running a setFile() on the own template renders the file it set unless it renders only files set later.
-
 	/**
+	 * Whether a path running a setFile() on the own template renders the file it set: unless it renders only files set
+	 * later.
+	 *
 	 * @param EndState $state
 	 */
 	private static function rendersSite(string $id, array $state): bool

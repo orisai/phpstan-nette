@@ -15,16 +15,10 @@ use PHPStan\Type\ObjectType;
 use function array_keys;
 use function ltrim;
 
-// The join, and the bridge's whole cross-extension read: a template's linked renderer classes come
-// from the Latte discovery store, and each (renderer, form component) pair is the traced form of the
-// component (FormShapes), with what first-party code outside its builder adds folded in. Both
-// extensions stay unaware of this package.
-//
-// An empty formsFor() result means nothing is resolvable - the template is linked to no renderer, no
-// renderer declares the component, or every one of them resolves to something that is not a form.
-// The caller stays silent on all three; they are indistinguishable by design, because none of them is
-// evidence about the template. renderersProvingNoForm() and hasUnresolvedRenderer() are the two
-// questions that need them told apart, and both answer only from the state of EVERY linked renderer.
+/**
+ * The forms a template's {form X} resolves to: per renderer class linked in the Latte discovery store, the traced
+ * shape of the form component with the outside adds folded in.
+ */
 final class FormPairing
 {
 
@@ -66,18 +60,17 @@ final class FormPairing
 	}
 
 	/**
-	 * @return list<ResolvedForm>
+	 * @return list<ResolvedForm> empty for no linked renderer, no renderer declaring the component, or none resolving it to a form
 	 */
 	public function formsFor(string $templateRelPath, string $formName): array
 	{
 		return $this->resolve($templateRelPath, $formName)['forms'];
 	}
 
-	// Whether some linked renderer left the component unresolved - it declares no such component, or
-	// one whose class the analyser cannot place. That path may render this template with a form of its
-	// own, so the forms that DID resolve are a subset, never the whole truth: a caller about to prove
-	// a name absent from all of them must ask this first. The same invariant renderersProvingNoForm()
-	// carries, one level up from lookup()'s own UNRESOLVED answer.
+	/**
+	 * Whether some linked renderer declares no such component or one of a class the analyser cannot place: then the
+	 * resolved forms are a subset, and no name is proven absent from them.
+	 */
 	public function hasUnresolvedRenderer(string $templateRelPath, string $formName): bool
 	{
 		return $this->resolve($templateRelPath, $formName)['unresolved'] !== [];
@@ -91,13 +84,8 @@ final class FormPairing
 		return $this->resolve($templateRelPath, $formName)['unresolved'];
 	}
 
-	// The linked renderer classes on which the named component is provably NOT a form. Empty unless
-	// EVERY linked renderer resolved the component: one renderer the analyser could not answer for
-	// leaves the component's existence unproven, and one renderer on which it IS a form makes the
-	// macro legitimate. So a non-empty answer means the name can never render, on any linked path.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the linked renderer classes on which the component is provably not a form; empty unless every linked renderer resolved it and none to a form
 	 */
 	public function renderersProvingNoForm(string $templateRelPath, string $formName): array
 	{
@@ -174,17 +162,8 @@ final class FormPairing
 		return $answer->getShape();
 	}
 
-	// {form X} and {formContext X} both hand the component to vendor's renderFormBegin(Form $form),
-	// so a resolvable component that is a plain container (or any other component) is not what the
-	// macro addresses and contributes nothing.
-	//
-	// NOT_FORM needs a definite NO, never merely "not yes": a component typed Nette\Forms\Container may
-	// hand back a real Form at runtime - and PHPStan answers MAYBE for exactly that pair, which is not
-	// evidence of anything. A class
-	// name the reflector cannot place answers maybe too, and lands on UNRESOLVED for the same reason.
-
 	/**
-	 * @return self::KIND_*
+	 * @return self::KIND_* not a form only for a definite no: a component typed Container may be a Form at runtime, and an unplaceable class is unresolved
 	 */
 	private static function classify(FormShape $shape): string
 	{

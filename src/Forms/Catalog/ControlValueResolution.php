@@ -63,8 +63,7 @@ final class ControlValueResolution
 	public static function applyNullable(self $r): self
 	{
 		if ($r->getKind() === self::KIND_VALUE && $r->getValueType() !== null) {
-			// A nullable string control returns null for an empty value (TextBase::getValue
-			// maps '' to null), so its non-null value is always non-empty.
+			// A nullable string control returns null for an empty value, so its non-null value is non-empty.
 			$base = $r->getValueType();
 			if ($base->isString()->yes()) {
 				$base = TypeCombinator::intersect($base, new AccessoryNonEmptyStringType());

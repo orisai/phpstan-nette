@@ -3,9 +3,8 @@
 namespace OriPhpstan\Nette\Forms\Testing;
 
 /**
- * Debug helper: prints the read-values shape of $component (what getValues() yields) as
- * `ArrayHash{field: …, …}` — control classes dropped, containers shown as nested `array{…}`,
- * an open shape carrying `...<mixed>`. No-op at runtime — only FormValuesDumpRule acts on it.
+ * Debug helper: FormValuesDumpRule prints what getValues() of $component yields (`ArrayHash{field: …, …}`, an open
+ * shape with `...<mixed>`). No-op at runtime.
  *
  * @param mixed $component
  */

@@ -99,7 +99,7 @@ final class ClassNameScope
 		$this->templateTypes = $templateTypes;
 	}
 
-	// The template's global namespace, for a type PHPStan described with fully qualified names.
+	/** The template's global namespace, for a type PHPStan described with fully qualified names. */
 	public static function global(): self
 	{
 		return new self('', [], '', null, []);
@@ -144,13 +144,10 @@ final class ClassNameScope
 		);
 	}
 
-	// What the `@extends` chain from $leaf binds $declaring's template parameters to, qualified; a parameter no
-	// `@extends` binds is left out.
-
 	/**
 	 * @param ReflectionClass<object> $leaf
 	 * @param ReflectionClass<object> $declaring
-	 * @return array<string, string>
+	 * @return array<string, string> what the extends tags from $leaf up bind $declaring's template parameters to, qualified; a parameter none binds is left out
 	 */
 	private static function boundTemplateTypes(ReflectionClass $leaf, ReflectionClass $declaring): array
 	{
@@ -289,12 +286,9 @@ final class ClassNameScope
 		return $class;
 	}
 
-	// The class's template parameters in declaration order, each standing for its bound: a plain class bound
-	// qualified in the class's own scope, `mixed` otherwise.
-
 	/**
 	 * @param ReflectionClass<object> $class
-	 * @return array<string, string>
+	 * @return array<string, string> the class's template parameters in declaration order, each standing for its bound: a plain class bound qualified in the class's own scope, `mixed` otherwise
 	 */
 	private static function templateTypesOf(ReflectionClass $class): array
 	{

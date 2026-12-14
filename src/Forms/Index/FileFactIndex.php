@@ -38,20 +38,13 @@ final class FileFactIndex
 		$this->cache = $cache;
 		$this->parser = $parser;
 		$this->recognizer = $recognizer;
-		// Production autowires the resolved PhpVersion so both the per-file fact entries and the
-		// fold-blob manifest carry the config identity; direct unit construction omits it — those
-		// never share a cache directory across phpVersion identities.
+		// Null only in direct unit construction, which never shares a cache directory across PHP versions.
 		$this->phpVersion = $phpVersion;
 	}
 
 	/**
-	 * Every config-borne input that changes what extractFacts() yields from unchanged bytes, so two
-	 * configs sharing a cache directory can never serve each other's entries. The recognizer itself
-	 * is purely syntactic (no config knobs); the only such input is the parser's resolved phpVersion —
-	 * the ParserErrorsException swallow below turns an unparseable-at-this-version file into zero
-	 * facts, so a version change alone moves the answer. Any future config-borne extraction input
-	 * (e.g. a bleeding-edge parser toggle) MUST be appended to this same identity string — it salts
-	 * BOTH the per-file fact entries and RegistrationIndex's fold-blob manifest.
+	 * Every config-borne input that changes what extractFacts() yields from unchanged bytes (the parser's PHP version);
+	 * it salts both the per-file fact entries and RegistrationIndex's fold manifest.
 	 */
 	public function configIdentity(): string
 	{
@@ -71,10 +64,8 @@ final class FileFactIndex
 			$this->extractFacts($file),
 		);
 
-		// The index fold loads every file's facts; without detaching, each entry's replay would make
-		// the enclosing frame depend on the whole file universe (an invalidation storm). Facts are
-		// content-addressed by $contentHash, so detaching their own deps costs nothing — the resolver
-		// records the answer's real dependencies into active frames when it answers.
+		// Facts are content-addressed, so their dependencies are detached: a replay would make the enclosing frame
+		// depend on every file of the fold.
 		$recorder = $this->cache->recorder();
 		$saved = $recorder->detachFrames();
 
@@ -111,8 +102,7 @@ final class FileFactIndex
 		}
 
 		$facts = [];
-		// A free function is a callee like any other - the callee key is a bare name - and a hand-over
-		// to one is dropped for want of a param fact unless its body is read here too.
+		// A hand-over to a free function needs the function's param facts too.
 		foreach ($functions as $function) {
 			foreach ($this->recognizer->freeFunctionParamMutations($function) as $fact) {
 				$facts[] = $fact;
@@ -131,8 +121,7 @@ final class FileFactIndex
 				}
 			}
 
-			// $this->onReload(...) invokes a PROPERTY of this class, not a method of that name; the
-			// recognizer needs the property set to tell the two apart at the hand-over sites.
+			// `$this->onReload(...)` invokes a property, not a method; the recognizer tells the two apart by this set.
 			$dispatchProperties = [];
 			foreach ($classLike->getProperties() as $property) {
 				foreach ($property->props as $prop) {
@@ -173,10 +162,7 @@ final class FileFactIndex
 	 */
 	private function parseFile(string $file): array
 	{
-		// A file unparseable under the configured PHP version (e.g. a php8-only fixture folded by a
-		// php7.4 config) contributes no facts. PHPStan analyses files with this same parser, so an
-		// unparseable file is never in the analysed corpus either — dropping its registrations can only
-		// widen a handler-param answer (to a permissive miss), never narrow one.
+		// PHPStan does not analyse a file this parser cannot parse either, so dropping its facts only widens an answer.
 		try {
 			return $this->parser->parseFile($file);
 		} catch (ParserErrorsException $e) {

@@ -46,8 +46,8 @@ final class CatalogIdentity
 			return $this->identity = '';
 		}
 
-		// The coordinator may open the store before PHPStan runs %bootstrapFiles%; a store directory named
-		// without the catalog's file would be pruned by the workers, and theirs by the coordinator.
+		// The main process may open the store before PHPStan runs %bootstrapFiles%; a store directory named
+		// without the catalog's file would be pruned by the worker processes, and theirs by the main process.
 		if ($this->bootstrapFilesLoader !== null) {
 			$this->bootstrapFilesLoader->load();
 		}

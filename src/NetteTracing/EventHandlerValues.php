@@ -8,9 +8,10 @@ use function sha1;
 use function strrpos;
 use function substr;
 
-// Keyed by a class and an event, valued by what every EventHandlerSource answers for them, so a trace firing the event
-// depends on the handlers appended anywhere, not only in the files it read: an append appearing, going away or reaching
-// another class changes it.
+/**
+ * Keyed by a class and an event, valued by what every EventHandlerSource answers for them, so a trace firing the event
+ * depends on the handlers appended anywhere, not only in the files it read.
+ */
 final class EventHandlerValues implements ResultCacheValueExtension
 {
 

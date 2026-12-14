@@ -8,10 +8,10 @@ use Latte\Compiler\TagParser;
 use Latte\Compiler\Token;
 use LogicException;
 
-// What TagRecorder saw of one tag while Latte parsed it: the tag itself (name, position, raw
-// argument text, n:attribute-ness), every intermediate tag sent into its parser ({else}, {case},
-// ...) and whether a closing tag ended it. The tag's own token stream is kept so an expression can
-// be re-measured against the template source after the parse.
+/**
+ * What TagRecorder saw of one tag while Latte parsed it: the tag, every intermediate tag sent into its parser
+ * and whether a closing tag ended it, with the tag's token stream to re-measure an expression against the source.
+ */
 final class TagRecord
 {
 
@@ -89,7 +89,7 @@ final class TagRecord
 		return $this->intermediateTags;
 	}
 
-	// Template offset of the tag's End token: the closing brace, or the end of an attribute value.
+	/** Template offset of the tag's End token: the closing brace, or the end of an attribute value. */
 	public function getEndOffset(): int
 	{
 		$stream = $this->tag->parser->stream;
@@ -104,13 +104,11 @@ final class TagRecord
 		return $end;
 	}
 
-	// Replays the tag's own argument grammar up to and including its name expression and returns
-	// the expression's [start, end) template offsets, or null when the arguments hold no such
-	// expression. $prefix consumes whatever the tag's create() consumes before the name.
-
 	/**
-	 * @param callable(TagParser): void $prefix
-	 * @return array{int, int}|null
+	 * Replays the tag's argument grammar up to and including its name expression.
+	 *
+	 * @param callable(TagParser): void $prefix consumes what the tag's create() consumes before the name
+	 * @return array{int, int}|null the expression's [start, end) template offsets, null when the arguments hold none
 	 */
 	public function measureNameExpression(callable $prefix): ?array
 	{
@@ -136,8 +134,10 @@ final class TagRecord
 		}
 	}
 
-	// Every token the lexer produces is positioned; only synthetic tokens are not, and none reach a
-	// tag's own stream (Latte 3.0's TokenStream::peek() is nullable past the end, 3.1's is not).
+	/**
+	 * The template offset of a token; only synthetic tokens have no position, and none reach a tag's own stream
+	 * (Latte 3.0's TokenStream::peek() is nullable past the end, 3.1's is not).
+	 */
 	private function offsetOf(?Token $token): int
 	{
 		if ($token === null || $token->position === null) {

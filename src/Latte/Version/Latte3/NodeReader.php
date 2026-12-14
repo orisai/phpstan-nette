@@ -23,7 +23,7 @@ use function array_unshift;
 use function get_class;
 use function is_string;
 
-// Reads the Latte 2 token-scanner answers off Latte 3 expression nodes.
+/** Reads the Latte 2 token-scanner answers off Latte 3 expression nodes. */
 final class NodeReader
 {
 
@@ -31,7 +31,7 @@ final class NodeReader
 	{
 	}
 
-	// The value of a name written as a literal ({block foo}, {input 'x'}), null for anything dynamic.
+	/** The value of a name written as a literal ({block foo}, {input 'x'}), null for anything dynamic. */
 	public static function literalName(ExpressionNode $expression): ?string
 	{
 		if ($expression instanceof StringNode) {
@@ -65,12 +65,10 @@ final class NodeReader
 		return $names;
 	}
 
-	// Key and value are collected into one flat set: every name the loop binds is equally valid to
-	// declare. Only a bare `{foreach $items as ...}` names its iterable - `$this->rows` or a call is a
-	// whole expression, matching WrongVariableNameInVarTagRule's own `$iterateeExpr instanceof
-	// Variable` gate.
-
 	/**
+	 * The names a foreach binds, key and value in one set, and its iterable when that is a bare variable, as in
+	 * WrongVariableNameInVarTagRule.
+	 *
 	 * @return list<string>
 	 */
 	public static function foreachBindings(ForeachNode $node): array
@@ -107,8 +105,10 @@ final class NodeReader
 		return self::variableNames($node->variable)[0] ?? null;
 	}
 
-	// Anything that is not a plain `$name = ...` binds an unresolvable set (a list assignment, a
-	// property write, a bare call, a compound assignment).
+	/**
+	 * @return string|null the variable of a plain `$name = ...`, null for an unresolvable set (a list assignment, a
+	 *     property write, a bare call, a compound assignment)
+	 */
 	public static function simpleAssignTarget(DoNode $node): ?string
 	{
 		$expression = $node->expression;
@@ -121,8 +121,10 @@ final class NodeReader
 			: null;
 	}
 
-	// The Latte 2 literal classification of a {var} value: a single literal token or an array
-	// opener, anything composite is mixed. A synthetic NullNode (no position) is a value-less `{var $x}`.
+	/**
+	 * The Latte 2 literal classification of a {var} value: a single literal token or an array opener, anything
+	 * composite is mixed; a synthetic NullNode (no position) is a value-less `{var $x}`.
+	 */
 	public static function literalType(ExpressionNode $expression): ?string
 	{
 		if ($expression instanceof NullNode && $expression->position === null) {

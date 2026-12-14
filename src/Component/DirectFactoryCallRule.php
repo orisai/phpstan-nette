@@ -151,7 +151,10 @@ final class DirectFactoryCallRule implements MultipleNodeTypesRule
 			&& !(new ObjectType(IContainer::class))->isSuperTypeOf($scope->getType($receiver))->no();
 	}
 
-	// An override of createComponent() is the lazy read's own dispatch: what it returns is added under the name read.
+	/**
+	 * Whether the scope is an override of createComponent(), the lazy read's own dispatch: what it returns is added
+	 * under the name read.
+	 */
 	private static function inLazyRead(Scope $scope): bool
 	{
 		$function = $scope->getFunction();

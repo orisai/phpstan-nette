@@ -27,24 +27,16 @@ use function is_string;
 use function preg_match;
 use function strncmp;
 
-// Third {varType} axis (see VarTypePlacementChecker's own note for the other two): the declared
-// type against the REAL inferred type of the expression the anchor assigns. Registered on Stmt the
-// same way WrongVariableNameInVarTagRule is - the engine then hands over its own local Scope at
-// exactly the point in the compiled template where the assignment happens, which is the only way to
-// get that type.
-//
-// Anchors are resolved from the .latte TOKEN stream (DeclarationScanner), never from the compiled
-// AST: the pipeline rewrites the very shapes an AST matcher would key on, and its own mid-file
-// {varType} injection adds an assignment at the tag's own line. Matching by (anchor line, variable
-// name) against the token-level answer is stable across every pipeline stage.
 /**
+ * Checks a mid-file {varType}'s declared type against the inferred type of the expression its anchor assigns, in the
+ * scope of the assignment.
+ *
  * @implements MultipleNodeTypesRule<Node\Stmt>
  */
 final class LatteVarTypeExpressionRule implements MultipleNodeTypesRule
 {
 
-	// DeclarationInjector's own carrier for a declared type - an assignment READING one is the
-	// injection itself, never a template author's expression.
+	/** DeclarationInjector's carrier of a declared type: an assignment reading one is the injection itself. */
 	private const INJECTED_CARRIER_PATTERN = '~^prop_\d+_~';
 
 	private TemplateEdgeIndex $edgeIndex;
@@ -56,11 +48,12 @@ final class LatteVarTypeExpressionRule implements MultipleNodeTypesRule
 	/** @var array<string, list<VarTypePlacement>> */
 	private array $placementsByFile = [];
 
-	// Round-robin cursor, keyed by traversal ("$file\0$function") plus "$line:$kind:$name", for the
-	// rare case where more than one {varType} for the SAME variable shares one anchor line (each
-	// immediately re-declaring it with its own {var}/{default}/{foreach} right there) - see
-	// matchPlacement()'s own note for why the traversal, not the file, bounds it.
-	/** @var array<string, int> */
+	/**
+	 * Round-robin cursor of several {varType} tags for one variable on one anchor line, per traversal and line, kind
+	 * and name.
+	 *
+	 * @var array<string, int>
+	 */
 	private array $matchCursor = [];
 
 	public function __construct(
@@ -213,31 +206,14 @@ final class LatteVarTypeExpressionRule implements MultipleNodeTypesRule
 		try {
 			$declared = $this->typeStringResolver->resolve($placement->getType());
 		} catch (Throwable $e) {
-			// orisai.nette.latte.unknownType / the compiler's own parse error already cover a malformed type
-			// string; DeclarationConsistencyChecker degrades on the same input the same way.
+			// unknownType or the compiler's parse error already reports a malformed type.
 			return [];
 		}
 
 		return $this->checker->check($scope, $placement->getName(), $expr, $declared, $placement->getLine());
 	}
 
-	// Ordinarily (line, kind, name) identifies exactly one placement. It identifies SEVERAL only
-	// when more than one {varType} for the same variable shares one anchor line - either each one
-	// immediately re-declaring it with its own {var}/{default}/{foreach} right there
-	// (`{varType int $x}{var $x = 1}{varType string $x}{var $x = 'a'}`), or a whole RUN of them
-	// anchored on one single statement (`{varType int $x}{varType string $x}{var $x = 1}`). In the
-	// first shape the second statement must pair with the SECOND declaration, not always the first,
-	// or a real conflict on it is never checked at all - hence a cursor advancing in scan order.
-	//
-	// The cursor is keyed per TRAVERSAL, not per file: the compiled class holds one latteMain_ctx{i}
-	// clone per distinct include context plus its own block methods, and each of those re-visits the
-	// very same statement sequence. A file-wide cursor kept advancing across those re-visits, so with
-	// C candidates and V matching statements per traversal the candidate a given statement paired
-	// with was a function of (V * clone index) mod C - i.e. of how many OTHER templates happened to
-	// include this one. Where V == C that arithmetic silently self-corrected; where it did not
-	// (the run shape above: C = 2, V = 1) a template reported different {varType} findings purely
-	// because an unrelated file started including it. Restarting the cursor on every traversal makes
-	// the pairing a pure function of the template's own bytes.
+	/** The compiled method being traversed: each context clone re-visits the same statements, so the cursor restarts. */
 	private function traversalKey(Scope $scope): string
 	{
 		$function = $scope->getFunction();
@@ -245,19 +221,7 @@ final class LatteVarTypeExpressionRule implements MultipleNodeTypesRule
 		return $scope->getFile() . "\0" . ($function !== null ? $function->getName() : '');
 	}
 
-	// The traversal-keyed cursor above bounds how a statement CYCLES through its candidates; it
-	// cannot say which candidates a traversal is entitled to in the first place, and (line, kind,
-	// name) is not unique across compiled methods. `{varType int $x}{var $x = 1}{block foo}
-	// {varType string $x}{var $x = 'a'}{/block}` on ONE line puts a second assignment to $x on the
-	// declaration's own line inside blockFoo(), where the {varType} it belongs to is the block's
-	// own input contract and therefore not a placement at all - so the block's assignment matched
-	// the MAIN body's declaration and reported its type as a conflict.
-	//
-	// Latte's compiled class holds exactly main(), prepare() and one 'block'-prefixed method per
-	// named {block}/{define}/{snippet}/{snippetArea} (Compiler::buildClassBody plus
-	// BlockMacros::generateMethodName are the only addMethod() callers); DeclarationInjector renames
-	// the first two to latteMain/latteMain_ctx{i} and lattePrepare. A method name starting with
-	// "block" is therefore a block traversal and nothing else is.
+	/** Whether the traversed method is a named block's: the compiled class has no other method named `block*`. */
 	private function isBlockTraversal(Scope $scope): bool
 	{
 		$function = $scope->getFunction();

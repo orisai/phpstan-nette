@@ -12,14 +12,10 @@ use function preg_match_all;
 use function preg_replace;
 use function strtolower;
 
-// Latte 3 made filter AND function name resolution case-sensitive (2.11's FilterExecutor/
-// Compiler::$functions are both case-insensitive: lookup lowercases before matching). A template
-// calling a registered name with the wrong case works today and breaks on a Latte-3 upgrade - this
-// scans for that independently of the compile pipeline. Vendor's own case-mismatch trigger_error
-// only ever covers the stock 7 Defaults functions and the checkUrl filter (LatteCompiler never
-// calls setFilters(), so the general filter branch is dead code) - this scanner is the only
-// mechanism with full custom-name coverage, whether or not LatteCompiler's containment happens to
-// catch the vendor warning too.
+/**
+ * Reports a filter or function called in another case than registered: Latte 2 resolves names
+ * case-insensitively, Latte 3 case-sensitively.
+ */
 final class CaseMismatchScanner
 {
 
@@ -67,9 +63,7 @@ final class CaseMismatchScanner
 		$diagnostics = [];
 
 		foreach ($tokens as $token) {
-			// n:attribute expressions live in HTML_ATTRIBUTE_BEGIN tokens, a distinct Token::type
-			// from MACRO_TAG - their expression text never reaches the regexes below (accepted,
-			// documented gap).
+			// n:attribute expressions are tokens of their own, not scanned (a known limitation).
 			if ($token->type !== Token::MACRO_TAG) {
 				continue;
 			}

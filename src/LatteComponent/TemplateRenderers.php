@@ -9,11 +9,10 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 
-// The classes a template's renderer variable is, one per renderer: `$control` is each renderer handing itself to the
-// template factory, `$presenter` each such renderer that is a presenter (FactoryProvidedVars). In a closed project an
-// abstract class is never the object rendering: its concrete subclasses are renderers of their own. In an open one a
-// renderer extending another renderer of the template is that renderer's subclass, read as the parent reads
-// (design-rulings.md, "We follow calls to prove them"): the parent, abstract or not, stands for every subclass.
+/**
+ * The classes a template's renderer variable (`$control`, `$presenter`) is, one per renderer; an abstract class only
+ * in an open project, where a renderer extending another renderer of the template is read as that one.
+ */
 final class TemplateRenderers
 {
 

@@ -76,12 +76,7 @@ final class FormShape
 		array $outside = []
 	)
 	{
-		// Producers spell the same class both ways (FormShape::empty('\\' . $fqcn) beside
-		// new FormShape($fqcn, ...)), and the spelling reaches a carrier verbatim: getClassName()
-		// feeds `new FormShapeType(...)` / `new ObjectType(...)` unltrimmed at several sites, and
-		// mergeClassName picks the OTHER side whenever the two denote the same class, so which
-		// spelling survived depended on which producer merged last. Normalised here, the way
-		// ComponentSlot already normalises its control class, so there is one spelling to compare.
+		// Producers spell the class with and without the leading backslash; consumers compare it verbatim.
 		$this->className = $className === null ? null : ltrim($className, '\\');
 		$this->slots = $slots;
 		$this->containers = $containers;
@@ -154,13 +149,8 @@ final class FormShape
 	}
 
 	/**
-	 * The presence axis over componentTypes, keyed exactly like it: the certainty that the recorded
-	 * component was attached on EVERY path the walk joined, as opposed to on at least one of them.
-	 * Kept as a parallel map rather than folded into the entry so the class-name reads (18 of them,
-	 * several in hot paths) keep costing one array lookup.
-	 *
-	 * Read it through componentTypePresence() below, never directly, unless you are deriving a new
-	 * shape - the default for a missing key is the whole point and must not be re-spelled per site.
+	 * The presence axis over componentTypes, keyed like it; read it through componentTypePresence() unless deriving
+	 * a new shape.
 	 *
 	 * @return array<int|string, string>
 	 */
@@ -170,25 +160,7 @@ final class FormShape
 	}
 
 	/**
-	 * componentTypes plays two roles, and this axis answers for exactly one of them.
-	 *
-	 * For a value-less control - a KIND_OMITTED addSubmit(), i.e. every submit button - componentTypes
-	 * is the SOLE record of the child, so this axis is the only presence answer that exists for it.
-	 * For a KIND_UNKNOWN_TYPE slot, a KIND_REPLICATOR or a ContainerModel factory child, the entry is
-	 * a class-name COMPANION to a name that the slots/containers/replicators channel already owns and
-	 * already answers presence for. One map cannot mean both things at the READ site, so the read
-	 * order settles it: ShapePath::hasDefiniteChild() asks the three shaped channels first and
-	 * only reaches this when none of them holds the name. The two answers therefore never compete -
-	 * they are written from the same certainty in the same applySequential() arm, and where they
-	 * could still drift the shaped channel wins by construction.
-	 *
-	 * A missing key is MAYBE, not HAPPENS, and that asymmetry against getContainerPresence() /
-	 * getReplicatorPresence() is deliberate. The presence axis has no |null
-	 * redundancy behind it: a wrong Yes makes core's issetCheck() narrow an absent offset to
-	 * non-nullable and makes a real absence go unreported, with nothing left to catch it, while a
-	 * wrong Maybe is merely imprecise. So a shape that reaches a reader without this axis populated -
-	 * a hand-built test double, a producer a later refactor forgets - degrades to exactly the
-	 * behaviour that predates the axis instead of asserting something it never measured.
+	 * The presence of a componentTypes entry, MAYBE where none is recorded.
 	 */
 	public function componentTypePresence(string $name): string
 	{
@@ -196,15 +168,9 @@ final class FormShape
 	}
 
 	/**
-	 * The custom value class this container maps into via $container->setMappedType(),
-	 * or null for the default ArrayHash/array crate. For a replicator's inner shape
-	 * this is the per-item DTO each replica is mapped to.
-	 */
-	// The names only code outside the builder adds, by handing the form over or writing an element
-	// (`$this->fill($this['form'])`, `$this['form']['x'] = ...`): possibly there, and the instance judgement decides
-	// whether a read of one may fail.
-
-	/**
+	 * The names only code outside the builder adds, by handing the form over or writing an element
+	 * (`$this->fill($this['form'])`, `$this['form']['x'] = ...`).
+	 *
 	 * @return array<int|string, true>
 	 */
 	public function getOutsideNames(): array
@@ -217,8 +183,10 @@ final class FormShape
 		return isset($this->outside[$name]);
 	}
 
-	// The shape without the names only code outside the builder adds, open for that code: what the values of the form
-	// are known to hold.
+	/**
+	 * The shape without the names only code outside the builder adds, open for that code: what the values of the form
+	 * are known to hold.
+	 */
 	public function withoutOutsideNames(): self
 	{
 		$containers = [];
@@ -247,6 +215,10 @@ final class FormShape
 		return $this->outside === [] ? $shape : $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED);
 	}
 
+	/**
+	 * The custom value class this container maps into via $container->setMappedType(), for a replicator's inner shape
+	 * the class each row is mapped to; null for the default ArrayHash/array crate.
+	 */
 	public function getMappedType(): ?string
 	{
 		return $this->mappedType;
@@ -373,7 +345,9 @@ final class FormShape
 		);
 	}
 
-	// A name present on only one side degrades to MAYBE; merge() would claim both sides definite.
+	/**
+	 * The join of two branches: a name present on only one side degrades to MAYBE.
+	 */
 	public function joinBranch(self $other): self
 	{
 		$slots = [];
@@ -435,11 +409,7 @@ final class FormShape
 			$other->replicators,
 		);
 
-		// The class-name accumulation stays a union - a name either side recorded keeps its class, so
-		// the TYPE axis still resolves a button an arm added. The PRESENCE axis is a meet instead, and
-		// that difference is the whole point of the axis: accumulating presence the way the class name
-		// accumulates is exactly the unsoundness this shape had, where a name one arm added answered as
-		// confidently as one every arm added.
+		// The class names are a union, a name either side recorded keeps its class; their presence is a meet.
 		$componentTypes = $this->componentTypes;
 		foreach ($other->componentTypes as $name => $fqcn) {
 			$componentTypes[$name] ??= $fqcn;
@@ -470,10 +440,8 @@ final class FormShape
 		);
 	}
 
-	// A name stays added only from outside where each side marks it or lacks it.
-
 	/**
-	 * @return array<int|string, true>
+	 * @return array<int|string, true> the names added only from outside: each side marks them or lacks them
 	 */
 	private function joinOutside(self $other): array
 	{
@@ -490,9 +458,10 @@ final class FormShape
 		return $outside;
 	}
 
-	// This shape with only the names $other holds, a container's own children likewise, and open for nothing: a branch
-	// that may take away what $other holds but adds no name to it (a subclass read strictly, design-rulings.md
-	// 2026-12-08).
+	/**
+	 * This shape with only the names $other holds, a container's own children likewise, and open for nothing: a branch
+	 * that may take away what $other holds but adds no name to it (a subclass read strictly).
+	 */
 	public function restrictedTo(self $other): self
 	{
 		$containers = [];
@@ -526,9 +495,10 @@ final class FormShape
 			|| isset($this->componentTypes[$name]);
 	}
 
-	// Branches of unrelated classes (each return of a factory creating another form) are their deepest common class,
-	// which the component tree narrows to the classes the branches create; related ones keep the narrower, as merging
-	// does, for an arm resolving the class less precisely than another.
+	/**
+	 * The class of two branches: the deepest common class of unrelated ones (the component tree narrows it to the
+	 * classes the branches create), the narrower of related ones.
+	 */
 	private function joinClassName(?string $other): ?string
 	{
 		if ($this->className === null || $other === null) {
@@ -577,16 +547,12 @@ final class FormShape
 	}
 
 	/**
-	 * $unrecorded is what a child held by one side with NO presence entry of its own means. It is
-	 * HAPPENS for containers and replicators, whose every producer records presence, and MAYBE for
-	 * componentTypes, whose axis is younger and carries no |null redundancy behind it - see
-	 * componentTypePresence().
-	 *
 	 * @param array<int|string> $names
 	 * @param array<int|string, string> $presenceA
 	 * @param array<int|string, string> $presenceB
 	 * @param array<int|string, mixed> $childrenA
 	 * @param array<int|string, mixed> $childrenB
+	 * @param string $unrecorded the presence of a child one side holds with no presence entry of its own
 	 * @return array<int|string, string>
 	 */
 	private static function joinPresence(
@@ -650,10 +616,8 @@ final class FormShape
 			$optionalMarker = ($this->replicatorPresence[$name] ?? Certainty::HAPPENS) === Certainty::MAYBE ? '?' : '';
 			$repInner = $rep->getInner();
 			$repOwn = $rep->getOwn();
-			// Included whenever non-trivial so that two shapes differing ONLY in a replicator's own
-			// children (content or open/closed state) never describe identically - FormShapeType::
-			// equals() compares describe(precise()), and union dedup (FormShape::merge()/joinBranch())
-			// relies on that comparison to never silently collapse two distinct own shapes into one.
+			// Shapes differing only in a replicator's own children must describe differently: equals() and union
+			// dedup compare descriptions.
 			$ownSuffix = self::isTrivialOwn($repOwn)
 				? ''
 				: '+own' . $repOwn->getClassName() . $repOwn->describe($level, $withValidated);

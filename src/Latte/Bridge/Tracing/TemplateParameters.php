@@ -8,7 +8,9 @@ use ReflectionNamedType;
 use ReflectionUnionType;
 use function is_a;
 
-// A method declaring a parameter of a template class renders, where it does, what its callers pass.
+/**
+ * The template-class parameters of a method: where it renders one, it renders what its callers pass.
+ */
 final class TemplateParameters
 {
 

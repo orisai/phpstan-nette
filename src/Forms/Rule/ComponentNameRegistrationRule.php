@@ -22,34 +22,8 @@ use function sprintf;
 use function strncmp;
 
 /**
- * The registration-side half of ComponentPath's name check. Every read path already consults
- * ComponentPath::isValidSegment() — a name that cannot exist resolves to nothing there — but the
- * WRITE side said nothing at all, even though `Nette\ComponentModel\Container::addComponent()`
- * applies the identical regexp and THROWS
- * `Nette\InvalidArgumentException: Component name must be non-empty alphanumeric string, '…' given.`
- * `$form->addText('bad name')` is a guaranteed runtime failure on the very first render, and it was
- * silent.
- *
- * Only a name the call site states as a single constant string is judged. A computed one degrades
- * silently: this rule never guesses at a name it cannot read, so a legal dynamic name is never
- * reported, and an illegal one is simply not caught here.
- *
- * A call has to clear three gates together before its argument is even looked at, and all three are
- * load-bearing. The receiver must be a `Nette\ComponentModel\Container` (only a container registers
- * children); the method must have a parameter literally called `name`, which is what excludes
- * `addRule()`, `addCondition()`, `addFilter()`, `addError()` and `addGroup($caption)` without a
- * whitelist and what finds `addComponent()`'s SECOND parameter as readily as a factory's first; and
- * the method must RETURN an `IComponent`, i.e. hand back the thing it just registered.
- *
- * That last gate is the one measurement forced. A parameter called `$name` is not evidence of a
- * component name: `Ublaboo\DataGrid\DataGrid::addAction($key, $name, …)` and its addColumn* siblings
- * call their human-readable COLUMN TITLE `$name`, and DataGrid is a `Nette\Application\UI\Control`,
- * hence a container — without the return-type gate they produced 63 false positives across this
- * project's corpus, on titles like `'ID faktury'`. Ublaboo's columns extend a plain
- * `FilterableColumn`, never `IComponent`, so returning what was registered is exactly the property
- * that separates a real registration from a look-alike. Gating on the DECLARING class instead was
- * tried and rejected: it restricts the rule to Nette's own two container classes and misses every
- * project that wraps `addContainer()`/`addDynamic()` in a trait of its own — the common case here.
+ * Reports a constant component name `Container::addComponent()` rejects, given to a container method with a `$name`
+ * parameter that returns an `IComponent`.
  *
  * @implements Rule<MethodCall>
  */
@@ -147,8 +121,7 @@ final class ComponentNameRegistrationRule implements Rule
 		$cursor = 0;
 		foreach ($node->getArgs() as $arg) {
 			if ($arg->unpack) {
-				// A spread makes every following position unknowable; the name may or may not be
-				// inside it, so nothing about this call can be judged.
+				// A spread makes every following position unknowable, so nothing about this call can be judged.
 				return null;
 			}
 

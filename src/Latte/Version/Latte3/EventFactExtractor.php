@@ -11,8 +11,10 @@ use function in_array;
 use function is_string;
 use function strpos;
 
-// TemplateFactExtractor (Latte 2 tokens) over the event stream: include edges, block/define names,
-// top-level {var}/{default}, block-body {varType} contracts and the per-line macro map.
+/**
+ * TemplateFactExtractor over the event stream: include edges, block/define names, top-level {var}/{default},
+ * block-body {varType} contracts and the per-line macro map.
+ */
 final class EventFactExtractor
 {
 

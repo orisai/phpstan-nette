@@ -5,8 +5,10 @@ namespace OriPhpstan\Nette\Latte\Bridge;
 use function strpos;
 use function substr;
 
-// A renderer that is not a class: a PHP file whose top-level statements and functions render templates, named by
-// its path as the discovery store names files - a name no class can have.
+/**
+ * A renderer that is not a class: a PHP file whose top-level statements and functions render templates, named by its
+ * path as the discovery store names files, a name no class can have.
+ */
 final class ScriptUnit
 {
 

@@ -19,10 +19,9 @@ final class IncludeContractChecker
 
 	private const DYNAMIC_EXTENDS_TAGS = ['extends', 'layout'];
 
-	// {include #block}/{include block} and {embed #block}/{embed block} compile to the same
-	// renderBlock() dispatch (BlockMacros::macroInclude/macroEmbed) and are checked identically
-	// here - the file-form of {embed 'file.latte'} never reaches this method (its kind is
-	// KIND_STATIC_FILE, routed through checkDeclaredVars() instead).
+	/**
+	 * The tags whose block form compiles to the same `renderBlock()` dispatch.
+	 */
 	private const STATIC_BLOCK_TAGS = ['include', 'embed'];
 
 	private TemplateEdgeIndex $index;
@@ -78,9 +77,6 @@ final class IncludeContractChecker
 			}
 		}
 
-		// cutCycleEdges() excludes depth-cap cuts by construction (see ContextResolver::
-		// depthCapCuts()) - a >DEPTH_CAP-deep non-cyclic chain's cut is DFS-order-dependent, so
-		// reporting it here would make orisai.nette.latte.includeCycle worker/traversal-order-dependent.
 		foreach ($this->contextResolver->cutCycleEdges() as $cut) {
 			if ($cut['includer'] !== $projectRelativePath) {
 				continue;
@@ -145,9 +141,10 @@ final class IncludeContractChecker
 		return $this->checkDeclaredVars($projectRelativePath, $site, $contexts);
 	}
 
-	// `{include block from file}`: the block of a new template of the file, whatever includes or extends the includer.
-
 	/**
+	 * Checks `{include block from file}`: the block of a new template of the file, whatever includes or extends the
+	 * includer.
+	 *
 	 * @param list<TemplateContext> $contexts
 	 * @return list<Diagnostic>
 	 */
@@ -184,8 +181,6 @@ final class IncludeContractChecker
 		];
 	}
 
-	// A target outside the analysed paths is read for its header (TemplateEdgeIndex::headerFile()); one PHPStan's
-	// excludePaths leave out is not read at all, as PHPStan reads no file it excludes.
 	private function unknownIncludeMessage(IncludeTarget $site): string
 	{
 		$resolvedPath = (string) $site->getResolvedPath();
@@ -225,13 +220,7 @@ final class IncludeContractChecker
 			return [];
 		}
 
-		// Zero incoming edges OR `@`-prefixed basename: an unreachable block here is unknowable,
-		// not definite (OPEN, never false-close). Discovery edges close neither half - the store
-		// links only templates whose renderer the walk could resolve, so a template no edge names
-		// may still be rendered through wiring it could not chase, and a layout's extender set -
-		// which is what contributes the layout's declared blocks - is provably incomplete, leaving
-		// any slot declared behind an unlinked extender falsely unreachable. Pinned by
-		// DiscoveryEdgeIngestionTest::testAtPrefixedLayoutKeepsItsValveDespiteIncomingEdges.
+		// Discovery edges close neither case: the store does not know every renderer, nor every extender of a layout.
 		$basename = basename($projectRelativePath);
 		$unreached = $this->index->incomingEdges($projectRelativePath) === [];
 		if ($unreached || $basename[0] === '@') {
@@ -264,15 +253,10 @@ final class IncludeContractChecker
 		];
 	}
 
-	// Block-edge counterpart of checkDeclaredVars() below: same per-context provided-scope
-	// computation and the same checkDeclaredVar()/checkMismatch() definite-NO/all-contexts
-	// machinery, only the CONTRACT (declared vars) and the target's identity resolve differently
-	// - a block target has no resolvedPath (see IncludeTarget::KIND_STATIC_BLOCK), so it must be
-	// found by name through the block graph instead. checkStaticBlock() only checks REACHABILITY
-	// (does the name exist at all); this checks the found block's own INPUT CONTRACT, so the two
-	// run independently and their diagnostics are merged by the caller.
-
 	/**
+	 * Checks a block include against the input contract of the block found by name, as `checkDeclaredVars()` does for
+	 * a file; `checkStaticBlock()` checks that the block exists.
+	 *
 	 * @param list<TemplateContext> $contexts
 	 * @return list<Diagnostic>
 	 */
@@ -280,10 +264,7 @@ final class IncludeContractChecker
 	{
 		$blockName = $site->getRawTarget();
 
-		// A block name reachable through more than one distinct defining file (layout-chain
-		// ancestors, extender overrides, diamond imports) has no single contract to check
-		// against - never guess which one applies (OPEN, the same "ambiguous target" discipline
-		// checkDeclaredVar's own per-context valve already applies one dimension over).
+		// A block defined in more than one file has no single contract; checkBlockContract() checks none.
 		$origins = $this->index->reachableBlockOrigins($projectRelativePath)[$blockName] ?? [];
 
 		return $this->checkBlockContract($projectRelativePath, $site, $contexts, $blockName, $origins, true);
@@ -327,12 +308,6 @@ final class IncludeContractChecker
 
 		$diagnostics = [];
 		foreach ($resolved['contract'] as $name => $declaredType) {
-			// Reuses checkDeclaredVar()'s existing $defaultNames exemption vehicle: for a
-			// same-file param-less block, a body-varType name absent from EdgeScope's own
-			// approximation might still genuinely arrive via get_defined_vars() (ambient reach
-			// this checker can't see), so the MISSING report alone is suppressed for it here -
-			// checkMismatch() is never gated by this, so an explicitly-visible wrong-typed value
-			// still reports (same visibility channel cross-file blocks use).
 			$missingExempt = in_array($name, $resolved['missingExempt'], true) ? [$name] : [];
 
 			$diagnostics = array_merge(
@@ -353,13 +328,11 @@ final class IncludeContractChecker
 		return $diagnostics;
 	}
 
-	// Block contract = own {define}/{block} params without a default, union the block body's own
-	// depth-0 {varType}s (DeclaredVarsResolver::forBlock() - never the file's own top-level
-	// declarations, and never an outer block's, even when nested). A name declared both ways is
-	// settled by the varType, applied last: the more specific local override wins.
-
 	/**
-	 * @return array{contract: array<string, string>, missingExempt: list<string>, ownParamNames: list<string>}
+	 * A block's contract: its own params without a default and the `{varType}`s at its body's top level, which win a
+	 * name declared both ways.
+	 *
+	 * @return array{contract: array<string, string>, missingExempt: list<string>, ownParamNames: list<string>} `missingExempt`: names not reported as missing
 	 */
 	private function blockContract(string $absoluteFile, string $blockName, IncludeTarget $site, bool $sameFile): array
 	{
@@ -381,28 +354,14 @@ final class IncludeContractChecker
 		$bodyVarTypes = $this->declaredVarsResolver->forBlock($absoluteFile, $blockName);
 		$contract = array_merge($paramContract, $bodyVarTypes);
 
-		// A block's own params bind POSITIONALLY at the call site (BlockDispatchEliminator's own
-		// direct-call rewrite matches by position); ArgTyper only types `name: expr`/`name =>
-		// expr` pairs, so a bare positional argument for one of these names is invisible to the
-		// provided-scope computation below. Trusting an unrelated same-named ambient value in
-		// that case would risk a false report against a variable the block never actually
-		// receives this way (a declared param always shadows ambient reach for its own name) -
-		// never guess, drop the own-param names from this edge's MERGED contract entirely
-		// instead. Applying the drop before the merge is not enough: an own param that also
-		// carries a body {varType} (the untyped-own-param + body-varType pairing this feature
-		// blesses) would have its name re-added by the merge above, undoing the drop.
+		// Dropped after the merge, which would re-add a param that also has a body varType.
 		if ($paramContract !== [] && $this->argTyper->hasPositionalArgs($site)) {
 			foreach (array_keys($paramContract) as $name) {
 				unset($contract[$name]);
 			}
 		}
 
-		// Same-file, PARAM-LESS dispatch also reaches the block via real Latte's universal
-		// get_defined_vars()+extract($ʟ_args) prolog - a body-varType name absent from EdgeScope's
-		// own approximation (the includer's formally-declared vars only, never ambient
-		// loop/conditional locals) might still genuinely arrive this way, so only the MISSING
-		// report is exempted for it below; checkMismatch() stays unconditional (an own param never
-		// gets this fallback at all, so it's never exempted either).
+		// A same-file param-less block also gets the includer's ambient locals, which the analysis does not see.
 		$missingExempt = $sameFile && $ownParams === [] ? array_keys($bodyVarTypes) : [];
 
 		return ['contract' => $contract, 'missingExempt' => $missingExempt, 'ownParamNames' => $ownParamNames];
@@ -450,20 +409,10 @@ final class IncludeContractChecker
 		return $diagnostics;
 	}
 
-	// F4 (carried from declaration consistency): the ONLY caller passing a non-empty
-	// $ownParamNames is checkBlockDeclaredVars() - a file target has no own-param concept at all,
-	// so checkDeclaredVars() below always leaves this at its default (no gate applied). EdgeScope
-	// itself stays param-unaware by design (its own drift-warning comment is the single source of
-	// truth for what an edge nominally provides, shared verbatim with ContextResolver, which never
-	// even sees block-target sites - TemplateEdgeIndex only populates incoming edges for
-	// KIND_STATIC_FILE); the own-param restriction is knowledge only this checker has (via
-	// blockContract()'s own DeclarationScanner read), so it is applied here, as a strictly
-	// narrowing filter on EdgeScope's already-computed result, never inside EdgeScope.
-
 	/**
 	 * @param list<TemplateContext> $contexts
-	 * @param list<string> $defaultNames
-	 * @param list<string> $ownParamNames
+	 * @param list<string> $defaultNames names not reported as missing
+	 * @param list<string> $ownParamNames a block target's own params, which restrict what its arguments provide
 	 * @return list<Diagnostic>
 	 */
 	private function checkDeclaredVar(
@@ -501,13 +450,7 @@ final class IncludeContractChecker
 				$opener = null;
 			}
 
-			// BlockMacros::extractMethod drops the universal extract($ʟ_args) fallback the moment a
-			// block declares even one own param (CrossFileScopeParityTest::
-			// testOwnParamBlockNeverExtractsUnmatchedExtraArg) - a named arg that matches none of
-			// the target's own params is a genuine extra there and must not count as provided.
-			// Falls back to the ambient (context-inherited) value for the same name when one
-			// exists, rather than deleting it outright: that ambient contribution is a separate,
-			// already-established mechanism this fix must not touch.
+			// A block with own params does not extract the other named args; the ambient value of the name stays.
 			if ($ownParamNames !== []) {
 				$ambientVars = $context->getVars();
 				foreach ($namedKeys as $extraName => $extraType) {
@@ -525,12 +468,6 @@ final class IncludeContractChecker
 				}
 			}
 
-			// Overlaid (narrowed) provided types feed this definite-NO check below. A narrowed type
-			// is always a subset of the wide one EdgeScope alone would give, so checkMismatch()'s
-			// isSuperTypeOf()->no() can only ever gain new definite mismatches here, never lose a
-			// real one or manufacture a false one - narrowing an already-disjoint type keeps it
-			// disjoint, and narrowing a partially-overlapping (maybe) type can only shrink it toward
-			// or into full disjointness, never the reverse.
 			$vars = $scopeVars;
 			if ($includerAbsolute !== null) {
 				$overlaid = $this->capturedOverlay->overlay(
@@ -673,8 +610,7 @@ final class IncludeContractChecker
 				return [];
 			}
 
-			// Only a definite NO is reported; a maybe (e.g. a wider provided union that partially
-			// overlaps the declared type) is ambiguous and stays silent (OPEN).
+			// Only a definite no is reported, a maybe stays silent.
 			if (!$declared->isSuperTypeOf($provided)->no()) {
 				return [];
 			}
@@ -695,12 +631,8 @@ final class IncludeContractChecker
 		];
 	}
 
-	// Only top-level (unconditional) {default} names count: one nested inside {if}/{foreach}
-	// doesn't guarantee the variable is actually set, so trusting it here would turn a real
-	// missing-variable bug into a false negative.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the names of the top-level `{default}`s, as a nested one does not guarantee the variable
 	 */
 	private function defaultNamesFor(string $absoluteFile): array
 	{

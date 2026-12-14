@@ -9,10 +9,10 @@ use function array_pop;
 use function preg_match;
 use function preg_match_all;
 
-// The variable names a template can read: every `$name` its source spells and the sources of the templates it
-// includes, embeds, imports or extends, transitively - an over-approximation, since a variable is only ever read in
-// Latte through `$name`. A template spelling a variable variable, `${…}`, get_defined_vars(), extract() or compact()
-// can read anything (null); a dynamic include target is not followed by the analysis, so it reads nothing modelled.
+/**
+ * The variable names a template can read: every `$name` spelled in its source and, transitively, in the templates
+ * it includes, embeds, imports or extends; a dynamic include target is not followed.
+ */
 final class MentionedVariables
 {
 
@@ -37,7 +37,8 @@ final class MentionedVariables
 	}
 
 	/**
-	 * @return array<string, true>|null
+	 * @return array<string, true>|null null when a variable variable, `${…}`, get_defined_vars(), extract() or compact()
+	 *   can read anything
 	 */
 	public function forTemplate(string $projectRelativePath): ?array
 	{

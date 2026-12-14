@@ -13,14 +13,17 @@ use OriPhpstan\Nette\Latte\Version\Latte2\TemplateFactExtractor;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use ReflectionMethod;
 
-// The one version switch. It holds nothing but the installed versions and is only ever asked at
-// first use (LatteVersionAdapterAccessor::get(), CustomsHarvester::harvest()), never at container
-// build, so an unsupported install is LatteConfigurationCheck's message rather than a crash.
+/**
+ * The one version switch, asked only at first use, never at container build, so an unsupported install is
+ * LatteConfigurationCheck's message rather than a crash.
+ */
 final class LatteVersionAdapterFactory
 {
 
-	// Resolved at runtime only: the Latte 3 classes are analysed under their own profile and stay
-	// out of the default one's type-checked graph.
+	/**
+	 * Resolved at runtime only: the Latte 3 classes are analysed under their own profile and stay
+	 * out of the default one's type-checked graph.
+	 */
 	private const LATTE3_ADAPTER_CLASS = 'OriPhpstan\Nette\Latte\Version\Latte3\Latte3Adapter';
 
 	private const LATTE3_ENGINE_READER_CLASS = 'OriPhpstan\Nette\Latte\Version\Latte3\Latte3EngineReader';

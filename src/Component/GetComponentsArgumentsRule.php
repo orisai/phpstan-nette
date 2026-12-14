@@ -13,10 +13,10 @@ use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use function sprintf;
 
-// nette/component-model 4 (the getComponents(): array release) throws DeprecatedException when the first argument (the
-// recursive flag) or the second (a filter type) is truthy, as 3.x read them.
-
 /**
+ * Reports a truthy first argument (the recursive flag) or second argument (a filter type) of getComponents(), for which
+ * nette/component-model 4 throws DeprecatedException.
+ *
  * @implements Rule<MethodCall>
  */
 final class GetComponentsArgumentsRule implements Rule

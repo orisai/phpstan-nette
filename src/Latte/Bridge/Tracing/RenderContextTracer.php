@@ -79,10 +79,10 @@ use function substr;
 use function usort;
 use const SORT_STRING;
 
-// The renders of a renderer, path by path: the presenter or control lifecycle composed over the method
-// summaries, or a script's top level and its functions, every observed render of a template object with what is
-// registered on it at that moment.
 /**
+ * The renders of a renderer, path by path, over its lifecycle or a script's top level and functions: every observed
+ * render of a template object with what is registered on it at that moment.
+ *
  * @phpstan-type ClassWide array{assignments: array<string, AssignmentFact>, filters: array<string, CallableFact>, functions: array<string, CallableFact>, openFilterSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, openFunctionSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, renderSites: list<RenderSiteFact>}
  */
 final class RenderContextTracer
@@ -222,7 +222,9 @@ final class RenderContextTracer
 		}
 	}
 
-	// Forgets what the traces kept of the summaries' nodes, with the summaries.
+	/**
+	 * Forgets what the traces kept of the summaries' nodes, with the summaries.
+	 */
 	public function release(): void
 	{
 		$this->bodies = [];
@@ -231,10 +233,10 @@ final class RenderContextTracer
 		$this->summaries->release();
 	}
 
-	// A script's way:its top-level statements under the label, and each function it declares that they do not
-	// call, entered from outside.
-
 	/**
+	 * A script's ways: its top-level statements under the label, and each function it declares that they do not call,
+	 * entered from outside.
+	 *
 	 * @param list<array{string, Function_}> $functions
 	 * @param PhpClosure(string): string $relativize
 	 * @param list<string> $readSet
@@ -764,21 +766,18 @@ final class RenderContextTracer
 		}
 	}
 
-	// The methods of the last traced class its paths ran (LatteTraceHooks::getBodies()).
-
 	/**
-	 * @return list<array{ClassMethod, ClassReflection, string}>
+	 * @return list<array{ClassMethod, ClassReflection, string}> the methods of the last traced class its paths ran
 	 */
 	public function getBodies(): array
 	{
 		return $this->bodies;
 	}
 
-	// Where each path of the last traced class ended: the way into the class it took (an action, a render method, a
-	// method called from outside), the view a presenter path sent, whether it failed, and the lifecycle sites it ran
-	// (LatteTraceHooks::getSites()), true where every path joined into it ran them.
-
 	/**
+	 * Where each path of the last traced class ended: the way into the class it took, the view a presenter path sent,
+	 * whether it failed, and the lifecycle sites it ran, true where every path joined into it ran them.
+	 *
 	 * @return list<array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, renders: list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>, fileSite: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}>
 	 */
 	public function getLifecycleStates(): array
@@ -786,7 +785,9 @@ final class RenderContextTracer
 		return $this->lifecycleStates;
 	}
 
-	// How many times the traces of this tracer entered a body (Composer::getBodiesEntered()).
+	/**
+	 * How many times the traces of this tracer entered a body.
+	 */
 	public function getBodiesEntered(): int
 	{
 		return $this->bodiesEntered;
@@ -800,9 +801,9 @@ final class RenderContextTracer
 		return $this->lifecycleSites;
 	}
 
-	// The renders a path ran: the file each rendered and, for the renderer's own template, the setFile() site that set it.
-
 	/**
+	 * The renders a path ran: the file each rendered and, for the renderer's own template, the setFile() site that set it.
+	 *
 	 * @return list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>
 	 */
 	private static function rendersOf(TemplateTraceState $domain): array
@@ -833,10 +834,10 @@ final class RenderContextTracer
 		return false;
 	}
 
-	// A path that redirects renders nothing, so it lowers nothing of what the paths sending a template register; a
-	// response the trace cannot tell from a template render still counts. With no path sending one, every path counts.
-
 	/**
+	 * The paths that may render: all but the redirecting ones, a response the trace cannot tell from a template render
+	 * included; every path when none sends a template.
+	 *
 	 * @param list<PathState> $states
 	 * @return list<PathState>
 	 */
@@ -877,12 +878,10 @@ final class RenderContextTracer
 		return $kept;
 	}
 
-	// The template objects other than its own a path of the renderer hands on to be rendered outside the trace - stores
-	// or hands to code the trace does not read - as they are where the path ends. One per way into the class and file,
-	// what each path of the way holding the object registered on it joined; a path that never created the object takes
-	// nothing from it. The renderer's own template has the render contexts and the class-wide registrations.
-
 	/**
+	 * The template objects other than its own the renderer's paths hand on to be rendered outside the trace, as they
+	 * are where the paths end: one per way into the class and file, the registrations of its paths joined.
+	 *
 	 * @param list<PathState> $states
 	 * @param PhpClosure(string): string $relativize
 	 * @return list<RenderContextFact>
@@ -997,28 +996,27 @@ final class RenderContextTracer
 		return $declaring . '::' . $entry . '()';
 	}
 
-	// The template objects each way into the last traced class hands on at its end (endContexts()).
-
 	/**
-	 * @return list<RenderContextFact>
+	 * @return list<RenderContextFact> the template objects each way into the last traced class hands on at its end
 	 */
 	public function getEndContexts(): array
 	{
 		return $this->endContexts;
 	}
 
-	// Whether the last traced class is a presenter whose lifecycle has paths: its own template is rendered only by the
-	// sends the trace observes, so a template no traced render reaches is rendered elsewhere if at all.
+	/**
+	 * Whether the last traced class is a presenter whose lifecycle has paths: its own template is rendered only by the
+	 * sends the trace observes, so a template no traced render reaches is rendered elsewhere if at all.
+	 */
 	public function isLifecycleTraced(): bool
 	{
 		return $this->lifecycleTraced;
 	}
 
-	// What the class registers on its template objects wherever its paths do it: certain when every path of one way
-	// into the class's code - an action, a render method, a method called from outside - returning from it does, maybe
-	// otherwise. The renderer's registrations where no render of it is seen.
-
 	/**
+	 * What the class registers on its template objects wherever its paths do it: certain when every returning path of
+	 * one way into the class's code does, maybe otherwise; the renderer's registrations where no render of it is seen.
+	 *
 	 * @param list<PathState> $states
 	 * @return ClassWide
 	 */
@@ -1197,8 +1195,10 @@ final class RenderContextTracer
 		return array_values($facts);
 	}
 
-	// The call the way into the renderer's code makes that a render of a template object the trace follows from its
-	// creation is inside of, where no path of the trace passes an object it does not follow there.
+	/**
+	 * The call of the way into the renderer's code that a render of a template object followed from its creation is
+	 * inside of, where no path of the trace passes an object it does not follow there.
+	 */
 	private function passedAt(TemplateObservation $observation, TemplateEffects $effects): ?string
 	{
 		$through = $observation->getThrough();
@@ -1214,11 +1214,10 @@ final class RenderContextTracer
 			: $this->callIndex->siteAt($file, (int) $position);
 	}
 
-	// A template object the method received in a parameter it never writes is what its callers pass: in a closed
-	// project, or for a private method, where every call of it is written when the analysed files hold them all and
-	// nothing but a written call reaches the method (callersOf()).
-
 	/**
+	 * A template object the method received in a parameter it never writes is what its callers pass: in a closed
+	 * project, or for a private method, where every call of it is written.
+	 *
 	 * @return list<string>|null
 	 */
 	private function callers(TemplateObservation $observation, TemplateEffects $effects, ClassReflection $class): ?array
@@ -1243,11 +1242,10 @@ final class RenderContextTracer
 		return $sites === null ? null : $this->throughRelays($sites, true, []);
 	}
 
-	// A template object the method received in a parameter is what the callers of the method pass, in any project: for
-	// a method whose `@orisai-latte-generic-render` names the parameter, or one called by methods rendering what their
-	// callers pass, the calls of it that may run, through those methods.
-
 	/**
+	 * A template object the method received in a parameter is what its callers pass, in any project: for a method whose
+	 * `@orisai-latte-generic-render` names the parameter, or one called by such methods, through those methods.
+	 *
 	 * @return list<string>|null
 	 */
 	private function generic(TemplateObservation $observation, TemplateEffects $effects, ClassReflection $class): ?array
@@ -1276,10 +1274,10 @@ final class RenderContextTracer
 			: null;
 	}
 
-	// A call made in a method rendering what its callers pass is each of the calls of that method; where every way in
-	// must be known, only through a method whose every call is written.
-
 	/**
+	 * A call made in a method rendering what its callers pass is each of the calls of that method; where every way in
+	 * must be known, only through a method whose every call is written.
+	 *
 	 * @param list<string> $sites
 	 * @param array<string, true> $visited
 	 * @return list<string>
@@ -1386,20 +1384,18 @@ final class RenderContextTracer
 		return false;
 	}
 
-	// The methods of the last traced class no path calls that change the view or the own template's file.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the methods of the last traced class no path calls that change the view or the own
+	 *   template's file
 	 */
 	public function getRenderTargetOpeners(): array
 	{
 		return $this->renderTargetOpeners;
 	}
 
-	// The files the renders of the last traced class name, absolute: literal paths and patterns, with the view.
-
 	/**
-	 * @return list<array{kind: string, path: string, view: string|null}>
+	 * @return list<array{kind: string, path: string, view: string|null}> the files the renders of the last traced class
+	 *   name, absolute: literal paths and patterns, with the view
 	 */
 	public function getRenderTargets(): array
 	{
@@ -1414,19 +1410,17 @@ final class RenderContextTracer
 		return $this->located;
 	}
 
-	// The files those methods set on the own template.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the files the methods of getRenderTargetOpeners() set on the own template
 	 */
 	public function getOpenedFiles(): array
 	{
 		return $this->openedFiles;
 	}
 
-	// Ordered by what does not move with a line shift, so the facts a template tracks without sites stay the same.
-
 	/**
+	 * The data without sites, so the facts a template tracks stay the same when lines shift.
+	 *
 	 * @param array<mixed> $data
 	 * @return array<mixed>
 	 */
@@ -1631,8 +1625,10 @@ final class RenderContextTracer
 		return $methods;
 	}
 
-	// A constructor promoting a parameter into the renderer's template property: the template is what its callers pass,
-	// stored as the constructor starts, where no statement of the trace writes it.
+	/**
+	 * A constructor promoting a parameter into the renderer's template property: the template is what its callers pass,
+	 * stored as the constructor starts, where no statement of the trace writes it.
+	 */
 	private function promotedTemplate(ClassReflection $class): ?string
 	{
 		$constructor = $class->getNativeReflection()->getConstructor();
@@ -1656,8 +1652,10 @@ final class RenderContextTracer
 		return null;
 	}
 
-	// A static method creating an object of the class (`new self`, `new static`, `new` of its name), whose template is
-	// the renderer's (TemplateEffects::isCreatedRenderer()).
+	/**
+	 * Whether a static method creates an object of the class (`new self`, `new static`, `new` of its name), whose
+	 * template is the renderer's.
+	 */
 	private function createsItsClass(ReflectionMethod $method, ClassReflection $class): bool
 	{
 		$file = $method->getFileName();
@@ -1678,10 +1676,10 @@ final class RenderContextTracer
 		) !== null;
 	}
 
-	// A method no outside code can call - not public, and named by no callable in its file - runs only where a traced
-	// call enters it, with the arguments that call binds.
-
 	/**
+	 * Whether a method runs only where a traced call enters it: no outside code can call it, as it is not public and no
+	 * callable in its file names it.
+	 *
 	 * @param array<string, true> $called
 	 */
 	private function runsOnlyThroughItsCalls(ReflectionMethod $method, array $called): bool
@@ -1715,9 +1713,9 @@ final class RenderContextTracer
 		return true;
 	}
 
-	// The first-party methods of the class no path entered: called from outside at times nothing proves.
-
 	/**
+	 * The first-party methods of the class no path entered: called from outside at times nothing proves.
+	 *
 	 * @param list<ReflectionMethod> $all
 	 * @param array<string, true> $entered
 	 * @return list<ReflectionMethod>
@@ -1815,7 +1813,9 @@ final class RenderContextTracer
 		return $into;
 	}
 
-	// What an outside caller may have registered before the render, unless the path itself always did.
+	/**
+	 * The registry with what an outside caller may have registered before the render, unless the path itself always did.
+	 */
 	private static function withMaybe(TemplateRegistry $registry, TemplateRegistry $external): TemplateRegistry
 	{
 		foreach ([TemplateRegistry::FILTER, TemplateRegistry::FUNCTION, TemplateRegistry::TAG] as $type) {

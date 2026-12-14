@@ -3,10 +3,8 @@
 namespace OriPhpstan\Nette\Latte\Testing;
 
 /**
- * Debug helper: prints, for every context this template is analyzed under, $var's effective type
- * and which source contributed it (declared/arg/captured/topLevel/default - see
- * ContextResolver::edgeProvenance and DeclaredVarsResolver::provenanceForFile), plus a final union
- * summary across all contexts. No-op at runtime - only LatteDebugDumpRule acts on it.
+ * Debug helper reported by LatteDebugDumpRule: the variable's type and its source in every context of the current
+ * template, and their union.
  *
  * @param mixed $var
  */

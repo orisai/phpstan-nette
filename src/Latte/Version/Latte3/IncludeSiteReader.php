@@ -24,9 +24,10 @@ use function strpos;
 use function substr;
 use function trim;
 
-// One include-family tag -> the IncludeTarget Latte 2's token extractor produced for it: the target
-// word as written (dequoted, '#'-stripped for a block), classified by the node Latte 3 chose, and
-// the argument text after it with the escape-filter suffix left out.
+/**
+ * Reads the IncludeTarget of an include-family tag as Latte 2's token extractor did: the target word as written,
+ * classified by the node Latte 3 chose, and the argument text before the escape-filter suffix.
+ */
 final class IncludeSiteReader
 {
 
@@ -118,7 +119,10 @@ final class IncludeSiteReader
 		);
 	}
 
-	// `{include block from file}` renders the block of a new template of the file: the site is the file's edge.
+	/**
+	 * Reads `{include block from file}`, which renders the block of a new template of the file: the site is the file's
+	 * edge.
+	 */
 	private static function readBlockFrom(
 		IncludeBlockNode $node,
 		TagRecord $record,
@@ -161,10 +165,8 @@ final class IncludeSiteReader
 		);
 	}
 
-	// What each node's create() consumes before its name expression.
-
 	/**
-	 * @return callable(TagParser): void
+	 * @return callable(TagParser): void what the node's create() consumes before its name expression
 	 */
 	private static function prefixFor(Node $node): callable
 	{
@@ -216,8 +218,10 @@ final class IncludeSiteReader
 		return null;
 	}
 
-	// Everything after the name up to the filter suffix: Latte 2's fetchWord() consumed the
-	// separating comma and joined the rest. `with blocks` is Latte 3 syntax with no Latte 2 spelling.
+	/**
+	 * The argument text after the name up to the filter suffix, without the separating comma, as Latte 2's
+	 * fetchWord() read it.
+	 */
 	private static function argsSource(Node $node, TagRecord $record, string $source, int $nameEnd): string
 	{
 		$end = $record->getEndOffset();

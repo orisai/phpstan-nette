@@ -11,9 +11,7 @@ use function sha1;
 final class LatteCodeVersion
 {
 
-	// Every area the Latte code can load (CodeVersionSaltReachTest). An area left out here would go on
-	// serving entries its own bug fixes never invalidate. A consumer outside Latte writing entries of
-	// its own salts their keys itself.
+	/** The source areas the Latte code can load, digested into the cache version. */
 	public const SALTED_PACKAGES = ['Component/Model', 'Component/Shape', 'Configuration', 'DicTracing', 'Latte', 'NetteTracing', 'Support'];
 
 	private static ?string $version = null;
@@ -60,10 +58,7 @@ final class LatteCodeVersion
 		return sha1($serialized);
 	}
 
-	// The cached shapes are the family's (line marker, forms bridge, eliminator pattern set), so the
-	// family joins the identity next to the raw versions it is derived from. An unsupported line
-	// never compiles a template (LatteConfigurationCheck), but the cache directory is still named before
-	// the guard reports.
+	/** The shape family id, empty for a Latte line the configuration check rejects. */
 	private static function familyId(string $latteVersion, ?string $formsVersion): string
 	{
 		return ShapeFamily::supports($latteVersion) ? ShapeFamily::detect($latteVersion, $formsVersion)->id() : '';

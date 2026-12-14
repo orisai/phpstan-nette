@@ -2,8 +2,10 @@
 
 namespace OriPhpstan\Nette\Component\Tracing;
 
-// What the paths reaching one parent accessor call say of its receiver: detached on every one of them, detached on
-// some (and why not on all), or on none.
+/**
+ * What the paths reaching one parent accessor call say of its receiver: detached on every one of them, detached on some
+ * (and why not on all), or on none.
+ */
 final class AttachmentVerdict
 {
 
@@ -11,16 +13,24 @@ final class AttachmentVerdict
 
 	public const DETACHED = 1;
 
-	// Attached on some path joined into one reaching the call.
+	/**
+	 * Attached on some path joined into one reaching the call.
+	 */
 	public const ATTACHED = AttachmentTraceState::ATTACHED;
 
-	// Handed to or reachable by code the trace does not read.
+	/**
+	 * Handed to or reachable by code the trace does not read.
+	 */
 	public const UNKNOWN = AttachmentTraceState::UNKNOWN;
 
-	// The receiver may be another object than the detached one.
+	/**
+	 * The receiver may be another object than the detached one.
+	 */
 	public const OTHER = 16;
 
-	// Another path reaches the call with a receiver that is not detached.
+	/**
+	 * Another path reaches the call with a receiver that is not detached.
+	 */
 	public const SOME_PATHS = 32;
 
 	private int $reasons = 0;
@@ -29,7 +39,9 @@ final class AttachmentVerdict
 
 	private bool $everywhere = true;
 
-	// The outcome of one path: NOT_DETACHED, DETACHED, or the reasons it is only possibly detached.
+	/**
+	 * @param int $outcome the outcome of one path: NOT_DETACHED, DETACHED, or the reasons it is only possibly detached
+	 */
 	public function withPath(int $outcome): self
 	{
 		$verdict = clone $this;

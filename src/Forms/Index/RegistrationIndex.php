@@ -22,16 +22,8 @@ use function sort;
 use function strcmp;
 
 /**
- * The order-independent fold over every analysed file's registration facts. Reverse maps answer
- * "which sites contribute to interprocedural key K" and a contributor-set fingerprint answers
- * "has that set moved" — both computed once per process from the sorted file universe.
- *
- * $analysedPaths here is wired from the config's declared paths (`%paths%`), not PHPStan's
- * CLI-narrowed `%analysedPaths%` — a single-file/IDE run must still fold the whole project's
- * registrations, never just the one file being analysed.
- *
- * Not final: the file universe is enumerated through the protected enumerateUniverse() seam so a
- * test can drive the fold with an explicit ordering (FileFinder always sorts, so it cannot).
+ * The order-independent fold over the registration facts of every file of the declared paths: the sites contributing
+ * to each interprocedural key, and a fingerprint of each contributor set.
  */
 class RegistrationIndex implements FingerprintValidator
 {
@@ -98,8 +90,7 @@ class RegistrationIndex implements FingerprintValidator
 		$this->analysedPaths = $analysedPaths;
 		$this->fileFinder = $fileFinder;
 		$this->facts = $facts;
-		// Production wires the shared cache so the fold persists once per universe manifest; direct
-		// unit construction omits it to drive the raw fold.
+		// Null only in direct unit construction, which drives the raw fold.
 		$this->cache = $cache;
 		$this->questions = $questions;
 	}
@@ -115,12 +106,8 @@ class RegistrationIndex implements FingerprintValidator
 	}
 
 	/**
-	 * Pass-through edges are stored PRE-CONTAINMENT: the analysed-paths gate belongs on the callee
-	 * method's declaring file, which only reflection resolves, so the reader applies it when it
-	 * resolves the declaring file. The syntactic calleeClass keyed here is the class the
-	 * `$this->callee(...)` call textually sits in; an inherited callee declared in a parent is keyed
-	 * to the child (the collector keys by the reflected declaring class — the documented inheritance
-	 * caveat this fold cannot see without reflection).
+	 * Pass-through edges keyed by the class the call textually sits in, before the analysed-paths gate the reader applies
+	 * on the callee's declaring file.
 	 *
 	 * @return list<array{file: string, fact: RegistrationFact}>
 	 */
@@ -132,12 +119,8 @@ class RegistrationIndex implements FingerprintValidator
 	}
 
 	/**
-	 * Every site in the universe that mutates a component tree through an access to a component of
-	 * this name, keyed by the mutated name alone: the access root is often a local whose class no
-	 * syntactic fold can name, so the owner is carried on the fact and resolved by the caller
-	 * rather than keyed here. The wildcard
-	 * bucket — sites that reached a component through a getter, naming only its owner — answers for
-	 * every name, so it is folded in here rather than left to each caller to remember.
+	 * Every site that mutates a component tree through an access to a component of this name, the wildcard sites
+	 * included; the owner is carried on the fact for the caller to resolve.
 	 *
 	 * @return list<array{file: string, fact: RegistrationFact}>
 	 */
@@ -180,10 +163,9 @@ class RegistrationIndex implements FingerprintValidator
 	}
 
 	/**
-	 * The FingerprintValidator seam DependencyRecorder validates embedding entries through: refold the
-	 * current universe and re-derive the key's contributor fingerprint. Null when the universe cannot be
-	 * enumerated/folded (paths gone, unreadable), so an unverifiable entry is treated as invalid rather
-	 * than served against an unknowable contributor set.
+	 * The key's contributor fingerprint over the current universe, for DependencyRecorder's entry validation.
+	 *
+	 * @return string|null null when the universe cannot be folded, so the entry is treated as invalid
 	 */
 	public function currentFingerprint(string $ipKey): ?string
 	{
@@ -194,8 +176,10 @@ class RegistrationIndex implements FingerprintValidator
 		}
 	}
 
-	// Reads the facts of the files of the universe up to this one ahead of the fold, in the fold's order: of two files
-	// of one source, the first records the shared entry's dependencies, as in the fold.
+	/**
+	 * Reads the facts of the universe's files up to this one ahead of the fold, in the fold's order (of two files of one
+	 * source, the first records the shared entry's dependencies).
+	 */
 	public function prime(string $file): void
 	{
 		if ($this->built) {
@@ -211,8 +195,10 @@ class RegistrationIndex implements FingerprintValidator
 		}
 	}
 
-	// Builds the index in the main process once the pre-analysis pass read every file: a forked worker inherits it, a
-	// spawned one reads the fold this process kept under the universe manifest.
+	/**
+	 * Builds the index in the main process after the pre-analysis pass, for forked workers to inherit and spawned ones
+	 * to read from the cache.
+	 */
 	public function prepare(): void
 	{
 		$this->build();
@@ -239,10 +225,7 @@ class RegistrationIndex implements FingerprintValidator
 
 		$hashes = $this->hashes();
 
-		// The fold is a pure function of the universe's file set + contents; the manifest is the sorted
-		// file => content-hash digest, so any added/removed/edited file moves it. The persisted blob
-		// (keyed by manifest, under the code-versioned cache directory) therefore stays a pure function
-		// of the manifest — cold and warm reconstruct byte-identical maps.
+		// The fold is a pure function of the manifest (sorted file => content hash, config identity).
 		$maps = $this->cache === null
 			? $this->fold($hashes)
 			: $this->cache->rememberRegistrationIndex($this->manifest($hashes), fn (): array => $this->fold($hashes));
@@ -344,9 +327,7 @@ class RegistrationIndex implements FingerprintValidator
 			$parts[] = $file . "\x1f" . $hashes[$file];
 		}
 
-		// The same identity string that salts every per-file fact entry (see
-		// FileFactIndex::configIdentity) — the fold consumes those entries, so the blob key must
-		// move whenever they do; two configs sharing a cache directory never collide on either.
+		// The fold consumes the per-file fact entries, so their config identity must salt the blob key too.
 		$parts[] = "\x1f" . $this->facts->configIdentity();
 
 		return sha1(implode("\n", $parts));
@@ -380,10 +361,8 @@ class RegistrationIndex implements FingerprintValidator
 	}
 
 	/**
-	 * The callee keys whose named argument really is registered on: seeded with the parameters a
-	 * method mutates itself and closed over the parameters it hands on, so a two-step helper chain
-	 * resolves while a self-recursive read-only helper (trySetDefaultValues) never enters the set.
-	 * The closure is bounded by the hand-over count, which terminates any cycle.
+	 * The callee keys whose argument is registered on: the parameters a method mutates itself, closed over the
+	 * parameters handed on to them (bounded by the hand-over count).
 	 *
 	 * @return array<string, true>
 	 */
@@ -418,11 +397,7 @@ class RegistrationIndex implements FingerprintValidator
 	}
 
 	/**
-	 * The concrete classes a fact keyed on $keyingClass belongs to. A non-trait keying class is its
-	 * own target; a trait re-keys to every class that transitively uses it (cycle-guarded).
-	 *
-	 * Trait-use adaptations (as/insteadof) are not modelled — FileFactIndex does not capture them,
-	 * so an aliased trait method is re-keyed verbatim (a theoretical residual with no in-tree grammar).
+	 * The concrete classes a fact keyed on the class belongs to: itself, or every class transitively using the trait.
 	 *
 	 * @return list<string>
 	 */
@@ -504,9 +479,8 @@ class RegistrationIndex implements FingerprintValidator
 	}
 
 	/**
-	 * Dedupes each key's contributors by identity, orders them deterministically, and lowers the facts
-	 * to their scalar array form — the shape the persisted blob serializes (RegistrationFact-decoupled,
-	 * matching FileFactIndex's content-addressed fact entries). build() hydrates them back.
+	 * Dedupes each key's contributors, orders them deterministically and lowers the facts to the array form the
+	 * persisted blob serializes.
 	 *
 	 * @param array<string, list<array{file: string, fact: RegistrationFact}>> $buckets
 	 * @return array<string, list<array{file: string, fact: array<string, mixed>}>>

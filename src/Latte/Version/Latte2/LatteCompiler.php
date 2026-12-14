@@ -46,11 +46,10 @@ final class LatteCompiler
 
 	private const CACHE_NODE_ID = 'latte-compile';
 
-	// A harvested macro set re-registering one of these exact classes must never be reinstalled:
-	// CoreMacros/BlockMacros/UIMacros/FormMacros are already installed faithfully below, and the
-	// vendor CacheMacro is the nondeterministic (Random::generate()) class DeterministicCacheMacro
-	// deliberately replaces under the 'cache' name - reinstalling it would shadow that replacement
-	// via Latte's own last-registered-wins macro dispatch (Compiler::expandMacro()).
+	/**
+	 * The macro set classes a harvested set is never reinstalled as: the built-ins and the vendor CacheMacro,
+	 * which DeterministicCacheMacro replaces under the 'cache' name.
+	 */
 	private const PROTECTED_MACRO_SET_CLASSES = [
 		CoreMacros::class,
 		BlockMacros::class,
@@ -107,16 +106,10 @@ final class LatteCompiler
 			return $this->doCompile($latteSource, $className);
 		}
 
-		// Folds the harvest salt in: a cached CompileResult bakes in harvest-dependent shapes (native
-		// macros vs passthrough, unknownMacro, caseMismatch), so a harvest change must miss here the
-		// same way it re-analyses every template through PHPStan's result cache (LatteTemplateValueExtension).
+		// A cached result bakes in harvest-dependent shapes (native macros or passthrough, unknownMacro, caseMismatch).
 		$harvestSalt = $this->harvestSalt();
-		// The discovery-store record salt follows the same two-cache discipline: store consumers bake
-		// record-derived shapes into cached analysis artifacts, so a record change must miss here
-		// rather than serve a pre-change result. Per-template, keyed by $className: this cache
-		// persists across runs, so a store-wide hash would evict every entry on any single-record
-		// change. Disabled short-circuits to a constant salt before any store read (SiteScopeStore
-		// discipline).
+		// Per template: this cache persists across runs, and a store-wide hash would evict every entry on any record
+		// change.
 		$discoverySalt = $this->discoveryStoreEnabled && $this->discoveryStore !== null
 			? $this->discoveryStore->recordsSaltForTemplateClass($className)
 			: 'disabled';
@@ -130,9 +123,6 @@ final class LatteCompiler
 
 		$result = $this->doCompile($latteSource, $className);
 
-		// Only a successful compile is cacheable content: DiagnosticMaterializer already gives a
-		// failed compile's minimal stand-in class no analysis to protect, so there is nothing worth
-		// short-circuiting, and it keeps this cache's on-disk contents free of parse-error outcomes.
 		if ($result->getPhpSource() !== null) {
 			$this->cache->writeContentAddressed($contentHash, self::CACHE_NODE_ID, ['result' => $result]);
 		}
@@ -170,11 +160,8 @@ final class LatteCompiler
 					$compiler->setContentType($contentType);
 				}
 			} catch (LogicException $e) {
-				// addMacro() validates the name against a stricter charset than matchUnknownName's
-				// extraction regex allows (e.g. a leading digit) - a mismatch throws here instead of
-				// producing another retry-worthy CompileException. $passthroughNames is only ever
-				// non-empty from attempt 1 onward, so the CompileException catch below has always
-				// already set $line for this same name on the prior attempt.
+				// addMacro() rejects some names matchUnknownName() extracts (a leading digit); $line is set by the previous
+				// attempt.
 				return CompileResult::failure(
 					$className,
 					new Diagnostic('orisai.nette.latte.parseError', $e->getMessage(), $line),
@@ -191,11 +178,7 @@ final class LatteCompiler
 						null,
 						false,
 					),
-					// Every other severity vendor Latte can trigger_error() - including the
-					// filter/function case-mismatch warnings PhpWriter fires for the stock 7
-					// Defaults functions and the checkUrl filter, which CaseMismatchScanner below
-					// independently detects with full custom-name coverage - is vendor-internal
-					// noise: contained here, never reported.
+					// Every other severity, the stock case-mismatch warnings included, is contained, never reported.
 					function (int $severity, string $message) use ($compiler, &$deprecations): void {
 						if ($severity === E_USER_DEPRECATED) {
 							$deprecations[] = new Diagnostic(
@@ -255,11 +238,10 @@ final class LatteCompiler
 		);
 	}
 
-	// A fresh copy per attempt: Compiler rewrites tokens in place (a non-void `<x />` becomes `>`), so
-	// a failed attempt would leave the retry a different template. An unknown tag without any closing
-	// tag in the source is written as `{name /}`, which is how Latte 2 closes a tag on the spot.
-
 	/**
+	 * A fresh copy of the tokens per attempt, as the compiler rewrites them in place; an unknown tag with no closing
+	 * tag in the source is written as `{name /}`.
+	 *
 	 * @param array<Token> $tokens
 	 * @param array<string, bool> $passthroughNames
 	 * @return list<Token>
@@ -283,8 +265,7 @@ final class LatteCompiler
 		return $copies;
 	}
 
-	// Paired when a closing tag exists - its own or the generic {/} - and void otherwise, textually,
-	// the way Latte3Compiler decides.
+	/** Whether the source holds a closing tag of the name, its own or {/}, as Latte3Compiler decides it. */
 	private function hasClosingTag(string $source, string $name): bool
 	{
 		return preg_match('~\{/(?:' . preg_quote($name, '~') . '(?![\w:.-])|\s*\})~', $source) === 1;
@@ -342,15 +323,10 @@ final class LatteCompiler
 		return $sorted;
 	}
 
-	// Reinstalling each harvested set fresh (SomeClass::install($compiler)) - rather than reusing
-	// the harvested instance itself - keeps every macro bound to THIS compiler: MacroSet::compile()
-	// builds its PhpWriter from the compiler it was constructed with, so a reused instance would
-	// carry the harvest-time compiler's (unrelated) filters/functions/policy into every compile.
-	// Installed strictly after the five built-ins above, matching production's own registration
-	// order (Engine::getCompiler() installs Core/Block eagerly; every onCompile-registered set,
-	// including the app's gettext family, runs after) - a harvested set reclaiming a built-in NAME
-	// (e.g. gettext's own '_') wins the same way it already does at runtime, via Latte's
-	// last-registered-wins macro dispatch.
+	/**
+	 * Installs every harvested macro set fresh by `X::install($compiler)`, after the built-ins as at runtime, so a
+	 * set reclaiming a built-in name wins.
+	 */
 	private function installHarvestedMacroSets(Compiler $compiler): void
 	{
 		$harvester = $this->harvester;
@@ -359,16 +335,8 @@ final class LatteCompiler
 			return;
 		}
 
-		// The five built-ins above stay outside VendorErrorContainment (pre-existing convention -
-		// their install() calls are vetted first-party/framework code, same as production's own
-		// unwrapped TemplateFactory wiring). A harvested set's install() is genuinely third-party
-		// and previously ran fully unguarded; wrapped here so a stray trigger_error() (e.g. a
-		// deprecation notice fired during registration, not compilation) is contained instead of
-		// leaking to stdout, matching the compile()-call wrap below and CustomsHarvester's own
-		// harvest-time wrap. No per-template line/diagnostic sink exists at this stage
-		// (createCompiler() runs once per compile ATTEMPT, before any node is being compiled), so
-		// every severity is dropped silently here too - the same policy
-		// CustomsHarvester::doHarvest() already applies to its own vendor invocations.
+		// A third-party install() may trigger_error(); no diagnostic sink exists before a node compiles, so every
+		// severity is dropped.
 		VendorErrorContainment::run(
 			static function () use ($compiler, $harvester): void {
 				$installedClasses = [];
@@ -397,7 +365,10 @@ final class LatteCompiler
 		);
 	}
 
-	// An unknown tag in a <script> or <style> is an unescaped brace, never a custom tag.
+	/**
+	 * @return string|null the unknown tag of the compile error message, null for an unescaped brace in a <script> or
+	 *     <style>
+	 */
 	private function matchUnknownName(string $message): ?string
 	{
 		if (strpos($message, '(in JavaScript or CSS') !== false) {

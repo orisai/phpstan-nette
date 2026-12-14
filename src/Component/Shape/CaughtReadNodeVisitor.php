@@ -8,9 +8,10 @@ use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitorAbstract;
 use function array_values;
 
-// Marks each child read inside the statements of a try with its catches, whose names are resolved after this visitor
-// runs, up to the function-like holding the read: a closure, an arrow function or a class declared inside the try runs
-// at another time.
+/**
+ * Marks each child read in the statements of a try with its catch nodes, whose names are resolved only after this
+ * visitor runs; a closure, an arrow function or a class declared inside the try is skipped.
+ */
 final class CaughtReadNodeVisitor extends NodeVisitorAbstract
 {
 

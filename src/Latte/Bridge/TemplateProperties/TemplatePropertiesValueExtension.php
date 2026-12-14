@@ -6,8 +6,10 @@ use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function serialize;
 use function sha1;
 
-// Keyed by a class, valued by what the build answered about it: the states of its template properties and the findings
-// at it as a renderer. Both follow from other files - the renderers' traces, the files naming the template class.
+/**
+ * What the template property build answered about a class, by class: the states of its template properties and the
+ * findings at it as a renderer, which follow from other files.
+ */
 final class TemplatePropertiesValueExtension implements ResultCacheValueExtension
 {
 

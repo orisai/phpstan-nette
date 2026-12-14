@@ -107,9 +107,7 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * Array-callable event handlers assigned on the variable a createComponent* method returns. The
-	 * createComponent gate and the receiver-is-returned gate are applied scope-free (no reflection), so
-	 * the fold recognizes the same handler-param registrations a scope-bound walk would.
+	 * Array-callable event handlers assigned on the variable a createComponent* method returns, gated scope-free.
 	 *
 	 * @return list<RegistrationFact>
 	 */
@@ -183,10 +181,8 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * The variable an event receiver hangs off: `$form->addSubmit('save')`, `$form['box']['save']` and a
-	 * local bound once to such a chain all hang off `$form`. A variable in $stopAt, or one bound to
-	 * anything but a chain, is the root; a chain step that is not an add*, a literal offset or a
-	 * literal getComponent(), or a variable bound more than once, roots at nothing.
+	 * The variable an event receiver hangs off through `add*` calls, literal offsets, literal getComponent() hops and
+	 * locals bound once to such a chain; a variable in $stopAt is a root.
 	 *
 	 * @param array<string, true> $stopAt
 	 */
@@ -253,10 +249,8 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * The pass-through grammar: a form/container-typed parameter of the method passed as an argument
-	 * of a `$this-><literalName>(...)` call. Type gating on the parameter is the coarse syntactic
-	 * "declared class type" test; the precise Form/Container super-type gate, the analysed-paths
-	 * containment, and calleeClass resolution for non-`$this` receivers are left to the reader.
+	 * A class-typed parameter of the method passed as an argument of a `$this-><literalName>(...)` call; the precise
+	 * Form/Container gate and the analysed-paths containment are left to the reader.
 	 *
 	 * @return list<RegistrationFact>
 	 */
@@ -281,8 +275,7 @@ final class RegistrationRecognizer
 				continue;
 			}
 
-			// A first-class callable passes no argument here; a later invocation with the
-			// form escapes through the walk's argument-pass detection instead.
+			// A first-class callable passes no argument; its later invocation is the walk's argument pass.
 			if ($call->isPartialFunctionApplication()) {
 				continue;
 			}
@@ -291,10 +284,7 @@ final class RegistrationRecognizer
 			foreach ($call->getArgs() as $argIdx => $arg) {
 				$value = $arg->value;
 
-				// A $this[<literal>] class-component read passed as an argument (the store's
-				// extractThisOffsetShape): the string origin is the component name, resolved at demand
-				// time through forClassComponent. Literal-name-only, mirroring the collector's blind spot
-				// for const-dim / dynamic offsets.
+				// A `$this[<literal>]` component read passed as an argument: the string origin is the component name.
 				if (
 					$value instanceof ArrayDimFetch
 					&& $value->var instanceof Variable
@@ -336,21 +326,8 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * Component-tree mutations reached through a component ACCESS rather than through the builder
-	 * the shape resolver walks: `$x['name']->addText(...)`, `$x->getComponent('name')->addText(...)`,
-	 * `$x['name']['child'] = $control`, `$control->setParent($x['name'])`, and the local aliases of
-	 * any of those. A component so mutated has members its createComponent* builder never
-	 * mentions, and nothing in its shape records that — this fact is what lets a consumer refuse to
-	 * treat the shape's name set as complete.
-	 *
-	 * Three spellings reach a component without naming it on the mutating statement, and each records
-	 * a fact of its own rather than staying invisible: a chain of local copies (closed transitively
-	 * below), a hand-over to another method (handedOverAccesses), and a getter hop
-	 * (indirectAccessRoot, whose fact names a wildcard component of the owner it CAN name).
-	 *
-	 * Closure bodies are deliberately NOT excluded: a mutation inside an event handler is still a
-	 * mutation. Syntactic and receiver-blind, as the whole fold is — the owner is named only when
-	 * the access root is `$this`, otherwise every class is a candidate.
+	 * Component-tree mutations reached through a component access rather than the builder (closure bodies included),
+	 * through local copies, hand-overs and getter hops too.
 	 *
 	 * @param array<string, true> $selfDispatchProperties property names of the enclosing class, which
 	 *                                                    `$this->name(...)` invokes as a callable
@@ -365,8 +342,7 @@ final class RegistrationRecognizer
 
 		$facts = [];
 		foreach ($nodes->assigns as $assign) {
-			// `$this['a']['b']['x'] = $control` is an offsetSet on the component the last-but-one
-			// offset names, so the mutated component is the assignment target's own receiver.
+			// An offset write mutates the component the last-but-one offset names.
 			if (!$assign->var instanceof ArrayDimFetch || self::isNeverComponent($assign->expr)) {
 				continue;
 			}
@@ -384,8 +360,7 @@ final class RegistrationRecognizer
 
 			$name = $call->name->toString();
 
-			// setParent's receiver is the CHILD being attached; the mutated component is its new
-			// parent, which the first argument names.
+			// setParent's receiver is the child; the mutated component is the parent its first argument names.
 			if ($name === 'setParent') {
 				$args = $call->getArgs();
 				$parent = isset($args[0]) ? $this->componentAccessChain($args[0]->value) : null;
@@ -429,11 +404,7 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * What a method does to the components it is GIVEN: mutates a parameter itself, or hands one on to
-	 * a further callee. The fold joins these against the hand-over sites of componentMutations, so a
-	 * component passed to a method that only reads it stays closed while one passed to a registering
-	 * helper does not — the difference between a gate that costs three pairs and one that costs half
-	 * the corpus.
+	 * What a method does to the components it is given: mutates a parameter itself, or hands one on to a further callee.
 	 *
 	 * @return list<RegistrationFact>
 	 */
@@ -450,11 +421,8 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * The same answer for a FREE FUNCTION. The callee key is a bare name, so a function is looked up
-	 * exactly as a method of that name is — and without this, a hand-over to a project-declared global
-	 * helper is dropped for want of a callee fact, which is the one direction where "no fact" means
-	 * "assumed clean". Recorded under both the declared short name and the namespaced one, since a
-	 * call site may spell either and neither is resolvable at fold time.
+	 * paramMutations() of a free function, recorded under both its short and its namespaced name, either of which a
+	 * call site may spell.
 	 *
 	 * @return list<RegistrationFact>
 	 */
@@ -492,8 +460,6 @@ final class RegistrationRecognizer
 				$components[$param->var->name] = (int) $idx;
 			}
 
-			// An array parameter is never a component itself, but its ELEMENTS are exactly what a
-			// literal-array hand-over gives it. An undeclared parameter is both.
 			if (self::mayBeComponentArrayParam($param)) {
 				$arrays[$param->var->name] = (int) $idx;
 			}
@@ -564,11 +530,8 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * The variables that may hold a component the function was GIVEN: the component parameters
-	 * themselves, every local copy of one (closed transitively, exactly as localAliases closes the
-	 * access side), and every variable bound to an ELEMENT of an array parameter — by offset or by
-	 * foreach. Without the copy closure a callee that assigns its parameter to a local before
-	 * registering reads as non-mutating, which leaves the handed-over component wrongly closed.
+	 * The variables that may hold a component the function was given: the component parameters, their local copies
+	 * (closed transitively) and every variable bound to an element of an array parameter.
 	 *
 	 * @param array<string, int> $components
 	 * @param array<string, int> $arrays
@@ -663,10 +626,8 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * Local variables bound to a component access, transitively: `$f = $ctrl['form']` binds $f, and
-	 * `$g = $f` binds $g to the same component. The copy edges are closed by iteration bounded at the
-	 * edge count, which also terminates a cyclic pair of assignments; a variable rebound to several
-	 * accesses keeps all of them, since the fold is flow-insensitive and every binding is a candidate.
+	 * Local variables bound to a component access, through copies transitively; a variable bound several times keeps
+	 * every access (the fold is flow-insensitive).
 	 *
 	 * @return array<string, array<string, array{scope: string, owner: string, name: string}>>
 	 */
@@ -713,17 +674,8 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * A component of THIS class handed to another method: `$this['form']`, `$this['ctrl']['form']` or
-	 * `$this->getComponent('form')` passed as an argument. Neither the builder walk nor this fold
-	 * follows the callee's body from here, so the hand-over is recorded as a mutation CONDITIONAL on
-	 * the callee key — paramMutations answers, universe-wide, whether any method of that name mutates
-	 * that argument. A callee the syntax cannot name (a constructor, a dynamic method) is
-	 * unconditional, and so is one it names but that no body can answer for: `$this->onReach($form)`
-	 * invokes a PROPERTY holding subscriber callables, where the coarse name key would otherwise be
-	 * decided against an unrelated method of the same name. Only a `$this`-rooted access counts:
-	 * rooted in a local, an argument position is syntactically indistinguishable from a plain array
-	 * read ($row['name']), where an add*() receiver would have been the evidence that the offset names
-	 * a component.
+	 * `$this`-rooted component accesses passed as an argument, each conditional on the callee key, or unconditional
+	 * when the callee cannot be named or is a property invoked as a method.
 	 *
 	 * @param array<string, true> $selfDispatchProperties
 	 * @return list<array{access: array{scope: string, owner: string, name: string}, callee: string|null}>
@@ -759,10 +711,8 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * The expressions an argument may hand a component over as: the argument itself, and — because a
-	 * literal array is the one wrapper that keeps every element addressable by the callee — each
-	 * element of a literal array argument. The callee key stays the argument's own position, so the
-	 * parameter side answers for it through the element routes paramMutationSites follows.
+	 * The expressions an argument may hand a component over as: the argument itself and each element of a literal
+	 * array argument.
 	 *
 	 * @return list<Expr>
 	 */
@@ -791,9 +741,9 @@ final class RegistrationRecognizer
 			&& isset($selfDispatchProperties[$call->name->toString()]);
 	}
 
-	// A scalar, array or callable parameter is never a component, and excluding it keeps the fold from
-	// carrying a fact for every string a method passes on. An undeclared or class-declared parameter
-	// stays in - the fold has no types, so "not provably scalar" is the widest safe reading.
+	/**
+	 * Whether the parameter is not declared as a scalar, array or callable, so it may hold a component.
+	 */
 	private static function mayBeComponentParam(Param $param): bool
 	{
 		$type = $param->type;
@@ -804,9 +754,9 @@ final class RegistrationRecognizer
 		return !$type instanceof Identifier || in_array($type->toString(), ['object', 'self', 'static', 'mixed'], true);
 	}
 
-	// An array parameter is never a component itself, but its ELEMENTS are what a literal-array
-	// hand-over gives it, so the element routes have to reach it. An undeclared parameter may be
-	// either and counts as both.
+	/**
+	 * Whether the parameter is undeclared or array-declared, so its elements may hold a component.
+	 */
 	private static function mayBeComponentArrayParam(Param $param): bool
 	{
 		$type = $param->type;
@@ -835,15 +785,10 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * The component a mutating call reached THROUGH without naming it:
-	 * `$this['ctrl']->getForm()->addHidden(...)` registers on whatever the getter returned, which no
-	 * syntax at this site names. What it does name is the component the chain starts at, so the fact
-	 * is recorded against a WILDCARD component owned by that one — every component of the accessed
-	 * control's class is a candidate, no other class is. Null when the chain does not start at a
-	 * component access, and null when it crosses a tree-mutating call of its own: that inner call
-	 * recorded the chain's root itself, and the consumer's ancestor accumulation carries it down.
+	 * The wildcard component owned by the access a getter chain starts at (`$this['ctrl']->getForm()->addHidden()`).
 	 *
-	 * @return array{scope: string, owner: string, name: string}|null
+	 * @return array{scope: string, owner: string, name: string}|null null when the chain does not start at a component
+	 *     access or crosses a tree-mutating call, which recorded the root itself
 	 */
 	private function indirectAccessRoot(Expr $expr): ?array
 	{
@@ -889,9 +834,7 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * The set of variable names the method returns (method-level, closure-excluded) — the
-	 * returned-var scan arrayCallableRegistrations self-contains, exposed for callers that need
-	 * every returned var name a method could bind eventRegistrations against.
+	 * The names of the variables the method returns, closures excluded.
 	 *
 	 * @return array<string, true>
 	 */
@@ -900,7 +843,10 @@ final class RegistrationRecognizer
 		return self::returnedVariableNamesOf($this->nodesOf($method));
 	}
 
-	// The function the recognizer read last: FileFactIndex asks every recognition of a method in a row.
+	/**
+	 * The nodes of the function, memoized for the one read last: FileFactIndex asks every recognition of a method in a
+	 * row.
+	 */
 	private function nodesOf(FunctionLike $function): FunctionNodes
 	{
 		if ($this->nodes === null || $this->nodesFunction !== $function) {
@@ -931,12 +877,10 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * A component access spelled as a literal offset or a literal getComponent() hop, decomposed into
-	 * the accessed name and as much of its owner as syntax can name. Null when the accessed name is
-	 * not a literal — a dynamic offset names no component this fold could key a fact under, which is
-	 * this recognizer's one disclosed blind spot (the same one passThroughEdges has).
+	 * A component access spelled as a literal offset or a literal getComponent() hop, decomposed into the accessed name
+	 * and as much of its owner as syntax can name.
 	 *
-	 * @return array{scope: string, owner: string, name: string}|null
+	 * @return array{scope: string, owner: string, name: string}|null null when the accessed name is not a literal
 	 */
 	private function componentAccessChain(Expr $expr): ?array
 	{
@@ -961,9 +905,10 @@ final class RegistrationRecognizer
 		return ['scope' => RegistrationFact::OWNER_UNKNOWN, 'owner' => '', 'name' => $access['name']];
 	}
 
-	// Container::offsetSet() hands its value to addComponent(IComponent), so an offset write of a value
-	// that is never an object is an array write (DefaultFormRenderer::$wrappers['form'][…]), not a
-	// component registration.
+	/**
+	 * Whether an offset-written value is never an object, which makes the write an array write: Container::offsetSet()
+	 * passes its value to addComponent(IComponent).
+	 */
 	private static function isNeverComponent(Expr $value): bool
 	{
 		if ($value instanceof Scalar || $value instanceof Array_ || $value instanceof Concat) {
@@ -1035,9 +980,10 @@ final class RegistrationRecognizer
 		);
 	}
 
-	// add* is the whole component-registering surface a project can extend (an extension method's
-	// body is not visible to this fold, so an unknown add* must count), plus the two names that take
-	// a component away again.
+	/**
+	 * Whether the method may change the component tree: any `add*` (an extension method's body is not visible), or a
+	 * removal.
+	 */
 	private static function isTreeMutatingMethod(string $name): bool
 	{
 		if ($name === 'removeComponent' || $name === 'offsetUnset') {

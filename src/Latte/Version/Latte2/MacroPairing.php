@@ -7,18 +7,17 @@ use OriPhpstan\Nette\Latte\Includes\PairedTags;
 use function in_array;
 use function trim;
 
-// Vendor Latte never states on a token whether it opens a body: {tag/} sets Token::$empty, but
-// AUTO_EMPTY tags and CoreMacros' {_ '...'} shorthand are resolved inside the compiler instead.
-// Both TemplateFactExtractor's depth tracker and FormSiteScanner's form-scope walk depend on the
-// same answer, so it lives here once rather than in each walk.
+/**
+ * Whether a Latte 2 token opens or closes a body, which the vendor states only for {tag/}: AUTO_EMPTY tags and
+ * the {_ '...'} shorthand are resolved inside its compiler.
+ */
 final class MacroPairing
 {
 
-	// Tags registered with Macro::AUTO_EMPTY (vendor/nette/forms/src/Bridges/FormsLatte/FormMacros.php:37);
-	// resolved via forward lookahead by vendor Latte\Compiler\Compiler::processMacroTag().
+	/** Tags registered with Macro::AUTO_EMPTY, resolved by lookahead in Compiler::processMacroTag(). */
 	private const AUTO_EMPTY_TAGS = ['label'];
 
-	// Latte\Parser::N_PREFIX is 'n:', but it is marked @internal so it is inlined here rather than referenced.
+	/** Latte\Parser::N_PREFIX, inlined as it is internal. */
 	public const N_ATTRIBUTE_PREFIX = 'n:';
 
 	private function __construct()
@@ -42,8 +41,7 @@ final class MacroPairing
 			));
 	}
 
-	// {/} (Parser::parseMacroTag() leaves name === '' for a bare closing tag) closes the nearest
-	// open pair tag regardless of its name.
+	/** Whether the token closes a body; a bare {/} closes the nearest open pair tag whatever its name. */
 	public static function closesBody(Token $token): bool
 	{
 		return $token->name === '' || in_array($token->name, PairedTags::NAMES, true);
@@ -68,9 +66,10 @@ final class MacroPairing
 		return true;
 	}
 
-	// CoreMacros::macroTranslate self-closes {_ 'text'} (non-empty args) but keeps {_}...{/_}
-	// as a pair when args are empty; vendor never surfaces this on the token itself (only /}
-	// does), so the depth tracker must special-case it or {_'...'} permanently inflates $depth.
+	/**
+	 * Whether the token is the {_ 'text'} shorthand CoreMacros::macroTranslate() self-closes; {_}...{/_} with no
+	 * arguments stays a pair.
+	 */
 	private static function isGettextShorthand(Token $token): bool
 	{
 		return $token->name === '_' && trim($token->value) !== '';

@@ -30,22 +30,8 @@ use const T_DOC_COMMENT;
 use const T_WHITESPACE;
 
 /**
- * Resolves the callee behind a call that receives the tracked form as an argument, so the walk can
- * fold in what that callee adds instead of opening the shape.
- *
- * Everything it answers is a function of the analysed file's own AST plus reflection — never of the
- * live Scope. That matters twice over: the walk's result is persisted under a key made of the file
- * hash and the function-like, so a scope-dependent answer would let one consumer poison another's
- * entry; and the receiver forms it declines to resolve (a variable, a property fetch) are exactly
- * the ones a foreign scope would type wrongly.
- *
- * The parser MUST be the rich one. PathRoutingParser strips method bodies outside PHPStan's
- * CLI-narrowed analysed files, and a stripped body is an EMPTY body — which is also what a callee
- * that adds nothing looks like, and an empty contribution is trusted as proof that the callee adds
- * nothing. bodyIsFullyVisible() is what keeps those two apart, from the source rather than from the
- * wiring, so a wrong parser here declines rather than manufactures a shape. The rich parser is
- * additionally what makes a non-empty answer possible at all (component-affecting nodes are tagged
- * by rich-parser visitors).
+ * Resolves, scope-free, the callee behind a call that receives the tracked form as an argument, so
+ * the walk can fold in what that callee adds instead of opening the shape.
  */
 final class CalleeShapeResolver
 {
@@ -72,21 +58,13 @@ final class CalleeShapeResolver
 		$this->classesByFile = new BoundedMap(self::CLASS_INDEX_CACHE_LIMIT);
 	}
 
-	/**
-	 * The rich parser this resolver was built with, so a collaborator assembled beside it inherits the
-	 * same one rather than being handed a second opinion — the funnel's poisoning rule (one parser per
-	 * FormShapeCache) is a property of the whole stack, not of this class alone.
-	 */
 	public function recorder(): DependencyRecorder
 	{
 		return $this->cache->recorder();
 	}
 
 	/**
-	 * The body of a method a callable NAMES without calling it — `[$this, 'handler']` and its
-	 * first-class-callable spelling. No CallLike-shaped resolution reaches those, since there is no
-	 * call node to read a receiver off; the class comes from the callable's own first element
-	 * instead.
+	 * The fully visible body of a method, e.g. one a callable names without calling it (`[$this, 'handler']`).
 	 */
 	public function methodNodeOf(string $className, string $methodName): ?ClassMethod
 	{
@@ -96,11 +74,7 @@ final class CalleeShapeResolver
 	}
 
 	/**
-	 * methodNodeOf() with the method's OWN file alongside it — what a caller drawing the
-	 * project/vendor line needs, since the line is a property of where the declaration lives and not
-	 * of the class name it was reached through.
-	 *
-	 * @return array{ClassMethod, string}|null
+	 * @return array{ClassMethod, string}|null the method node and the file that declares it
 	 */
 	public function visibleMethodNodeOf(string $className, string $methodName): ?array
 	{
@@ -117,19 +91,8 @@ final class CalleeShapeResolver
 	}
 
 	/**
-	 * The class a method with NO declared return type actually returns, read off its own body.
-	 *
-	 * PHPStan reflects the DECLARED return type and infers nothing from a body, so an undeclared
-	 * return answers `mixed` — and an `add*` helper written that way records a slot that is present
-	 * but has no class, though the class is sitting in the body waiting to be read. The reading is
-	 * the same scope-free resolution the walk already applies to a form variable's defining site
-	 * (LocalVariableClassTracker), so a `new X()`, a local bound to one, a typed parameter and
-	 * another method's declared return all resolve.
-	 *
-	 * Every arm has to agree. A method whose returns disagree, whose last statement is not a return
-	 * (so some path falls through to null), or one of whose returns cannot be read at all, answers
-	 * null — the caller then leaves the slot exactly as opaque as it found it, which is the right
-	 * answer for a body that proves nothing.
+	 * The single class every return of the method's own body yields, or null when the returns
+	 * disagree, cannot be read, or the last statement is not a return.
 	 */
 	public function returnedObjectClass(string $className, string $methodName): ?string
 	{
@@ -188,11 +151,7 @@ final class CalleeShapeResolver
 	}
 
 	/**
-	 * The method's own statements, or null when they are not all there. The visibility guard is the
-	 * point: a body PathRoutingParser stripped parses as EMPTY, which is also what a method that does
-	 * nothing looks like, and every caller here draws a conclusion from an empty body.
-	 *
-	 * @return array{ClassMethod, string}|null
+	 * @return array{ClassMethod, string}|null the method node and its file, null when the parsed body is not the whole source body
 	 */
 	private function visibleMethodNode(ExtendedMethodReflection $method): ?array
 	{
@@ -218,16 +177,8 @@ final class CalleeShapeResolver
 	}
 
 	/**
-	 * Whether the statements held for this method are the ones its source actually contains.
-	 *
-	 * The proof a caller draws from an EMPTY contribution — "the callee adds nothing" — is also
-	 * exactly what a body-stripped parse produces, so the two have to be told apart here rather
-	 * than trusted to the wiring. PHPStan's CleaningParser, which PathRoutingParser hands every
-	 * file outside the CLI-narrowed analysed set, rewrites a method body to a filtered list of
-	 * SYNTHESISED Expression statements (closures and yields survive; everything around them does
-	 * not), and a synthesised node carries no source position. So a top-level statement without a
-	 * position means the body was rewritten, and an empty statement list is believable only when
-	 * the source between the body's own braces really is empty.
+	 * Whether the statements held for this method are the ones its source actually contains, not a
+	 * body the parser stripped or rewrote.
 	 */
 	private function bodyIsFullyVisible(ClassMethod $node, string $file): bool
 	{

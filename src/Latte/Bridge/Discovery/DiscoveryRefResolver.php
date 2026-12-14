@@ -12,13 +12,10 @@ use function array_keys;
 use function sort;
 use const SORT_STRING;
 
-// Single-hop DIRECT edges only, to the first-party files of a renderer's read set: a vendor file it follows is no
-// class a generated template may depend on - a vendor update re-analyses everything anyway, and nothing about vendor is
-// ever reported. A signature-level PHP edit reanalyzes the linked template on the
-// same warm run, a body-only edit reaches it one run later through the writer-rewritten store file.
-// The record source is resolved lazily BY SERVICE NAME because the routing parser holds this
-// resolver, and a constructor-eager walk would chain reflectionProvider -> source locators ->
-// defaultAnalysisParser back into that parser's own construction.
+/**
+ * The classes a template's discovery references: its store class and the classes of the first-party files of its
+ * renderers' read sets, one hop only.
+ */
 final class DiscoveryRefResolver
 {
 
@@ -53,15 +50,14 @@ final class DiscoveryRefResolver
 	 */
 	public function refClassNamesFor(string $relativePath): array
 	{
-		// Opt-in gate: disabled never calls into the store at all (SiteScopeStore discipline).
+		// Disabled, the store is never called.
 		if (!$this->enabled) {
 			return [];
 		}
 
 		$names = [];
 
-		// Self-ref only when the store file already EXISTS on disk - referencing a class whose
-		// file does not exist would be class.notFound (the hasSlice() precedent).
+		// Referencing the class of a store file that does not exist would be class.notFound.
 		if ($this->store->hasTemplateFile($relativePath)) {
 			$names[DiscoveryClassName::forPath($relativePath)] = true;
 		}

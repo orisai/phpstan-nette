@@ -94,9 +94,9 @@ final class DeclarationInjector
 
 	private const RENDERER_PROVENANCE = 'renderer:php';
 
-	// Latte\Runtime\Template declares concrete main()/prepare(); adding required params to either
-	// makes PHPStan flag it as parameter.notOptional, an identifier ignoreErrors cannot silence.
-	// Renamed unconditionally so no generated class ever overrides the parent.
+	/**
+	 * Template methods renamed so that no generated class overrides the parent's own.
+	 */
 	private const METHOD_RENAMES = [
 		'main' => 'latteMain',
 		'prepare' => 'lattePrepare',
@@ -160,11 +160,7 @@ final class DeclarationInjector
 		$latte2Layout = $family->latteLine === ShapeFamily::LATTE_2;
 
 		if ($contexts !== []) {
-			// The resolver normally returns hash-ordered contexts already; sorting here too makes
-			// clone-index assignment (latteMain_ctx{i}) a pure function of the context SET, never of
-			// incidental caller-supplied array order. Shared with LatteDebugDumpRule
-			// (TemplateContext::sortByHash) so a clone's ctx-index always maps back to the same
-			// context on both sides.
+			// The clone index latteMain_ctx{i} must depend on the context set only, as in LatteDebugDumpRule.
 			$contexts = TemplateContext::sortByHash($contexts);
 		}
 
@@ -193,8 +189,7 @@ final class DeclarationInjector
 			}
 
 			if ($contexts !== []) {
-				// main's own params/doc are rebuilt per-clone below (buildUnionParams doesn't carry
-				// {parameters} defaults, so main is never left half-typed from this branch).
+				// main() is typed per clone below.
 				if ($methodName === 'prepare') {
 					$this->applyNamedParams($method, $unionParams);
 				}
@@ -270,14 +265,6 @@ final class DeclarationInjector
 		array_splice($class->stmts, $position, 1, $clones);
 	}
 
-	// A shallow `clone` only duplicates the ClassMethod object itself - its ->stmts/->params arrays
-	// keep pointing at the SAME child Node objects as the original. AnalysisPipeline runs its
-	// eliminator NodeTraverser once, AFTER injection, over every clone; with shared children it
-	// would visit (and mutate) each one N times instead of once, corrupting the result.
-	// CloningVisitor clones every node it enters during a full traversal and rebuilds the
-	// parent/child links from those clones, producing an independent tree per top-level node it's
-	// given while preserving each node's own attributes (line numbers, doc comments) via PHP's
-	// by-value `clone` semantics on scalar/immutable attribute values.
 	private function deepCloneMethod(ClassMethod $method): ClassMethod
 	{
 		$traverser = new NodeTraverser();
@@ -320,13 +307,10 @@ final class DeclarationInjector
 		self::prependPathPrologue($method, $maybe, $context->getLate(), $context->getOpen());
 	}
 
-	// What the variables PHP assigns on some paths only become in a method of the template: not parameters but locals
-	// one extract() of an array with an optional key per variable defines, so PHPStan sees them maybe defined - in one
-	// statement, whatever their number - and an isset(), `??` or {ifset} guard works as on any such local; the marker
-	// array names why each might not be defined, which PathVariableRule reports instead of PHPStan's own message. Only
-	// the variables the method names are written.
-
 	/**
+	 * Prepends the variables PHP assigns on some paths only as one extract() of an array with an optional key per
+	 * variable the method names, and a marker array of why each may be undefined, which PathVariableRule reports.
+	 *
 	 * @param array<string, array{string, string}> $maybe name => type, reason
 	 * @param array<string, string> $late
 	 */
@@ -404,10 +388,8 @@ final class DeclarationInjector
 		$method->stmts = array_merge($prologue, $method->stmts);
 	}
 
-	// The variables a method body names; null when it names one dynamically and so may read any.
-
 	/**
-	 * @return array<string, true>|null
+	 * @return array<string, true>|null the variables the method body names, null when it names one dynamically
 	 */
 	private static function readVariables(ClassMethod $method): ?array
 	{
@@ -454,11 +436,9 @@ final class DeclarationInjector
 		return $union;
 	}
 
-	// Latte 3 compiles the template head into prepare(): array and hands its get_defined_vars() to
-	// main(array $ʟ_args); putting the head statements back in front of the body restores the Latte
-	// 2 layout, so head {var}/{default} typing and every later pass see one shape.
-
 	/**
+	 * Moves the head statements Latte 3 compiles into prepare() in front of main()'s body, the Latte 2 layout.
+	 *
 	 * @param array<int, array{string|null, string, string|null, int}>|null $parameters
 	 */
 	private function absorbPrepare(Class_ $class, ?array $parameters): void
@@ -564,11 +544,10 @@ final class DeclarationInjector
 		return $params;
 	}
 
-	// The contexts' types as one flat union, members that are the same type spelled differently (`\\stdClass[]`,
-	// `array<stdClass>`) once. The union is the analysis's own, so it is declared through `@phpstan-param`, which
-	// PHPDoc style rules for the template's author leave alone.
-
 	/**
+	 * The context types as one flat union, recorded to be declared through `@phpstan-param`, which PHPDoc style rules
+	 * leave alone.
+	 *
 	 * @param array<array-key, true> $types
 	 */
 	private function unionType(array $types): string
@@ -665,9 +644,8 @@ final class DeclarationInjector
 		$main = $this->findMethod($class, 'main');
 		if ($main !== null) {
 			$main->name = new Identifier(self::METHOD_RENAMES['main']);
-			// The rename drops the override that used to exempt Latte 2 main()'s native `: array`
-			// return type from missingType.iterableValue; PrologEliminator always reduces its
-			// `return get_defined_vars()` to `return [];`, so `array{}` is the exact type.
+			// A renamed main() has no parent signature to excuse its native `: array` from missingType.iterableValue, and
+			// PrologEliminator reduces its return to `return [];`, so `array{}` is exact.
 			if ($this->returnsArray($main)) {
 				$this->appendDocLine($main, ' * @return array{}');
 			}
@@ -728,12 +706,8 @@ final class DeclarationInjector
 			$types[$name] = $type;
 		}
 
-		// A top-level {block} always `extract($this->params)` at runtime (BlockMacros::extractMethod)
-		// and also receives main()'s get_defined_vars() as $ʟ_args, so a {parameters}-declared var is
-		// visible inside it exactly like a templateType/varType one (RuntimeParityTest fixture
-		// parameters-block.latte pins this). main()/prepare() consume {parameters} through the
-		// separate applyParameterList()/dropParametersProlog() path in inject(), so folding it in
-		// here only reaches the callers of this method that main/prepare's own branch never touches.
+		// A top-level {block} extracts $this->params and receives main()'s variables, so a {parameters} variable is
+		// visible in it.
 		foreach ($declarations->getParameters() ?? [] as [$type, $name]) {
 			if (!isset($types[$name])) {
 				$names[] = $name;
@@ -764,13 +738,9 @@ final class DeclarationInjector
 		return $map;
 	}
 
-	// Reverse of buildDefineMethodMap()'s own name -> method transform, built from the SAME source
-	// (the scanner's raw {define} name) rather than guessed back from the method name via lcfirst()
-	// - a block whose own name already starts uppercase would make that guess ambiguous.
-
 	/**
 	 * @param array<string, array<int, array{string|null, string}>> $defineParams
-	 * @return array<string, string>
+	 * @return array<string, string> block method name => {define} name
 	 */
 	private function buildBlockNameMap(array $defineParams): array
 	{
@@ -902,10 +872,8 @@ final class DeclarationInjector
 		array $contexts
 	): void
 	{
-		// A {define}'s own typed param is the block author's explicit, locally-scoped declaration -
-		// it must win over an ambient header/union var of the same name (e.g. a templateType
-		// property), never sit alongside it as a second same-named Param (RedefinedParametersRule,
-		// nonIgnorable).
+		// A {define}'s own typed param wins over a header variable of the same name: two same-named params are a
+		// non-ignorable error.
 		$ownNames = [];
 		foreach ($ownParams as [, $name]) {
 			$ownNames[$name] = true;
@@ -932,19 +900,8 @@ final class DeclarationInjector
 
 		[$params, $docLines] = $this->buildParamsAndDocs($filteredHeaderParams);
 
-		// Block-body depth-0 {varType}: a declared contract, so it wins over a captured/inferred
-		// type below wherever the two could collide (an untyped own param re-declared in the body,
-		// or a param-less block's explicit-arg name) - per-variable priority, same rule a typed own
-		// param already gets unconditionally.
-		// universe->contains() guards forBlock()'s own factsFor()/cache lookup the same way
-		// TemplateEdgeIndex::targetExists() already does: unlike outgoingSites()/incomingEdges()
-		// (safe dictionary misses), factsFor() falls through to a raw sha1_file() on ANY absolute
-		// path it's given, so a $relativePath this instance's own universe never indexed must
-		// degrade to no body-varType facts rather than reach that fallback - see wiring.neon's own
-		// orisai.nette.latte.narrowing.storePath comment for why a RuleTestCase-built container's projectRoot can
-		// disagree with $relativePath's real coordinate system this way. This method (unlike
-		// EdgeAnchorInjector's own forBlock() call, gated by $narrowingEnabled) runs unconditionally,
-		// which is why only this call site needed the guard.
+		// A block-body {varType} wins over a captured or inferred type. factsFor() hashes any absolute path it is given,
+		// so a path the universe never indexed must yield no facts instead.
 		$absoluteFile = $this->absoluteFor($relativePath);
 		$bodyVarTypes = $blockName !== null && $this->universe->contains($absoluteFile)
 			? $this->declaredVarsResolver->forBlock($absoluteFile, $blockName)
@@ -968,12 +925,7 @@ final class DeclarationInjector
 			}
 		}
 
-		// Real Latte's extractMethod only emits the universal extract($ʟ_args) fallback for a block
-		// with ZERO own declared params (BlockMacros.php's own `$params ? ... : null` branch picks
-		// the positional-only prologue the moment a block declares even one param) - a block with an
-		// own param never binds a same-call named arg beyond its own declared list, so the whole
-		// extra-args mechanism must never fire once $ownParams is non-empty (paired runtime probe:
-		// CrossFileScopeParityTest::testOwnParamBlockNeverExtractsUnmatchedExtraArg).
+		// Latte binds named arguments beyond the declared ones only for a block with no own params.
 		if ($blockName !== null && $ownParams === []) {
 			$extraTypes = $this->extraBlockArgTypes($blockName, $relativePath, $ownParams);
 			foreach ($extraTypes as $name => $type) {
@@ -998,26 +950,12 @@ final class DeclarationInjector
 		self::prependPathPrologue($method, $maybe, $late, $this->blockPathVariables['open']);
 	}
 
-	// Consumes the SAME per-call-site capture EdgeAnchorInjector wrote for this block's UNTYPED own
-	// params (see LatteSiteScopeCaptureIntegrationTest::testCapturesNarrowedAmbientVarAndCompoundArg
-	// ExpressionEndToEnd) - a typed own param never reaches this method (see the $type !== null
-	// branch above), matching per-variable priority. Every dispatch site targeting this block name,
-	// across every context this file itself is reached with, is UNIONED per param name: multiple
-	// call sites/contexts disagreeing on a captured type widen the doc to `Foo|Bar` rather than
-	// picking one arbitrarily - deduped, sorted for determinism.
-	// Only sees sites edgeIndex->outgoingSites() reports WITH a real anchor: a block-to-block or
-	// imported-block dispatch site never got one (EdgeAnchorInjector::injectIntoMethod skips
-	// them/buildImportedBlockManifest), so it silently contributes nothing here - fixing that is an
-	// anchor-side change, not a capturedBlockArgTypes one.
-	// $declaredNames (this block's own body-depth-0 {varType}s) is threaded into CapturedOverlay's
-	// own declared filter rather than re-checked here: an old-store-version entry for a name the
-	// body now declares must never even enter $typesByName, not just lose the applyBlockParams()
-	// priority check afterward (defense in depth against a future caller of this union that
-	// forgets the priority check).
-
 	/**
+	 * Types of the untyped own params of a block: per name, the union of the captures at every anchored dispatch site
+	 * targeting it, in every context.
+	 *
 	 * @param list<TemplateContext> $contexts
-	 * @param array<string, string> $declaredNames
+	 * @param array<string, string> $declaredNames the variables the block body declares by {varType}, never typed here
 	 * @return array<string, string>
 	 */
 	private function capturedBlockArgTypes(
@@ -1075,18 +1013,10 @@ final class DeclarationInjector
 		return $result;
 	}
 
-	// F4 closure: a param-less block still receives explicit include-args at runtime via Latte's
-	// universal extract($ʟ_args), independent of capturedBlockArgTypes()'s own-param-only,
-	// anchor-only reach above - every {include name: expr}/{embed name: expr} site targeting this
-	// block name is a candidate, same-file (this file's own outgoingSites()) or reached through any
-	// file that structurally includes/imports/extends/embeds this one (this file's own
-	// incomingEdges(), each includer's own outgoingSites()). Typed via ArgTyper's compile-time
-	// literal/variable classification (a root, var-less context - real precision for a call site's
-	// own declared vars is a possible future refinement, not required to close this gap) rather than
-	// the narrowing store: no anchor is ever written for these names, so this mechanism can never
-	// perturb the committed sitescope.
-
 	/**
+	 * Types of the explicit include arguments a param-less block receives through Latte's extract($ʟ_args), from every
+	 * site targeting it in this file and in its includers.
+	 *
 	 * @param array<int, array{string|null, string}> $ownParams
 	 * @return array<string, string>
 	 */
@@ -1191,9 +1121,7 @@ final class DeclarationInjector
 		$docLines = [];
 
 		foreach ($headerParams as [$name, $type]) {
-			// $this is always the implicit object context - never a real declared parameter
-			// (InvalidParameterNameRule, nonIgnorable). A {varType $this} declaration is simply not
-			// honored here; it produces no diagnostic, it is just dropped.
+			// $this cannot be a declared parameter (a non-ignorable error), so {varType $this} is dropped.
 			if ($name === self::THIS) {
 				continue;
 			}
@@ -1351,9 +1279,9 @@ final class DeclarationInjector
 		}
 	}
 
-	// Statements written in place of one the template compiled to report on its line.
-
 	/**
+	 * Puts the statements written in place of one the template compiled on its lines, to report there.
+	 *
 	 * @param list<Stmt> $replacement
 	 * @return list<Stmt>
 	 */
@@ -1419,9 +1347,9 @@ final class DeclarationInjector
 		return $pairs;
 	}
 
-	// Latte 3 {default}: `$x ??= array_key_exists('x', get_defined_vars()) ? null : <expr>;`
-
 	/**
+	 * Matches the Latte 3 {default}: `$x ??= array_key_exists('x', get_defined_vars()) ? null : <expr>;`.
+	 *
 	 * @return array<int, array{string, Expr}>|null
 	 */
 	private function matchDefaultCoalesce(Stmt $stmt): ?array

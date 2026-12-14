@@ -115,11 +115,10 @@ final class ReceiverTypes
 		return $receivers;
 	}
 
-	// An entry computed with a question cut beneath it is not stored; computed with no question open it is kept for the
-	// process and the cache, as ResolvedAppendStore keeps its resolutions.
-
 	/**
-	 * @return array{Entry, bool}
+	 * The entry of a call, stored only when no question was cut beneath its computation.
+	 *
+	 * @return array{Entry, bool} the entry and whether a question was cut beneath it
 	 */
 	private function entryOnce(string $file, int $position): array
 	{

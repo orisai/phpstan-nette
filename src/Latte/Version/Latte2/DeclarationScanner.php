@@ -40,8 +40,10 @@ final class DeclarationScanner
 
 	private const IMPLICIT_PRINT_TAG = '=';
 
-	// n:inner-foreach differs from n:foreach only in whether the element itself is repeated; both
-	// compile to a Foreach_ binding the same variables.
+	/**
+	 * n:inner-foreach differs from n:foreach only in whether the element itself is repeated; both
+	 * compile to a Foreach_ binding the same variables.
+	 */
 	private const FOREACH_ATTRIBUTES = ['n:foreach', 'n:inner-foreach'];
 
 	/** @var array<string, Declarations> */
@@ -64,9 +66,7 @@ final class DeclarationScanner
 		try {
 			$declarations = $this->doScan($latteSource);
 		} catch (CompileException | RegexpException | InvalidArgumentException $e) {
-			// The compiler tokenizes/compiles the same source independently (LatteCompiler::compile)
-			// and reports its own orisai.nette.latte.parseError diagnostic for malformed input; this scanner only
-			// extracts declarations for injection, so degrading to empty here loses no diagnostic.
+			// The compiler reports the parse error of the same source.
 			$declarations = $this->empty();
 		}
 
@@ -88,17 +88,12 @@ final class DeclarationScanner
 		$parameters = null;
 		$defineParams = [];
 		$defineParamDefaults = [];
-		// [token index, name, type, line, inside a block body] per PLACEMENT-CHECKABLE {varType}:
-		// mid-file and outside any {block}/{define} body's own top level. A block-body one is that
-		// block's input contract (TemplateFactExtractor records it as a blockDeclaredVar) - a
-		// parameter declaration exactly like a header one, so it is exempt for the same reason.
+		// [token index, name, type, line, inside a block body] per mid-file {varType} whose placement is checked; a
+		// block-body one is the block's input contract, exempt like a header one.
 		$placementCandidates = [];
 		$blocks = new BlockBodyTracker();
-		// Body depth of every open construct Latte compiles to its OWN method - a different
-		// question from the tracker's own named-block stack (that one exists to decide whether a
-		// tag is a block's input contract, and deliberately ignores a dynamically-named block),
-		// so it is kept here rather than in the shared tracker. The tracker still owns the depth
-		// arithmetic both stacks pop against; nothing about the pairing rules is re-implemented.
+		// Body depth of every open construct Latte compiles to its own method; the tracker's named-block stack ignores
+		// a dynamically named block.
 		/** @var list<int> $ownMethodBodyDepths */
 		$ownMethodBodyDepths = [];
 
@@ -183,13 +178,8 @@ final class DeclarationScanner
 					break;
 				case 'block':
 				case 'define':
-					// {block} never carries params (BlockMacros rejects them at compile time -
-					// "Unexpected arguments ... in {block}"), so reusing scanDefine() here always
-					// yields an empty own-param list for it, identical to a param-less {define}: the
-					// only thing a {block} tag contributes to $defineParams is its own name, needed
-					// so DeclarationInjector's blockNameMap/defineMethodMap treat {block} and
-					// {define} methods alike (F4's args channel and capturedBlockArgTypes() must see
-					// a {block} target the same way they already see a {define} one).
+					// {block} never carries params: only its name is needed, for DeclarationInjector to treat {block} and
+					// {define} methods alike.
 					[$defineName, $defineBlockParams, $defineBlockParamDefaults] = $this->scanDefine($value);
 					if ($defineName !== '') {
 						$defineParams[$defineName] = $defineBlockParams;
@@ -198,10 +188,7 @@ final class DeclarationScanner
 
 					if ($opensBody) {
 						$blocks->enterBlockOrDefine($defineName);
-						// An ANONYMOUS {block} is compiled inline into main() (BlockMacros::macroBlock
-						// returns early for an empty name, wrapping the body in ob_start() at most); a
-						// named one - dynamic included, via beginDynamicBlockOrDefine() - always gets
-						// its own method.
+						// An anonymous {block} compiles inline into main(); a named one, dynamic too, gets its own method.
 						if ($defineName !== '') {
 							$ownMethodBodyDepths[] = $blocks->depth() + 1;
 						}
@@ -210,11 +197,8 @@ final class DeclarationScanner
 					break;
 				case 'snippet':
 				case 'snippetArea':
-					// Not a $defineParams contributor (a snippet declares no parameters and is not an
-					// {include} target the args channel types), but BlockMacros::macroSnippet /
-					// macroSnippetArea do extractMethod() it, so its body is its own compiled method
-					// exactly like a {block}'s. A DYNAMICALLY named {snippet} is the one exception:
-					// beginDynamicSnippet() emits the body inline into main() instead.
+					// A snippet declares no params, but its body is a method of its own like a {block}'s, unless it is
+					// dynamically named.
 					if ($opensBody) {
 						[$snippetName] = $this->scanDefine($value);
 						$dynamic = $token->name === 'snippet' && $this->isDynamicName($snippetName);
@@ -229,10 +213,7 @@ final class DeclarationScanner
 			$blocks->advance($opensBody);
 		}
 
-		// Every name a header {varType} or {parameters} entry declares is a real PHP parameter,
-		// known in scope from the template's very first line onward - the same standing a
-		// function parameter has for WrongVariableNameInVarTagRule::processAssign()'s own
-		// `hasVariableType()` guard.
+		// A header {varType} or {parameters} name is a real parameter, known from the first line.
 		$headerNames = array_keys($headerVarTypes);
 		foreach ($parameters ?? [] as [, $paramName]) {
 			$headerNames[] = $paramName;
@@ -276,12 +257,10 @@ final class DeclarationScanner
 		return [ltrim($variable, '$'), $type];
 	}
 
-	// A {varType} run's anchor is the first construct after it that is not another {varType} and
-	// not skippable filler, mirroring keepsHead()'s own notion of what does not count as content.
-	// Every {varType} sharing one anchor forms a RUN, which is what PHPStan's own
-	// differentVariable/variableNotFound split keys on (its $varTags map is exactly this run).
-
 	/**
+	 * Resolves the anchor of every {varType} run: the first construct after it that is neither another {varType}
+	 * nor filler; PHPStan's differentVariable/variableNotFound split keys on the run.
+	 *
 	 * @param array<int, Token> $tokens
 	 * @param list<array{int, string, string, int, bool}> $candidates
 	 * @param list<string> $headerNames
@@ -312,10 +291,8 @@ final class DeclarationScanner
 				$assignedNames = $this->scanAssignedNames($tokens);
 			}
 
-			// Mirrors processAssign()'s `!$scope->hasVariableType($key)->no()` guard: a name already
-			// known in scope before this tag is accepted regardless of whether it matches THIS
-			// anchor. Scoped to non-foreach anchors only, matching upstream exactly - processForeach()
-			// has no such guard, so a foreach mismatch is reported even for an otherwise-known name.
+			// As processAssign()'s `!$scope->hasVariableType($key)->no()` guard, a name known before the tag is accepted;
+			// processForeach() has no such guard.
 			$knownBeforeTag = $described['kind'] !== null
 				&& $described['kind'] !== VarTypePlacement::ANCHOR_FOREACH
 				&& $described['bound'] !== null
@@ -340,13 +317,10 @@ final class DeclarationScanner
 		return $placements;
 	}
 
-	// Whether $name is already bound by something strictly BEFORE $beforeIndex: a header
-	// parameter (known from the template's first line) or an earlier {var}/{default}/{capture}/
-	// {foreach}/{php}/{do} assignment. An earlier construct this scanner cannot resolve to a plain
-	// assignment (an opaque {php}/{do} body) might bind anything, so it is treated the same as a
-	// match - the same MAYBE-counts-as-YES direction `hasVariableType()->no()` takes.
-
 	/**
+	 * Whether the name is bound before the index, by a header parameter or an earlier assignment; an opaque
+	 * {php}/{do} body counts as binding it.
+	 *
 	 * @param array<int, Token> $tokens
 	 * @param list<string> $headerNames
 	 */
@@ -387,19 +361,12 @@ final class DeclarationScanner
 		return false;
 	}
 
-	// Every variable name bound ANYWHERE in the template, by any construct that could serve as an
-	// anchor - the signal that separates a genuinely misplaced local declaration from a template
-	// PARAMETER whose {varType} lost its header position to a preceding non-header tag, which is a
-	// different mistake with a different fix. Derived through describeAnchor() so the binding
-	// vocabulary can never drift from the anchor vocabulary.
-	//
-	// A construct whose bindings this scanner cannot resolve (an opaque {php}/{do} body) makes the
-	// whole answer unknown rather than incomplete: the caller must not claim a variable is never
-	// assigned when some statement it cannot read might assign it.
-
 	/**
+	 * The names bound anywhere in the template, which tell a misplaced local {varType} from the one of a parameter
+	 * that lost its header position.
+	 *
 	 * @param array<int, Token> $tokens
-	 * @return list<string>|false
+	 * @return list<string>|false false when an opaque {php}/{do} body makes the answer unknown
 	 */
 	private function scanAssignedNames(array $tokens)
 	{
@@ -524,9 +491,7 @@ final class DeclarationScanner
 				];
 			case 'php':
 			case 'do':
-				// Anything this scanner cannot reduce to `$name = ...` binds an unresolvable set
-				// (a list assignment, a property write, a bare call): still an anchor, never
-				// name-checked, so an unparsed body can never manufacture a name mismatch.
+				// An assignment not reducible to `$name = ...` binds an unresolvable set, never name-checked.
 				$assigned = $this->scanSimpleAssignTarget($value);
 
 				return [
@@ -540,11 +505,10 @@ final class DeclarationScanner
 		return ['kind' => null, 'line' => null, 'bound' => null, 'label' => $label];
 	}
 
-	// n:foreach/n:inner-foreach compile to the same Foreach_ a {foreach} tag does, so an element
-	// carrying one is an anchor for a {varType} written directly above it. Attributes are their own
-	// token kind between the element's HTML_TAG_BEGIN and its HTML_TAG_END.
-
 	/**
+	 * The n:foreach or n:inner-foreach attribute of the element at the index, which makes the element an anchor
+	 * like a {foreach}.
+	 *
 	 * @param array<int, Token> $tokens
 	 */
 	private function findForeachAttribute(array $tokens, int $index): ?string
@@ -606,9 +570,7 @@ final class DeclarationScanner
 			}
 		}
 
-		// Only a bare `{foreach $items as ...}` names its iterable; `$this->rows` or a call is a
-		// whole expression, matching WrongVariableNameInVarTagRule's own
-		// `$iterateeExpr instanceof Variable` gate rather than merely containing a variable.
+		// Only a bare variable names the iterable, as in WrongVariableNameInVarTagRule.
 		if ($iterateeTokens === 1 && $iterateeVariable !== null) {
 			array_unshift($bound, $iterateeVariable);
 		}
@@ -748,10 +710,9 @@ final class DeclarationScanner
 		return [$name, $params, $defaults];
 	}
 
-	// Drops every open own-method body the just-closed tag ended, against the depth the shared
-	// BlockBodyTracker has already decremented.
-
 	/**
+	 * Drops the open own-method bodies the closed tag ended, against the depth BlockBodyTracker has decremented.
+	 *
 	 * @param list<int> $bodyDepths
 	 * @return list<int>
 	 */
@@ -764,14 +725,16 @@ final class DeclarationScanner
 		return $bodyDepths;
 	}
 
-	// The name stops at a filter: {block foo|upper} names foo, {block |striptags|trim} is anonymous.
-	// The '|' arrives here because the caller reconcatenates the tag's modifiers for union types.
+	/**
+	 * The block name of a word, which stops at a filter: {block foo|upper} names foo, {block |striptags|trim} is
+	 * anonymous.
+	 */
 	public static function blockNameWord(string $word): string
 	{
 		return ltrim(trim(explode('|', $word, 2)[0]), '#');
 	}
 
-	// BlockMacros::isDynamic() verbatim - a name Latte cannot resolve at compile time.
+	/** Whether Latte cannot resolve the name at compile time, as BlockMacros::isDynamic(). */
 	private function isDynamicName(string $name): bool
 	{
 		return strpos($name, '$') !== false || strpos($name, ' ') !== false;

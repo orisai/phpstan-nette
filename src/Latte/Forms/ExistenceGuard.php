@@ -11,14 +11,11 @@ use function strlen;
 use function substr;
 use function trim;
 
-// The component an existence check names - {ifset $form['x']} / n:ifset="$form['x']" - read from
-// the check's own argument text, and the suffix rule that decides which references it covers.
+/** The component an existence check (`{ifset $form['x']}`) names, and the references it covers. */
 final class ExistenceGuard
 {
 
-	// $form[...] / $container[...] - a variable with an offset is the only spelling that can be a
-	// component existence check. The variable's own name is not compared: {form X} binds $form, but
-	// a nested {formContainer} body may legitimately check through a differently named local.
+	/** Any variable with an offset: a {formContainer} body may check through a local other than `$form`. */
 	private const RECEIVER_PATTERN = '~^\\$[a-zA-Z_][a-zA-Z0-9_]*(?=\\s*\\[)~';
 
 	private const OFFSET_PATTERN = '~^\\s*\\[\\s*(?:\'([^\']*)\'|"([^"]*)")\\s*\\]~';
@@ -27,20 +24,17 @@ final class ExistenceGuard
 	{
 	}
 
-	// {ifset $var} / {ifset #block} / n:ifset="$item->x" check something that is not a component
-	// of the enclosing form, so they guard nothing.
+	/** Whether the check can name a component of the form; `{ifset $var}`, `{ifset #block}` or `$item->x` cannot. */
 	public static function isComponentCheck(string $expression): bool
 	{
 		return preg_match(self::RECEIVER_PATTERN, trim($expression)) === 1;
 	}
 
-	// The literal component path the check names, relative to the form: $form['a']['b'] and
-	// $form['a-b'] both read ['a', 'b'], because Container::getComponent() explodes the offset the same
-	// way. Null when the path cannot be read (a computed offset, a compound condition) - the
-	// conservative reading, which suppresses everything the guard encloses rather than guessing.
-
 	/**
-	 * @return list<string>|null
+	 * The literal component path the check names, relative to the form: `$form['a']['b']` and `$form['a-b']` both read
+	 * ['a', 'b'].
+	 *
+	 * @return list<string>|null null when the path cannot be read, which makes the guard cover everything it encloses
 	 */
 	public static function pathOf(string $expression): ?array
 	{
@@ -68,12 +62,9 @@ final class ExistenceGuard
 		return $path === [] ? null : $path;
 	}
 
-	// A guard covers a reference when it names the same component: the guard's path must be a suffix of
-	// the reference's own full path, so {ifset $form['x']} covers {input x} and, inside
-	// {formContainer c}, an $x['street'] check covers c-street. A guard naming a DIFFERENT component
-	// covers nothing - that is the whole scope of the suppression.
-
 	/**
+	 * Whether a guard names the reference's component: its path is a suffix of the reference's full path.
+	 *
 	 * @param list<list<string>|null> $guards
 	 * @param list<string> $containerPath
 	 */

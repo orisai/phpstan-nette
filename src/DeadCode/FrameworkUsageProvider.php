@@ -34,15 +34,16 @@ use function assert;
 use function preg_match;
 use function strtolower;
 
-// Properties Nette reads or writes where shipmonk/dead-code-detector does not look: an event `$x->onClick(…)` reads the
-// `$onClick` property through SmartObject::__call(); nette/application loads and saves persistent parameters
-// (`@persistent`, #[Persistent]), loads #[Parameter] properties and copies a presenter's #[TemplateVariable] properties
-// into its template; nette/di writes inject properties (#[Inject], `@inject`) and calls inject methods where the compiled
-// containers do (ContainerInjections).
+/**
+ * Properties and methods Nette reads, writes or calls where shipmonk/dead-code-detector does not look: events,
+ * persistent and #[Parameter] properties, #[TemplateVariable] properties, inject properties and inject methods.
+ */
 final class FrameworkUsageProvider implements MemberUsageProvider
 {
 
-	// ComponentReflection::parseAnnotation() of nette/application 3.1 – 3.3.
+	/**
+	 * ComponentReflection::parseAnnotation() of nette/application 3.1 – 3.3.
+	 */
 	private const PERSISTENT_ANNOTATION = '#[\s*]@persistent(?:\(\s*([^)]*)\s*\)|\s|$)#';
 
 	private ContainerInjections $injections;
@@ -154,8 +155,10 @@ final class FrameworkUsageProvider implements MemberUsageProvider
 		return $usages;
 	}
 
-	// What the compiled containers inject into objects of the class, where a container loader is configured and the class
-	// has inject members; the file depends on the answer.
+	/**
+	 * What the compiled containers inject into objects of the class, where a container loader is configured and the
+	 * class has inject members; the file depends on the answer.
+	 */
 	private function injectionsOf(ClassReflection $class, Scope $scope): ?InjectAnswer
 	{
 		if (!$this->injections->isActive() || !InjectMembers::has($class)) {

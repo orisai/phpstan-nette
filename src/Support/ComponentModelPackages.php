@@ -19,10 +19,10 @@ use function sha1;
 use function strlen;
 use function strncmp;
 
-// Whether an installed package may work with components: it, or a package that replaces or provides it, reaches
-// nette/component-model through `require`, `require-dev` or `conflict`, transitively over `require` (ruling of
-// 2026-11-25). Read from the analysed project's vendor/composer/installed.json, once per process; a file of a package
-// that does not relate is no possible adder. The root package, PHP's own code and a file of no package are not judged.
+/**
+ * Whether an installed package may work with components: it, or a package replacing or providing it, reaches
+ * nette/component-model through `require`, `require-dev` or `conflict`, transitively over `require`.
+ */
 final class ComponentModelPackages
 {
 
@@ -92,7 +92,9 @@ final class ComponentModelPackages
 		return new self(is_array($installed) ? $installed : [], dirname($file));
 	}
 
-	// The install listing this extension, as ProjectInstalledVersions finds it; none known reads as no package.
+	/**
+	 * The install listing this extension, as ProjectInstalledVersions finds it; none known reads as no package.
+	 */
 	public static function fromProject(): self
 	{
 		if (class_exists(ClassLoader::class)) {
@@ -116,7 +118,9 @@ final class ComponentModelPackages
 		return $this->relates[$package] ??= $this->reaches($package, []);
 	}
 
-	// Whether code of the file may add a child: false only for a file of an installed package that does not relate.
+	/**
+	 * Whether code of the file may add a child: false only for a file of an installed package that does not relate.
+	 */
 	public function mayAdd(string $file): bool
 	{
 		$package = $this->packageOf($file);
@@ -163,7 +167,9 @@ final class ComponentModelPackages
 		return $roots;
 	}
 
-	// The packages that do not relate, which a judgement depends on.
+	/**
+	 * The packages that do not relate, which a judgement depends on.
+	 */
 	public function digest(): string
 	{
 		if ($this->digest !== null) {

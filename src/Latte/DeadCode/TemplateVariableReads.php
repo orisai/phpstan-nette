@@ -20,9 +20,10 @@ use function is_string;
 use function spl_object_id;
 use function strncmp;
 
-// The names of the variables a compiled template reads: every variable spelled by name outside a write target (an
-// assignment, a foreach target, a destructuring, a parameter, a static, a catch), `$this` and Latte's own `$ʟ_*` locals
-// left out. A variable named by an expression (`{$$name}`), get_defined_vars() and extract() read no name.
+/**
+ * The names of the variables a compiled template reads: every variable spelled by name outside a write target, `$this`
+ * and Latte's own `$ʟ_*` locals left out.
+ */
 final class TemplateVariableReads extends NodeVisitorAbstract
 {
 

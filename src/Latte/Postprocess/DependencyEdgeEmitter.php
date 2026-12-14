@@ -39,13 +39,9 @@ final class DependencyEdgeEmitter
 		));
 	}
 
-	// A slice ref is emitted only for an includer whose
-	// slice file already EXISTS on disk (SiteScopeStore::hasSlice() - checked by the caller), never
-	// derived unconditionally from an edge, so a target never references a class.notFound slice.
-
 	/**
 	 * @param array<Stmt> $stmts
-	 * @param list<string> $sliceIncluderRelPaths
+	 * @param list<string> $sliceIncluderRelPaths the includers whose slice file exists
 	 * @return array<Stmt>
 	 */
 	public function emitSliceRefs(array $stmts, array $sliceIncluderRelPaths): array
@@ -56,12 +52,9 @@ final class DependencyEdgeEmitter
 		));
 	}
 
-	// Discovery refs arrive pre-derived (DiscoveryRefResolver validates existence per name kind:
-	// store classes by file presence, PHP classes by class_exists) - nothing to map here.
-
 	/**
 	 * @param array<Stmt> $stmts
-	 * @param list<string> $classNames
+	 * @param list<string> $classNames existing classes
 	 * @return array<Stmt>
 	 */
 	public function emitDiscoveryRefs(array $stmts, array $classNames): array
@@ -69,12 +62,10 @@ final class DependencyEdgeEmitter
 		return $this->emitClassRefs($stmts, $classNames);
 	}
 
-	// The classes whose declared method returns typed an include argument reaching the template
-	// (ContextResolver::argumentCallClasses()), reflected and so existing.
-
 	/**
 	 * @param array<Stmt> $stmts
-	 * @param list<string> $classNames
+	 * @param list<string> $classNames the classes whose declared method return typed an include argument reaching the
+	 *     template
 	 * @return array<Stmt>
 	 */
 	public function emitArgumentCallRefs(array $stmts, array $classNames): array
@@ -101,12 +92,7 @@ final class DependencyEdgeEmitter
 		$classNames = array_unique($classNames);
 		sort($classNames, SORT_STRING);
 
-		// An includer edit changes this file's resolved contexts; a target edit changes this
-		// file's own contract-check diagnostics; a changed slice file changes the captures a target
-		// overlays - all three must invalidate this file's cached result, so every referenced class
-		// is referenced by class constant here purely to make PHPStan's dependency resolver tie this
-		// file's result to theirs. Prepended, never appended: main()'s body always ends in a
-		// terminal `return`, and appending after it would be dead code.
+		// Prepended: main()'s body ends in a `return`.
 		$main->stmts = array_merge(array_map(
 			static fn (string $className): Stmt => self::buildAnalyzedCall($className),
 			$classNames,
@@ -115,24 +101,12 @@ final class DependencyEdgeEmitter
 		return $stmts;
 	}
 
-	// A {templateType C} declaration's own consumers (DeclaredVarsResolver/PropertyTypeResolver
-	// for its properties, TemplateTypeCustoms for its filter/function methods) all reflect C
-	// directly, off the class name alone - nothing in the generated AST otherwise references C, so
-	// without this edge PHPStan's result cache never ties this file's cached result to C's own file
-	// and an edit to C (a new property, a docblock tag change, ...) never triggers reanalysis of an
-	// unedited consumer. $templateTypeClasses is every {templateType} class reachable ANYWHERE in
-	// the caller's own transitive outgoing include graph (LatteRoutingParser::
-	// reachableTemplateTypeClasses()), not just the caller's own declaration: PHPStan's result-cache
-	// propagation is single-hop from a file whose content hash genuinely changed, so an includer
-	// several hops away from C needs its OWN direct edge to C, not just a hope that an unedited
-	// intermediate .latte file's own reanalysis carries the change forward. class_exists() guards
-	// the same way DeclarationInjector's own header-param build does: an
-	// unresolvable class already reports orisai.nette.latte.unknownType elsewhere, referencing it here would
-	// only add a spurious edge to nothing.
-
 	/**
+	 * Ties the result of the file to every {templateType} class its consumers reflect, which the generated code does not
+	 * reference otherwise.
+	 *
 	 * @param array<Stmt> $stmts
-	 * @param list<string> $templateTypeClasses
+	 * @param list<string> $templateTypeClasses every {templateType} class of the transitive include graph
 	 * @return array<Stmt>
 	 */
 	public function emitTemplateTypeRef(
@@ -162,9 +136,7 @@ final class DependencyEdgeEmitter
 			return $stmts;
 		}
 
-		// MUST be public: PHPStan's ExportedNodeResolver drops a private ClassConst entirely
-		// (returns null), so a private fingerprint would never participate in exported-shape
-		// diffing and this whole mechanism would be a no-op.
+		// Public: PHPStan's ExportedNodeResolver drops a private constant, so it would not be diffed.
 		$const = new ClassConst(
 			[new Const_('LATTE_EDGE_FINGERPRINT', new String_($fingerprint))],
 			Modifiers::PUBLIC,

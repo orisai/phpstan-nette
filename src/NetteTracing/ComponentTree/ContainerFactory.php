@@ -2,7 +2,9 @@
 
 namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
-// A factory method: the class of the child it creates and the position of the argument naming it.
+/**
+ * A factory method: the class of the child it creates and the position of the argument naming it.
+ */
 final class ContainerFactory
 {
 

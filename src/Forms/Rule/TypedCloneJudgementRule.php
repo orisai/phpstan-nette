@@ -17,11 +17,11 @@ use function ksort;
 use function sprintf;
 
 /**
+ * Judges the clones of a value of a final class whose construction attaches a form once the run has the removals of
+ * every file: certain where none may detach the form, else possible; reads only the collected data.
+ *
  * @implements Rule<CollectedDataNode>
  */
-// The clone of a value of a final class whose construction attaches a form (FormCloneRule), judged once the run has the
-// removals of every analysed file: certain where none may detach the form or a child between from an object of the
-// class, possible naming the first removal that may. Reads only the collected data, so PHPStan may reuse its errors.
 final class TypedCloneJudgementRule implements Rule
 {
 

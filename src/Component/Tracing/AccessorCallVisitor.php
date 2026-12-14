@@ -13,8 +13,10 @@ use PhpParser\NodeVisitorAbstract;
 use function array_pop;
 use function count;
 
-// Names the function-like holding each parent accessor call, and each read of a magic property whose getter is one, the
-// body the rule traces it in.
+/**
+ * Names the function-like holding each parent accessor call, and each read of a magic property whose getter is one, the
+ * body the rule traces it in.
+ */
 final class AccessorCallVisitor extends NodeVisitorAbstract
 {
 

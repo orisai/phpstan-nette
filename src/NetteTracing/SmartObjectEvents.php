@@ -20,12 +20,10 @@ use PHPStan\Reflection\ReflectionProvider;
 use ReflectionClass;
 use function array_shift;
 
-// nette/utils' SmartObject events: `$this->onChange(...$args)` is no method but runs every handler the public
-// `$onChange` property holds with the arguments given (SmartObject::__call(), ObjectHelpers::hasProperty()). The
-// handlers a class's own first-party bodies append (`$this->onChange[] = function () {…}`, a first-class callable, a
-// callable array) are known, and Composer runs those code the trace reads appends to an object it follows (a first-party
-// class declaring an event, `declaresFirstPartyEvents()`); others are handed only the arguments.
-// SmartObjectEventsParityTest runs it.
+/**
+ * nette/utils' SmartObject events: `$this->onChange(...$args)` runs every handler the public `$onChange` property
+ * holds; the handlers the class's own first-party bodies append are known, others are handed only the arguments.
+ */
 final class SmartObjectEvents
 {
 
@@ -63,7 +61,9 @@ final class SmartObjectEvents
 		$this->sources = $sources;
 	}
 
-	// The handlers are the summaries' nodes, so forgotten with them.
+	/**
+	 * The handlers are the summaries' nodes, so forgotten with them.
+	 */
 	public function release(): void
 	{
 		$this->handlers = [];
@@ -74,10 +74,10 @@ final class SmartObjectEvents
 		return self::isEventOf($class->getNativeReflection(), $name);
 	}
 
-	// A public non-static property named `on` and an uppercase letter, of a class using the trait and declaring no method
-	// of the name (ObjectHelpers::hasProperty()).
-
 	/**
+	 * A public non-static property named `on` and an uppercase letter, of a class using the trait and declaring no
+	 * method of the name (ObjectHelpers::hasProperty()).
+	 *
 	 * @param ReflectionClass<covariant object> $class
 	 */
 	public static function isEventOf(ReflectionClass $class, string $name): bool

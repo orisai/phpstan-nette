@@ -12,8 +12,10 @@ use PhpParser\Node\UnionType;
 use function in_array;
 use function strtolower;
 
-// Where a site of ComponentAddExtractor is: the class-like and the member holding it, the function-like whose
-// variables it reads, and what `$this` is there.
+/**
+ * Where a site of ComponentAddExtractor is: the class-like and the member holding it, the function-like whose
+ * variables it reads, and what `$this` is there.
+ */
 final class AddContext
 {
 
@@ -105,14 +107,16 @@ final class AddContext
 		return $closure;
 	}
 
-	// The context a closure or an arrow function is created in, whose variables it captures.
+	/** The context a closure or an arrow function is created in, whose variables it captures. */
 	public function getOuter(): ?self
 	{
 		return $this->outer;
 	}
 
-	// Whether PHPStan's types of the context's expressions may refine its facts: not in a trait, whose body is analysed
-	// in the classes using it, nor in a body reaching its variables in a way PHPStan does not model.
+	/**
+	 * Whether PHPStan's types of the context's expressions may refine its facts: not in a trait, whose body is analysed
+	 * in the classes using it, nor in a body reaching its variables in a way PHPStan does not model.
+	 */
 	public function isTyped(): bool
 	{
 		return $this->typed;

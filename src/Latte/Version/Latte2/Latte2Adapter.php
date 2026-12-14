@@ -78,11 +78,6 @@ final class Latte2Adapter implements LatteVersionAdapter
 		return $this->family;
 	}
 
-	// Defaults::getFilters() wraps a handful of entries in closures when an optional dependency
-	// (mbstring, nette/utils) is missing; both are hard dependencies of this project so those
-	// branches never execute here, but they are mapped by hand so resolution never depends on which
-	// branch PHP happened to take.
-
 	/**
 	 * @return array{filter: array<string, true>, function: array<string, true>}
 	 */
@@ -110,6 +105,10 @@ final class Latte2Adapter implements LatteVersionAdapter
 		return $lowered;
 	}
 
+	/**
+	 * The stock callables, with static targets for the entries Defaults::getFilters() wraps in closures when
+	 * mbstring or nette/utils is missing.
+	 */
 	public function defaultCallables(): DefaultCallables
 	{
 		$defaults = new Defaults();

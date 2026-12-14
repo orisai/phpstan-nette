@@ -38,11 +38,12 @@ final class FilterTable
 	/** @var array<string, array{string, string, bool, bool}|null> */
 	private array $loaderEntries = [];
 
-	// The bridge entries come first: the runtime bridges (nette/application's |modifyDate, the
-	// translator's |translate) register them as closures the tables cannot reference, and |slice is
-	// redirected to a typed helper whose return follows the input. testResolvesEveryDefaultFilter
-	// guards drift between the installed defaults and the fallbacks. Latte 3 resolves filter names
-	// case-sensitively ($caseSensitive): every registered spelling is kept next to the entry.
+	/**
+	 * Registers the bridge filters first, |translate and |modifyDate the runtime bridges register as closures and
+	 * |slice redirected to a typed helper, then the stock and the harvested filters.
+	 *
+	 * @param bool $caseSensitive whether filter names resolve case-sensitively (Latte 3)
+	 */
 	public function __construct(
 		DefaultCallables $defaults,
 		?HarvestedCustoms $harvested = null,
@@ -77,22 +78,12 @@ final class FilterTable
 		return $this->table[$lowerName] ?? null;
 	}
 
-	// The 4th element (isPerTemplate) says the entry names a {templateType} class's own qualifying
-	// method - strictly scoped to the declaring template's own class (a deliberate divergence from
-	// the runtime's shared-engine leak). The 5th (isStatic) tells FilterRewriter HOW to dispatch: a
-	// plain "Class::method()" StaticCall, or - for an instance method, per-template or a stock one
-	// like Latte 3's |number - through Helpers::templateTypeInstance($class)->method(...) (there is
-	// no real instance at analysis time, see the helper's own docblock).
-
-	// A name neither table knows goes to the harvested engine's filter loaders, asked with the name as
-	// written ($writtenName; see FilterLoaderProbe for Latte 2's lowercase fallback). With case-sensitive
-	// names, an entry matches only a registered spelling of $writtenName. A filter registered on the
-	// template at render time ($renderTime) replaces the engine's own of that name, as the later
-	// addFilter() does at runtime; processParams() registers the {templateType} customs later still.
-	// The 6th element is the closure standing in for a callable no template can reference.
-
 	/**
-	 * @return array{string, string, bool, bool, bool, ClosureExpr|null}|null
+	 * Resolves a filter by the template's {templateType} customs, the filters registered at render time, the table and
+	 * the harvested engine's filter loaders, asked with the name as written; case-sensitive names match as written.
+	 *
+	 * @return array{string, string, bool, bool, bool, ClosureExpr|null}|null class, method, content-aware,
+	 *     per-template, static, the closure standing in for a callable no template can reference
 	 */
 	public function resolveForTemplate(
 		string $lowerName,
@@ -130,7 +121,7 @@ final class FilterTable
 		return $this->unaskedFilterLoaders;
 	}
 
-	// The registered spelling a case-sensitive miss differs from only in case, if any.
+	/** The registered spelling a case-sensitive miss differs from only in case, if any. */
 	public function registeredSpelling(
 		string $writtenName,
 		?string $templateTypeClass,
@@ -219,16 +210,10 @@ final class FilterTable
 		}
 	}
 
-	// Harvested callables (real, running-engine values) can take shapes resolveTarget()/
-	// isContentAware() never throw for on the stock domain but aren't representable as a static
-	// "Class::method"/plain-function AST reference at all - a Closure, an invokable object, and on a
-	// Latte 2 harvest an instance-bound [$object, 'method'] array (a Latte 3 extension harvest
-	// resolves those and named-method closures to an instance dispatch). A callable without a
-	// declaration to reference - or one whose declaration cannot be reflected - is registered all the
-	// same, so it is known but untyped (Helpers::untypedFilter()). A built-in of the same lowercase name
-	// always wins (register() above runs first).
-
 	/**
+	 * Registers a harvested filter; a callable without a declaration to reference, or one that cannot be reflected,
+	 * is known but untyped (Helpers::untypedFilter()), and a stock filter of the same lowercase name wins.
+	 *
 	 * @param callable(mixed...): mixed $callable
 	 */
 	private function registerHarvested(string $name, callable $callable, bool $extensionHarvest): void

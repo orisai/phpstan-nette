@@ -88,11 +88,7 @@ final class LatteTemplateSourceLocator implements SourceLocator
 		return $this->repository->getOrCreate($file)->locateIdentifier($reflector, $identifier);
 	}
 
-	// The store files are written while the run is under way (PreAnalysisIndexBuilder materializes
-	// the discovery store before the analysis, the narrowing store grows with it), and a worker
-	// forked after this memo was built inherits it, so a miss re-reads the stores before answering.
-	// That only helps a name first asked after the store write: an earlier miss is memoised by
-	// PHPStan's MemoizingReflector and inherited by forks as well.
+	/** The file declaring a template, slice or discovery class; a miss re-reads the stores, written during the run. */
 	private function fileFor(string $className): ?string
 	{
 		$key = strtolower($className);
@@ -106,10 +102,10 @@ final class LatteTemplateSourceLocator implements SourceLocator
 		return $this->getClassNameToFile()[$key] ?? null;
 	}
 
-	// A dependency edge names the neighbour template by a class of its own, an empty one in the template's file: the
-	// edge only makes PHPStan's dependency resolver tie the referencing file to that file, and reflecting the compiled
-	// class instead would compile the neighbour in every process referencing it. The edge class is declared by no
-	// compiled template and is not listed by locateIdentifiersByType().
+	/**
+	 * The empty class a dependency edge names its neighbour template by, declared in the template's file; not listed by
+	 * locateIdentifiersByType().
+	 */
 	private function edgeClass(Reflector $reflector, string $className): ?Reflection
 	{
 		if ($this->edgeClassNameToFile === null) {
@@ -210,10 +206,9 @@ final class LatteTemplateSourceLocator implements SourceLocator
 		return $map;
 	}
 
-	// Slice files are named `<SliceClassName>.php` (SiteScopeStore's own write convention), so the
-	// class name is derivable straight from the filename - no need to parse file contents.
-
 	/**
+	 * The slice files, each named by its class.
+	 *
 	 * @return list<string>
 	 */
 	private function sliceFiles(): array
@@ -223,10 +218,9 @@ final class LatteTemplateSourceLocator implements SourceLocator
 		return $files === false ? [] : $files;
 	}
 
-	// Discovery store files follow the same filename-is-class-name convention
-	// (DiscoveryStore's own write convention); the prefix glob never matches class-index.php.
-
 	/**
+	 * The discovery store files, each named by its class; class-index.php does not match.
+	 *
 	 * @return list<string>
 	 */
 	private function discoveryFiles(): array

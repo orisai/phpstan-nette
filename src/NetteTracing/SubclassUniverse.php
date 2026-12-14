@@ -10,12 +10,11 @@ use function sort;
 use function strtolower;
 
 /**
+ * The concrete subclasses of a class the class hierarchy index knows, in either project type; an answer reading them
+ * depends on the class's hierarchy value, so a subclass appearing, leaving or changing what it declares moves it.
+ *
  * @phpstan-import-type Subclass from HierarchyAnswer
  */
-// The concrete subclasses of a class the class hierarchy index knows (Hierarchy\Finality::hierarchyOf(), the scanned
-// files, test doubles counted as Finality counts them), in either project type: what an abstract class holds is what one
-// of them holds, and a class's answer joins those that may change it. An answer reading them depends on the class's
-// hierarchy value (dependency()), so a subclass appearing, leaving or changing what it declares moves it.
 final class SubclassUniverse
 {
 
@@ -26,27 +25,29 @@ final class SubclassUniverse
 		$this->finality = $finality;
 	}
 
-	// The hierarchy value an answer reading the class's subclasses rests on; null where the index does not answer.
-
 	/**
-	 * @return array{string, string}|null
+	 * The hierarchy value an answer reading the class's subclasses rests on.
+	 *
+	 * @return array{string, string}|null null where the index does not answer
 	 */
 	public function dependency(ClassReflection $class): ?array
 	{
 		return $this->finality === null ? null : $this->finality->dependency($class, $class->getFileName());
 	}
 
-	// The class a name stands for: the original of a literal class_alias() of the scanned code (Finality::canonicalName()),
-	// so an alias and its original share every answer keyed by class name.
+	/**
+	 * The class a name stands for: the original of a literal class_alias() of the scanned code, so an alias and its
+	 * original share every answer keyed by class name.
+	 */
 	public function canonical(string $class): string
 	{
 		return $this->finality === null ? $class : $this->finality->canonicalName($class);
 	}
 
-	// The value an answer resolving the name rests on (Finality::aliasDependency()); null without the index.
-
 	/**
-	 * @return array{string, string}|null
+	 * The value an answer resolving the name rests on.
+	 *
+	 * @return array{string, string}|null null without the index
 	 */
 	public function aliasDependency(string $class): ?array
 	{
@@ -58,22 +59,20 @@ final class SubclassUniverse
 		return $this->finality !== null && $this->finality->isClosedProject();
 	}
 
-	// The named concrete subclasses, sorted, and whether an anonymous one exists; null where the index does not answer
-	// (no Finality, a final class, a class not scanned).
-
 	/**
-	 * @return array{list<string>, bool}|null
+	 * @return array{list<string>, bool}|null the named concrete subclasses, sorted, and whether an anonymous one
+	 *   exists; null where the index does not answer (no Finality, a final class, a class not scanned)
 	 */
 	public function concreteSubclassesOf(ClassReflection $class): ?array
 	{
 		return $this->select($class, null);
 	}
 
-	// The concrete subclasses that may answer differently than the class: those declaring one of the methods
-	// (lowercase), themselves or through a class between, or using a trait the index does not read.
-
 	/**
-	 * @param list<string> $methods
+	 * The concrete subclasses that may answer differently than the class: those declaring one of the methods,
+	 * themselves or through a class between, or using a trait the index does not read.
+	 *
+	 * @param list<string> $methods lowercase
 	 * @return array{list<string>, bool}|null
 	 */
 	public function changingSubclassesOf(ClassReflection $class, array $methods): ?array

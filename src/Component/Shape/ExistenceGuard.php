@@ -17,13 +17,14 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
 use function is_array;
 
-// isset() of a child read, or a non-throwing read compared with null or checked by instanceof, around the read or
-// before it with an early return: PHPStan's own narrowing of the scope.
+/**
+ * Whether PHPStan's own narrowing of the scope guards a child read: isset() of the read, or a non-throwing read
+ * compared with null or checked by instanceof, around the read or before it with an early return.
+ */
 final class ExistenceGuard
 {
 
-	// What nette/component-model throws for a child it does not hold, on every supported line
-	// (ExistenceGuardRuntimeParityTest).
+	/** What nette/component-model throws for a child it does not hold, on every supported line. */
 	public const THROWN = InvalidArgumentException::class;
 
 	public static function guarded(Expr $receiver, Expr $nameExpr, Scope $scope): bool
@@ -48,8 +49,7 @@ final class ExistenceGuard
 		return false;
 	}
 
-	// A read inside a try whose catch catches what the component model throws for a missing child
-	// (CaughtReadNodeVisitor): its failure is handled.
+	/** Whether a read is inside a try whose catch catches what the component model throws for a missing child. */
 	public static function caught(Node $read, Scope $scope, ReflectionProvider $reflectionProvider): bool
 	{
 		$caught = $read->getAttribute(CaughtReadNodeVisitor::ATTRIBUTE);

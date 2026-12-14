@@ -49,13 +49,8 @@ use const FILTER_NULL_ON_FAILURE;
 use const FILTER_VALIDATE_INT;
 
 /**
- * Nette maps form values into a custom type (`$form->setMappedType(Dto::class)` or
- * `$form->getValues(Dto::class)`) by either `new Dto()` + `$dto->$field = $value`
- * (no required constructor) or `new Dto(...namedFieldValues)` (required
- * constructor). Reading a typed DTO is covered by PHPStan; the *write* is magic.
- * This rule verifies, from the inferred form shape, that the mapping can succeed:
- * the class is instantiable, each field targets an existing writable property /
- * constructor parameter, and the field's value type fits the target's type.
+ * Reports a mapping of form values into a custom type (`setMappedType(Dto::class)`, `getValues(Dto::class)`) that
+ * cannot succeed: a class not instantiable, a field with no writable target, a value not fitting its target.
  *
  * @implements Rule<MethodCall>
  */
@@ -334,12 +329,8 @@ final class FormValuesMappedTypeRule implements Rule
 		$errors = [];
 		foreach ($fieldNames as $name) {
 			if (!$dto->hasInstanceProperty($name)) {
-				// A field with no declared property is written as a dynamic property. That is fine
-				// for a class that permits them — #[AllowDynamicProperties], a __set() handler, or
-				// any class under PHP < 8.2 (where the attribute does not exist and dynamic
-				// properties are always allowed) — but deprecated since 8.2, a fatal error from 9.0,
-				// for an ordinary class. allowsDynamicProperties() captures exactly that per the
-				// analysed phpVersion.
+				// A dynamic property is fine where the class permits it in the analysed phpVersion (#[AllowDynamicProperties],
+				// __set(), any class below PHP 8.2), and deprecated from 8.2 otherwise.
 				if (!$dto->allowsDynamicProperties()) {
 					$errors[] = $this->error(sprintf(
 						'Form field %s has no matching property on mapped type %s.',
@@ -392,9 +383,8 @@ final class FormValuesMappedTypeRule implements Rule
 	}
 
 	/**
-	 * A typed property with no default the form has no field of is never initialized by the mapping. A field which
-	 * may be missing (omitted, disabled, out of a validation scope) is judged where the property is read
-	 * (FormValueReadRule).
+	 * A typed property with no default the form has no field of is never initialized by the mapping; a field which may be
+	 * missing is judged where the property is read.
 	 *
 	 * @param list<string> $fieldNames
 	 * @return list<IdentifierRuleError>
@@ -485,12 +475,8 @@ final class FormValuesMappedTypeRule implements Rule
 	}
 
 	/**
-	 * A field maps to a property/constructor-parameter target. Slots are checked by
-	 * value type; containers and replicators are composite values that Nette writes
-	 * recursively — a container whose target is itself a mapped class recurses into
-	 * that class (parity with the top level, driven by the target's declared type
-	 * exactly as Nette\Forms\Helpers::getSingleType does at runtime); any composite
-	 * whose target is a scalar cannot be written at all.
+	 * The errors of a field mapped to a property or constructor-parameter target: a slot by value type, a container into a
+	 * mapped target class recursively, as Nette writes it; a composite into a scalar target cannot be written.
 	 *
 	 * @return list<IdentifierRuleError>
 	 */
@@ -581,8 +567,10 @@ final class FormValuesMappedTypeRule implements Rule
 		return $scalar->isSuperTypeOf(TypeCombinator::removeNull($targetType))->yes();
 	}
 
-	// Nette enforces only the native type, which fails the write; a value only the PHPDoc type forbids is written and the
-	// object holds it.
+	/**
+	 * Whether the value fails the write: Nette enforces only the native type, a value only the PHPDoc type forbids is
+	 * written and the object holds it.
+	 */
 	private function typeMismatch(
 		string $name,
 		Type $fieldType,
@@ -631,10 +619,10 @@ final class FormValuesMappedTypeRule implements Rule
 	}
 
 	/**
-	 * Nette\Forms\Helpers::tryEnumConversion() (nette/forms 3.2.4+) turns a field value into the backed enum the
-	 * target declares as its single type: from() of the value up to 3.2.9, tryFrom() from 3.2.10, which also reads an
-	 * int-backed case from a numeric string. A value that is no case stays raw and fails the typed write, so the field
-	 * counts as the enum only when every non-null value it can hold is a case; null passes through unconverted.
+	 * The backed enum the target declares as its single type, as nette/forms 3.2.4+ Helpers::tryEnumConversion() converts
+	 * the field value into it, where every non-null value the field can hold is a case; null passes through unconverted.
+	 *
+	 * @return Type|null null where the field does not convert
 	 */
 	private function enumConverted(Type $fieldType, Type $targetType): ?Type
 	{

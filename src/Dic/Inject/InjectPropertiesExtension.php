@@ -5,8 +5,10 @@ namespace OriPhpstan\Nette\Dic\Inject;
 use PHPStan\Reflection\ExtendedPropertyReflection;
 use PHPStan\Rules\Properties\ReadWritePropertiesExtension;
 
-// The inject properties nette/di fills after the constructor are initialised, and written, from outside the class, unless
-// the compiled containers create objects of the class and none of them gets the property (ContainerInjections).
+/**
+ * The inject properties nette/di fills after the constructor are initialised and written from outside the class, unless
+ * the compiled containers create objects of the class and none of them gets the property.
+ */
 final class InjectPropertiesExtension implements ReadWritePropertiesExtension
 {
 

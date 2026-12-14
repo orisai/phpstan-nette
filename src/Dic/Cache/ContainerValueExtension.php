@@ -24,8 +24,10 @@ use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 use const JSON_UNESCAPED_UNICODE;
 
-// One key per registry question an analysed file asked, valued by the answer: a container rebuild
-// re-analyses only the files whose answer moved.
+/**
+ * One key per registry question an analysed file asked, valued by the answer: a container rebuild re-analyses only the
+ * files whose answer moved.
+ */
 final class ContainerValueExtension implements ResultCacheValueExtension
 {
 

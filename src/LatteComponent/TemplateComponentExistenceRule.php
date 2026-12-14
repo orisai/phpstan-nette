@@ -196,8 +196,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		// Each context of the template is a clone of its body. The renderers and their answers are the template's, not
-		// the context's, so every context reaching this point answers the same: one read reports once.
+		// Each context is a clone of the body and answers the same, as renderers are the template's: one read reports once.
 		$line = $node->getStartLine() > 0 ? $node->getStartLine() : $read->getNameExpr()->getStartLine();
 		$key = $line . "\0" . $read->getVariable() . "\0" . $name;
 		if (isset($this->reported[$key])) {
@@ -242,7 +241,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		return $error === null ? [] : [$error];
 	}
 
-	// In a presenter's template `$control` is the presenter, so `{ifset $presenter['x']}` guards `{control x}` too.
+	/** Whether `{ifset $presenter['x']}` guards the read: in a presenter's template `$control` is the presenter. */
 	private function guardedOnPresenter(Expr $nameExpr, Scope $scope): bool
 	{
 		$presenters = $this->renderers->classesOf($scope, RendererRead::PRESENTER);

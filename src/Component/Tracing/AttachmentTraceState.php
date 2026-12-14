@@ -12,9 +12,10 @@ use function ksort;
 use function strlen;
 use function strncmp;
 
-// What one path knows of the components it follows: for each object, the attachments it may have (detached,
-// attached, unknown) and whether it was stored where code the trace does not read may reach it; for each local of
-// a live body, the one object it holds on every path joined here.
+/**
+ * What one path knows of the components it follows: per object its possible attachments and whether it escaped to code
+ * the trace does not read; per local of a live body, the one object it holds on every path joined here.
+ */
 final class AttachmentTraceState implements ConvergingState, ComponentTreeHolder
 {
 
@@ -24,7 +25,9 @@ final class AttachmentTraceState implements ConvergingState, ComponentTreeHolder
 
 	public const UNKNOWN = 4;
 
-	// Stored where code the trace does not read may reach it: every later call may change it.
+	/**
+	 * Stored where code the trace does not read may reach it: every later call may change it.
+	 */
 	public const ESCAPED = 8;
 
 	public const NOT_EXACT = "\0?";
@@ -93,7 +96,9 @@ final class AttachmentTraceState implements ConvergingState, ComponentTreeHolder
 		return new self($objects, $this->exact, $this->poisoned, $this->tree);
 	}
 
-	// A new object of an allocation site: a local still naming the site holds an older one of it.
+	/**
+	 * A new object of an allocation site: a local still naming the site holds an older one of it.
+	 */
 	public function withAllocated(string $object): self
 	{
 		$exact = $this->exact;
@@ -155,7 +160,9 @@ final class AttachmentTraceState implements ConvergingState, ComponentTreeHolder
 		return isset($this->poisoned[$activation][$name]) || isset($this->poisoned[$activation]["\0*"]);
 	}
 
-	// A local written by reference, or by code the trace does not read: it holds no known object from here on.
+	/**
+	 * A local written by reference, or by code the trace does not read: it holds no known object from here on.
+	 */
 	public function withPoisoned(string $activation, ?string $name): self
 	{
 		$key = $name ?? "\0*";

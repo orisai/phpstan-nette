@@ -12,11 +12,10 @@ use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 use const JSON_UNESCAPED_UNICODE;
 
-// What the compiled containers do with the inject members of objects of a class: the objects they create of the class
-// or a subclass, each with the members set on it, and whether something sets every member anyway (a callInjects() the
-// analysis sees reaching such an object, a presenter, an object the container does not create itself) or the
-// containers are not known. A member is injected unless the containers create objects of the class and none of them
-// gets it.
+/**
+ * What the compiled containers do with the inject members of objects of a class: the objects they create of the class
+ * or a subclass with the members set on each, and whether something sets every member anyway.
+ */
 final class InjectAnswer
 {
 
@@ -54,8 +53,12 @@ final class InjectAnswer
 		return $sites === [] ? self::assumed(self::UNSEEN) : new self(false, '', $sites);
 	}
 
-	// Whether the analysis takes the member as injected: unless the containers create objects of the class and none of
-	// them gets the member. A member is a method's name in lower case or `$` and a property's name.
+	/**
+	 * Whether the analysis takes the member as injected: unless the containers create objects of the class and none of
+	 * them gets the member.
+	 *
+	 * @param string $member a method's name in lower case, or `$` and a property's name
+	 */
 	public function isInjected(string $member): bool
 	{
 		if ($this->assumed) {
@@ -71,19 +74,25 @@ final class InjectAnswer
 		return false;
 	}
 
-	// Whether no container creates an object of the class, so nothing tells whether the members are injected.
+	/**
+	 * Whether no container creates an object of the class, so nothing tells whether the members are injected.
+	 */
 	public function isUnseen(): bool
 	{
 		return $this->assumed && $this->reason === self::UNSEEN;
 	}
 
-	// Whether a first-party callInjects() may be given an object of the class.
+	/**
+	 * Whether a first-party callInjects() may be given an object of the class.
+	 */
 	public function isReachedByCallInjects(): bool
 	{
 		return $this->assumed && strncmp($this->reason, self::CALL_INJECTS, strlen(self::CALL_INJECTS)) === 0;
 	}
 
-	// Whether the answer rests on the containers' creations: not assumed for a reason of its own.
+	/**
+	 * Whether the answer rests on the containers' creations: not assumed for a reason of its own.
+	 */
 	public function isJudged(): bool
 	{
 		return !$this->assumed;

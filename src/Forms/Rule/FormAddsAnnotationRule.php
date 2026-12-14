@@ -13,17 +13,8 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Reports every `@form-adds` occurrence the reader refused, so an annotation that does not work is
- * never merely inert.
- *
- * The reader is the single authority: it drops exactly the occurrences reported here, so a tag is
- * either honoured by the model or reported by this rule, never both and never neither. What this
- * rule adds is the reach — a declaration the model never asks about (a helper nobody calls, a method
- * on a class that is not a container at all) is validated all the same, because a tag is a statement
- * about the code whether or not anything reads it today.
- *
- * The node type is FunctionLike rather than ClassMethod so a tag written on a free function, a
- * closure or an arrow function is caught by the scope gate instead of being invisible.
+ * Reports every `@form-adds` occurrence the reader refused, on any function-like, so a tag is either honoured by the
+ * model or reported here, never both and never neither.
  *
  * @implements Rule<FunctionLike>
  */

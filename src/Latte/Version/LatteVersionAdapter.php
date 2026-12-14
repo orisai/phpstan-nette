@@ -4,10 +4,10 @@ namespace OriPhpstan\Nette\Latte\Version;
 
 use OriPhpstan\Nette\Latte\Includes\TagArgument;
 
-// Every step that reads Latte's own API or depends on the shape of its generated code goes through
-// here; the rest of the analysis sees only this library's own value objects. compile() yields the
-// generated code AND the template facts from the same parse of $source; extractFacts() is the
-// facts-only path for consumers that never need the code.
+/**
+ * Every step that reads Latte's own API or depends on the shape of its generated code; compile() yields the code
+ * and the facts of one parse, extractFacts() the facts only.
+ */
 interface LatteVersionAdapter
 {
 
@@ -15,16 +15,18 @@ interface LatteVersionAdapter
 
 	public function extractFacts(string $source, string $relativePath): ExtractedFacts;
 
-	// What the extracted facts depend on beyond the source and the installed line: the harvested engine.
+	/** What the extracted facts depend on beyond the source and the installed line: the harvested engine. */
 	public function factsSalt(): string;
 
-	// PCRE matching one generated line's source-position marker, the source line in a named group <line>.
+	/** PCRE matching one generated line's source-position marker, the source line in a named group <line>. */
 	public function lineMarkerPattern(): string;
 
 	public function family(): ShapeFamily;
 
-	// The stock filters and functions of the installed line, the ones the compiled code can call
-	// without the application registering anything.
+	/**
+	 * The stock filters and functions of the installed line, which the compiled code can call without any
+	 * registration.
+	 */
 	public function defaultCallables(): DefaultCallables;
 
 	/**
@@ -32,11 +34,9 @@ interface LatteVersionAdapter
 	 */
 	public function bareEngineCallables(): array;
 
-	// The argument list of an include-family tag (the text IncludeTarget::getArgsSource() carries),
-	// split the way the installed line tokenizes it.
-
 	/**
-	 * @return list<TagArgument>
+	 * @return list<TagArgument> the argument list of an include-family tag (IncludeTarget::getArgsSource()), split the
+	 *     way the installed line tokenizes it
 	 */
 	public function parseTagArguments(string $argsSource): array;
 

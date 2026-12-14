@@ -7,10 +7,10 @@ use function in_array;
 use function strncmp;
 use function strtolower;
 
-// Nette's methods and magic properties that give data, never a container, although some declare `mixed`, no type or
-// `object` (ruling of 2026-11-25): a method a class resolves to counts where nette declares it on a listed class or a
-// nette subclass of one; a first-party override is judged by its own declared type. NetteDataGettersTest pins the
-// table against the installed framework, at runtime and by the declared types.
+/**
+ * Nette's methods and magic properties that give data, never a container, although some declare `mixed`, no type or
+ * `object`.
+ */
 final class NetteDataGetters
 {
 
@@ -39,12 +39,12 @@ final class NetteDataGetters
 		'Nette\Application\Request' => ['getparameter', 'getparameters', 'getpost', 'getfiles', 'getmethod'],
 	];
 
-	// A magic property read through the getter of its name.
+	/** Magic properties, each read through the getter it maps to. */
 	public const PROPERTIES = [
 		'Nette\Forms\Controls\BaseControl' => ['value' => 'getvalue'],
 	];
 
-	// The magic getters of an element's attributes (`getTitle()`, `getHref()`).
+	/** The class whose `__call()` gives the magic getters of an element's attributes (`getTitle()`, `getHref()`). */
 	private const MAGIC_GETTERS = 'Nette\Utils\Html';
 
 	public static function returnsData(ClassReflection $class, string $method): bool

@@ -3,9 +3,8 @@
 namespace OriPhpstan\Nette\Forms\Testing;
 
 /**
- * Test helper (the assert counterpart of dumpFormValues): FormValuesAssertRule projects the
- * read-values shape of $component the same way and reports an error unless it equals $expected.
- * No-op at runtime.
+ * Test helper: FormValuesAssertRule reports an error unless the values shape of $component, rendered as
+ * dumpFormValues() does, equals $expected. No-op at runtime.
  *
  * @param mixed $component
  */

@@ -20,11 +20,11 @@ use function sprintf;
 use function strtolower;
 
 /**
+ * An inject member the containers do not set, judged at the end of the run: certain where they create objects of the
+ * class and none gets it, possible where some do not or only first-party code creates one.
+ *
  * @implements Rule<CollectedDataNode>
  */
-// An inject member the containers do not set (docs/internals/dic.md#inject-members-the-container-does-not-set), judged
-// at the end of the run: certain where the containers create objects of the class and none gets it, possible where some
-// do not, or where no container creates one and first-party code does with `new` or createInstance().
 final class InjectNotConfiguredRule implements Rule
 {
 

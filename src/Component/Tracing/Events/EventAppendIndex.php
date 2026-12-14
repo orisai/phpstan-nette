@@ -47,11 +47,10 @@ use function strpos;
 use function strtolower;
 use function substr;
 
-// Every `$x->on<Event>[] = <callable>` (and `$x->on<Event> = [...]`, `array_push($x->on<Event>, ...)`) a first-party
-// method writes on an object other than `$this`, as plain facts per file: the class and method, the event, the origins
-// `$x` may come from (a `new`, a child of `$this`, a property, a declared type, a call's declared result) and where the
-// handler is written, so its node is found again in the method when an event fires. Kept per file under its content
-// hash, so a worker and a warm run parse no file; a file without `->on` holds none and is not parsed.
+/**
+ * Every `$x->on<Event>[] = <callable>` (or `= [...]`, `array_push()`) a first-party method writes on an object other
+ * than `$this`, as plain facts per file, kept under the file's content hash.
+ */
 final class EventAppendIndex
 {
 
@@ -98,7 +97,9 @@ final class EventAppendIndex
 			. ($phpVersion === null ? '' : $phpVersion->getVersionId());
 	}
 
-	// The facts of a file computed while its parse is at hand, kept for the workers and later runs.
+	/**
+	 * The facts of a file computed while its parse is at hand, kept for the workers and later runs.
+	 */
 	public function prime(string $file): void
 	{
 		$this->factsOf($file);
@@ -234,10 +235,8 @@ final class EventAppendIndex
 		return $found;
 	}
 
-	// The appends a node writes: the object, the event and each handler.
-
 	/**
-	 * @return list<array{Expr, string, Expr}>
+	 * @return list<array{Expr, string, Expr}> the object, the event and the handler of each append the node writes
 	 */
 	private static function appended(Node $node): array
 	{
@@ -303,9 +302,9 @@ final class EventAppendIndex
 		return [$expr->var, $expr->name->toString()];
 	}
 
-	// Where an expression's object may come from, as plain facts the handler source resolves to classes.
-
 	/**
+	 * Where an expression's object may come from, as plain facts the handler source resolves to classes.
+	 *
 	 * @return list<list<string>>
 	 */
 	private static function origins(Expr $expr, ClassMethod $method, int $depth): array
@@ -399,7 +398,9 @@ final class EventAppendIndex
 		return $origins;
 	}
 
-	// `$this['a']['b']` and `$this->getComponent('a')` of literal names.
+	/**
+	 * The path of `$this['a']['b']` and `$this->getComponent('a')` of literal names.
+	 */
 	private static function childPath(Expr $expr): ?string
 	{
 		$segments = [];

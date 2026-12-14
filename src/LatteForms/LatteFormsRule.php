@@ -27,29 +27,10 @@ use function substr;
 use function ucfirst;
 use const SORT_STRING;
 
-// The bridge's diagnostics, reported from the merged collected data rather than from each
-// template's own parse - LatteTemplateGraphRule's placement and for its reason: PHPStan runs
-// CollectedDataNode rules in AnalyserResultFinalizer after the result cache is restored AND saved,
-// so the join against the discovery store and the Forms index re-runs in full on every analysis
-// while the per-template macro collection stays content-addressed. A rename in a form builder
-// therefore reaches its template on a WARM run, with no whole-cache salt and no new invalidation
-// edge.
-//
-// A certain verdict needs EVERY linked renderer to answer ABSENT; a single PRESENT is the shared-partial
-// pattern, a single open form means some renderer's name set is not enumerable, and a renderer whose
-// component did not resolve at all leaves the same gap one level up - none of which can be turned into
-// "the name does not exist" without inventing the evidence. Those are the possibly verdicts, their tip
-// naming the gap; a reference no renderer resolves a form for is silent.
-//
-// Two questions, asked in that order over the same resolved forms: does the named component EXIST
-// (the unknown* identifiers), and - once it does - is the macro naming it one that component can
-// ANSWER (the mismatch identifiers, whose vendor grounding lives in MacroSuitability). The second
-// runs on a weaker gate than the first, for the reason ResolvedForm::identify() spells out.
-//
-// Deliberately no fixNode(): the check under-detects by construction, so an automated edit would
-// delete markup that is correct.
-
 /**
+ * Reports, from the merged collected data, whether the components a template's form macros name exist on the linked
+ * renderers' forms and fit the macro.
+ *
  * @phpstan-import-type Mismatch from MacroVerdict
  * @phpstan-import-type Evidence from MacroVerdict
  *
@@ -133,8 +114,6 @@ final class LatteFormsRule implements Rule
 	 */
 	public function processNode(Node $node, Scope $scope): array
 	{
-		// Before any other work: a disabled bridge pays no store read, no template scan and no shape
-		// resolution. It needs Forms, Latte and the discovery store for its template->renderer links.
 		if (!$this->enabled) {
 			return [];
 		}
@@ -155,9 +134,7 @@ final class LatteFormsRule implements Rule
 
 				$notForm = $this->pairing->renderersProvingNoForm($relPath, $formName);
 				if ($notForm !== []) {
-					// "Is not a form", never "does not exist": a null shape means the analyser could not
-					// answer, so the only claim this identifier can prove is about a component it DID
-					// resolve, on every linked renderer, to something no form can be.
+					// Never "does not exist": the claim is about a component every linked renderer resolved.
 					$errors[] = RuleErrorBuilder::message(sprintf(
 						"Component '%s' is not a form (%s).",
 						$formName,
@@ -169,11 +146,7 @@ final class LatteFormsRule implements Rule
 						->build();
 				}
 
-				// A linked renderer the pairing could not resolve leaves the site's form set a SUBSET of
-				// what may render this template, and a name absent from a subset is absent from nothing:
-				// no certain verdict, only what the forms that did resolve contradict (MacroVerdict::possibly()).
-				// Same discipline as lookup()'s UNRESOLVED answer, one level up: there the analyser could
-				// not enumerate a form's names, here it could not reach the form at all.
+				// With an unresolved renderer the forms are a subset: no certain verdict, only possibly ones.
 				$forms = $this->pairing->formsFor($relPath, $formName);
 				if ($forms === []) {
 					continue;
@@ -433,11 +406,8 @@ final class LatteFormsRule implements Rule
 		);
 	}
 
-	// Per template, line and name pattern, whether every form macro value the compiled template holds there is
-	// a row key (FormMacroNameCollector). One value that is not keeps every dynamic segment of the name unresolved.
-
 	/**
-	 * @return array<string, array<int, array<string, bool>>>
+	 * @return array<string, array<int, array<string, bool>>> template => line => name pattern => whether every form macro value there is a row key
 	 */
 	private static function rowKeyLines(CollectedDataNode $node): array
 	{
@@ -465,11 +435,10 @@ final class LatteFormsRule implements Rule
 		return true;
 	}
 
-	// The reportable set is the ANALYSED template set, never the whole .latte universe and never the
-	// store's link set: a template nobody asked PHPStan to analyse gains no finding. Sorted here
-	// because collected data arrives in whatever order the workers finished in.
-
 	/**
+	 * The analysed templates, sorted: a template nobody asked to analyse gains no finding, and workers finish in any
+	 * order.
+	 *
 	 * @return list<string>
 	 */
 	private function analysedTemplates(CollectedDataNode $node): array
@@ -486,10 +455,9 @@ final class LatteFormsRule implements Rule
 		return array_keys($templates);
 	}
 
-	// The two sources of nesting compose into the one path Nette resolves at runtime: the lexical
-	// {formContainer} chain, then the '-' segments Container::getComponent() explodes itself.
-
 	/**
+	 * The path Nette resolves at runtime: the lexical {formContainer} chain, then the '-' segments of the name.
+	 *
 	 * @param list<string> $containerPath
 	 */
 	public static function dottedPath(array $containerPath, string $name): string

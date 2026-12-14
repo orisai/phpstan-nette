@@ -10,9 +10,10 @@ use ReflectionMethod;
 use function in_array;
 use function strtolower;
 
-// The template and engine methods the Latte domain reads by their effects (TemplateEffects): a call of them is never
-// followed. Every other method of these classes is followed like any vendor body, so what setTranslator() registers
-// is read off its body. TemplateApiParityTest runs them.
+/**
+ * The template and engine methods read by their effects, whose calls are never followed; every other method of these
+ * classes is followed like any vendor body.
+ */
 final class TemplateApi
 {
 

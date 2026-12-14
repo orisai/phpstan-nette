@@ -7,8 +7,7 @@ use OriPhpstan\Nette\Latte\Declarations\Declarations;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
 use OriPhpstan\Nette\Latte\Includes\TemplateFacts;
 
-// Each fact is resolved on first access and memoised, so a consumer that reads only the
-// declarations never pays for the include-edge or form-site scan.
+/** Template facts, each resolved on first access and memoised. */
 final class ExtractedFacts
 {
 

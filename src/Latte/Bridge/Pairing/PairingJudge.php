@@ -10,8 +10,9 @@ use function array_merge;
 use function count;
 use function in_array;
 
-// Pure per-run component: verdicts reflect over candidate class hierarchies (files outside the
-// walk read-set), so they are recomputed fresh every run and never persisted.
+/**
+ * The pairing verdict of a renderer's template class candidates, computed every run and never persisted.
+ */
 final class PairingJudge
 {
 
@@ -43,8 +44,7 @@ final class PairingJudge
 
 		foreach ($candidates as $candidate) {
 			if (!self::isClassLevelChannel($candidate->getChannel())) {
-				// Channels outside both class-level lists pair one call site, never the class -
-				// a per-site class differing from the primary is a legitimate secondary template.
+				// Pairs one call site, never the class: a per-site class differing from the primary is no conflict.
 				foreach ($candidate->getSites() as $line) {
 					$sitePairings[] = new SitePairing($candidate->getClassName(), $candidate->getChannel(), $line);
 				}
@@ -187,9 +187,8 @@ final class PairingJudge
 	 */
 	private function resolvePrimary(array $classLevel, PhpRenderFacts $facts): TemplateClassFact
 	{
-		// Runtime-authoritative winner first (creation decides, the convention hook outranking a
-		// createTemplate-override creation), declaration if no runtime channel, the facts'
-		// ladder-resolved primary as the floor.
+		// A runtime channel first (the convention hook before a createTemplate() override), then a declaration, then
+		// the facts' primary.
 		foreach (self::RUNTIME_CHANNELS as $channel) {
 			foreach ($classLevel as $candidate) {
 				if ($candidate->getChannel() === $channel) {

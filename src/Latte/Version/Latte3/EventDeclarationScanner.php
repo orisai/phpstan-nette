@@ -26,9 +26,10 @@ use function in_array;
 use function is_string;
 use function strpos;
 
-// DeclarationScanner (Latte 2 tokens) over the event stream: the same head rule, the same body-depth
-// bookkeeping and the same mid-file {varType} placement resolution, reading node data where Latte 2
-// re-tokenised macro arguments.
+/**
+ * DeclarationScanner over the event stream: the same head rule, body-depth bookkeeping and mid-file {varType}
+ * placement, reading node data where Latte 2 re-tokenised macro arguments.
+ */
 final class EventDeclarationScanner
 {
 
@@ -167,8 +168,7 @@ final class EventDeclarationScanner
 
 					if ($event->opensBody) {
 						$blocks->enterBlockOrDefine($defineName);
-						// An ANONYMOUS {block} is compiled inline into main(); a named one - dynamic
-						// included - always gets its own method.
+						// An anonymous {block} compiles inline into main(); a named one, dynamic too, gets its own method.
 						if ($defineName !== '') {
 							$ownMethodBodyDepths[] = $blocks->depth() + 1;
 						}
@@ -177,8 +177,7 @@ final class EventDeclarationScanner
 					break;
 				case 'snippet':
 				case 'snippetArea':
-					// Its body is its own compiled method exactly like a {block}'s, except a
-					// DYNAMICALLY named {snippet}, which is emitted inline into main().
+					// A snippet body is a method of its own like a {block}'s, unless the snippet is dynamically named.
 					if (!$event->opensBody || $record === null) {
 						break;
 					}
@@ -197,8 +196,7 @@ final class EventDeclarationScanner
 			$blocks->advance($event->opensBody);
 		}
 
-		// Every name a header {varType} or {parameters} entry declares is a real PHP parameter,
-		// known in scope from the template's very first line onward.
+		// A header {varType} or {parameters} name is a real parameter, known from the first line.
 		$headerNames = array_keys($headerVarTypes);
 		foreach ($parameters ?? [] as [, $paramName]) {
 			$headerNames[] = $paramName;
@@ -225,11 +223,10 @@ final class EventDeclarationScanner
 			|| ($event->kind === TemplateEvent::TAG && in_array($event->name, self::HEAD_ALLOWED_TAGS, true));
 	}
 
-	// {block} never carries params, so its entry is the empty list DeclarationInjector treats like a
-	// param-less {define}. A default written as `= null` is an explicit default; the NullNode Latte
-	// synthesises for a param without one has no source position.
-
 	/**
+	 * The params of a {define}, none for a {block}; a default written as `= null` is explicit, the NullNode Latte
+	 * synthesises for a param without one has no source position.
+	 *
 	 * @return array{array<int, array{string|null, string}>, array<string, true>}
 	 */
 	private function parametersOf(Block $block): array
@@ -252,7 +249,7 @@ final class EventDeclarationScanner
 		return [$params, $defaults];
 	}
 
-	// parseType() yields a SuperiorTypeNode with the whitespace-free spelling Latte 2 concatenated.
+	/** The type as Latte 2 spelled it: parseType() yields a SuperiorTypeNode with the whitespace-free spelling. */
 	private function typeOf(?Node $type): ?string
 	{
 		if ($type === null) {
@@ -262,10 +259,10 @@ final class EventDeclarationScanner
 		return $type instanceof SuperiorTypeNode ? $type->type : $type->print(new PrintContext());
 	}
 
-	// A {varType} run's anchor is the first event after it that is not another {varType} and not
-	// whitespace, mirroring keepsHead()'s own notion of what does not count as content.
-
 	/**
+	 * Resolves the anchor of every {varType} run: the first event after it that is neither another {varType} nor
+	 * whitespace.
+	 *
 	 * @param list<TemplateEvent> $events
 	 * @param list<array{int, string, string, int, bool}> $candidates
 	 * @param list<string> $headerNames

@@ -64,13 +64,10 @@ use function substr;
 use function usort;
 use const SORT_STRING;
 
-// The type of a value PHP code assigns to a template, as PHPStan's own scope gives it at the expression: a per-body
-// scope pass over the method, function or script holding it, entered for the class declaring it, projected through
-// describe(). Every assigned value, array item, argument and variable a method is called on of the body is typed in
-// the one pass and kept under a key of the body's source and the PHPStan configuration; the entry is valid while the
-// files PHPStan records the pass depends on, the rest of the file (but the other bodies) and the values extensions
-// declared through DependencyTracker stay the same. A description is turned back into a type, so a trace reading a kept entry and one
-// computing it agree.
+/**
+ * The type of a value PHP code assigns to a template, as PHPStan's scope gives it at the expression: one scope pass per
+ * body, entered for the class declaring it, kept as descriptions while what the pass depends on stays the same.
+ */
 final class ScopeValueTyper implements ExpressionTypes
 {
 
@@ -143,10 +140,10 @@ final class ScopeValueTyper implements ExpressionTypes
 		$this->bootstrapFilesLoader = $bootstrapFilesLoader;
 	}
 
-	// The typer of a trace whose read set holds first-party files only: a vendor declaration changes with the installed
-	// packages, which the configuration's salt holds.
-
 	/**
+	 * The typer of a trace whose read set holds first-party files only: a vendor declaration changes with the installed
+	 * packages, which the configuration's salt holds.
+	 *
 	 * @param PhpClosure(string): bool $isFirstParty
 	 */
 	public function forBoundary(PhpClosure $isFirstParty): self
@@ -192,12 +189,10 @@ final class ScopeValueTyper implements ExpressionTypes
 		return $this->parsed[$description] ??= $this->parse($description);
 	}
 
-	// The type as a PHPDoc type of the template's global namespace, PHPStan's precise description with the exact
-	// literal types: `static` and `$this` as their class, a template type as its bound, a late-resolvable type
-	// resolved, an error, a value that is never, a callable without a signature or a `Closure` object as mixed (a
-	// missing type in the template's own declarations), an array of unknown items as `array<mixed>`, and anything the
-	// template's PHPDoc cannot spell back (a subtracted type, an internal marker) as mixed. The explicit never sealing
-	// an array shape stays, or the shape would come back unsealed.
+	/**
+	 * The type as a PHPDoc type of the template's global namespace, PHPStan's precise description with the exact literal
+	 * types; what the template's PHPDoc cannot spell back is mixed, an array of unknown items `array<mixed>`.
+	 */
 	public static function describe(Type $type, ?TypeStringResolver $readBack = null): string
 	{
 		if ($type instanceof NeverType) {
@@ -252,9 +247,10 @@ final class ScopeValueTyper implements ExpressionTypes
 		return $description;
 	}
 
-	// A description is kept only when it reads back as a supertype of the type it describes: a name in it may be a type
-	// alias of the class it came from (a recursive one PHPStan prints by name), which the template's global namespace
-	// reads as a class.
+	/**
+	 * Whether a description reads back as a supertype of the type it describes: a name in it may be a type alias of the
+	 * class it came from, which the template's global namespace reads as a class.
+	 */
 	public static function readsBack(string $description, Type $type, TypeStringResolver $resolver): bool
 	{
 		try {
@@ -437,11 +433,9 @@ final class ScopeValueTyper implements ExpressionTypes
 		return [$this->bodies[$memoKey] = $computed + ['consulted' => array_keys($consulted)], false];
 	}
 
-	// A pass consulting a question cut where it ran is kept only where the same questions are cut, within one
-	// generation of the open questions, and never stored. A pass that consulted no cut question is valid where none of the questions it consulted is cut, as it would
-	// answer otherwise there.
-
 	/**
+	 * Whether a pass is valid here: where none of the questions it consulted is cut, as it would answer otherwise.
+	 *
 	 * @param array<mixed> $consulted
 	 */
 	private function answersHere(array $consulted): bool
@@ -500,11 +494,10 @@ final class ScopeValueTyper implements ExpressionTypes
 		return $hash === false ? self::NO_HASH : $hash;
 	}
 
-	// The file without the bodies of its other methods and functions, a constructor's aside: what of its own file the
-	// body's types can read is its declarations, and a private property without a type is inferred from the
-	// constructor.
-
 	/**
+	 * The file without the bodies of its other methods and functions but a constructor's: the body's types read its
+	 * declarations, and a private property without a type is inferred from the constructor.
+	 *
 	 * @param array<Node> $ast
 	 */
 	private static function context(string $source, array $ast, ?Node $top): string
@@ -570,10 +563,10 @@ final class ScopeValueTyper implements ExpressionTypes
 		return $method ?? $function ?? [self::SCRIPT, null, null];
 	}
 
-	// The core's scope walk of the body (ScopeWalks), run once: it types the wanted expressions and feeds the body's
-	// scope tier, staged until the caller keeps it (a pass cut by an open question keeps nothing).
-
 	/**
+	 * The core's scope walk of the body, run once: it types the wanted expressions and feeds the body's scope tier,
+	 * staged until the caller keeps it (a pass cut by an open question keeps nothing).
+	 *
 	 * @param array<Node\Stmt> $ast
 	 * @param ClassMethod|Function_|null $top
 	 * @return array{array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>}|null, ScopeStage|null}
@@ -682,10 +675,10 @@ final class ScopeValueTyper implements ExpressionTypes
 		return [substr($key, 0, $at), (int) substr($key, $at + 1, $dash - $at - 1), (int) substr($key, $dash + 1)];
 	}
 
-	// Every expression a template value can be read off: an assigned value, an array item, an argument; the array a
-	// foreach iterates and the object a property or a method is read of.
-
 	/**
+	 * Every expression a template value can be read off: an assigned value, an array item, an argument; the array a
+	 * foreach iterates and the object a property or a method is read of.
+	 *
 	 * @param array<Node> $nodes
 	 * @return array<string, true>
 	 */
@@ -737,10 +730,10 @@ final class ScopeValueTyper implements ExpressionTypes
 		return $wanted;
 	}
 
-	// ValueDependencyCollector records into the file the analysis has started, or into a rule on collected data. A
-	// body typed while another file is analysed records into a file of its own, and the other file's record goes on.
-
 	/**
+	 * Saves the state of ValueDependencyCollector, so a body typed while another file is analysed records into a file
+	 * of its own, and the other file's record goes on.
+	 *
 	 * @return array<string, mixed>
 	 */
 	private function detachCollector(): array

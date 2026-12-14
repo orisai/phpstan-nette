@@ -10,17 +10,14 @@ use PHPStan\Reflection\ClassReflection;
 use function strtolower;
 
 /**
+ * The inject members a class declares itself, each with what the compiled containers do with it, unless the analysis
+ * takes it as injected anyway; judged at the end of the run with where first-party code creates objects of the class.
+ *
  * @phpstan-type Member array{0: 'm'|'p', 1: string, 2: int, 3: 'none'|'some'|'unseen', 4: list<string>}
  * @phpstan-type Declaration array{0: string, 1: list<Member>}
  *
  * @implements Collector<InClassNode, Declaration>
  */
-// The inject members a class declares itself, each with what the compiled containers do with it (ContainerInjections):
-// 'none' where they create objects of the class and none gets it, 'some' where some do not (named), 'unseen' where no
-// container creates one; a member the analysis takes as injected anyway is not sent. Judged at the end of the run with
-// where first-party code creates objects of the class (InjectNotConfiguredRule). The class's file depends on the
-// answer, which also decides PHPStan's own initialisation of the members (InjectConstructorsExtension,
-// InjectPropertiesExtension).
 final class InjectDeclarationCollector implements Collector
 {
 

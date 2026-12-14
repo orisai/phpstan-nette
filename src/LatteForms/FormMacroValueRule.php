@@ -27,13 +27,10 @@ use function in_array;
 use function ltrim;
 use function sprintf;
 
-// A component handed to a form macro as a value ({input $row['name']}, {formContainer $row}, {label $item}): every
-// generation of the forms bridge takes an object as the component itself (Latte 2 `is_object($ʟ_tmp = …) ? $ʟ_tmp :`,
-// Runtime::item() and the 3.3 runtime's get() alike), so whether the macro fits it is a question of the value's type,
-// which the forms extension types (a replicator row from getContainers() is its row shape). Asked of the same
-// MacroSuitability as a named reference; the macro is the one lexical reference with a whole value on the line.
-
 /**
+ * Reports a component handed to a form macro as a value (`{input $row['name']}`, `{formContainer $row}`) that the
+ * macro does not fit, judged by the value's type.
+ *
  * @implements Rule<StaticCall>
  */
 final class FormMacroValueRule implements Rule
@@ -140,12 +137,10 @@ final class FormMacroValueRule implements Rule
 		];
 	}
 
-	// The macro of the line's whole-value references: a line with references of several macros, or with none the scan
-	// recorded, says nothing about which macro this call compiles. Neither does one after a whole-value {label}: Latte 2
-	// compiles a label with the line of the next macro.
-
 	/**
-	 * @return ControlReference::KIND_*|null
+	 * The macro of the line's whole-value references.
+	 *
+	 * @return ControlReference::KIND_*|null null for a line with references of several macros or none, or after a whole-value {label}, which Latte 2 compiles with the line of the next macro
 	 */
 	private function kindAt(string $relPath, int $line, bool $isContainerMacro): ?string
 	{

@@ -112,11 +112,8 @@ use function ucfirst;
 use const PHP_INT_MAX;
 
 /**
- * The form shapes traced per class, as the component tree is (TracedComponentChildren): an object of the owner class
- * runs its constructor, then a read of the path as the component model runs it, on the forms domain (FormsTraceHooks),
- * and the form the path holds is projected into a FormShape (FormShapeProjection). A handler's form is the form of each
- * factory of the class registering the method for one of the form's events. Answers carry what their readers depend on
- * and are kept for the process and in the shape store (answer()).
+ * The form shapes traced per class, as the component tree is (TracedComponentChildren): the constructor and a read of
+ * the path run on the forms domain, the form the path holds projected into a FormShape.
  */
 final class TracedFormShapes implements FormShapes
 {
@@ -272,9 +269,10 @@ final class TracedFormShapes implements FormShapes
 		);
 	}
 
-	// The form each method of the class appending the method to one of the form's events (`[$this, 'm']`,
-	// `$this->m(...)`) holds there once it returns, joined: a method that is no component factory hands the form on, so
-	// what code it reaches later adds is not read (REGISTERED_OUTSIDE_FACTORY, a name reason).
+	/**
+	 * The form each method of the class appending the method to one of the form's events (`[$this, 'm']`) holds there
+	 * once it returns, joined; one that is no component factory hands the form on (REGISTERED_OUTSIDE_FACTORY).
+	 */
 	public function handlerParam(string $class, string $method, int $index): ShapeAnswer
 	{
 		$class = $this->canonical($class);
@@ -315,8 +313,10 @@ final class TracedFormShapes implements FormShapes
 		);
 	}
 
-	// The class a name stands for (an alias of the scanned code is its original); the answer depends on the resolution,
-	// recorded outside the answer's memo so every reader replays it.
+	/**
+	 * The class a name stands for (an alias of the scanned code is its original); the dependency on the resolution is
+	 * recorded outside the answer's memo so every reader replays it.
+	 */
 	private function canonical(string $class): string
 	{
 		$dependency = $this->subclasses->aliasDependency($class);
@@ -332,22 +332,26 @@ final class TracedFormShapes implements FormShapes
 		return $this->computed;
 	}
 
-	// How many traces of this process spent their budget (Composer::MAX_BODY_ENTRIES), their answers open for it.
+	/**
+	 * How many traces of this process spent their budget (Composer::MAX_BODY_ENTRIES), their answers open for it.
+	 */
 	public function spentTraces(): int
 	{
 		return $this->spentTraces;
 	}
 
-	// How many bodies local() traced in this process.
+	/**
+	 * How many bodies local() traced in this process.
+	 */
 	public function tracedBodies(): int
 	{
 		return $this->bodiesTraced;
 	}
 
-	// The method of the class run on its own, as traceMethod() runs it: a local's form at a read is the projection of
-	// what it holds on the paths reaching the innermost statement or call holding the read, and where the body returns.
-	// Kept per body in the shape store, the form at each read of each local of the body (closures left out) and where
-	// the body returns, valid while the files the trace read are, so a run with the store kept traces no body.
+	/**
+	 * The form a local holds at a read: the projection of what it holds on the paths reaching the innermost statement or
+	 * call holding the read, of the method run on its own as traceMethod() runs it; kept per body in the shape store.
+	 */
 	public function local(string $class, string $method, string $variable, int $at): LocalAnswer
 	{
 		$body = $this->bodyAnswer($class, $method);
@@ -369,7 +373,9 @@ final class TracedFormShapes implements FormShapes
 		return $this->boundary->isFirstParty($file);
 	}
 
-	// The statements a file runs at its top level, as local() answers a method's body.
+	/**
+	 * The statements a file runs at its top level, as local() answers a method's body.
+	 */
 	public function script(string $file, string $variable, int $at): LocalAnswer
 	{
 		$body = $this->bodyAnswer("\0script", $file);
@@ -570,8 +576,10 @@ final class TracedFormShapes implements FormShapes
 		];
 	}
 
-	// A body run on its own runs no abstract method of its class, which a subclass implements and may add to what it is
-	// handed (as computeAbstract() opens the class's own answer).
+	/**
+	 * A body run on its own runs no abstract method of its class, which a subclass implements and may add to what it is
+	 * handed (as computeAbstract() opens the class's own answer).
+	 */
 	private static function callsAbstract(ClassMethod $node, ClassReflection $class): bool
 	{
 		$native = $class->getNativeReflection();
@@ -801,11 +809,10 @@ final class TracedFormShapes implements FormShapes
 		return $value;
 	}
 
-	// Each read of a local of the method (`$this` and the parameters are no local the method creates), with its offset
-	// and whether it is read by a closure capturing it, which runs where the closure is stored or handed: the form
-	// there is the form where the body is left, as the form an assignment's target is written into.
-
 	/**
+	 * Each read of a local of the method with its offset and whether a closure capturing it reads it (its form is the
+	 * form where the body is left).
+	 *
 	 * @param ClassMethod|Function_ $method
 	 * @return list<array{string, int, bool}>
 	 */
@@ -852,10 +859,10 @@ final class TracedFormShapes implements FormShapes
 		return $reads;
 	}
 
-	// Whether the closure reads the local of that name of the body it is written in: a closure's `use`, an arrow
-	// function's variable that is none of its parameters.
-
 	/**
+	 * Whether the closure reads the local of that name of the body it is written in: a closure's `use`, an arrow
+	 * function's variable that is none of its parameters.
+	 *
 	 * @param Closure|ArrowFunction $closure
 	 * @return callable(string): bool
 	 */
@@ -882,8 +889,10 @@ final class TracedFormShapes implements FormShapes
 		return static fn (string $name): bool => isset($uses[$name]) && !isset($params[$name]);
 	}
 
-	// The offset is in the target of an assignment (`$form['x'] = $control`, the core's offsetSet() call), which the
-	// statement's own write decides.
+	/**
+	 * The offset is in the target of an assignment (`$form['x'] = $control`, the core's offsetSet() call), which the
+	 * statement's own write decides.
+	 */
 	private static function writtenAt(?Node $node, int $at): bool
 	{
 		if (
@@ -901,10 +910,10 @@ final class TracedFormShapes implements FormShapes
 			&& $at <= $node->expr->var->getEndFilePos();
 	}
 
-	// A component read by a call on a form whose createComponent() is first-party may create the child it reads, which
-	// the form before the call does not hold.
-
 	/**
+	 * A component read by a call on a form whose createComponent() is first-party may create the child it reads, which
+	 * the form before the call does not hold.
+	 *
 	 * @param list<array{string, PathState}> $paths
 	 */
 	private function createsLazily(?Node $node, array $paths, string $variable): bool
@@ -938,7 +947,9 @@ final class TracedFormShapes implements FormShapes
 		return false;
 	}
 
-	// A mapped type declares the values read later, so the form it is set on is the form where the body returns.
+	/**
+	 * A mapped type declares the values read later, so the form it is set on is the form where the body returns.
+	 */
 	private static function declaresValues(?Node $node, string $variable): bool
 	{
 		return $node instanceof MethodCall
@@ -948,11 +959,10 @@ final class TracedFormShapes implements FormShapes
 			&& $node->name->toLowerString() === 'setmappedtype';
 	}
 
-	// Whether the local holds on each path only containers no container of the trace holds, or objects held below them
-	// by containers the body created: no component of the traced object, and no row of a replicator, whose children
-	// the replicator's row factory adds.
-
 	/**
+	 * Whether the local holds on each path only containers no container of the trace holds, or objects held below them
+	 * by containers the body created: no component of the traced object, and no row of a replicator.
+	 *
 	 * @param list<array{string, PathState}> $paths
 	 */
 	private function createdHere(array $paths, string $variable): bool
@@ -1010,11 +1020,10 @@ final class TracedFormShapes implements FormShapes
 		return $paths !== [];
 	}
 
-	// The form a local holds on the paths, null where on one of them it holds no container the trace created or may hold
-	// a component that is none, with the row the replicators it holds build where it holds only replicators a parent
-	// holds.
-
 	/**
+	 * The form a local holds on the paths, null where on one of them it holds no container the trace created or may hold
+	 * a component that is none, with the row its replicators build where it holds only replicators a parent holds.
+	 *
 	 * @param list<array{string, PathState}> $paths
 	 * @return array{FormShape|null, FormShape|null, string|null}
 	 */
@@ -1070,9 +1079,9 @@ final class TracedFormShapes implements FormShapes
 		return [$shape, $projection->rows($joined, $forms), null];
 	}
 
-	// A local holding on each path only controls one container holds under one name: that container, with the name.
-
 	/**
+	 * A local holding on each path only controls one container holds under one name: that container, with the name.
+	 *
 	 * @param list<array{string, PathState}> $paths
 	 * @return array{FormShape|null, null, string|null}
 	 */
@@ -1164,10 +1173,8 @@ final class TracedFormShapes implements FormShapes
 	}
 
 	/**
-	 * Kept for the process and across runs in the shape store (FormShapeCache::rememberValidated()), valid while every
-	 * file the trace and the value resolution read has its content and every class the read files name and the trace
-	 * found absent is still absent. A question re-entering itself has no answer, and an answer computed while one was cut
-	 * short is not stored, since it depends on what asked first.
+	 * An answer kept for the process and across runs in the shape store, valid while the files and absent classes it
+	 * depends on are unchanged.
 	 *
 	 * @param callable(): array{0: FormShape|null, 1: list<string>, 2: list<string>, 3?: list<string>} $compute
 	 */
@@ -1249,13 +1256,10 @@ final class TracedFormShapes implements FormShapes
 		return [$answer, true];
 	}
 
-	// Stores an answer whose value is the same whoever asked first: one computed with no question cut but itself, at once;
-	// one computed with only the other questions of its cycle cut, once every member of the cycle has such an answer,
-	// computed here as where it is asked first if this process has none yet (a tree question of the cycle has none, and
-	// the cycle is not stored). Each member is then stored and answers with the dependencies of every member, as the
-	// cycle's answers move together; the frames asking a member do not depend on the cuts of the cycle (absorb()).
-
 	/**
+	 * Stores an answer whose value is the same whoever asked first: one computed with no question cut but itself, or the
+	 * answers of a whole cycle once each member has one computed with only the other questions of the cycle cut.
+	 *
 	 * @param ShapeAnswer|array{reads: array<string, array<int, int>>, created?: array<string, array<int, true>>, rows?: array<string, array<int, int>>, controls?: array<string, array<int, string>>, left: array<string, int>, shapes: list<FormShape>, dependencies: array<string, string>} $value
 	 * @param array<string, string> $validation
 	 * @param list<string> $cut
@@ -1295,10 +1299,10 @@ final class TracedFormShapes implements FormShapes
 		}
 	}
 
-	// What the question's answer was computed with cut, other than itself, for the frames reusing it: none for a member of
-	// a completed cycle.
-
 	/**
+	 * What the question's answer was computed with cut, other than itself, for the frames reusing it: none for a member of
+	 * a completed cycle.
+	 *
 	 * @param list<string> $cut
 	 * @param list<string> $raised
 	 */
@@ -1448,10 +1452,10 @@ final class TracedFormShapes implements FormShapes
 		];
 	}
 
-	// A class a read file names in a `new`, a static call, a constant or property fetch or an `instanceof` and the
-	// reflection does not know: the trace leaves such a value unknown, and the answer moves once the class exists.
-
 	/**
+	 * A class a read file names in a `new`, a static call, a constant or property fetch or an `instanceof` and the
+	 * reflection does not know: the trace leaves such a value unknown, and the answer moves once the class exists.
+	 *
 	 * @return list<string>
 	 */
 	private function absentNamed(string $file): array
@@ -1554,13 +1558,10 @@ final class TracedFormShapes implements FormShapes
 		return [$shape, $files, []];
 	}
 
-	// Each method of the class appending the method to an event (`[$this, 'm']`, `$this->m(...)`) traced - a component
-	// factory as the read of its component, any other method on its own -, with the objects it is appended to per
-	// parameter position that receives the object it was registered on (EventSenders; an object the trace does not know
-	// for the form events' first parameter), and the factory's component name; whether every method naming it appends
-	// it to an event the trace sees.
-
 	/**
+	 * Each method of the class appending the method to an event (`[$this, 'm']`, `$this->m(...)`) traced, with the objects
+	 * it is appended to per parameter position and the factory's component name; whether every such method was seen.
+	 *
 	 * @return array{list<array{FormsTraceState, FormsTraceHooks, list<string>, array<int, array<string, true>>, string|null}>, bool}
 	 */
 	private function handlerSeeds(ClassReflection $reflection, string $method): array
@@ -1636,11 +1637,10 @@ final class TracedFormShapes implements FormShapes
 		return [$seeds, $complete];
 	}
 
-	// The form of each createComponent<Name>() factory of the class holding a button whose `onClick` the method is
-	// appended to, joined; null where no factory's form holds one (a button a method that is no factory builds has no
-	// answer).
-
 	/**
+	 * The form of each createComponent<Name>() factory of the class holding a button whose `onClick` the method is
+	 * appended to, joined; null where no factory's form holds one.
+	 *
 	 * @return array{FormShape|null, list<string>, list<string>}
 	 */
 	private function computeButton(string $class, string $method): array
@@ -1699,15 +1699,10 @@ final class TracedFormShapes implements FormShapes
 		return [$shape, $files, []];
 	}
 
-	// The form a private method is handed by the calls on `$this` of its class (`$this->render($this['form'])`): what
-	// each call hands it, traced from each method a call is reached from - a method that is not private calling it, or
-	// calling a private method that does, up the private callers -, from the call to the end of that method, so what the
-	// method itself and the code after it add is possibly there. A method that is not private may also be called by
-	// other classes, whose forms the trace does not read: the join of its own class's calls is opened for names it does
-	// not know, keeping what every known call hands it (follow-ups.md, the owner's decision). One named as a callable or
-	// reached only through one has no answer.
-
 	/**
+	 * The form a method is handed by the calls on `$this` of its class (`$this->render($this['form'])`), traced up the
+	 * private callers to the end of the calling method; open for other classes' calls where the method is not private.
+	 *
 	 * @return array{FormShape|null, list<string>, list<string>}
 	 */
 	private function handedByCall(ClassReflection $class, string $method, int $index): array
@@ -1864,8 +1859,10 @@ final class TracedFormShapes implements FormShapes
 		return true;
 	}
 
-	// The class is final, or no scanned subclass of the closed project extends it (Finality), so code of the class's own hierarchy alone
-	// calls its protected methods and writes its protected properties; the answer's dependency recorded.
+	/**
+	 * The class is final, or no scanned subclass of the closed project extends it (Finality), so code of the class's own
+	 * hierarchy alone calls its protected methods and writes its protected properties; the answer's dependency recorded.
+	 */
 	private function notExtended(ClassReflection $class): bool
 	{
 		if ($class->isFinalByKeyword()) {
@@ -1884,11 +1881,10 @@ final class TracedFormShapes implements FormShapes
 		return $this->finality->ofClass($class, $class->getFileName())->isFinal();
 	}
 
-	// Whether code of a subclass may change what the protected property holds: a final class has none. An open project
-	// reads a concrete class strictly, as only what it and its parents do, an abstract one as extended by code it does
-	// not see (design-rulings.md 2026-12-08). A closed project counts the subclasses: one whose code accesses the
-	// property, read or written (`$this->form->addText('x')` changes the form without writing the property); a generated
-	// double has no code of the project. Where the class hierarchy index does not answer, a subclass is not ruled out.
+	/**
+	 * Whether code of a subclass may change what the protected property holds: in an open project an abstract class's
+	 * only, in a closed one a scanned subclass accessing the property, or any where the class hierarchy index fails.
+	 */
 	private function subclassMayAccess(ClassReflection $class, string $property): bool
 	{
 		if ($class->isFinalByKeyword()) {
@@ -1911,10 +1907,10 @@ final class TracedFormShapes implements FormShapes
 		return $this->finality->accessorsOf($class, $property, $class->getFileName()) !== [];
 	}
 
-	// Per method of the class read from first-party code (lowercased): the methods calling it on `$this`, the methods
-	// named as a callable (`[$this, 'm']`, `$this->m(...)`), and whether each is private.
-
 	/**
+	 * Per method of the class read from first-party code (lowercased): the methods calling it on `$this`, the methods
+	 * named as a callable (`[$this, 'm']`, `$this->m(...)`), and whether each is private.
+	 *
 	 * @return array{array<string, array<string, true>>, array<string, true>, array<string, bool>}
 	 */
 	private function callGraph(ClassReflection $class): array
@@ -2140,20 +2136,10 @@ final class TracedFormShapes implements FormShapes
 			: [$joined, $hooks, [...$composer->getReadFiles(), ...$hooks->getReadFiles(), ...($seed[2] ?? [])]];
 	}
 
-	// What the sites outside the builder add to the component of that name of an instance of the class, each name
-	// possibly there and each site an arm of its own, joined (FormShape::withLaterAdds()). A site the registration index
-	// records as an add spelled on the component itself (`$this['form']->addText()`, `$control['form']->addText()`) is
-	// traced on its own - a method of the class (a signal handler, a render method) on the traced object, a method of
-	// another class on its object - and the instances of the class holding the component on every path leaving it taken
-	// (returning, throwing, aborting the request). A method with no such path adds nothing, one adding only to instances
-	// of unrelated classes is about another component. Any other site of an owner that may be the class (an add through
-	// a value the index cannot follow, an add to no instance the trace can tell) opens the shape for
-	// EXTERNAL_MUTATION_UNMODELLED, whose reads the instance judgement decides (FormExistencePendingJudgement), as the old
-	// engine's fold does. A hand-over to a helper and an element write are traced the same way and open the shape too;
-	// the names only they add are marked (FormShape::getOutsideNames()), so a closed indexed answer gets them and their
-	// reads go to the instance judgement.
-
 	/**
+	 * What the sites outside the builder add to the component of that name of an instance of the class, each name
+	 * possibly there and each site an arm of its own, joined; a site the trace cannot follow opens the shape.
+	 *
 	 * @return array{FormShape, list<string>}
 	 */
 	private function withOutsideAdds(ClassReflection $class, string $name, FormShape $shape): array
@@ -2283,8 +2269,10 @@ final class TracedFormShapes implements FormShapes
 		return [$open ? $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED) : $shape, $files];
 	}
 
-	// Whether the method writes a child of the component by an offset (`$this['form']['x'] = new TextInput()`), which the
-	// trace leaves to the instance judgement.
+	/**
+	 * Whether the method writes a child of the component by an offset (`$this['form']['x'] = new TextInput()`), which the
+	 * trace leaves to the instance judgement.
+	 */
 	private function writesChildOf(ReflectionMethod $method, string $name): bool
 	{
 		$file = $method->getFileName();
@@ -2315,8 +2303,10 @@ final class TracedFormShapes implements FormShapes
 		}) !== null;
 	}
 
-	// The class owning the mutated component as the syntax names it: the mutating class, the class its factory of the
-	// owning component declares it returns, null where neither tells.
+	/**
+	 * The class owning the mutated component as the syntax names it: the mutating class, the class its factory of the
+	 * owning component declares it returns, null where neither tells.
+	 */
 	private function ownerOf(RegistrationFact $fact, ClassReflection $mutating): ?string
 	{
 		if ($fact->getOwnerScope() === RegistrationFact::OWNER_SELF) {
@@ -2386,13 +2376,10 @@ final class TracedFormShapes implements FormShapes
 		);
 	}
 
-	// A class's answer joined with those of its concrete scanned subclasses that may answer differently (declaring one of
-	// the methods, themselves or through a class between, design-rulings.md 2026-12-08): in a closed project as they are,
-	// in an open one strictly, each taking away what the class holds but adding nothing (a parent reads only what it or
-	// its parents define). A subclass with no answer, or an anonymous one, is a branch the trace cannot read. The answer
-	// of a first-party class depends on its hierarchy value; a vendor class's subclasses are not joined.
-
 	/**
+	 * A class's answer joined with those of its concrete scanned subclasses declaring one of the methods: as they are in
+	 * a closed project, strictly (taking away, adding nothing) in an open one; a vendor class's subclasses are not joined.
+	 *
 	 * @param array{FormShape|null, list<string>, list<string>} $own
 	 * @param list<string> $methods
 	 * @param callable(string): array{FormShape|null, list<string>, list<string>} $of
@@ -2539,9 +2526,9 @@ final class TracedFormShapes implements FormShapes
 		];
 	}
 
-	// A component that is no form is answered only where every path holds it: its class says nothing of a maybe.
-
 	/**
+	 * A component that is no form is answered only where every path holds it: its class says nothing of a maybe.
+	 *
 	 * @param array<string, true> $parents
 	 */
 	private static function certainlyHeld(ComponentTreeState $tree, array $parents, string $name): bool
@@ -2555,10 +2542,10 @@ final class TracedFormShapes implements FormShapes
 		return $parents !== [];
 	}
 
-	// The one class of the components a path reaches that are no form (a control the owner creates, by `new` or by an
-	// interface factory): what is below them is that class's answer.
-
 	/**
+	 * The one class of the components a path reaches that are no form (a control the owner creates, by `new` or by an
+	 * interface factory): what is below them is that class's answer.
+	 *
 	 * @param array<string, true> $ids
 	 */
 	private function componentClassOf(array $ids): ?string
@@ -2581,10 +2568,10 @@ final class TracedFormShapes implements FormShapes
 		return $class;
 	}
 
-	// A component of unknown origin (a property never assigned in code the trace reads) is of the one component holder
-	// class that is no form its factory declares.
-
 	/**
+	 * A component of unknown origin (a property never assigned in code the trace reads) is of the one component holder
+	 * class that is no form its factory declares.
+	 *
 	 * @param array<string, true> $ids
 	 */
 	private function declaredComponentClass(?string $holderClass, string $segment, array $ids): ?string
@@ -2615,10 +2602,10 @@ final class TracedFormShapes implements FormShapes
 			: null;
 	}
 
-	// A class that is no container holds no component: its factory of the name is a method code calls directly
-	// (`$form = $this->createComponentForm()`), whose answer is what it returns.
-
 	/**
+	 * A class that is no container holds no component: its factory of the name is a method code calls directly
+	 * (`$form = $this->createComponentForm()`), whose answer is what it returns.
+	 *
 	 * @param list<string> $files
 	 * @return array{FormShape|null, list<string>, list<string>}
 	 */
@@ -2680,8 +2667,10 @@ final class TracedFormShapes implements FormShapes
 		];
 	}
 
-	// A factory returning a value whose origin the trace cannot establish gives the form it declares, open: never a
-	// closed shape lacking what the unread code adds, never no answer. An abstract factory is its subclasses' answer.
+	/**
+	 * A factory returning a value whose origin the trace cannot establish gives the form it declares, open: never a
+	 * closed shape lacking what the unread code adds, never no answer. An abstract factory is its subclasses' answer.
+	 */
 	private function unresolvedForm(ClassReflection $class, string $factory): ?FormShape
 	{
 		if (!$class->hasNativeMethod($factory) || $class->getNativeReflection()->getMethod($factory)->isAbstract()) {
@@ -2697,10 +2686,10 @@ final class TracedFormShapes implements FormShapes
 			: null;
 	}
 
-	// A first-party method of a class building and returning a form (`$form = $this->formFactory->create()`) answers
-	// what it returns, run on a new instance of the class as the direct call of a factory.
-
 	/**
+	 * A first-party method of a class building and returning a form (`$form = $this->formFactory->create()`) answers
+	 * what it returns, run on a new instance of the class as the direct call of a factory.
+	 *
 	 * @return array{FormShape|null, list<string>, list<string>}
 	 */
 	private function computeFactoryMethod(string $className, string $methodName): array
@@ -2723,12 +2712,10 @@ final class TracedFormShapes implements FormShapes
 		);
 	}
 
-	// A property holds what a method of the class binding it with a plain assignment leaves in it, each binder run on a
-	// new instance, joined, and after it each other method of the class mentioning the property, an arm the instance may
-	// run or not. A property code outside the class may write (not private), handed out or written another way is open
-	// for PROPERTY_WRITE_UNMODELLED.
-
 	/**
+	 * A property holds what each method binding it with a plain assignment leaves in it, then each other method
+	 * mentioning it as an arm; open for PROPERTY_WRITE_UNMODELLED where it may be written another way.
+	 *
 	 * @return array{FormShape|null, list<string>, list<string>}
 	 */
 	private function computeProperty(string $className, string $propertyName): array
@@ -2844,14 +2831,10 @@ final class TracedFormShapes implements FormShapes
 		];
 	}
 
-	// A property the class reads but does not declare, its subclasses do (design-rulings.md 2026-12-11), as PHPStan types
-	// it through a `@property` tag. A closed project reads it laxly, as the join of the class's concrete scanned subclasses:
-	// each declaring it accessibly holds what its own answer says, one not declaring it (and the class's own objects)
-	// holds no form, its read failing. An open project reads strictly what the class itself defines: an abstract class's
-	// may hold anything a subclass elsewhere puts there, a concrete class's holds nothing (the components' rows 3 and 4
-	// of 2026-12-08), opened where its own code may change the form. Where `__get()` may answer the read, no answer.
-
 	/**
+	 * A property the class reads but its subclasses declare: in a closed project the join of the concrete scanned
+	 * subclasses, in an open one strictly what the class defines; no answer where `__get()` may answer the read.
+	 *
 	 * @param list<string> $files
 	 * @return array{FormShape|null, list<string>, list<string>}
 	 */
@@ -2951,8 +2934,10 @@ final class TracedFormShapes implements FormShapes
 		return [$shape, $files, $absent];
 	}
 
-	// Whether reading the property the object does not declare (or declares private in a subclass) may run code: a
-	// `__get()` other than nette/utils' SmartObject's, or SmartObject's reaching a getter.
+	/**
+	 * Whether reading the property the object does not declare (or declares private in a subclass) may run code: a
+	 * `__get()` other than nette/utils' SmartObject's, or SmartObject's reaching a getter.
+	 */
 	private function readsMagically(ClassReflection $class, string $property): bool
 	{
 		$native = $class->getNativeReflection();
@@ -2977,7 +2962,9 @@ final class TracedFormShapes implements FormShapes
 		return MagicProperties::getter($class, $property) !== null;
 	}
 
-	// The property read on another object of the class (`$other->form`), which code there may change.
+	/**
+	 * The property read on another object of the class (`$other->form`), which code there may change.
+	 */
 	private static function readsOnOther(ClassMethod $method, string $propertyName): bool
 	{
 		return (new NodeFinder())->findFirst(
@@ -2989,15 +2976,10 @@ final class TracedFormShapes implements FormShapes
 		) !== null;
 	}
 
-	// A first-party abstract class holds what one of its concrete subclasses holds (the class hierarchy index's,
-	// SubclassUniverse), each traced with the methods it implements. In a closed project with such a subclass, the join
-	// of theirs: every object of the class is one of them. Otherwise also what the class's own builder holds without them,
-	// open where it declares an abstract method its own trace does not run; in an open project the subclasses are read
-	// strictly (taking away, adding nothing; where the class's own trace has no answer, an abstract factory, nothing is
-	// certain) and the answer is open for what a subclass elsewhere adds (R2, design-rulings.md 2026-12-08). The answer
-	// depends on the class's hierarchy value.
-
 	/**
+	 * A first-party abstract class holds what one of its concrete subclasses holds (SubclassUniverse): their join in a
+	 * closed project, joined with the class's own open builder otherwise, read strictly and open in an open project.
+	 *
 	 * @param list<string> $segments
 	 * @param list<string> $files
 	 * @return array{FormShape|null, list<string>, list<string>}
@@ -3056,10 +3038,10 @@ final class TracedFormShapes implements FormShapes
 		return [$shape, $read, $absent];
 	}
 
-	// An abstract factory in an open project is what it declares: a subclass the analysis does not scan may return any
-	// form of the declared class, or any component the declaration admits.
-
 	/**
+	 * An abstract factory in an open project is what it declares: a subclass the analysis does not scan may return any
+	 * form of the declared class, or any component the declaration admits.
+	 *
 	 * @param list<string> $segments
 	 */
 	private function declaredForm(ClassReflection $class, array $segments): ?FormShape
@@ -3082,10 +3064,10 @@ final class TracedFormShapes implements FormShapes
 			->withUnknownReason(UnknownReason::SUBCLASS);
 	}
 
-	// An abstract class's handler is given what it is given on each of its concrete subclasses, joined, in a closed
-	// project; in an open one the class reads only what it adds itself (R4, design-rulings.md 2026-12-08): no answer here.
-
 	/**
+	 * An abstract class's handler is given what it is given on each of its concrete subclasses, joined, in a closed
+	 * project; in an open one the class reads only what it adds itself: no answer here.
+	 *
 	 * @param list<string> $files
 	 * @return array{FormShape|null, list<string>, list<string>}
 	 */
@@ -3206,13 +3188,10 @@ final class TracedFormShapes implements FormShapes
 		return $joined === null ? null : [$joined, $hooks, $files];
 	}
 
-	// The paths with the events of the forms and their containers fired once more, each handler the code the trace read
-	// stored on an `on*` property (a closure, a method of the class) an arm the path may skip (Composer's appended
-	// handlers), handed the container or control it is stored on (a button's `onClick`): what a stored callback adds is
-	// possibly there from its registration on, whenever Nette fires it. A handler the trace cannot run that may add a
-	// component (FormsTraceHooks::mayAddOnEvent()) opens the containers holding it (openedForUnfired()).
-
 	/**
+	 * The paths with the events of the forms and their containers fired once more, each stored handler an arm the path
+	 * may skip; a handler the trace cannot run that may add a component opens the containers holding it.
+	 *
 	 * @param list<PathState> $states
 	 * @param list<string> $read
 	 * @return list<PathState>
@@ -3313,7 +3292,8 @@ final class TracedFormShapes implements FormShapes
 
 		$read = [...$read, ...$arguments->getReadFiles()];
 
-		// What a handler hands to code the trace does not read opens nothing: the containers keep the openness they had before the events ran, holding what the handlers add.
+		// What a handler hands to code the trace does not read opens nothing: the containers keep the openness they had
+		// before the events ran, holding what the handlers add.
 		$before = self::joined($states);
 		foreach ($fired as $index => $state) {
 			$state = $state->withoutActivation($frame->activation());
@@ -3330,11 +3310,10 @@ final class TracedFormShapes implements FormShapes
 		return $fired;
 	}
 
-	// A handler stored where the trace does not run it (a callable it does not know, `Closure::fromCallable()`, an object
-	// whose fields it does not keep) and that may add a component may add a child later: the containers it is stored on,
-	// or the containers holding the control it is stored on, are open for it (CALLBACK_TIMING).
-
 	/**
+	 * A handler stored where the trace does not run it that may add a component opens the containers it, or the control
+	 * it is stored on, is held by (CALLBACK_TIMING).
+	 *
 	 * @param list<PathState> $states
 	 * @param array<string, true> $unfired
 	 * @return list<PathState>
@@ -3386,10 +3365,10 @@ final class TracedFormShapes implements FormShapes
 		return $this->isA($class, Container::class) || $this->isA($class, BaseControl::class);
 	}
 
-	// The files declaring the class, its parents, interfaces and traits: whether it is a container, abstract, and which
-	// methods it has.
-
 	/**
+	 * The files declaring the class, its parents, interfaces and traits: whether it is a container, abstract, and which
+	 * methods it has.
+	 *
 	 * @return list<string>
 	 */
 	private static function ancestry(ClassReflection $class): array
@@ -3431,12 +3410,10 @@ final class TracedFormShapes implements FormShapes
 		return $projection;
 	}
 
-	// A replicator's row: its row factory run on a new container of the class it declares for its parameter (the
-	// configured default container class otherwise) that holds no child before, with the traced object as its `$this`: a closure, a method of the
-	// traced object named by a callable array, a first-class callable or `Closure::fromCallable()`, or the `__invoke()`
-	// of an object created there (its own `$this`).
-
 	/**
+	 * A replicator's row: its row factory (a closure, a callable, an invokable object) run on a new empty container of
+	 * the class it declares for its parameter, with the traced object as its `$this`.
+	 *
 	 * @return array{FormShape, list<ScopedSubmitter>}|null
 	 */
 	private function row(

@@ -21,11 +21,8 @@ final class ReplicatorShape
 	}
 
 	/**
-	 * The children added straight onto the value addDynamic()/addMultiplier() itself returns
-	 * (e.g. `$reservationsParameters->addSubmit('addNode', …)`) - as opposed to $inner, which is
-	 * the per-ROW shape built from the item-factory closure. Nette's Container::getComponent()
-	 * descends into one or the other depending on whether the offset is an integer (a row) or a
-	 * name (an own child) - see FormReplicatorType.
+	 * The children added straight onto the value addDynamic()/addMultiplier() returns
+	 * (`$rows->addSubmit('addNode', …)`), unlike the row shape getInner().
 	 */
 	public function getOwn(): FormShape
 	{

@@ -153,7 +153,9 @@ final class FormWriteAccessRule implements Rule
 		return [];
 	}
 
-	// nette/forms 3.3.2's setFixedValue() writes its value through setValue().
+	/**
+	 * Whether the call is setFixedValue() of nette/forms, which 3.3.2 writes through setValue().
+	 */
 	private function isFixedValueOfNette(MethodCall $node, Scope $scope): bool
 	{
 		$receiver = $scope->getType($node->var);
@@ -323,10 +325,9 @@ final class FormWriteAccessRule implements Rule
 	}
 
 	/**
-	 * `$form->addText('name')->setDefaultValue(…)`: the name, the accepted spec and the class of the control the add
-	 * method creates.
+	 * The control a chained add creates, as in `$form->addText('name')->setDefaultValue(…)`.
 	 *
-	 * @return array{string, string, string}|null
+	 * @return array{string, string, string}|null the name, the accepted spec and the class of the control
 	 */
 	private function chainedAdd(Node\Expr $expr, Scope $scope): ?array
 	{
@@ -449,9 +450,8 @@ final class FormWriteAccessRule implements Rule
 	}
 
 	/**
-	 * The values are written as a closed array shape of the form's fields, every key optional and typed by what its
-	 * control accepts: values whose keys the analysis does not know never prove that shape, whatever their value type,
-	 * so a field added later, in a subclass or a vendor form, would receive them unchecked.
+	 * The values are written as a closed array shape of the form's fields, every key optional and typed by what its control
+	 * accepts; values whose keys the analysis does not know never prove that shape, whatever their value type.
 	 *
 	 * @param list<IdentifierRuleError> $errors
 	 */

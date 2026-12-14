@@ -36,10 +36,10 @@ use function in_array;
 use function ltrim;
 use function strtolower;
 
-// The template class of a renderer and the control its createTemplate() is given: from its declared surface, and from
-// the methods the trace ran (`RenderContextTracer::getBodies()`), whose statements and calls the per-body pass keeps
-// (TemplateClassSites). A body no path runs - an overridden ancestor method nothing calls, a static method nothing
-// calls - names nothing.
+/**
+ * The template class of a renderer and the control its createTemplate() is given: from its declared surface and from
+ * the methods the trace ran; a body no path runs names nothing.
+ */
 final class TemplateClassCandidates
 {
 
@@ -53,9 +53,10 @@ final class TemplateClassCandidates
 
 	private const CONVENTION_HOOK_METHODS = ['getTemplateClass', 'formatTemplateClass'];
 
-	// The only two createTemplate() bodies that reach TemplateFactory::createTemplate() with a control without being
-	// read: the vendor's own Control::createTemplate() and the Presenter override of it, both of which hand the factory
-	// their `$this`.
+	/**
+	 * The vendor createTemplate() bodies that hand TemplateFactory::createTemplate() their `$this` as the control
+	 * without being read.
+	 */
 	private const VENDOR_CONTROL_CREATE_TEMPLATE_CLASSES = [UiControl::class, UiPresenter::class];
 
 	private const TEMPLATE_CLASS_CHANNEL_PRECEDENCE = [
@@ -94,7 +95,9 @@ final class TemplateClassCandidates
 		$this->sites = new TemplateClassSites();
 	}
 
-	// What a renderer that is no class, a script, has: the factory default or the floor.
+	/**
+	 * The template class of a renderer that is no class, a script: the factory default or the floor.
+	 */
 	public function none(): TemplateClassFact
 	{
 		return $this->finalizeTemplateClass([]);
@@ -144,10 +147,9 @@ final class TemplateClassCandidates
 		];
 	}
 
-	// What one method the trace ran says of the template class and of the control createTemplate() is given, read off
-	// the statements and calls the per-body pass keeps (TemplateClassSites).
-
 	/**
+	 * What one method the trace ran says of the template class and of the control createTemplate() is given.
+	 *
 	 * @param list<array{channel: TemplateClassFact::CHANNEL_*, className: string, certainty: Certainty::*, sites: list<int>}> $candidates
 	 * @param list<PhpRenderFacts::CONTROL_*> $controlShapes
 	 */
@@ -197,9 +199,7 @@ final class TemplateClassCandidates
 				if ($className !== null) {
 					self::recordTemplateClassCandidate(
 						$candidates,
-						// The own createTemplate override IS the class's creation (spec §2
-						// class-level): its trusted factory call pairs the class, never one
-						// call site.
+						// The own createTemplate() override is the class's creation: it pairs the class, not a site.
 						$isCreateTemplateOverride
 							? TemplateClassFact::CHANNEL_NEW
 							: TemplateClassFact::CHANNEL_CREATE_TEMPLATE,
@@ -278,9 +278,10 @@ final class TemplateClassCandidates
 		return $stmt->expr instanceof Assign && $stmt->expr->expr instanceof StaticCall ? $stmt->expr->expr : null;
 	}
 
-	// Same resolvedness bar as the convention hook: only the entry class's RESOLVED
-	// createTemplate() is the class's own creation - a dead body's trusted factory call falls
-	// back to per-site recording and its return new records nothing.
+	/**
+	 * Whether the body is the createTemplate() the entry class resolves to, the class's own creation; an overridden
+	 * one's factory call is recorded per site and its `return new` not at all.
+	 */
 	private function isResolvedCreateTemplateOverride(
 		ClassMethod $method,
 		ClassReflection $entryClass,
@@ -291,8 +292,9 @@ final class TemplateClassCandidates
 			&& $this->isResolvedMethodBody($method, $entryClass, $declaringClass);
 	}
 
-	// Only the entry class's RESOLVED hook counts: an overridden ancestor body is dead code for
-	// this class and must never seed convention candidates or conflicts.
+	/**
+	 * Whether the body is the convention hook the entry class resolves to: an overridden one seeds nothing.
+	 */
 	private function isResolvedConventionHook(
 		ClassMethod $method,
 		ClassReflection $entryClass,
@@ -354,8 +356,7 @@ final class TemplateClassCandidates
 			&& $expr->name instanceof Identifier
 			&& in_array($expr->name->toString(), self::CONVENTION_HOOK_METHODS, true)
 		) {
-			// Delegation between the hooks (the app's formatTemplateClass() ->
-			// getTemplateClass()): the resolved delegate body the trace runs carries the candidate itself.
+			// One hook delegating to the other: the delegate's body the trace runs carries the candidate.
 			return;
 		}
 
@@ -431,9 +432,7 @@ final class TemplateClassCandidates
 		?int $site
 	): void
 	{
-		// One candidate per (channel, className): repeat observations only append their site - the
-		// first observation's certainty stands, matching finalizeTemplateClass()'s first-occurrence
-		// per-channel pick.
+		// One candidate per channel and class: a repeat only appends its site, the first certainty stands.
 		foreach ($candidates as $index => $candidate) {
 			if ($candidate['channel'] === $channel && $candidate['className'] === $className) {
 				if ($site !== null) {
@@ -502,9 +501,10 @@ final class TemplateClassCandidates
 		return null;
 	}
 
-	// A surface type nette/application's own classes declare is the template floor every control inherits, never a
-	// user binding - nette/application documents Control::$template differently per release. One another class
-	// declares, a library's base control too, is a binding.
+	/**
+	 * Whether nette/application's own classes declare the surface: the template floor every control inherits, never a
+	 * binding; one any other class declares, a library's base control too, is a binding.
+	 */
 	private function isVendorDeclared(ClassReflection $declaringClass): bool
 	{
 		return $declaringClass->getFileName() === null
@@ -530,8 +530,7 @@ final class TemplateClassCandidates
 	 */
 	private function finalizeTemplateClass(array $candidates): TemplateClassFact
 	{
-		// The ladder consumes the first-encountered candidate per channel; every further candidate
-		// lives only in the candidate list.
+		// The first candidate per channel; any further one lives only in the candidate list.
 		$firstPerChannel = [];
 		foreach ($candidates as $candidate) {
 			if (!array_key_exists($candidate['channel'], $firstPerChannel)) {
@@ -549,8 +548,7 @@ final class TemplateClassCandidates
 		}
 
 		if ($winner === null) {
-			// The fallback rungs are definitional, not observations, so they never enter the
-			// candidate set - a floor that always exists would poison every conflict check below.
+			// The fallbacks are no candidates: a floor that always exists would conflict with every observation.
 			$factoryDefault = $this->templateFactoryDefault->resolve();
 			if ($factoryDefault !== null) {
 				return new TemplateClassFact(
@@ -567,10 +565,8 @@ final class TemplateClassCandidates
 			);
 		}
 
-		// Conflicting channels (any two first-per-channel picks disagreeing on the class) keep the
-		// higher-precedence channel's pick but downgrade Certainty to MAYBE - SP1 records the
-		// ambiguity, SP2 judges truthiness against it. Within-channel disagreement deliberately
-		// never touches the primary - the candidate list carries it.
+		// Channels disagreeing keep the first channel's class as maybe, for the pairing judge; a disagreement within a
+		// channel stays in the candidate list only.
 		foreach ($firstPerChannel as $channel => $candidate) {
 			if ($channel !== $winner['channel'] && $candidate['className'] !== $winner['className']) {
 				return new TemplateClassFact($winner['className'], $winner['channel'], Certainty::MAYBE);
@@ -599,15 +595,12 @@ final class TemplateClassCandidates
 		return $facts;
 	}
 
-	// createTemplate()'s first argument, resolved through whichever of the three shapes the call
-	// really is. Null means "this call says nothing", which is NOT the OTHER verdict: a call
-	// delegating to an app-level createTemplate() override is silent here precisely because the
-	// trace runs the override's own body, which answers for it (`parent::createTemplate()`
-	// chains resolve for free that way, however many app classes deep the chain runs).
-
 	/**
+	 * The control a createTemplate() call gives the template factory.
+	 *
 	 * @param MethodCall|StaticCall $call
-	 * @return PhpRenderFacts::CONTROL_*|null
+	 * @return PhpRenderFacts::CONTROL_*|null null where the call says nothing: a call of a first-party override on the
+	 *   own instance, whose body the trace runs and which answers for it
 	 */
 	private function createTemplateControlShape(
 		$call,
@@ -619,7 +612,7 @@ final class TemplateClassCandidates
 			return null;
 		}
 
-		// The same receiver resolution the trust boundary itself used - never a second, looser one.
+		// The receiver resolution the trust check used, never a looser one.
 		$receiver = $call instanceof MethodCall
 			? $this->recognizer->classOfReceiverExpr($call->var, $entryClass, $declaringClass)
 			: $this->recognizer->staticCallReceiverClass($call, $entryClass, $declaringClass);
@@ -629,8 +622,6 @@ final class TemplateClassCandidates
 		}
 
 		if ($receiver->is(UiTemplateFactory::class)) {
-			// THE factory call: its own first argument is the $control, with no argument meaning
-			// no control at all.
 			if ($call->args === []) {
 				return PhpRenderFacts::CONTROL_NONE;
 			}
@@ -640,8 +631,7 @@ final class TemplateClassCandidates
 				return PhpRenderFacts::CONTROL_SELF;
 			}
 
-			// An explicit null is the parameter's own default spelled out - the same no-control
-			// call, which `createTemplate(null, SomeTemplate::class)` is the only way to write.
+			// An explicit null, as in `createTemplate(null, SomeTemplate::class)`, passes no control either.
 			$literal = $first === null ? null : $this->recognizer->literalType($first);
 
 			return $literal !== null && $literal->isNull()->yes()
@@ -655,8 +645,7 @@ final class TemplateClassCandidates
 		}
 
 		if (self::isVendorControlCreateTemplate($target->getDeclaringClass()->getName())) {
-			// The vendor body passes ITS OWN $this, so the call is only SELF when the receiver is
-			// this very instance - another component's template is another component's control.
+			// The vendor body passes its own `$this`: another component's template has that component as control.
 			return self::callsOnOwnInstance($call)
 				? PhpRenderFacts::CONTROL_SELF
 				: PhpRenderFacts::CONTROL_OTHER;
@@ -664,9 +653,7 @@ final class TemplateClassCandidates
 
 		$targetFile = $target->getFileName();
 
-		// An app-level createTemplate() override ON THIS VERY INSTANCE, whose body the trace runs as
-		// the class's own. A foreign object's own createTemplate() is not read here, so however
-		// app-local its file is, its argument stays unknown.
+		// A first-party override on the own instance answers for itself; another object's one is not read here.
 		return self::callsOnOwnInstance($call) && $targetFile !== false && $this->boundary->isFirstParty($targetFile)
 			? null
 			: PhpRenderFacts::CONTROL_OTHER;
@@ -685,16 +672,10 @@ final class TemplateClassCandidates
 			&& in_array(strtolower($call->class->toString()), ['self', 'parent', 'static'], true);
 	}
 
-	// The inherited rung, and the reason an observed call site alone is not the whole answer: a
-	// component that never writes createTemplate() anywhere still creates its template through the
-	// vendor body it inherits, which passes $this. Recorded only where reflection proves the class
-	// really reaches that body - an app-level override replaces it, and then only the override's own
-	// observed calls speak. Joined with the observed shapes rather than preferred over them, so the
-	// component that ALSO calls $factory->createTemplate() somewhere lands on OTHER and claims
-	// nothing: "the renderer is a component, therefore it has a control" is exactly the inference
-	// this corpus disproves, and the disagreement is what keeps it from being made.
-
 	/**
+	 * The observed control shapes joined, with SELF for a class reaching the vendor createTemplate() it inherits;
+	 * shapes disagreeing join to OTHER.
+	 *
 	 * @param list<PhpRenderFacts::CONTROL_*> $observed
 	 * @return PhpRenderFacts::CONTROL_*|null
 	 */

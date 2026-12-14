@@ -81,9 +81,7 @@ final class LatteFixStrippingRule implements Rule
 		return false;
 	}
 
-	// Belt-and-braces for rules that do not consult FixSupport (PHPStan core rules ship several
-	// fixNode() callers, e.g. OverridingMethodRule/OverridingPropertyRule/BacktickRule) - rules that
-	// do consult it skip fixNode() themselves, this is the fallback for everything else.
+	/** Drops the fix of an error from a rule that does not consult FixSupport (several PHPStan core rules). */
 	private static function stripFix(IdentifierRuleError $error, DependencyTracker $scope): IdentifierRuleError
 	{
 		if (!$error instanceof FixableNodeRuleError) {

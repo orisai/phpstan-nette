@@ -16,10 +16,10 @@ use function sort;
 use function strpos;
 use const SORT_STRING;
 
-// The union of type descriptions joined from several renders, paths or arguments, as one normalised description:
-// PHPStan's union of the types they describe in its precise description, so `0` and `int` are `int`, in an order
-// that does not depend on the order of the renders. Descriptions PHPStan cannot read, or a union its description
-// cannot spell back, are joined as written.
+/**
+ * The union of type descriptions joined from several renders, paths or arguments as PHPStan's precise description, in
+ * an order independent of the renders; descriptions PHPStan cannot read or spell back are joined as written.
+ */
 final class TypeDescriptionUnion
 {
 

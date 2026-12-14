@@ -17,40 +17,14 @@ final class EdgeFingerprint
 	{
 	}
 
-	// $outgoingSites must be this file's OWN outgoing include-family sites only - never incoming
-	// edges - so a neighbor's edit never changes this fingerprint, only an edit to this file's own
-	// include/import/layout/extends sites, or to its own topLevelVars/topLevelDefaults, does.
-	// $topLevelVars/$topLevelDefaults close the cross-file-consumed-facts staleness window: a
-	// {layout}/{extends} target reads the includer's topLevelVars (EdgeScope), and any includer
-	// reads a target's topLevelDefaults (IncludeContractChecker::defaultNamesFor) - neither is an
-	// outgoing site of THIS file, so without them here a body-only edit to a top-level {var}/
-	// {default} would leave this class's exported signature (and therefore PHPStan's own
-	// exportedNodesChanged() diffing) unchanged, and dependents would keep a stale cached result.
-	// $siteScopeSliceHash folds this file's own SiteScopeStore slice - the captures written FOR
-	// it, keyed by its own current content sha - into this exported constant's VALUE. This covers
-	// only the includer-CONTENT-changed path: PHPStan's restore() gate reparses a file (and diffs
-	// its exported nodes, this constant included) only once that file's own raw content hash has
-	// already changed for another reason (an edit, or a cold/cleared cache) - a slice write alone
-	// never touches this file's bytes, so it can never trigger that reparse by itself. The
-	// store-only propagation path runs through
-	// LatteRoutingParser::emitSliceRefs() instead: a changed SLICE FILE's own bytes/CAPTURES_HASH
-	// are what PHPStan's restore() gate observes directly, re-analysing the classes that reference
-	// it. Keeping the fold-in here too closes a narrower, complementary staleness window: it
-	// prevents a stale (pre-edit) slice hash from surviving inside an already-scheduled reparse.
-	// $templateTypeVars closes the TRANSITIVE-includer window:
-	// emitTemplateTypeRef() ties THIS file's own reanalysis to its {templateType} class C, but an
-	// includer of this file reads C-derived vars only through THIS file's exported nodes/
-	// fingerprint - never C directly - and TemplateFactExtractor's topLevelVars come from
-	// tokenizing THIS file's own .latte source text, never from reflecting C. Without folding C's
-	// resolved property shape in here too, a C-only edit (this file's own bytes untouched) leaves
-	// this fingerprint's VALUE unchanged, so an includer several hops away never learns its
-	// declared-var assumptions about this file are now stale.
-
 	/**
-	 * @param list<IncludeTarget> $outgoingSites
+	 * The value of a file's exported edge fingerprint constant, which its dependents diff.
+	 *
+	 * @param list<IncludeTarget> $outgoingSites this file's own outgoing include-family sites, never incoming edges
 	 * @param array<string, string> $topLevelVars
 	 * @param list<string> $topLevelDefaults
-	 * @param array<string, string> $templateTypeVars
+	 * @param string $siteScopeSliceHash the hash of this file's own SiteScopeStore slice
+	 * @param array<string, string> $templateTypeVars the merged property shape of every reachable `{templateType}` class
 	 */
 	public static function compute(
 		array $outgoingSites,

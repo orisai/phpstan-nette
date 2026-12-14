@@ -8,17 +8,7 @@ use PHPStan\Type\Type;
 use function count;
 
 /**
- * The single bar a class has to clear to enter the model as a registered component, and the single
- * reading of a type that names one.
- *
- * The bar is Nette\ComponentModel\IComponent, because that is what Container::addComponent() itself
- * accepts: below it nothing can ever become a child, so it is the runtime boundary and not merely a
- * modelling convenience. Everything the model does with a control class afterwards — the container
- * branch, the replicator branch, the value ladder, a custom class's own @form-read-type — sits inside
- * it, so a narrower bar would reject annotations the model then resolves perfectly well.
- *
- * A type naming two classes, or one class that is not a component, resolves to nothing: a class is
- * only read where it is unambiguous.
+ * Whether a class can be a registered component (an `IComponent`), and the single component class a type names.
  */
 final class ComponentClassName
 {
@@ -27,6 +17,9 @@ final class ComponentClassName
 	{
 	}
 
+	/**
+	 * @return string|null null when the type names more than one class or a class that is not a component
+	 */
 	public static function of(Type $type): ?string
 	{
 		$classes = $type->getObjectClassNames();

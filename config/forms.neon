@@ -486,8 +486,8 @@ services:
 		arguments:
 			cache: @formShapeCache
 			# The rich parser, not the default analysis parser: PathRoutingParser strips method bodies
-			# for any file outside PHPStan's own CLI-narrowed analysedFiles set, which is every
-			# non-CLI-listed file the config-paths universe now folds in (see registrationIndex above).
+			# of every file outside PHPStan's CLI-narrowed analysedFiles set, which includes the
+			# files the config paths add (see registrationIndex above).
 			parser: @formShapeRecordingRichParser
 			recognizer: @registrationRecognizer
 			# phpVersion (PHPStan\Php\PhpVersion) is left to autowiring — it has no stable service name,

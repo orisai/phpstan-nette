@@ -29,11 +29,11 @@ final class HarvestedCustoms
 	/** @var array<string, callable(mixed...): mixed> */
 	private array $functions;
 
-	// Binding shape: a harvested macro provider is usually a MacroSet (the
-	// documented, common case - every vendor macro install() creates one) but Latte's Macro
-	// interface allows any object, so the wider `object` arm stays even though it makes the union
-	// non-normalized.
-	/** @var array<int, MacroSet|object> */
+	/**
+	 * Usually MacroSets, but Latte's Macro interface allows any object.
+	 *
+	 * @var array<int, MacroSet|object>
+	 */
 	private array $macroSets;
 
 	/** @var array<string, class-string> */
@@ -45,37 +45,60 @@ final class HarvestedCustoms
 	/** @var array<string, string> */
 	private array $functionOriginalNames;
 
-	// Latte 3 only: the engine's extensions in registration order, its feature flags as the engine
-	// stores them (3.0 keys by the Feature constant's value, 3.1 by the enum case name) and its
-	// providers' value types. Empty for a Latte 2 harvest, which keeps its salt unchanged.
-	/** @var list<object> */
+	/**
+	 * Latte 3 only: the engine's extensions in registration order.
+	 *
+	 * @var list<object>
+	 */
 	private array $extensions;
 
-	/** @var array<string, bool> */
+	/**
+	 * Latte 3 only: the feature flags as the engine stores them (3.0 by the Feature constant's value, 3.1 by the
+	 * enum case name).
+	 *
+	 * @var array<string, bool>
+	 */
 	private array $features;
 
 	/** @var array<string, string> */
 	private array $engineSettings;
 
-	/** @var array<string, string> */
+	/**
+	 * Latte 3 only: the providers' value types.
+	 *
+	 * @var array<string, string>
+	 */
 	private array $providerTypes;
 
-	// The salt walk's findings (ExtensionSourceSalt); the per-class sources it produced only reach the
-	// salt, where a class without one is identified by its declaring file.
-	/** @var list<string> */
+	/**
+	 * The notes of the extension source salt walk.
+	 *
+	 * @var list<string>
+	 */
 	private array $sourceNotes;
 
-	/** @var list<string> */
+	/**
+	 * The problems of the extension source salt walk.
+	 *
+	 * @var list<string>
+	 */
 	private array $sourceProblems;
 
-	/** @var array<string, string> */
+	/**
+	 * Per extension class, its source descriptor; it reaches only the salt, which identifies a class without one by
+	 * its declaring file.
+	 *
+	 * @var array<string, string>
+	 */
 	private array $extensionSources;
 
 	private ?FilterLoaderProbe $filterLoaders;
 
-	// The loader answers for the filter names the analysed templates use (withLoaderFilters()),
-	// keyed by the name as written; they reach the salt with their declaring file's hash.
-	/** @var array<string, callable(mixed...): mixed> */
+	/**
+	 * The loader answers for the filter names the analysed templates use, keyed by the name as written.
+	 *
+	 * @var array<string, callable(mixed...): mixed>
+	 */
 	private array $loaderFilters;
 
 	private ?string $unaskedFilterLoaders;
@@ -155,15 +178,12 @@ final class HarvestedCustoms
 		return new self([], [], [], [], [], []);
 	}
 
-	// A Latte 3 engine's tags live on its extensions: $tagClassesByName maps every name the parser
-	// accepts - including the n:, n:inner- and n:tag- attributes Latte derives from a generator
-	// tag parser - to the extension class that wins it.
-
 	/**
 	 * @param array<string, callable(mixed...): mixed> $filters
 	 * @param array<string, callable(mixed...): mixed> $functions
 	 * @param list<object> $extensions
-	 * @param array<string, class-string> $tagClassesByName
+	 * @param array<string, class-string> $tagClassesByName every name the parser accepts, the `n:` attributes Latte
+	 *   derives from a tag included => the extension class that wins it
 	 * @param array<string, string> $filterOriginalNames
 	 * @param array<string, string> $functionOriginalNames
 	 * @param array<string, bool> $features
@@ -444,11 +464,9 @@ final class HarvestedCustoms
 		return $this->functionOriginalNames;
 	}
 
-	// Engine::setContentType() and setSyntax() of the harvested engine (Latte 3): what a template compiles under unless
-	// its own {contentType} or {syntax} changes it.
-
 	/**
-	 * @param array<string, string> $settings
+	 * @param array<string, string> $settings the harvested Latte 3 engine's content type and syntax, which a template
+	 *   compiles under unless its own `{contentType}` or `{syntax}` changes them
 	 */
 	public function withEngineSettings(array $settings): self
 	{
@@ -562,13 +580,10 @@ final class HarvestedCustoms
 		return sha1(implode("\n", $lines));
 	}
 
-	// Name alone is too weak: macro-provider packages sit outside LatteCodeVersion's tracked
-	// composer slice, so a same-name macro CODE change (a class swap, an edited install()/
-	// nodeOpened() body) must show up here instead - class identity plus a content hash of its
-	// declaring file, mirroring describeCallable()'s closure descriptor. One file read per unique
-	// class: several tag names commonly share one MacroSet.
-
 	/**
+	 * A line per macro name with its class and the content hash of the class's file, so an edit of the macro code
+	 * changes the salt.
+	 *
 	 * @param array<string, class-string> $macroClassesByName
 	 * @return list<string>
 	 */
@@ -677,10 +692,7 @@ final class HarvestedCustoms
 		}
 
 		if ($callable instanceof Closure) {
-			// File+line is the canonical identity: it's a stable descriptor across two harvests of
-			// the same source, and a body-only edit still shows up through this same closure's file
-			// changing - which the harvest's other invalidation inputs (container file hash,
-			// composer.lock) already cover independently of this salt.
+			// A body edit is covered by the harvest's other inputs (container file hash, composer.lock).
 			$reflection = new ReflectionFunction($callable);
 			$fileName = $reflection->getFileName();
 

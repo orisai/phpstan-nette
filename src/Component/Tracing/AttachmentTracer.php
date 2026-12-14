@@ -39,8 +39,10 @@ use function realpath;
 use function sprintf;
 use function strtolower;
 
-// Traces a body on its own, from a state in which nothing is known of its parameters, as the component attachment
-// domain over the tracing core: what each parent accessor called in it may find its receiver attached to.
+/**
+ * Traces a body on its own, from a state in which nothing is known of its parameters, as the component attachment
+ * domain over the tracing core: what each parent accessor called in it may find its receiver attached to.
+ */
 final class AttachmentTracer
 {
 
@@ -65,10 +67,10 @@ final class AttachmentTracer
 	/** @var array<string, AttachmentConstruction> */
 	private array $constructions = [];
 
-	// The construction scripts traced, kept alive: the method summaries know a body by its node's identity, which a node
-	// created later would take once the script is freed, and get the script's summary.
-
 	/**
+	 * The construction scripts traced, kept alive: the method summaries know a body by its node's identity, which a
+	 * node created once the script is freed would take.
+	 *
 	 * @var array<string, Function_>
 	 *
 	 * @phpstan-ignore shipmonk.deadProperty.neverRead (kept for its nodes' identities only)
@@ -104,8 +106,10 @@ final class AttachmentTracer
 		return $this->boundary->isFirstParty($file);
 	}
 
-	// A body whose accessor calls may find a receiver detached: one is called on another object than $this, or the
-	// body names a call detaching one.
+	/**
+	 * Whether a body's accessor calls may find a receiver detached: one is called on another object than $this, or the
+	 * body names a call detaching one.
+	 */
 	public function judges(FunctionLike $node, string $file): bool
 	{
 		$key = $file . "\0" . $node->getStartFilePos();
@@ -148,8 +152,10 @@ final class AttachmentTracer
 		return $this->judged[$key] = $judges;
 	}
 
-	// The trace of the method or function a scope is in, its body read again by the method summaries; none inside a
-	// closure.
+	/**
+	 * The trace of the method or function a scope is in, its body read again by the method summaries; none inside a
+	 * closure.
+	 */
 	public function traceAt(Scope $scope): ?AttachmentTrace
 	{
 		if ($scope->isInAnonymousFunction()) {
@@ -178,8 +184,10 @@ final class AttachmentTracer
 			: $this->trace($scope->isInClass() ? $scope->getClassReflection() : null, $node, $scope->getFile(), $scope);
 	}
 
-	// With a scope, a trace of a closed project rules out the overrides its class hierarchy rules out (Hierarchy\Finality)
-	// and the scope's file depends on the class hierarchy values that rests on.
+	/**
+	 * With a scope, a trace of a closed project rules out the overrides its class hierarchy rules out
+	 * (Hierarchy\Finality) and the scope's file depends on the class hierarchy values that rests on.
+	 */
 	public function trace(
 		?ClassReflection $class,
 		FunctionLike $node,
@@ -256,9 +264,10 @@ final class AttachmentTracer
 		);
 	}
 
-	// The construction of an object of the class by `new` with no argument, traced as a script of its own followed by a
-	// clone of the object: what the clone copies of the forms attached by the constructor on every path, what the
-	// construction runs and whether the object escapes in it.
+	/**
+	 * The construction of an object of the class by `new` with no argument, traced as a script followed by a clone: the
+	 * forms the clone copies, what the construction runs, whether the object escapes.
+	 */
 	public function construction(ClassReflection $class, ?Scope $scope = null): AttachmentConstruction
 	{
 		$name = $class->getName();
@@ -333,8 +342,10 @@ final class AttachmentTracer
 		);
 	}
 
-	// Whether an object of the class ran its constructor as written: a final class, or in a closed project one no scanned
-	// subclass extends and no counted test double replaces (Hierarchy\Finality), the scope's file depending on the answer.
+	/**
+	 * Whether an object of the class ran its constructor as written: a final class, or in a closed project one no
+	 * scanned subclass extends and no counted test double replaces; the scope's file depends on the answer.
+	 */
 	public function constructedAsWritten(ClassReflection $class, Scope $scope): bool
 	{
 		if ($class->isAnonymous() || $class->isEnum()) {
@@ -349,13 +360,12 @@ final class AttachmentTracer
 			);
 	}
 
-	// The classes an object of the class is exactly one of, each constructed as written: the class itself where it is
-	// constructedAsWritten(); in a closed project an extended class with its concrete scanned subclasses, where
-	// constructing each runs the class's constructor (every constructor between calls its parent's) and no counted
-	// test double may skip it; null otherwise (an anonymous subclass has no name to construct by).
-
 	/**
-	 * @return non-empty-list<ClassReflection>|null
+	 * The classes an object of the class is exactly one of, each constructed as written.
+	 *
+	 * @return non-empty-list<ClassReflection>|null the class itself where it is constructedAsWritten(); in a closed
+	 *   project an extended class with its concrete scanned subclasses, where each runs the class's constructor and no
+	 *   counted test double may skip it; null otherwise (an anonymous subclass has no name)
 	 */
 	public function constructedClasses(ClassReflection $class, Scope $scope): ?array
 	{
@@ -397,13 +407,13 @@ final class AttachmentTracer
 		return $classes === [] ? null : $classes;
 	}
 
-	// The named concrete scanned subclasses of the class, sorted, and whether an anonymous one is among them: all of them,
-	// or those declaring one of the methods (lowercase) themselves or through a class between, or using a trait the index
-	// does not read (SubclassUniverse); null where the index does not answer. The caller tracks the class's hierarchy.
-
 	/**
-	 * @param list<string>|null $methods
-	 * @return array{list<string>, bool}|null
+	 * The concrete scanned subclasses of the class: all of them, or those declaring one of the methods themselves or
+	 * through a class between, or using a trait the index does not read; the caller tracks the class's hierarchy.
+	 *
+	 * @param list<string>|null $methods lowercase method names, null for every subclass
+	 * @return array{list<string>, bool}|null the named ones sorted and whether an anonymous one is among them; null
+	 *   where the index does not answer
 	 */
 	public function concreteSubclassesOf(ClassReflection $class, ?array $methods): ?array
 	{
@@ -414,8 +424,10 @@ final class AttachmentTracer
 			: $universe->changingSubclassesOf($class, $methods);
 	}
 
-	// The closed project's assumption constructedClasses() rests on for the class, null where it rests on none (a final
-	// class): no class extends it, or each of its subclasses runs its constructor.
+	/**
+	 * The closed project's assumption constructedClasses() rests on for the class (no class extends it, or each of its
+	 * subclasses runs its constructor); null where it rests on none, a final class.
+	 */
 	public function constructionTip(ClassReflection $class, Scope $scope): ?string
 	{
 		if ($class->isFinalByKeyword() || $this->finality === null || !$this->finality->isClosedProject()) {
@@ -429,7 +441,9 @@ final class AttachmentTracer
 			: sprintf('Closed project: every subclass of %s runs its constructor.', $class->getName());
 	}
 
-	// The body of a method of the class, as the method summaries read it.
+	/**
+	 * The body of a method of the class, as the method summaries read it.
+	 */
 	public function methodNode(ReflectionMethod $method): ?ClassMethod
 	{
 		$file = $method->getFileName();
@@ -440,7 +454,9 @@ final class AttachmentTracer
 			: $this->summaries->methodNode($file, $line, CallResolver::bodyName($method));
 	}
 
-	// The method of the class whose body is the node: under its own name, a trait's alias, in the file holding it.
+	/**
+	 * The method of the class whose body is the node: under its own name, a trait's alias, in the file holding it.
+	 */
 	private function method(ClassReflection $class, ClassMethod $node, string $file): ?ReflectionMethod
 	{
 		$real = realpath($file);
@@ -499,10 +515,10 @@ final class AttachmentTracer
 		return $calls;
 	}
 
-	// The statement each call of the body belongs to, as the tracing core reads it: a condition or a loop header is a
-	// statement of its own.
-
 	/**
+	 * The statement each call of the body belongs to, as the tracing core reads it: a condition or a loop header is a
+	 * statement of its own.
+	 *
 	 * @param array<Stmt> $stmts
 	 * @return array<int, Stmt>
 	 */

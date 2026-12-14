@@ -76,7 +76,7 @@ parameters:
 			tooWideThrowType: true
 
 	ignoreErrors:
-		# Untyped on purpose: a missing type is no declaration of data, unlike `mixed` (ruling of 2026-11-25).
+		# Untyped on purpose: a missing type is no declaration of data, unlike `mixed`.
 		-
 			identifiers: [missingType.parameter, missingType.return]
 			path: ../tests/Doubles/Component/TypedAdds/TypedAddsControl.php
@@ -209,7 +209,7 @@ parameters:
 			identifier: phpstanApi.method
 			path: ../src/Forms/Index/RegistrationIndex.php
 
-		# A filtered control's value read after fireEvents() is typed unvalidated (a follow-up); nette/forms 3.1 (the
+		# A filtered control's value read after fireEvents() is typed unvalidated; nette/forms 3.1 (the
 		# latte2 profile) types it mixed, so the assertion is impossible on newer lines only.
 		-
 			identifier: staticMethod.impossibleType

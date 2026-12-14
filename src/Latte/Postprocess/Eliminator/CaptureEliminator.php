@@ -44,17 +44,18 @@ final class CaptureEliminator extends EliminatorVisitor
 
 	private const HELPERS_CLASS = Helpers::class;
 
-	// {spaceless} as an ob_start(handler, 4096)/try/finally ob_end_flush() shell: the handler callables.
+	/** {spaceless} as an ob_start(handler, 4096)/try/finally ob_end_flush() shell: the handler callables. */
 	public const ROLE_SPACELESS_HANDLER = 'spacelessHandler';
 
-	// {spaceless} as a start()/try/finally end() pair of static calls (Latte 3.1).
+	/** {spaceless} as a start()/try/finally end() pair of static calls (Latte 3.1). */
 	public const ROLE_SPACELESS_START = 'spacelessStart';
 
 	public const ROLE_SPACELESS_END = 'spacelessEnd';
 
-	// The `if ($ʟ_fi->contentType === 'html' && $v !== '') $v = new Html($v);` guard Latte 3.1 appends
-	// to a filtered {capture}, or from 3.1.7 the `$v = ($ʟ_tmp = <filtered>) !== '' && $ʟ_fi->contentType
-	// === 'html' ? new Html($ʟ_tmp) : $ʟ_tmp;` it assigns: the compared FilterInfo property.
+	/**
+	 * The FilterInfo property the html guard of a filtered {capture} compares: Latte 3.1's appended `if` or the
+	 * conditional assignment of 3.1.7.
+	 */
 	public const ROLE_FILTERED_CAPTURE_HTML_GUARD = 'filteredCaptureHtmlGuard';
 
 	public function describePattern(): string

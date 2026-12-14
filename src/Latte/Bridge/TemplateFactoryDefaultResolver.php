@@ -24,20 +24,10 @@ use function sort;
 use function strlen;
 use function strncmp;
 
-// Same optional orisai.nette.dic.containerLoader seam as Customs\EngineSource: no loader file (or any failure
-// on the way to a bridge TemplateFactory) degrades to null, which drops the factory-default rung
-// of the template-class resolution ladder.
-//
-// Two values come off the SAME single container load. The template class answers the resolution
-// ladder's fallback rung; the WIRING answers the vendor's other injection condition, `$value !==
-// null`: TemplateFactory's own $user/$httpRequest are nullable only because nette/security and
-// nette/http integration are optional, so whether an application wires them is not readable from
-// the constructor signature at all - only from the container it compiled. Both are live-container
-// reads no analysed file reflects, so both belong to a cache envelope rather than a file hash (see
-// PhpFactsCache::isFresh() for the facts half and LatteTemplateValueExtension for the
-// template-scope half). The types of the services of the containers it loads and their code tell
-// which objects a container may give (TemplatePropertyJudge::registered(), in the key of the
-// judge's build).
+/**
+ * What the containers the configured loader returns say of the bridge TemplateFactory: its template class, which of
+ * its optional dependencies are wired, and the types and code of their services; null without a loader or a factory.
+ */
 final class TemplateFactoryDefaultResolver
 {
 
@@ -77,12 +67,10 @@ final class TemplateFactoryDefaultResolver
 		return $this->templateClass;
 	}
 
-	// null is "there is no container to ask", which is NOT the same answer as an empty array ("the
-	// container is there and wires neither"): the first must fall back to the conservative,
-	// container-free verdict, the second is positive evidence that the dependency is absent.
-
 	/**
-	 * @return array<string, class-string>|null
+	 * The TemplateFactory dependencies the container wires (`$user`, `$httpRequest`), by key.
+	 *
+	 * @return array<string, class-string>|null null where there is no container to ask; empty where it wires neither
 	 */
 	public function resolveWiring(): ?array
 	{
@@ -91,11 +79,9 @@ final class TemplateFactoryDefaultResolver
 		return $this->wiring;
 	}
 
-	// The types of the services of every container the loader returns, null for a service of no class type; null without
-	// a container.
-
 	/**
-	 * @return list<string|null>|null
+	 * @return list<string|null>|null the types of the services of every container the loader returns, null for a
+	 *   service of no class type; null without a container
 	 */
 	public function resolveServiceTypes(): ?array
 	{
@@ -104,11 +90,9 @@ final class TemplateFactoryDefaultResolver
 		return $this->serviceTypes;
 	}
 
-	// The code of the class of every container the loader returns, where an object a setup creates inline is named; null
-	// without a container or where one has no readable file.
-
 	/**
-	 * @return list<string>|null
+	 * @return list<string>|null the code of the class of every container the loader returns, naming the objects a setup
+	 *   creates inline; null without a container or where one has no readable file
 	 */
 	public function resolveContainerSources(): ?array
 	{
@@ -153,9 +137,7 @@ final class TemplateFactoryDefaultResolver
 			return [];
 		}
 
-		// The factory is created on first ask, and its dependencies may be loadable only through an
-		// autoloader a bootstrap file registers: without it the coordinator's restore() would answer
-		// differently from the workers.
+		// The factory's dependencies may load only through an autoloader a bootstrap file registers.
 		if ($this->bootstrapFilesLoader !== null) {
 			$this->bootstrapFilesLoader->load();
 		}
@@ -260,9 +242,7 @@ final class TemplateFactoryDefaultResolver
 	 */
 	private static function readProperty(BridgeTemplateFactory $factory, string $name)
 	{
-		// A vendor upgrade renaming or dropping one of these degrades to "not wired", the
-		// conservative direction - and breaks TemplateFactoryInjectionParityTest, which pins the
-		// names against the installed vendor rather than letting the degradation pass silently.
+		// A property a vendor upgrade renames or drops reads as not wired, the conservative answer.
 		if (!property_exists(BridgeTemplateFactory::class, $name)) {
 			return null;
 		}

@@ -48,21 +48,22 @@ use function ucfirst;
 final class FilterRewriter extends NodeVisitorAbstract
 {
 
-	// Node attribute (per-node, php-parser's own storage) carrying the literal filter name (as
-	// called) onto the exact node rewriteResolvedCall() returns - the node the RULE dispatch sees,
-	// since this pipeline hands its AST straight to PHPStan's analyser rather than reparsing
-	// printed text. Never set for kind === 'function' (spec: functions get no provenance tip).
+	/**
+	 * Node attribute carrying the filter name as called onto the node a filter call is rewritten to; never set on a
+	 * function call.
+	 */
 	public const FILTER_PROVENANCE_ATTRIBUTE = 'latte.filterProvenance';
 
-	// Every kind === 'function' replacement node carries this instead - a node's own real
-	// startLine/endLine (fixed below) would otherwise make it eligible for LatteProvenanceTipRule's
-	// macro line-map fallback whenever it happens to sit on a macro-bearing source line (e.g. a
-	// harvested function called inside {foreach}/{if}), silently violating "Functions: no tip".
-	// This marker is checked BEFORE that fallback, short-circuiting it unconditionally.
+	/**
+	 * Node attribute of every function call replacement, which keeps LatteProvenanceTipRule from tipping it by the
+	 * macro line map.
+	 */
 	public const FUNCTION_NO_TIP_ATTRIBUTE = 'latte.functionNoTip';
 
-	// The renderers registering the callable a call checks, on each call made for a name the renderers reaching the
-	// template register with different callables; a function's call carries its name too.
+	/**
+	 * The renderers registering the callable a call checks, on each call made for a name the renderers reaching the
+	 * template register with different callables; a function's call carries its name too.
+	 */
 	public const VARIANT_RENDERERS_ATTRIBUTE = 'latte.variantRenderers';
 
 	public const VARIANT_FUNCTION_ATTRIBUTE = 'latte.variantFunction';
@@ -77,14 +78,13 @@ final class FilterRewriter extends NodeVisitorAbstract
 
 	private const CAPTURED_STRING_TEMP = "\u{29F}_tmp";
 
-	// The content-type conversion wrapping a filtered block/{translate} output.
+	/** The content-type conversion wrapping a filtered block/{translate} output. */
 	public const ROLE_CONVERT_TO = 'convertTo';
 
-	// The variable a compiled Latte 3 function call passes first (the template itself); at runtime
-	// FunctionExecutor hands it only to a callable whose first parameter is typed
-	// Latte\Runtime\Template and wraps every other one to skip it, so the stock table entries (none
-	// Template-aware, the two lambdas standing in as Helpers) match their signature without it and a
-	// harvested Template-aware function (FunctionTable::receivesTemplate()) keeps it.
+	/**
+	 * The variable a compiled Latte 3 function call passes first, the template, which FunctionExecutor hands only to
+	 * a callable whose first parameter is typed `Latte\Runtime\Template`.
+	 */
 	public const ROLE_FUNCTION_TEMPLATE_ARG = 'functionTemplateArg';
 
 	private const FILTER_INFO_CLASS_NAMES = ['Latte\Runtime\FilterInfo', 'LR\FilterInfo'];
@@ -179,18 +179,8 @@ final class FilterRewriter extends NodeVisitorAbstract
 			}
 		}
 
-		// Neither a harvested custom function NOR a per-template one ({function}-tagged
-		// processParams() method) ever reaches the `fn->` PropertyFetch shape above: that rewrite
-		// only fires vendor-side (PhpWriter::replaceFunctionsPass) for names present in
-		// Compiler::$functions, which this pipeline deliberately keeps at the stock 7 (see
-		// LatteCompiler - extending it would flip on vendor's own compile-time case-mismatch
-		// trigger_error for every custom name too, adding surface for LatteCompiler's containment
-		// to swallow with no offsetting benefit over CaseMismatchScanner's already-broader
-		// coverage). Both kinds therefore still compile as a literal global-function call; only
-		// intervene when the literal name is one resolveForTemplate() actually knows (built-ins
-		// never take this shape, so in practice this only ever matches a harvested or per-template
-		// name) - anything else is left untouched, so an unrelated real PHP function call (e.g.
-		// is_object() in {if is_object($x)}) is never touched.
+		// A custom function compiles as a literal function call, as Compiler::$functions holds the stock ones only; a
+		// name no table knows is a real PHP function and stays.
 		if ($node instanceof FuncCall && $node->name instanceof Name) {
 			$literalName = $node->name->toString();
 			$known = $this->functionTable !== null
@@ -236,11 +226,8 @@ final class FilterRewriter extends NodeVisitorAbstract
 			}
 		}
 
-		// A filtered-capture/translate tail's $ʟ_tmp = Helpers::capturedString() is only ever
-		// consumed once, by the very next statement (the filterContent call rewritten above); once
-		// that reference is inlined the assignment is dead. Children (including the MethodCall/
-		// FuncCall matches above) are already rewritten by the time a container's own leaveNode()
-		// fires, since php-parser visits an array's elements before the array's owning node.
+		// Children are rewritten first, so a $ʟ_tmp = Helpers::capturedString() inlined into the filterContent call
+		// after it is dead.
 		if ($node instanceof ClassMethod && $node->stmts !== null) {
 			$node->stmts = $this->inlineCapturedStringTemps($node->stmts);
 		}
@@ -308,10 +295,8 @@ final class FilterRewriter extends NodeVisitorAbstract
 
 	private function inlineTempVariable(Stmt $stmt): ?Stmt
 	{
-		// The replacement class name is threaded in as a plain string, rather than the anonymous
-		// class referencing Helpers::class itself: PHPat's namespace selectors (TestsArchitectureTest)
-		// see an anonymous class as namespace-less, so a direct reference reads as a Tests\-namespace
-		// class depending on Tests\-namespace code and trips testNonTestCodeDoesNotDependOnTestNamespace.
+		// Passed in, never referenced inside: phpat sees an anonymous class as namespace-less and would fail the
+		// architecture test on the reference.
 		$visitor = new class (self::CAPTURED_STRING_TEMP, Helpers::class) extends NodeVisitorAbstract {
 
 			private string $variableName;
@@ -388,10 +373,9 @@ final class FilterRewriter extends NodeVisitorAbstract
 		return $this->rewriteResolvedCall($nameArg->value->value, $restArgs, $node->getStartLine(), 'filter');
 	}
 
-	// PhpWriter::modifierPass()'s 'escape' branch (every modifier chain ending in |escape - explicit,
-	// or auto-appended by BlockMacros::macroBlock()/CoreMacros::macroInclude() whenever modifiers are
-	// present) wraps %modifyContent() in LR\Filters::convertTo($ʟ_fi, $type, ...) - a StaticCall, not
-	// the $this->filters->filterContent() MethodCall shape isFilterContentCall() matches above.
+	/**
+	 * Matches the LR\Filters::convertTo($ʟ_fi, $type, ...) static call the |escape modifier wraps filtered content in.
+	 */
 	private function isConvertToCall(StaticCall $node): bool
 	{
 		if (
@@ -461,9 +445,7 @@ final class FilterRewriter extends NodeVisitorAbstract
 			$stub = $resolved !== null ? $resolved[5] : null;
 		}
 
-		// Every replacement node below is newly constructed (never a startLine/endLine attribute
-		// by default) - without this, a rule error reported directly on it (no explicit ->line())
-		// falls back to PHPStan's own node->getStartLine(), landing on line -1.
+		// Newly built nodes carry no line, and an error reported on one would land on line -1.
 		$attributes = ['startLine' => $line, 'endLine' => $line];
 
 		if ($resolved === null) {
@@ -522,11 +504,7 @@ final class FilterRewriter extends NodeVisitorAbstract
 			return $call;
 		}
 
-		// A STATIC method - per-template or stock - dispatches as Class::method(), never through the
-		// instance-receiver shape below: PHP allows calling a static method through `->`, but
-		// PHPStan's own staticMethod.dynamicCall flags it at strict level 8 (verified via a real
-		// spawn). An instance method (a per-template one, or a stock Latte 3 |number) needs the
-		// typed receiver.
+		// A static method dispatches as Class::method(): through `->` PHPStan reports staticMethod.dynamicCall.
 		$call = $isStatic
 			? $this->staticOrFunctionCall($class, $method, $finalArgs, $attributes)
 			: $this->instanceCall($class, $method, $finalArgs, $attributes);
@@ -540,10 +518,10 @@ final class FilterRewriter extends NodeVisitorAbstract
 		return $call;
 	}
 
-	// One call per callable the renderers register, each checked on its own, the arguments evaluated once into
-	// temporaries the later calls read; the value is any of their results.
-
 	/**
+	 * One call per callable the renderers register, each checked on its own, the arguments evaluated once into
+	 * temporaries the later calls read; the value is any of their results.
+	 *
 	 * @param non-empty-list<array{array{string, string, bool, bool, Closure|null}, list<string>}> $variants
 	 * @param array<Arg|VariadicPlaceholder> $args
 	 */
@@ -634,7 +612,7 @@ final class FilterRewriter extends NodeVisitorAbstract
 			);
 	}
 
-	// Registered by some renders reaching the template only, and known from nothing else.
+	/** The witness of a name registered by some renders reaching the template only, and known from nothing else. */
 	private function pathWitness(string $name, string $kind): ?string
 	{
 		$renderTime = $kind === 'filter' ? $this->renderTimeFilters : $this->renderTimeFunctions;
@@ -777,13 +755,10 @@ final class FilterRewriter extends NodeVisitorAbstract
 			: new StaticCall(new FullyQualified($class), new Identifier($method), $args, $attributes);
 	}
 
-	// No real instance exists at analysis time (Latte's own runtime creates the params instance at
-	// render() call sites and the Essential\Filters instance inside CoreExtension, neither of which
-	// this pipeline ever executes) - Helpers::templateTypeInstance() stands in as a typed receiver
-	// (its own @template T of object + class-string<T> $class + @return T declaration makes PHPStan
-	// resolve the MethodCall below against C's REAL reflected method).
-
 	/**
+	 * Calls the method on Helpers::templateTypeInstance(), a typed stand-in for the instance only Latte's runtime
+	 * creates.
+	 *
 	 * @param array<Arg|VariadicPlaceholder> $args
 	 * @param array<string, int> $attributes
 	 */
@@ -799,8 +774,7 @@ final class FilterRewriter extends NodeVisitorAbstract
 		return new MethodCall($receiver, new Identifier($method), $args, $attributes);
 	}
 
-	// Each call site gets its own copy, on the call's own line: errors the stub's signature causes
-	// report on the template line, and no two sites share a node.
+	/** A copy of the stub on the call's line, so that errors its signature causes report on the template line. */
 	private static function stubAt(Closure $stub, int $line): Closure
 	{
 		$traverser = new NodeTraverser();

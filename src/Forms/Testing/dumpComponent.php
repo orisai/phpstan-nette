@@ -3,11 +3,11 @@
 namespace OriPhpstan\Nette\Forms\Testing;
 
 /**
- * Debug helper: prints the resolved component shape of $component as a PHPStan-shape block
- * (see ComponentShapeRenderer). $depth limits nesting; $formValues toggles the input
- * `<write, read>` generics. No-op at runtime — only ComponentShapeDumpRule acts on it.
+ * Debug helper: ComponentShapeDumpRule prints the shape of $component as a PHPStan-shape block. No-op at runtime.
  *
  * @param mixed $component
+ * @param int|null $depth the nesting depth past which blocks are truncated
+ * @param bool $formValues whether inputs show their `<write, read>` types
  */
 function dumpComponent($component, ?int $depth = null, bool $formValues = true): void
 {

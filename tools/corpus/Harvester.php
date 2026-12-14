@@ -149,8 +149,10 @@ final class Harvester
 		}
 	}
 
-	// Nette Tester skips a test whose `@phpversion` (`8.5` meaning `>= 8.5`, or with an operator) the PHP running it does
-	// not satisfy; its templates are not written for that PHP (Latte prints a PHP 8.5 pipe as written).
+	/**
+	 * Whether the PHP version satisfies the test's `@phpversion` (`8.5` meaning `>= 8.5`, or with an operator), as Nette
+	 * Tester runs only such a test.
+	 */
 	private static function runsOn(string $code, string $phpVersion): bool
 	{
 		if (preg_match_all(

@@ -21,19 +21,10 @@ use Throwable;
 use function strpos;
 use function strtolower;
 
-// Models how Latte registers a params object's methods as filters/functions at render time for a
-// {templateType C} declaration: C's own qualifying public methods become per-template filter/function
-// entries. Latte 2 and 3.0 run Engine::processParams(), 3.1 Helpers::resolveParams() over
-// Helpers::inspectParamsClass(). Every line walks `getMethods(ReflectionMethod::IS_PUBLIC)` - the
-// public bit only, so a public STATIC method qualifies too and inherited public methods count via
-// native reflection's own hierarchy walk. A method qualifies by a #[TemplateFilter]/
-// #[TemplateFunction] attribute - on Latte 2 only when PHPStan's configured PhpVersion is 8.0+, the
-// runtime's own PHP_VERSION_ID gate; Latte 3 requires PHP 8 - or by a docblock containing
-// '@filter'/'@function' on Latte 2 and 3.0 (deprecated there); 3.1 reads attributes only. The
-// attribute check cannot use native ReflectionMethod::getAttributes() (PHP 8-only API, absent on
-// this project's own PHP 7.4 analysis runtime regardless of the configured PhpVersion): it re-parses
-// the declaring method's own source via the injected Parser instead, the same AST-attribute-reading
-// approach PresenterForbidInjectRule/ComponentDirectInjectionRule already use for #[Inject].
+/**
+ * The filters and functions Latte registers at render time from the public methods of a `{templateType}` class,
+ * by its attributes or (before Latte 3.1) its docblock tags, as the installed Latte line does.
+ */
 final class TemplateTypeCustoms
 {
 
@@ -62,16 +53,9 @@ final class TemplateTypeCustoms
 		$this->adapterFactory = $adapterFactory;
 	}
 
-	// The 4th tuple element (isStatic) tells FilterRewriter HOW to dispatch a per-template hit:
-	// getMethods(IS_PUBLIC) qualifies a public STATIC method too (see this class's own top-level
-	// doc), and calling it through Helpers::templateTypeInstance($class)->method() - the shape every
-	// OTHER (instance) per-template entry needs, since there is no real params instance at analysis
-	// time - trips PHPStan's own staticMethod.dynamicCall at strict level 8 for a genuinely static
-	// method. A static entry must dispatch as a plain "Class::method()" StaticCall instead, exactly
-	// like a base-table entry.
-
 	/**
-	 * @return array<string, array{string, string, bool, bool}>
+	 * @return array<string, array{string, string, bool, bool}> lowercase name => [declaring class, method,
+	 *   content-aware, static]
 	 */
 	public function filtersFor(?string $templateTypeClass): array
 	{
@@ -79,7 +63,8 @@ final class TemplateTypeCustoms
 	}
 
 	/**
-	 * @return array<string, array{string, string, bool, bool}>
+	 * @return array<string, array{string, string, bool, bool}> lowercase name => [declaring class, method,
+	 *   content-aware, static]
 	 */
 	public function functionsFor(?string $templateTypeClass): array
 	{
@@ -101,8 +86,6 @@ final class TemplateTypeCustoms
 			return $this->cache[$templateTypeClass] = $empty;
 		}
 
-		// class_exists() above already guarantees $templateTypeClass is a real, loaded class -
-		// ReflectionClass::__construct() cannot throw for it.
 		$reflection = new ReflectionClass($templateTypeClass);
 
 		$filters = [];
@@ -146,10 +129,11 @@ final class TemplateTypeCustoms
 	}
 
 	/**
-	 * @return array{bool, bool}
+	 * @return array{bool, bool} has a filter attribute, has a function attribute
 	 */
 	private function attributeFlags(ReflectionMethod $method): array
 	{
+		// Read from the parsed source: ReflectionMethod::getAttributes() does not exist on PHP 7.4.
 		$node = $this->findMethodNode($method);
 		if ($node === null) {
 			return [false, false];

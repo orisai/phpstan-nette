@@ -2,7 +2,9 @@
 
 namespace OriPhpstan\Nette\Component\Tracing\Events;
 
-// One handler a first-party method appends to an event of an object other than `$this`.
+/**
+ * One handler a first-party method appends to an event of an object other than `$this`.
+ */
 final class EventAppend
 {
 
@@ -89,13 +91,17 @@ final class EventAppend
 		return $this->origins;
 	}
 
-	// The position the handler expression starts at in the file.
+	/**
+	 * The position the handler expression starts at in the file.
+	 */
 	public function getHandler(): int
 	{
 		return $this->handler;
 	}
 
-	// The variable of the appending method holding the object appended to.
+	/**
+	 * The variable of the appending method holding the object appended to.
+	 */
 	public function getVariable(): ?string
 	{
 		return $this->variable;

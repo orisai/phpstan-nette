@@ -39,14 +39,18 @@ final class FormShapeType extends ObjectType
 		parent::__construct($className);
 	}
 
-	// The shape is the form where one expression of a body is read (a local, a call's result, a child of either): a copy
-	// PHPStan keeps elsewhere goes stale when the object changes through another name.
+	/**
+	 * The shape is the form where one expression of a body is read (a local, a call's result, a child of either): a copy
+	 * PHPStan keeps elsewhere goes stale when the object changes through another name.
+	 */
 	public function isPositional(): bool
 	{
 		return $this->positional;
 	}
 
-	// The type with every form shape it holds read at one point of a body.
+	/**
+	 * The type with every form shape it holds read at one point of a body.
+	 */
 	public static function positioned(Type $type): Type
 	{
 		return TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
@@ -64,7 +68,9 @@ final class FormShapeType extends ObjectType
 		});
 	}
 
-	// The type with every form shape read at one point of a body replaced by the form's class.
+	/**
+	 * The type with every form shape read at one point of a body replaced by the form's class.
+	 */
 	public static function unpositioned(Type $type): Type
 	{
 		return TypeTraverser::map($type, static function (Type $type, callable $traverse): Type {
@@ -125,29 +131,8 @@ final class FormShapeType extends ObjectType
 	}
 
 	/**
-	 * Yes for a name the shape can prove DEFINITELY exists - a slot or nested container/replicator
-	 * whose presence is Certainty::HAPPENS on every path - with separator descent for a path name
-	 * (`'a-b'`), through the shared ShapePath walk that owns Nette's own
-	 * Container::getComponent() semantics. This is the one consumer that walks with
-	 * $requireDefinitePresence on: core's issetCheck() takes a Yes literally, so a hop through a
-	 * container that might not be attached must not produce one. Everything else delegates to
-	 * parent::, which is Maybe for a string offset (the wrapped Container's ArrayAccess<string,
-	 * IComponent> stub) - NEVER No: FormShapeUnknownAccessRule stays the sole authority on reporting
-	 * absence, and a No here would double-report against it.
-	 *
-	 * A componentTypes-only entry (a value-less control like a submit button) contributes Yes on the
-	 * same terms as the other three and on no easier ones: only when its own presence axis says
-	 * HAPPENS. That axis is what FormShape::joinBranch() MEETS; before it existed the map was accumulated with a bare union, so a name any one branch
-	 * added looked exactly like a name every branch added, and answering Yes off the mere existence
-	 * of an entry mis-resolved `if ($c) { $form->addSubmit('save', ...); } $form['save'] ?? null;` to
-	 * non-nullable - core's MutatingScope::issetCheck() takes this method's Yes branch literally.
-	 * That case still answers Maybe; what changed is that the unconditional one no longer has to.
-	 *
-	 * classify() (FormShapeUnknownAccessRule) still treats the mere EXISTENCE of a componentTypes
-	 * entry as sufficient for NOT reporting an absence, and deliberately does not consult the presence
-	 * axis: a false negative there only means stay silent, the safe direction, while a false Yes here
-	 * misinforms core about nullability with nothing behind it since the |null was removed as
-	 * redundancy.
+	 * Yes for a name or path the shape proves definitely exists (every hop with HAPPENS presence), the parent's answer
+	 * otherwise, never No.
 	 */
 	public function hasOffsetValueType(Type $offsetType): TrinaryLogic
 	{
@@ -203,8 +188,10 @@ final class FormShapeType extends ObjectType
 			);
 	}
 
-	// A form proven validated is a narrower form: a join with one not proven so keeps the latter. Two shapes of one class
-	// are two objects: a join keeps both (the containers getComponents() yields).
+	/**
+	 * A form proven validated is a narrower form: a join with one not proven so keeps the latter. Two shapes of one class
+	 * are two objects: a join keeps both (the containers getComponents() yields).
+	 */
 	public function isSuperTypeOf(Type $type): IsSuperTypeOfResult
 	{
 		$result = parent::isSuperTypeOf($type);
@@ -239,8 +226,10 @@ final class FormShapeType extends ObjectType
 			&& $this->describe(VerbosityLevel::cache()) === $type->describe(VerbosityLevel::cache());
 	}
 
-	// PHPStan keys its isSuperTypeOf() and union caches by the cache description, so it carries the class, the shape
-	// and the validation; the other levels stay the class and the shape users read.
+	/**
+	 * The cache description carries the class, the shape and the validation (PHPStan keys its isSuperTypeOf() and union
+	 * caches by it); the other levels the class and the shape users read.
+	 */
 	public function describe(VerbosityLevel $level): string
 	{
 		if ($level->isCache()) {

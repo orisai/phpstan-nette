@@ -2,14 +2,13 @@
 
 namespace OriPhpstan\Nette\Latte\Runtime;
 
-// Analysis-only stand-ins the template prologue uses for the variables PHP code assigns on some paths only. Never
-// executed.
+/** Analysis-only stand-ins the template prologue uses for the variables PHP code assigns on some paths only. */
 final class PathVariables
 {
 
 	public const VALUES = "\u{29F}_pathValues";
 
-	// One local per reason, a constant string each: the prologue stays one statement per variable.
+	/** Prefix of one local per reason, a constant string each, so the prologue stays one statement per variable. */
 	public const MAYBE_PREFIX = "\u{29F}_pathMaybe_";
 
 	public const LATE_PREFIX = "\u{29F}_pathLate_";

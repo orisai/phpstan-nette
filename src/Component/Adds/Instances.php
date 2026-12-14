@@ -13,14 +13,12 @@ use function strtolower;
 use function substr;
 
 /**
+ * Which objects a fact may act on: the methods a call the analysis sees may enter, and the instance each receiver or
+ * handed value is, judged over the facts of every first-party file only.
+ *
  * @phpstan-type Marker array{string, string, list<string>|null, list<string>}
  * @phpstan-type Hand array{string, string, int, list<string>, bool}
  */
-// Which objects a fact may act on (rulings of 2026-11-26): the methods a call the analysis sees may enter, and the
-// instance each receiver or handed value is. An add or a hand-over in a method no call can enter does not happen (R2);
-// one on a child of `$this`, on an object a factory creates, or on what a method's calls hand it belongs to those
-// objects and is no reason for another instance of the class (R1, R3). Decided over the facts of every first-party file
-// only: a run that read a file from the syntactic index cannot see its calls, and every fact stays a reason there.
 final class Instances
 {
 
@@ -94,11 +92,10 @@ final class Instances
 		return $this->complete;
 	}
 
-	// The instances an add's receiver or a hand's value may be: `t` an object of the class of `$this`, `c` a child of
-	// `$this` by its path, `f` an object a factory creates, `a` what a method's calls hand it at a position, ANY else.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the instances an add's receiver or a hand's value may be: `t` an object of the class of
+	 *   `$this`, `c` a child of `$this` by its path, `f` an object a factory creates, `a` what a method's calls hand it
+	 *   at a position, ANY else
 	 */
 	public static function tokensOf(ComponentAdd $add): array
 	{
@@ -133,8 +130,10 @@ final class Instances
 		return $tokens;
 	}
 
-	// Whether the method holding the fact may run: false only for a method only a call the analysis sees can enter
-	// (ComponentAdds::methodEntries()) that nothing names.
+	/**
+	 * Whether the method holding the fact may run: false only for a method only a call the analysis sees can enter that
+	 * nothing names.
+	 */
 	public function happens(ComponentAdd $add): bool
 	{
 		if (!$this->complete) {
@@ -151,11 +150,10 @@ final class Instances
 		return !$this->eligible($class, $method) || $this->isCalled($class, $method, true);
 	}
 
-	// Whether every object the fact may act on is another than the child at the path of an object of the root class:
-	// a child of `$this` under another path or of an unrelated class, an object another factory creates, what a
-	// method's calls hand it where each of them is such an object.
-
 	/**
+	 * Whether every object the fact may act on is another than the child at the path of an object of the root class:
+	 * a child elsewhere, an object another factory creates, or what a method's calls hand it where each is such.
+	 *
 	 * @param list<string> $rootAncestors the root class and its ancestors, lowercase
 	 */
 	public function elsewhere(ComponentAdd $add, string $prefix, array $rootAncestors): bool
@@ -231,11 +229,9 @@ final class Instances
 		}
 	}
 
-	// The instances the calls of a method hand it at a position, every call on another receiver and those on `$this` of
-	// a related class.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the instances the calls of a method hand it at a position, every call on another receiver and
+	 *   those on `$this` of a related class
 	 */
 	private function handedTo(string $class, string $method, int $position): array
 	{
@@ -263,9 +259,12 @@ final class Instances
 		return isset($this->methods[$class][0][$method]);
 	}
 
-	// Whether something may call the method otherwise than by a call whose arguments the facts hand — a first-class
-	// callable, a string or a property naming it, a marker that may reach its class —, and with $calls also by such a
-	// call: on `$this` of a related class, or on another receiver.
+	/**
+	 * Whether something may call the method otherwise than by a call whose arguments the facts hand: a first-class
+	 * callable, a string or a property naming it, a marker that may reach its class.
+	 *
+	 * @param bool $calls also by such a call, on `$this` of a related class or on another receiver
+	 */
 	private function isCalled(string $class, string $method, bool $calls): bool
 	{
 		$key = $class . '::' . $method . ($calls ? '+' : '');
@@ -342,11 +341,10 @@ final class Instances
 			|| in_array($right, $leftAncestors, true);
 	}
 
-	// A fact's hand to a method by its name: the class making the call, the method, the position (-1 for a named or
-	// unpacked argument), the instances handed, and whether the call is on `$this`, `self`, `static` or `parent`.
-
 	/**
-	 * @return Hand|null
+	 * @return Hand|null a fact's hand to a method by its name: the class making the call, the method, the position (-1
+	 *   for a named or unpacked argument), the instances handed, and whether the call is on `$this`, `self`, `static` or
+	 *   `parent`
 	 */
 	public static function handOf(ComponentAdd $add): ?array
 	{

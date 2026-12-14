@@ -7,12 +7,13 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
 
 /**
+ * What a worker reflects of a class a pending read asks about, so the end of the run judges the read without reflecting
+ * the class. Not registered: the data is emitted with the pending read.
+ *
  * @phpstan-import-type PendingProfile from ComponentAdds
  *
  * @implements Collector<Node, array{string, PendingProfile}>
  */
-// What a worker reflects of a class a pending read asks about (ComponentAdds::pendingProfile()), so the end of the run
-// judges the read without reflecting the class. Not registered: the data is emitted with the pending read.
 final class PendingClassCollector implements Collector
 {
 

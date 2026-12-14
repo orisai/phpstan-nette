@@ -15,16 +15,16 @@ use function in_array;
 use function spl_object_id;
 
 /**
- * What the modelled calls on one control or container did on a path, beyond its class and presence (the tree's): each
- * flag as a certainty (a call on some paths only is maybe, an argument the trace cannot read unknown), the values
- * written, the items of a choice control, the rules that cast, the mapped type, a button's validation scope and the
- * handlers of the form's events. Paths join facet by facet, conditional meaning maybe, as the tree's presence does.
+ * What the modelled calls on one control or container did on a path beyond its class and presence: flags as
+ * certainties, values written, choice items, casting rules, the mapped type, a validation scope, event handlers.
  */
 final class FieldRecord
 {
 
-	// The most distinct values a record keeps written; one more and it is written with something the analysis does not
-	// know, as by an argument it cannot read.
+	/**
+	 * The most distinct values a record keeps written; one more and it is written with something the analysis does not
+	 * know, as by an argument it cannot read.
+	 */
 	public const MAX_WRITTEN = 8;
 
 	/** @var array<string, true> */
@@ -346,10 +346,9 @@ final class FieldRecord
 		return $this->scope !== null || $this->scopeUnknown;
 	}
 
-	// The controls of the scope set on every path; null when an argument the trace cannot read set it on some path.
-
 	/**
-	 * @return list<string>|null
+	 * @return list<string>|null the controls of the scope set on every path; null when an argument the trace cannot
+	 *     read set it on some path
 	 */
 	public function getCertainScope(): ?array
 	{
@@ -409,7 +408,11 @@ final class FieldRecord
 		return array_keys($this->variables);
 	}
 
-	// A click handler stored on the button, with the class of the body storing it.
+	/**
+	 * A click handler stored on the button.
+	 *
+	 * @param string $lexicalClass the class of the body storing it
+	 */
 	public function withClick(Expr $handler, string $lexicalClass): self
 	{
 		$copy = clone $this;
@@ -442,10 +445,10 @@ final class FieldRecord
 		return $this->handlers;
 	}
 
-	// Another method called on the control, unconditionally, with its first argument's literal string (a modifier a
-	// catalog declares, `@form-modifier`, or one reading its type by an argument); null for none or an unknown one.
-	// The class an object of unknown origin added under the name is declared as where it is added (a parameter typed
-	// BaseControl): the floor of what the child is.
+	/**
+	 * The class an object of unknown origin added under the name is declared as where it is added (a parameter typed
+	 * BaseControl): the floor of what the child is.
+	 */
 	public function withDeclaredClass(string $class): self
 	{
 		$copy = clone $this;
@@ -459,7 +462,9 @@ final class FieldRecord
 		return $this->declaredClass;
 	}
 
-	// The class a `@form-adds` tag declares for the child: it replaces the created class and the vendor factory's.
+	/**
+	 * The class a `@form-adds` tag declares for the child: it replaces the created class and the vendor factory's.
+	 */
 	public function withTaggedClass(string $class): self
 	{
 		$copy = clone $this;
@@ -474,6 +479,12 @@ final class FieldRecord
 		return $this->taggedClass;
 	}
 
+	/**
+	 * Another method called on the control unconditionally (a modifier a catalog declares, `@form-modifier`, or one
+	 * reading its type by an argument).
+	 *
+	 * @param string|null $argument the literal string of its first argument, null for none or an unknown one
+	 */
 	public function withCall(string $method, ?string $argument): self
 	{
 		$copy = clone $this;
@@ -490,10 +501,9 @@ final class FieldRecord
 		return $this->calls;
 	}
 
-	// The methods called on some paths only, or with different arguments, each with the arguments it was called with.
-
 	/**
-	 * @return array<string, list<string|null>>
+	 * @return array<string, list<string|null>> the methods called on some paths only, or with different arguments,
+	 *     each with the arguments it was called with
 	 */
 	public function getSomeCalls(): array
 	{

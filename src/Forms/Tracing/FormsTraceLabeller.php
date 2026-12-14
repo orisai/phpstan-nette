@@ -22,7 +22,9 @@ use function strrpos;
 use function strtolower;
 use function substr;
 
-// What a call does to a form in the forms domain's words, for dumpTrace().
+/**
+ * What a call does to a form in the forms domain's words, for dumpTrace().
+ */
 final class FormsTraceLabeller implements TraceLabeller
 {
 

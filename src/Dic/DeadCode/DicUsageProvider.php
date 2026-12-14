@@ -23,8 +23,10 @@ use function sha1;
 use function strtolower;
 use const PHP_VERSION_ID;
 
-// The usages are read once per run, in the main process ahead of the workers (DicUsageMetaExtension): a forked worker
-// inherits them, a spawned one reads what the main process kept per container content.
+/**
+ * The usages are read once per run, in the main process ahead of the workers: a forked worker inherits them, a spawned
+ * one reads what the main process kept per container content.
+ */
 final class DicUsageProvider implements MemberUsageProvider
 {
 
@@ -76,15 +78,7 @@ final class DicUsageProvider implements MemberUsageProvider
 	}
 
 	/**
-	 * The usage is emitted against the class the container CONSTRUCTS, never against the class that
-	 * declares the called method: `new Helper` reaches `HelperBase::__construct` through a hierarchy
-	 * edge that lives in a third file, and nothing salts it - the compiled $wiring carries the
-	 * ancestors of registered SERVICES only, so a class the container merely constructs can change its
-	 * `extends` clause without moving one container byte. Resolving the hop here would mean caching
-	 * HelperBase.php's verdict against Helper.php's contents, which PHPStan requeues in the opposite
-	 * direction. Emitted this way, the hop is resolved by the dead-code detector's own aggregate stage
-	 * from collected class definitions, and the only cross-file read left - the analysed class's own
-	 * inherited members - runs along the descendant-to-ancestor edge PHPStan already tracks.
+	 * The usages of the class the container constructs, never of the class declaring the called method.
 	 *
 	 * @return list<ClassMethodUsage>
 	 */
@@ -179,7 +173,9 @@ final class DicUsageProvider implements MemberUsageProvider
 		return $this->identity ??= self::identityOf(sha1(SourceTreeDigest::of(['Dic/DeadCode' => __DIR__])));
 	}
 
-	// The extraction parses with the host's PHP version and the installed parser.
+	/**
+	 * The identity of an extraction, which parses with the host's PHP version and the installed parser.
+	 */
 	private static function identityOf(string $codeVersion): string
 	{
 		$installed = NetteInstalledVersions::get();

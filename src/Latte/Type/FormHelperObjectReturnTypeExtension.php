@@ -14,8 +14,7 @@ use PHPStan\Type\TypeCombinator;
 use function count;
 use function in_array;
 
-// A field or container a template references by an object ({input $control}, {formContainer $container}) is that
-// object: the helper's declared return only stands for a name the analysis resolves through the form.
+/** A field or container a template references by an object (`{input $control}`) is that object. */
 final class FormHelperObjectReturnTypeExtension implements DynamicStaticMethodReturnTypeExtension
 {
 

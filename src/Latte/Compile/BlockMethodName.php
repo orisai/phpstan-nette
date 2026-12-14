@@ -6,8 +6,10 @@ use function preg_replace;
 use function trim;
 use function ucfirst;
 
-// The method Latte compiles a block to: its name with every run of non-word characters turned into one underscore
-// (Latte 2 BlockMacros, Latte 3 PrintContext), so `{define column-value}` is `blockColumn_value()`.
+/**
+ * The method Latte compiles a block to: its name with every run of non-word characters turned into one underscore, so
+ * `{define column-value}` is `blockColumn_value()`.
+ */
 final class BlockMethodName
 {
 

@@ -17,24 +17,31 @@ final class TemplateContext
 	/** @var list<string> */
 	private array $chain;
 
-	// Debug-only (consumed by dumpLatteVarOrigin): which source contributed each var's TYPE.
-	// Never participates in canonicalHash()/dedup - two contexts with identical $vars but different
-	// provenance are still the same context for every narrowing/injection consumer, so folding
-	// provenance into the hash would fork behaviour those consumers must not see.
-
-	/** @var array<string, string> */
+	/**
+	 * Which source contributed each variable's type, for the debug dump; never part of `canonicalHash()`, contexts
+	 * differing only in it are one context.
+	 *
+	 * @var array<string, string>
+	 */
 	private array $provenance;
 
-	// Variables the renderers assign on some paths only, each with why it might not be defined; variables they
-	// assign only after the render; and why the variable set is not known completely. They change the template's
-	// analysis, so they are part of the context's identity.
-
-	/** @var array<string, string> */
+	/**
+	 * Variables the renderers assign on some paths only, each with why it might not be defined.
+	 *
+	 * @var array<string, string>
+	 */
 	private array $maybe;
 
-	/** @var array<string, string> */
+	/**
+	 * Variables the renderers assign only after the render.
+	 *
+	 * @var array<string, string>
+	 */
 	private array $late;
 
+	/**
+	 * Why the variable set is not known completely.
+	 */
 	private ?string $open;
 
 	/**
@@ -125,19 +132,15 @@ final class TemplateContext
 			: sha1(serialize([$this->vars, $this->maybe, $this->late, $this->open]));
 	}
 
-	// The clone-index ordering DeclarationInjector::cloneMainPerContext() assigns (latteMain_ctxN) -
-	// shared here so LatteDebugDumpRule can map a clone's scope back to the context that produced it
-	// without recomputing (and risking drifting from) that assignment. strcmp(), not <=>:
-	// canonicalHash() is a sha1 hex digest, and PHP's <=> compares two numeric-looking strings
-	// numerically (with float precision loss for long digit runs) instead of lexicographically - a
-	// hazard for a comparator whose only ordering contract is this being deterministic and total.
-
 	/**
+	 * Sorts in the clone-index order `DeclarationInjector::cloneMainPerContext()` assigns.
+	 *
 	 * @param list<self> $contexts
 	 * @return list<self>
 	 */
 	public static function sortByHash(array $contexts): array
 	{
+		// strcmp(), not <=>, which compares numeric-looking hex digests numerically.
 		usort($contexts, static fn (self $a, self $b): int => strcmp($a->canonicalHash(), $b->canonicalHash()));
 
 		return $contexts;

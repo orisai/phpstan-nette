@@ -13,9 +13,10 @@ use function substr;
 use function ucfirst;
 use const PREG_SET_ORDER;
 
-// nette/utils' SmartObject magic properties: a `@property`, `@property-read` or `@property-deprecated` tag of the class,
-// a trait or an ancestor names a property `__get()` reads through its `get…()` or `is…()` method
-// (`ObjectHelpers::getMagicProperties()`).
+/**
+ * nette/utils' SmartObject magic properties: a `@property`, `@property-read` or `@property-deprecated` tag of the
+ * class, a trait or an ancestor names a property `__get()` reads through its `get…()` or `is…()` method.
+ */
 final class MagicProperties
 {
 
@@ -31,7 +32,9 @@ final class MagicProperties
 		return self::of($class)[$property] ?? null;
 	}
 
-	// `__set()` writes a `@property` or `@property-deprecated` (not `@property-read`) through its `set…()` method.
+	/**
+	 * `__set()` writes a `@property` or `@property-deprecated` (not `@property-read`) through its `set…()` method.
+	 */
 	public static function setter(ClassReflection $class, string $property): ?string
 	{
 		for ($current = $class; $current !== null; $current = $current->getParentClass()) {

@@ -31,49 +31,18 @@ use const SORT_STRING;
 final class PhpFactsCache
 {
 
-	// Bumped on every facts-shape change; isFresh() requires an exact match, so envelopes written
-	// by any other shape (including pre-versioned ones missing the field) read stale. Version 3:
-	// walk semantics gained the convention channel - a version-2 envelope over unchanged files
-	// would rehash fresh forever while serving convention-less candidates. Version 4: the NEW
-	// channel gained the resolvedness guard - a version-3 envelope would keep serving class-level
-	// candidates seeded by dead overridden-ancestor createTemplate() bodies. Version 5: facts
-	// gained the views/mutations/open-view-set domain - a version-4 envelope lacks the keys
-	// fromArray() now requires. Version 6: public non-dispatch helpers reachable in-class only
-	// from shutdown degraded from EFFECTIVE_NO to MAYBE - a version-5 envelope would keep serving
-	// their excluded-view facts. Version 7: facts gained the discovery domain and the envelope its
-	// two invalidation inputs (resolved mapping value + re-probed existence-set) - a version-6
-	// envelope lacks the discovery key and its probes would never be re-validated. Version 8: the
-	// existence-set became kind-tagged (dir probes re-validated with is_dir, file probes with
-	// is_file) and the envelope gained the resolved formulas-assignment value - a version-7
-	// envelope's flat existence-set misses dir/file swaps and its missing formulas field would
-	// keep serving discovery computed under a superseded assignment map. Version 9: the view axis
-	// gained the formulas' reverse operation (a template file with no dispatch method is a view),
-	// so discovery carries file-derived views and the existence-set a third probe kind whose
-	// result is a directory-listing digest - a version-8 envelope has neither. Version 10: facts
-	// gained createTemplate()'s resolved control argument - a version-9 envelope lacks the key
-	// fromArray() now requires. Version 11: the envelope gained the normalised first-party paths the
-	// walk's app-root gate reads - a version-10 envelope would keep serving facts computed under a
-	// superseded first-party paths value. Version 12: a convention method whose body is a
-	// static `return <path>;` resolves without a formula - a version-11 envelope over unchanged files
-	// would keep serving the opaque hole. Version 13: the envelope gained the class names the walk
-	// found absent - a version-12 envelope would keep serving facts computed before such a class appeared.
-	// Version 14: facts gained the filters registered on the template - a version-13 envelope lacks the
-	// keys fromArray() now requires. Version 15: the functions registered on it, and the sites opening
-	// either set. Version 16: an opening site names its registering method. Version 17: the renders of the class's
-	// templates, path by path.
+	/** The version of the facts' shape and meaning: an envelope of any other version is stale. */
 	public const FORMAT_VERSION = 81;
 
 	private const NAMESPACE_PREFIX = 'phpfacts|';
 
-	// The read-set isn't known until $compute() has run once, so the entry is stored under a
-	// plain class-name key and self-validated by rehashing its own recorded read-set at load
-	// time - rememberByManifest()/rememberContentAddressed() both require the manifest/hash
-	// upfront, which this call site cannot supply.
+	/**
+	 * The one hash an entry is stored under, by class name: it is validated by rehashing its own recorded read set,
+	 * known only once the facts are computed.
+	 */
 	private const ENVELOPE_HASH = 'envelope';
 
-	// sha1_file() failing at write time (unreadable/vanished member) is stored under this sentinel
-	// instead of the file's own content: no real sha1_file() result can ever equal it, so isFresh()
-	// treats the entry as perpetually stale until a successful write records a real hash.
+	/** The hash of a read-set file that could not be read, equal to no real hash: the entry stays stale. */
 	private const UNREADABLE_SENTINEL = "\0unreadable";
 
 	private LatteAnalysisCache $cache;
@@ -101,9 +70,11 @@ final class PhpFactsCache
 	/** @var array<string, PhpRenderFacts> */
 	private array $inProcessCache = [];
 
-	// Existence probes repeat heavily across cached classes (shared templates/ dirs), so the
-	// per-load re-probe batches through one memoized stat per (kind, path) per run.
-	/** @var array<string, bool|string> */
+	/**
+	 * The existence probes re-run this run, by kind and path: many cached classes share them.
+	 *
+	 * @var array<string, bool|string>
+	 */
 	private array $probedThisRun = [];
 
 	private FileHashes $fileHashes;
@@ -160,22 +131,20 @@ final class PhpFactsCache
 		return $facts;
 	}
 
-	// A computation returning null defers the facts to a later one: nothing is kept of it.
-
 	/**
-	 * @param callable(): (PhpRenderFacts|null) $compute
+	 * @param callable(): (PhpRenderFacts|null) $compute null defers the facts to a later computation, nothing is kept
 	 */
 	public function rememberUnlessDeferred(string $className, callable $compute): ?PhpRenderFacts
 	{
 		return $this->questions->settling(fn (): array => $this->rememberOnce($className, $compute));
 	}
 
-	// Facts computed with a question cut beneath them are not stored; computed with no question open they are kept for the
-	// process, since every asker with no question open has them computed with the same cuts (those of settled answers).
-
 	/**
+	 * The facts of a class, not stored when a question was cut beneath their computation; computed with no question
+	 * open, they are kept for the process.
+	 *
 	 * @param callable(): (PhpRenderFacts|null) $compute
-	 * @return array{PhpRenderFacts|null, bool}
+	 * @return array{PhpRenderFacts|null, bool} the facts and whether a question was cut beneath them
 	 */
 	private function rememberOnce(string $className, callable $compute): array
 	{
@@ -219,8 +188,7 @@ final class PhpFactsCache
 			return [$facts, false];
 		}
 
-		// An empty read-set (unresolvable/fileless class) has nothing to rehash, so a persisted
-		// entry would validate vacuously forever - compute every run instead.
+		// An empty read set would validate a stored entry forever: such facts are computed every run.
 		if ($facts->getReadSet() !== []) {
 			$discovery = $facts->getDiscovery();
 			$this->cache->writeContentAddressed(self::ENVELOPE_HASH, $nodeId, [
@@ -243,7 +211,9 @@ final class PhpFactsCache
 		return [$this->inProcessCache[$className] = $facts, false];
 	}
 
-	// The facts this process holds or the store keeps fresh, without computing them.
+	/**
+	 * The facts this process holds or the store keeps fresh, without computing them.
+	 */
 	public function cached(string $className): ?PhpRenderFacts
 	{
 		if (array_key_exists($className, $this->inProcessCache)) {
@@ -275,9 +245,7 @@ final class PhpFactsCache
 			return false;
 		}
 
-		// The factory-default rung reads the live DI container, which no read-set file reflects -
-		// the RESOLVED value is compared instead. array_key_exists (not ??) so envelopes predating
-		// the field can never validate against a currently-null default.
+		// The inputs no read-set file reflects, compared by value; array_key_exists() so a missing field never matches null.
 		if (
 			!array_key_exists('factoryDefault', $stored)
 			|| $stored['factoryDefault'] !== $this->templateFactoryDefault->resolve()
@@ -285,7 +253,6 @@ final class PhpFactsCache
 			return false;
 		}
 
-		// Same live-container discipline for the presenter mapping discovery derives names from.
 		if (
 			!array_key_exists('mapping', $stored)
 			|| $stored['mapping'] !== $this->discoveryResolver->resolveMapping()
@@ -297,13 +264,11 @@ final class PhpFactsCache
 			return false;
 		}
 
-		// Whether an uncalled public method is a way to render follows the package type, which no read-set file reflects.
+		// Whether an uncalled public method is a way to render follows the package type.
 		if (!array_key_exists('packageType', $stored) || $stored['packageType'] !== $this->packageType) {
 			return false;
 		}
 
-		// Same live-config discipline for the formula-assignment map discovery derives candidates
-		// from - a config-only assignment change reflects in no read-set file.
 		if (
 			!array_key_exists('formulas', $stored)
 			|| $stored['formulas'] !== $this->discoveryResolver->getFormulas()
@@ -311,9 +276,6 @@ final class PhpFactsCache
 			return false;
 		}
 
-		// Same live-config discipline for the first-party boundary the walk's app-root gate reads:
-		// whether a class qualifies at all, and which ancestors and callees it may follow, depend on
-		// the first-party paths, which no read-set file reflects.
 		if (
 			!array_key_exists('firstPartyPaths', $stored)
 			|| $stored['firstPartyPaths'] !== $this->firstPartyPaths
@@ -321,12 +283,7 @@ final class PhpFactsCache
 			return false;
 		}
 
-		// Discovery candidates depend on which probed paths existed at compute time - files no
-		// read-set hash reflects (most never exist) - and on the CONTENTS of the directories the
-		// formulas' reverse operation enumerates, which no stat reflects at all. Each probe is
-		// re-validated with its recorded kind's own function (is_dir/is_file/listing digest), so a
-		// dir replaced by a same-named file - or a template appearing in an enumerated directory -
-		// changes the result. Any change invalidates the envelope.
+		// Each discovery probe is re-run with its kind's own function, so a directory replaced by a file changes it too.
 		$existenceSet = $stored['existenceSet'] ?? null;
 		if (!is_array($existenceSet)) {
 			return false;
@@ -348,8 +305,6 @@ final class PhpFactsCache
 			}
 		}
 
-		// The configuration the scope types template values under, and the values extensions declared while typing
-		// them, reflect in no read-set file either.
 		if (
 			!array_key_exists('configSalt', $stored)
 			|| $stored['configSalt'] !== ($this->configSalt === null ? null : $this->configSalt->get())
@@ -364,7 +319,7 @@ final class PhpFactsCache
 			return false;
 		}
 
-		// The walk's answer that a class does not exist reflects in no read-set file either.
+		// A class the walk found absent may exist now.
 		$absentClasses = $stored['absentClasses'] ?? null;
 		if (!is_array($absentClasses)) {
 			return false;

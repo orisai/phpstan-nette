@@ -2,9 +2,10 @@
 
 namespace OriPhpstan\Nette\Component\Tracing;
 
-// The construction of an object by `new` (AttachmentTracer::construction()): the classes of the forms containers its
-// clone copies once constructed, on every path, and of the children between; the statements and calls the
-// construction reached, by file; whether the object escaped in it; the files the trace read.
+/**
+ * The construction of an object by `new`: the forms containers its clone copies on every path and the children between,
+ * the statements and calls reached by file, whether the object escaped in it, the files the trace read.
+ */
 final class AttachmentConstruction
 {
 
@@ -62,9 +63,9 @@ final class AttachmentConstruction
 		return false;
 	}
 
-	// The class hierarchy values the construction's answers of a closed project rest on.
-
 	/**
+	 * The class hierarchy values the construction's answers of a closed project rest on.
+	 *
 	 * @return list<array{string, string}>
 	 */
 	public function getValueDependencies(): array

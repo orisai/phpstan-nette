@@ -43,7 +43,7 @@ final class FormsConfigurationCheck implements ConfigurationCheck
 			return;
 		}
 
-		// The coordinator validates before PHPStan runs %bootstrapFiles%, and a catalog class may be
+		// The configuration is checked before PHPStan runs %bootstrapFiles%, and a catalog class may be
 		// loadable only through an autoloader they register.
 		if ($this->bootstrapFilesLoader !== null) {
 			$this->bootstrapFilesLoader->load();

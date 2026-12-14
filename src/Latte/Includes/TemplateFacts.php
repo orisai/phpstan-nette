@@ -143,40 +143,25 @@ final class TemplateFacts
 		return $this->blockDeclaredVars;
 	}
 
-	// Per-block, per-variable {varType} line (keyed the same way as getBlockDeclaredVars()) -
-	// the override side of DeclarationConsistencyChecker's matrix reports at this line, never at
-	// the native (param) declaration's line.
-
 	/**
-	 * @return array<string, array<string, int>>
+	 * @return array<string, array<string, int>> block => variable => line of its `{varType}`
 	 */
 	public function getBlockDeclaredVarLines(): array
 	{
 		return $this->blockDeclaredVarLines;
 	}
 
-	// Latte source line -> every macro tag occurrence on that line (name + 1-indexed column,
-	// source order, never deduped - two same-named tags at different columns are distinct
-	// locations), from the fact extractor's own MACRO_TAG tokenization walk -
-	// LatteProvenanceTipRule's line-precise attribution source for macro-generated code
-	// (FilterRewriter's node attribute covers the node-precise filter case instead). The
-	// implicit-print tag ('=', {$expr}'s own compiled form) never appears here: that syntax is
-	// handwritten code the developer already sees, not a hidden macro transformation.
-
 	/**
-	 * @return array<int, list<array{name: string, column: int}>>
+	 * @return array<int, list<array{name: string, column: int}>> Latte line => every macro tag on it in source order
+	 *   (1-indexed column, not deduplicated), the implicit print tag excluded
 	 */
 	public function getLineMacros(): array
 	{
 		return $this->lineMacros;
 	}
 
-	// null = the template declares no {layout}/{extends} at all, which is the ONLY state (besides
-	// LAYOUT_MODE_AUTO) that leaves vendor's presenter-side auto-layout walk free to run - see
-	// TemplateEdgeIndex's auto-layout ingestion and LayoutSuppressionParityTest for the runtime proof.
-
 	/**
-	 * @return self::LAYOUT_MODE_*|null
+	 * @return self::LAYOUT_MODE_*|null null when the template declares no `{layout}`/`{extends}`
 	 */
 	public function getLayoutMode(): ?string
 	{

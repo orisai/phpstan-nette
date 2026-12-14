@@ -83,14 +83,10 @@ final class LatteDiscoveryRule implements Rule
 	 */
 	public function processNode(Node $node, Scope $scope): array
 	{
-		// Before any other work: a flag-off consumer must pay no walk or cache cost at all.
 		if (!$this->enabled) {
 			return [];
 		}
 
-		// Compiled LatteTpl_* classes report the .latte file itself as their source - raw Latte
-		// source is unparseable for the walk, and discovery describes hand-written render-side
-		// classes, never compiled template output.
 		if (TemplatePath::is($scope->getFile())) {
 			return [];
 		}
@@ -108,7 +104,6 @@ final class LatteDiscoveryRule implements Rule
 			static fn (): PhpRenderFacts => $walk->factsFor($className),
 		);
 
-		// Shared qualification gate: a non-qualifying class carries no discovery fact at all.
 		if (!Qualification::qualifies($facts)) {
 			return [];
 		}
@@ -116,7 +111,6 @@ final class LatteDiscoveryRule implements Rule
 		$errors = [];
 		$discovery = $facts->getDiscovery();
 		$ownSetFileLines = self::ownSetFileLines($facts, $scope->getFile());
-		// With discovery switched off there is nothing to be opaque about.
 		if (
 			$this->discoveryEnabled
 			&& $discovery !== null
@@ -131,8 +125,7 @@ final class LatteDiscoveryRule implements Rule
 			}
 
 			foreach ($discovery->getOpaques() as $opaque) {
-				// With no mapping source configured every presenter reads as unmapped, which tells the user
-				// nothing; the fact keeps the opaque, so templateMissing still backs off from it.
+				// Without a mapping source every presenter is unmapped; the fact keeps the opaque for templateMissing.
 				if (
 					!$this->mappingSourceConfigured
 					&& strpos($opaque['reason'], DiscoveryResolver::UNRESOLVED_PRESENTER_REASON) === 0
@@ -140,8 +133,7 @@ final class LatteDiscoveryRule implements Rule
 					continue;
 				}
 
-				// Only an abstract class has an abstract convention method, and it never runs: every
-				// concrete descendant implements the method and reports its own hole.
+				// Every concrete descendant implements the abstract convention method and reports its own hole.
 				if (strpos($opaque['reason'], DiscoveryResolver::ABSTRACT_CONVENTION_REASON) === 0) {
 					continue;
 				}
@@ -150,11 +142,7 @@ final class LatteDiscoveryRule implements Rule
 				$errors[] = RuleErrorBuilder::message('Template file discovery is opaque.')
 					->identifier(self::OPAQUE_IDENTIFIER)
 					->tip($opaque['reason'] . '.')
-					// Every non-null opaque line is a setFile site line, and the walk follows calls
-					// into ancestors - a site the analysed file does not own belongs to an ancestor's
-					// file, where its line number means nothing. Those (and holes with no site at all:
-					// unresolved presenter name, unassigned locator override) anchor at the class
-					// declaration instead.
+					// A setFile site in an ancestor's file, or no site at all, anchors at the class declaration.
 					->line($line !== null && isset($ownSetFileLines[$line]) ? $line : $node->getStartLine())
 					->build();
 			}
@@ -172,12 +160,7 @@ final class LatteDiscoveryRule implements Rule
 			}
 		}
 
-		// MutationFact carries no site file (unlike SetFileFact above), so a setView/changeAction
-		// inherited from an ancestor is reported at the ancestor's line number in this file - no
-		// corpus occurrence, and closing it needs the site file on the fact itself.
 		foreach ($facts->getMutations() as $mutation) {
-			// EFFECTIVE_MAYBE is the conservative state (spec section 3) - only a provably
-			// out-of-window call is reported.
 			if ($mutation->getEffectiveness() !== MutationFact::EFFECTIVE_NO) {
 				continue;
 			}
@@ -251,15 +234,10 @@ final class LatteDiscoveryRule implements Rule
 		return implode(' and ', $described);
 	}
 
-	// An abstract class is never the class that runs: Nette's own PresenterFactory rejects an
-	// abstract presenter outright and no control can be instantiated either. A hole in ITS discovery
-	// is worth reporting only when the class contributes a renderable site of its own - an own
-	// setFile (an abstract control base whose createTemplate() writes a dynamic path is exactly
-	// that) or an own view site (an action/render hook, a setView call). With neither, there is
-	// nothing to discover here at all: every concrete descendant carries its own facts, resolves its
-	// own candidates under its own name and reports its own holes.
-
 	/**
+	 * Whether the class is abstract with no setFile or view site of its own; its concrete descendants report their
+	 * own holes.
+	 *
 	 * @param array<int, true> $ownSetFileLines
 	 */
 	private static function nothingToDiscover(
@@ -284,11 +262,10 @@ final class LatteDiscoveryRule implements Rule
 		return true;
 	}
 
-	// A literal setView() naming a view no template file exists for, and a literal changeAction() naming an action
-	// with no action<Name>() or render<Name>() method and no template file: both fail the request at the render
-	// (LifecycleStepsParityTest). An action with a method needs no template, as it may send another response.
-
 	/**
+	 * Literal setView() calls naming a view with no template file, and changeAction() calls naming an action with no
+	 * action<Name>() or render<Name>() method and no template file: both fail the request at the render.
+	 *
 	 * @return list<array{identifier: string, message: string, tip: string, site: array{file: string, line: int}}>
 	 */
 	private static function missingWrites(

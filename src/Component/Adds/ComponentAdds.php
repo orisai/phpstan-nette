@@ -79,6 +79,9 @@ use const DIRECTORY_SEPARATOR;
 use const PHP_VERSION_ID;
 
 /**
+ * Whether first-party code can add a child of a name to an object of a class after its constructor, with the reasons
+ * and everything it matched.
+ *
  * @phpstan-type Accepts true|array{bool, list<string>|bool|null}|null
  * @phpstan-type Parameters list<array{string, bool, bool, list<string>|bool|null}>
  * @phpstan-type MethodSummary list<array{string, Parameters|null}>
@@ -98,11 +101,6 @@ use const PHP_VERSION_ID;
  * @phpstan-import-type Argument from ComponentRemovals
  * @phpstan-import-type Declaration from DeclaredHierarchy
  */
-// Whether first-party code can add a child of a name to an object that may be of a class after its constructor: an add
-// of that name or of a name that is not a literal on a receiver that may be of the class (one of its ancestors or
-// subtypes), the object handed to code the index does not read whose parameter accepts it, a first-party subclass
-// declaring the factory of the name or overriding createComponent(), and an ancestor or trait outside first-party code
-// and nette/*. Each answer is the reasons, none when nothing can, and a value of everything it matched.
 final class ComponentAdds implements ChildAdds
 {
 
@@ -129,8 +127,7 @@ final class ComponentAdds implements ChildAdds
 
 	public const OBJECT_RECEIVER = 'an object the analysis cannot type';
 
-	// A static call on a class an expression names (`$grid::create()`): the syntax cannot tell which class, the types
-	// of the expression may (ruling 2026-11-26).
+	/** Receiver of a static call on a class an expression names (`$grid::create()`). */
 	public const CLASS_RECEIVER = 'a static call on a class the analysis cannot type';
 
 	private AddFacts $source;
@@ -309,11 +306,10 @@ final class ComponentAdds implements ChildAdds
 		return $this->statistics;
 	}
 
-	// The same judgement over other facts, nothing of this one's answers kept; a judgement that has to reflect calls
-	// $beforeReflection first.
-
 	/**
-	 * @param (callable(): void)|null $beforeReflection
+	 * The same judgement over other facts, none of this one's answers kept.
+	 *
+	 * @param (callable(): void)|null $beforeReflection called before the judgement first reflects
 	 */
 	public function withFacts(AddFacts $facts, ?callable $beforeReflection = null): self
 	{
@@ -351,7 +347,7 @@ final class ComponentAdds implements ChildAdds
 		return $adds;
 	}
 
-	// The judgement a worker makes of its own file's facts, which knows no other file.
+	/** The judgement a worker makes of its own file's facts, which knows no other file. */
 	public function local(): self
 	{
 		$adds = $this->withFacts($this->source);
@@ -360,9 +356,12 @@ final class ComponentAdds implements ChildAdds
 		return $adds;
 	}
 
-	// Whether a fact may give a reason for an object of any class, or a value to a constructor's parameter
-	// (passedTo()): false only where the judgement drops it for every class, decided without the facts and declarations
-	// of other files. A site whose receiver may be `mixed` of a component may widen what a call runs.
+	/**
+	 * Whether a fact may give a reason for an object of any class, or a value to a constructor's parameter
+	 * (passedTo()), judged without the facts and declarations of other files.
+	 *
+	 * @param bool $widening whether a site whose receiver may be `mixed` of a component may widen what a call runs
+	 */
 	public function mayGiveReason(ComponentAdd $add, bool $widening): bool
 	{
 		$any = new ObjectWithoutClassType();
@@ -393,7 +392,7 @@ final class ComponentAdds implements ChildAdds
 		}
 	}
 
-	// No code the call runs may take an object at the position (handedTo()).
+	/** Whether no code the call runs may take an object at the position (handedTo()). */
 	private function handsNothing(ComponentAdd $add, Type $any): bool
 	{
 		foreach ($this->callees($add) as [$target, $parameters]) {
@@ -408,7 +407,9 @@ final class ComponentAdds implements ChildAdds
 		return true;
 	}
 
-	// Whether a constructor's call may run the constructor of a class whose facts the run reads (constructsClass()).
+	/**
+	 * Whether a constructor's call may run the constructor of a class whose facts the run reads (constructsClass()).
+	 */
 	private function mayRunOwnConstructor(ComponentAdd $add): bool
 	{
 		$callee = $add->getCallee();
@@ -427,18 +428,15 @@ final class ComponentAdds implements ChildAdds
 		return $file !== false && self::under($file, $this->analysed);
 	}
 
-	// What the end of the run needs of a fact it judges without reflection: whether its value may be any object, the
-	// classes it may be an object of or of a subclass, the classes it is exactly, for an add the name it adds and
-	// whether it is the construction of `$this`, for a hand the code its call runs with whether the parameter at the
-	// position may take an object (any, and which classes) and the name a form constructor's call spells (false
-	// where it calls none), the constructors' parameters whose callers the value is, what a constructor's call passes
-	// to the parameters of the constructor it runs (passedTo(), narrowed to each parameter's declared types), and
-	// whether the value is not known here (another file's types decide it, or a type ClassProfiles cannot describe);
-	// the calls a value or a receiver no worker can type are null. The classes named are profiled.
-
 	/**
-	 * @param array<string, Profile> $profiles
-	 * @return Resolved
+	 * What the end of the run needs of a fact to judge it without reflection.
+	 *
+	 * @param array<string, Profile> $profiles filled with the profiles of the classes named
+	 * @return Resolved whether the value may be any object, the classes it may be an object of or of a subclass, those
+	 *   it is exactly, an add's name and whether it constructs `$this`, a hand's callees with what the parameter at the
+	 *   position takes (null where no worker can type the receiver), the name a form constructor's call spells (false
+	 *   where it calls none), the constructors' parameters the value feeds, what a constructor's call passes
+	 *   (passedTo()), and whether the value is not known here
 	 */
 	public function resolvedOf(ComponentAdd $add, array &$profiles): array
 	{
@@ -527,12 +525,12 @@ final class ComponentAdds implements ChildAdds
 		return $this->refs ?? [];
 	}
 
-	// A value as the end of the run reads it, the classes named profiled; null where ClassProfiles cannot describe it.
-
 	/**
+	 * A value as the end of the run reads it.
+	 *
 	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>} $value
-	 * @param array<string, Profile> $profiles
-	 * @return Value|null
+	 * @param array<string, Profile> $profiles filled with the profiles of the classes named
+	 * @return Value|null null where ClassProfiles cannot describe it
 	 */
 	private function described(array $value, array &$profiles): ?array
 	{
@@ -576,15 +574,14 @@ final class ComponentAdds implements ChildAdds
 		return $described;
 	}
 
-	// What a constructor's call passes to the constructor it runs (constructsClass()): for each parameter it passes to
-	// and each type the parameter declares, the value narrowed to it (narrowedTo()), null where the value is not known
-	// here; for `new static` and a call of `__construct()` on an object, which may run the constructor of other classes,
-	// only that. Null where it runs no constructor of a first-party class, whose parameters alone the facts read.
-
 	/**
+	 * What a constructor's call passes to the constructor it runs (constructsClass()): for each parameter and each type
+	 * it declares, the value narrowed to it (narrowedTo()).
+	 *
 	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null $value
 	 * @param array<string, Profile> $profiles
-	 * @return Passes|null
+	 * @return Passes|null only that for `new static` and a call of `__construct()` on an object, which may run the
+	 *   constructor of other classes; null where it runs no constructor of a first-party class
 	 */
 	private function passesOf(ComponentAdd $add, ?array $value, array &$profiles): ?array
 	{
@@ -628,9 +625,9 @@ final class ComponentAdds implements ChildAdds
 		return ['=', $declaring, $passed];
 	}
 
-	// The origins AddContext::typeOrigins() reads from the declared type of a constructor's parameter.
-
 	/**
+	 * The origins AddContext::typeOrigins() reads from the declared type of a constructor's parameter.
+	 *
 	 * @return list<list<string>>
 	 */
 	private static function typeOrigins(?ReflectionType $type, string $class): array
@@ -664,11 +661,10 @@ final class ComponentAdds implements ChildAdds
 		return $type->isBuiltin() ? [['unknown']] : [['type', $type->getName()]];
 	}
 
-	// What a first-party class using a first-party trait, itself or through an ancestor, makes of the trait's facts whose
-	// resolution `$this` decides (traitUsers()): each resolved with `$this` an object of the class, unless the class's
-	// parent uses the trait and makes the same of it. The end of the run joins those of every class (joinedForUsers()).
-
 	/**
+	 * What a first-party class using a first-party trait makes of the trait's facts whose resolution `$this` decides:
+	 * each resolved with `$this` an object of the class, unless its parent uses the trait.
+	 *
 	 * @param callable(string): list<array{AddData, bool}> $factsOf
 	 * @param array<string, Profile> $profiles
 	 * @return array<string, array<string, Resolved>>
@@ -762,10 +758,10 @@ final class ComponentAdds implements ChildAdds
 		return $this->userResolutions[$key][0];
 	}
 
-	// A fact of a trait whose value or callees `$this` decides, as the classes using the trait resolved it, joined: what
-	// the trait's own worker could not tell is what any of them makes of it, none where nothing uses the trait.
-
 	/**
+	 * A fact of a trait whose value or callees `$this` decides, joined over the classes using the trait; none where
+	 * nothing uses the trait.
+	 *
 	 * @param Resolved $resolved
 	 * @return Resolved
 	 */
@@ -822,10 +818,10 @@ final class ComponentAdds implements ChildAdds
 		return $items;
 	}
 
-	// A fact no pending read can take as a reason, a read being pending only on a container: its value is no object
-	// of one. A constructor's call is kept for the parameters it passes (passedTo()).
-
 	/**
+	 * Whether no pending read, which is only on a container, can take a fact as a reason; a constructor's call is kept
+	 * for the parameters it passes (passedTo()).
+	 *
 	 * @param Resolved $resolved
 	 * @param array<string, Profile> $profiles
 	 */
@@ -850,10 +846,10 @@ final class ComponentAdds implements ChildAdds
 		return true;
 	}
 
-	// What a call of a method of a class runs (methodOf()), its parameters described for a judgement without
-	// reflection; an anonymous class, which the end of the run does not know, as methodOf() answers it there.
-
 	/**
+	 * What a call of a method of a class runs (methodOf()), its parameters described for a judgement without
+	 * reflection; an anonymous class as methodOf() answers it there.
+	 *
 	 * @param array<string, Profile> $profiles
 	 * @return MethodSummary
 	 */
@@ -874,13 +870,11 @@ final class ComponentAdds implements ChildAdds
 		return $summary;
 	}
 
-	// What a judgement of a pending read of a container needs of it: its profile, whether it is known, the ancestors and
-	// traits outside first-party code and nette/* (collect()), and what each of its methods runs, a parameter's
-	// acceptance of an object of the class decided here. Null for a class that is no container, which only
-	// dumpComponentAdds() asks about and which is judged by reflection.
-
 	/**
-	 * @return PendingProfile|null
+	 * What a judgement of a pending read of a container needs of it: its profile, whether it is known, the ancestors
+	 * and traits outside first-party code and nette/* (collect()), and what each of its methods runs.
+	 *
+	 * @return PendingProfile|null null for a class that is no container
 	 */
 	public function pendingProfile(string $className): ?array
 	{
@@ -924,14 +918,11 @@ final class ComponentAdds implements ChildAdds
 		return [$profile, true, $ancestors, $methods];
 	}
 
-	// The methods of a first-party class only a call the analysis sees can enter (Instances): no constructor or magic
-	// method, none declared by an ancestor or interface outside first-party code (which that code may call), none the
-	// framework calls by its name (an action, a render, a signal, a factory, an inject method), none with an attribute,
-	// none of test code, and in a library none another package may call (public, protected). With the class and its
-	// ancestors, lowercase.
-
 	/**
-	 * @return array{list<string>, list<string>}|null
+	 * The methods of a first-party class only a call the analysis sees can enter (Instances): none the framework, an
+	 * ancestor outside first-party code or another package may call.
+	 *
+	 * @return array{list<string>, list<string>}|null the methods and the class with its ancestors, lowercase
 	 */
 	public function methodEntries(string $className): ?array
 	{
@@ -994,12 +985,12 @@ final class ComponentAdds implements ChildAdds
 		return [$eligible, $ancestors];
 	}
 
-	// The classes a marker's receiver may be an object of and those with their ancestors, lowercase; null where it may
-	// be any object.
-
 	/**
+	 * The classes a marker's receiver may be an object of.
+	 *
 	 * @param list<list<string>> $origins
-	 * @return array{list<string>, list<string>}|null
+	 * @return array{list<string>, list<string>}|null the classes and those with their ancestors, lowercase; null where
+	 *   it may be any object
 	 */
 	public function markerClasses(array $origins, ?string $owner): ?array
 	{
@@ -1043,11 +1034,10 @@ final class ComponentAdds implements ChildAdds
 		return [array_keys($classes), array_keys($ancestors)];
 	}
 
-	// What a subclass reason needs of a first-party class that may be a subclass of a container (subclassReasons()):
-	// its ancestors, the factories it has, and whether it overrides createComponent().
-
 	/**
-	 * @return SubclassProfile|null
+	 * What a subclass reason needs of a first-party class that may be a subclass of a container (subclassReasons()).
+	 *
+	 * @return SubclassProfile|null its ancestors, its factories, and whether it overrides createComponent()
 	 */
 	public function subclassProfile(string $className): ?array
 	{
@@ -1078,14 +1068,12 @@ final class ComponentAdds implements ChildAdds
 		];
 	}
 
-	// Each parameter's name, whether it is variadic, whether it may take an object, and the classes it may take an
-	// object of (null where ClassProfiles cannot describe its type), or for a class given whether it may take an object
-	// of that class.
-
 	/**
 	 * @param list<ParameterReflection> $parameters
 	 * @param array<string, Profile> $profiles
-	 * @return Parameters
+	 * @return Parameters each parameter's name, whether it is variadic, whether it may take an object, and the classes
+	 *   it may take an object of (null where ClassProfiles cannot describe its type), or for a class given whether it
+	 *   may take an object of that class
 	 */
 	private function parameterSummary(array $parameters, ?string $className, array &$profiles): array
 	{
@@ -1118,11 +1106,11 @@ final class ComponentAdds implements ChildAdds
 		return $summary;
 	}
 
-	// The parameter a fact's argument is passed to (accepts()): true where there is none, which takes anything.
-
 	/**
+	 * The parameter a fact's argument is passed to (accepts()).
+	 *
 	 * @param Parameters $parameters
-	 * @return true|array{bool, list<string>|bool|null}
+	 * @return true|array{bool, list<string>|bool|null} true where there is none, which takes anything
 	 */
 	private static function selected(array $parameters, ComponentAdd $add)
 	{
@@ -1202,7 +1190,6 @@ final class ComponentAdds implements ChildAdds
 				$reasons[] = $reason;
 			}
 		} else {
-			// Every reason of the class once, then those of the facts that may act on the instance.
 			$all = $this->every[self::key($className, $name) . ($created ? "\0created" : '')] ??= $this->collect(
 				$className,
 				$name,
@@ -1234,7 +1221,7 @@ final class ComponentAdds implements ChildAdds
 		return $this->answers[$key] = [$shown, sha1(serialize($shown))];
 	}
 
-	// Whether the method holding a fact may run (Instances::happens()).
+	/** Whether the method holding a fact may run (Instances::happens()). */
 	private function runs(ComponentAdd $add): bool
 	{
 		return $this->instances()->happens($add);
@@ -1245,10 +1232,10 @@ final class ComponentAdds implements ChildAdds
 		return $this->instances ??= $this->source->instances();
 	}
 
-	// Whether a fact gives no reason for the object asked about: its method never runs (Instances::happens()), or, for
-	// the child at a path of an object of a root class, every object it may act on is another one.
-
 	/**
+	 * Whether a fact gives no reason for the object asked about: its method never runs, or, for the child at a path of
+	 * an object of a root class, it may act only on other objects.
+	 *
 	 * @param array{string, string}|null $instance
 	 */
 	private function actsElsewhere(ComponentAdd $add, ?array $instance): bool
@@ -1284,10 +1271,10 @@ final class ComponentAdds implements ChildAdds
 		return $this->instances()->elsewhere($add, $instance[1], $this->rootAncestors[$instance[0]]);
 	}
 
-	// Every reason with the site it was found at, a reason text once unless a limit is given; the facts are read until
-	// the limit of distinct reasons is reached.
-
 	/**
+	 * Every reason with the site it was found at, a reason text once unless a limit is given; the facts are read until
+	 * the limit of distinct reasons is reached.
+	 *
 	 * @param array{string, string}|null $instance
 	 * @return list<array{string, ComponentAdd|null}>
 	 */
@@ -1387,12 +1374,10 @@ final class ComponentAdds implements ChildAdds
 		return $found;
 	}
 
-	// collect() over what the workers resolved: the class's profile from the worker of a pending read, the subclasses'
-	// from the workers of their files, and of the facts only those whose value may be an object of the class, by the
-	// classes they name (atomIndex()); a fact or a file no worker resolved is judged by reflection, the class reflected
-	// then.
-
 	/**
+	 * collect() over what the workers resolved, reading only the facts whose value may be an object of the class
+	 * (candidatesOf()); a fact or a file no worker resolved is judged by reflection.
+	 *
 	 * @param PendingProfile $pending
 	 * @param array{string, string}|null $instance
 	 * @return list<array{string, ComponentAdd|null}>
@@ -1517,12 +1502,12 @@ final class ComponentAdds implements ChildAdds
 		return $found;
 	}
 
-	// The reason a fact its worker resolved gives, false where it is judged by reflection.
-
 	/**
+	 * The reason a fact its worker resolved gives.
+	 *
 	 * @param array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null, 2?: Resolved} $record
 	 * @param PendingProfile $pending
-	 * @return string|false|null
+	 * @return string|false|null false where it is judged by reflection
 	 */
 	private function resolvedReason(int $index, int $at, array $record, string $className, array $pending, string $name)
 	{
@@ -1548,8 +1533,10 @@ final class ComponentAdds implements ChildAdds
 		return $reason;
 	}
 
-	// A class reflected for a judgement at the end of the run, the judgement told first (withFacts()); null where it is
-	// not known.
+	/**
+	 * A class reflected for a judgement at the end of the run, the judgement told first (withFacts()); null where it is
+	 * not known.
+	 */
 	public function reflectedClass(string $className): ?ClassReflection
 	{
 		$this->reflecting();
@@ -1573,10 +1560,10 @@ final class ComponentAdds implements ChildAdds
 		return $this->reflectionProvider->getClass($className);
 	}
 
-	// The facts a judgement of a class reads, in their order: every fact no worker resolved, every fact whose value may
-	// be any object, and those naming a class that may be related to the class.
-
 	/**
+	 * The facts a judgement of a class reads, in their order: every fact no worker resolved, every fact whose value may
+	 * be any object, and those naming a class that may be related to the class.
+	 *
 	 * @param Profile $profile
 	 * @return list<array{int, int}>
 	 */
@@ -1651,12 +1638,11 @@ final class ComponentAdds implements ChildAdds
 		return $candidates;
 	}
 
-	// The classes the typed sites of a fact allow it for, a site allowing a class only where the type of its receiver
-	// (an add's `r`) or of its handed value (a hand's `a`) may be an object of the class; null where a site is not typed
-	// so.
-
 	/**
-	 * @return list<string>|null
+	 * The classes the typed sites of a fact allow it for: a site allows a class only where the type of its receiver (an
+	 * add's `r`) or of its handed value (a hand's `a`) may be an object of it.
+	 *
+	 * @return list<string>|null null where a site is not typed so
 	 */
 	private function siteAtoms(int $index, int $at): ?array
 	{
@@ -1895,11 +1881,10 @@ final class ComponentAdds implements ChildAdds
 		return false;
 	}
 
-	// passedTo() over what the workers resolved: the values the constructor's calls pass to the parameter, each narrowed
-	// by its worker to the type the parameter declares. A call that may run the constructor without its worker knowing
-	// it, a value its worker could not narrow and a file no worker analysed are judged by reflection.
-
 	/**
+	 * passedTo() over what the workers resolved, each value narrowed by its worker to the type the parameter declares;
+	 * what no worker could narrow is judged by reflection.
+	 *
 	 * @param Ref $ref
 	 * @return list<Value>
 	 */
@@ -1980,11 +1965,10 @@ final class ComponentAdds implements ChildAdds
 		return $profile;
 	}
 
-	// Whether the classes PHPStan types a call's receiver as decide what the call runs: where the syntax cannot type the
-	// receiver, or types it as a class not declaring the method (`IComponent::setItems()` of a select box), so the call
-	// gives a reason whatever runs; the types can only remove it.
-
 	/**
+	 * Whether the classes PHPStan types a call's receiver as decide what the call runs: where the syntax cannot type
+	 * the receiver, or types it as a class not declaring the method.
+	 *
 	 * @param list<array{string, mixed}> $callees
 	 */
 	public static function typedReceiverDecides(array $callees): bool
@@ -2226,11 +2210,10 @@ final class ComponentAdds implements ChildAdds
 		return false;
 	}
 
-	// The facts of each file in the order of its path, a file decoded when a judgement first reaches it; a fact that
-	// can be no reason for any object is dropped once that is known, and an add under a literal name is kept as that
-	// name and its data until a judgement asks for the name.
-
 	/**
+	 * The facts of each file in the order of its path, a file decoded when a judgement first reaches it; a fact that
+	 * can be no reason for any object is dropped once that is known.
+	 *
 	 * @return array<int, FileFacts>
 	 */
 	private function facts(): array
@@ -2297,20 +2280,20 @@ final class ComponentAdds implements ChildAdds
 		return pack('N', strlen($name)) . $name;
 	}
 
-	// The value a fact resolving the name rests on (Finality::aliasDependency()); null without the index.
-
 	/**
-	 * @return array{string, string}|null
+	 * The value a fact resolving the name rests on (Finality::aliasDependency()).
+	 *
+	 * @return array{string, string}|null null without the index
 	 */
 	public function aliasDependency(string $className): ?array
 	{
 		return $this->finality === null ? null : $this->finality->aliasDependency($className);
 	}
 
-	// The declarations of the file that may run, as the class hierarchy index reads it (Finality::declaredIn()): one under
-	// `if (false)` or after a top-level `return` declares no class. All of them where the index did not read the file.
-
 	/**
+	 * The declarations of the file that may run (none under `if (false)` or after a top-level `return`), as
+	 * Finality::declaredIn() reads them; all where the index did not read the file.
+	 *
 	 * @param list<Declaration> $declarations
 	 * @return list<Declaration>
 	 */
@@ -2331,7 +2314,7 @@ final class ComponentAdds implements ChildAdds
 		return $running;
 	}
 
-	// The class a name stands for: an alias of the scanned code is its original (Finality::canonicalName()).
+	/** The class a name stands for: an alias of the scanned code is its original (Finality::canonicalName()). */
 	private function canonical(string $className): string
 	{
 		return $this->finality === null ? $className : $this->finality->canonicalName($className);
@@ -2354,12 +2337,10 @@ final class ComponentAdds implements ChildAdds
 		return $this->hierarchy;
 	}
 
-	// The declarations that count, and the names only declarations that do not count declare: no class, so neither a
-	// subclass candidate nor one PHPStan's reflection of such a declaration may stand for. A declaration that cannot run
-	// never counts; one in test code (a hand-written double) only where the class hierarchy counts the test doubles, as
-	// ChildExistence::openness() reads them.
-
 	/**
+	 * The declarations that count, and the names only declarations that do not count declare; one in test code counts
+	 * only where the class hierarchy counts test doubles (ChildExistence::openness()).
+	 *
 	 * @return array{list<Declaration>, array<string, true>}
 	 */
 	private function runningDeclarations(): array
@@ -2413,9 +2394,10 @@ final class ComponentAdds implements ChildAdds
 		return $kept;
 	}
 
-	// In an open project a concrete class is read strictly: only what it or its parents define holds a child, never what
-	// a subclass alone does (its factory, an add in its own body; design-rulings.md, 2026-12-08). An abstract class or an
-	// interface keeps them, a subclass declaring the factory being a reason there anyway.
+	/**
+	 * Whether a class is read strictly, only what it or its parents define holding a child: a concrete class in an open
+	 * project.
+	 */
 	private function strict(string $className): bool
 	{
 		if ($this->project || !$this->reflectionProvider->hasClass($className)) {
@@ -2427,7 +2409,10 @@ final class ComponentAdds implements ChildAdds
 		return !$class->isAbstract() && !$class->isInterface();
 	}
 
-	// An add a subclass's own body makes to its own object (`$this->addComponent()` in a strict subclass).
+	/**
+	 * Whether an add is one a subclass's own body makes to its own object (`$this->addComponent()` in a strict
+	 * subclass).
+	 */
 	private function childOwn(ComponentAdd $add, string $className): bool
 	{
 		$owner = $add->getClass();
@@ -2441,9 +2426,9 @@ final class ComponentAdds implements ChildAdds
 			);
 	}
 
-	// childOwn() from the ancestors the workers resolved of the first-party classes, by reflection where none did.
-
 	/**
+	 * childOwn() from the ancestors the workers resolved of the first-party classes, by reflection where none did.
+	 *
 	 * @param array<string, list<string>> $ancestorsOf
 	 */
 	private function resolvedChildOwn(ComponentAdd $add, string $className, array $ancestorsOf): bool
@@ -2558,14 +2543,16 @@ final class ComponentAdds implements ChildAdds
 			: sprintf('%s adds it', $this->who($add))) . $given;
 	}
 
-	// An `add*()` call adds only where its receiver is a form container.
+	/** Whether an add is an `add*()` call, which adds only where its receiver is a form container. */
 	private static function addsToForm(ComponentAdd $add): bool
 	{
 		return ($add->getCallee()[0] ?? null) === ComponentAdd::FORMS_ADD;
 	}
 
-	// An add writing what a `new` creates writes a component only where one of the classes is one; a class the analysis
-	// does not know, and `new static`, may be.
+	/**
+	 * Whether an add writes a component: what a `new` creates is one only where one of the classes is, a class the
+	 * analysis does not know and `new static` may be.
+	 */
 	private function writesComponent(ComponentAdd $add): bool
 	{
 		if ($add->getValue() === []) {
@@ -2588,10 +2575,9 @@ final class ComponentAdds implements ChildAdds
 		return false;
 	}
 
-	// A hand reaching no code that may take an object there is dropped; a call on `$this`, `self` or `static` needs no
-	// value typed to know, a first-party class's own method no reflection.
-
 	/**
+	 * The reason a hand gives, dropped where it reaches no code that may take an object there.
+	 *
 	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null $value
 	 */
 	private function handReason(
@@ -2652,8 +2638,8 @@ final class ComponentAdds implements ChildAdds
 	{
 		foreach ($callees as [$target, $parameters]) {
 			if ($target === self::UNTYPED_RECEIVER) {
-				// A receiver of no type is the class only where the class has the method (ruling of 2026-11-24): the call
-				// is one of its own method.
+				// A receiver of no type is the class only where the class has the method: the call is one of its own
+				// method.
 				$open = true;
 				$method = $add->getCallee()[1];
 				$native = $this->reflectionProvider->hasClass($object->getClassName())
@@ -2705,11 +2691,10 @@ final class ComponentAdds implements ChildAdds
 		return null;
 	}
 
-	// The sites a fact was read at, typed: a site whose type PHPStan knows counts only where it may be of the class
-	// (a receiver; a handed value) and may be a component (a written value). A fact without them is judged by its
-	// syntax alone.
-
 	/**
+	 * The sites a fact was read at, typed: a site whose type PHPStan knows counts only where it may be of the class (a
+	 * receiver; a handed value) and may be a component (a written value).
+	 *
 	 * @return list<list<string>>|null
 	 */
 	private function sitesAt(int $index, int $at): ?array
@@ -2755,11 +2740,9 @@ final class ComponentAdds implements ChildAdds
 		return false;
 	}
 
-	// The code each typed site of a hand may reach: a site whose value PHPStan types as no object of the class hands it
-	// nothing, and a call on a receiver the syntax does not type runs the methods of the classes PHPStan types it as.
-	// Complete where no site was left out for the class.
-
 	/**
+	 * The code each typed site of a hand may reach, complete where no site was left out for the class.
+	 *
 	 * @return array{list<list<array{string, list<ParameterReflection>|null}>>, bool}
 	 */
 	private function typedCallees(int $index, int $at, ComponentAdd $add, ObjectType $object, bool $fed): array
@@ -2825,12 +2808,10 @@ final class ComponentAdds implements ChildAdds
 		return !is_array($type) || $this->mayBeAny($type, $object);
 	}
 
-	// An untyped value may be a container only where it comes from a component (ruling of 2026-11-24): what a call or an
-	// element of a component gives, or anything of a component class's own body the syntax cannot follow. A declared
-	// untyped property is data unless its writes show a component (ruling of 2026-12-06, untypedPropertyMayHold()); an
-	// element of it where they may write one into it.
-
 	/**
+	 * Whether an untyped value may be a container: what a call or an element of a component gives, anything of a
+	 * component class's body the syntax cannot follow, a property its writes prove one.
+	 *
 	 * @param list<string> $origin
 	 */
 	private function componentContext(array $origin, ComponentAdd $add, bool $elements = false): bool
@@ -2877,11 +2858,7 @@ final class ComponentAdds implements ChildAdds
 			&& $this->reflectionProvider->getClass($owner)->is(IComponent::class);
 	}
 
-	// An untyped parameter is what the callers pass: a possible container only where its body shows component evidence
-	// (ruling of 2026-11-25) — it creates a component, calls a method or a function declaring a component return type (a
-	// child read included), or another parameter or the return is of a component type; `$this` being a component is
-	// none. What the syntax could not tell (`*`, a class it does not know, a call of a known callee declaring no return
-	// type, a doc comment of a closure) counts.
+	/** Whether the body of an untyped parameter shows component evidence, or the syntax could not tell. */
 	private function untypedEvidence(string $evidence, ComponentAdd $add): bool
 	{
 		$key = $add->getClass() . "\0" . $add->getMember() . "\0" . $evidence;
@@ -2918,16 +2895,10 @@ final class ComponentAdds implements ChildAdds
 		return $this->evidence[$key] = false;
 	}
 
-	// The untyped parameters of a method or a function (not of a closure, whose callers are not known) the value of a
-	// fact is where its body shows no component evidence: the parameter itself, an element of it (one level), or a value
-	// read from it otherwise (deep: deeper elements, a call, a property), which the calls proved to give the parameter
-	// a component, or a collection of them, make an object (ruling of 2026-12-06: "Implicit is followed … If we see the
-	// call with something that is proved to be a component, it is also followed."): the parameter as the component
-	// given, its element as the component's children or the collection's elements, a deep read as any object. One hop:
-	// a parameter given an untyped value of its caller is not followed further. The method is the class's own and its
-	// ancestors' (a call resolved to an ancestor's method runs it here unless overridden), any class's for a trait's.
-
 	/**
+	 * The untyped parameters of a method or a function (not of a closure) the value of a fact is, or is read from,
+	 * where its body shows no component evidence.
+	 *
 	 * @return list<FedParameter>
 	 */
 	private function fedsOf(ComponentAdd $add): array
@@ -2949,11 +2920,10 @@ final class ComponentAdds implements ChildAdds
 		return $this->feds[$key] = $feds;
 	}
 
-	// The untyped parameters an origin reads, with how deep: an untyped parameter of the fact's method or function, or of
-	// a method writing an untyped property the origin reads that its writes do not prove a component
-	// (propertyParameters(), as the removals follow it).
-
 	/**
+	 * The untyped parameters an origin reads, with how deep: one of the fact's method or function, or of a method
+	 * writing an untyped property the origin reads (propertyParameters()).
+	 *
 	 * @param list<string> $origin
 	 * @return list<FedParameter>
 	 */
@@ -3022,10 +2992,11 @@ final class ComponentAdds implements ChildAdds
 		return $feds;
 	}
 
-	// What the calls give the untyped parameters a fact's value is (fedsOf()), judged by reflection: the arguments the
-	// workers collected, and the calls of the files no worker analysed by their syntax and declared types (a value that
-	// may be a component, or an iterable whose value may be one); the words naming the first that may be an object of
-	// the class, null where none may.
+	/**
+	 * What the calls give the untyped parameters a fact's value is (fedsOf()), judged by reflection.
+	 *
+	 * @return string|null the words naming the first call that may give an object of the class, null where none may
+	 */
 	private function fedGiven(ComponentAdd $add, ObjectType $object): ?string
 	{
 		$feds = $this->fedsOf($add);
@@ -3137,10 +3108,10 @@ final class ComponentAdds implements ChildAdds
 		return null;
 	}
 
-	// fedGiven() over what the workers resolved, every file's calls collected (a file no worker analysed is judged by
-	// reflection).
-
 	/**
+	 * fedGiven() over what the workers resolved, every file's calls collected; a file no worker analysed is judged by
+	 * reflection.
+	 *
 	 * @param list<FedParameter> $feds
 	 * @param Profile $profile
 	 */
@@ -3179,10 +3150,10 @@ final class ComponentAdds implements ChildAdds
 		return null;
 	}
 
-	// Whether a call of a file no worker analysed may run the method or the function declaring the parameter at its
-	// position: by its name, on a receiver that may be of a class resolving the method to one of the ancestors.
-
 	/**
+	 * Whether a call of a file no worker analysed may run the method or the function declaring the parameter at its
+	 * position: by its name, on a receiver that may be of a class resolving the method to an ancestor.
+	 *
 	 * @param FedParameter $fed
 	 */
 	private function handReaches(ComponentAdd $hand, array $fed): bool
@@ -3275,7 +3246,10 @@ final class ComponentAdds implements ChildAdds
 		return str_replace('\\', '/', $relative);
 	}
 
-	// The declared types of the fact's own method or function, PHPDoc included, its return only where it counts.
+	/**
+	 * Whether the declared types of the fact's own method or function, PHPDoc included, show a component, its return
+	 * only where it counts.
+	 */
 	private function documentsComponent(ComponentAdd $add, bool $return): bool
 	{
 		$member = $add->getMember();
@@ -3408,9 +3382,9 @@ final class ComponentAdds implements ChildAdds
 			&& $this->isFirstParty($add->getFile());
 	}
 
-	// What the value of a fact may be, kept with the fact; a fact whose value cannot be an object is dropped.
-
 	/**
+	 * What the value of a fact may be, kept with the fact; a fact whose value cannot be an object is dropped.
+	 *
 	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null $value
 	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}
 	 */
@@ -3453,19 +3427,19 @@ final class ComponentAdds implements ChildAdds
 			|| (!self::isData($parameter->getType()) && !$parameter->getType()->isSuperTypeOf($object)->no());
 	}
 
-	// A type declared `mixed` explicitly, natively or by PHPDoc, is data (scalars, arrays, stdClass), never a container
-	// (ruling of 2026-11-25); a missing type is not, and nor is a template type.
+	/**
+	 * Whether a type is declared `mixed` explicitly, natively or by PHPDoc: data, never a container; a missing type and
+	 * a template type are not.
+	 */
 	public static function isData(Type $type): bool
 	{
 		return $type instanceof MixedType && !$type instanceof TemplateType && $type->isExplicitMixed();
 	}
 
-	// The code a call may run that the index does not read, with its parameters where they are known: a vendor body
-	// outside nette/*, a call the index cannot resolve, and nette/application's form constructor, which adds the form
-	// to its first argument.
-
-	// Whether the call's receiver was typed as a class not declaring the method, whose implementations callees() names:
-	// the classes PHPStan types a site as decide among them, as for a receiver the syntax cannot type.
+	/**
+	 * Whether the call's receiver was typed as a class not declaring the method, whose implementations callees() names:
+	 * the classes PHPStan types a site as decide among them.
+	 */
 	private function decides(ComponentAdd $add): bool
 	{
 		$key = $this->traitUser . "\2" . $add->getClass() . "\0" . implode("\1", $add->getCallee());
@@ -3474,6 +3448,9 @@ final class ComponentAdds implements ChildAdds
 	}
 
 	/**
+	 * The code a call may run that the index does not read, with its parameters where they are known: a vendor body
+	 * outside nette/*, a call the index cannot resolve, and nette/application's form constructor.
+	 *
 	 * @return list<array{string, list<ParameterReflection>|null}>
 	 */
 	private function callees(ComponentAdd $add): array
@@ -3630,13 +3607,10 @@ final class ComponentAdds implements ChildAdds
 		]];
 	}
 
-	// A method the receiver's type does not declare, nor `__call()`, runs on an object of a subtype declaring it or using
-	// a trait that does: a final class has none. First-party ones are read, the others are found among the files the
-	// autoloaders load outside first-party code (MethodImplementations). A class implementing an interface receiver that
-	// inherits the method from an ancestor not implementing it is not seen (an assumption, as no file declaring the
-	// method names the interface).
-
 	/**
+	 * The implementations of a method the receiver's type declares neither natively nor by `__call()`: the methods of
+	 * the subtypes declaring it or using a trait that does.
+	 *
 	 * @return list<array{string, list<ParameterReflection>|null}>
 	 */
 	private function implementationsOf(ClassReflection $receiver, string $method): array
@@ -3720,9 +3694,9 @@ final class ComponentAdds implements ChildAdds
 		return [[$name . '()', null]];
 	}
 
-	// What the value of a site may be: the declared types it may have, and the classes a `new` creates exactly.
-
 	/**
+	 * What the value of a site may be: the declared types it may have, and the classes a `new` creates exactly.
+	 *
 	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}
 	 */
 	private function typeOf(ComponentAdd $add): array
@@ -3811,12 +3785,10 @@ final class ComponentAdds implements ChildAdds
 		}
 	}
 
-	// Whether a variable of these origins PHPStan types as `mixed` with no declaration may be a container, by the rules
-	// a site of a fact follows (typeOfOne()): an untyped value only in component context, an explicit `mixed` never. A
-	// constructor's parameter counts by its declared type: the calls passing it are followed by the removals' own data
-	// (ComponentArgumentCollector).
-
 	/**
+	 * Whether a variable of these origins PHPStan types as `mixed` with no declaration may be a container, by the rules
+	 * a site of a fact follows (typeOfOne()).
+	 *
 	 * @param list<list<string>> $origins
 	 */
 	public function untypedMayBeContainer(?string $class, string $member, array $origins): bool
@@ -3849,10 +3821,10 @@ final class ComponentAdds implements ChildAdds
 		return false;
 	}
 
-	// The untyped parameters a variable of these origins is, or is read from, where its body shows no component (fedsOf()),
-	// for the removals.
-
 	/**
+	 * The untyped parameters a variable of these origins is, or is read from, where its body shows no component
+	 * (fedsOf()), for the removals.
+	 *
 	 * @param list<list<string>> $origins
 	 * @return list<FedParameter>
 	 */
@@ -3867,13 +3839,13 @@ final class ComponentAdds implements ChildAdds
 		}
 	}
 
-	// Whether an untyped property of objects of these classes may hold a component, or with $elements an element of it at
-	// any depth may be one (ruling of 2026-12-06: "That should be data, unless proven component"); null where it is not
-	// a property this judges — not declared on one of the classes, a declared type, static, of a trait or an anonymous
-	// class —, which keeps the rules of component context.
-
 	/**
+	 * Whether an untyped property of objects of these classes may hold a component, or with $elements an element of it
+	 * at any depth may be one.
+	 *
 	 * @param list<string> $classes
+	 * @return bool|null null where it is not a property this judges: not declared on one of the classes, typed, static,
+	 *   of a trait or of an anonymous class
 	 */
 	public function propertyMayHold(array $classes, string $property, bool $elements): ?bool
 	{
@@ -3928,11 +3900,10 @@ final class ComponentAdds implements ChildAdds
 		return $holds;
 	}
 
-	// A write the analysis cannot see — by code outside the class to a public property, by a subclass to a protected
-	// property of a class that is not final, by a file it cannot read — may give anything, so the property counts. The
-	// writes read are those of the declaring class, its traits and, for a protected property, its first-party ancestors,
-	// on any object (`$other->items` too); a write it cannot judge (a reference, a destructuring, a property named by an
-	// expression, a call that may take it by reference) counts. A default value is a constant expression, no object.
+	/**
+	 * Whether the writes of an untyped property may give it a component; a write the analysis cannot see or judge
+	 * counts.
+	 */
 	private function untypedPropertyMayHold(
 		ClassReflection $declaring,
 		string $property,
@@ -3976,7 +3947,7 @@ final class ComponentAdds implements ChildAdds
 		return $this->properties[$key] = $holds;
 	}
 
-	// Whether a judgement since then met a property still being judged.
+	/** Whether a judgement since then met a property still being judged. */
 	private function cyclesSince(int $cycles): bool
 	{
 		return $this->propertyCycles !== $cycles;
@@ -4020,11 +3991,11 @@ final class ComponentAdds implements ChildAdds
 		return false;
 	}
 
-	// The writes of the code allowed to write the property: the declaring class, its traits and, for a protected
-	// property, its first-party ancestors; null where a file of them cannot be read.
-
 	/**
-	 * @return list<PropertyWrite>|null
+	 * The writes of the code allowed to write the property: the declaring class, its traits and, for a protected
+	 * property, its first-party ancestors.
+	 *
+	 * @return list<PropertyWrite>|null null where a file of them cannot be read
 	 */
 	private function writesOf(ClassReflection $declaring, string $property, string $visibility): ?array
 	{
@@ -4069,11 +4040,10 @@ final class ComponentAdds implements ChildAdds
 		return $found;
 	}
 
-	// The untyped parameters whose values the writes of a property of these classes give it, where the property is
-	// judged (propertyMayHold()) as holding none: the class and the method and the position, which the removals follow to
-	// the calls giving them a component.
-
 	/**
+	 * The untyped parameters whose values the writes of a property of these classes give it, where the property is
+	 * judged as holding none (propertyMayHold()).
+	 *
 	 * @param list<string> $classes
 	 * @return list<array{string, string, int}>
 	 */
@@ -4114,9 +4084,9 @@ final class ComponentAdds implements ChildAdds
 		return $parameters;
 	}
 
-	// The traits a class uses itself, and those they use.
-
 	/**
+	 * The traits a class uses itself, and those they use.
+	 *
 	 * @return list<ClassReflection>
 	 */
 	private static function ownTraits(ClassReflection $class): array
@@ -4132,11 +4102,10 @@ final class ComponentAdds implements ChildAdds
 		return $traits;
 	}
 
-	// Whether a written value is proved a component: a `new` of a component class, a type whose object part is a
-	// component class or an object of no known class, an untyped value in component context; with $elements also what an
-	// array or an iterable of it may hold (ComponentTypes).
-
 	/**
+	 * Whether a written value is proved a component: a `new` of a component class, a type whose object part is a
+	 * component class or of no known class, an untyped value in component context.
+	 *
 	 * @param list<list<string>> $origins
 	 */
 	private function valueShowsComponent(string $class, string $member, array $origins, bool $elements): bool
@@ -4169,9 +4138,9 @@ final class ComponentAdds implements ChildAdds
 		return false;
 	}
 
-	// Whether a call handed the property may take it by reference: a parameter so declared, or a callee not known.
-
 	/**
+	 * Whether a call handed the property may take it by reference: a parameter so declared, or a callee not known.
+	 *
 	 * @param list<string> $callee
 	 */
 	private function mayTakeByReference(array $callee, int $position, string $owner): bool
@@ -4237,11 +4206,10 @@ final class ComponentAdds implements ChildAdds
 		return false;
 	}
 
-	// A child read from a container — `$c['x']`, getComponent(), offsetGet(), a createComponent<Name>() result, an
-	// iteration of getComponents() or getControls() — is never a presenter (ruling of 2026-11-25): the analysis does not
-	// support a presenter attached as a child, although Nette does not forbid it.
-
 	/**
+	 * Whether a value is a child read from a container (`$c['x']`, getComponent(), offsetGet(), a
+	 * createComponent<Name>() result, getComponents() or getControls() iterated), never a presenter.
+	 *
 	 * @param list<string> $origin
 	 */
 	private function readsChild(array $origin, ?string $owner, bool $ofForm = false, bool $parents = true): bool
@@ -4285,8 +4253,8 @@ final class ComponentAdds implements ChildAdds
 			return $parents && $this->parentIsFormPart(array_slice($origin, 2), $owner);
 		}
 
-		// A fluent call keeps the child it is called on only where the method returns `$this` on every return (ruling
-		// 2026-11-26); a nullsafe call gives that child or null, which is no component.
+		// A fluent call keeps the child it is called on only where the method returns `$this` on every return; a
+		// nullsafe call gives that child or null, which is no component.
 		$receiver = array_slice($origin, 2);
 
 		return $receiver !== []
@@ -4294,11 +4262,10 @@ final class ComponentAdds implements ChildAdds
 			&& $this->returnsThis($receiver, $origin[1] ?? '', $owner);
 	}
 
-	// The parent of a form part is a form container, never an application component (ruling 2026-11-26): of a form
-	// control, of a child read from a form container, and of a form container that cannot be a form. A form part that is
-	// itself a parent may be the form, whose parent is an application component.
-
 	/**
+	 * Whether a `getParent()` receiver is a form part, whose parent is a form container: a form control, a child read
+	 * from a form container, a form container that cannot be a form.
+	 *
 	 * @param list<string> $receiver
 	 */
 	private function parentIsFormPart(array $receiver, ?string $owner): bool
@@ -4326,8 +4293,10 @@ final class ComponentAdds implements ChildAdds
 			&& (new ObjectType(FormsForm::class))->isSuperTypeOf($type)->no();
 	}
 
-	// Whether the container a child path of `$this` reads its last name from is a form container: `$this` for one name,
-	// else the child the path before it names, by the tree.
+	/**
+	 * Whether the container a child path of `$this` reads its last name from is a form container: `$this` for one name,
+	 * else the child the path before it names, by the tree.
+	 */
 	private function childOfForm(string $path, ?string $owner): bool
 	{
 		if ($owner === null) {
@@ -4357,12 +4326,10 @@ final class ComponentAdds implements ChildAdds
 		return true;
 	}
 
-	// Whether the method each class the receiver may be resolves to returns `$this` on every return, read from its body.
-	// Each class and method it relied on is a hop (fluentHops), which a known subclass overriding the method not to
-	// return `$this` breaks (hopsBroken(), ruling 2026-11-26); an override the analysis does not know is taken to return
-	// `$this` too.
-
 	/**
+	 * Whether the method each class the receiver may be resolves to returns `$this` on every return, read from its
+	 * body; each class and method it relied on is a hop (fluentHops).
+	 *
 	 * @param list<string> $receiver
 	 */
 	private function returnsThis(array $receiver, string $method, ?string $owner): bool
@@ -4423,11 +4390,10 @@ final class ComponentAdds implements ChildAdds
 		return true;
 	}
 
-	// Whether a known subclass of a hop's class overrides its method not to return `$this` on every return (ruling
-	// 2026-11-26): the worker of each first-party class's file says what the class overrides so (fluentOverridesOf()), a
-	// class no worker read is reflected.
-
 	/**
+	 * Whether a known subclass of a hop's class overrides its method not to return `$this` on every return, by the
+	 * overrides the workers sent (fluentOverridesOf()), by reflection for a class no worker read.
+	 *
 	 * @param list<string> $hops
 	 */
 	private function hopsBroken(array $hops): bool
@@ -4468,11 +4434,11 @@ final class ComponentAdds implements ChildAdds
 		return false;
 	}
 
-	// The methods a component class declares that override a method of its parent returning `$this` on every return and
-	// do not themselves (an abstract one included), with the class's ancestors; null where it has none.
-
 	/**
-	 * @return FluentOverrides|null
+	 * The methods a component class declares that override a method of its parent returning `$this` on every return and
+	 * do not themselves (an abstract one included), with the class's ancestors.
+	 *
+	 * @return FluentOverrides|null null where it has none
 	 */
 	public function fluentOverridesOf(string $className): ?array
 	{
@@ -4554,9 +4520,9 @@ final class ComponentAdds implements ChildAdds
 		return $found instanceof ClassMethod && FunctionReturns::everyReturnsThis($found) === true;
 	}
 
-	// The first-party files whose method bodies decided whether a fluent call keeps a child, so far in this process.
-
 	/**
+	 * The first-party files whose method bodies decided whether a fluent call keeps a child, so far in this process.
+	 *
 	 * @return list<string>
 	 */
 	public function bodiesRead(): array
@@ -4575,10 +4541,10 @@ final class ComponentAdds implements ChildAdds
 			&& (new ObjectType($ofForm ? FormsContainer::class : IContainer::class))->isSuperTypeOf($type)->yes();
 	}
 
-	// Whether an object of the class is an application component that is no form part: no child of a form container is
-	// (ruling 2026-11-26), as no child read is a presenter.
-
 	/**
+	 * Whether an object of the class is an application component that is no form part, which no child of a form
+	 * container is.
+	 *
 	 * @param Profile $profile
 	 */
 	private static function isApplicationComponent(array $profile): bool
@@ -4593,9 +4559,9 @@ final class ComponentAdds implements ChildAdds
 			&& !in_array(strtolower(FormsContainer::class), $own, true);
 	}
 
-	// Whether an object of the class is a presenter, which no child read gives.
-
 	/**
+	 * Whether an object of the class is a presenter, which no child read gives.
+	 *
 	 * @param Profile $profile
 	 */
 	private static function isPresenter(array $profile): bool
@@ -4761,15 +4727,12 @@ final class ComponentAdds implements ChildAdds
 		}
 	}
 
-	// A parameter of a constructor of a first-party class is, in a project, what the calls of the constructor in
-	// first-party code pass at its position, by its name or unpacked: `new`, `parent::__construct()` of a subclass,
-	// `new static` in an ancestor. A call passing nothing there passes no object; a call the index cannot resolve hands
-	// its arguments to unread code on its own.
-
-	// A worker resolving a fact (resolvedOf()) leaves the calls to the end of the run: the parameter is a reference, the
-	// declared type the key of the narrowing.
-
 	/**
+	 * What the calls of a first-party class's constructor in first-party code pass at a parameter's position, in a
+	 * project: by `new`, `parent::__construct()` of a subclass and `new static` in an ancestor.
+	 *
+	 * @param string|null $declaredKey the key of the declared type for a worker resolving a fact (resolvedOf()), which
+	 *   leaves the calls to the end of the run
 	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null
 	 */
 	private function passedTo(string $className, int $position, Type $declared, ?string $declaredKey = null): ?array
@@ -4840,9 +4803,9 @@ final class ComponentAdds implements ChildAdds
 		return $this->narrowedTo($this->passed[$key], $declared);
 	}
 
-	// What a call may pass that the parameter's declared type admits: anything else throws a TypeError.
-
 	/**
+	 * What a call may pass that the parameter's declared type admits: anything else throws a TypeError.
+	 *
 	 * @param array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>} $values
 	 * @return array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}
 	 */
@@ -4873,7 +4836,7 @@ final class ComponentAdds implements ChildAdds
 			|| ($add->getPosition() === ComponentAdd::NAMED && $add->getArgumentName() === $name);
 	}
 
-	// Whether a call may run the constructor the class declares.
+	/** Whether a call may run the constructor the class declares. */
 	private function constructsClass(ComponentAdd $add, string $className): bool
 	{
 		$callee = $add->getCallee();
@@ -4911,7 +4874,7 @@ final class ComponentAdds implements ChildAdds
 		return $constructor !== null && $constructor->getDeclaringClass()->getName() === $className;
 	}
 
-	// `$this` of a trait is an object of a class using it, which in a project is one of the first-party classes.
+	/** The type of `$this` of a trait: an object of a class using it, in a project one of the first-party classes. */
 	private function traitUsers(string $trait): ?Type
 	{
 		if (!$this->project) {
@@ -5082,7 +5045,10 @@ final class ComponentAdds implements ChildAdds
 		return count($values) === 1 && (is_string($values[0]) || is_int($values[0])) ? (string) $values[0] : null;
 	}
 
-	// An add to `$this` in the constructor of the class or of an ancestor is part of the construction the tree traced.
+	/**
+	 * Whether an add to `$this` in the constructor of the class or of an ancestor is part of the construction the tree
+	 * traced.
+	 */
 	private function constructs(ComponentAdd $add, ClassReflection $class): bool
 	{
 		$owner = $add->getClass();
@@ -5099,9 +5065,10 @@ final class ComponentAdds implements ChildAdds
 			);
 	}
 
-	// PHP's own classes add no child, but a closure bound to an object runs as it, and reflection may invoke any method,
-	// construct any class, write any property (a container's children among them) and reinitialise a lazy object.
-	// Reading a property or describing an object runs at most the object's own hooks and magic methods.
+	/**
+	 * Whether a method of PHP's own classes may run code or write an object: a bound closure, and reflection invoking a
+	 * method, constructing a class, writing a property or reinitialising a lazy object.
+	 */
 	private static function runsCode(string $class, string $method): bool
 	{
 		if ($class === 'Closure') {
@@ -5117,14 +5084,16 @@ final class ComponentAdds implements ChildAdds
 		return in_array($method, self::REFLECTION_RUNNING, true) || strpos($method, 'lazy') !== false;
 	}
 
-	// nette/* adds nothing but through the component model's own API (ComponentAddsRuntimeParityTest), and the
-	// library's own classes are models of runtimes whose bodies never run.
+	/**
+	 * Whether a class adds no child but through the component model's own API: nette/* and the library's own models of
+	 * runtimes, whose bodies never run.
+	 */
 	private static function addsNothing(string $class): bool
 	{
 		return strncmp($class, 'Nette\\', 6) === 0 || strncmp($class, self::LIBRARY, strlen(self::LIBRARY)) === 0;
 	}
 
-	// The class or trait whose body a method is: a trait's method is declared by the class using it.
+	/** The class or trait whose body a method is: a trait's method is declared by the class using it. */
 	private static function declarer(ReflectionMethod $method): string
 	{
 		$class = $method->getDeclaringClass();

@@ -4,9 +4,10 @@ namespace OriPhpstan\Nette\Latte\Bridge\Callers;
 
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 
-// Keyed by a method name, valued by the sites of its calls (MethodCallIndex::sitesOf()), so the facts of a method whose
-// template parameter is joined over its callers depend on every file calling it: a call appearing, going away or moving
-// to another body changes it.
+/**
+ * The sites of the calls of a method name, the value the facts of a method joining its template parameter over its
+ * callers depend on.
+ */
 final class MethodCallsValueExtension implements ResultCacheValueExtension
 {
 

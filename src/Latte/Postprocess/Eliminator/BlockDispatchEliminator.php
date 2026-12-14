@@ -41,28 +41,37 @@ use function is_string;
 final class BlockDispatchEliminator extends EliminatorVisitor
 {
 
-	// {include parent}: a parent block never lives in the same class, so only the
-	// get_defined_vars() argument is flattened.
+	/**
+	 * {include parent}: a parent block never lives in the same class, so only the
+	 * get_defined_vars() argument is flattened.
+	 */
 	public const ROLE_PARENT_BLOCK = 'parentBlock';
 
-	// The dead if (false) {} mirror Latte 2 emits between enterBlockLayer() and the try.
+	/** The dead if (false) {} mirror Latte 2 emits between enterBlockLayer() and the try. */
 	public const ROLE_EMBED_DEAD_IF = 'embedDeadIf';
 
-	// Latte 3's dynamic block or include-file name: <stringOrNull>($ʟ_tmp = <expr>) ?? throw ...
-	// -> <expr>, the Latte 2 shape (addBlock($ʟ_nm = <expr>, ...), createTemplate(<expr>, ...)).
+	/**
+	 * Latte 3's dynamic block or include-file name: <stringOrNull>($ʟ_tmp = <expr>) ?? throw ...
+	 * -> <expr>, the Latte 2 shape (addBlock($ʟ_nm = <expr>, ...), createTemplate(<expr>, ...)).
+	 */
 	public const ROLE_DYNAMIC_NAME = 'dynamicName';
 
-	// Latte 3.1.11's arguments of {include}, {embed}, {import}, {extends} and {sandbox} that unpack or name a key
-	// dynamically: <checkArguments>(<array>) -> <array>, which the call returns unchanged once no key names an internal
-	// variable (a literal one is a compile error).
+	/**
+	 * Latte 3.1.11's arguments of {include}, {embed}, {import}, {extends} and {sandbox} unpacked or keyed dynamically:
+	 * <checkArguments>(<array>) -> <array>, returned unchanged once no key names an internal variable.
+	 */
 	public const ROLE_CHECKED_ARGUMENTS = 'checkedArguments';
 
-	// Latte 3's anonymous filtered {block |f}: (function () { extract(func_get_arg(0)); <body> })
-	// (get_defined_vars()) -> <body>, the Latte 2 shape inside the capture shell.
+	/**
+	 * Latte 3's anonymous filtered {block |f}: (function () { extract(func_get_arg(0)); <body> })
+	 * (get_defined_vars()) -> <body>, the Latte 2 shape inside the capture shell.
+	 */
 	public const ROLE_INLINE_BLOCK_CLOSURE = 'inlineBlockClosure';
 
-	// The position of a block's own {define} parameter among them, which DeclarationInjector sets on the block method's
-	// parameter: Latte binds it as $ʟ_args[position] ?? $ʟ_args['name'].
+	/**
+	 * The position of a block's own {define} parameter among them, which DeclarationInjector sets on the block method's
+	 * parameter: Latte binds it as $ʟ_args[position] ?? $ʟ_args['name'].
+	 */
 	public const OWN_PARAM_POSITION = 'oriBlockOwnParamPosition';
 
 	private const HELPERS_CLASS = Helpers::class;
@@ -590,13 +599,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 			return null;
 		}
 
-		// F4 (args-channel) params DeclarationInjector::extraBlockArgTypes() adds are keyed by NAME
-		// (the union of every {include name: expr} site's own arg names), never by declaration
-		// order the way a block's OWN {define} param list is - so those callee params must be
-		// matched against the vars array's OWN string keys, not the position-based cursor below
-		// (own {define} params keep the position-based match: real Latte threads them positionally,
-		// per macroDefine's own $ʟ_args[N] ?? $ʟ_args['name'] ?? default formula, and cursor-matching
-		// already covers that correctly).
+		// The extra params of a param-less block are matched by name, own {define} params by position.
 		$namedValues = $varsArg instanceof Arg ? $this->extractNamedValues($varsArg->value) : [];
 
 		$newArgs = [];
@@ -609,13 +612,8 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 
 			$paramName = $param->var->name;
 
-			// This call site's own explicit arg (checked first) always wins over a same-named
-			// caller local (round-1 parity probe testImportExplicitIncludeArgWinsOverParamAndLocal:
-			// extract($ʟ_args) runs after extract($this->params)/the caller's own locals, so a
-			// same-named explicit arg overwrites them at runtime) - a RECURSIVE self-include (the
-			// callee's own params shadow the caller's identically-named ones, e.g. a block including
-			// itself) would otherwise thread the caller's OWN unrelated value through instead of this
-			// call's own argument.
+			// An explicit argument wins over a same-named caller local, as Latte extracts $ʟ_args last; checked first,
+			// or a recursive self-include would thread the caller's own value.
 			if (array_key_exists($paramName, $namedValues)) {
 				$newArgs[] = new Arg($namedValues[$paramName]);
 
@@ -639,13 +637,10 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 		return new MethodCall(new Variable('this'), $methodName, $newArgs, $node->getAttributes());
 	}
 
-	// Arguments unpacking an array or keyed by an expression have no position or name the syntax tells: they are
-	// evaluated once into a local, and each own parameter is what Latte binds, $ʟ_args[position] ?? $ʟ_args['name'],
-	// typed by BlockArgumentReturnTypeExtension from the local's type, which proves it or leaves it open. A parameter
-	// the caller threads keeps the caller's variable; any other one (an extra argument of a parameterless block) is
-	// looked up by name.
-
 	/**
+	 * Rebuilds a call whose arguments unpack an array or are keyed by an expression: they are evaluated once into a
+	 * local, and each own parameter is what Latte binds from it, `$ʟ_args[position] ?? $ʟ_args['name']`.
+	 *
 	 * @return list<Stmt>|null
 	 */
 	private function rebuildUnpackingCall(MethodCall $node): ?array
@@ -745,14 +740,8 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 		return $array instanceof Array_ && !$this->hasUnnamedItem($array) ? $this->arrayItemValues($array) : null;
 	}
 
-	// String-keyed items are excluded: they are matched by NAME via extractNamedValues() instead
-	// (own {define} params stay positional-only per real Latte, but interleaving them in the source
-	// with F4's name-keyed extras must not shift a positional own param's cursor index - counting
-	// only the genuinely positional items keeps the two matching strategies independent of each
-	// other's presence or array order).
-
 	/**
-	 * @return array<Expr>
+	 * @return array<Expr> the positional item values; string-keyed items are matched by name
 	 */
 	private function arrayItemValues(Array_ $array): array
 	{

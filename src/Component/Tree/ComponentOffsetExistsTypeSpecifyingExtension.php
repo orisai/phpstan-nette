@@ -14,8 +14,10 @@ use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\MethodTypeSpecifyingExtension;
 use function strtolower;
 
-// `$c->offsetExists('x')` is what `isset($c['x'])` calls: where it is true, the read `$c['x']` is narrowed as isset()
-// narrows it, so a later read is guarded the same way.
+/**
+ * Narrows the read `$c['x']` where `$c->offsetExists('x')`, which `isset($c['x'])` calls, is true, as isset() narrows
+ * it.
+ */
 final class ComponentOffsetExistsTypeSpecifyingExtension implements MethodTypeSpecifyingExtension, TypeSpecifierAwareExtension
 {
 

@@ -2,9 +2,10 @@
 
 namespace OriPhpstan\Nette\Latte\Version;
 
-// The filters and functions a template of one Latte line can call without any application
-// registration, as the installed Latte hands them out, plus the static targets standing in for the
-// entries Latte wraps in closures (Latte 2's mbstring/nette-utils guards, Latte 3's inline lambdas).
+/**
+ * The filters and functions a template of one Latte line calls without any registration, and the static targets
+ * standing in for the entries Latte wraps in closures.
+ */
 final class DefaultCallables
 {
 

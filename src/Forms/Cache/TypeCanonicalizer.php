@@ -102,9 +102,7 @@ final class TypeCanonicalizer
 			return new ObjectType($type->getClassName());
 		}
 
-		// An unhandled composite (a CompoundType exposing member types we do not rebuild
-		// field-by-field) cannot be canonicalized deterministically, so degrade to mixed rather
-		// than crash the analysis — OPEN, don't throw.
+		// A composite not rebuilt field by field cannot be canonicalized deterministically, so it degrades to mixed.
 		if ($type instanceof CompoundType && !($type instanceof AccessoryType) && method_exists($type, 'getTypes')) {
 			return new MixedType();
 		}

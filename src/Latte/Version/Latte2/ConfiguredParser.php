@@ -5,7 +5,7 @@ namespace OriPhpstan\Nette\Latte\Version\Latte2;
 use Latte\Parser;
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 
-// A Latte 2 parser set up as the project engine's: its content type and its parser's default syntax.
+/** A Latte 2 parser set up as the project engine's: its content type and its parser's default syntax. */
 final class ConfiguredParser
 {
 

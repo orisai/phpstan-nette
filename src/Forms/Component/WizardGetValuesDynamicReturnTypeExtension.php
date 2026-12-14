@@ -11,10 +11,8 @@ use PHPStan\Type\DynamicMethodReturnTypeExtension;
 use PHPStan\Type\Type;
 
 /**
- * getValues() on a @form-wizard-tagged component aggregates the steps indexed by step
- * number. The extension is bound to the broad UI component base; ContainerModel gates
- * on the @form-wizard tag, so only tagged wizards are shaped and every other component
- * keeps its native return type.
+ * getValues() of a component tagged as a wizard: the steps' values indexed by step number; only tagged wizards are
+ * shaped, every other component keeps its native return type.
  */
 final class WizardGetValuesDynamicReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {
@@ -27,8 +25,7 @@ final class WizardGetValuesDynamicReturnTypeExtension implements DynamicMethodRe
 
 	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model)
 	{
-		// PHPStan builds type extensions with the container, before the reflection provider knows the
-		// analysed paths (and in the stub validator's container too), so validate on first use.
+		// Validated on first use: PHPStan builds extensions before the reflection provider knows the analysed paths.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->model = $model;

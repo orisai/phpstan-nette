@@ -31,10 +31,8 @@ use function in_array;
 use function strtolower;
 
 /**
- * The type of an argument written as a literal - a scalar, `true`, `false`, `null`, a class constant, an array of
- * them, a static call whose declared return type is one constant value - without a scope, as the trace has none; null
- * for anything else, which a reader takes as unknown. The files declaring a constant read (its initialiser's too) and
- * the class of a static call are recorded as what the answer depends on.
+ * The type of an argument written as a literal (a scalar, a class constant, an array of them, a static call returning
+ * one constant value) without a scope, recording the files and classes the answer depends on.
  */
 final class LiteralTypes
 {
@@ -56,6 +54,9 @@ final class LiteralTypes
 		$this->overrides = $overrides;
 	}
 
+	/**
+	 * @return Type|null null for anything but a literal, which a reader takes as unknown
+	 */
 	public function of(Expr $expr, Frame $frame): ?Type
 	{
 		if ($expr instanceof String_) {
@@ -145,7 +146,9 @@ final class LiteralTypes
 		return null;
 	}
 
-	// The literal string an argument is, null for any other.
+	/**
+	 * The literal string an argument is, null for any other.
+	 */
 	public function stringOf(Expr $expr, Frame $frame): ?string
 	{
 		$type = $this->of($expr, $frame);

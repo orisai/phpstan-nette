@@ -41,26 +41,17 @@ use function strtolower;
 
 /**
  * What the code of the function holding a component read says at the read's point, read syntactically from the
- * statements that certainly ran before it: the statement lists enclosing the read (function body, branch arm, loop
- * body, closure body, …) and, in each, the statements before the one holding the read. A statement inside an earlier
- * branch, loop or closure is not one of them. A closure runs after it was created, so what ran before its creation ran
- * before a read inside it; components are taken as not removed in between, as the shapes are (ruling 2026-11-23). The
- * statements holding a node are the tracing core's (`VariableEffects::structure()`).
+ * statements that certainly ran before it in each statement list enclosing the read.
  */
 final class ReadPoint
 {
 
 	/**
-	 * Whether a statement that certainly ran before the read added the name on the read's receiver
-	 * (`$form->addText('x'); … $form['x']`, also in every arm of an `if` with an `else`), also through a variable holding
-	 * a container of it (`$c = $form->addContainer('c'); $c->addText('x'); … $form['c']['x']`), with neither the
-	 * receiver's variables written nor a child removed in between. Whatever the shape the receiver had before, the name is
-	 * there after such an add. With $complete (which completes the scope tier of the body holding the read, when it
-	 * can), a variable passed by reference in between that the call may write changes it too; a trait method's tier is
-	 * the one of the class the read is in ($context), none without it.
+	 * Whether a statement that certainly ran before the read added the name on the read's receiver, also through a variable
+	 * holding a container of it, with neither the receiver's variables written nor a child removed in between.
 	 *
 	 * @param array<Stmt> $fileStmts
-	 * @param (callable(VariableEffects, ClassLike|null, string|null): bool)|null $complete
+	 * @param (callable(VariableEffects, ClassLike|null, string|null): bool)|null $complete completes the scope tier of the body holding the read, so a variable passed by reference in between that a call may write changes the receiver too; a trait method's tier is that of the class the read is in ($context)
 	 * @param (callable(ClassLike, string): bool)|null $final
 	 */
 	public static function addedBefore(
@@ -129,14 +120,10 @@ final class ReadPoint
 	}
 
 	/**
-	 * The receivers a statement certainly adds the name to once it completes: an add call (`$r->add…('name', …)…;`,
-	 * `$x = $r->add…('name', …)…;`, `$r->addComponent($c, 'name')`), a write of the child (`$r['name'] = $c;`), a call
-	 * `$this->m($r)` of a method of the class that cannot be overridden (private, final, of a final class, or one $final
-	 * tells no subclass overrides) whose own statements certainly add it to that parameter and write neither the
-	 * parameter nor remove a child, and an `if` with an `else` every arm of which adds it in a statement of its own or
-	 * leaves the function.
+	 * The receivers a statement certainly adds the name to once it completes: an add call, a write of the child, a call
+	 * of a method that cannot be overridden adding it to that parameter, or an `if` with an `else` adding it in every arm.
 	 *
-	 * @param (callable(ClassLike, string): bool)|null $final
+	 * @param (callable(ClassLike, string): bool)|null $final tells which methods no subclass overrides
 	 * @return non-empty-list<Expr>|null
 	 */
 	private static function certainAdds(
@@ -296,12 +283,11 @@ final class ReadPoint
 			: null;
 	}
 
-	// Whether the method of the scope's class, the one holding the read, runs as written: unless a scanned subclass of
-	// the closed project overrides it or a counted test double replaces it (as HierarchyOverrides::subclassed()), the
-	// dependency of the answer recorded on the scope.
-
 	/**
-	 * @return (callable(ClassLike, string): bool)|null
+	 * Whether a method of the scope's class runs as written: unless a scanned subclass of the closed project overrides it
+	 * or a counted test double replaces it, the dependency of the answer recorded on the scope.
+	 *
+	 * @return (callable(ClassLike, string): bool)|null null outside a class
 	 */
 	public static function finality(?Finality $finality, Scope $scope): ?callable
 	{
@@ -325,9 +311,7 @@ final class ReadPoint
 
 	/**
 	 * Whether a statement that certainly ran before the read evaluates a throwing component read $matches accepts
-	 * unconditionally: the statement's expression, or the value it assigns, is a chain of calls, property and offset
-	 * reads ending in it (`$form['x']->getValue();`, `$c = $form['x'];`). A try before the read whose catches all leave
-	 * the function and which has no finally counts with its own statements, so a read there proved the component.
+	 * unconditionally, as a chain ending in it; a try whose catches all leave the function and with no finally counts too.
 	 *
 	 * @param array<Stmt> $fileStmts
 	 * @param callable(Expr): bool $matches
@@ -407,9 +391,8 @@ final class ReadPoint
 	}
 
 	/**
-	 * The read a variable is an alias of: its only write in the function is `$v = <read>;`, a statement that certainly
-	 * ran before the read, of a component read by literal names on `$this` or on a variable the function never writes
-	 * (`$edit = $form['inline_edit']`).
+	 * The read a variable is an alias of: its only write in the function is `$v = <read>;`, certainly run before the read,
+	 * of a component read by literal names on `$this` or on a variable the function never writes.
 	 *
 	 * @param array<Stmt> $fileStmts
 	 */
@@ -542,10 +525,10 @@ final class ReadPoint
 		return null;
 	}
 
-	// The innermost closure whose own body evaluates the node, or the arrow function holding it, created in a body's
-	// statements, with its variable effects and those of the body creating it.
-
 	/**
+	 * The innermost closure whose own body evaluates the node, or the arrow function holding it, created in a body's
+	 * statements, with its variable effects and those of the body creating it.
+	 *
 	 * @param array<Stmt> $stmts
 	 * @return array{Closure|ArrowFunction, VariableEffects, VariableEffects}|null
 	 */
@@ -597,8 +580,10 @@ final class ReadPoint
 		return $chain;
 	}
 
-	// The function, method or property hook the body declares whose span holds the node (a method of an anonymous class
-	// included: its statements are its own).
+	/**
+	 * The function, method or property hook the body declares whose span holds the node, a method of an anonymous class
+	 * included.
+	 */
 	private static function declarationAround(VariableEffects $body, Node $read): ?Declaration
 	{
 		$start = $read->getStartFilePos();
@@ -643,10 +628,10 @@ final class ReadPoint
 		return $before;
 	}
 
-	// A closure between a variable and a read of it sees the variable only as a by-value capture it does not write, or
-	// `$this`.
-
 	/**
+	 * Whether each closure between a variable and a read of it sees the variable only as a by-value capture it does not
+	 * write, or as `$this`.
+	 *
 	 * @param list<Closure|ArrowFunction> $closures
 	 */
 	private static function seenThrough(array $closures, Expr $receiver): bool
@@ -694,7 +679,9 @@ final class ReadPoint
 		return true;
 	}
 
-	// The add call of a statement `$r->add…('name', …)…;` or `$x = $r->add…('name', …)…;`, its chain's root call.
+	/**
+	 * The add call of a statement `$r->add…('name', …)…;` or `$x = $r->add…('name', …)…;`, its chain's root call.
+	 */
 	private static function addCall(Expr $expr, string $name): ?MethodCall
 	{
 		if ($expr instanceof Assign) {
@@ -885,7 +872,9 @@ final class ReadPoint
 		return $scope === null ? [] : Selection::writesOf($scope)[$name] ?? [];
 	}
 
-	// The variable a component read by literal names is rooted at (`$form['a']['b']`, `$this->getComponent('a')`).
+	/**
+	 * The variable a component read by literal names is rooted at (`$form['a']['b']`, `$this->getComponent('a')`).
+	 */
 	private static function readRoot(Expr $expr): ?string
 	{
 		while (true) {

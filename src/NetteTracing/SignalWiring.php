@@ -28,12 +28,10 @@ use function preg_match;
 use function spl_object_id;
 use function strtolower;
 
-// The callbacks a class wires to the form and button events nette/application fires while it processes a signal
-// (`$form->onSuccess[] = [$this, 'saved']`, `$button->onClick[] = function () {…}`), and to an event of another object
-// (`$grid->onReload[] = function () {…}`, a component its factory creates, whose signal may fire it in the same
-// request), read by one pass over each body of the class: its own and inherited first-party methods, the private ones
-// of its ancestors, and the overridden ones a `parent::` call of them reaches.
 /**
+ * The callbacks a class wires to the form and button events nette/application fires while it processes a signal, and
+ * to an event of another object, read by one pass over each body of the class.
+ *
  * @phpstan-type Collected array{targets: list<array{string, bool}>, closures: list<array{Closure|ArrowFunction, bool}>, parents: list<string>}
  *
  * @implements BodyCollector<Collected>

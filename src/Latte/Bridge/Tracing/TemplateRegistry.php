@@ -13,9 +13,10 @@ use function ksort;
 use function serialize;
 use const SORT_STRING;
 
-// registers it (and, when not, why a path lacks it), each variable assigned with the union of its assigned types, the
-// registrations opening a set, and its file.
 /**
+ * What the paths register on one template object: each filter, function and tag with whether every path registers it
+ * (when not, why), each variable with the union of its assigned types, the registrations opening a set, and its file.
+ *
  * @phpstan-type Registration array{always: bool, fact: CallableFact, reason: string|null}
  * @phpstan-type Assignment array{always: bool, type: Type, reason: string|null}
  * @phpstan-type Opening array{type: self::FILTER|self::FUNCTION|self::TAG|self::VARIABLE, reason: CallableFact::OPEN_*, method: string}
@@ -80,11 +81,9 @@ final class TemplateRegistry
 		return new self([self::FILTER => [], self::FUNCTION => [], self::TAG => []], [], [], null);
 	}
 
-	// Where the template object was created and of which class, one per creation the paths joined here took; none for
-	// the renderer's own template and an object the trace did not see created.
-
 	/**
-	 * @return list<Creation>
+	 * @return list<Creation> where the template object was created and of which class, one per creation the paths
+	 *   joined here took; none for the renderer's own template and an object the trace did not see created
 	 */
 	public function getCreations(): array
 	{
@@ -109,7 +108,9 @@ final class TemplateRegistry
 		);
 	}
 
-	// The template object another one is replaced with brings where it was created and its file.
+	/**
+	 * The registry with where the replacing template object was created and its file.
+	 */
 	public function withObjectOf(self $other): self
 	{
 		return new self(
@@ -178,7 +179,9 @@ final class TemplateRegistry
 		return new self($callables, $this->variables, $this->openings, $this->file, $this->creations, $this->fileSite);
 	}
 
-	// An assignment replaces what the path had: the variable is defined from here on, with the assigned type.
+	/**
+	 * An assignment replaces what the path had: the variable is defined from here on, with the assigned type.
+	 */
 	public function withVariable(string $name, Type $type): self
 	{
 		$variables = $this->variables;
@@ -215,7 +218,9 @@ final class TemplateRegistry
 		return new self($this->callables, $this->variables, $openings, $this->file, $this->creations, $this->fileSite);
 	}
 
-	// The setFile() site (LatteTraceHooks::getSites()) that set the file last, null where none did.
+	/**
+	 * @return string|null the setFile() site that set the file last, null where none did
+	 */
 	public function getFileSite(): ?string
 	{
 		return $this->fileSite;
@@ -229,8 +234,10 @@ final class TemplateRegistry
 		return new self($this->callables, $this->variables, $this->openings, $file, $this->creations, $site);
 	}
 
-	// A path without this template object at all joins as one that registered nothing on it. Different files join as
-	// the alternatives of both, or, joining paths kept apart by their files, as an unknown one.
+	/**
+	 * The registries of two joined paths; a path without the template object registered nothing on it. Different files
+	 * join as the alternatives of both, or, joining paths kept apart by their files, as an unknown one.
+	 */
 	public function joinedWith(?self $other, string $reason, bool $apart = false): self
 	{
 		$other ??= self::empty();
@@ -255,7 +262,9 @@ final class TemplateRegistry
 		);
 	}
 
-	// What either registry has: always where one of them always has it.
+	/**
+	 * What either registry has: always where one of them always has it.
+	 */
 	public function orWith(self $other): self
 	{
 		$left = $this;
@@ -292,7 +301,9 @@ final class TemplateRegistry
 		return $left;
 	}
 
-	// Everything registered, only maybe: what a replaced template object held.
+	/**
+	 * Everything registered, only maybe: what a replaced template object held.
+	 */
 	public function loweredAll(string $reason): self
 	{
 		$callables = [];
@@ -311,9 +322,9 @@ final class TemplateRegistry
 		return new self($callables, $variables, $this->openings, $this->file, $this->creations, $this->fileSite);
 	}
 
-	// Registered on a path where the other lacks it, or only maybe: maybe, keeping the first reason.
-
 	/**
+	 * A registration on a path where the other lacks it, or only maybe: maybe, keeping the first reason.
+	 *
 	 * @param Registration $registration
 	 * @return Registration
 	 */

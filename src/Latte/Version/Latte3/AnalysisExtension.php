@@ -13,10 +13,10 @@ use stdClass;
 use function array_keys;
 use function is_callable;
 
-// Registered last, so its parsers win Latte's last-registration-wins tag dispatch
-// (TemplateParser::addTags()): every tag the other extensions register is re-registered through
-// TagRecorder, the declaration tags are re-implemented to record their arguments and every claimed
-// unknown name gets a passthrough parser.
+/**
+ * Registered last, so its parsers win Latte's tag dispatch: re-registers every tag through TagRecorder, records
+ * the declaration tags' arguments and gives every claimed unknown name a passthrough parser.
+ */
 final class AnalysisExtension extends Extension
 {
 
@@ -78,10 +78,8 @@ final class AnalysisExtension extends Extension
 			$tags[$name] = $paired ? PassthroughTagParser::paired() : PassthroughTagParser::unpaired();
 		}
 
-		// An n:-prefixed registration is attribute-only and gets no inner-/tag- variants of its own
-		// (TemplateParser::addTags() derives those for generator TAG parsers only), while
-		// TemplateParserHtml matches n:inner-x by the "inner-x" key and then parses it with the "x"
-		// parser - so all three names are registered.
+		// An n:-prefixed registration gets no inner-/tag- variants, and TemplateParserHtml parses n:inner-x by the "x"
+		// parser under the "inner-x" key, so all three names are registered.
 		foreach (array_keys($this->passthroughAttributes) as $name) {
 			foreach ([$name, 'inner-' . $name, 'tag-' . $name] as $attribute) {
 				$tags['n:' . $attribute] = PassthroughTagParser::paired();

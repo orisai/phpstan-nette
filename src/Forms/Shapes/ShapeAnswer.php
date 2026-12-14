@@ -31,37 +31,35 @@ final class ShapeAnswer
 		$this->handedPaths = $handedPaths;
 	}
 
-	// The components of the class a helper's form is held at on every call handing it the form, empty where a call hands
-	// it one no component holds or the answer is no helper's.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the components of the class a helper's form is held at on every call handing it the form,
+	 *     empty where a call hands it one no component holds or the answer is no helper's
 	 */
 	public function getHandedPaths(): array
 	{
 		return $this->handedPaths;
 	}
 
-	// Null where the trace knows no form there.
+	/**
+	 * Null where the trace knows no form there.
+	 */
 	public function getShape(): ?FormShape
 	{
 		return $this->shape;
 	}
 
-	// The first-party files the answer was read from: an edit of one may change it.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the first-party files the answer was read from: an edit of one may change it
 	 */
 	public function getReadFiles(): array
 	{
 		return $this->readFiles;
 	}
 
-	// What a reader of the answer depends on, as DependencyRecorder records it: the first-party files read, those the
-	// value resolution read and the classes found absent.
-
 	/**
+	 * What a reader of the answer depends on, as DependencyRecorder records it: the first-party files read, those the
+	 * value resolution read and the classes found absent.
+	 *
 	 * @return array<string, string>
 	 */
 	public function getDependencies(): array

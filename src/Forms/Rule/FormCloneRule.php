@@ -54,12 +54,10 @@ use function strncmp;
 use function strpos;
 use function strtolower;
 
-// nette/forms' Container::__clone() throws on every supported line (FormCloneVendorTest): a clone of a form, a container
-// or a replicator always throws, unless a __clone() on the way does not call its parent's; a component-model container
-// clones its attached children, so a control that may hold a form may throw, and throws where the component trace proves
-// a form attached to it, or under its children, at the clone.
-
 /**
+ * Reports a clone of a form, a container or a replicator, which nette/forms' Container::__clone() makes throw, and of a
+ * control that may hold one, certain where the component trace proves a form attached at the clone.
+ *
  * @implements MultipleNodeTypesRule<Expr>
  */
 final class FormCloneRule implements MultipleNodeTypesRule
@@ -254,10 +252,10 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		];
 	}
 
-	// Whether code outside the class removes the form is known only once every file is analysed: the clone is judged at
-	// the end of the run by the removals collected (TypedCloneJudgementRule).
-
 	/**
+	 * Pends the clone to the end of the run, where the removals collected decide whether code outside the class removes the
+	 * form.
+	 *
 	 * @param list<string> $classes
 	 * @param array{non-empty-list<string>, list<string>} $constructed
 	 */
@@ -383,15 +381,12 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return [$certain > 0 || $possible ? self::POSSIBLE : null, $controls, $controls && !$otherwise && $certain === 0];
 	}
 
-	// The classes of the forms containers the component trace proves attached at the clone to every object it copies, on
-	// every path reaching it (added or created through a factory before it, as a child or under children), where the
-	// clone is the whole expression, the assigned value or the returned value of its statement and every class the value
-	// and the children between may be reaches the component model's __clone(); null otherwise. Asked for a control whose
-	// factories attach no form too.
-
 	/**
+	 * The classes of the forms containers the component trace proves attached at the clone to every object it copies, on
+	 * every path reaching it, where the clone is the whole operation of its statement and reaches the component model's.
+	 *
 	 * @param list<string> $classes
-	 * @return non-empty-list<string>|null
+	 * @return non-empty-list<string>|null null otherwise, also for a control whose factories attach no form
 	 */
 	private function attachedForms(Expr $node, array $classes, Scope $scope): ?array
 	{
@@ -404,12 +399,12 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return $copied === null ? null : $copied[0];
 	}
 
-	// A clone of `$this` the trace proves where the children `$this` may hold under a name are forms, which the end of the
-	// run judges (ClonedChildren::deferredAt()), as the clone is the whole operation of its statement; null otherwise.
-
 	/**
+	 * The forms of a clone of `$this` the trace proves, where the children `$this` may hold under a name are forms the end
+	 * of the run judges, the clone being the whole operation of its statement.
+	 *
 	 * @param list<string> $classes
-	 * @return array{non-empty-list<non-empty-list<array{string|null, list<string>}>>|null, array<string, array{list<string>, list<string>, list<string>}>, list<string>, list<string>}|null
+	 * @return array{non-empty-list<non-empty-list<array{string|null, list<string>}>>|null, array<string, array{list<string>, list<string>, list<string>}>, list<string>, list<string>}|null null otherwise
 	 */
 	private function waitingForms(Expr $node, array $classes, Scope $scope): ?array
 	{
@@ -420,13 +415,12 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return $this->clonedChildren->deferredAt($node, $scope);
 	}
 
-	// The classes of the forms containers the construction of the value's final classes attaches to it and of the
-	// children between, where every class the value and the children between may be reaches the component model's
-	// __clone() (ClonedChildren); null otherwise.
-
 	/**
+	 * The classes of the forms containers the construction of the value's final classes attaches to it and to the children
+	 * between, where every class of them reaches the component model's __clone().
+	 *
 	 * @param list<string> $classes
-	 * @return array{non-empty-list<string>, list<string>}|null
+	 * @return array{non-empty-list<string>, list<string>}|null null otherwise
 	 */
 	private function constructedForms(Expr $node, array $classes, Scope $scope): ?array
 	{
@@ -462,9 +456,9 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return $copied;
 	}
 
-	// Every class the value may be is a component-model container whose __clone() reaches the component model's.
-
 	/**
+	 * Whether every class the value may be is a component-model container whose __clone() reaches the component model's.
+	 *
 	 * @param list<string> $classes
 	 */
 	private function copiesChildren(array $classes): bool
@@ -488,18 +482,12 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return true;
 	}
 
-	// The classes of the forms container whose monitor() callback clones the ancestor it receives, and whether that
-	// ancestor is its parent: the callback runs with the forms container attached under that ancestor
-	// (FormCloneVendorTest), whose clone reaches it only through children cloning theirs, so it is proven only where the
-	// form is a child of `$this` read by a literal name and `$this` is of the monitored class. The clone is the first
-	// parameter of the closure or arrow function handed as the attached handler, no write of it and no call before the
-	// clone in the callback, the whole operation of its statement; the receiver of monitor() is typed in the callback
-	// (`$this`, a child or property of it, a variable it captures by value), every class of it a forms container keeping
-	// nette/forms' __clone(); null otherwise.
-
 	/**
+	 * The classes of the forms container whose monitor() callback clones the ancestor it receives, and whether that
+	 * ancestor is its parent; proven only for a child of `$this` read by a literal name, `$this` of the monitored class.
+	 *
 	 * @param list<string> $classes
-	 * @return array{non-empty-list<string>, bool}|null
+	 * @return array{non-empty-list<string>, bool}|null null otherwise
 	 */
 	private function monitoringForms(Expr $node, Expr $cloned, array $classes, Scope $scope): ?array
 	{
@@ -559,8 +547,10 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return [$receivers, self::monitorsParent($call, $scope)];
 	}
 
-	// monitor() is called on a child `$this` holds under a literal name, for a class `$this` is of: the closest ancestor
-	// of that class is `$this`, the child's parent.
+	/**
+	 * Whether monitor() is called on a child `$this` holds under a literal name, for a class `$this` is of: the closest
+	 * ancestor of that class is then `$this`, the child's parent.
+	 */
 	private static function monitorsParent(MethodCall $call, Scope $scope): bool
 	{
 		$receiver = $call->var;
@@ -598,8 +588,10 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return count($monitored) === 1 && $scope->getClassReflection()->is($monitored[0]->getValue());
 	}
 
-	// In the closure's body, the clone is the whole operation of its statement, no call runs before it, and the parameter
-	// holds what the callback was handed.
+	/**
+	 * Whether, in the closure's body, the clone is the whole operation of its statement, no call runs before it, and the
+	 * parameter holds what the callback was handed.
+	 */
 	private function runsFirst(Expr $node, string $parameter, VariableEffects $body, Scope $scope): bool
 	{
 		$flow = $body->flow();
@@ -649,10 +641,10 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return null;
 	}
 
-	// The callback's scope types the receiver as monitor() is called on it: `$this` in a closure binding it, or a child
-	// or property of it read by literal names, or a variable an arrow function captures, or a closure by value.
-
 	/**
+	 * Whether the callback's scope types the receiver as monitor() is called on it: `$this` in a closure binding it, a child
+	 * or property of it read by literal names, a variable an arrow function captures, or a closure captures by value.
+	 *
 	 * @param Closure|ArrowFunction $callback
 	 */
 	private static function seenInCallback(Expr $receiver, Expr $callback): bool
@@ -691,7 +683,9 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return false;
 	}
 
-	// Nothing of the statement runs before the clone: the trace answers for the state before the statement.
+	/**
+	 * Whether nothing of the statement runs before the clone, so the trace's state before the statement is the clone's.
+	 */
 	private function isWholeOperation(Expr $node, Scope $scope): bool
 	{
 		$structure = ReadPoint::structureAround($this->model->fileStatements($scope), $node);
@@ -728,8 +722,11 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return $expr === $node;
 	}
 
-	// Whether the class's __clone() reaches the one the target class declares: true where every override on the way
-	// calls its parent's, false where one does not, null where a body cannot be read.
+	/**
+	 * Whether the class's __clone() reaches the one the target class declares.
+	 *
+	 * @return bool|null true where every override on the way calls its parent's, false where one does not, null where a body cannot be read
+	 */
 	private function reaches(ClassReflection $class, string $target): ?bool
 	{
 		for ($depth = 0; $depth < 16; $depth++) {
@@ -774,9 +771,10 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		) !== null;
 	}
 
-	// A control holds a form only once something attached it: a factory of one, or a method of the class adding one; in a
-	// closed project also one of a concrete scanned subclass, which a value of the class may be
-	// (ClonedChildren::concreteSubclasses()).
+	/**
+	 * Whether a control may hold a form: a factory of one or a method of the class attaches it, in a closed project also one
+	 * of a concrete scanned subclass, which a value of the class may be.
+	 */
 	private function mayHoldForm(ClassReflection $class, Scope $scope): bool
 	{
 		if (self::declaresFormFactory($class)) {
@@ -812,8 +810,10 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		return false;
 	}
 
-	// Inside a try whose catch takes the exception, in a method, a function, a closure or a file's top level (directly,
-	// not from a closure the try creates).
+	/**
+	 * Whether the clone is inside a try whose catch takes the exception, in a method, a function, a closure or a file's top
+	 * level (directly, not from a closure the try creates).
+	 */
 	private function caught(Expr $node, Scope $scope): bool
 	{
 		$structure = ReadPoint::structureAround($this->model->fileStatements($scope), $node);

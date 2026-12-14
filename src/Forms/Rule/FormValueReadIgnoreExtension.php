@@ -11,7 +11,9 @@ use PHPStan\Analyser\IgnoreErrorExtension;
 use PHPStan\Analyser\Scope;
 use function in_array;
 
-// PHPStan's own finding of a missing offset or property where FormValueReadRule reports the read with its cause.
+/**
+ * Ignores PHPStan's own finding of a missing offset or property where FormValueReadRule reports the read with its cause.
+ */
 final class FormValueReadIgnoreExtension implements IgnoreErrorExtension
 {
 

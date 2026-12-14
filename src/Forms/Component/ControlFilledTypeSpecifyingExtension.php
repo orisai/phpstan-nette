@@ -17,10 +17,10 @@ use PHPStan\Type\MethodTypeSpecifyingExtension;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\TypeCombinator;
 
-// Inside `if ($control->isFilled())` the control's getValue() is none of the values isFilled() is false for, by the
-// class declaring it (ControlClassValues). The call itself is the root of the narrowing, so the impossible-check rules
-// never take a check as always true; isRequired() narrows nothing: a required control outside the validation scope of
-// the button submitting the form, or disabled, is empty in a validated context too (ControlClassValuesRuntimeParityTest).
+/**
+ * Inside `if ($control->isFilled())` the control's getValue() is none of the values isFilled() is false for, by the
+ * class declaring it.
+ */
 final class ControlFilledTypeSpecifyingExtension implements MethodTypeSpecifyingExtension, TypeSpecifierAwareExtension
 {
 

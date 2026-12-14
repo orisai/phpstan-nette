@@ -11,11 +11,10 @@ use function array_key_exists;
 use function array_merge;
 use function sprintf;
 
-// Intra-target override matrix: compares each target's own NATIVE declaration (definition param
-// type for a block, {templateType}-derived property type for a file) against its own PHPDoc-style
-// OVERRIDE ({varType}), depth-0 both sides. This never looks at include edges or call sites -
-// IncludeContractChecker's "does the edge provide what's declared" question is orthogonal to this
-// checker's "does the declaration override its own native type sensibly" one.
+/**
+ * Compares a template's native declarations (a `{define}` param type, a `{templateType}` property type) with its
+ * own `{varType}` overrides of them.
+ */
 final class DeclarationConsistencyChecker
 {
 
@@ -36,13 +35,8 @@ final class DeclarationConsistencyChecker
 		$this->allowNarrowingOverride = $allowNarrowingOverride;
 	}
 
-	// $declarations is the caller's own already-scanned Declarations (LatteRoutingParser::
-	// parseLatteFile() has already read $absoluteFile and scanned it by the time it calls this) -
-	// this checker never touches the filesystem itself, matching IncludeContractChecker's own
-	// fully-precomputed-input shape. $absoluteFile is still needed to key into TemplateEdgeIndex's
-	// own (separately cached) per-file facts for the block side.
-
 	/**
+	 * @param Declarations $declarations the declarations the caller scanned of the file
 	 * @return list<Diagnostic>
 	 */
 	public function check(Declarations $declarations, string $absoluteFile, string $projectRelativePath): array
@@ -59,8 +53,7 @@ final class DeclarationConsistencyChecker
 	private function checkFile(Declarations $declarations, string $projectRelativePath): array
 	{
 		$templateTypeClass = $declarations->getTemplateTypeClass();
-		// orisai.nette.latte.unknownType already covers an unknown {templateType} class, reported once by
-		// DeclarationInjector for the declaring file.
+		// An unknown class is reported by DeclarationInjector only.
 		$nativeTypes = $templateTypeClass === null
 			? null
 			: $this->index->getTemplateClassProperties()->of($templateTypeClass);
@@ -76,10 +69,7 @@ final class DeclarationConsistencyChecker
 				continue;
 			}
 
-			// A property PropertyTypeResolver could only resolve to 'mixed' (no native type hint,
-			// no @var docblock) has no real native type to override - same non-conflict rule as a
-			// block param without a type hint below, one level up (a genuinely-`mixed`-typed
-			// property is indistinguishable from an untyped one at this resolver's precision).
+			// A `mixed` property is indistinguishable from an untyped one, which has no native type to override.
 			if (!array_key_exists($name, $nativeTypes) || $nativeTypes[$name] === 'mixed') {
 				continue;
 			}
@@ -105,9 +95,6 @@ final class DeclarationConsistencyChecker
 
 		$diagnostics = [];
 		foreach ($blockDeclaredVars as $blockName => $overrides) {
-			// {block} never carries params (DeclarationScanner::scanDefine() always yields an
-			// empty list for it) - a pure {block} body varType has no native counterpart to
-			// compare against, so it's a plain declaration, never an override.
 			$nativeTypes = [];
 			foreach ($defineParams[$blockName] ?? [] as [$type, $paramName]) {
 				$nativeTypes[$paramName] = $type;
@@ -117,9 +104,7 @@ final class DeclarationConsistencyChecker
 			$targetLabel = $projectRelativePath . '#' . $blockName;
 
 			foreach ($overrides as $varName => $overrideType) {
-				// Own param present but WITHOUT a type hint (bare `$x`) is §2's contract
-				// declaration channel (the varType supplies the block's only type for that
-				// param), not an override of anything - never a conflict.
+				// For an untyped param the varType is the param's only type, not an override.
 				if (!array_key_exists($varName, $nativeTypes) || $nativeTypes[$varName] === null) {
 					continue;
 				}

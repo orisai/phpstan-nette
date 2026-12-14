@@ -34,8 +34,7 @@ final class FormGetValuesDynamicReturnTypeExtension implements DynamicMethodRetu
 
 	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model)
 	{
-		// PHPStan builds type extensions with the container, before the reflection provider knows the
-		// analysed paths (and in the stub validator's container too), so validate on first use.
+		// Validated on first use: PHPStan builds extensions before the reflection provider knows the analysed paths.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->model = $model;
@@ -52,8 +51,7 @@ final class FormGetValuesDynamicReturnTypeExtension implements DynamicMethodRetu
 
 		$name = $methodReflection->getName();
 
-		// getValues() delegates to getUntrustedValues(); getUnsafeValues() is a
-		// deprecated alias. All three share one data shape, so we type them equally.
+		// getValues() delegates to getUntrustedValues() and getUnsafeValues() is its deprecated alias: one data shape.
 		return $name === 'getValues'
 		|| $name === 'getUntrustedValues'
 		|| $name === 'getUnsafeValues';
@@ -105,11 +103,8 @@ final class FormGetValuesDynamicReturnTypeExtension implements DynamicMethodRetu
 		}
 
 		if (!FormValuesProjector::isUniversalCrate($returnKind)) {
-			// A custom mapped type (DTO): PHPStan types it natively from the class's
-			// declared properties (reading is covered); FormValuesMappedTypeRule checks
-			// the write. phpstan-nette's getValues() extension is disabled, so we must
-			// supply the class type ourselves instead of letting it fall back to
-			// object|array. The form's shape goes with it, for the reads of its properties.
+			// A mapped type: phpstan-nette's getValues() extension is disabled, so the class type is supplied here, with the
+			// form's shape for the reads of its properties.
 			$shape = $this->model->resolveFormShapeFromExpression($methodCall->var, $scope);
 
 			return $shape === null
@@ -131,16 +126,16 @@ final class FormGetValuesDynamicReturnTypeExtension implements DynamicMethodRetu
 			return new FormMappedValuesType($shape->getMappedType(), $shape);
 		}
 
-		// phpstan-nette's getValues() extension is disabled, so for forms we cannot
-		// shape we replicate its plain crate result rather than losing the typing.
+		// phpstan-nette's getValues() extension is disabled, so a form with no shape gets its plain crate result here.
 		return $shape === null
 		? new ObjectType($returnKind)
 		: FormValuesProjector::projectObject($shape, $returnKind, $filled);
 	}
 
 	/**
-	 * The container requested: self::ARRAY for the array form, otherwise the class
-	 * name of the object form (ArrayHash / stdClass crate, or a custom mapped DTO).
+	 * The container requested.
+	 *
+	 * @return string self::ARRAY for the array form, otherwise the class of the object form (an ArrayHash or stdClass crate, or a mapped DTO)
 	 */
 	private function returnKind(MethodCall $methodCall, Scope $scope): string
 	{

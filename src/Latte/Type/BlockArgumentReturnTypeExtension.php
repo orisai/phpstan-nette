@@ -15,10 +15,10 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function count;
 
-// A block parameter Latte binds from arguments unpacking an array: the value at its position, else at its name, when
-// every array the arguments' type proves certainly has one of them. Anything less is left open - a key that might be
-// missing may leave the parameter's default, and IncludeContractChecker reports what is missing, certainly or
-// possibly.
+/**
+ * A block parameter Latte binds from arguments unpacking an array: the value at its position, else at its name, when
+ * every array the arguments' type proves certainly has one of them.
+ */
 final class BlockArgumentReturnTypeExtension implements DynamicStaticMethodReturnTypeExtension
 {
 

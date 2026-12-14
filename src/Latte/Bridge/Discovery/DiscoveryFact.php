@@ -21,15 +21,16 @@ final class DiscoveryFact
 
 	public const PROBE_FILE = 'file';
 
-	// The formulas' reverse operation reads a directory LISTING, which no stat re-probe can
-	// re-validate: its recorded result is TemplateDirectoryListing's digest, not a boolean.
+	/** A directory listing, recorded as TemplateDirectoryListing's digest rather than a boolean. */
 	public const PROBE_LISTING = 'listing';
 
 	public const PROBE_CONTENT = 'content';
 
-	// array-key, not string: PHP coerces a numeric view name (the 404/405 error views) to an int
-	// key on the way in, so every consumer casts it back.
-	/** @var array<array-key, list<CandidatePath>> */
+	/**
+	 * The candidates by view; PHP turns a numeric view name (an error view) into an int key, so consumers cast it back.
+	 *
+	 * @var array<array-key, list<CandidatePath>>
+	 */
 	private array $viewCandidates;
 
 	/** @var list<CandidatePath> */
@@ -38,9 +39,11 @@ final class DiscoveryFact
 	/** @var list<array{reason: string, line: int|null}> */
 	private array $opaques;
 
-	// Absolute probed paths, each tagged with the probe kind that produced its result - the same
-	// entries the PhpFactsCache envelope re-probes (by kind) at load time.
-	/** @var list<ProbeShape> */
+	/**
+	 * Absolute probed paths, each with the kind of its probe, as the PhpFactsCache envelope re-probes them.
+	 *
+	 * @var list<ProbeShape>
+	 */
 	private array $existenceSet;
 
 	/** @var list<array{path: string, file: string, line: int, reason: string}> */
@@ -81,12 +84,6 @@ final class DiscoveryFact
 		$this->existenceSet = $existenceSet;
 	}
 
-	// A setFile() or render() file some traced path renders is chosen for the view it is rendered with, however
-	// conditional its write.
-
-	// Templates a traced render names that no candidate holds yet - a literal file, a file a pattern matches -
-	// chosen for the view they are rendered with, with the probes that read them.
-
 	/**
 	 * @param DiscoveryShape $data
 	 */
@@ -114,6 +111,9 @@ final class DiscoveryFact
 	}
 
 	/**
+	 * Templates a traced render names that no candidate holds yet, chosen for the view they are rendered with, with the
+	 * probes that read them.
+	 *
 	 * @param array<array-key, list<CandidatePath>> $added view bucket => candidates
 	 * @param list<ProbeShape> $probes
 	 */
@@ -165,6 +165,9 @@ final class DiscoveryFact
 	}
 
 	/**
+	 * A setFile() or render() file some traced path renders chosen for the view it is rendered with, however
+	 * conditional its write.
+	 *
 	 * @param callable(string, string): bool $rendered view bucket, candidate path
 	 */
 	public function withRenderedCandidates(callable $rendered): self

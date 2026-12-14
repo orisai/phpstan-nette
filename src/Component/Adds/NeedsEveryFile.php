@@ -4,8 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use RuntimeException;
 
-// A worker asked about a fact whose answer depends on the facts or declarations of other files
-// (ComponentAdds::mayGiveReason()), which only the end of the run has.
+/** A worker asked about a fact whose answer depends on the facts or declarations of other files. */
 final class NeedsEveryFile extends RuntimeException
 {
 

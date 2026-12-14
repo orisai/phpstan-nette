@@ -37,12 +37,10 @@ use function count;
 use function strncmp;
 use function strtolower;
 
-// The children the code holding a read adds under a name to the read's receiver (the same expression): the method,
-// function or script top level enclosing it, its closures included, with an add method of a literal name
-// (`$c->addSelect('x')`), `$c->addComponent(new C(), 'x')` or a write `$c['x'] = new C()`. A read an add certainly made
-// exist (ReadPoint) on a container the trace cannot establish is the join of their classes, the add method's declared
-// return on the read's receiver class (else a forms container's; an add neither declares is on another kind of
-// object), and nothing where one of them is not a component class.
+/**
+ * The children the code enclosing a read (its method, function or script top level, closures included) adds under a
+ * literal name to the read's receiver, and the join of their classes.
+ */
 final class VisibleAdds
 {
 
@@ -93,10 +91,10 @@ final class VisibleAdds
 		return $type === false ? null : $type;
 	}
 
-	// The statements of the closure holding the read run in one call: an add among them before the read made the name
-	// exist on its receiver, whatever the closure is handed or captures.
-
 	/**
+	 * The innermost closure holding the read, whose statements run in one call: an add among them before the read made
+	 * the name exist on its receiver.
+	 *
 	 * @param array<Node> $root
 	 */
 	private static function innermostClosure(array $root, int $position): ?Closure

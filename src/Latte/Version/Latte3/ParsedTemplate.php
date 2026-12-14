@@ -6,10 +6,10 @@ use Latte\Compiler\Nodes\TemplateNode;
 use Latte\Engine;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 
-// The outcome of one Latte3Compiler::parse(): either the engine that produced the tree (its
-// passthrough registrations included) with the tree, the captured declarations and the tag records
-// of that parse, or the failure. The tree is the PRE-PASS tree until generate() runs the passes over
-// it in place.
+/**
+ * The outcome of one Latte3Compiler::parse(): the engine, the pre-pass tree generate() mutates in place, the
+ * captured declarations and the tag records of the parse, or the failure.
+ */
 final class ParsedTemplate
 {
 

@@ -12,8 +12,7 @@ use PHPStan\Type\Type;
 
 /**
  * A field of the values array read by a name that is not a constant is mixed, not the union of the fields the shape
- * knows: another package may have added the field read (design ruling of 2026-11-23). An ArrayHash and a mapped object
- * already read such a name as mixed.
+ * knows: another package may have added the field read.
  */
 final class DynamicValueReadTypeResolver implements ExpressionTypeResolverExtension
 {

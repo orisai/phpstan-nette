@@ -35,28 +35,8 @@ use const T_STRING;
 use const T_WHITESPACE;
 
 /**
- * The freshness gate over everything this extension copied out of, or keyed off, Nette's own source.
- *
- * Two things rot when nette/forms is upgraded, and both rot SILENTLY:
- *
- *  - control-value-types.stub REDECLARES vendor control classes to carry their form tags, and a
- *    PHPStan stub does not merge with the docblock it redeclares, it REPLACES it. Every vendor
- *    property or method tag on a stubbed class is therefore dropped unless the stub restates it —
- *    as already happened once here, to ChoiceControl's declared items property. A vendor upgrade
- *    that ADDS such a tag drops it again, silently.
- *  - FormValueTypeCatalog is keyed by Nette\Forms\Container's factory METHOD NAMES, and the control
- *    class behind each of them is read live off that method's declared return type. A factory Nette
- *    renames, drops, or stops giving a control return type turns its catalog entry inert; nothing
- *    else in the tree would notice.
- *
- * Both sources are read as SOURCE TEXT. Native reflection is used only to LOCATE a vendor file (and
- * the result is required to sit inside the vendor package), never to answer a docblock question:
- * once a stub is applied, PHPStan's reflection answers with the STUB's docblock, so a check that
- * asked reflection would compare the stub against itself and could never fail.
- *
- * What is deliberately NOT checked: a vendor factory the catalog does not list. Nette gaining an
- * add* method is a feature request, not a stale copy — the control degrades honestly and failing a
- * routine `composer update` over it would train the reader to ignore this gate.
+ * The freshness gate over the stub and catalog facts copied out of, or keyed off, Nette's own source, read as source
+ * text.
  */
 final class VendorCatalogFreshness
 {
@@ -76,20 +56,17 @@ final class VendorCatalogFreshness
 		. ' to the factory Nette declares now, or drop it, then re-run this check.';
 
 	/**
-	 * Member tags whose loss a redeclaring stub causes, and the group its NAME is captured in.
-	 * Nette's own `@property-deprecated` is not a PHPStan tag, so a redeclaration drops nothing there.
+	 * Member tags a redeclaring stub drops, capturing the member name.
 	 */
 	private const MEMBER_TAGS = '~^@(property-read|property-write|property|method)(?![\w-])[^$]*(?:\$(\w+)|\b(\w+)\s*\()~';
 
 	/**
-	 * Where the files being GATED are read from. Defaults to the project itself; a test points it at
-	 * a throwaway copy so a mutation can be introduced without touching the real tree.
+	 * Where the gated files are read from: the project itself, or a test's throwaway copy.
 	 */
 	private string $root;
 
 	/**
-	 * Where the gated vendor source is read from. Defaults to the installed package; a test points
-	 * it at a throwaway copy, like the root.
+	 * Where the gated vendor source is read from: the installed package, or a test's throwaway copy.
 	 */
 	private ?string $packageRoot;
 
@@ -100,7 +77,7 @@ final class VendorCatalogFreshness
 		$this->packageRoot = $packageRoot !== null ? $this->normalize($packageRoot) : null;
 	}
 
-	/** The real project root, which is where a class is LOCATED even when contents are read elsewhere. */
+	/** The real project root, where a class is located even when contents are read elsewhere. */
 	private static function projectRoot(): string
 	{
 		return dirname(__DIR__, 4);
@@ -112,10 +89,9 @@ final class VendorCatalogFreshness
 	}
 
 	/**
-	 * Every way the extension's vendor-derived facts no longer match the installed vendor source,
-	 * one message per divergence. An empty list is the pass.
+	 * Every way the extension's vendor-derived facts differ from the installed vendor source.
 	 *
-	 * @return list<string>
+	 * @return list<string> one message per divergence, empty when fresh
 	 */
 	public function drifts(): array
 	{
@@ -230,12 +206,9 @@ final class VendorCatalogFreshness
 	}
 
 	/**
-	 * The tag names a docblock declares for MEMBERS — the ones a redeclaring stub silently drops.
-	 * Keyed by tag kind and name so only the NAME is gated: the stub retypes ChoiceControl's items
-	 * deliberately (`array<int|string, mixed>` where vendor writes a bare `array`) and must be free
-	 * to keep doing so.
+	 * The member tags a docblock declares, the ones a redeclaring stub drops.
 	 *
-	 * @return array<string, true>
+	 * @return array<string, true> keyed by tag kind and member name, the type is not gated
 	 */
 	private function memberTags(?string $doc): array
 	{
@@ -277,13 +250,10 @@ final class VendorCatalogFreshness
 	}
 
 	/**
-	 * Where the installed vendor package declares $className, as a package-relative path — or null
-	 * when it declares it nowhere.
+	 * Where the installed vendor package declares the class, located by native reflection and required to sit inside
+	 * the package.
 	 *
-	 * Native reflection LOCATES the file, which is a question about the filesystem and not about
-	 * docblocks: reflection is never asked what the class SAYS, because a PHPStan stub would answer
-	 * that with itself. The located path is then required to sit inside the vendor package, so a
-	 * stub of ours can never be mistaken for the source it copies.
+	 * @return string|null package-relative path, null when the package declares it nowhere
 	 */
 	private function vendorFileOf(string $className): ?string
 	{
@@ -316,13 +286,10 @@ final class VendorCatalogFreshness
 	}
 
 	/**
-	 * Every class/interface a file declares: its docblock, and its methods' declared return types.
+	 * Every class/interface a file declares, read with the tokeniser.
 	 *
-	 * A tokeniser rather than a parser on purpose — this is a `make` target of its own and runs
-	 * before anything is bootstrapped, and a docblock, a name and a return type are exactly what the
-	 * token stream hands over.
-	 *
-	 * @return array<string, array{doc: string|null, methods: array<string, string>}>|null
+	 * @return array<string, array{doc: string|null, methods: array<string, string>}>|null its docblock, and its
+	 *     methods' declared return types
 	 */
 	private function declarations(string $file): ?array
 	{
@@ -440,8 +407,7 @@ final class VendorCatalogFreshness
 	}
 
 	/**
-	 * A namespace name, which PHP 7.4 tokenises one segment at a time and PHP 8 as a single token —
-	 * accumulated either way, because the gate runs on both.
+	 * A namespace name, which PHP 7.4 tokenises one segment at a time and PHP 8 as a single token.
 	 *
 	 * @param list<array{int, string, int}|string> $tokens
 	 */
@@ -468,11 +434,9 @@ final class VendorCatalogFreshness
 	}
 
 	/**
-	 * A method's name and the raw text of its declared return type (empty when it declares none),
-	 * plus the index the caller resumes at.
-	 *
 	 * @param list<array{int, string, int}|string> $tokens
-	 * @return array{string|null, string, int}
+	 * @return array{string|null, string, int} the method name, the raw text of its declared return type (empty when
+	 *     none), and the index the caller resumes at
 	 */
 	private function readMethod(array $tokens, int $count, int $start): array
 	{

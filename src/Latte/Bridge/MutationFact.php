@@ -9,20 +9,18 @@ final class MutationFact
 
 	public const KIND_SET_ACTION = 'changeAction';
 
-	// nette/application 3.2: throws SwitchException, which run() turns into changeAction() from an
-	// action method and setView() from a render method - a view write either way.
+	/** Presenter::switch() (nette/application 3.2), a view write from an action or a render method alike. */
 	public const KIND_SWITCH = 'switch';
 
 	public const KIND_SET_FILE = 'setFile';
 
-	// Presenter::setLayout() with a literal name or path, or a dynamic one; a lifecycle site of the layouts, never a
-	// MutationFact of its own.
+	/** Presenter::setLayout(): a lifecycle site of the layouts, never a MutationFact of its own. */
 	public const KIND_SET_LAYOUT = 'setLayout';
 
-	// The renderer's createTemplate(), which builds the template the lifecycle steps then see.
+	/** The renderer's createTemplate(), which builds the template the lifecycle steps then see. */
 	public const PHASE_CREATE_TEMPLATE = 'createTemplate';
 
-	// The constructor and the inject methods, which run before Presenter::run() sets the action and the view.
+	/** The constructor and the inject methods, which run before Presenter::run() sets the action and the view. */
 	public const PHASE_CONSTRUCT = 'construct';
 
 	public const PHASE_STARTUP = 'startup';
@@ -39,8 +37,6 @@ final class MutationFact
 
 	public const PHASE_SHUTDOWN = 'shutdown';
 
-	// setFile's no-too-late-window proof covers full-render flows only (AJAX snippet responses
-	// send inside run(), before shutdown); EFFECTIVE_YES stays the safe never-suppress direction.
 	public const PHASE_OUTSIDE = 'outside';
 
 	public const EFFECTIVE_YES = 'yes';

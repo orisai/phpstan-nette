@@ -33,42 +33,10 @@ use function strrpos;
 use function substr;
 use const SORT_STRING;
 
-// The Latte-side half of template-file discovery: the store's class->file links finally have a
-// consumer that reads them FROM the template. Four identifiers, ALL of them answered by
-// checkAggregate(), once per analysis over merged collected data (LatteTemplateGraphRule).
-//
-// THE CONSTRAINT THIS PLACEMENT ENCODES - the code cannot show it, so it is written down. Every one
-// of the four reads a fact derived from files OTHER than the template it reports on, through a
-// channel PHPStan's result cache does not propagate:
-//   - orisai.nette.latte.orphanTemplate / orisai.nette.latte.templateMissing are GLOBAL AGGREGATES: reachability is a fixpoint
-//     over the whole template graph and the missing-view host is the renderer's lexicographically
-//     first linked template across the whole store, so a warm run that reanalysed only the changed
-//     files could serve a verdict computed from a graph that no longer exists.
-//   - orisai.nette.latte.templateTypeMismatch / orisai.nette.latte.templateTypeRequired compare the template's own
-//     {templateType} against the renderer's PAIRING VERDICT, whose primary channel
-//     (RenderFactsAssembler::CONVENTION_HOOK_METHODS) is a `return X::class;` inside a METHOD BODY, and
-//     against the class HIERARCHY of the paired class. A body-only edit leaves every signature
-//     byte-identical, so ResultCacheManager's exportedNodesChanged() returns null and its
-//     dependent-files loop is never reached; the paired class is not a dependency of the template
-//     at all (emitTemplateTypeRef refs only the DECLARED class, emitDiscoveryRefs only the record's
-//     renderer classes). Neither fact moves a discovery record either, so the store file's
-//     RECORDS_HASH - the one exported node that does carry store changes across - stays identical
-//     and the documented one-run-later recovery never fires. Answered per-file, both went
-//     PERMANENTLY stale in both directions after a one-line body edit; see
-//     tests/Integration/Latte/Invalidation for the reproduction as a committed test.
-// CollectedDataNode rules run in AnalyserResultFinalizer, after the result cache has been restored
-// AND saved, over cached-plus-fresh per-file data that is re-aggregated in full every run - so this
-// placement is cold == warm by construction, with no whole-cache salt and no invalidation edge,
-// which is what keeps the discovery store's ratified propagation granularity untouched. Moving any
-// of the four back to a per-file check reopens the hole.
-//
-// Every identifier needs both the analysis flag and the discovery store - without records there are
-// no class->file links at all, and the reachability half seeded from an empty live-root set would
-// report the entire app corpus.
-// The record source and the pairing judge are resolved lazily BY SERVICE NAME (DiscoveryRefResolver's
-// own precedent): the routing parser holds this checker, so a constructor-eager walk or judge would
-// chain reflectionProvider -> source locators -> defaultAnalysisParser back into that parser's own
-// construction.
+/**
+ * The template-side checks of the discovery store (orphan template, missing template, `{templateType}` mismatch and
+ * requirement), all answered once per analysis over the merged collected data.
+ */
 final class TemplateTypeChecker
 {
 
@@ -88,8 +56,10 @@ final class TemplateTypeChecker
 
 	private const LATTE_SUFFIX = '.latte';
 
-	// The fallback rungs of SP1's template-class ladder - never a walked observation, so a verdict
-	// resting on one means nothing in the renderer named a template class at all.
+	/**
+	 * The fallback channels of the template-class pairing; a verdict resting on one means nothing in the renderer
+	 * named a template class.
+	 */
 	private const FLOOR_CHANNELS = [
 		TemplateClassFact::CHANNEL_FACTORY_DEFAULT,
 		TemplateClassFact::CHANNEL_TEMPLATE_FLOOR,
@@ -153,14 +123,6 @@ final class TemplateTypeChecker
 		$this->templateTypeRequired = $templateTypeRequired;
 	}
 
-	// All four identifiers, answered once per analysis rather than once per parsed template. Every
-	// input arrives here fresh: the analysed template set, each template's own {templateType}
-	// declaration and the two facts-side inputs below come from PHPStan's merged collected data
-	// (cached per file, re-aggregated every run), the edge index rebuilds from the .latte universe
-	// and the store rereads from disk. There is therefore no window in which a template keeps a
-	// verdict derived from inputs that have since changed - the property a per-file check cannot
-	// have without a whole-cache salt, which the store's granularity doctrine forbids.
-
 	/**
 	 * @param list<string> $analysedTemplates
 	 * @param list<array{path: string, class: string|null, line: int}> $templateTypeDeclarations
@@ -177,11 +139,7 @@ final class TemplateTypeChecker
 			return [];
 		}
 
-		// With no class->file link anywhere the liveness fixpoint has no roots to start from and the
-		// reachability half would report the ENTIRE analysed corpus as orphaned - a dead verdict on
-		// demonstrably live files. Deliberately phrased on the LINK SET rather than on is_dir(),
-		// which it subsumes (an absent store directory loads as no entries): the same precondition
-		// then also covers a store bootstrapped with empty per-template files but no records yet.
+		// Without any link the liveness fixpoint has no roots and every template would be an orphan.
 		if ($this->store->allLinkedTemplates() === []) {
 			return [];
 		}
@@ -191,8 +149,7 @@ final class TemplateTypeChecker
 		$this->firstLinkedTemplates = null;
 		$this->uncalledRenders = null;
 
-		// Collected data arrives in whatever order the workers finished in - the one input layer no
-		// canonicalization upstream of here flattens, so the output order is established here.
+		// Collected data arrives in the order the workers finished in.
 		$templates = [];
 		foreach ($analysedTemplates as $relPath) {
 			$templates[$relPath] = true;
@@ -243,17 +200,13 @@ final class TemplateTypeChecker
 		foreach ($this->linkedClasses($projectRelativePath) as $className) {
 			$facts = $this->recordSource()->factsFor($className);
 
-			// Shared qualification gate: judge() throws on non-qualifying facts by ratified
-			// contract, and a non-qualifying class carries no discovery fact either.
+			// judge() throws on non-qualifying facts.
 			if (!Qualification::qualifies($facts)) {
 				continue;
 			}
 
 			$verdict = $this->judge()->judge($facts);
 
-			// An opaque verdict - the *dynamic* marker among them - states nothing about which
-			// class the renderer pairs, so both checks below stay OPEN rather than comparing
-			// against a name that is not one.
 			if (
 				$verdict->getOpaques() !== []
 				|| $verdict->getPrimaryClass() === TemplateClassFact::DYNAMIC_CLASS_NAME
@@ -290,16 +243,12 @@ final class TemplateTypeChecker
 		$primaryClass = $verdict->getPrimaryClass();
 		$reflectionProvider = $this->reflectionProvider();
 
-		// orisai.nette.latte.unknownType already reports an unresolvable {templateType} once, at its declaring
-		// file; a vanished pairing target is LattePairingRule's opaque finding. Either side missing
-		// makes the subtype question unanswerable, never answered wrongly - PairingJudge's own
-		// unknown-class discipline, through the same reflection surface it uses.
+		// Either missing class is reported elsewhere (unknownType, LattePairingRule).
 		if (!$reflectionProvider->hasClass($templateTypeClass) || !$reflectionProvider->hasClass($primaryClass)) {
 			return [];
 		}
 
-		// The owner's standing ruling: a declaration may WIDEN. Every member the body reads off the
-		// declared class exists on any subtype, so only a primary OUTSIDE the declared type reports.
+		// A declaration may widen: every member read off the declared class exists on a subtype.
 		if ($reflectionProvider->getClass($primaryClass)->is($templateTypeClass)) {
 			return [];
 		}
@@ -339,15 +288,10 @@ final class TemplateTypeChecker
 		];
 	}
 
-	// The finding belongs to the RENDERER, not to any one of its templates: a class linked to
-	// several existing templates would otherwise report the same missing view once per template.
-	// The renderer's lexicographically first linked template hosts it - the store's own canonical
-	// order makes that choice stable across runs. The host choice is a whole-store read, which is
-	// why it is grouped here rather than re-asked per parsed template: a template that stops being
-	// the first linked one has to LOSE the finding in the same run the new host gains it.
-
 	/**
-	 * @return array<string, list<Diagnostic>>
+	 * The missing-template findings of every renderer, each hosted once, on the renderer's first linked template.
+	 *
+	 * @return array<string, list<Diagnostic>> host template => findings
 	 */
 	private function missingByHost(): array
 	{
@@ -358,7 +302,6 @@ final class TemplateTypeChecker
 		foreach ($classNames as $className) {
 			$facts = $this->recordSource()->factsFor($className);
 
-			// Shared qualification gate: a non-qualifying class carries no discovery fact either.
 			if (!Qualification::qualifies($facts)) {
 				continue;
 			}
@@ -378,16 +321,12 @@ final class TemplateTypeChecker
 	{
 		$discovery = $facts->getDiscovery();
 
-		// OPEN, never false-close (spec section 9): an opaque locator or a non-literal setView
-		// argument means the real candidate set is unknown, not empty.
+		// An opaque locator or a non-literal setView() leaves the candidate set unknown, not empty.
 		if ($discovery === null || $discovery->getOpaques() !== [] || $facts->hasOpenViewSet()) {
 			return [];
 		}
 
-		// An abstract renderer is never the class that runs: Nette's own PresenterFactory rejects
-		// an abstract presenter class outright, and no control can be instantiated either, so its
-		// render hooks reach no dispatch. Its concrete descendants carry their own facts and their
-		// own candidates, and report on their own account.
+		// An abstract renderer never runs; its concrete descendants report on their own.
 		$reflectionProvider = $this->reflectionProvider();
 		if (
 			!ScriptUnit::is($className)
@@ -430,11 +369,10 @@ final class TemplateTypeChecker
 		return $diagnostics;
 	}
 
-	// A view reaches the template file resolution when the renderer wrote a file for it (a setFile or convention
-	// candidate: that write happened, whatever comes after) or when a traced path sends its template with no file set:
-	// an action or render method that responds or redirects on every path sends none.
-
 	/**
+	 * Whether the view reaches the template file resolution: the renderer wrote a file for it, or a traced path sends
+	 * its template with no file set.
+	 *
 	 * @param list<CandidatePath> $candidates
 	 */
 	private static function resolvesATemplateFile(PhpRenderFacts $facts, string $view, array $candidates): bool
@@ -466,14 +404,7 @@ final class TemplateTypeChecker
 			return [];
 		}
 
-		// NO FIXER, EVER (spec section 9b): dead-code-detector may auto-fix because its assumptions
-		// over-approximate USAGE, which makes deletion conservative. This check has the opposite
-		// bias - it UNDER-detects usage (opaque setFile arguments, dynamic includes, unassigned
-		// locators, channels not modelled at all) - so a reported orphan may be genuinely rendered
-		// at runtime, and "we failed to detect the usage" is not distinguishable here from
-		// "certainly dead". A fixer acting on this would delete live files.
-		// The subject is this FILE's discovery, never its {templateType}: the finding says the
-		// analysis found no render call, no include and no layout hop leading here.
+		// Never with a fixer: the check under-detects usage, so a reported orphan may be rendered.
 		return [
 			new Diagnostic(
 				self::ORPHAN_IDENTIFIER,
@@ -532,16 +463,13 @@ final class TemplateTypeChecker
 		return $this->uncalledRenders = $sorted;
 	}
 
-	// Every non-discovery incoming edge of an orphan comes from a template that is itself orphaned:
-	// a live includer would have propagated its own liveness down this very edge. Naming them is
-	// what turns "this partial looks dead" into "and here is the dead branch that kept it alive" -
-	// a tip, never part of the message, because tips take no part in baseline matching.
+	/**
+	 * A tip naming an orphan's includers, all of them orphans too; a tip, as tips take no part in baseline matching.
+	 */
 	private function unreachableIncludersTip(string $projectRelativePath): ?string
 	{
 		$includers = [];
 		foreach ($this->index->incomingEdges($projectRelativePath) as $edge) {
-			// A discovery marker's includer is a renderer CLASS NAME, and its presence would have
-			// made this template a live root in the first place.
 			if ($edge['site']->getKind() === IncludeTarget::KIND_DISCOVERY) {
 				continue;
 			}
@@ -559,17 +487,10 @@ final class TemplateTypeChecker
 		return sprintf('Included only from templates that are themselves unreachable: %s.', implode(', ', $names));
 	}
 
-	// Liveness fixpoint over the WHOLE template graph, computed once per run: live roots are the
-	// templates a PHP renderer renders (every store record, plus every existing candidate the facts
-	// know of - see renderedByFacts() - plus the convention-name overrides of conventionNameRoots()),
-	// and liveness propagates through every static include/import/extends site plus the
-	// discovery-derived auto-layout edges. Breadth-first over a queue with a visited set - layout
-	// cycles exist in this corpus, and the visited set is what makes them terminate. Deterministic by
-	// construction: the root union is sorted before the walk starts and each node's successors are
-	// sorted before they are queued, so the reached set is identical whatever order the store's own
-	// iteration produced.
-
 	/**
+	 * The templates reached from the ones a PHP renderer renders, through static include, import and layout edges and
+	 * the auto-layout edges, computed once per run.
+	 *
 	 * @return array<string, true>
 	 */
 	private function liveTemplates(): array
@@ -610,15 +531,9 @@ final class TemplateTypeChecker
 		return $this->liveTemplates = $live;
 	}
 
-	// Every EXISTING candidate of every indexed renderer class, not only the CHOSEN one the store
-	// records. `chosen` answers "which file does this view resolve to", which is the wrong question
-	// for reachability: a control whose render() and renderTable() each setFile their own template
-	// reaches BOTH files, and a convention candidate outranking them in the chosen-selection does not
-	// make them unrendered. Read from the facts envelope rather than the store, exactly as
-	// DiscoveryRecords' own chosen-and-existing-only contract directs its non-store consumers.
-	// Absolute paths are candidates that escaped the project root - no analysed template carries one.
-
 	/**
+	 * Every existing candidate of every linked renderer class, not only the one the store records as chosen.
+	 *
 	 * @return list<string>
 	 */
 	private function renderedByFacts(): array
@@ -651,20 +566,10 @@ final class TemplateTypeChecker
 		return $paths;
 	}
 
-	// The SETTER half of the convention channel FormulaVocabulary already documents as a projected
-	// runtime input: a convention locator derives <dir>/lcfirst($this->file).latte, and $this->file
-	// defaults to the short class name only until somebody writes it. The write is usually made from
-	// OUTSIDE the class (a component factory in the presenter that owns the control), so no per-class
-	// walk can ever see it; a collector over the real call sites can, with the receiver's own type
-	// answering which class's convention directory the name lands in. Only the BASENAME is
-	// parameterized by $this->file, so the derived candidate is rewritten in place, and only the
-	// candidate whose basename is the class's own default is rewritten - the shared-fallback
-	// locators' fixed second candidate is not a $this->file function. Liveness roots only, never
-	// records: an over-approximated root can only SILENCE an orphan finding (the ratified safe
-	// direction for a check that carries no fixer), while a record would feed chosen-selection,
-	// pairing and templateMissing, which need the opposite bias.
-
 	/**
+	 * The convention candidates with the basename a call site sets on the class's template file name, as liveness
+	 * roots only.
+	 *
 	 * @return list<string>
 	 */
 	private function conventionNameRoots(): array

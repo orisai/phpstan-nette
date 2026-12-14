@@ -5,7 +5,9 @@ namespace OriPhpstan\Nette\NetteTracing\Model;
 use OriPhpstan\Trace\Model\BodyModels;
 use function dirname;
 
-// The library's own models of vendor bodies the trace would otherwise enter on every form (models/).
+/**
+ * The library's own models of vendor bodies the trace would otherwise enter on every form.
+ */
 final class NetteBodyModels implements BodyModels
 {
 

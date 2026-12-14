@@ -41,10 +41,9 @@ final class EngineSource
 		return $this->resolveFromEngineLoaderFile();
 	}
 
-	// True whenever either knob is SET, independent of whether resolve() eventually succeeds - a
-	// containerLoaderFile pointing at a real file with no ILatteFactory (or a orisai.nette.latte.engineLoader
-	// throwing) still counts as configured, degrading to an EMPTY harvest rather than to the
-	// distinct "nothing configured at all" state dumpLatteCustoms() reports.
+	/**
+	 * Whether either loader option is set, whether or not `resolve()` succeeds.
+	 */
 	public function isConfigured(): bool
 	{
 		return $this->containerLoaderFile !== null || $this->latteEngineLoaderFile !== null;

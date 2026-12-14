@@ -6,11 +6,9 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use function in_array;
 
-// A submit button's `setValidationScope([...])`: when the button submits, Nette validates the controls of the scope only,
-// and getValues() reads only them (`Container::getValues()` takes the submitter's scope). Each control outside the scope
-// records the button (ComponentSlot::getScopedOutBy()); which buttons reach a getValues() call is decided where it is
-// read (SubmitterContext), from what the button's click handlers do. The replicator's addRemoveOnClick() sets an
-// empty scope, and both its addRemoveOnClick() and addCreateOnClick() empty the form's onSuccess in their click handler.
+/**
+ * Applies a submit button's `setValidationScope([...])`: every control outside the scope records the button.
+ */
 final class ValidationScopes
 {
 

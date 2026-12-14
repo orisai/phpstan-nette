@@ -84,23 +84,16 @@ final class LatteSiteScopeWriterRule implements Rule
 	 */
 	public function processNode(Node $node, Scope $scope): array
 	{
-		// Narrowing off: no filesystem interaction at all, even with a store directory on disk.
 		if (!$this->enabled) {
 			return [];
 		}
 
 		$scope->trackValueDependency(RerunValueExtension::class, self::class);
 
-		// With reuseCollectedDataRuleErrors the errors of an earlier run come back without this rule
-		// running, so its writes must not be skipped: the store is tracked as this run found it, and
-		// a run which wrote also tracks a written file as it left it - no store matches both, so
-		// only a run which wrote nothing is ever reused.
+		// Reused collected-data errors skip this rule: a run which wrote also tracks a written file, so it is never reused.
 		$scope->trackDirectoryDependency($this->store->directory(), 'LatteSlice_*.php');
 
-		// Deliberately uncaught: AnalyserResultFinalizer::finalize() already wraps every
-		// CollectedDataNode rule in try/catch (Throwable) - rethrowing under --debug, else
-		// recording an InternalError and continuing - so a write failure here is never fatal to
-		// the run but stays diagnosable, instead of vanishing into a silent catch.
+		// Uncaught: the finalizer reports a throwable of a CollectedDataNode rule as an internal error.
 		[$analysed, $changed, $pruned] = $this->write($node);
 		if ($changed === [] && $pruned === []) {
 			return [];
@@ -134,12 +127,7 @@ final class LatteSiteScopeWriterRule implements Rule
 		$includers = [];
 		$entries = [];
 
-		// LatteEdgeScopeCollector::get() only returns files it captured >=1 anchor for - a
-		// re-analyzed includer whose anchors all vanished this run (pipeline change, not a
-		// content change) would otherwise never appear in $includers, leaving its stale,
-		// sha-still-valid entries uncleared. LatteAnalyzedFileMarkerCollector fires once per
-		// analyzed file independent of any other collector's output, so it is the only source
-		// that can mark "analyzed" separately from "captured".
+		// An analysed includer with no anchor left must still clear its entries, so analysed is not read from captures.
 		foreach ($node->get(LatteAnalyzedFileMarkerCollector::class) as $perFile) {
 			foreach ($perFile as $relPath) {
 				$includers[$relPath] = true;
@@ -162,10 +150,7 @@ final class LatteSiteScopeWriterRule implements Rule
 			}
 		}
 
-		// Single-writer invariant: this rule runs on CollectedDataNode, which
-		// AnalyserResultFinalizer::finalize() constructs exactly once - in the parent/coordinator
-		// process, only after every parallel worker's collected data has already been merged into
-		// one AnalyserResult - so this write is never concurrent with another worker's write.
+		// The only writer: CollectedDataNode rules run once, in the main process, after the workers' data is merged.
 		$includerRels = array_keys($includers);
 		$changed = $this->store->replaceForIncluders($includerRels, $entries);
 		$pruned = $this->store->pruneDeletedIncluders(
@@ -209,11 +194,10 @@ final class LatteSiteScopeWriterRule implements Rule
 		return implode(' ', $parts);
 	}
 
-	// A template whose narrowing changed captures what it hands its own includes with it only on the next run, so a change
-	// travels one include step per run: at most the longest chain of includes below a changed template, and one run
-	// writing nothing. Unknown where that chain passes a block include (its steps stay inside one file) or a cycle.
-
 	/**
+	 * How many more runs the narrowing change needs, one include step per run: the longest chain of includes below a
+	 * changed template plus one; unknown through a block include or a cycle.
+	 *
 	 * @param list<string> $changed
 	 */
 	private function runsTip(array $changed): string
@@ -244,10 +228,10 @@ final class LatteSiteScopeWriterRule implements Rule
 		);
 	}
 
-	// The runs the target of an include may still change what it captures: none for a template including nothing, one
-	// more than its own targets otherwise; null for a block include or a cycle.
-
 	/**
+	 * The runs the target of an include may still change what it captures: none for a template including nothing, one
+	 * more than its own targets otherwise; null for a block include or a cycle.
+	 *
 	 * @param array<string, int|null> $heights
 	 * @param array<string, true> $visiting
 	 */

@@ -8,9 +8,10 @@ use function implode;
 use function in_array;
 use function sprintf;
 
-// The generated-code shapes one consumer matches on one shape family: static calls grouped by the
-// role they play for the consumer, and names (classes, functions, callables, local variables) per
-// role. A role absent from both maps is a shape the family never generates.
+/**
+ * The generated-code shapes one consumer matches on one shape family: static calls and names per role; a role
+ * absent from both maps is a shape the family never generates.
+ */
 final class PatternSet
 {
 

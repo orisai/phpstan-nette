@@ -57,9 +57,12 @@ final class NetteEffectiveControlValueTypeResolver
 
 	private ContainerRegistrationDetector $detector;
 
-	// The memo serves every file a worker analyses, so a hit replays what the first read recorded.
-
-	/** @var array<string, array{0: self::REGISTERS_*, 1: array<string, string>}> */
+	/**
+	 * Per declaring method, shared by every file a worker analyses: a hit replays the dependencies the first read
+	 * recorded.
+	 *
+	 * @var array<string, array{0: self::REGISTERS_*, 1: array<string, string>}>
+	 */
 	private array $registrationMemo = [];
 
 	public function __construct(ControlAnnotationValueTypeReader $annotationReader, CalleeShapeResolver $callees)
@@ -81,23 +84,15 @@ final class NetteEffectiveControlValueTypeResolver
 			return new ControlValueResolution(ControlValueResolution::KIND_UNKNOWN_TYPE, null, []);
 		}
 
-		// A declared contract beats every reading below it — the vendor stub, the reflected
-		// return type and the body read alike. The class it names goes through resolveControlType()
-		// so an annotated method lands on exactly the ladder `$form['x'] = new C` already lands on:
-		// a container composes, a @form-replicator container replicates, a control's own
-		// @form-read-type types it. Only the FIRST occurrence answers here; a repeatable tag's
-		// further occurrences are separate registrations, resolved by the summary factory.
+		// A `@form-adds` class beats every reading below; only the first occurrence answers, further ones are separate
+		// registrations resolved by the summary factory.
 		$specs = $trustReceiverReflection ? $this->addsSpecs($methodName, $receiverType, $scope) : [];
 		if (isset($specs[0]) && $specs[0]->getControlClass() !== null) {
 			return $this->resolveControlType(new ObjectType($specs[0]->getControlClass()));
 		}
 
-		// The vendor factories. The control CLASS is Nette\Forms\Container's own declared return type
-		// for the method, read live — nothing restates it — and the value type and write spec come
-		// from the catalog, which is method-keyed because they genuinely are (addInteger() and
-		// addText() are both TextInput). Carrying a catalog entry is also what MAKES a vendor method
-		// a value factory: addContainer(), addSubmit() and addButton() return components too and fall
-		// through to the branches below, exactly as they did when this was a switch.
+		// Only a vendor method with a catalog entry is a value factory; addContainer(), addSubmit() and addButton() fall
+		// through to the branches below.
 		$vendorClass = $this->annotationReader->controlClassForAddMethod($methodName);
 		if ($vendorClass !== null) {
 			$valueType = $this->annotationReader->readTypeForAddMethod($methodName);
@@ -113,9 +108,8 @@ final class NetteEffectiveControlValueTypeResolver
 			}
 		}
 
-		// With $trustReceiverReflection off the receiver — and hence the call's reflected
-		// return type — may follow a stale same-named outer binding, so only method-NAME-derived
-		// resolutions apply; receiver-reflected reads degrade to an unknown-typed slot.
+		// Without $trustReceiverReflection the receiver may follow a stale same-named outer binding, so only
+		// method-name resolutions apply.
 		$typeOnlyClass = $trustReceiverReflection
 			? $this->typeOnlyClass($scope->getType($call)) ?? $this->bodyReturnedControlClass(
 				$methodName,
@@ -182,15 +176,9 @@ final class NetteEffectiveControlValueTypeResolver
 	}
 
 	/**
-	 * The valid @form-adds occurrences of the method this call dispatches to, in docblock order.
+	 * The valid `@form-adds` occurrences of the method the receiver dispatches to, so an override's own tag wins.
 	 *
-	 * Resolved through the RECEIVER rather than a name lookup, so an override's own tag wins and its
-	 * own parameter list is what the name operand is resolved against. The receiver having already
-	 * been gated to a Nette\Forms\Container by resolve(), the reader's own declaring-class gate is
-	 * what keeps a tag on Nette\ComponentModel\Container (an ancestor that is not a form container)
-	 * out of the model.
-	 *
-	 * @return list<FormAddsSpec>
+	 * @return list<FormAddsSpec> in docblock order
 	 */
 	public function addsSpecs(string $methodName, Type $receiverType, Scope $scope): array
 	{
@@ -219,25 +207,8 @@ final class NetteEffectiveControlValueTypeResolver
 	}
 
 	/**
-	 * What a Container-declared registration spelling contributes once its DECLARATION has said it
-	 * returns no component.
-	 *
-	 * The declaration alone used to decide this, and deciding it alone is how a registration becomes an
-	 * absence: `addByOffset(string $name): void` registers a component and returns nothing, so a
-	 * return-type-only reading dropped the name from a shape that then stayed CLOSED and proved the
-	 * component missing. The name is the same heuristic one step over — a method spelled add* is assumed
-	 * to register — so neither half may answer on its own.
-	 *
-	 * The body is the evidence, read by the same detector the annotated/vendor split is decided from:
-	 *
-	 * - it registers one component named by argument 0 → the component is recorded, with no value type,
-	 *   because a void return says nothing about what was registered;
-	 * - it registers nothing → nothing is recorded and the shape stays closed, which is what makes
-	 *   Nette's own addError()/addGroup() and any project method shaped like them inert without a name
-	 *   blocklist saying so;
-	 * - it registers under a name argument 0 does not carry, or the body cannot be read at all → the
-	 *   shape OPENS. Reading argument 0 there would register the error message or the caption and prove
-	 *   the real component absent, and an unreadable body proves nothing in either direction.
+	 * What a registration spelling whose declaration returns no component contributes, read off its body: a
+	 * component named by argument 0, nothing, or an opened shape.
 	 */
 	private function nonComponentReturnResolution(
 		string $methodName,
@@ -348,22 +319,7 @@ final class NetteEffectiveControlValueTypeResolver
 	}
 
 	/**
-	 * The control class of an `add*` helper that declares no return type, read off its own body.
-	 *
-	 * PHPStan reflects the DECLARED return and infers nothing from a body, so `public function
-	 * addThing(string $name) { $c = new TextInput(); $this[$name] = $c; return $c; }` answers `mixed`
-	 * — and the slot the walk records is present but has no class, which cascades `mixed` onto every
-	 * read of that control. Nothing else in the walk has the class either: presence comes from the
-	 * `add*` NAME, not from reading the body, so this is the first time the body is looked at.
-	 *
-	 * A method that names ANY class in its return type — natively or in a docblock, precisely or
-	 * widened to a base control — is not read: a declaration is a statement, and widening one is a
-	 * deliberate act of imprecision rather than an omission. Only the total absence of a declared
-	 * class reaches the body, and a body proving nothing there — disagreeing returns, a fall-through
-	 * path, a return this cannot read, a vendor body the parser stripped — leaves the slot exactly as
-	 * opaque as it was. That last case is the load-bearing one: a genuine extension method
-	 * (`addRemoveOnClick`, registered at runtime and having no native declaration at all) resolves to
-	 * nothing here, so its `extension_method` degradation is untouched.
+	 * The control class of an `add*` helper whose return type names no class, read off its own body.
 	 */
 	private function bodyReturnedControlClass(string $methodName, Type $receiverType, Scope $scope): ?string
 	{
@@ -389,8 +345,7 @@ final class NetteEffectiveControlValueTypeResolver
 
 	public function resolveControlType(Type $controlType): ControlValueResolution
 	{
-		// A replicator is also a Container, so it must be recognised before the plain-container
-		// branch — keeping $form['x'] = new Rep(...) and addComponent(new Rep(...)) equal to add*().
+		// A replicator is also a Container, so it must be recognised before the plain-container branch.
 		$replicatorMeta = $this->annotationReader->replicatorMetaForContainerType($controlType);
 		if ($replicatorMeta !== null) {
 			return new ControlValueResolution(
@@ -478,8 +433,8 @@ final class NetteEffectiveControlValueTypeResolver
 			return null;
 		}
 
-		// nette/forms 3.1 reads null until a submission loads the control; 3.2+ reads one empty FileUpload
-		// unless nullable, which a multi-upload's submission replaces with the list
+		// nette/forms 3.1 reads null until a submission loads the control; 3.2+ reads one empty FileUpload unless
+		// nullable, which a multi-upload's submission replaces with the list.
 		if (!$this->getReflectionProvider()->getClass(UploadControl::class)->hasNativeMethod('setNullable')) {
 			return new NullType();
 		}
@@ -493,9 +448,7 @@ final class NetteEffectiveControlValueTypeResolver
 	}
 
 	/**
-	 * The same rung resolveControlType() would land $controlClass on, without its value read: the
-	 * write-side spec a control class implies. A vendor add* method whose control accepts something
-	 * narrower than its class implies overrides it with @form-write-spec.
+	 * The write-side spec the control class implies, from the same rung resolveControlType() lands it on.
 	 */
 	private function ladderSetSpec(string $controlClass): ?string
 	{

@@ -10,10 +10,7 @@ use PhpParser\PhpVersion;
 use function intdiv;
 use function sprintf;
 
-// Latte 2 prints the template's PHP expressions verbatim, and so does Latte 3's {php} (RawPhpExtension):
-// a malformed one only fails once PHP loads the compiled class - Latte 3.1's Engine reports that
-// ParseError as "Error in template". Left to PHPStan, the unparsable file would suppress every other
-// finding of the run.
+/** Reports compiled template code PHP cannot parse as a template error instead of a PHPStan parse error. */
 final class GeneratedSyntaxCheck
 {
 
@@ -38,9 +35,7 @@ final class GeneratedSyntaxCheck
 		return null;
 	}
 
-	// Compiled code PHP's newest grammar reads but the analysed version does not: Latte prints a template's expressions
-	// as written (PHP 8.5's `|>`), so the template needs a newer PHP. Left to PHPStan, the parse error is a severe one,
-	// after which PHPStan prints nothing but the severe errors of the run.
+	/** Compiled code PHP's newest grammar reads but the analysed PHP version does not (PHP 8.5's `|>`). */
 	public static function newerSyntax(
 		string $phpSource,
 		string $lineMarkerPattern,

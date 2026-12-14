@@ -24,13 +24,10 @@ use function sprintf;
 use function usort;
 use const SORT_STRING;
 
-// The filters and functions PHP code registers on a template or its engine before rendering it
-// ($template->addFilter(), $template->getLatte()->addFunction()), read off the renders of the renderers the
-// template's discovery records link it to. The engine renders the template's includes, layouts and imports too,
-// so a template knows the registrations of every renderer reaching it through any includer. A name is known when
-// every render reaching the template registers it; registered on some only, it might not exist, and the witness
-// names a render lacking it.
 /**
+ * The filters and functions PHP code registers on a template or its engine before rendering it, read off the
+ * renders of every renderer reaching the template; a name some renders do not register might not exist.
+ *
  * @phpstan-type OpenSite array{class: string, method: string, reason: CallableFact::OPEN_*}
  * @phpstan-type Resolved array{filter: array<string, CallableFact>, function: array<string, CallableFact>, tag: array<string, CallableFact>, openfilter: list<OpenSite>, openfunction: list<OpenSite>, opentag: list<OpenSite>, witnessfilter: array<string, string>, witnessfunction: array<string, string>, witnesstag: array<string, string>, latefilter: array<string, string>, latefunction: array<string, string>, latetag: array<string, string>, contexts: list<array{string, RenderContextFact}>}
  */
@@ -93,22 +90,19 @@ final class RenderTimeCustoms
 		return $this->resolved($projectRelativePath)['openfunction'];
 	}
 
-	// Why a filter some renders register may still be missing, per name: the reason after "might not exist - ".
-
 	/**
 	 * @param 'filter'|'function'|'tag' $type
-	 * @return array<string, string>
+	 * @return array<string, string> name => why a name some renders register may still be missing
 	 */
 	public function witnessesFor(string $type, string $projectRelativePath): array
 	{
 		return $this->resolved($projectRelativePath)['witness' . $type];
 	}
 
-	// Names no render registers before rendering the template but some render does after it, per name the render.
-
 	/**
 	 * @param 'filter'|'function'|'tag' $type
-	 * @return array<string, string>
+	 * @return array<string, string> name no render registers before rendering the template but some does after it
+	 *   => that render
 	 */
 	public function lateFor(string $type, string $projectRelativePath): array
 	{
@@ -299,10 +293,10 @@ final class RenderTimeCustoms
 		return $resolved;
 	}
 
-	// The renders of a renderer reaching the record's template; when the renderer renders but no path of it renders
-	// this template, what it registers anywhere, each as maybe.
-
 	/**
+	 * The renders of a renderer reaching the record's template; when no path of the renderer renders the template,
+	 * what it registers anywhere, each as maybe.
+	 *
 	 * @param array{class: string, kind: string, view: string|null, template: string} $record
 	 * @return list<RenderContextFact>
 	 */
@@ -327,8 +321,10 @@ final class RenderTimeCustoms
 			: $facts->getRenderContexts();
 	}
 
-	// A renderer without a render the walk sees: its registrations anywhere, a conditional one as maybe - every one
-	// when no path of it renders the template.
+	/**
+	 * A renderer without a render the walk sees: its registrations anywhere, a conditional one as maybe, every one
+	 * when no path of it renders the template.
+	 */
 	private static function classContext(
 		string $className,
 		PhpRenderFacts $facts,

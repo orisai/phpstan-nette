@@ -12,16 +12,10 @@ use PHPStan\Collectors\Collector;
 use function count;
 use function strpbrk;
 
-// The one channel a per-class walk structurally cannot see: a convention locator derives its
-// template path from $this->file, and $this->file is written from OUTSIDE the class - a component
-// factory in the presenter that owns the control. The call site is what carries both halves of the
-// fact (which class, which name), and a collector is the only place with a Scope precise enough to
-// answer the first: the receiver's own type. Nothing is interpreted here - the pair is emitted raw
-// and TemplateTypeChecker::conventionNameRoots() decides whether the receiving class even has a
-// convention candidate to parameterize. Purely file-local by design: anything derived from the
-// class's facts would be a global read frozen into per-file collected data.
-
 /**
+ * Collects each `setFile()` call with a literal bare name, per receiver class: the `$this->file` a convention locator
+ * derives its template path from, written from outside the class.
+ *
  * @implements Collector<MethodCall, list<array{class: string, name: string}>>
  */
 final class LatteConventionNameCollector implements Collector
@@ -50,13 +44,10 @@ final class LatteConventionNameCollector implements Collector
 	 */
 	public function processNode(Node $node, Scope $scope)
 	{
-		// Before any other work: a flag-off consumer must pay no type-resolution cost at all.
 		if (!$this->enabled || !$this->discoveryStoreEnabled) {
 			return null;
 		}
 
-		// Compiled LatteTpl_* classes report the .latte file itself as their source - the render
-		// side this describes is always hand-written PHP.
 		if (TemplatePath::is($scope->getFile())) {
 			return null;
 		}
@@ -75,9 +66,7 @@ final class LatteConventionNameCollector implements Collector
 			return null;
 		}
 
-		// A BARE NAME, never a path: the locator's own file_exists() gate hands a path straight
-		// back as the template file, which is the already-modelled literal-setFile channel. Only
-		// the name form falls through to the convention derivation this collector feeds.
+		// A path is the literal setFile channel: the locator's file_exists() gate hands it back as the template file.
 		$name = $constantStrings[0]->getValue();
 		if ($name === '' || strpbrk($name, '/\\') !== false) {
 			return null;

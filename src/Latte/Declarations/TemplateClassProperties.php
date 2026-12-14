@@ -33,16 +33,14 @@ use function is_string;
 use function ltrim;
 use function strtolower;
 
-// The variables a template class declares, as a template rendered with it has them (Template::getParameters(): every
-// public property, static, inherited and trait ones included, no @property tag), read through PHPStan's reflection
-// (owner's ruling of 2026-11-30), so a class only the analysed paths declare is read without an autoloader, and typed
-// as PHPStan resolves the property (native and PHPDoc types, the class's own type aliases, generics bound by
-// @extends), described as a PHPDoc type of the template's global namespace. Without a container (a unit test building
-// a consumer by hand) the class is read the way PHP loads it.
+/**
+ * The variables a template class declares (every public property), typed through PHPStan's reflection and described as
+ * PHPDoc types of the template's global namespace.
+ */
 final class TemplateClassProperties
 {
 
-	// The template's locals are not the context's variables, so a function reading the calling scope is not typed.
+	/** Functions reading the calling scope, whose type would not be the template's. */
 	private const SCOPE_READING_FUNCTIONS = ['compact', 'extract', 'get_defined_vars', 'func_get_args', 'func_get_arg'];
 
 	private ?Container $container;
@@ -118,13 +116,10 @@ final class TemplateClassProperties
 		return $this->read[$class] = $types;
 	}
 
-	// The declared return type of a public method a template calls, described as a PHPDoc type of the template's global
-	// namespace, with the classes it was read from (the receiver's and the declaring one); null for an unknown class
-	// or method, a static call of an instance method, a method of several signatures or one whose return depends on
-	// its arguments (templates, conditional types). Without a container nothing is known.
-
 	/**
-	 * @return array{type: string, classes: list<string>}|null
+	 * The declared return type of a public method a template calls, with the classes it was read from.
+	 *
+	 * @return array{type: string, classes: list<string>}|null null for an unknown class or method, a static call of an instance method, several signatures, a return depending on the arguments, or no container
 	 */
 	public function methodReturn(string $class, string $method, bool $static): ?array
 	{
@@ -169,12 +164,10 @@ final class TemplateClassProperties
 		];
 	}
 
-	// The type PHPStan gives a call of a PHP function, or an array union, whose arguments read nothing but literals and
-	// the given variables (array_merge(), array_filter(), `+`), the variables typed as given, described as a PHPDoc type
-	// of the template's global namespace; null for anything else, a project function included (its declaration would be
-	// read). Without a container nothing is known.
-
 	/**
+	 * The type PHPStan gives a call of a PHP function or an array union whose arguments read nothing but literals and
+	 * the given variables; null for anything else, a project function included, or without a container.
+	 *
 	 * @param array<string, string> $vars
 	 */
 	public function builtinCallType(Expr $expr, array $vars): ?string
@@ -202,10 +195,10 @@ final class TemplateClassProperties
 		);
 	}
 
-	// The expression with each variable replaced by its type; null where it reads anything but literals, the variables
-	// and calls of PHP functions not reading the calling scope.
-
 	/**
+	 * The expression with each variable replaced by its type; null where it reads anything but literals, the variables
+	 * and calls of PHP functions not reading the calling scope.
+	 *
 	 * @param array<string, string> $vars
 	 */
 	private function typedExpression(Expr $expr, array $vars): ?Expr

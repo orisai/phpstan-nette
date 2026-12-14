@@ -6,8 +6,9 @@ use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use function implode;
 
-// The harvest has no file of its own, so its problems land once, on the first template of the
-// analysed universe (sorted) - the same file on every worker and every run.
+/**
+ * Reports the harvest problems once, on the first template of the sorted analysed universe.
+ */
 final class HarvestProblemReporter
 {
 
@@ -41,8 +42,9 @@ final class HarvestProblemReporter
 		)];
 	}
 
-	// Moves only for the template that starts or stops hosting the report, e.g. when the first one
-	// is deleted and the next one takes over.
+	/**
+	 * A value that changes only for the template that starts or stops hosting the report.
+	 */
 	public function hostValue(string $relativePath): string
 	{
 		return $this->messageFor($relativePath) ?? 'none';

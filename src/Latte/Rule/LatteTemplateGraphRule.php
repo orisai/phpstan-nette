@@ -12,22 +12,10 @@ use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
-// All four store-consuming Latte diagnostics (orisai.nette.latte.orphanTemplate, orisai.nette.latte.templateMissing,
-// orisai.nette.latte.templateTypeMismatch, orisai.nette.latte.templateTypeRequired), reported from the merged collected data
-// rather than from each template's own parse. That placement is the whole point: PHPStan runs
-// CollectedDataNode rules after the result cache has already been restored AND saved, over
-// cached-plus-fresh data for every analysed file, so the aggregation re-runs in full on every
-// analysis while the per-file collection stays cached. A warm run therefore answers "is this
-// template reachable", "which template hosts this renderer's missing view" and "which class does
-// this template's renderer pair" from the corpus as it is NOW, not as it was when the template last
-// changed - cold == warm by construction, with no whole-cache salt and no invalidation edge, which
-// is what keeps the discovery store's ratified propagation granularity untouched. TemplateTypeChecker's
-// own class doc carries the per-identifier reason none of the four may move back to the parse.
-//
-// Deliberately no fixNode() anywhere: see TemplateTypeChecker's own constraint note - this check
-// UNDER-detects usage, so an auto-fix would delete files that are genuinely rendered.
-
 /**
+ * Reports orphanTemplate, templateMissing, templateTypeMismatch and templateTypeRequired from the merged collected
+ * data of every analysed file, so a warm run answers from the project as it is.
+ *
  * @implements Rule<CollectedDataNode>
  */
 final class LatteTemplateGraphRule implements Rule
@@ -58,7 +46,6 @@ final class LatteTemplateGraphRule implements Rule
 	 */
 	public function processNode(Node $node, Scope $scope): array
 	{
-		// Before any other work: a flag-off consumer must pay no store read, walk or graph cost.
 		if (!$this->enabled || !$this->discoveryStoreEnabled) {
 			return [];
 		}
@@ -89,12 +76,9 @@ final class LatteTemplateGraphRule implements Rule
 		return $errors;
 	}
 
-	// The reportable set is the ANALYSED template set, never the whole .latte universe: a template
-	// nobody asked PHPStan to analyse must not gain a finding just because the graph mentions it.
-	// LatteAnalyzedFileMarkerCollector already fires exactly once per analysed .latte file whenever
-	// the discovery store is on, which is the same condition this rule runs under.
-
 	/**
+	 * The analysed templates, never the whole universe: a template nobody asked to analyse gains no finding.
+	 *
 	 * @return list<string>
 	 */
 	private function analysedTemplates(CollectedDataNode $node): array

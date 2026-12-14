@@ -10,15 +10,11 @@ use function strncmp;
 use function strtolower;
 
 /**
+ * What the first-party declarations say a class may extend, use or declare, without reflecting it, a class outside
+ * first-party code they reach being reflected; a name declared twice counts with each declaration.
+ *
  * @phpstan-type Declaration array{0: self::CLASS_|self::INTERFACE_|self::TRAIT_, 1: string, 2: list<string>, 3: list<string>, 4: list<string>}
  */
-// What the first-party declarations say a class may extend or use, without reflecting it: a class is a subclass of
-// another, or uses a trait, only if a declaration of its name, or of a first-party supertype it names, says so, or a
-// class outside first-party code it reaches does by reflection; it may have a method only if such a declaration, a
-// first-party trait it uses or a class outside first-party code it reaches declares it, or it uses a trait outside
-// first-party code. A name declared twice counts with each declaration. A class declared once declares a method where
-// its declaration does. A declaration that cannot run is none (ComponentAdds::running()); one of an alias's name is its
-// original.
 final class DeclaredHierarchy
 {
 
@@ -137,7 +133,7 @@ final class DeclaredHierarchy
 		return false;
 	}
 
-	// A method other than createComponent() counts wherever it is declared, createComponent() outside nette/*.
+	/** Whether the class may declare the factory, or a createComponent() outside nette/*. */
 	public function mayHaveFactory(string $name, ?string $factory): bool
 	{
 		$name = ($this->canonical)($name);
@@ -225,8 +221,10 @@ final class DeclaredHierarchy
 			);
 	}
 
-	// A trait outside first-party code may use any trait; a class there uses one where reflection says it or an
-	// ancestor does.
+	/**
+	 * Whether a class outside first-party code may use the trait: a trait there may use any, a class where reflection
+	 * says it or an ancestor does.
+	 */
 	private function usedOutside(string $name, string $trait): bool
 	{
 		if (!$this->reflectionProvider->hasClass($name)) {

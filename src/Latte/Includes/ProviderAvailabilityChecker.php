@@ -18,38 +18,10 @@ use function sprintf;
 use function ucfirst;
 use const SORT_STRING;
 
-// Nette\Bridges\ApplicationLatte\TemplateFactory::setupLatte2() (TemplateFactory.php, ~lines
-// 158-169) adds uiControl/uiPresenter/snippetBridge inside a single `if ($control) { ... }`:
-//   $latte->addProvider('uiControl', $control);
-//   $latte->addProvider('uiPresenter', $presenter);
-//   $latte->addProvider('snippetBridge', new SnippetBridge($control));
-// and Latte\Runtime\Template::doRender() derives snippetDriver from snippetBridge the same way -
-// `if (isset($this->global->snippetBridge) ...) { $this->global->snippetDriver = new
-// SnippetDriver($this->global->snippetBridge); }` - so all three exist iff createTemplate() got a
-// control, which is exactly PhpRenderFacts::getCreateTemplateControl()'s own recorded axis (see its
-// class doc, and FactoryProvidedVars' - the established consumer of the very same fact). A template
-// rendered only through a standalone $factory->createTemplate() has none of the three, and a macro
-// compiling to $this->global->uiControl/uiPresenter->... (or a {snippet} built on snippetDriver)
-// dereferences null at runtime.
-//
-// The SAME all-renderers discipline FactoryProvidedVars::resolve() applies to this axis' other
-// consumer: a template is rendered through EVERY renderer the discovery store links it to, in turn, so
-// a site is certainly broken only when EVERY ONE of them proves CONTROL_NONE. When only some do, the
-// paths through those renderers still lack the providers: that is reported as possibly unavailable
-// (providerPossiblyUnavailable), naming one of them. A template no include, layout or renderer
-// reaches, or whose linked renderers all fail qualification, has no renderer known to give it a
-// control, which is reported as possibly unavailable too, as possiblyUnknownBlock does for blocks.
-// A renderer proving CONTROL_SELF, CONTROL_OTHER or nothing (unobserved), a template reached only by
-// includes, or the flag being off, mean silence.
-//
-// {plink}/{ifCurrent} are reported on those SAME conditions and no finer one. uiPresenter is added
-// INSIDE the same `if ($control)` block but from a POSSIBLY-NULL $presenter
-// ($presenter = $control ? $control->getPresenterIfExists() : null) - so a detached control (CONTROL_SELF
-// on a plain, non-Presenter Control) has the provider PRESENT but null, which would ALSO fatal on
-// ->link()/->isLinkCurrent(). That is the presenter-availability question FactoryProvidedVars' own
-// class doc already declines to answer for controls ("nothing claimed" - see its `presenter` row),
-// and this checker declines it again rather than inventing a finer, unproven condition: only the
-// no-provider-at-all case (CONTROL_NONE, everywhere) is ever claimed.
+/**
+ * Reports a macro needing the `uiControl`, `uiPresenter` or `snippetDriver` provider in a template whose renderers
+ * call `createTemplate()` without a control: certainly when every linked renderer does, possibly when some do.
+ */
 final class ProviderAvailabilityChecker
 {
 
@@ -216,13 +188,9 @@ final class ProviderAvailabilityChecker
 		return $diagnostics;
 	}
 
-	// The linked renderers proving CONTROL_NONE, sorted, whether every linked renderer does, every
-	// linked renderer, sorted, and how many of them qualify. A renderer proving anything else, or
-	// nothing, may own a control; one proving NONE never gives the template the providers, on the
-	// paths it renders.
-
 	/**
-	 * @return array{list<string>, bool, list<string>, int}
+	 * @return array{list<string>, bool, list<string>, int} the linked renderers proving `CONTROL_NONE` (sorted),
+	 *   whether every linked renderer does, every linked renderer (sorted), how many of them qualify
 	 */
 	private function standaloneRenderers(string $projectRelativePath): array
 	{
@@ -236,8 +204,6 @@ final class ProviderAvailabilityChecker
 		foreach (array_keys($classNames) as $className) {
 			$facts = $this->recordSource()->factsFor($className);
 
-			// Shared qualification gate: a non-qualifying renderer's facts carry no reliable
-			// createTemplateControl answer either - see Qualification's own doc.
 			if (!Qualification::qualifies($facts)) {
 				continue;
 			}

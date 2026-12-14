@@ -3,10 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Testing;
 
 /**
- * Debug helper: prints every incoming Latte edge (include/extends/import/embed/sandbox site) of
- * the CURRENT template, one per line, with its per-edge context count - or, for a template with
- * no discoverable edge, an explicit note that PHP-side wiring is invisible to this analysis. No-op
- * at runtime - only LatteDebugDumpRule acts on it.
+ * Debug helper reported by LatteDebugDumpRule: every incoming edge of the current template with its context count.
  */
 function dumpLatteIncluders(): void
 {

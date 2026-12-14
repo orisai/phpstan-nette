@@ -26,22 +26,17 @@ final class DeclaredVarsResolver
 		return $this->resolve($absoluteFile)['vars'];
 	}
 
-	// Per-variable provenance labels (consumed by dumpLatteVarOrigin): where each declared var's
-	// TYPE came from, mirroring the resolve() order below (later sources overwrite earlier ones,
-	// same as $vars).
-
 	/**
-	 * @return array<string, string>
+	 * @return array<string, string> variable => where its declared type came from
 	 */
 	public function provenanceForFile(?string $absoluteFile): array
 	{
 		return $this->resolve($absoluteFile)['provenance'];
 	}
 
-	// Body-depth-0 {varType}s of a block/define, keyed by block name - params stay in the
-	// existing block-param surface (Declarations::getDefineParams()), not here.
-
 	/**
+	 * The `{varType}`s at a block/define body's own top level; its params are in `Declarations::getDefineParams()`.
+	 *
 	 * @return array<string, string>
 	 */
 	public function forBlock(string $absoluteFile, string $blockName): array
@@ -71,8 +66,7 @@ final class DeclaredVarsResolver
 		$provenance = [];
 
 		$templateTypeClass = $declarations->getTemplateTypeClass();
-		// orisai.nette.latte.unknownType is reported once, by DeclarationInjector, for the file that DECLARES an unknown
-		// class; this resolver runs for the files consuming the declaration, so it degrades to no declared vars.
+		// An unknown class is reported by DeclarationInjector for the declaring file only; here it gives no declared vars.
 		$properties = $templateTypeClass === null
 			? null
 			: $this->edgeIndex->getTemplateClassProperties()->of($templateTypeClass);

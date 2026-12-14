@@ -71,9 +71,7 @@ final class LatteEdgeScopeCollector implements Collector
 		try {
 			return $this->capture($node, $scope);
 		} catch (Throwable $e) {
-			// A capture failure must never take down the whole analysis run - degrade to no
-			// capture for this one anchor, same tight-catch discipline as the per-field
-			// omissions below.
+			// A capture failure must never stop the analysis: this anchor is just not captured.
 			return null;
 		}
 	}
@@ -200,8 +198,10 @@ final class LatteEdgeScopeCollector implements Collector
 		return $captured;
 	}
 
-	// A description that is no PHPDoc type of the template's global namespace (`*RECURSION*`, an internal marker) or does
-	// not read back there as a supertype of the type (a named recursive alias: its name reads as a class) is not captured.
+	/**
+	 * The type's description, or null for one too long, no PHPDoc type of the template's global namespace
+	 * (`*RECURSION*`) or not reading back there as a supertype of the type (a named recursive alias).
+	 */
 	private function describeCapped(Type $type): ?string
 	{
 		$described = $type->describe(VerbosityLevel::precise());

@@ -2,8 +2,10 @@
 
 namespace OriPhpstan\Nette\Latte\Version;
 
-// Resolves the adapter on first use, never at container build: with Latte analysis off no template
-// is ever parsed, so an unsupported install must stay a guard message instead of a construction error.
+/**
+ * Resolves the adapter on first use, never at container build: with Latte analysis off no template
+ * is ever parsed, so an unsupported install must stay a guard message instead of a construction error.
+ */
 final class LatteVersionAdapterAccessor
 {
 

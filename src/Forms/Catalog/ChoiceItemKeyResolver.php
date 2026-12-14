@@ -22,11 +22,8 @@ use function get_class;
 use function is_int;
 
 /**
- * Resolves a choice control's items argument to the union of its item KEYS, scope-free:
- * a literal array node is read directly from the AST and a self::CONST / Class::CONST
- * array via reflection on the constant's value type. Returns null whenever the item set
- * is not provably a closed set of int/string literal keys (a variable, a call, an
- * optgroup nested array, a mixed explicit/implicit key list, or an empty set).
+ * Resolves, scope-free, a choice control's items argument (a literal array or a class constant) to the union of its
+ * item keys.
  */
 final class ChoiceItemKeyResolver
 {
@@ -41,6 +38,9 @@ final class ChoiceItemKeyResolver
 		$this->recorder = $recorder;
 	}
 
+	/**
+	 * @return Type|null null when the items are not provably a closed, non-empty set of int/string literal keys
+	 */
 	public function resolveKeyUnion(Expr $items, bool $useKeys, ?ClassReflection $classReflection): ?Type
 	{
 		$keys = $this->resolveKeys($items, $useKeys, $classReflection);
@@ -143,10 +143,7 @@ final class ChoiceItemKeyResolver
 			return new ConstantStringType($node->value);
 		}
 
-		// php-parser >=5 names the integer-literal node Int_ (LNumber is a classmap-only
-		// alias declared under if(false), never instantiated at runtime); a class-name
-		// compare matches the real node without an instanceof PHPStan resolves against its
-		// own bundled parser typing.
+		// A class-name compare, not instanceof: PHPStan resolves Int_ against its own bundled parser typing.
 		if (get_class($node) === Int_::class) {
 			/** @var Int_ $node */
 			return $castIntToString

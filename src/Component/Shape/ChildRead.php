@@ -15,7 +15,7 @@ use function implode;
 use function in_array;
 use function strtolower;
 
-// A read of a child by name in PHP: `$c[$name]`, `$c->getComponent($name)`, `$c->offsetGet($name)`.
+/** A read of a child by name in PHP: `$c[$name]`, `$c->getComponent($name)`, `$c->offsetGet($name)`. */
 final class ChildRead
 {
 
@@ -23,10 +23,8 @@ final class ChildRead
 	{
 	}
 
-	// The receiver, the name and the throw argument of a read, or null.
-
 	/**
-	 * @return array{Expr, Expr, Expr|null}|null
+	 * @return array{Expr, Expr, Expr|null}|null the receiver, the name and the throw argument of a read
 	 */
 	public static function of(Node $node): ?array
 	{
@@ -51,7 +49,9 @@ final class ChildRead
 		return [$node->var, $args[0]->value, $args[1]->value ?? null];
 	}
 
-	// The path of literal names a receiver reads from `$this` ('' for `$this` itself), or null.
+	/**
+	 * @return string|null the path of literal names a receiver reads from `$this`, '' for `$this` itself
+	 */
 	public static function pathFromThis(Expr $receiver, Scope $scope): ?string
 	{
 		$segments = [];

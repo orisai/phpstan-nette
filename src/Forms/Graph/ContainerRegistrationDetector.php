@@ -26,24 +26,8 @@ use function is_string;
 use function spl_object_id;
 
 /**
- * What a container method's own body registers on `$this`, read syntactically.
- *
- * This is the detector both halves of the analysed/vendor split are decided from, and it deliberately
- * answers less than the walk does. It reads no types, resolves no receiver and follows no callee: the
- * only receiver it accepts is `$this`, because that is the one a declaration can name without a
- * scope. That is what lets the same answer be given for an ANALYSED method (where a rule asks whether
- * the registration would survive extraction into a package) and for a VENDOR one (where the walk asks
- * whether its own arg-0 name convention actually describes the body).
- *
- * Reading a vendor body to DISPROVE the convention is not the same as reading it to resolve the
- * registration — the tag stays the only channel that resolves. A body this cannot read produces no
- * sites at all, and both consumers then leave the answer exactly as they found it.
- *
- * The three spellings are the ones Container itself offers:
- *
- *     $this[$name] = new X;
- *     $this->addComponent(new X, $name);
- *     $this->addThing($name);          // any add* the name gate admits, plus offsetSet
+ * What a container method's own body registers on `$this`, read syntactically: `$this[$name] = …`,
+ * `$this->addComponent(…, $name)` and an add* call; it reads no types and follows no callee.
  */
 final class ContainerRegistrationDetector
 {
@@ -100,11 +84,9 @@ final class ContainerRegistrationDetector
 	}
 
 	/**
-	 * The expression naming the registered component, wrapped in a one-element list so "registers
-	 * under a name this cannot read" (`[null]`) stays distinguishable from "not a registration at all"
-	 * (`null`) — the difference between a body that loses information and one that has none to lose.
+	 * The expression naming the registered component.
 	 *
-	 * @return array{Expr|null}|null
+	 * @return array{Expr|null}|null the expression in a one-element list, `[null]` for a name this cannot read; null for no registration
 	 */
 	private function nameExpressionOf(Node $node): ?array
 	{
@@ -118,8 +100,7 @@ final class ContainerRegistrationDetector
 			return null;
 		}
 
-		// A first-class callable REFERENCES the adder without running it; whatever registers does so
-		// wherever the callable is later invoked, which is not this body.
+		// A first-class callable references the adder without running it, so this body registers nothing.
 		if (!$this->isThis($node->var) || !$node->name instanceof Identifier || $node->isPartialFunctionApplication()) {
 			return null;
 		}
@@ -158,9 +139,7 @@ final class ContainerRegistrationDetector
 	}
 
 	/**
-	 * Every node lying inside a branch, a loop or a try — the registrations that are not simply
-	 * reached. A conditional registration is what a build method looks like and what no single tag
-	 * could summarise, so the discriminator refuses it rather than asking for a tag that would lie.
+	 * The ids of every node inside a branch, a loop or a try: the registrations that are not simply reached.
 	 *
 	 * @param array<Node> $stmts
 	 * @return array<int, true>
@@ -205,12 +184,11 @@ final class ContainerRegistrationDetector
 	}
 
 	/**
-	 * The one registration a method could be summarised by a single @form-adds tag: exactly one, not
-	 * conditional, and named by one of the method's own parameters. Null for everything else — several
-	 * components, a literal name, or a registration some path may skip — which is the build-method
-	 * shape a tag cannot express.
+	 * The one registration a single form-adds tag could summarise: exactly one, not conditional, named by one of the
+	 * method's own parameters.
 	 *
 	 * @param list<DetectedRegistration> $registrations
+	 * @return DetectedRegistration|null null for several components, a literal name or a registration some path may skip
 	 */
 	public static function annotatableRegistration(array $registrations): ?DetectedRegistration
 	{
@@ -224,11 +202,10 @@ final class ContainerRegistrationDetector
 	}
 
 	/**
-	 * Whether the walk's own convention — one component, named by the call's first argument —
-	 * describes this body. False when the body registers under a name the convention would misread, or
-	 * registers more than the convention accounts for.
+	 * Whether the walk's convention, one component named by the call's first argument, describes this body.
 	 *
 	 * @param list<DetectedRegistration> $registrations
+	 * @return bool false when the body registers under a name the convention would misread, or more than it accounts for
 	 */
 	public static function matchesFirstArgumentConvention(array $registrations): bool
 	{

@@ -7,8 +7,10 @@ use Latte\Compiler\NodeTraverser;
 use OriPhpstan\Nette\Latte\Includes\TemplateFacts;
 use OriPhpstan\Nette\Latte\Version\ExtractedFacts;
 
-// Every template fact of one parse from one traversal of the PRE-PASS node tree: the traversal feeds
-// the flat event stream (declarations and include facts) and the form-site collector at once.
+/**
+ * Every template fact of one parse from one traversal of the pre-pass node tree, which feeds the event stream and
+ * the form-site collector at once.
+ */
 final class NodeFactsExtractor
 {
 

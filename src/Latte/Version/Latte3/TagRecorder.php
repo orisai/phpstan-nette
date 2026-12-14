@@ -16,9 +16,10 @@ use stdClass;
 use function is_array;
 use function is_callable;
 
-// Wraps every tag parser the engine registers so the node each one returns is paired with the Tag
-// it was parsed from. Latte 3 nodes keep no tag name, no argument text and no trace of the
-// intermediate/closing tags that closed them; the Latte 2 token facts need all three.
+/**
+ * Wraps every tag parser the engine registers so the node each one returns is paired with the Tag it was parsed
+ * from, its intermediate tags and its closing tag, which a Latte 3 node keeps no trace of.
+ */
 final class TagRecorder
 {
 
@@ -92,10 +93,10 @@ final class TagRecorder
 		return (new ReflectionFunction(Closure::fromCallable($subject)))->isGenerator();
 	}
 
-	// Delegates by hand rather than with `yield from`: TemplateParser sends [content, endTag] for
-	// every intermediate and closing tag, and only the sent values reveal them.
-
 	/**
+	 * Wraps a generator parser, delegating by hand rather than with `yield from`: only the [content, endTag] values
+	 * TemplateParser sends reveal the intermediate and closing tags.
+	 *
 	 * @param callable(Tag, TemplateParser): (Generator<int, list<string>|null, array{AreaNode, Tag|null}, Node|null>|Node|void) $inner
 	 * @return Closure(Tag, TemplateParser): Generator<int, list<string>|null, array{AreaNode, Tag|null}, Node|null>
 	 */
@@ -127,9 +128,9 @@ final class TagRecorder
 		};
 	}
 
-	// An attribute-only parser (n:tag, n:href, ...) may rewrite its element and return nothing.
-
 	/**
+	 * Wraps a plain parser; an attribute-only one (n:tag, n:href, ...) may rewrite its element and return nothing.
+	 *
 	 * @param callable(Tag, TemplateParser): (Generator<int, list<string>|null, array{AreaNode, Tag|null}, Node|null>|Node|void) $inner
 	 * @return Closure(Tag, TemplateParser): (Node|null)
 	 */

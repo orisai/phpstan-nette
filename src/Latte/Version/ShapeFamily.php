@@ -6,8 +6,10 @@ use InvalidArgumentException;
 use function preg_match;
 use function sprintf;
 
-// Which generated-code shapes a compiled template carries: the Latte line decides the core/UI
-// shapes and the line markers, the forms bridge how nette/forms' Latte bridge renders controls.
+/**
+ * Which generated-code shapes a compiled template carries: the Latte line decides the core/UI
+ * shapes and the line markers, the forms bridge how nette/forms' Latte bridge renders controls.
+ */
 final class ShapeFamily
 {
 
@@ -63,7 +65,10 @@ final class ShapeFamily
 		return new self($minor === 0 ? self::LATTE_30 : self::LATTE_31, $formsBridge);
 	}
 
-	// Latte\Feature and Engine::$features, which the Latte 3 compile and harvest use, exist from 3.0.26 and 3.1.4.
+	/**
+	 * Whether the Latte version is supported: Latte\Feature and Engine::$features, which the Latte 3 compile and harvest
+	 * use, exist from 3.0.26 and 3.1.4.
+	 */
 	public static function supports(string $latteVersion): bool
 	{
 		$latte = self::majorMinor($latteVersion);
@@ -85,10 +90,8 @@ final class ShapeFamily
 		return $patch === null || $patch >= $floor;
 	}
 
-	// Every combination detect() can produce.
-
 	/**
-	 * @return list<self>
+	 * @return list<self> every combination detect() can produce
 	 */
 	public static function all(): array
 	{
@@ -106,7 +109,7 @@ final class ShapeFamily
 		return $this->latteLine . '/' . $this->formsBridge;
 	}
 
-	// Latte 2 and 3.0 mark generated lines as `/* line N */`, Latte 3.1 as `/* pos L:C */`.
+	/** The pattern of the line marker comments: `line N` on Latte 2 and 3.0, `pos L:C` on Latte 3.1. */
 	public function lineMarkerPattern(): string
 	{
 		return $this->latteLine === self::LATTE_31 ? self::LINE_MARKER_PATTERN_POS : self::LINE_MARKER_PATTERN_LINE;

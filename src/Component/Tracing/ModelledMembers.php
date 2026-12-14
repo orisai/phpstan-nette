@@ -19,8 +19,10 @@ use PHPStan\Reflection\ReflectionProvider;
 use function ltrim;
 use function strtolower;
 
-// A model stands in for the body it replaces (owner's ruling of 2026-11-27): the index reads a first-party class's model
-// as the class's code, and not the bodies it replaces.
+/**
+ * The models standing in for the bodies they replace: the index reads a first-party class's model as the class's code,
+ * and not the bodies it replaces.
+ */
 final class ModelledMembers implements ReplacedBodies
 {
 

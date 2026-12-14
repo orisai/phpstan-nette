@@ -18,8 +18,10 @@ final class TemplateClassName
 		return 'LatteTpl_' . self::suffix($projectRelativePath);
 	}
 
-	// The class a neighbour's dependency edge names: declared by no compiled template, reflected from the template's file
-	// without compiling it (LatteTemplateSourceLocator).
+	/**
+	 * The class a neighbour's dependency edge names: declared by no compiled template, reflected from the template's file
+	 * without compiling it.
+	 */
 	public static function edgeForPath(string $projectRelativePath): string
 	{
 		return 'LatteEdge_' . self::suffix($projectRelativePath);

@@ -6,8 +6,10 @@ use PhpParser\Node;
 use PHPStan\Collectors\Collector;
 use PHPStan\Rules\IdentifierRuleError;
 
-// An area's reads judged at the end of the run once the adds of every file are known (ComponentAddsJudgementRule): the
-// collector its rule emits them to, and the findings of the entries of a file.
+/**
+ * An area's reads judged at the end of the run once the adds of every file are known: the collector its rule emits them
+ * to, and the findings of the entries of a file.
+ */
 interface PendingJudgement
 {
 

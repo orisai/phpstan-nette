@@ -10,9 +10,10 @@ use function preg_match;
 use function strncmp;
 use function trim;
 
-// The members nette/di's InjectExtension sets on a service created with inject enabled
-// (InjectExtension::getInjectMethods() and getInjectProperties(), nette/di 3.1 and 3.2): every public method whose name
-// starts with `inject`, and every public property marked #[Inject] or `@inject` that is neither static nor read-only.
+/**
+ * The members nette/di's InjectExtension sets on a service created with inject enabled: every public method whose name
+ * starts with `inject`, and every public non-static, non-read-only property marked #[Inject] or `@inject`.
+ */
 final class InjectMembers
 {
 

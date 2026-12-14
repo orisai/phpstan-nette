@@ -16,7 +16,9 @@ use PhpParser\Node\Stmt\Return_;
 use function in_array;
 use function is_array;
 
-// What the returns of a body give, read from its own statements (not those of a closure or a class declared inside).
+/**
+ * What the returns of a body give, read from its own statements (not those of a closure or a class declared inside).
+ */
 final class FunctionReturns
 {
 
@@ -24,7 +26,11 @@ final class FunctionReturns
 	{
 	}
 
-	// Whether the body has returns and every one is `return $this;`; null for a function-like without a body.
+	/**
+	 * Whether the body has returns and every one is `return $this;`.
+	 *
+	 * @return bool|null null for a function-like without a body
+	 */
 	public static function everyReturnsThis(FunctionLike $function): ?bool
 	{
 		$returns = self::returns($function);
@@ -41,8 +47,12 @@ final class FunctionReturns
 		return $returns !== [];
 	}
 
-	// Whether no return of the body gives a component obtained from elsewhere: each is `$this`, a scalar, `null` or
-	// empty (ruling 2026-11-26); null for a function-like without a body.
+	/**
+	 * Whether no return of the body gives a component obtained from elsewhere: each is `$this`, a scalar, `null` or
+	 * empty.
+	 *
+	 * @return bool|null null for a function-like without a body
+	 */
 	public static function returnsNothingElse(FunctionLike $function): ?bool
 	{
 		$returns = self::returns($function);

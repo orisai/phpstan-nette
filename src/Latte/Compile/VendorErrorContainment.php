@@ -5,19 +5,14 @@ namespace OriPhpstan\Nette\Latte\Compile;
 use function restore_error_handler;
 use function set_error_handler;
 
-// Every vendor Latte invocation can trigger_error() with no ambient handler active - PHPStan's
-// own FileAnalyser handler is bypassed on cold/invalidated result-cache runs (ResultCacheManager's
-// ExportedNodeFetcher pre-pass parses outside FileAnalyser's collectErrors() wrap), so every call
-// site must own a scoped handler rather than rely on one already being installed. $onError fires
-// synchronously inside the handler so a caller can read position state (e.g. Compiler::getLine())
-// at the moment the error happens, not from a list processed afterward.
+/** Runs a vendor Latte invocation under a scoped error handler that passes every error to a callback. */
 final class VendorErrorContainment
 {
 
 	/**
 	 * @template T
 	 * @param callable(): T $body
-	 * @param callable(int, string): void $onError
+	 * @param callable(int, string): void $onError called inside the handler, while the caller's position state is current
 	 * @return T
 	 */
 	public static function run(callable $body, callable $onError)

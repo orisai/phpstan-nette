@@ -12,12 +12,10 @@ use function is_string;
 use function sprintf;
 use function ucfirst;
 
-// A template variable read that PHP code assigns on some paths only is possibly undefined, under an identifier of its
-// own and with the reason; one assigned only after the render is undefined, with the render named; an unknown one
-// where a renderer assigns variables the trace cannot name is possibly undefined. A read inside isset(), empty() or
-// `??` - and so {ifset} - is not reported, as for PHPStan's own undefined variables, whose messages
-// PathVariableIgnoreExtension drops for the same reads.
 /**
+ * Reports a template variable read PHP assigns on some paths only, or only after the render, with the reason; a read
+ * inside isset(), empty() or `??` is not reported.
+ *
  * @implements Rule<Variable>
  */
 final class PathVariableRule implements Rule

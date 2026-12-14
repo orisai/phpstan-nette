@@ -8,12 +8,8 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheMetaExtension;
 
-// Not a salt: the discovery store must be built before the first template is parsed, and
-// ResultCacheManager::restore() calls every meta extension exactly once, in the coordinator, before
-// any file is parsed or handed to a worker - PHPStan 2.3 offers no other pre-analysis seam. The
-// returned hash never moves, so the build never discards the result cache; what the analysis reads
-// from the store is tracked per template (LatteTemplateValueExtension).
-// @phpstan-ignore class.implementsDeprecatedInterface (the only pre-analysis seam, see above)
+/** Builds the discovery store before the first template is parsed, under a constant hash. */
+// @phpstan-ignore class.implementsDeprecatedInterface (the only pre-analysis seam)
 final class LatteResultCacheMeta implements ResultCacheMetaExtension
 {
 

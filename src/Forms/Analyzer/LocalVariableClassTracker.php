@@ -30,18 +30,8 @@ use function ltrim;
 use function spl_object_id;
 
 /**
- * Resolves a form/container variable's class from its defining site using reflection and the
- * method AST only — never a live PHPStan scope. This makes the on-demand form-shape recompute
- * independent of which file triggered it: when a consumer accesses a result-cached form, the
- * recompute runs in the consumer's scope, where `$scope->getType($form)` of the foreign form
- * variable resolves wrong; reading the class from the defining assignment instead yields the
- * same answer the defining method's own scope would.
- *
- * The supported defining sites mirror what the catalog/constructor resolvers already read
- * scope-free: `new X()`, a `$this->factory->create()` / `$this->method()` / `parent::m()` /
- * `X::m()` call (the method's declared return type), a typed parameter, `$this` (the owner
- * class), and an alias of another tracked variable. Anything else returns null so the caller
- * falls back to the (genuinely-defining) scope or leaves the shape open.
+ * Resolves a form/container variable's class from its defining site (`new X()`, a call's declared return type, a
+ * typed parameter, `$this`, an alias) with reflection and the method AST only, never a scope.
  */
 final class LocalVariableClassTracker
 {
@@ -57,8 +47,8 @@ final class LocalVariableClassTracker
 	}
 
 	/**
-	 * Class FQCN (no leading backslash) of the form/container the variable holds, resolved
-	 * scope-free, or null when it cannot be determined or is not a Nette container subtype.
+	 * @return string|null class of the form/container the variable holds (no leading backslash), null when unknown or
+	 *     not a Nette container
 	 */
 	public function resolveContainerClass(string $varName, FunctionLike $fn, ?string $ownerFqcn): ?string
 	{
@@ -75,9 +65,7 @@ final class LocalVariableClassTracker
 	}
 
 	/**
-	 * Class FQCN (no leading backslash) of the value an arbitrary expression evaluates to, resolved
-	 * scope-free. The receiver forms plus a `new X()`, which a receiver expression never is but a
-	 * returned one routinely is. Null when it cannot be determined.
+	 * @return string|null class of the value the expression evaluates to (no leading backslash), null when unknown
 	 */
 	public function resolveExpressionClass(Expr $expr, FunctionLike $fn, ?string $ownerFqcn): ?string
 	{
@@ -229,10 +217,7 @@ final class LocalVariableClassTracker
 
 		$returnType = $class->getNativeMethod($method)->getVariants()[0]->getReturnType();
 
-		// A `$this`/`static` return binds late: the value's class is the receiver's own class —
-		// exactly what a live scope's resolveStatic yields — not the ancestor that declared the
-		// fluent method; the reflected type names the declaring class and would break the chain
-		// at the next hop (e.g. an abstract, untyped terminal create()).
+		// A `$this`/`static` return is the receiver's class; the reflected type names the declaring ancestor instead.
 		if ($returnType instanceof StaticType) {
 			return ltrim($classFqcn, '\\');
 		}
@@ -291,9 +276,7 @@ final class LocalVariableClassTracker
 	}
 
 	/**
-	 * Direct assignments to the variable in the function body, excluding any nested inside a
-	 * closure or arrow function — those write a shadowing local (e.g. an onClick handler's own
-	 * `$form = $submitButton->getForm()`), not the form-building variable being resolved.
+	 * Direct assignments to the variable, excluding those inside a closure or arrow function (a shadowing local).
 	 *
 	 * @return list<Assign>
 	 */

@@ -2,11 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Forms;
 
-// One syntactic reference to a control on the form opened by the enclosing FormSite. Purely
-// lexical: nothing here is resolved against a PHP class, and getName() is null whenever the macro
-// argument is not a component-name pattern (a call, a subtraction, a quoted non-name). A value in the
-// name - an interpolated segment or a whole argument that is a value - is the segment
-// ComponentNameSyntax::DYNAMIC_SEGMENT, and getDynamicNames() names the macros whose values are in the path.
+/** One lexical reference to a control on the form opened by the enclosing FormSite, resolved against no PHP class. */
 final class ControlReference
 {
 
@@ -100,21 +96,17 @@ final class ControlReference
 		return $this->kind;
 	}
 
-	// The name exactly as written, minus any ':'-separated control-part suffix. A '-' is NOT split
-	// here: vendor Latte leaves it in the offset literal and Nette\ComponentModel\Container's own
-	// getComponent() is what explodes it into a nested lookup at runtime, so whether `a-b` names one
-	// control or walks into a container is a resolution question, not a syntactic one.
+	/**
+	 * The name as written minus any ':'-separated control-part suffix, a '-' not split; null when the argument is no
+	 * component-name pattern.
+	 */
 	public function getName(): ?string
 	{
 		return $this->name;
 	}
 
-	// The lexical {formContainer} / n:formContainer chain enclosing this reference, outermost
-	// first, one name segment per element (a container named 'a-b' is two). A reference inside a
-	// container whose argument is not a name pattern is never emitted at all.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the enclosing {formContainer} chain, outermost first, one name segment per element
 	 */
 	public function getContainerPath(): array
 	{
@@ -126,23 +118,15 @@ final class ControlReference
 		return $this->line;
 	}
 
-	// The line and name pattern of each macro whose values are dynamic segments of the full path, this
-	// reference's own included: a dynamic segment is resolved only when the analysis of each of those macros
-	// proves what it is.
-
 	/**
-	 * @return list<array{int, string}>
+	 * @return list<array{int, string}> line and name pattern of each macro whose values are dynamic segments of the full path, this reference's own included
 	 */
 	public function getDynamicNames(): array
 	{
 		return $this->dynamicNames;
 	}
 
-	// Whether an existence check naming this same component encloses the reference -
-	// n:ifset="$form['x']" / {ifset $form['x']}, which compile to the isset() the Forms extension's
-	// own FormShapeUnknownAccessRule already exempts through ExistenceCheckMarkingNodeVisitor. The
-	// guard is the author's declaration that presence is conditional, and offsetExists() throws for
-	// nobody, so a consumer must not report a guarded reference.
+	/** Whether an existence check naming this component encloses the reference; a guarded one is not reported. */
 	public function isGuarded(): bool
 	{
 		return $this->guarded;

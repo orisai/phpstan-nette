@@ -28,8 +28,10 @@ final class PrologEliminator extends EliminatorVisitor
 
 	public const ROLE_EMPTY_PREPARE = 'emptyPrepare';
 
-	// Latte 2 prepare()'s UIRuntime::initialize($this, $this->parentName, $this->blocks): the runtime's layout lookup,
-	// reading the private Template::$blocks and writing $parentName by reference.
+	/**
+	 * Latte 2 prepare()'s UIRuntime::initialize($this, $this->parentName, $this->blocks): the runtime's layout lookup,
+	 * reading the private Template::$blocks and writing $parentName by reference.
+	 */
 	public const ROLE_UI_INITIALIZE = 'uiInitialize';
 
 	public function describePattern(): string

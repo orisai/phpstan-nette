@@ -34,10 +34,8 @@ use function in_array;
 use function serialize;
 
 /**
- * The value a control reads, from its class or the vendor factory that created it and what its record says the
- * modelled calls did: the catalog's read type, narrowed by a required, nullable or casting rule, a choice control's
- * literal items and an enum rule, widened by a value written to a text control and by a call on some paths only, as
- * the walk resolves an add-call's chain.
+ * The value a control reads: the catalog's read type of its class or vendor factory, narrowed and widened by what its
+ * record says the modelled calls did.
  */
 final class FieldValues
 {
@@ -69,10 +67,9 @@ final class FieldValues
 		$this->items = new ChoiceItemKeyResolver($reflectionProvider);
 	}
 
-	// Runs the callback with each resolution remembered by its record, which is immutable: the projections of one body's
-	// positions share the records of the controls a position did not change, so each is resolved once.
-
 	/**
+	 * Runs the callback with each resolution remembered by its record, which is immutable, so each is resolved once.
+	 *
 	 * @template T
 	 * @param callable(): T $callback
 	 * @return T
@@ -88,7 +85,9 @@ final class FieldValues
 		}
 	}
 
-	// How many resolutions were computed, remembered ones left out.
+	/**
+	 * How many resolutions were computed, remembered ones left out.
+	 */
 	public function resolved(): int
 	{
 		return $this->resolved;

@@ -97,10 +97,10 @@ use function strpos;
 use function strtolower;
 use function substr;
 
-// The effects of one statement on the template objects of the Latte domain, for the class a body is composed for.
-// A template object is named by where it comes from: the renderer's own template, the one createTemplate() builds
-// (inside an override), one a local holds, or one created in place.
 /**
+ * The effects of one statement on the template objects of the Latte domain, for the class a body is composed for,
+ * each object named by where it comes from (the own template, a createTemplate() override's, a local's, in place).
+ *
  * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'adopt', identity: string, from: list<string>}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument?: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
  * @phpstan-import-type Creation from TemplateRegistry
  */
@@ -192,8 +192,10 @@ final class TemplateEffects
 		$this->summaries = $summaries;
 	}
 
-	// The hooks whose value() reads the objects an expression may be, `Values` asking them back; held weakly, as they
-	// hold this.
+	/**
+	 * Attaches the hooks whose value() reads the objects an expression may be, `Values` asking them back; held weakly,
+	 * as they hold this.
+	 */
 	public function attach(TraceHooks $hooks): void
 	{
 		$this->hooks = WeakReference::create($hooks);
@@ -280,10 +282,10 @@ final class TemplateEffects
 		return $nested === [] ? $own : array_merge($nested, $own);
 	}
 
-	// A template rendered or given a file by a call of a statement where the call is made (PositionEffects), which of()
-	// with $callsRead leaves out.
-
 	/**
+	 * A template rendered or given a file by a call of a statement where the call is made, which of() with $callsRead
+	 * leaves out.
+	 *
 	 * @param list<string> $readSet
 	 * @return list<Effect>
 	 */
@@ -296,9 +298,9 @@ final class TemplateEffects
 		return $effect === null ? [] : [$effect];
 	}
 
-	// An assignment nested in a statement where it runs (PositionEffects), read as a statement of its own would be.
-
 	/**
+	 * An assignment nested in a statement where it runs, read as a statement of its own would be.
+	 *
 	 * @param list<string> $readSet
 	 * @return list<Effect>
 	 */
@@ -320,12 +322,10 @@ final class TemplateEffects
 		return $assignment instanceof Expr\AssignRef ? $this->escapes($assignment, $frame, $state) : [];
 	}
 
-	// A template object rendered inside the statement, wherever the expression stands: cast or converted to a string
-	// (`(string) $template`, `"{$template}"`, `'' . $template`), or rendered (`$template->renderToString()`) in an
-	// assignment, an array, an argument, a condition; and a file set (`$template->setFile()`) there. Not inside a
-	// closure, which runs where it is called. In the order PHP evaluates the statement.
-
 	/**
+	 * The template objects rendered or given a file inside the statement, wherever the expression stands but in a
+	 * closure, which runs where it is called; in the order PHP evaluates the statement.
+	 *
 	 * @param list<string> $readSet
 	 * @return list<Effect>
 	 */
@@ -345,11 +345,10 @@ final class TemplateEffects
 		return $effects;
 	}
 
-	// A file set in a part of the statement that may not run (a later operand of `&&`, `??`, a ternary's or match's
-	// arm, the arguments of a nullsafe call) sets a file no path knows. The statement's own call ($read) is read by
-	// statementEffects().
-
 	/**
+	 * The renders and files nested in a node; a file set in a part that may not run (a later operand of `&&`, `??`, an
+	 * arm, a nullsafe call's arguments) sets a file no path knows. The statement's own call is read by statementEffects().
+	 *
 	 * @param list<string> $readSet
 	 * @param list<Effect> $effects
 	 */
@@ -1174,10 +1173,10 @@ final class TemplateEffects
 		return [$node, $parent === false ? null : $parent->getName()];
 	}
 
-	// `$template->x = …` (and `??=`, a compound assignment, a write into an element of x), `$template->$name = …` opening
-	// the variable set.
-
 	/**
+	 * `$template->x = …` (and `??=`, a compound assignment, a write into an element of x), `$template->$name = …` opening
+	 * the variable set.
+	 *
 	 * @param Assign|AssignOp $assign
 	 * @param list<string> $readSet
 	 * @return array{kind: 'open', identity: string, type: TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}|null
@@ -1229,10 +1228,10 @@ final class TemplateEffects
 		];
 	}
 
-	// setParameters([...]) and add('x', …) assign each named variable; an array or a name the trace cannot read opens
-	// the variable set.
-
 	/**
+	 * setParameters([...]) and add('x', …) assign each named variable; an array or a name the trace cannot read opens the
+	 * variable set.
+	 *
 	 * @param list<string> $readSet
 	 * @return list<Effect>
 	 */
@@ -1344,13 +1343,12 @@ final class TemplateEffects
 		return $array === null ? null : $this->objectParameters($array, $frame, $readSet);
 	}
 
-	// A local the method builds an array in: one literal or `+` of literals, or the argument a call of the method passes
-	// for the parameter of that name, then element writes - each a parameter, maybe unless written by a statement of
-	// the method's own body. Anything else binding the local opens the set.
-
 	/**
+	 * The parameters of a local the method builds an array in: a literal, `+` of literals or the argument passed for the
+	 * parameter of that name, then element writes, each maybe unless a statement of the method's own body writes it.
+	 *
 	 * @param list<string> $readSet
-	 * @return list<array{string, Type, bool}>|null
+	 * @return list<array{string, Type, bool}>|null null where anything else binds the local, opening the set
 	 */
 	private function arrayVariable(string $name, Frame $frame, array &$readSet, int $depth): ?array
 	{
@@ -1425,9 +1423,9 @@ final class TemplateEffects
 		return $params;
 	}
 
-	// A local handed to a by-reference parameter may be changed by the callee in any way.
-
 	/**
+	 * Whether a local is handed to a by-reference parameter, so the callee may change it in any way.
+	 *
 	 * @param array<Node> $stmts
 	 * @param list<string> $readSet
 	 */
@@ -1505,10 +1503,9 @@ final class TemplateEffects
 		return $byName;
 	}
 
-	// A method of the traced object building the array it returns - every return the same keys; a key some return
-	// lacks is maybe.
-
 	/**
+	 * The parameters a method of the traced object builds in the array it returns; a key some return lacks is maybe.
+	 *
 	 * @param MethodCall|StaticCall $call
 	 * @param list<string> $readSet
 	 * @return list<array{string, Type, bool}>|null
@@ -1584,9 +1581,9 @@ final class TemplateEffects
 		return array_values($merged);
 	}
 
-	// An object of a class with public properties - the template's parameters, as Latte reads them.
-
 	/**
+	 * The parameters of an object of a class with public properties, as Latte reads them.
+	 *
 	 * @param list<string> $readSet
 	 * @return list<array{string, Type, bool}>|null
 	 */
@@ -1663,9 +1660,9 @@ final class TemplateEffects
 		];
 	}
 
-	// A template object turned into a string renders it (Template::__toString()).
-
 	/**
+	 * A template object turned into a string renders it (Template::__toString()).
+	 *
 	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null}|null
 	 */
 	private function stringRender(Expr $expr, Frame $frame, PathState $state): ?array
@@ -1678,11 +1675,10 @@ final class TemplateEffects
 		return ['kind' => 'render', 'identity' => $receiver[0], 'hasFile' => false, 'path' => null, 'params' => []];
 	}
 
-	// The renders of a call the model answers for that ends the request, whose statement then runs no further: the
-	// template a presenter sends (`sendTemplate($template)`, `sendResponse(new TextResponse($template))`, which renders
-	// it when sent) and a template rendered in its arguments (`sendJson(['html' => (string) $template])`).
-
 	/**
+	 * The renders of a call ending the request, whose statement then runs no further: the template a presenter sends,
+	 * which renders when sent, and a template rendered in its arguments (`sendJson(['html' => (string) $template])`).
+	 *
 	 * @param MethodCall|Expr\NullsafeMethodCall|StaticCall $call
 	 * @param list<string> $readSet
 	 * @return list<Effect>
@@ -1736,8 +1732,10 @@ final class TemplateEffects
 		return $new->class instanceof Name && ltrim($new->class->toString(), '\\') === TextResponse::class;
 	}
 
-	// A text response a presenter sends at once through Nette's sendResponse() is the send of the template it is given,
-	// not a store of it; an override of sendResponse() runs first, so the response is followed into it.
+	/**
+	 * Whether a text response a presenter sends at once through Nette's sendResponse() is the send of the template it
+	 * is given, not a store of it; an override of sendResponse() runs first, so the response is followed into it.
+	 */
 	private function sentAtOnce(New_ $new, Frame $frame, PathState $state): bool
 	{
 		if (!$this->isTextResponse($new)) {
@@ -1767,10 +1765,11 @@ final class TemplateEffects
 		return false;
 	}
 
-	// The file argument as one value: a literal path, the encoded alternatives, or null when nothing names it.
-
 	/**
+	 * The file argument as one value: a literal path or the encoded alternatives.
+	 *
 	 * @param list<string> $readSet
+	 * @return string|null null when nothing names it
 	 */
 	private function filePath(Expr $argument, Frame $frame, array &$readSet): ?string
 	{
@@ -1779,10 +1778,10 @@ final class TemplateEffects
 		return $file === TemplateRegistry::FILE_OPAQUE ? null : $file;
 	}
 
-	// What the file argument of a setFile() or a render names: a literal path, a path the renderer's own method
-	// returns, or neither.
-
 	/**
+	 * What the file argument of a setFile() or a render names: a literal path, a path the renderer's own method
+	 * returns, or neither.
+	 *
 	 * @return array{kind: SetFileFact::KIND_*, path: string|null, conventionMethod: string|null}
 	 */
 	public function fileTarget(?Expr $argument, string $file): array
@@ -1790,18 +1789,18 @@ final class TemplateEffects
 		return $this->recognizer->classifySetFileArg($argument, $file);
 	}
 
-	// An engine of its own - created in place, held in a property or a local - rather than a template's.
+	/**
+	 * Whether the identity is an engine of its own (created in place, held in a property or a local), not a template's.
+	 */
 	public static function isEngine(string $identity): bool
 	{
 		return strncmp($identity, self::ENGINE_PREFIX, strlen(self::ENGINE_PREFIX)) === 0;
 	}
 
-	// A template object stored into the renderer's own template property is the renderer's template from there on: what
-	// the path registered on it the renderer's template has too (what it registered before on the replaced one stays,
-	// as the property's reads always answered the renderer's template), and its file (LatteTraceHooks::adopted()). An
-	// object the trace does not follow replaces the renderer's template with one it knows nothing of.
-
 	/**
+	 * A template object stored into the renderer's own template property is the renderer's template from there on, with
+	 * its registrations and file; an object the trace does not follow replaces it with one it knows nothing of.
+	 *
 	 * @return array{kind: 'adopt', identity: string, from: list<string>}|null
 	 */
 	private function adopted(Assign $assign, Frame $frame, PathState $state): ?array
@@ -1873,13 +1872,12 @@ final class TemplateEffects
 		];
 	}
 
-	// A call creating a template object: a createTemplate() the recognizer trusts, or one on a receiver the frame types
-	// (a parameter, a local, an array item, a nullsafe or static call) whose createTemplate() returns a template. One
-	// on a receiver nothing types, or whose method declares no template and has no body (an interface's), creates a
-	// template object the trace cannot attribute: open (unattributedIn()).
-
 	/**
-	 * @return array{receiver: ClassReflection|null, attributed: bool}|null
+	 * A call creating a template object: a trusted createTemplate(), or one on a receiver the frame types whose
+	 * createTemplate() returns a template.
+	 *
+	 * @return array{receiver: ClassReflection|null, attributed: bool}|null not attributed for a receiver nothing types,
+	 *   or one whose method declares no template and has no body (an interface's)
 	 */
 	private function createdBy(Expr $expr, Frame $frame): ?array
 	{
@@ -1953,9 +1951,10 @@ final class TemplateEffects
 		return ['receiver' => $receiver, 'attributed' => false];
 	}
 
-	// A local the trace holds no object in that is typed as a template (a parameter, the result of a call it does not
-	// read): a template object it cannot attribute, open (unattributedIn()). A parameter a call binds holds what the
-	// caller's argument holds, so one held there is the same object down the calls.
+	/**
+	 * A local the trace holds no object in that is typed as a template: a template object it cannot attribute, open; a
+	 * parameter a call binds holds what the caller's argument holds, the same object down the calls.
+	 */
 	private function heldTemplate(Expr $expr, Frame $frame): ?string
 	{
 		if (!$expr instanceof Variable || !is_string($expr->name) || $expr->name === 'this') {
@@ -2008,7 +2007,9 @@ final class TemplateEffects
 		return false;
 	}
 
-	// A parameter the method takes by value, one at a time, and never writes: what it holds is what each call passes.
+	/**
+	 * Whether the method takes the parameter by value, one at a time, and never writes it: it holds what each call passes.
+	 */
 	private static function isUnwrittenParameter(ClassMethod $method, string $name): bool
 	{
 		$declared = false;
@@ -2075,8 +2076,11 @@ final class TemplateEffects
 		return false;
 	}
 
-	// Where the call entering the body is written, the caller's file and the call's end; null for a body entered from
-	// outside or a closure.
+	/**
+	 * Where the call entering the body is written, the caller's file and the call's end.
+	 *
+	 * @return string|null null for a body entered from outside or a closure
+	 */
 	public static function entering(Frame $frame): ?string
 	{
 		$caller = $frame->getCaller();
@@ -2085,7 +2089,9 @@ final class TemplateEffects
 		return $caller === null || $call === null ? null : $caller->getFile() . "\0" . $call->getEndFilePos();
 	}
 
-	// A template object the trace holds no creation of (heldTemplate()), or one that may be one.
+	/**
+	 * Whether the identity is a template object the trace holds no creation of, or one that may be one.
+	 */
 	public static function isHeld(string $identity): bool
 	{
 		foreach (self::eitherOf($identity) as $member) {
@@ -2097,40 +2103,37 @@ final class TemplateEffects
 		return false;
 	}
 
-	// The class, method and parameter of a template object the method received from outside in a parameter it never
-	// writes (heldTemplate()): what its callers pass.
-
 	/**
-	 * @return array{string, string, string}|null
+	 * @return array{string, string, string}|null the class, method and parameter of a template object the method
+	 *   received from outside in a parameter it never writes: what its callers pass
 	 */
 	public function parameterOf(string $identity): ?array
 	{
 		return $this->parameters[$identity] ?? null;
 	}
 
-	// The calls entering a body of another object where a template call's receiver held no object the trace follows.
-
 	/**
-	 * @return array<string, true>
+	 * @return array<string, true> the calls entering a body of another object where a template call's receiver held no
+	 *   object the trace follows
 	 */
 	public function getUnattributedEntries(): array
 	{
 		return $this->unattributedEntries;
 	}
 
-	// The method creating or receiving a template object whose creation the trace cannot attribute: its variables,
-	// filters, functions and tags are open.
+	/**
+	 * The method creating or receiving a template object whose creation the trace cannot attribute: its variables,
+	 * filters, functions and tags are open.
+	 */
 	public function unattributedIn(string $identity): ?string
 	{
 		return $this->unattributed[$identity] ?? null;
 	}
 
-	// Where a template object is created and of which class: TemplateFactory::createTemplate() with its control and
-	// class arguments, a control's createTemplate() on itself with its class argument, `new` of a template class; a
-	// class argument that is no constant, a spread argument or another object's createTemplate() is a creation of a
-	// class the trace cannot name.
-
 	/**
+	 * Where a template object is created and of which class: by the template factory, by a control's createTemplate()
+	 * on itself, or by `new`; a class argument the trace cannot read is a class it cannot name.
+	 *
 	 * @return Creation|null
 	 */
 	private function creation(Expr $expr, Frame $frame): ?array
@@ -2194,10 +2197,9 @@ final class TemplateEffects
 			: ['kind' => RenderContextFact::CREATED_BY_CONTROL, 'class' => $class, 'control' => null] + $site;
 	}
 
-	// The class a creation's class argument names: null for none (or null), false for one the trace cannot name.
-
 	/**
-	 * @return string|false|null
+	 * @return string|false|null the class a creation's class argument names: null for none (or null), false for one the
+	 *   trace cannot name
 	 */
 	private function createdClass(?Expr $argument, Frame $frame)
 	{
@@ -2219,7 +2221,9 @@ final class TemplateEffects
 		return $class === null ? false : $this->reflectionProvider->getClass($class)->getName();
 	}
 
-	// The template class `new` creates: a class of the bridge's template, never an engine or another object.
+	/**
+	 * The template class `new` creates: a class of the bridge's template, never an engine or another object.
+	 */
 	private function newTemplateClass(New_ $new, Frame $frame): ?string
 	{
 		if (!$new->class instanceof Name) {
@@ -2242,10 +2246,8 @@ final class TemplateEffects
 			: null;
 	}
 
-	// The creation of a template object created in place, which no local holds.
-
 	/**
-	 * @return Creation|null
+	 * @return Creation|null the creation of a template object created in place, which no local holds
 	 */
 	public function creationOf(string $identity): ?array
 	{
@@ -2284,10 +2286,10 @@ final class TemplateEffects
 		return [self::either($names), $identities[0][1]];
 	}
 
-	// A value that may be one of several template objects on the path: an effect on it is one on each that may not
-	// happen.
-
 	/**
+	 * A value that may be one of several template objects on the path: an effect on it is one on each that may not
+	 * happen.
+	 *
 	 * @param list<string> $identities
 	 */
 	private static function either(array $identities): string
@@ -2307,9 +2309,9 @@ final class TemplateEffects
 			: [$identity];
 	}
 
-	// The template objects and engines among the objects a value may be: an engine of a template is that template's.
-
 	/**
+	 * The template objects and engines among the objects a value may be: an engine of a template is that template's.
+	 *
 	 * @param array<string, true> $ids
 	 * @return list<array{string, bool}>
 	 */
@@ -2329,12 +2331,10 @@ final class TemplateEffects
 		return $identities;
 	}
 
-	// The template objects and engines an expression the core does not read may be: the renderer's own template
-	// (`$renderer->template`, `$renderer->getTemplate()`), one createTemplate() creates - inside an override the one it
-	// builds, assigned to a local that local's, elsewhere a fresh one -, the engine of a template object, and an engine
-	// of its own, created in place or held in a property.
-
 	/**
+	 * The template objects and engines an expression the core does not read may be: the renderer's own template, one
+	 * createTemplate() creates, the engine of a template object, and an engine of its own.
+	 *
 	 * @return array<string, true>
 	 */
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
@@ -2418,8 +2418,10 @@ final class TemplateEffects
 		return $type->getObjectClassNames() !== [] && (new ObjectType(LatteEngine::class))->isSuperTypeOf($type)->yes();
 	}
 
-	// A template origin's object: the renderer's own template, the one being created, or a fresh one; a template
-	// of another object is not traced.
+	/**
+	 * A template origin's object: the renderer's own template, the one being created, or a fresh one; a template of
+	 * another object is not traced.
+	 */
 	private function originIdentity(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): ?string
 	{
 		$entry = $frame->getEntryClass();
@@ -2505,14 +2507,18 @@ final class TemplateEffects
 		return $identity;
 	}
 
-	// The traced renderer itself: $this of a body the trace runs on it, or a value holding it.
+	/**
+	 * Whether the expression is the traced renderer itself: `$this` of a body the trace runs on it, or a value holding it.
+	 */
 	private function isRenderer(Expr $expr, Frame $frame, PathState $state): bool
 	{
 		return isset(Values::of($expr, $frame, $state, $this->hooks())[ValueId::ENTRY]);
 	}
 
-	// An object of the traced class a static method of it creates: no other renderer object exists there, so its
-	// template is the renderer's own.
+	/**
+	 * Whether the expression is an object of the traced class a static method of it creates: no other renderer object
+	 * exists there, so its template is the renderer's own.
+	 */
 	private function isCreatedRenderer(Expr $expr, Frame $frame, PathState $state): bool
 	{
 		if (!self::isStaticFrame($frame)) {
@@ -2541,11 +2547,10 @@ final class TemplateEffects
 		return !$frame->isForeign() && !$frame->isFree() && $node instanceof ClassMethod && $node->isStatic();
 	}
 
-	// The template objects a value may be or hold: a template or engine, the renderer holding its own template, an
-	// array or a choice of such values, or a closure capturing one by reference. `[$this, 'method']` names a method
-	// to call, which the trace runs as one an outside caller may call.
-
 	/**
+	 * The template objects a value may be or hold: a template or engine, the renderer, an array or a choice of such, a
+	 * closure capturing one by reference; `[$this, 'method']` names a method run as an outside caller may call it.
+	 *
 	 * @return list<string>
 	 */
 	private function carriers(Expr $expr, Frame $frame, PathState $state, int $depth = 0): array
@@ -2618,9 +2623,9 @@ final class TemplateEffects
 		return self::carried(Values::reachable(Values::of($expr, $frame, $state, $this->hooks()), $state));
 	}
 
-	// The template objects the objects a value may be carry: the renderer its own template.
-
 	/**
+	 * The template objects the objects a value may be carry: the renderer its own template.
+	 *
 	 * @param array<string, true> $ids
 	 * @return list<string>
 	 */
@@ -2668,10 +2673,10 @@ final class TemplateEffects
 		return false;
 	}
 
-	// A method of a template object or its engine whose effect the domain reads off the statement itself, whatever
-	// class the receiver is typed with.
-
 	/**
+	 * Whether the call is of a method of a template object or its engine whose effect the domain reads off the statement
+	 * itself, whatever class the receiver is typed with.
+	 *
 	 * @param MethodCall|Expr\NullsafeMethodCall $call
 	 */
 	private function isDomainCall(Expr $call, Frame $frame, PathState $state): bool
@@ -2681,10 +2686,10 @@ final class TemplateEffects
 			&& $this->receiver($call->var, $frame, $state) !== null;
 	}
 
-	// Every template object a call whose body is not read is handed may have any variable, filter, function and
-	// tag afterwards.
-
 	/**
+	 * Every template object a call whose body is not read is handed may have any variable, filter, function and tag
+	 * afterwards.
+	 *
 	 * @return list<Effect>
 	 */
 	public function opaqueEffects(OpaqueCall $opaque, Frame $frame, PathState $state): array
@@ -2720,10 +2725,10 @@ final class TemplateEffects
 		);
 	}
 
-	// A template object assigned anywhere but to a local holding it - a property, an array element, a local holding
-	// a value the trace does not read, a closure capturing it - is out of the trace's sight from there on.
-
 	/**
+	 * A template object assigned anywhere but to a local holding it (a property, an array element, a closure capturing
+	 * it) is out of the trace's sight from there on.
+	 *
 	 * @param Assign|Expr\AssignRef $assign
 	 * @return list<Effect>
 	 */
@@ -2773,7 +2778,9 @@ final class TemplateEffects
 		);
 	}
 
-	// The objects holding a value stored into one of their fields are all objects the trace keeps the fields of.
+	/**
+	 * Whether the objects holding a value stored into one of their fields are all objects the trace keeps the fields of.
+	 */
 	private function heldByAllocations(Expr $holder, Frame $frame, PathState $state): bool
 	{
 		$ids = Values::of($holder, $frame, $state, $this->hooks());
@@ -2786,9 +2793,9 @@ final class TemplateEffects
 		return $ids !== [];
 	}
 
-	// Every template object reached from objects leaving the trace's sight is open from there on.
-
 	/**
+	 * Every template object reached from objects leaving the trace's sight is open from there on.
+	 *
 	 * @param array<string, true> $ids
 	 * @return list<Effect>
 	 */
@@ -2808,11 +2815,10 @@ final class TemplateEffects
 		);
 	}
 
-	// Every template object reached from objects handed to code reaching the body's scope is open: an included file or
-	// evaluated code may change it as the body could (`include`), any other statement keeps it where the trace does not
-	// follow it.
-
 	/**
+	 * Every template object reached from objects handed to code reaching the body's scope is open: an included file or
+	 * evaluated code may change it as the body could, any other statement keeps it where the trace does not follow it.
+	 *
 	 * @param array<string, true> $ids
 	 * @return list<Effect>
 	 */

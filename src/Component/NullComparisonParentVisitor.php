@@ -9,13 +9,8 @@ use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\NodeVisitorAbstract;
 
 /**
- * Tags expressions that are one side of a `=== null` or `!== null` comparison
- * with the parent BinaryOp under a custom attribute. Rules can use this to
- * fold the comparison into a different rewrite, e.g.
- * `$container->getComponent('x', false) !== null` -> `isset($container['x'])`.
- *
- * Uses a custom attribute name to avoid PHPStan's
- * `phpParser.nodeConnectingAttribute` deprecation warning.
+ * Tags each side of a `=== null` or `!== null` comparison with the parent BinaryOp under a custom attribute, so that
+ * rules can fold the comparison, e.g. `$container->getComponent('x', false) !== null` -> `isset($container['x'])`.
  */
 final class NullComparisonParentVisitor extends NodeVisitorAbstract
 {

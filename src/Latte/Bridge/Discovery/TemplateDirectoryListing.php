@@ -11,11 +11,10 @@ use function strlen;
 use function substr_compare;
 use const SORT_STRING;
 
-// The filesystem read behind the formulas' REVERSE operation, and the only shape of that read the
-// PhpFactsCache envelope can re-validate: a directory LISTING, not a per-path stat. A template
-// added to (or removed from) an enumerated directory flips no is_file/is_dir result the resolver
-// ever probed - it changes the listing - so the listing is what the existence-set records under
-// DiscoveryFact::PROBE_LISTING and what the envelope re-digests at load time.
+/**
+ * The templates a directory lists, read by the formulas' reverse operation and re-digested by the PhpFactsCache
+ * envelope: a template added to the directory changes no stat the resolver probed, only the listing.
+ */
 final class TemplateDirectoryListing
 {
 
@@ -30,8 +29,7 @@ final class TemplateDirectoryListing
 	 */
 	public static function names(string $directory): array
 	{
-		// A missing directory and an empty one are the same answer on purpose: creating an empty
-		// directory offers no view, and the first template written into it moves the digest.
+		// A missing directory and an empty one offer no view alike; the first template written into it moves the digest.
 		if (!is_dir($directory)) {
 			return [];
 		}
@@ -60,10 +58,9 @@ final class TemplateDirectoryListing
 		return self::digestOf(self::names($directory));
 	}
 
-	// A digest, not the name list: an envelope field growing with the size of every enumerated
-	// directory would dwarf the facts it validates, and equality is all the freshness check asks.
-
 	/**
+	 * A digest of the names, kept in the envelope instead of the list, which would grow with every directory.
+	 *
 	 * @param list<string> $names
 	 */
 	public static function digestOf(array $names): string

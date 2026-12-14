@@ -12,16 +12,20 @@ use function ksort;
 use function serialize;
 use const SORT_STRING;
 
-// The Latte domain on one path: the registries of the template objects it holds - the renderer's own template
-// ('own'), the one a createTemplate() override builds ('created'), templates held in locals or created in place -,
-// what the path registered on any of them ('anywhere') and the renders observed so far.
+/**
+ * The Latte domain on one path: the registries of the template objects it holds, what the path registered on any of
+ * them and the renders observed so far.
+ */
 final class TemplateTraceState implements PartitionedState, ComponentTreeHolder
 {
 
+	/** The renderer's own template. */
 	public const OWN = 'own';
 
+	/** The template a createTemplate() override builds. */
 	public const CREATED = 'created';
 
+	/** What the path registered on any template object. */
 	public const ANYWHERE = '*';
 
 	/** @var array<string, TemplateRegistry> */
@@ -67,7 +71,9 @@ final class TemplateTraceState implements PartitionedState, ComponentTreeHolder
 		return new self($this->registries, $this->creation, $this->observations, $this->sites, $tree);
 	}
 
-	// What every template createTemplate() returns starts with: the registrations of the override.
+	/**
+	 * What every template createTemplate() returns starts with: the registrations of the override.
+	 */
 	public function getCreation(): TemplateRegistry
 	{
 		return $this->creation;
@@ -103,7 +109,9 @@ final class TemplateTraceState implements PartitionedState, ComponentTreeHolder
 		return new self($this->registries, $this->creation, $observations, $this->sites, $this->tree);
 	}
 
-	// A lifecycle site (LatteTraceHooks::getSites()) the path ran.
+	/**
+	 * The state with a lifecycle site the path ran.
+	 */
 	public function withSite(string $key): self
 	{
 		if ($this->sites[$key] ?? false) {
@@ -116,10 +124,8 @@ final class TemplateTraceState implements PartitionedState, ComponentTreeHolder
 		return new self($this->registries, $this->creation, $this->observations, $sites, $this->tree);
 	}
 
-	// The lifecycle sites the path ran, true where every path joined into it did.
-
 	/**
-	 * @return array<string, bool>
+	 * @return array<string, bool> the lifecycle sites the path ran, true where every path joined into it did
 	 */
 	public function getSites(): array
 	{
@@ -134,15 +140,19 @@ final class TemplateTraceState implements PartitionedState, ComponentTreeHolder
 		return $this->observations;
 	}
 
-	// The renderer's own template and what the path registered anywhere exist on every path; a template object a path
-	// creates does not exist on a path joining it that never created it, which therefore takes nothing from it.
+	/**
+	 * Whether the identity exists on every path: the renderer's own template and what the path registered anywhere,
+	 * unlike a template object a path creates.
+	 */
 	private static function isRenderers(string $identity): bool
 	{
 		return $identity === self::OWN || $identity === self::ANYWHERE || $identity === self::CREATED;
 	}
 
-	// The files the template objects other than the renderer's own hold (its own is a path variable): paths holding
-	// different ones stay apart, so each file renders with what the path setting it assigned.
+	/**
+	 * The files the template objects other than the renderer's own hold: paths holding different ones stay apart, so
+	 * each file renders with what the path setting it assigned.
+	 */
 	public function partition(): string
 	{
 		$files = [];
@@ -176,8 +186,7 @@ final class TemplateTraceState implements PartitionedState, ComponentTreeHolder
 	private function joined(DomainState $other, string $reason, bool $apart): self
 	{
 		assert($other instanceof self);
-		// Paths joining where no construct of the code decides between them (entering a lifecycle hook) differ by
-		// conditions earlier on them.
+		// Paths joining where no construct decides between them (a lifecycle hook) differ by earlier conditions.
 		$reason = $reason === '' ? 'conditionally' : $reason;
 		$registries = [];
 		foreach ($this->registries as $identity => $registry) {

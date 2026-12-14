@@ -40,9 +40,8 @@ use function usort;
 use const PHP_INT_MAX;
 
 /**
- * What the read point, the event locator and the visible adds ask about a body, as selections over the tracing core's
- * variable effects: the general semantics are the core's, the domain's (adds, removals, event registrations, rule
- * callbacks) are named here. A body is its own statements and, at any depth, every function-like declared in them.
+ * Selections over the tracing core's variable effects the read point, the event locator and the visible adds ask about
+ * a body: its own statements and every function-like declared in them.
  */
 final class Selection
 {
@@ -50,10 +49,8 @@ final class Selection
 	private const MEMO = 'orisaiNetteReadPointSelection';
 
 	/**
-	 * The writes of each variable in walk order: an assignment (`=`, `=&`, `.=`, `??=`) to it, a destructuring of every
-	 * variable its targets and keys name, a `foreach` key or value, a closure's `use (&$x)`; an offset target
-	 * (`$a['k'] = 1`) writes none, nor does a property's or static property's (`$form->foo = 1` modifies the object, the
-	 * variable still holds the same form, ruling 2026-11-30).
+	 * The writes of each variable in walk order: an assignment, a destructuring, a `foreach` key or value, a closure's
+	 * `use (&$x)`; an offset or a property target writes none, the variable still holding the same object.
 	 *
 	 * @return array<string, list<Node>>
 	 */
@@ -167,9 +164,8 @@ final class Selection
 	}
 
 	/**
-	 * The variables the body binds by reference (`=&` either side, `global`, `static`, a by-reference parameter, a
-	 * `foreach` or destructuring by reference, a closure's `use (&$x)` in the body or in a function-like it declares):
-	 * any call may change them, so an add made on one proves nothing at a later read (ruling 2026-11-30).
+	 * The variables the body binds by reference (`=&`, `global`, `static`, a by-reference parameter, `foreach`,
+	 * destructuring or `use`): any call may change them, so an add made on one proves nothing at a later read.
 	 *
 	 * @return array<string, true>
 	 */
@@ -204,12 +200,10 @@ final class Selection
 	}
 
 	/**
-	 * The writes besides assignments (ruling 2026-11-30): a `foreach` key or value, a destructuring,
-	 * `catch`, `++`/`--`, a reference rebinding (`$f = &$other`), and `include`, `eval`, `extract()` and the other
-	 * functions writing variables by name (every variable); each at the variable written, else at the construct, with
-	 * the span of the body writing it (the whole file for the body asked about).
+	 * The writes besides assignments: a `foreach` key or value, a destructuring, `catch`, `++`/`--`, a reference rebinding,
+	 * and `include`, `eval`, `extract()` and the other functions writing variables by name (every variable).
 	 *
-	 * @return list<array{int, int, string|null, int, int}>
+	 * @return list<array{int, int, string|null, int, int}> each at the variable written (null for every variable), else at the construct, with the span of the body writing it (the whole file for the body asked about)
 	 */
 	public static function otherWrites(VariableEffects $facts): array
 	{
@@ -246,12 +240,10 @@ final class Selection
 	}
 
 	/**
-	 * The variables passed by reference that a call may write (`fill($form)` taking `Form &$form`), each at the
-	 * argument with the span of the body passing it (the whole file for the body asked about): at the scope tier where
-	 * a whole-body pass completed the body in the context (a trait method's: as the class using it walked it; a
-	 * by-value parameter writes nothing), else at the syntax tier (every variable argument may be written).
+	 * The variables passed by reference that a call may write (`fill($form)` taking `Form &$form`): at the scope tier where a
+	 * whole-body pass completed the body in the context, else at the syntax tier, every variable argument.
 	 *
-	 * @return list<array{int, int, string, int, int}>
+	 * @return list<array{int, int, string, int, int}> each at the argument, with the span of the body passing it (the whole file for the body asked about)
 	 */
 	public static function byReferenceWrites(VariableEffects $facts, string $context = ''): array
 	{
@@ -282,12 +274,10 @@ final class Selection
 	}
 
 	/**
-	 * The assignments to a variable (`=`, `=&`, `.=`, `??=`) and `unset()` of a variable, which changes that variable
-	 * only (ruling 2026-11-30), with the span of the body making them (the whole file for the body asked about), and
-	 * the DOMAIN's removals of a child: `unset()` of an offset or a property (`unset($form['x'])`) and
-	 * `removeComponent()` on any receiver, wherever they are.
+	 * The assignments to a variable (`=`, `=&`, `.=`, `??=`) and `unset()` of a variable, which change that variable only,
+	 * and the domain's removals of a child: `unset()` of an offset or a property and `removeComponent()` on any receiver.
 	 *
-	 * @return array{list<array{int, int, string, int, int}>, list<array{int, int}>}
+	 * @return array{list<array{int, int, string, int, int}>, list<array{int, int}>} the changes, each with the span of the body making them (the whole file for the body asked about), and the removals
 	 */
 	public static function changes(VariableEffects $facts): array
 	{
@@ -349,7 +339,9 @@ final class Selection
 		return $index === 0 ? [-1, PHP_INT_MAX] : [$node->getStartFilePos(), $node->getEndFilePos()];
 	}
 
-	// Whether the body removes a child anywhere (`unset()` of an offset or a property, `removeComponent()`).
+	/**
+	 * Whether the body removes a child anywhere (`unset()` of an offset or a property, `removeComponent()`).
+	 */
 	public static function removesChild(VariableEffects $facts): bool
 	{
 		return self::changes($facts)[1] !== [];
@@ -390,7 +382,9 @@ final class Selection
 		return $returns;
 	}
 
-	// The method call the body passes the closure or arrow function to as an argument.
+	/**
+	 * The method call the body passes the closure or arrow function to as an argument.
+	 */
 	public static function callTaking(VariableEffects $facts, Node $closure): ?MethodCall
 	{
 		foreach ($facts->calls() as $call) {
@@ -437,9 +431,8 @@ final class Selection
 	}
 
 	/**
-	 * The closures and arrow functions of a file and, per closure, the assignments whose value it is and the method
-	 * calls taking it as their first argument; what they mean
-	 * (an event registration, a rule callback) is the domain's.
+	 * The closures and arrow functions of a file and, per closure, the assignments whose value it is and the method calls
+	 * taking it as their first argument; what they mean (an event registration, a rule callback) is the domain's.
 	 *
 	 * @return array{list<Closure|ArrowFunction>, array<int, list<Assign>>, array<int, list<MethodCall>>}
 	 */
@@ -488,7 +481,9 @@ final class Selection
 		});
 	}
 
-	// The DOMAIN's removal of a child: `removeComponent()` on any receiver.
+	/**
+	 * The domain's removal of a child: `removeComponent()` on any receiver.
+	 */
 	private static function removesComponent(Call $call): bool
 	{
 		$name = $call->getName();

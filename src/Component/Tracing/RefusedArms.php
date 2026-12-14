@@ -36,11 +36,10 @@ use function get_class;
 use function in_array;
 use function is_array;
 
-// The arms of a traced body every path the trace handed the condition of was refused on (AttachmentTraceHooks::
-// assume()): an if, elseif or else arm, a ternary's arm, the right operand of `&&` and `||`, a match arm, and the rest of
-// a statement list after an `assert()` or an if whose arms entered end the list; a condition is read as the core splits
-// it (AssumedOutcomes), an outcome refused where the hook was handed it at least once and refused it every time, so an
-// arm no path reached for another reason (a condition the trace decided, a spent budget) is no proof.
+/**
+ * The arms of a traced body every path the trace handed the condition of was refused on: an if/elseif/else or ternary
+ * arm, the right operand of `&&`/`||`, a match arm, the rest of a list after a refused `assert()` or if.
+ */
 final class RefusedArms
 {
 
@@ -63,7 +62,9 @@ final class RefusedArms
 		return $condition->getStartFilePos() . ':' . $condition->getEndFilePos();
 	}
 
-	// Whether the node of the body lies in an arm the trace refused every path entering.
+	/**
+	 * Whether the node of the body lies in an arm the trace refused every path entering.
+	 */
 	public function holds(Node $node): bool
 	{
 		if ($this->outcomes === []) {
@@ -189,7 +190,9 @@ final class RefusedArms
 		return false;
 	}
 
-	// The if's condition and those of the elseifs before the one given (every one for null) refused false.
+	/**
+	 * The if's condition and those of the elseifs before the one given (every one for null) refused false.
+	 */
 	private function beforeRefused(If_ $if, ?ElseIf_ $until): bool
 	{
 		if ($this->refused($if->cond, false)) {
@@ -209,8 +212,10 @@ final class RefusedArms
 		return false;
 	}
 
-	// The core tests a match's arms in order, the default last: an arm runs where every earlier condition was false and
-	// one of its own true.
+	/**
+	 * The core tests a match's arms in order, the default last: an arm runs where every earlier condition was false and
+	 * one of its own true.
+	 */
 	private function armRefused(Match_ $match, MatchArm $arm, Node $child): bool
 	{
 		$earlier = [];
@@ -258,7 +263,9 @@ final class RefusedArms
 		return true;
 	}
 
-	// A match arm's `$subject === $cond`, which the core reads as `$cond` where the subject is `true`.
+	/**
+	 * A match arm's `$subject === $cond`, which the core reads as `$cond` where the subject is `true`.
+	 */
 	private function armCondition(Match_ $match, Expr $cond, bool $outcome): bool
 	{
 		if ($outcome && self::boolLiteral($match->cond) === true) {
@@ -268,8 +275,10 @@ final class RefusedArms
 		return $this->leafRefused($cond, $outcome);
 	}
 
-	// The rest of a list after an `assert()` refused true, or after an if each arm of which that does not end the list
-	// was refused.
+	/**
+	 * The rest of a list after an `assert()` refused true, or after an if each arm of which that does not end the list
+	 * was refused.
+	 */
 	private function restRefused(Node $parent, Stmt $child): bool
 	{
 		foreach ($parent->getSubNodeNames() as $name) {
@@ -359,7 +368,9 @@ final class RefusedArms
 		return $expr->args[0]->value;
 	}
 
-	// Every path entering code on the outcome of the condition was refused, the condition split as the core splits it.
+	/**
+	 * Every path entering code on the outcome of the condition was refused, the condition split as the core splits it.
+	 */
 	private function refused(Expr $condition, bool $outcome): bool
 	{
 		if ($condition instanceof BooleanNot) {

@@ -15,10 +15,10 @@ use function serialize;
 use function unlink;
 use function unserialize;
 
-// The answers of the build (TemplatePropertyJudge) beside the discovery store, under the key of everything they were
-// computed from: the build writes them once in the coordinator, every process reads them. Findings are keyed by the
-// class whose code holds their line (null for the class's own line).
 /**
+ * The answers of the template property build beside the discovery store, under the key of everything they were
+ * computed from: written once in the coordinator, read by every process.
+ *
  * @phpstan-type Finding array{kind: TemplatePropertyStore::KIND_*, template: string, property: string, renderer: string, line: int|null, certain: bool, path: string, others: int, tip: string|null}
  * @phpstan-type Answers array{classes: array<string, array<string, TemplatePropertyStore::*>>, findings: array<string, list<Finding>>}
  */
@@ -57,7 +57,9 @@ final class TemplatePropertyStore
 		$this->enabled = $latteEnabled && $discoveryEnabled && $checkUninitializedProperties;
 	}
 
-	// The answers need the discovery build, and they refine PHPStan's checkUninitializedProperties.
+	/**
+	 * Whether Latte, discovery and PHPStan's checkUninitializedProperties, which the answers refine, are all on.
+	 */
 	public function isEnabled(): bool
 	{
 		return $this->enabled;

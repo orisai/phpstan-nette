@@ -2,8 +2,10 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
-// Tags that always appear as {name}...{/name} pairs, on every Latte line; a name missing here is treated
-// as a single tag and never opens a nesting level, so {var} inside it would wrongly count as top-level.
+/**
+ * Tags that always appear as `{name}...{/name}` pairs, on every Latte line; a name missing here never
+ * opens a nesting level, so `{var}` inside it would count as top-level.
+ */
 final class PairedTags
 {
 

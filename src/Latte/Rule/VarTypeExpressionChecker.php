@@ -23,17 +23,10 @@ use PHPStan\Type\VerbosityLevel;
 use function array_map;
 use function sprintf;
 
-// A mid-file {varType}'s declared type against the type of the expression its anchor actually
-// assigns - a port of PHPStan\Rules\PhpDoc\VarTagTypeRuleHelper, including both of its knobs, whose
-// Latte-side names and (deliberately non-core) defaults live in wiring.neon.
-//
-// Not merged into DeclarationConsistencyChecker: that axis compares two DECLARED type strings and
-// needs no Scope at all, while this one needs the analysis engine's own inferred type for a real
-// expression, which only a registered Rule ever receives.
-//
-// Upstream's third identifier, phpstanApi.varTagAssumption, is deliberately not ported: it fires
-// only when a PHPStan Type object is the inferred type of the assigned expression, which is a
-// PHPStan-extension-authoring situation, never a template one.
+/**
+ * A mid-file {varType}'s declared type against the type of the expression its anchor assigns: a port of PHPStan's
+ * VarTagTypeRuleHelper with both of its options.
+ */
 final class VarTypeExpressionChecker
 {
 

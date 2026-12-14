@@ -15,10 +15,8 @@ use PHPStan\Type\VerbosityLevel;
 use function ltrim;
 
 /**
- * Projects the read-values shape behind an expression the same way getValues() does (the form's
- * ArrayHash crate, nested containers as nested ArrayHash, a setMappedType() DTO as its class) and
- * renders it via the native type describer, shared by dumpFormValues and assertFormValues.
- * Required fields narrow to their post-validation type in a validated / onSuccess context.
+ * Renders the read-values shape behind an expression as getValues() projects it, for dumpFormValues and
+ * assertFormValues; required fields narrow in a validated context.
  */
 final class FormValuesDescriber
 {

@@ -16,10 +16,10 @@ use function in_array;
 use function is_array;
 use function is_string;
 
-// A body whose variables code reaches in a way PHPStan does not model, so its types of them may be wrong: extract(),
-// a variable variable, eval(), parse_str() without a target, get_defined_vars(), and in a function-like an include of a
-// script sharing its variables. The top level of a script is typed although it may include others or be included:
-// the types PHPStan gives its variables are trusted (ruling of 2026-11-24), a `mixed` one being any object.
+/**
+ * Whether code reaches the variables of a body in a way PHPStan does not model: extract(), a variable variable, eval(),
+ * parse_str() without a target, get_defined_vars(), and in a function-like an include.
+ */
 final class UntypedScope
 {
 

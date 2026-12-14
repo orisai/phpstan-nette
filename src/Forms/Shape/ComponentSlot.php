@@ -149,10 +149,10 @@ final class ComponentSlot
 	}
 
 	/**
-	 * The omission axis, separate from presence: presence answers "is the component
-	 * attached" (drives a: vs a?:), omission answers "does Nette's isOmitted() drop it from
-	 * getValues()". NEVER = always in the values, HAPPENS = always dropped, MAYBE = dropped
-	 * on some path, UNKNOWN = decided by a value the analysis cannot read.
+	 * Whether Nette's isOmitted() drops the control from getValues(), independent of its presence.
+	 *
+	 * @return string NEVER always in the values, HAPPENS always dropped, MAYBE dropped on some path, UNKNOWN decided
+	 *     by a value the analysis cannot read
 	 */
 	public function getOmission(): string
 	{
@@ -160,8 +160,8 @@ final class ComponentSlot
 	}
 
 	/**
-	 * A definitely-omitted control (setDisabled()/setOmitted(true) on every path): still a
-	 * reachable component, but excluded from getValues(), so the values projection skips it.
+	 * Whether the control is omitted on every path (setDisabled()/setOmitted(true)): still a reachable component,
+	 * but excluded from getValues().
 	 */
 	public function isOmitted(): bool
 	{
@@ -169,10 +169,7 @@ final class ComponentSlot
 	}
 
 	/**
-	 * The value may be absent from getValues(): either the component itself is only
-	 * conditionally attached (presence MAYBE), or it is present but its omission is not
-	 * certain (MAYBE/UNKNOWN). Reading the missing key yields null, so the value widens to
-	 * nullable rather than being dropped.
+	 * Whether the value may be absent from getValues(): the presence is MAYBE, or the omission MAYBE or UNKNOWN.
 	 */
 	public function valueMaybeAbsent(): bool
 	{
@@ -187,10 +184,8 @@ final class ComponentSlot
 	}
 
 	/**
-	 * The value type once the field has been submitted and passed its required
-	 * validation: Nette's isFilled() rejects null, '' and [], so a required value is
-	 * non-null, a required string is non-empty, and a required list is non-empty.
-	 * For a non-required field this is just the validated value type.
+	 * The value type once the field passed its required validation: isFilled() rejects null, '' and [], so a required
+	 * value is non-null, non-empty-string or non-empty list.
 	 */
 	public function getFilledValueType(): Type
 	{
@@ -270,7 +265,9 @@ final class ComponentSlot
 		return $copy;
 	}
 
-	// The slot before the scoped buttons reaching a read made it missing (SubmitterContext), for a read deciding again.
+	/**
+	 * The slot before the scoped buttons reaching a read made it missing (SubmitterContext), for a read deciding again.
+	 */
 	public function getBeforeScopes(): self
 	{
 		return $this->beforeScopes ?? $this;
@@ -307,10 +304,7 @@ final class ComponentSlot
 
 	public function mergeDuplicate(self $other): self
 	{
-		// Presence and omission are independent axes: a branch that omits (setDisabled) the
-		// control does not make the component itself less present, so joining a NEVER-omitted
-		// with an always-omitted arm yields MAYBE omission while presence stays whatever the
-		// attachment join gives — no cross-pollution into presence.
+		// Presence and omission are independent axes: a branch omitting the control does not make it less present.
 		$result = new self(
 			$this->name,
 			TypeCombinator::union($this->valueType, $other->valueType),

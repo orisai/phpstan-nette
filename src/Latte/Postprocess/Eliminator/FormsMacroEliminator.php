@@ -41,25 +41,24 @@ use function in_array;
 use function is_array;
 use function is_string;
 
-// The three generations of nette/forms' Latte bridge render a control reference three ways, and all
-// of them reduce to the same Helpers::form()/formObject()/formContainer()/formField() calls the
-// LatteForms bridge types. A paired {label} keeps its label in a temp on every bridge (Latte 2 guards
-// it with `if`, Latte 3 with `?->`); both become one `$latteLabel = Helpers::formLabel('x')` statement
-// followed by the plain startTag()/endTag() echoes. A dynamic reference on the stack-offset shape,
-// `is_object($ʟ_tmp = …) ? $ʟ_tmp : end(…)[$ʟ_tmp]`, becomes Helpers::formField(…) like the Latte 3 one, and the
-// input temp it binds stands for the field in the label and attributed-input stand-ins.
+/**
+ * Reduces the control references of every generation of nette/forms' Latte bridge to the Helpers::form(),
+ * formObject(), formContainer(), formField() and formLabel() calls the LatteForms bridge types.
+ */
 final class FormsMacroEliminator extends EliminatorVisitor
 {
 
-	// {form x} opens a scope by pushing the form on $this->global->formsStack (Latte 2 FormMacros,
-	// Latte 3 + nette/forms < 3.3) or by handing it to the $this->global->forms runtime (nette/forms 3.3).
+	/**
+	 * {form x} opening a scope: pushing the form on `$this->global->formsStack` (Latte 2, nette/forms < 3.3) or
+	 * handing it to the `$this->global->forms` runtime (nette/forms 3.3).
+	 */
 	public const ROLE_FORM_OPEN = 'formOpen';
 
 	public const SHAPE_STACK_PUSH = 'stackPush';
 
 	public const SHAPE_PROVIDER_BEGIN = 'providerBegin';
 
-	// {input x}/{label x}/{inputError x}/n:name read the control off the innermost scope.
+	/** {input x}/{label x}/{inputError x}/n:name read the control off the innermost scope. */
 	public const ROLE_FIELD_LOOKUP = 'fieldLookup';
 
 	public const SHAPE_STACK_OFFSET = 'stackOffset';
@@ -68,7 +67,7 @@ final class FormsMacroEliminator extends EliminatorVisitor
 
 	public const SHAPE_PROVIDER_GET = 'providerGet';
 
-	// Static FormsLatte\Runtime calls of the stack shapes.
+	/** Static FormsLatte\Runtime calls of the stack shapes. */
 	public const ROLE_RUNTIME = 'runtime';
 
 	public const ROLE_STACK_PROVIDER = 'stackProvider';
@@ -270,9 +269,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		return $this->helperCall('formContainer', $container, $node);
 	}
 
-	// nette/forms 3.3.1 keeps the scopes opened by begin() on a stack; {formContainer} passes
-	// `bindsForm: false`, every form open binds $form, which {/form} restores to the nearest enclosing
-	// binding scope.
+	/**
+	 * Records a scope nette/forms 3.3.1 opens by begin(): {formContainer} passes `bindsForm: false`, every form open
+	 * binds $form, which {/form} restores to the nearest enclosing binding scope.
+	 */
 	private function noteProviderScopeOpen(Expr $expr, ?Assign $rebuilt): void
 	{
 		if (
@@ -297,7 +297,7 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		$this->providerScopes[] = [$bindsForm, $bindsForm && $rebuilt !== null ? $rebuilt->expr : null];
 	}
 
-	// `$form = $this->global->forms->end() ?? $form;`
+	/** Matches `$form = $this->global->forms->end() ?? $form;`. */
 	private function isFormRestore(Expr $expr): bool
 	{
 		return $expr instanceof Assign
@@ -416,10 +416,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		return [$assign->var, $assign->expr];
 	}
 
-	// {form $var} resolves an object or a name; nette/forms 3.3's {form scope x} additionally reads a
-	// nested scope's container by that name, which types as the form named x here.
-
 	/**
+	 * Matches {form $var}, an object or a name, and nette/forms 3.3's {form scope x}, which reads a nested scope's
+	 * container by that name and types as the form named x here.
+	 *
 	 * @return array{string, Expr}|null
 	 */
 	private function matchDynamicFormSource(Expr $source): ?array
@@ -518,10 +518,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		return [$this->labelAssign($name, $node->cond, $node), $echo];
 	}
 
-	// The opening of a paired label or a self-closing label with attributes: both chain onto the
-	// label the vendor macro assumes to be Html (`{label x /}` alone echoes it and keeps its read).
-
 	/**
+	 * Matches the opening of a paired label or a self-closing label with attributes, both chained onto the label the
+	 * vendor macro assumes to be Html.
+	 *
 	 * @return array{Expr, MethodCall}|null
 	 */
 	private function matchLabelOpening(Expr $expr, string $label): ?array
@@ -563,9 +563,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		return [$this->labelAssign($name, $start[0], $node), new Echo_([$start[1]], $node->getAttributes())];
 	}
 
-	// Only a label temp bound to Helpers::formLabel() is never null, so only then is the closing
-	// tag's own guard (`if`, `?->`) droppable; a dynamic reference keeps the bridge's getLabel()
-	// assignment and both guards with it.
+	/**
+	 * Records a label temp not bound to Helpers::formLabel(), which may be null: its closing tag keeps the bridge's
+	 * getLabel() assignment and both guards.
+	 */
 	private function noteUnboundLabel(Expr $expr, string $label): void
 	{
 		if ($expr instanceof Assign && $this->isVariableNamed($expr->var, $label)) {
@@ -573,10 +574,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		}
 	}
 
-	// The call chain of a label echo down to the label temp or its assignment, rebuilt without the
-	// nullsafe operators over the temp.
-
 	/**
+	 * Matches the call chain of a label echo down to the label temp or its assignment, rebuilt without the
+	 * nullsafe operators over the temp.
+	 *
 	 * @return array{Expr, MethodCall}|null
 	 */
 	private function matchLabelChain(Expr $expr, string $outer, string $label): ?array
@@ -633,9 +634,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		);
 	}
 
-	// {formContainer c} on a stack shape; the lookup inside was reduced to Helpers::formField('c')
-	// on the way up. The provider shape's begin($formContainer = forms->get('c', Container::class))
-	// is a form open whose source is already Helpers::formContainer('c').
+	/**
+	 * Rebuilds {formContainer c} on a stack shape, whose lookup inside is reduced to Helpers::formField('c') already;
+	 * the provider shape's begin() is a form open of Helpers::formContainer('c').
+	 */
 	private function rebuildContainerPush(Expr $expr): ?Assign
 	{
 		if (!$expr instanceof Assign || !$this->isFormsStackPush($expr->var)) {
@@ -781,10 +783,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		return $values[0] ?? null;
 	}
 
-	// nette/forms 3.3.2 prints a paired {label} or one with attributes as `forms->getLabelElement('x')` and an
-	// {input} with attributes as `forms->getControlElement('x')`, the getter of the control with a throw for a
-	// string; both become the `forms->get('x')->getLabel()`/`->getControl()` of 3.3.1 the label and input
-	// stand-ins take.
+	/**
+	 * Rebuilds nette/forms 3.3.2's `forms->getLabelElement('x')` and `forms->getControlElement('x')` as the
+	 * `forms->get('x')->getLabel()` and `->getControl()` of 3.3.1 the label and input stand-ins take.
+	 */
 	private function rebuildProviderElement(Expr $expr): ?MethodCall
 	{
 		if (
@@ -869,9 +871,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 			&& $expr->var->name === 'this';
 	}
 
-	// {input x:$key} and {label x:$key /} call the part getter with the key, which only a choice control
-	// declares. Helpers::formFieldPart() resolves exactly like formField() and keeps the key acceptable
-	// when the control stays unresolved.
+	/**
+	 * Rebuilds the part getter {input x:$key} and {label x:$key /} call, which only a choice control declares, as
+	 * Helpers::formFieldPart(), which keeps the key acceptable when the control stays unresolved.
+	 */
 	private function rebuildPartGetter(Expr $expr): ?MethodCall
 	{
 		if (
@@ -910,7 +913,7 @@ final class FormsMacroEliminator extends EliminatorVisitor
 			: null;
 	}
 
-	// Latte 2 {input $x}/{label $x}/n:name=$x: `is_object($ʟ_tmp = $x) ? $ʟ_tmp : end(formsStack)[$ʟ_tmp]`.
+	/** Matches Latte 2 {input $x}/{label $x}/n:name=$x: `is_object($ʟ_tmp = $x) ? $ʟ_tmp : end(formsStack)[$ʟ_tmp]`. */
 	private function matchDynamicFieldReference(Expr $expr): ?Expr
 	{
 		if (!$expr instanceof Ternary || !$this->isVariableNamed($expr->if, self::DYNAMIC_TEMP)) {
@@ -939,8 +942,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 			: null;
 	}
 
-	// `$ʟ_input = [$_input =] <field>`: only a dynamic reference leaves the temp as the one handle on the field; the
-	// binding is the name of a static reference or the temp of a dynamic one.
+	/**
+	 * Records the binding of `$ʟ_input = [$_input =] <field>`: the name of a static reference, or the temp of a
+	 * dynamic one, which is the one handle on the field.
+	 */
 	private function noteInputBinding(Expr $expr): void
 	{
 		if (
@@ -960,8 +965,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		$this->inputBinding = $this->dynamicInputBound ? $expr->var : $this->matchHelperCall($value, 'formField');
 	}
 
-	// <select n:name> and <textarea n:name> print `$ʟ_input->getControl()->getHtml()`, which the vendor macro assumes
-	// to be Html like an attributed input.
+	/**
+	 * Rebuilds the `$ʟ_input->getControl()->getHtml()` of <select n:name> and <textarea n:name>, which the vendor
+	 * macro assumes to be Html like an attributed input.
+	 */
 	private function rebuildControlHtml(Expr $expr): ?MethodCall
 	{
 		if (
@@ -1008,9 +1015,10 @@ final class FormsMacroEliminator extends EliminatorVisitor
 		return $arg instanceof Arg ? $arg->value : null;
 	}
 
-	// {input x, attrs} chains addAttributes() onto the control the vendor macro assumes to be Html,
-	// which BaseControl::getControl()/getControlPart() declare Html|string: the same analysis-only
-	// stand-in as a paired label, a typed alias of formField('x')->getControl(Part)().
+	/**
+	 * Rebuilds {input x, attrs}, which chains addAttributes() onto a control declared Html|string, as a typed alias
+	 * of formField('x')->getControl(Part)().
+	 */
 	private function rebuildAttributedInput(Expr $expr): ?MethodCall
 	{
 		if (

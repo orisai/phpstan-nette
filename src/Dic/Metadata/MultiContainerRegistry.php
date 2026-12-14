@@ -457,7 +457,9 @@ final class MultiContainerRegistry
 		));
 	}
 
-	// A container computing parameters on their first read has keys no snapshot enumerates (ruling 2026-11-19).
+	/**
+	 * The parameters of a container computing parameters on their first read, whose keys no snapshot enumerates.
+	 */
 	private static function opened(Type $parameters): Type
 	{
 		$arrays = $parameters->getConstantArrays();

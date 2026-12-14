@@ -29,10 +29,10 @@ final class PassthroughTagParser
 		};
 	}
 
-	// An unknown pair may be a custom conditional: asking for the intermediate tags lets Latte route
-	// an {else} to it only while it is the innermost open tag; the branches compile in sequence.
-
 	/**
+	 * A parser of an unknown pair, which may be a custom conditional: it asks for the intermediate tags, so Latte
+	 * routes an {else} to it while it is the innermost open tag; the branches compile in sequence.
+	 *
 	 * @return Closure(Tag): Generator<int, list<string>, array{AreaNode, Tag|null}, PassthroughNode>
 	 */
 	public static function paired(): Closure
@@ -57,7 +57,7 @@ final class PassthroughTagParser
 		};
 	}
 
-	// TemplateParser::ensureIsConsumed() rejects a parser that leaves arguments unread.
+	/** Consumes the arguments, as TemplateParser::ensureIsConsumed() rejects a parser that leaves them unread. */
 	private static function consumeArguments(Tag $tag): void
 	{
 		while (!$tag->parser->isEnd()) {

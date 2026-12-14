@@ -16,14 +16,13 @@ use PHPStan\Type\ObjectType;
 use function strtolower;
 
 /**
+ * Where first-party code creates an object of a class that has inject members, which no container injects: `new C(…)`
+ * and `$container->createInstance(C::class)`; test code of a project is not counted.
+ *
  * @phpstan-type Instantiation array{0: list<string>, 1: string, 2: int}
  *
  * @implements Collector<Node, Instantiation>
  */
-// Where first-party code creates an object of a class that has inject members, which no container injects:
-// `new C(…)` and `$container->createInstance(C::class)`, which does not inject either (InjectionRuntimeParityTest). The
-// class with its ancestors, as the end of the run matches them with the classes declaring the members. In a project an
-// object created in test code is not counted (ruling of 2026-11-26): its tests are probes.
 final class InjectInstantiationCollector implements Collector
 {
 

@@ -9,13 +9,12 @@ use function preg_match_all;
 use function sort;
 use const SORT_STRING;
 
-// Every identifier that follows a `|` anywhere in a template: a superset of its filter names on
-// both Latte lines (text and PHP operators included), which only costs a loader question per extra
-// name.
 final class FilterNameScan
 {
 
 	/**
+	 * Every identifier that follows a `|` anywhere in the templates, a superset of their filter names.
+	 *
 	 * @param list<string> $files
 	 * @return list<string>
 	 */

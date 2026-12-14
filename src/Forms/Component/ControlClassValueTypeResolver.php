@@ -13,9 +13,10 @@ use PHPStan\Type\NeverType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 
-// `$control->getValue()` of a control the Forms shape does not know (a processor iterating a form's controls): what the
-// control's class may hold (ControlClassValues), narrowed by what the method declares. Runs after
-// FormControlGetValueTypeResolver, so a shape's answer wins; a narrowing of the read itself (isFilled()) is the scope's.
+/**
+ * `$control->getValue()` of a control the Forms shape does not know (a processor iterating a form's controls): what
+ * the control's class may hold, narrowed by what the method declares.
+ */
 final class ControlClassValueTypeResolver implements ExpressionTypeResolverExtension
 {
 

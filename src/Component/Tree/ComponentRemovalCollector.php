@@ -39,6 +39,9 @@ use function strtolower;
 use function substr;
 
 /**
+ * Every operation of an analysed file that may detach a component from its parent, with the classes PHPStan's types
+ * allow for the object it detaches from and the child it detaches; test code is not counted, as for the adds.
+ *
  * @phpstan-import-type Described from ComponentRemovals
  * @phpstan-import-type Fed from ComponentRemovals
  * @phpstan-import-type Removal from ComponentRemovals
@@ -46,15 +49,6 @@ use function substr;
  *
  * @implements Collector<Node, non-empty-list<Removal>>
  */
-// Every operation of an analysed file that may detach a component from its parent, with the classes PHPStan's types
-// allow for the object it detaches from and the child it detaches (ComponentRemovals): removeComponent(), offsetUnset()
-// and unset($x[…]) on a value that may be an object, setParent() with a parent that may be null, a method called by a
-// name that is not known, an array callable with such a name, and a string naming a detaching method written into an
-// array with an object. An object typed `mixed` follows the rulings on explicit and implicit `mixed` as the adds do: a
-// declared `mixed` is data, an untyped value counts only in component context (TypedAddSites::describe() for an
-// expression, the syntax's origins of a variable and ComponentAdds::untypedMayBeContainer()), and an untyped parameter
-// with no component shown waits for the calls giving it one (Fed). In a project, test code is not counted, as for the
-// adds (component.adds.fromTests).
 final class ComponentRemovalCollector implements Collector
 {
 
@@ -206,9 +200,9 @@ final class ComponentRemovalCollector implements Collector
 		return $this->called($names, $receiver, $args, $line, $scope);
 	}
 
-	// `[$object, $name]`: the method of the object a name that is not known, or a detaching one, names.
-
 	/**
+	 * `[$object, $name]`: the method of the object a name that is not known, or a detaching one, names.
+	 *
 	 * @return list<Removal>
 	 */
 	private function callable(Array_ $array, Scope $scope): array
@@ -252,11 +246,10 @@ final class ComponentRemovalCollector implements Collector
 		);
 	}
 
-	// A string naming a detaching method among the items of an array holding something that may be an object, which a
-	// callable may be made of later (owner-confirmed 2026-12-06): one removal of any name for each such item.
-	// The callable `[$object, 'removeComponent']` itself is a call (callable()).
-
 	/**
+	 * A string naming a detaching method among the items of an array holding something that may be an object, which a
+	 * callable may be made of later: one removal of any name for each such item.
+	 *
 	 * @return list<Removal>
 	 */
 	private function namedInArray(Array_ $array, Scope $scope): array
@@ -344,9 +337,9 @@ final class ComponentRemovalCollector implements Collector
 		return $receivers === [] && $feds === [] ? [] : self::variants($kind, $line, $receivers, $feds);
 	}
 
-	// One removal for each untyped parameter the receiver and the child may be (none: the removal itself).
-
 	/**
+	 * One removal for each untyped parameter the receiver and the child may be (none: the removal itself).
+	 *
 	 * @param ComponentRemovals::REMOVE|ComponentRemovals::UNSET|ComponentRemovals::DETACH|ComponentRemovals::DYNAMIC $kind
 	 * @param list<Described>|null $receivers
 	 * @param list<Fed> $feds
@@ -373,16 +366,11 @@ final class ComponentRemovalCollector implements Collector
 		return $removals;
 	}
 
-	// The classes the object an expression gives may be ([] where none; null where any) and, where it may be none but
-	// the object an untyped parameter is given, those parameters. A declared `mixed` is data; an untyped value counts
-	// only in component context: an expression read from a component (TypedAddSites::describe()), a variable by the
-	// origins the syntax follows as for the adds (ComponentAdds::untypedMayBeContainer()); a declared untyped property
-	// only where its writes show a component (ruling of 2026-12-06). Where nothing shows a component, an untyped parameter
-	// of a method or a function (not of a closure, whose callers are not known), and one whose value a write gives the
-	// untyped property, is what the calls proved to give it a component give it.
-
 	/**
-	 * @return array{list<Described>|null, list<Fed>}
+	 * The classes the object an expression gives may be and, where it may be none but the object an untyped parameter
+	 * is given, those parameters; an untyped value counts only in component context.
+	 *
+	 * @return array{list<Described>|null, list<Fed>} the classes, [] where none and null where any, and the parameters
 	 */
 	private function receiver(Expr $expr, Scope $scope): array
 	{
@@ -454,9 +442,8 @@ final class ComponentRemovalCollector implements Collector
 			$feds[] = $this->fed($collection, $scope, true);
 		}
 
-		// A copy of the parameter, a deeper element of it and a callback's parameter over it (ruling of 2026-12-06):
-		// what the variable's origins read of an untyped parameter, deep reads as any object once a call gives the
-		// parameter a component.
+		// A copy of the parameter, a deeper element of it and a callback's parameter over it: what the variable's origins
+		// read of an untyped parameter, deep reads as any object once a call gives the parameter a component.
 		foreach ($local->fedsOfOrigins($class, $member, $origins) as $fed) {
 			$known = false;
 			foreach ($feds as $seen) {
@@ -473,9 +460,9 @@ final class ComponentRemovalCollector implements Collector
 		return [[], $feds];
 	}
 
-	// An untyped parameter of the method or function the scope is in, or an element of it.
-
 	/**
+	 * An untyped parameter of the method or function the scope is in, or an element of it.
+	 *
 	 * @param array{string, int} $parameter
 	 * @return Fed
 	 */
@@ -511,7 +498,9 @@ final class ComponentRemovalCollector implements Collector
 		return $this->receivers[$file];
 	}
 
-	// The judgement of the file analysed, whose answers are kept while it is.
+	/**
+	 * The judgement of the file analysed, whose answers are kept while it is.
+	 */
 	private function localFor(Scope $scope): ComponentAdds
 	{
 		if ($this->analysed !== $scope->getFile()) {
@@ -523,7 +512,9 @@ final class ComponentRemovalCollector implements Collector
 		return $this->local ??= $this->adds->local();
 	}
 
-	// The files whose bodies the judgement read are value dependencies of the file analysed.
+	/**
+	 * The files whose bodies the judgement read are value dependencies of the file analysed.
+	 */
 	private function trackBodies(ComponentAdds $local, Scope $scope): void
 	{
 		if (!$scope instanceof DependencyTracker) {
@@ -535,9 +526,9 @@ final class ComponentRemovalCollector implements Collector
 		}
 	}
 
-	// The argument of the first parameter: removeComponent()'s $component, setParent()'s $parent.
-
 	/**
+	 * The argument of the first parameter: removeComponent()'s $component, setParent()'s $parent.
+	 *
 	 * @param list<Arg> $args
 	 */
 	private static function first(array $args): ?Expr
@@ -592,7 +583,9 @@ final class ComponentRemovalCollector implements Collector
 		return false;
 	}
 
-	// A method name, or `Class::method`, naming a detaching method.
+	/**
+	 * A method name, or `Class::method`, naming a detaching method.
+	 */
 	private static function isDetaching(string $value): bool
 	{
 		$separator = strrpos($value, '::');

@@ -13,8 +13,10 @@ use PhpParser\Node\Stmt\Return_;
 use function is_array;
 use function spl_object_id;
 
-// The nodes of a function body the registration recognizer reads, from one walk in NodeFinder's order (pre-order), with
-// the nodes inside a closure or an arrow function (ClosureScope::innerNodeIds()).
+/**
+ * The nodes of a function body the registration recognizer reads, from one walk in NodeFinder's (pre-)order, with the
+ * nodes inside a closure or an arrow function.
+ */
 final class FunctionNodes
 {
 

@@ -14,9 +14,10 @@ use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 use const JSON_UNESCAPED_UNICODE;
 
-// What a worker sends to the end of the run as one string, JSON where its strings are valid UTF-8 (a third of what
-// PHPStan's serialisation of the arrays takes), serialised and base64-encoded otherwise: PHPStan's transport of the
-// collected data from a worker does not survive a string that is not valid UTF-8.
+/**
+ * What a worker sends to the end of the run as one string: JSON where its strings are valid UTF-8, serialised and
+ * base64-encoded otherwise, as PHPStan's transport from a worker does not survive a string that is not valid UTF-8.
+ */
 final class Packed
 {
 

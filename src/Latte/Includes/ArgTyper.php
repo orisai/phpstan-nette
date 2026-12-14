@@ -43,8 +43,9 @@ use function strpbrk;
 use function strtolower;
 use const SORT_STRING;
 
-// Reads an include-family site's argument list through the installed adapter, so no consumer
-// tokenizes Latte syntax itself.
+/**
+ * Reads and types an include-family site's argument list through the installed Latte adapter.
+ */
 final class ArgTyper
 {
 
@@ -63,10 +64,9 @@ final class ArgTyper
 		$this->classes = $classes;
 	}
 
-	// The classes whose declared method returns typed the site's unpacked and key expressions in this context: what the
-	// provided names depend on besides the templates.
-
 	/**
+	 * The classes whose declared method returns typed the site's unpacked and key expressions in this context.
+	 *
 	 * @return list<string>
 	 */
 	public function callClasses(IncludeTarget $site, TemplateContext $context): array
@@ -80,15 +80,11 @@ final class ArgTyper
 		return $classes;
 	}
 
-	// What the arguments provide in Latte's order (a later item overrides an earlier one, as in the PHP array the tag
-	// compiles to): a name every value of the arguments has (with the union of its types), a name only some have
-	// (`maybe`, why) and whether a spread or a key the type does not prove leaves the names open (`opener`, why). A
-	// spread proves its names when its type is a sealed array shape, or a union of them, with string keys; a key
-	// expression when its type is a constant string. What opens the set leaves the names written before it with an
-	// unknown type.
-
 	/**
-	 * @return array{vars: array<string, string>, maybe: array<string, array{string, string}>, open: bool, opener: string|null}
+	 * What the arguments provide in Latte's order, a later item overriding an earlier one; what opens the set leaves
+	 * the names written before it with an unknown type.
+	 *
+	 * @return array{vars: array<string, string>, maybe: array<string, array{string, string}>, open: bool, opener: string|null} `vars`: names every value has, with the union of its types; `maybe`: names only some have (type, why); `opener`: why a spread or an unproven key leaves the names open
 	 */
 	public function typeArgs(IncludeTarget $site, TemplateContext $context): array
 	{
@@ -222,11 +218,9 @@ final class ArgTyper
 		}
 	}
 
-	// The members of a sealed array shape, or of a union of them, by string key: value type and whether the key is
-	// optional; null for any other type, an integer key (a positional argument) or an unsealed shape.
-
 	/**
-	 * @return list<array<string, array{string, bool}>>|null
+	 * @return list<array<string, array{string, bool}>>|null per shape of a sealed array shape or a union of them,
+	 *   string key => [value type, optional]; null for any other type, an integer key or an unsealed shape
 	 */
 	private static function shapes(string $type): ?array
 	{
@@ -281,11 +275,10 @@ final class ArgTyper
 		return array_map('strval', array_keys($values));
 	}
 
-	// Block params bind POSITIONALLY at the call site (BlockDispatchEliminator's own direct-call
-	// rewrite matches by position), but typeArgs() above only recognizes `name: expr`/`name =>
-	// expr` pairs - a bare positional argument is invisible to it. Consumers checking a block's
-	// own declared params against what an edge provides must know when this gap could hide a
-	// real binding, rather than silently trusting an unrelated same-named ambient value.
+	/**
+	 * Whether the site has a positional argument, which binds a block param by position and which `typeArgs()` does
+	 * not see.
+	 */
 	public function hasPositionalArgs(IncludeTarget $site): bool
 	{
 		foreach ($this->parse($site) as $arg) {
@@ -297,11 +290,10 @@ final class ArgTyper
 		return false;
 	}
 
-	// Every non-spread argument's expression source in call order, a `name:`/`name =>` prefix
-	// stripped: block params thread by declaration order, so a name a caller writes never picks
-	// the target param.
-
 	/**
+	 * Every non-spread argument's expression source in call order, a `name:`/`name =>` prefix stripped, as block
+	 * params bind by declaration order.
+	 *
 	 * @return list<string>
 	 */
 	public function argSources(IncludeTarget $site): array
@@ -339,10 +331,12 @@ final class ArgTyper
 		return $this->adapterAccessor->get()->parseTagArguments($site->getArgsSource());
 	}
 
-	// The type of an unpacked or key expression as PHP evaluates it at the site, when it reads nothing but literals and
-	// the context's variables: an array literal whose keys are constant strings is a sealed shape (its values typed as
-	// written arguments are), a string literal that constant string, an assignment its value, a ternary the union of
-	// its results; null for anything else (a call, a constant, a property, an integer key), which opens the set.
+	/**
+	 * The type of an unpacked or key expression as PHP evaluates it at the site, when it reads nothing but literals,
+	 * the context's variables and declared method returns.
+	 *
+	 * @return string|null null for an expression not read, which opens the set
+	 */
 	private function evaluated(string $source, TemplateContext $context, bool $key): ?string
 	{
 		$this->parser ??= (new ParserFactory())->createForNewestSupportedVersion();
@@ -434,10 +428,9 @@ final class ArgTyper
 		return null;
 	}
 
-	// A call evaluates once, where PHP evaluates the argument array; only its declared return is read, never what the
-	// call does: a public method of a variable of one class type, or a static method of a named class.
-
 	/**
+	 * The declared return of a public method of a variable of one class type, or of a static method of a named class.
+	 *
 	 * @param array<string, string> $vars
 	 * @param MethodCall|StaticCall $call
 	 */
@@ -480,9 +473,9 @@ final class ArgTyper
 		return $node instanceof IdentifierTypeNode ? $node->name : null;
 	}
 
-	// A value is typed as a written argument's: a literal by its kind, a variable by the context.
-
 	/**
+	 * Types a value as a written argument: a literal by its kind, a variable by the context.
+	 *
 	 * @param array<string, string> $vars
 	 */
 	private static function valueType(Expr $expr, array $vars): string
@@ -518,7 +511,9 @@ final class ArgTyper
 		return 'mixed';
 	}
 
-	// A key the type string spells as written; one with a quote or a backslash is not read.
+	/**
+	 * @return string|null the key as a type string spells it, null for one with a quote or a backslash
+	 */
 	private static function quoted(string $value): ?string
 	{
 		return strpbrk($value, "'\\") === false ? "'" . $value . "'" : null;

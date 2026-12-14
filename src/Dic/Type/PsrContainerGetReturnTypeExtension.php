@@ -16,8 +16,10 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function count;
 
-// nette/di 3.2.7+: PsrContainer::get($id) takes $id as a type with exactly one preferred autowired service first, then
-// as a service name, and throws otherwise. The wrapped container is any of the profiles.
+/**
+ * PsrContainer::get($id) of nette/di 3.2.7+: $id is a type with exactly one preferred autowired service first, then a
+ * service name, and throws otherwise; the wrapped container is any of the profiles.
+ */
 final class PsrContainerGetReturnTypeExtension implements DynamicMethodReturnTypeExtension
 {
 

@@ -16,12 +16,11 @@ use PHPStan\Rules\Rule;
 use function ksort;
 
 /**
+ * Judges the reads whose answer depends on what first-party code may add, once the run has every file's adds: the
+ * analysed files' adds as their workers typed them (TypedAddsCollector), the others' from the syntactic index.
+ *
  * @implements Rule<CollectedDataNode>
  */
-// The reads whose answer depends on what first-party code may add, judged once the run has every file's adds: those of
-// the files the run analysed as their workers typed them (TypedAddsCollector), the others' from the syntactic index.
-// Runs in the coordinator over the cached and the fresh data of every run, so a read is judged by the adds of a file
-// the reading file never read, without analysing the reading file again.
 final class ComponentAddsJudgementRule implements Rule
 {
 
@@ -74,9 +73,8 @@ final class ComponentAddsJudgementRule implements Rule
 		// The methods a DI configuration calls decide which methods run (Instances::happens()).
 		$scope->trackValueDependency(ComponentAddsValueExtension::class, ComponentAddsValueExtension::CONFIGURED);
 		$facts = new CollectedAddFacts($this->index, $node, true, $this->configured);
-		// What the workers resolved is all in the collected data. A judgement that reflects a class, which PHPStan records
-		// as a dependency of the rule, or reads a file from the index declares first a value no two runs share, so that
-		// PHPStan neither reuses its errors nor evaluates the classes' dependencies to find out.
+		// A judgement reflecting a class or reading a file of the index first declares a value no two runs share, so that
+		// PHPStan neither reuses its errors nor evaluates the classes' dependencies.
 		$rerun = static function () use ($scope): void {
 			$scope->trackValueDependency(RerunValueExtension::class, self::class);
 		};

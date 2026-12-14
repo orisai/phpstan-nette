@@ -224,8 +224,11 @@ final class MethodCallIndex
 		]));
 	}
 
-	// The site of the call ending at the position of the file (a call holding another starts where it does), null where
-	// none is indexed.
+	/**
+	 * The site of the call ending at the position of the file (a call holding another starts where it does).
+	 *
+	 * @return string|null null where none is indexed
+	 */
 	public function siteAt(string $file, int $position): ?string
 	{
 		foreach ($this->factsOf($file)['calls'] as [$at, , $site]) {

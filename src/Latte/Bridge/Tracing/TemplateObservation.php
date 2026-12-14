@@ -2,8 +2,10 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
-// A render of a template object on a path: what was registered on it at that moment, and - shared by every path
-// continuing from it - what got registered on it only afterwards.
+/**
+ * A render of a template object on a path: what was registered on it at that moment, and what got registered on it
+ * only afterwards, shared by every path continuing from it.
+ */
 final class TemplateObservation
 {
 
@@ -91,33 +93,35 @@ final class TemplateObservation
 		return $this->file;
 	}
 
-	// A presenter's own template sent without a file: the convention template of its view.
+	/**
+	 * Whether a presenter's own template is sent without a file: the convention template of its view.
+	 */
 	public function isConventional(): bool
 	{
 		return $this->conventional;
 	}
 
-	// The setFile() site (LatteTraceHooks::getSites()) whose file the renderer's own template renders, null for the
-	// file it was created with.
+	/**
+	 * The setFile() site whose file the renderer's own template renders.
+	 *
+	 * @return string|null null for the file it was created with
+	 */
 	public function getFileSite(): ?string
 	{
 		return $this->fileSite;
 	}
 
-	// The statement rendering the template, null for a presenter's template Nette sends.
-
 	/**
-	 * @return array{file: string, line: int, class: string|null}|null
+	 * @return array{file: string, line: int, class: string|null}|null the statement rendering the template, null for a
+	 *   presenter's template Nette sends
 	 */
 	public function getSite(): ?array
 	{
 		return $this->site;
 	}
 
-	// The calls the render is inside of, innermost first, each where it is written (TemplateEffects::entering()).
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the calls the render is inside of, innermost first, each where it is written
 	 */
 	public function getThrough(): array
 	{

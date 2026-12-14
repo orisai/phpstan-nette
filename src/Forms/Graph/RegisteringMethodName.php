@@ -6,10 +6,8 @@ use function in_array;
 use function strncmp;
 
 /**
- * The add* surface that registers a COMPONENT, as against the vendor add* names that attach a
- * validation rule, an error or a rendering group instead. A name this has never seen still counts:
- * a project's own addPhone() extension registers a control, and treating an unknown add* as
- * something else is how a component the reader can see stops being in the shape.
+ * The add* names that register a component, as against the vendor add* names attaching a validation rule, an error or a
+ * rendering group; an add* name this has never seen counts as registering.
  */
 final class RegisteringMethodName
 {

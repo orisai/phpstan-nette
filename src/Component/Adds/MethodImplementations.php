@@ -41,9 +41,10 @@ use const T_STRING;
 use const T_TRAIT;
 use const T_WHITESPACE;
 
-// The files outside first-party code that declare a function-like of a name: every directory and file the registered
-// Composer autoloaders load from, less first-party paths, packages that do not relate to the component model and
-// prefixes whose classes add nothing (nette/*, the library). Read once per process, by a plain search of each file.
+/**
+ * The files outside first-party code that declare a function-like of a name, searched among the sources of the
+ * registered Composer autoloaders but packages unrelated to the component model, nette/* and the library itself.
+ */
 final class MethodImplementations
 {
 
@@ -105,10 +106,8 @@ final class MethodImplementations
 		return $this->files[strtolower($method)] ?? [];
 	}
 
-	// The named classes and traits a file declares.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the named classes and traits a file declares
 	 */
 	public function classesIn(string $file): array
 	{

@@ -20,27 +20,21 @@ use function strpos;
 use function strtolower;
 
 /**
+ * What PHPStan's ObjectType::isSuperTypeOf() asks of two classes, read once by the worker that reflects them, so the
+ * end of the run decides whether a type may be an object of a class without reflecting either.
+ *
  * @phpstan-type Profile array{string|null, string, list<string>}
  * @phpstan-type Atoms list<string>|true
  */
-// What PHPStan's ObjectType::isSuperTypeOf() asks of two classes, read once by the worker that reflects them, so the
-// end of the run decides whether a type may be an object of a class without reflecting either: the class's name (null
-// where the class is not known), whether it is an interface, final by keyword, a trait, abstract, a container or invokable, and
-// its ancestors and interfaces, lowercase. A type is the classes its objects may be (atoms, CALLABLE for a parameter of
-// `callable`), true where it may be any object, or null
-// where it is none of the shapes below and its relation is left to PHPStan; a type resolved late (a conditional return
-// type) is the type it resolves to, as its isSuperTypeOf() and isSubTypeOf() are.
 final class ClassProfiles
 {
 
 	public const CALLABLE = "\0callable";
 
-	// Of a class a value or a parameter names, only the ancestors that are containers: a judgement asks whether the
-	// class is a subclass of a container. Of a container a read is pending on, every ancestor. An anonymous class is
-	// known only to the worker analysing its declaration, and so is as unknown as it is to the end of the run.
-
 	/**
-	 * @return Profile
+	 * @param bool $everyAncestor every ancestor (of a container a read is pending on), not only the containers
+	 * @return Profile the name (null for a class not known or anonymous), whether it is an interface, final by keyword,
+	 *   a trait, abstract, a container or invokable, and its ancestors and interfaces, lowercase
 	 */
 	public static function of(ReflectionProvider $reflectionProvider, string $name, bool $everyAncestor = false): array
 	{
@@ -69,9 +63,9 @@ final class ClassProfiles
 		];
 	}
 
-	// Whether no object of the class may be a container: a trait, or a final class that is none.
-
 	/**
+	 * Whether no object of the class may be a container: a trait, or a final class that is none.
+	 *
 	 * @param Profile $profile
 	 */
 	public static function noContainer(array $profile): bool
@@ -81,22 +75,22 @@ final class ClassProfiles
 				|| (strpos($profile[1], 'f') !== false && strpos($profile[1], 'c') === false));
 	}
 
-	// The classes a value may be an object of, for `$type->isSuperTypeOf($c)` or `$c->isSuperTypeOf($type)` not
-	// being no: a union by its members, an object of a class, `object` and `mixed` any object, a type no object is
-	// none.
-
 	/**
-	 * @return Atoms|null
+	 * The classes a value may be an object of, for `$type->isSuperTypeOf($c)` or `$c->isSuperTypeOf($type)` not being
+	 * no: a union by its members, an object of a class, `object` and `mixed` any object, a type no object is none.
+	 *
+	 * @return Atoms|null true where it may be any object, null where its relation is left to PHPStan
 	 */
 	public static function ofValue(Type $type)
 	{
 		return self::atoms($type, false);
 	}
 
-	// The classes a parameter may accept an object of, for `$type->isSuperTypeOf($c)` not being no.
-
 	/**
-	 * @return Atoms|null
+	 * The classes a parameter may accept an object of, for `$type->isSuperTypeOf($c)` not being no.
+	 *
+	 * @return Atoms|null CALLABLE among them for `callable`, true where it may be any object, null where its relation
+	 *   is left to PHPStan
 	 */
 	public static function ofParameter(Type $type)
 	{
@@ -191,9 +185,9 @@ final class ClassProfiles
 		return $atoms;
 	}
 
-	// Whether a parameter of `callable` may take an object of the class, as CallableType::isSuperTypeOf() answers.
-
 	/**
+	 * Whether a parameter of `callable` may take an object of the class, as CallableType::isSuperTypeOf() answers.
+	 *
 	 * @param Profile $profile
 	 */
 	public static function callable(array $profile): bool
@@ -201,9 +195,9 @@ final class ClassProfiles
 		return $profile[0] === null || strpos($profile[1], 'f') === false || strpos($profile[1], 'v') !== false;
 	}
 
-	// Whether an object of one class may be one of the other, as ObjectType::isSuperTypeOf() answers either way.
-
 	/**
+	 * Whether an object of one class may be one of the other, as ObjectType::isSuperTypeOf() answers either way.
+	 *
 	 * @param Profile $profile
 	 * @param Profile $of
 	 */
@@ -224,10 +218,10 @@ final class ClassProfiles
 			|| (strpos($profile[1], 'i') !== false && strpos($of[1], 'f') === false);
 	}
 
-	// Whether every object of the class is one of the other (`(new ObjectType($className))->isSuperTypeOf(new
-	// ObjectType($name))->yes()`).
-
 	/**
+	 * Whether every object of the class is one of the other
+	 * (`(new ObjectType($className))->isSuperTypeOf(new ObjectType($name))->yes()`).
+	 *
 	 * @param Profile $profile
 	 * @param Profile $of
 	 */

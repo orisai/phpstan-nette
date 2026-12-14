@@ -62,10 +62,10 @@ final class Latte2EngineReader implements LatteEngineReader
 		];
 	}
 
-	// Engine::addFilterLoader() wraps its loader in a dynamic filter that adds the loader's answer as
-	// a static filter, which FilterExecutor then calls; the runtime asks those wrappers in _dynamic
-	// order with the name as written and the first answer wins, filed under the lowercase name. A bare addFilter(null, ...) dynamic filter computes the
-	// filtered value itself instead of naming a callable, so it is no loader and is skipped.
+	/**
+	 * Reads the filter loaders, the dynamic filters Engine::addFilterLoader() wraps a loader in, asked in _dynamic
+	 * order with the name as written; a bare addFilter(null, ...) dynamic filter is no loader and is skipped.
+	 */
 	private function filterLoaders(Engine $engine): ?FilterLoaderProbe
 	{
 		$property = new ReflectionProperty(Engine::class, 'filters');
@@ -124,13 +124,10 @@ final class Latte2EngineReader implements LatteEngineReader
 		return $scope !== null && $scope->getName() === Engine::class && is_callable($loader) ? $loader : null;
 	}
 
-	// Latte's own Compiler::expandMacro() tries $this->macros[$name] in array_reverse() order and
-	// dispatches to the first one whose nodeOpened() accepts - the LAST-registered entry, matching
-	// LatteCompiler::installHarvestedMacroSets()'s own "last-registered-wins" precedent.
-
 	/**
 	 * @param array<string, array<Macro>> $macrosByName
-	 * @return array<string, class-string>
+	 * @return array<string, class-string> macro name => class of the macro Compiler::expandMacro() dispatches to, the
+	 *     last registered
 	 */
 	private function macroClassesByName(array $macrosByName): array
 	{
@@ -152,9 +149,7 @@ final class Latte2EngineReader implements LatteEngineReader
 	 */
 	private function readFilters(Engine $engine): array
 	{
-		// Engine::getFilters() (@return string[]) returns lowercase-name => same-name pairs, not
-		// callables - FilterExecutor::__get() (public, magic) is the only way to resolve a real,
-		// invokable callback per name, exactly what Engine::invokeFilter() itself does at runtime.
+		// Engine::getFilters() returns names, not callables; FilterExecutor::__get() resolves the callable.
 		$names = $engine->getFilters();
 
 		$property = new ReflectionProperty(Engine::class, 'filters');
@@ -168,9 +163,7 @@ final class Latte2EngineReader implements LatteEngineReader
 			$filters[$name] = $executor->$name;
 		}
 
-		// $_origNames is [registeredSpelling => lowercase], one entry per distinct spelling ever
-		// passed to FilterExecutor::add() - see OriginalNameCollisionMap's own doc for why this is
-		// collision-resolved rather than a naive single flip.
+		// $_origNames is [registered spelling => lowercase], one entry per spelling passed to FilterExecutor::add().
 		return [$filters, OriginalNameCollisionMap::build($executor->_origNames)];
 	}
 
@@ -188,9 +181,7 @@ final class Latte2EngineReader implements LatteEngineReader
 		/** @var array<string, callable(mixed...): mixed> $vars */
 		$vars = get_object_vars($functions);
 
-		// Engine::addFunction() keeps the exact spelling passed in as the stdClass property name
-		// (no separate lowercase tracking like FilterExecutor) - the property names ARE the
-		// registered spellings.
+		// The property names are the registered spellings.
 		$origToLower = [];
 		foreach (array_keys($vars) as $name) {
 			$origToLower[$name] = strtolower($name);

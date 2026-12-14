@@ -3,13 +3,8 @@
 namespace OriPhpstan\Nette\Forms\Catalog;
 
 /**
- * One `@form-adds $param [ControlClass]` occurrence that survived validation: the parameter carrying
- * the component name, that parameter's position in the annotated method's signature, and the control
- * class the call registers — null when the tag names none and the declared return type is the source.
- *
- * The INDEX is resolved from the annotated method's own parameter list rather than stored in the tag,
- * so an override that reorders or renames around the same parameter name stays correct without the
- * docblock being touched.
+ * One valid `@form-adds $param [ControlClass]` occurrence: the parameter carrying the component name, its position in
+ * the annotated method's own signature, and the control class the call registers.
  */
 final class FormAddsSpec
 {
@@ -37,6 +32,9 @@ final class FormAddsSpec
 		return $this->parameterIndex;
 	}
 
+	/**
+	 * @return string|null null when the tag names no class and the declared return type is the source
+	 */
 	public function getControlClass(): ?string
 	{
 		return $this->controlClass;

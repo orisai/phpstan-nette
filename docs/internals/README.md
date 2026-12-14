@@ -20,6 +20,7 @@ Design rules, invariants and known limitations for someone changing the code. Ev
 | method summaries, call resolution, vendor bodies, the Nette lifecycle on the tracing core | [tracing.md](tracing.md) |
 | a `spl_object_id()` call | [object-identity.md](object-identity.md) |
 | a store, a cache, a `ResultCacheValueExtension`, anything a warm run reads | [invalidation.md](invalidation.md), [phpstan-workarounds.md](phpstan-workarounds.md) |
+| a class whose comment was moved out of the code | [implementation-notes.md](implementation-notes.md) |
 | a PHPStan internal the code relies on, a replaced service | [phpstan-workarounds.md](phpstan-workarounds.md) |
 | a dependency version, the version guard | [supported-versions.md](supported-versions.md) |
 | tests, fixtures, profiles, static analysis, coverage, `make gates` | [testing.md](testing.md) |

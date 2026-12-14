@@ -15,11 +15,8 @@ use PHPStan\Type\VerbosityLevel;
 use function strncmp;
 
 /**
- * A createComponent*() method that returns a Nette\Forms\Form which is not a
- * Nette\Application\UI\Form is almost always a bug: only UI\Form implements
- * SignalReceiver and wires up the presenter-specific behaviour (signal handling,
- * cross-request submission, element name resolution). A bare Nette\Forms\Form
- * attached to a presenter silently loses all of that.
+ * Reports a createComponent*() method returning a Nette\Forms\Form that is not a Nette\Application\UI\Form, which
+ * lacks the signal handling and presenter wiring only UI\Form has.
  *
  * @implements Rule<ClassMethod>
  */

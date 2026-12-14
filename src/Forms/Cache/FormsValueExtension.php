@@ -36,15 +36,17 @@ final class FormsValueExtension implements ResultCacheValueExtension
 		$this->projectRoot = rtrim($projectRoot, '/\\') . DIRECTORY_SEPARATOR;
 	}
 
-	// A shape reads a file's tokens, never its layout: reformatting or commenting a builder must not
-	// re-analyse the files reading its shapes.
+	/**
+	 * The key of a file's token stream, never its layout: a reformat or a comment re-analyses no reader of its shapes.
+	 */
 	public static function sourceKey(string $file): string
 	{
 		return self::SOURCE_PREFIX . $file;
 	}
 
-	// The contributor set of an interprocedural shape key: a registration appearing in or leaving any
-	// file of the universe moves it, which no per-file dependency can see.
+	/**
+	 * The key of an interprocedural shape key's contributor set, which a registration in or leaving any file moves.
+	 */
 	public static function contributorsKey(string $ipKey): string
 	{
 		return self::CONTRIBUTORS_PREFIX . $ipKey;

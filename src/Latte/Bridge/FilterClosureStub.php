@@ -31,10 +31,10 @@ use function in_array;
 use function is_string;
 use function strtolower;
 
-// A filter callable with no declaration a template can call (an anonymous function, a non-public
-// method) is replaced by a closure of the same native signature whose body only returns its declared
-// type: the arguments are checked and the result typed as the callable's own, and the callable's real
-// body is never analysed again in the template.
+/**
+ * A closure of the native signature of a filter callable no template can call by its declaration (an anonymous
+ * function, a non-public method), whose body only returns the declared type.
+ */
 final class FilterClosureStub
 {
 

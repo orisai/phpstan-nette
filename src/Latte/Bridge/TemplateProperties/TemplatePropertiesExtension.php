@@ -5,8 +5,10 @@ namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 use PHPStan\Reflection\ExtendedPropertyReflection;
 use PHPStan\Rules\Properties\ReadWritePropertiesExtension;
 
-// A template property every render assigns is initialised; one TemplatePropertyRule reports at its renderer is handled
-// there, so PHPStan's own property.uninitialized does not repeat it.
+/**
+ * A template property the build answered for is initialised for PHPStan: every render assigns it, or
+ * TemplatePropertyRule reports it at its renderer.
+ */
 final class TemplatePropertiesExtension implements ReadWritePropertiesExtension
 {
 

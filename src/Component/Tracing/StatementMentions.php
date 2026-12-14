@@ -50,10 +50,10 @@ use function is_string;
 use function spl_object_id;
 use function strtolower;
 
-// Where a statement lets the objects its expressions name out of the trace's sight, read off its syntax: a value
-// stored where no local or followed field holds it, written through a reference, converted or thrown. A call's receiver
-// and arguments are not among them, nor what a closure captures: the trace enters, models or opens the call and the
-// closure value itself.
+/**
+ * Where a statement lets the objects its expressions name out of the trace's sight, read off its syntax: a value stored
+ * where no local or followed field holds it, written through a reference, converted or thrown.
+ */
 final class StatementMentions
 {
 
@@ -141,20 +141,21 @@ final class StatementMentions
 		return $this->escaping;
 	}
 
-	// A value stored into a property (the object's fetch, the value) or into an element (the dimension target, the
-	// value): out of sight unless the trace keeps the field or the store attaches it.
-
 	/**
-	 * @return list<array{self::PROPERTY_STORE|self::DIMENSION_STORE, Expr, Expr}>
+	 * The values stored into a property or an element: out of sight unless the trace keeps the field or the store
+	 * attaches it.
+	 *
+	 * @return list<array{self::PROPERTY_STORE|self::DIMENSION_STORE, Expr, Expr}> the kind, the object's fetch or the
+	 *   dimension target, and the value
 	 */
 	public function getStores(): array
 	{
 		return $this->stores;
 	}
 
-	// The named function calls whose arguments an internal function may keep.
-
 	/**
+	 * The named function calls whose arguments an internal function may keep.
+	 *
 	 * @return list<FuncCall>
 	 */
 	public function getFunctionCalls(): array
@@ -162,10 +163,10 @@ final class StatementMentions
 		return $this->functionCalls;
 	}
 
-	// A property read or written on an object that may run a magic method on it: the object, the fetch.
-
 	/**
-	 * @return list<array{Expr, Expr}>
+	 * The properties read or written on an object that may run a magic method on it.
+	 *
+	 * @return list<array{Expr, Expr}> the object and the fetch
 	 */
 	public function getMagicFetches(): array
 	{
@@ -180,25 +181,33 @@ final class StatementMentions
 		return $this->poisoned;
 	}
 
-	// The statement may read or write any local: a variable variable, extract(), compact(), eval().
+	/**
+	 * The statement may read or write any local: a variable variable, extract(), compact(), eval().
+	 */
 	public function reachesAllLocals(): bool
 	{
 		return $this->allLocals;
 	}
 
-	// The statement includes a file, which reaches the locals its IncludeReach names.
+	/**
+	 * The statement includes a file, which reaches the locals its IncludeReach names.
+	 */
 	public function includes(): bool
 	{
 		return $this->includes;
 	}
 
-	// An assignment the statement may skip: in a short-circuited operand, a ternary or match arm.
+	/**
+	 * An assignment the statement may skip: in a short-circuited operand, a ternary or match arm.
+	 */
 	public function isConditional(Node $assignment): bool
 	{
 		return isset($this->conditional[spl_object_id($assignment)]);
 	}
 
-	// The statement calls something other than a parent accessor, which may run code reaching a stored object.
+	/**
+	 * The statement calls something other than a parent accessor, which may run code reaching a stored object.
+	 */
 	public function calls(): bool
 	{
 		return $this->calls;
@@ -548,7 +557,9 @@ final class StatementMentions
 		$this->walk($value, true, $valueConditional);
 	}
 
-	// The parts of an assignment target that are evaluated: an object whose property is written, a dimension key.
+	/**
+	 * The parts of an assignment target that are evaluated: an object whose property is written, a dimension key.
+	 */
 	private function target(Expr $target, bool $conditional): void
 	{
 		if ($target instanceof Variable) {
@@ -598,9 +609,9 @@ final class StatementMentions
 		$this->walk($target, true, $conditional);
 	}
 
-	// A closure captures by reference what it may write.
-
 	/**
+	 * A closure captures by reference what it may write.
+	 *
 	 * @param Closure|ArrowFunction $closure
 	 */
 	private function capture($closure): void

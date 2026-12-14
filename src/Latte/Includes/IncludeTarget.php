@@ -11,9 +11,10 @@ final class IncludeTarget
 
 	public const KIND_DYNAMIC = 'dynamic';
 
-	// PHP-side discovery marker (TemplateEdgeIndex's store ingestion): an incoming-only edge whose
-	// includer is a RENDERER CLASS NAME rather than a template path, carrying no variable payload.
-	// Never produced by .latte extraction, so it never reaches outgoingSites()/checkSite().
+	/**
+	 * A PHP-side discovery edge: incoming-only, its includer a renderer class name rather than a template path,
+	 * with no variables; never produced by `.latte` extraction.
+	 */
 	public const KIND_DISCOVERY = 'discovery';
 
 	public const TAG_DISCOVERY = 'discovery';
@@ -97,8 +98,9 @@ final class IncludeTarget
 		return $this->latteLine;
 	}
 
-	// The block of the target file `{include block from file}` renders: the site is the file's edge, the block's
-	// contract is checked against the file's block table.
+	/**
+	 * @return string|null the block of the target file `{include block from file}` renders
+	 */
 	public function getBlock(): ?string
 	{
 		return $this->block;

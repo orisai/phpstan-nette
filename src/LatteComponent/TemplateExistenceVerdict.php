@@ -13,8 +13,10 @@ use function implode;
 use function in_array;
 use function sprintf;
 
-// The finding of a template's read of a child of its renderers, from each renderer's answer and their join: shared by
-// the rule judging in the analysis and the one judging at the end of the run.
+/**
+ * The finding of a template's read of a child of its renderers, from each renderer's answer and their join, in the
+ * analysis and at the end of the run.
+ */
 final class TemplateExistenceVerdict
 {
 

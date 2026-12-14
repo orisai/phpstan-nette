@@ -101,8 +101,7 @@ final class LatteConfigurationCheck implements ConfigurationCheck
 		}
 	}
 
-	// UIExtension exists from nette/application 3.1.6 and FormsExtension from nette/forms 3.1.7;
-	// application 3.2.0-3.2.6 and forms 3.2.0-3.2.6 declare a conflict with Latte 3.1.
+	/** Rejects an unsupported Latte line and nette/application or nette/forms versions the installed Latte conflicts with. */
 	private function checkVersionPairs(): void
 	{
 		$latte = $this->installedVersions->getVersion('latte/latte') ?? Engine::VERSION;

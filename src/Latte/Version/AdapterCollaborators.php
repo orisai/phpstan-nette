@@ -7,8 +7,10 @@ use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 use OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner;
 
-// The shared services an adapter is built from: the compiler's inputs and the one DeclarationScanner
-// instance whose memo every declaration consumer shares.
+/**
+ * The shared services an adapter is built from: the compiler's inputs and the one DeclarationScanner
+ * instance whose memo every declaration consumer shares.
+ */
 final class AdapterCollaborators
 {
 

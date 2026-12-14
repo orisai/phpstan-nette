@@ -24,15 +24,8 @@ use function strlen;
 use function substr;
 
 /**
- * The value object returned by Nette's $form->getValues(): a universal object
- * crate (Nette\Utils\ArrayHash by default, or stdClass) carrying typed fields.
- *
- * It behaves equally for property and offset access — $values->field and
- * $values['field'] both resolve to the exact field type — and still reports the
- * crate class identity, so it stays assignable where an ArrayHash/stdClass is
- * expected. (An IntersectionType of ArrayHash with a plain ObjectShapeType cannot
- * achieve this: ArrayHash is ArrayAccess<array-key, mixed>, which widens offset
- * access back to mixed.)
+ * The value object getValues() returns, a universal object crate (ArrayHash, stdClass) with typed fields for property
+ * and offset access, keeping the crate class identity.
  */
 final class FormValuesObjectShapeType extends ObjectShapeType
 {
@@ -73,8 +66,7 @@ final class FormValuesObjectShapeType extends ObjectShapeType
 
 	public function describe(VerbosityLevel $level): string
 	{
-		// ObjectShapeType renders "object{…}"; prefix the crate class so the dump
-		// reads "Nette\Utils\ArrayHash{name: string, …}".
+		// "Nette\Utils\ArrayHash{name: string, …}" instead of ObjectShapeType's "object{…}".
 		$shape = parent::describe($level);
 		$body = ltrim($this->crateClass, '\\') . substr($shape, strlen('object'));
 
@@ -82,8 +74,7 @@ final class FormValuesObjectShapeType extends ObjectShapeType
 			return $body;
 		}
 
-		// The shape is open — there may be further, undetermined fields, so the crate is
-		// unsealed: an unlisted property/offset reads as mixed (see getInstanceProperty / getOffsetValueType).
+		// An open shape is unsealed: an unlisted property or offset reads as mixed.
 		$separator = $this->valueProperties === [] ? '' : ', ';
 
 		return (string) substr($body, 0, -1) . $separator . '...<mixed>}';
@@ -95,12 +86,7 @@ final class FormValuesObjectShapeType extends ObjectShapeType
 	}
 
 	/**
-	 * Never No, the same discipline FormShapeType/FormReplicatorType hold for a string offset:
-	 * FormShapeUnknownAccessRule stays the sole authority on reporting absence, and a No here would
-	 * double-report against it (core's own offsetAccess.notFound check fires on hasOffsetValueType()
-	 * ->no(), independent of what our rule already said). A missing key — closed shape or not —
-	 * delegates to parent::, which (ObjectShapeType, via MaybeOffsetAccessibleTypeTrait) always
-	 * answers Maybe.
+	 * Never No: a missing key is the parent's Maybe, as FormShapeUnknownAccessRule alone reports absence.
 	 */
 	public function hasOffsetValueType(Type $offsetType): TrinaryLogic
 	{
@@ -134,8 +120,7 @@ final class FormValuesObjectShapeType extends ObjectShapeType
 			return parent::hasInstanceProperty($propertyName);
 		}
 
-		// open crate: $values->unlistedField is one of the fields we could not enumerate, and the
-		// real crate (ArrayHash/stdClass) carries dynamic properties, so it reads as mixed.
+		// An unlisted field of an open crate is a dynamic property of the real crate.
 		return $this->crate()->hasInstanceProperty($propertyName);
 	}
 
@@ -163,12 +148,6 @@ final class FormValuesObjectShapeType extends ObjectShapeType
 		return $this->crate()->getUnresolvedInstancePropertyPrototype($propertyName, $scope);
 	}
 
-	/**
-	 * The crate (Nette\Utils\ArrayHash) is Traversable, so getValues() is iterable —
-	 * foreach over it yields its members. ObjectShapeType is not iterable on its own,
-	 * so delegate iteration to the crate (key array-key, value mixed), matching how a
-	 * plain ArrayHash behaves.
-	 */
 	public function isIterableAtLeastOnce(): TrinaryLogic
 	{
 		return $this->crate()->isIterableAtLeastOnce();
@@ -190,9 +169,7 @@ final class FormValuesObjectShapeType extends ObjectShapeType
 	}
 
 	/**
-	 * unset($values[key]) drops the field while preserving the crate identity and the
-	 * open/unknown status — ObjectShapeType::unsetOffset would return a bare object
-	 * shape, losing both (and with them iterability).
+	 * Drops the field, keeping the crate class and the open status (unlike ObjectShapeType::unsetOffset()).
 	 */
 	public function unsetOffset(Type $offsetType): Type
 	{
@@ -212,11 +189,6 @@ final class FormValuesObjectShapeType extends ObjectShapeType
 		);
 	}
 
-	/**
-	 * The crate is a real ArrayHash/stdClass, so its methods (offsetGet, count, …) are
-	 * callable on getValues(); ObjectShapeType alone exposes none, so delegate to the
-	 * crate class.
-	 */
 	public function hasMethod(string $methodName): TrinaryLogic
 	{
 		return $this->crate()->hasMethod($methodName);

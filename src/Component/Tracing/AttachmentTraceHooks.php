@@ -77,9 +77,10 @@ use function is_string;
 use function spl_object_id;
 use function strtolower;
 
-// The component attachment domain on the Nette model: a `new` of a component creates a detached object, the
-// component model's calls attach and detach it (`AttachmentTransitions`), a value the trace loses sight of may be
-// attached by anyone, and each parent accessor called in the traced body records what its receiver may be there.
+/**
+ * The component attachment domain on the Nette model: `new` creates a detached component, the component model's calls
+ * attach and detach it, a value out of sight may be attached by anyone, parent accessors record their receiver.
+ */
 final class AttachmentTraceHooks implements
 	TraceHooks,
 	TerminatingOperations,
@@ -98,10 +99,14 @@ final class AttachmentTraceHooks implements
 
 	private const NOT_UNDER_CLASS = 'notUnderClass';
 
-	// Internal functions invoking the callable they are given with the other arguments, which the core follows.
+	/**
+	 * Internal functions invoking the callable they are given with the other arguments, which the core follows.
+	 */
 	private const INVOKING_FUNCTIONS = ['call_user_func', 'call_user_func_array'];
 
-	// Internal functions reading their arguments without keeping them.
+	/**
+	 * Internal functions reading their arguments without keeping them.
+	 */
 	private const READING_FUNCTIONS = [
 		'assert',
 		'count',
@@ -186,9 +191,9 @@ final class AttachmentTraceHooks implements
 		$this->tree = new ComponentTreeModel($reflectionProvider, $this->overrides, true);
 	}
 
-	// The class hierarchy values the closed-project answers of mayOverride() rest on.
-
 	/**
+	 * The class hierarchy values the closed-project answers of mayOverride() rest on.
+	 *
 	 * @return list<array{string, string}>
 	 */
 	public function getValueDependencies(): array
@@ -196,9 +201,9 @@ final class AttachmentTraceHooks implements
 		return $this->overrides->getValueDependencies();
 	}
 
-	// The tips of the closed-project answers the trace rests on.
-
 	/**
+	 * The tips of the closed-project answers the trace rests on.
+	 *
 	 * @return list<string>
 	 */
 	public function getClosedTips(): array
@@ -230,23 +235,23 @@ final class AttachmentTraceHooks implements
 		return $this->clones;
 	}
 
-	// The clones of `$this` some path reaching them proves only once the class's children of a name are known: per path,
-	// the alternatives proving it (a name every object of which `$this` holds under it must be a form, the forms the path
-	// holds there; null for a path the trace proves alone); null where a path proves nothing.
-
 	/**
-	 * @return array<string, list<list<array{string|null, list<string>}>>|null>
+	 * The clones of `$this` some path reaching them proves only once the class's children of a name are known.
+	 *
+	 * @return array<string, list<list<array{string|null, list<string>}>>|null> per path the alternatives proving it (a
+	 *   name every object of which `$this` holds under it must be a form, with the forms the path holds there; null for
+	 *   a path the trace proves alone); null where a path proves nothing
 	 */
 	public function getDeferred(): array
 	{
 		return $this->deferred;
 	}
 
-	// The conditions of the traced body the core handed assume() on the way into code, by RefusedArms::key(): how many
-	// paths it handed and how many of them were refused, on true and on false; none once the trace spent its budget.
-
 	/**
-	 * @return array<string, array{int, int, int, int}>
+	 * The conditions of the traced body the core handed assume() on the way into code, by RefusedArms::key(); none once
+	 * the trace spent its budget.
+	 *
+	 * @return array<string, array{int, int, int, int}> paths handed and refused, on true and on false
 	 */
 	public function getOutcomes(): array
 	{
@@ -265,14 +270,12 @@ final class AttachmentTraceHooks implements
 			&& $frame->getNode()->getStartFilePos() === $this->entryPosition;
 	}
 
-	// A clone in the traced body itself, before its statement runs: the classes of the forms containers every object the
-	// copied value may be holds as a child or under children on the path, which the component model's
-	// Container::__clone() clones and nette/forms' Container::__clone() refuses (FormCloneVendorTest), with the classes of
-	// the children between, joined over the paths reaching it. A path it is proven on ends there by the throw, as the
-	// forms trace ends one at a clone of a form.
-
 	/**
-	 * @return non-empty-list<string>|null
+	 * The forms containers a clone in the traced body copies as children or under children, which the component model's
+	 * Container::__clone() clones and nette/forms' refuses; a path it is proven on ends there by the throw.
+	 *
+	 * @return non-empty-list<string>|null the classes of the forms and of the children between, joined over the paths
+	 *   reaching the clone
 	 */
 	public function throwsAt(Expr $operation, Frame $frame, PathState $state): ?array
 	{
@@ -311,11 +314,10 @@ final class AttachmentTraceHooks implements
 			: null;
 	}
 
-	// A clone of `$this` alone, of a class keeping the component model's Container::__clone(): each name `$this` holds for
-	// certain whose objects are forms the trace created besides the child a method running before may have added under it
-	// (ComponentTree::childId()), whose class the end of the run judges; none otherwise.
-
 	/**
+	 * For a clone of `$this` alone, of a class keeping the component model's Container::__clone(): each name held for
+	 * certain whose objects are forms the trace created besides a child an earlier method added; none otherwise.
+	 *
 	 * @return list<array{string, list<string>}>
 	 */
 	private function waitingOnNames(Expr $cloned, Frame $frame, PathState $state): array
@@ -362,7 +364,9 @@ final class AttachmentTraceHooks implements
 		return $waiting;
 	}
 
-	// The class of a forms container the trace created keeping nette/forms' Container::__clone(); null otherwise.
+	/**
+	 * The class of a forms container the trace created keeping nette/forms' Container::__clone(); null otherwise.
+	 */
 	private function keptForm(string $object): ?string
 	{
 		$class = ValueId::isAllocation($object) ? ValueId::allocatedClass($object) : null;
@@ -380,10 +384,10 @@ final class AttachmentTraceHooks implements
 			: null;
 	}
 
-	// Every object the value may be and every child between it and a form is of a class keeping the component model's
-	// Container::__clone(), which clones every child attached.
-
 	/**
+	 * Every object the value may be and every child between it and a form is of a class keeping the component model's
+	 * Container::__clone(), which clones every child attached.
+	 *
 	 * @param list<string> $between
 	 */
 	private function clonesChildrenOfAll(Expr $cloned, array $between, Frame $frame, PathState $state): bool
@@ -459,12 +463,12 @@ final class AttachmentTraceHooks implements
 		return [array_values(array_unique($forms)), array_values(array_unique($between))];
 	}
 
-	// The forms containers the trace created that the container holds as a child for certain, or under such a child
-	// every object of which is a component-model container the trace created holding one in turn, with the classes of
-	// those children; null where it holds none on the path.
-
 	/**
-	 * @return array{non-empty-list<string>, list<string>}|null
+	 * The forms containers the trace created that the container holds as a child for certain, or under such a child
+	 * every object of which is a component-model container the trace created holding one in turn.
+	 *
+	 * @return array{non-empty-list<string>, list<string>}|null with the classes of those children; null where it holds
+	 *   none on the path
 	 */
 	private function formsUnder(string $id, ComponentTreeState $tree, int $depth): ?array
 	{
@@ -526,7 +530,9 @@ final class AttachmentTraceHooks implements
 		return $forms === [] ? null : [$forms, $between];
 	}
 
-	// The class keeps the component model's Container::__clone(), which clones every child attached.
+	/**
+	 * The class keeps the component model's Container::__clone(), which clones every child attached.
+	 */
 	private static function clonesChildren(ClassReflection $class): bool
 	{
 		return $class->is(ModelContainer::class)
@@ -551,7 +557,9 @@ final class AttachmentTraceHooks implements
 		return $state;
 	}
 
-	// An assignment of a split statement where it runs: an attachment by an element store and the object a local holds.
+	/**
+	 * An assignment of a split statement where it runs: an attachment by an element store and the object a local holds.
+	 */
 	public function assigned(Expr $assignment, Frame $frame, PathState $state): PathState
 	{
 		$domain = self::domain($state);
@@ -695,7 +703,9 @@ final class AttachmentTraceHooks implements
 		return $pending->withExact($activation, $target->name, $held ?? AttachmentTraceState::NOT_EXACT);
 	}
 
-	// The one object an expression is on every path joined here, verified against the locals the core keeps.
+	/**
+	 * The one object an expression is on every path joined here, verified against the locals the core keeps.
+	 */
 	public function exactOf(Expr $expr, Frame $frame, PathState $state, ?AttachmentTraceState $domain = null): ?string
 	{
 		$domain ??= self::domain($state);
@@ -839,7 +849,9 @@ final class AttachmentTraceHooks implements
 		return Values::reachable($ids, $state);
 	}
 
-	// A property store the core keeps: into a declared property of an object it follows the fields of.
+	/**
+	 * A property store the core keeps: into a declared property of an object it follows the fields of.
+	 */
 	private function keepsField(PropertyFetch $target, Frame $frame, PathState $state): bool
 	{
 		$objects = Values::of($target->var, $frame, $state, $this);
@@ -856,8 +868,10 @@ final class AttachmentTraceHooks implements
 		return true;
 	}
 
-	// An element store the core keeps (an array in a field of an object it follows), or a component container's
-	// offsetSet(), which attaches what it is given.
+	/**
+	 * An element store the core keeps (an array in a field of an object it follows), or a component container's
+	 * offsetSet(), which attaches what it is given.
+	 */
 	private function keepsElement(Expr $target, Frame $frame, PathState $state): bool
 	{
 		if ($this->isContainerOffset($target, $frame, $state)) {
@@ -892,7 +906,9 @@ final class AttachmentTraceHooks implements
 		return $offsetSet !== null && AttachmentTransitions::isComponentModelMethod($offsetSet);
 	}
 
-	// The class of an object the trace names: the traced object or an allocation, one class on every path.
+	/**
+	 * The class of an object the trace names: the traced object or an allocation, one class on every path.
+	 */
 	private function classOf(Expr $expr, Frame $frame, PathState $state): ?ClassReflection
 	{
 		$class = null;
@@ -938,7 +954,9 @@ final class AttachmentTraceHooks implements
 		return false;
 	}
 
-	// A property no declaration names, on an object the trace follows: a magic method runs with the object as $this.
+	/**
+	 * A property no declaration names, on an object the trace follows: a magic method runs with the object as $this.
+	 */
 	private function mayRunMagic(Expr $object, Expr $fetch, Frame $frame, PathState $state): bool
 	{
 		if (!$fetch instanceof PropertyFetch && !$fetch instanceof Expr\NullsafePropertyFetch) {
@@ -968,7 +986,9 @@ final class AttachmentTraceHooks implements
 		return false;
 	}
 
-	// A class with a magic accessor and no property of that name in its hierarchy.
+	/**
+	 * A class with a magic accessor and no property of that name in its hierarchy.
+	 */
 	private static function runsMagic(ClassReflection $classReflection, string $property): bool
 	{
 		$class = $classReflection->getNativeReflection();
@@ -1028,8 +1048,10 @@ final class AttachmentTraceHooks implements
 		return $domain;
 	}
 
-	// An attach or a detach of what an expression evaluates to: certain for the one object it is on every path,
-	// possible for each object it may be.
+	/**
+	 * An attach or a detach of what an expression evaluates to: certain for the one object it is on every path,
+	 * possible for each object it may be.
+	 */
 	private function attached(
 		AttachmentTraceState $domain,
 		Expr $subject,
@@ -1130,11 +1152,10 @@ final class AttachmentTraceHooks implements
 		return $weakened === $tree ? $state : $state->withDomain($domain->withComponentTree($weakened));
 	}
 
-	// What a guard on a component's parent proves, the path entering code on its outcome
-	// (`$form->getParent() === $c`, `!==`, `==`, `instanceof`, `lookup(X::class, false)` compared or tested): the one
-	// container `$c` is holds one of the objects `$form` may be as a child under a name not known, or the one object
-	// `$form` is is no child of the containers the outcome rules out; null where the tree holds it there for certain.
-	// Then what a check of a child by name proves (ComponentTreeModel::assumed()).
+	/**
+	 * What a guard on a component's parent proves on its outcome (`$form->getParent() === $c`, `instanceof`, `lookup()`
+	 * compared or tested), then what a check of a child by name proves; null where the tree holds it there for certain.
+	 */
 	public function assume(Expr $condition, bool $outcome, Frame $frame, PathState $state): ?PathState
 	{
 		$assumed = $this->assumed($condition, $outcome, $frame, $state);
@@ -1207,12 +1228,12 @@ final class AttachmentTraceHooks implements
 		return ComponentTreeModel::withTree($state, $tree);
 	}
 
-	// The component a guard reads the parent of, and what the outcome proves: UNDER the container the expression is,
-	// NOT_UNDER it, NO_PARENT at all, or NOT_UNDER_CLASS a container of the class; null for any other condition or an
-	// outcome proving nothing.
-
 	/**
-	 * @return array{Expr, self::UNDER|self::NOT_UNDER|self::NO_PARENT, Expr|null}|array{Expr, self::NOT_UNDER_CLASS, string}|null
+	 * The component a guard reads the parent of, and what the outcome proves.
+	 *
+	 * @return array{Expr, self::UNDER|self::NOT_UNDER|self::NO_PARENT, Expr|null}|array{Expr, self::NOT_UNDER_CLASS, string}|null UNDER the
+	 *   container the expression is, NOT_UNDER it, NO_PARENT at all, or NOT_UNDER_CLASS a container of the class; null
+	 *   for any other condition or an outcome proving nothing
 	 */
 	private static function parentGuard(Expr $condition, bool $outcome): ?array
 	{
@@ -1282,7 +1303,9 @@ final class AttachmentTraceHooks implements
 			: null;
 	}
 
-	// The component whose parent `$component->getParent()` reads.
+	/**
+	 * The component whose parent `$component->getParent()` reads.
+	 */
 	private static function parentRead(Expr $expr): ?Expr
 	{
 		return $expr instanceof MethodCall
@@ -1294,7 +1317,10 @@ final class AttachmentTraceHooks implements
 			: null;
 	}
 
-	// The component whose nearest ancestor of a class `$component->lookup(X::class, false)` reads, starting at its parent.
+	/**
+	 * The component whose nearest ancestor of a class `$component->lookup(X::class, false)` reads, starting at its
+	 * parent.
+	 */
 	private static function lookupRead(Expr $expr): ?Expr
 	{
 		return $expr instanceof MethodCall
@@ -1369,7 +1395,9 @@ final class AttachmentTraceHooks implements
 		$this->verdicts[$position] = $verdict->withPath(AttachmentVerdict::NOT_DETACHED);
 	}
 
-	// The statement holding the call lets the receiver out of sight before code it calls may run.
+	/**
+	 * The statement holding the call lets the receiver out of sight before code it calls may run.
+	 */
 	private function escapesInStatement(Expr $call, string $object, Frame $frame, PathState $state): bool
 	{
 		$stmt = $this->callStatements[$call->getStartFilePos()] ?? null;
@@ -1392,7 +1420,9 @@ final class AttachmentTraceHooks implements
 		return false;
 	}
 
-	// nette/forms is the tree's tested model here too, on an object of a class overriding none of its methods.
+	/**
+	 * nette/forms is the tree's tested model here too, on an object of a class overriding none of its methods.
+	 */
 	public function models(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		return $this->nette->models($target)
@@ -1452,9 +1482,9 @@ final class AttachmentTraceHooks implements
 		return null;
 	}
 
-	// A control or container a nette/forms factory creates is attached to the container it is added to.
-
 	/**
+	 * A control or container a nette/forms factory creates is attached to the container it is added to.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 */
 	private function createdAttached(ReflectionMethod $target, $call, Frame $frame, PathState $state): PathState
@@ -1473,9 +1503,9 @@ final class AttachmentTraceHooks implements
 		return $state->withDomain($domain);
 	}
 
-	// What each read of a named child in the traced body itself finds, joined over the paths reaching it.
-
 	/**
+	 * What each read of a named child in the traced body itself finds, joined over the paths reaching it.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 */
 	private function observeRead(ReflectionMethod $target, $call, Frame $frame, PathState $state): void
@@ -1512,10 +1542,10 @@ final class AttachmentTraceHooks implements
 		$this->reads[$key] = [$presence, $reasons, $onThis];
 	}
 
-	// offsetUnset() removes the child it reads, which removeComponent() detaches: certainly where it is the one object
-	// the one receiver held on every path.
-
 	/**
+	 * offsetUnset() removes the child it reads, which removeComponent() detaches: certainly where it is the one object
+	 * the one receiver held on every path.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 */
 	private function unsetDetached(ReflectionMethod $target, $call, Frame $frame, PathState $state): PathState
@@ -1550,10 +1580,10 @@ final class AttachmentTraceHooks implements
 			);
 	}
 
-	// What a lazy read returns is attached to the container reading it: the component model adds a component its
-	// factory returns without a parent.
-
 	/**
+	 * What a lazy read returns is attached to the container reading it: the component model adds a component its
+	 * factory returns without a parent.
+	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
 	 */
 	private function readChildAttached($call, Frame $frame, PathState $state): PathState

@@ -21,8 +21,10 @@ use function sha1_file;
 use function strtolower;
 use function substr;
 
-// With a container loader the method names the compiled containers call on the objects they create; without one, a
-// conservative identifier scan of the `.neon` files under the analysed and first-party paths.
+/**
+ * With a container loader the method names the compiled containers call on the objects they create; without one, a
+ * conservative identifier scan of the `.neon` files under the analysed and first-party paths.
+ */
 final class ConfiguredMethodNames implements ConfiguredCalls
 {
 

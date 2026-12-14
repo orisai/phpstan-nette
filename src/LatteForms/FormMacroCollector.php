@@ -12,8 +12,10 @@ use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use function sha1;
 
-// Per-template form-macro sites (every {form}/{formContext}/<form n:name> scope with the control
-// references inside it), read from the installed Latte's adapter facts and kept content-addressed.
+/**
+ * Per-template form macro sites (every {form}/{formContext}/<form n:name> scope with the control references inside
+ * it), read from the installed Latte's adapter facts and kept content-addressed.
+ */
 final class FormMacroCollector
 {
 

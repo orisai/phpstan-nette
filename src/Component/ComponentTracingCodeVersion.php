@@ -9,7 +9,9 @@ use function sha1;
 final class ComponentTracingCodeVersion
 {
 
-	// Every area the component tree's trace and the resolution of an append can load (CodeVersionSaltReachTest).
+	/**
+	 * Every area the component tree's trace and the resolution of an append can load.
+	 */
 	public const SALTED_PACKAGES = ['Component', 'Configuration', 'NetteTracing', 'Support'];
 
 	private static ?string $version = null;

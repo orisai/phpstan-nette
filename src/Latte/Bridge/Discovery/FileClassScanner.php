@@ -4,10 +4,9 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
 use OriPhpstan\Trace\Support\TokenFactsStore;
 
-// Two questions off one scan. A read-set file is one class-like per file (the walk collects them
-// from reflection getFileName()), so the FIRST declaration is taken as that file's identity; the
-// pre-analysis universe instead needs EVERY declaration, because a class moved into a file that
-// already declares one is still a class this configuration analyses (ClassLikeDeclarations).
+/**
+ * The class-likes a file declares: the first one as the identity of a read-set file, or every one.
+ */
 final class FileClassScanner
 {
 

@@ -49,15 +49,15 @@ final class ControlFlowEliminator extends EliminatorVisitor
 
 	private const EXCEPTION_RENAME = 'latteException';
 
-	// The buffer call opening {try}'s catch block and the one closing it (Latte 2 only).
+	/** The buffer call opening {try}'s catch block (Latte 2 only), ROLE_TRY_CATCH_CLOSE the one closing it. */
 	public const ROLE_TRY_CATCH_OPEN = 'tryCatchOpen';
 
 	public const ROLE_TRY_CATCH_CLOSE = 'tryCatchClose';
 
-	// n:tag-if's own temp (Latte 2; Latte 3 reuses n:tag's $ʟ_tag).
+	/** n:tag-if's own temp (Latte 2; Latte 3 reuses n:tag's $ʟ_tag). */
 	public const ROLE_TAG_IF_TEMP = 'tagIfTemp';
 
-	// The loop-variable backup prefix of 3.1's Feature::ScopedLoopVariables foreach shell.
+	/** The loop-variable backup prefix of 3.1's Feature::ScopedLoopVariables foreach shell. */
 	public const ROLE_SCOPED_LOOP_BACKUP = 'scopedLoopBackup';
 
 	public function describePattern(): string
@@ -155,8 +155,10 @@ final class ControlFlowEliminator extends EliminatorVisitor
 		return $result;
 	}
 
-	// The loop the shell wraps keeps the unscoped semantics: a loop variable stays visible after the
-	// loop, as it does without the feature (the analysis approximation of the scoped runtime).
+	/**
+	 * Whether the try is 3.1's scoped-loop shell; the loop it wraps keeps the unscoped semantics, a loop variable
+	 * stays visible after it.
+	 */
 	private function isScopedLoopShell(TryCatch $node): bool
 	{
 		if (

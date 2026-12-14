@@ -2,8 +2,10 @@
 
 namespace OriPhpstan\Nette\Latte\Version\Latte3;
 
-// One {varType}, {templateType} or {parameters} entry as the analysis extension saw it at parse
-// time; types and defaults are the template's own spelling, not Latte's whitespace-free print.
+/**
+ * One {varType}, {templateType} or {parameters} entry as the analysis extension saw it at parse
+ * time; types and defaults are the template's own spelling, not Latte's whitespace-free print.
+ */
 final class CapturedDeclaration
 {
 

@@ -29,11 +29,10 @@ use function array_values;
 use function count;
 use function get_object_vars;
 
-// FormSiteScanner (Latte 2 tokens) over the node tree, fed by the same traversal as the event
-// stream: every {form}/{formContext}/<form n:name> scope with the control references lexically
-// inside it and their {formContainer} path. Scopes are frames bound to the node that opened them, so
-// nesting is the tree's own; an existence check ({ifset $form['x']}, n:ifset) is a frame that marks
-// what it encloses. Nothing is resolved - an argument that is not a component-name literal is a null name.
+/**
+ * FormSiteScanner over the node tree: every {form}/{formContext}/<form n:name> scope with the control references
+ * inside it and their {formContainer} path; nothing is resolved, a name that is not a literal is null.
+ */
 final class NodeFormSiteCollector
 {
 
@@ -207,8 +206,7 @@ final class NodeFormSiteCollector
 				return;
 			}
 
-			// A container whose argument is not a name pattern makes every name below it unresolvable - the
-			// container path could not express it - so the whole scope is dropped. Siblings outside it stay.
+			// A container argument that is no name pattern makes every name below it unresolvable: the scope is dropped.
 			if ($frame['container'] === null) {
 				return;
 			}
@@ -250,9 +248,10 @@ final class NodeFormSiteCollector
 		);
 	}
 
-	// A name, an interpolated string (rows-{$id}, "rows-$id") or a value standing for a name or a component
-	// object ({input $x}). A subtraction (rows-$id, which Latte 3 parses as 'rows' - $id) and other operations
-	// are no names at all.
+	/**
+	 * The name pattern of a name, an interpolated string (rows-{$id}, "rows-$id") or a value standing for a name or
+	 * a component object ({input $x}); a subtraction (rows-$id) and other operations are no names.
+	 */
 	private function namePattern(Node $name): ?string
 	{
 		if (!$name instanceof ExpressionNode || $name instanceof BinaryOpNode) {

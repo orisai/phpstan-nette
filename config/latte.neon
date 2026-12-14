@@ -85,7 +85,7 @@ parameters:
 			message: '#^Cannot call method \w+\(\) on Nette\\Utils\\Html\|null\.$#'
 			path: '*.latte'
 			reportUnmatched: false
-		# Mid-file {varType} declares a typed local without a corresponding write in our generated
+		# Mid-file {varType} declares a typed local without a corresponding write in the generated
 		# representation - the real value is supplied by Latte's own runtime scope, which this
 		# pipeline does not model. See the header-injection path for the equivalent, param-backed
 		# case; mid-file position exists precisely to avoid a required-parameter override.
@@ -242,7 +242,7 @@ services:
 		autowired: false
 
 	# Runs the same tagged visitor suite RichParser::parseString runs (ParentStmtTypesVisitor,
-	# TryCatchTypeVisitor, ClosureArgVisitor, ...) over the pipeline's own synthetic AST - our AST
+	# TryCatchTypeVisitor, ClosureArgVisitor, ...) over the pipeline's own synthetic AST - that AST
 	# never goes through RichParser itself, so core rules reading those attributes would otherwise
 	# see none set at all. Container is autowired by type (same as RichParser's own constructor).
 	latteRichAttributeDecorator:
@@ -299,7 +299,7 @@ services:
 
 	# See LatteReflectionCacheBypass's own docblock: PHPStan's FileTypeMapper/BetterReflection
 	# persistent caches are keyed by hash_file() of the referenced path, which never reflects a
-	# capture-driven change to our own synthesized .latte AST across separate CLI invocations.
+	# capture-driven change to the synthesized .latte AST across separate CLI invocations.
 	cacheStorage!:
 		class: OriPhpstan\Nette\Latte\Cache\LatteReflectionCacheBypass
 		arguments:

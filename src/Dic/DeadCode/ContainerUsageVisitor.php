@@ -124,8 +124,7 @@ final class ContainerUsageVisitor extends NodeVisitorAbstract
 	}
 
 	/**
-	 * A closure's body must not inherit the enclosing scope's bindings implicitly — only
-	 * variables named in its use() clause carry their outer type in.
+	 * The variables of a closure's body: only those named in its use() clause carry their outer type in.
 	 *
 	 * @return array<string, string>
 	 */
@@ -189,8 +188,9 @@ final class ContainerUsageVisitor extends NodeVisitorAbstract
 		$this->localTypes[$assign->var->name] = $this->className($assign->expr->class);
 	}
 
-	// A lazy service (nette/di 3.2.4+, PHP 8.4): `new ReflectionClass(X::class)->newLazyGhost(function ($service) {
-	// $service->__construct(...); $service->setup(); })` - the initializer's parameter is the X it builds.
+	/**
+	 * Records the parameter of a lazy service's ghost initializer (nette/di 3.2.4+, PHP 8.4) as the class it builds.
+	 */
 	private function recordGhostInitializer(MethodCall $call): void
 	{
 		$initializer = $call->getArgs()[0]->value ?? null;

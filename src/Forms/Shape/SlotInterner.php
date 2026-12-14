@@ -5,8 +5,9 @@ namespace OriPhpstan\Nette\Forms\Shape;
 use Throwable;
 use function serialize;
 
-// Equal slots of the shapes of one answer as one instance, so the answer serialises each slot once and the shapes of a
-// builder's read positions, each holding the slots added before it, grow the answer linearly.
+/**
+ * Equal slots of the shapes of one answer as one instance, so the answer serialises each slot once.
+ */
 final class SlotInterner
 {
 

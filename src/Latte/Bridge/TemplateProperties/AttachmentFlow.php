@@ -15,13 +15,10 @@ use function is_string;
 use function spl_object_id;
 use function strncmp;
 
-// What a local variable holds where a render*() of it is called (TemplatePropertyJudge::attachment()), by a forward
-// pass over one body: attached (an addComponent() of it on every path before, not assigned since), fresh (a `new` of a
-// class assigned on every path before, neither attached nor handed anywhere since) or open. A variable bound by
-// reference or passed to a call other than addComponent() is open in the whole body, and so is every variable of a body
-// with a dynamic variable, extract(), eval or goto; a loop, a switch or a try opens the variables it mentions, a branch
-// keeps what all its ways agree on.
 /**
+ * What a local variable holds where a render*() of it is called, by a forward pass over one body: attached (an
+ * addComponent() of it on every path before), fresh (a `new` on every path before, handed nowhere since) or open.
+ *
  * @phpstan-type Fact array{0: 'attached', 1: null}|array{0: 'fresh', 1: string}
  */
 final class AttachmentFlow
@@ -227,10 +224,10 @@ final class AttachmentFlow
 		return $state;
 	}
 
-	// A statement whose parts may run any number of times or stop part way: each part from the state before with the
-	// variables the statement mentions open, and those open after it.
-
 	/**
+	 * A statement whose parts may run any number of times or stop part way (a loop, a switch, a try): each part from
+	 * the state before with the variables the statement mentions open, and those open after it.
+	 *
 	 * @param array<string, Fact> $state
 	 * @return array<string, Fact>
 	 */
@@ -474,9 +471,9 @@ final class AttachmentFlow
 			: $state[$name] ?? [self::OPEN, null];
 	}
 
-	// A closure keeps what it captures by value attached; a fresh object it captures may be attached whenever it runs.
-
 	/**
+	 * A closure keeps what it captures by value attached; a fresh object it captures may be attached whenever it runs.
+	 *
 	 * @param Expr\Closure|Expr\ArrowFunction $closure
 	 * @param array<string, Fact> $state
 	 * @return array<string, Fact>

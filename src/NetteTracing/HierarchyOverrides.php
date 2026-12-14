@@ -13,16 +13,10 @@ use function array_values;
 use function in_array;
 use function strtolower;
 
-// Whether a late-bound call of a trace may run an override the trace does not read (TraceHooks::mayOverride()), one per
-// trace. A private or final method, a final receiver: never; an abstract first-party method: always. Otherwise only where
-// the class hierarchy knows a scanned subclass declaring the method or a counted test double replacing it, vendor methods
-// included, in either project type (design-rulings.md, 2026-12-08); an abstract class is answered from its subclasses as
-// any class. Where nothing is known of the subclasses (a class not scanned, no Finality; in an open project also no
-// evidence), the code is read as written; in a closed project, where no subclass declares it, as final.
-// In an open project an override is read strictly (strict()): it may leave out what the overridden body adds, never add
-// a name the class itself does not.
-// The question is asked for the code of the trace's entry class (a free trace's: the receiver's), so a stored answer
-// is the same whichever file asks it. The value dependencies of the answers and the tips of those widened are kept.
+/**
+ * Whether a late-bound call of a trace may run an override the trace does not read, one per trace: where the class
+ * hierarchy knows a scanned subclass declaring the method or a counted test double replacing it.
+ */
 final class HierarchyOverrides
 {
 
@@ -62,8 +56,10 @@ final class HierarchyOverrides
 		$this->exact = $exact;
 	}
 
-	// The class an alias of the scanned code stands for (Finality::canonicalClass()): PHPStan may reflect the declaration
-	// of the alias's name that never runs. The trace depends on the resolution.
+	/**
+	 * The class an alias of the scanned code stands for: PHPStan may reflect the declaration of the alias's name that
+	 * never runs; the trace depends on the resolution.
+	 */
 	public function canonical(ClassReflection $class): ClassReflection
 	{
 		if ($this->finality === null || $class->isAnonymous()) {
@@ -109,8 +105,10 @@ final class HierarchyOverrides
 		return self::subclassed($answer);
 	}
 
-	// Whether code the scanned set holds may implement the interface's method: a scanned class implementing it, or a
-	// counted test double. Then a call of the method may run that code instead of a generated factory's.
+	/**
+	 * Whether code the scanned set holds may implement the interface's method (a scanned class implementing it, or a
+	 * counted test double), so that a call of it may run that code instead of a generated factory's.
+	 */
 	public function implemented(ClassReflection $interface, string $method, ?Frame $frame): bool
 	{
 		if ($this->finality === null) {
@@ -123,18 +121,19 @@ final class HierarchyOverrides
 		return self::subclassed($this->finality->ofMethod($interface, $method, $consumer));
 	}
 
-	// Whether an override proven by a scanned subclass may only take away what the overridden body adds (an open project,
-	// design-rulings.md 2026-12-08: a parent reads only what it or its parents define), not open the values it is handed.
+	/**
+	 * Whether an override proven by a scanned subclass may only take away what the overridden body adds (an open
+	 * project), not open the values it is handed.
+	 */
 	public function strict(): bool
 	{
 		return $this->finality !== null && !$this->finality->isClosedProject();
 	}
 
-	// Whether a subclass of the receiver may override a method of nette/forms the package's own bodies call on their
-	// object (FormFactories::SELF_CALLED), so that a body the forms model claims would run the override instead: where a
-	// scanned subclass of a closed project declares one of those methods or a counted test double replaces them. Where
-	// no class hierarchy tells (an open project, no Finality), the claim stays: the body followed instead would assume
-	// the package's methods are not overridden too (mayOverride() counts a vendor method only where a subclass is known).
+	/**
+	 * Whether a subclass of the receiver may override a method of nette/forms the package's own bodies call on their
+	 * object, so that a body the forms model claims would run the override instead.
+	 */
 	public function mayOverridePackage(ClassReflection $receiver, ?Frame $frame): bool
 	{
 		if (
@@ -180,10 +179,10 @@ final class HierarchyOverrides
 		return $overrides;
 	}
 
-	// The class `static` names in the frame where what is read through it cannot differ in a subclass: its constant
-	// (private or final constants never do) or its name; null where a scanned subclass of the closed project redeclaring
-	// the constant (for the name: any scanned subclass, or a counted test double) may be the class. Where nothing is known
-	// of the subclasses, the class is read as written.
+	/**
+	 * The class `static` names in the frame where what is read through it (its constant or its name) cannot differ in a
+	 * subclass; null where a scanned subclass of the closed project may be the class with a different answer.
+	 */
 	public static function lateStatic(?self $overrides, Frame $frame, ?string $constant = null): ?ClassReflection
 	{
 		$lexical = $frame->getLexicalClass();
@@ -218,9 +217,10 @@ final class HierarchyOverrides
 		return self::subclassed($answer) ? null : $class;
 	}
 
-	// A trace of an object of exactly the class whose overrides of the methods (lowercase) are judged one by one
-	// (TracedComponentChildren::exactChildOf()): a call of one of them on the traced object (the core dispatches a
-	// late-bound call, and a call on a value holding the traced object, on the entry class) runs the class's own.
+	/**
+	 * A trace of an object of exactly the class whose overrides of the methods (lowercase) are judged one by one: a
+	 * call of one of them on the traced object runs the class's own.
+	 */
 	private function isExact(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
 	{
 		return $this->exact !== null
@@ -251,8 +251,10 @@ final class HierarchyOverrides
 		}
 	}
 
-	// A tip names only first-party code (owner, 2026-12-11): an answer about a member of the framework or a vendor
-	// package rules the same, silently.
+	/**
+	 * Whether the answer is final, keeping its tip where stated: a tip names only first-party code, an answer about a
+	 * member of the framework or a vendor package rules the same, silently.
+	 */
 	private function closed(FinalityAnswer $answer, bool $stated): bool
 	{
 		if (!$answer->isFinal()) {
@@ -267,7 +269,9 @@ final class HierarchyOverrides
 		return true;
 	}
 
-	// Whether the open answer rests on evidence of a subclass: a scanned one declaring it, or a counted test double.
+	/**
+	 * Whether the open answer rests on evidence of a subclass: a scanned one declaring it, or a counted test double.
+	 */
 	private static function subclassed(FinalityAnswer $answer): bool
 	{
 		return in_array(

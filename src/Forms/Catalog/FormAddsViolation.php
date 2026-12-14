@@ -3,9 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Catalog;
 
 /**
- * A reason one `@form-adds` occurrence was rejected, carried out of the reader so the rule can report
- * it. The reader drops the occurrence in the same breath, so nothing the model answers ever rests on
- * an invalid tag — but an invalid tag is always reported rather than silently doing nothing.
+ * A reason one `@form-adds` occurrence was rejected and dropped by the reader, for the rule to report.
  */
 final class FormAddsViolation
 {

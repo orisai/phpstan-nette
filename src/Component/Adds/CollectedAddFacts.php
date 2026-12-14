@@ -13,6 +13,9 @@ use function strtolower;
 use function usort;
 
 /**
+ * The facts of the files the run analysed as their workers collected them, typed, and those of every other first-party
+ * file from the syntactic index, read on demand.
+ *
  * @phpstan-type TraitResolutions array<string, array<string, Resolved>>
  * @phpstan-type Subclasses array<string, SubclassProfile>
  * @phpstan-type Fluent array<string, FluentOverrides>
@@ -26,8 +29,6 @@ use function usort;
  * @phpstan-import-type InstanceFacts from TypedAddsCollector
  * @phpstan-import-type Argument from ComponentRemovals
  */
-// The facts of the files the run analysed as their workers collected them, typed, and those of every other first-party
-// file from the syntactic index, read on demand.
 final class CollectedAddFacts implements AddFacts
 {
 
@@ -77,8 +78,10 @@ final class CollectedAddFacts implements AddFacts
 	/** @var array<string, list<array{Argument, string}>> */
 	private array $arguments = [];
 
-	// Without $judgesInstances every fact may act on any object (Instances::incomplete()), as the syntactic index judges.
-	// A method a DI configuration may call counts as called (ruling of 2026-11-26).
+	/**
+	 * @param bool $judgesInstances false: every fact may act on any object, as the syntactic index judges
+	 * @param ConfiguredCalls|null $configured the methods a DI configuration may call, which count as called
+	 */
 	public function __construct(
 		ComponentAddIndex $index,
 		CollectedDataNode $node,
@@ -161,7 +164,7 @@ final class CollectedAddFacts implements AddFacts
 		}
 	}
 
-	// Whether a file no worker analysed was read from the index, whose syntax the collected data does not hash.
+	/** Whether a file no worker analysed was read from the index, whose syntax the collected data does not hash. */
 	public function readIndex(): bool
 	{
 		return $this->indexed;
@@ -351,9 +354,9 @@ final class CollectedAddFacts implements AddFacts
 		return $this->entries;
 	}
 
-	// The same expression typed in several scopes (a loop, a narrowed branch) is any of them.
-
 	/**
+	 * The same expression typed in several scopes (a loop, a narrowed branch) is any of them.
+	 *
 	 * @param array{list<string>|string|null, bool} $known
 	 * @param list<string>|string|null $classes
 	 * @return array{list<string>|string|null, bool}

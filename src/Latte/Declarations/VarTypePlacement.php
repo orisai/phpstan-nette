@@ -2,14 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Declarations;
 
-// One mid-file {varType} tag together with the construct that immediately follows it, resolved at
-// the Latte TOKEN level rather than off the compiled PHP: the pipeline rewrites the very shapes an
-// anchor would be matched by (DeclarationInjector splices its own assignment at the tag's own line,
-// CaptureEliminator/IteratorEliminator change what {capture}/{foreach} look like between pipeline
-// stages), so a token-level answer is the only one that is stable regardless of stage.
-//
-// A HEADER {varType} and a {block}/{define}-body one are parameter declarations, not mid-file
-// locals, and never become a VarTypePlacement at all.
+/** One mid-file {varType} tag with the construct that immediately follows it, resolved at the Latte token level. */
 final class VarTypePlacement
 {
 
@@ -102,55 +95,39 @@ final class VarTypePlacement
 		return $this->anchorLine;
 	}
 
-	// Human-readable description of whatever actually follows the tag ("{if}", "an output tag",
-	// "the end of the template"), carried for the misplaced message even when an anchor WAS found.
+	/** Description of what follows the tag ("{if}", "an output tag", "the end of the template"), also with an anchor. */
 	public function getAnchorLabel(): string
 	{
 		return $this->anchorLabel;
 	}
 
-	// null means the anchor binds an unresolvable set of variables (a {do}/{php} body this scanner
-	// cannot reduce to plain variable assignments): accepted as an anchor, never name-checked.
-
 	/**
-	 * @return list<string>|null
+	 * @return list<string>|null null for an anchor binding variables the scanner cannot resolve (a {do}/{php} body): accepted, never name-checked
 	 */
 	public function getBoundVariables(): ?array
 	{
 		return $this->boundVariables;
 	}
 
-	// How many {varType} tags share this anchor - PHPStan's own differentVariable/variableNotFound
-	// split turns on both this and the number of assigned variables.
+	/** How many {varType} tags share this anchor. */
 	public function getRunSize(): int
 	{
 		return $this->runSize;
 	}
 
-	// True only when the tag has NO anchor and nothing in the whole template ever binds its
-	// variable: the signature of a template PARAMETER whose {varType} lost its header position to a
-	// preceding non-header tag, rather than a local declaration written in the wrong place. False
-	// whenever the answer is unknown (a construct whose bindings could not be resolved).
+	/** Whether the tag has no anchor and nothing in the template binds its variable; false when unknown. */
 	public function isNeverAssigned(): bool
 	{
 		return $this->neverAssigned;
 	}
 
-	// True only for a non-foreach anchor whose mismatched name is already bound by something
-	// earlier in the template (a header parameter or a prior assignment) - mirrors
-	// WrongVariableNameInVarTagRule::processAssign()'s `hasVariableType()` guard, under which such
-	// a name is accepted silently regardless of whether it matches THIS particular anchor.
+	/** Whether the anchor is not a foreach and the mismatched name is bound earlier in the template. */
 	public function isKnownBeforeTag(): bool
 	{
 		return $this->knownBeforeTag;
 	}
 
-	// Whether the tag sits anywhere inside a NAMED {block}/{define}/{snippet}/{snippetArea} body,
-	// which Latte compiles to its own block* method instead of into main(). The anchor a placement
-	// is matched against must live in the same compiled method as the tag, and (line, kind, name)
-	// alone does not say so - a whole {block} written on the declaration's own line puts a second
-	// assignment to the same variable on the same line in a DIFFERENT method. See
-	// LatteVarTypeExpressionRule::matchPlacement().
+	/** Whether the tag sits inside a named {block}/{define}/{snippet}/{snippetArea} body, compiled to its own method. */
 	public function isInsideBlockBody(): bool
 	{
 		return $this->insideBlockBody;

@@ -19,9 +19,9 @@ use function method_exists;
 use function strpos;
 use function substr;
 
-// Shared by FilterTable/FunctionTable: both resolve a callable to a "Class::method"/plain-function
-// AST reference (PHPStan then type-checks the REAL referenced code - no manual signature modelling
-// needed) and both classify content-awareness (FilterInfo-typed first param) the same way.
+/**
+ * Resolves a filter or function callable to the `Class::method` or function it names.
+ */
 trait CallableTargetResolution
 {
 
@@ -44,14 +44,13 @@ trait CallableTargetResolution
 		return null;
 	}
 
-	// A stock entry as the installed Latte hands it out: Latte 2 lists "Class::method" arrays, Latte
-	// 3.0 [$filtersInstance, 'method'] arrays and Latte 3.1 first-class callables of both static and
-	// instance methods (a harvested extension also of plain functions, trim(...)). The third element
-	// says whether Class::method() is a valid dispatch.
-
 	/**
+	 * Resolves a stock entry: a `Class::method` array (Latte 2), a `[$filters, 'method']` array (Latte 3.0) or a
+	 * first-class callable of a method or function (Latte 3.1).
+	 *
 	 * @param callable(mixed...): mixed $callable
-	 * @return array{string, string, bool}|null
+	 * @return array{string, string, bool}|null class (empty for a function), method or function, whether
+	 *     `Class::method()` is a valid dispatch
 	 */
 	private function resolveDefaultTarget(callable $callable): ?array
 	{
@@ -110,9 +109,10 @@ trait CallableTargetResolution
 		return $this->firstParameterTypeIs($class, $method, FilterInfo::class);
 	}
 
-	// Latte 3's FunctionExecutor hands the template only to a function whose first parameter's type
-	// prints exactly as Latte\Runtime\Template (so not ?Template); every other one is wrapped to
-	// skip it.
+	/**
+	 * Whether Latte 3's FunctionExecutor hands the template to the function: its first parameter type is exactly
+	 * `Latte\Runtime\Template`, not nullable.
+	 */
 	private function isTemplateAware(string $class, string $method): bool
 	{
 		$parameters = $this->parametersOf($class, $method);
@@ -123,11 +123,10 @@ trait CallableTargetResolution
 			&& $type->getName() === Template::class;
 	}
 
-	// A harvested Latte 3 extension hands out instance-bound callables ([$this, 'm'], $this->m(...))
-	// as often as static ones; Latte 2 harvests keep the static-only resolution.
-
 	/**
 	 * @param callable(mixed...): mixed $callable
+	 * @param bool $extensionHarvest whether the callable comes from a Latte 3 extension, which also hands out
+	 *     instance-bound callables
 	 * @return array{string, string, bool}|null
 	 */
 	private function resolveHarvestedTarget(callable $callable, bool $extensionHarvest): ?array

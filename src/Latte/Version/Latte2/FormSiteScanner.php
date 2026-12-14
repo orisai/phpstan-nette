@@ -23,10 +23,10 @@ use function strpos;
 use function strtolower;
 use function trim;
 
-// Purely syntactic form-macro extraction over Latte 2 tokens: every {form}/{formContext}/<form n:name>
-// scope in a template, and inside each one every control reference with its {formContainer} path.
-// Nothing is resolved - no PHP class is consulted, no discovery record is read - so an argument that
-// is not a component-name literal becomes a null name rather than a guess.
+/**
+ * Reads every {form}/{formContext}/<form n:name> scope of a Latte 2 template and every control reference in it
+ * with its {formContainer} path; nothing is resolved, a name that is not a literal is null.
+ */
 final class FormSiteScanner
 {
 
@@ -58,22 +58,24 @@ final class FormSiteScanner
 
 	private const FRAME_CONTAINER = 'container';
 
-	// An existence check over a component of the enclosing form - n:ifset="$form['x']" or
-	// {ifset $form['x']}. It opens no scope of its own; it only marks the references it encloses, so
-	// a consumer can decline to report a name the author already declared conditional.
+	/**
+	 * An existence check over a component of the enclosing form, n:ifset="$form['x']" or {ifset $form['x']}: no
+	 * scope, it marks the references it encloses.
+	 */
 	private const FRAME_GUARD = 'guard';
 
-	// A {form}/{formContainer} scope ends at its own closing macro tag (or a bare {/}), an
-	// n:name/n:formContainer scope at its host element's closing tag - two different closers over
-	// one token stream, so each frame records which one owns it.
+	/**
+	 * The closer of a {form}/{formContainer} scope, its closing macro tag or {/}; an n:name/n:formContainer scope
+	 * closes at its host element's closing tag.
+	 */
 	private const CLOSER_MACRO = 'macro';
 
 	private const CLOSER_HTML = 'html';
 
-	// vendor/latte/latte/src/Latte/Helpers.php::$emptyElements, mirrored rather than referenced
-	// because Latte\Helpers is @internal (same treatment TemplateFactExtractor gives Parser::N_PREFIX).
-	// Latte\Compiler::processHtmlTagEnd() closes these at their own '>' with no closing tag, so the
-	// element nesting tracked below must too or <input n:name> would never pop.
+	/**
+	 * Latte\Helpers::$emptyElements, the elements Latte\Compiler::processHtmlTagEnd() closes at their own '>';
+	 * mirrored, as Latte\Helpers is internal.
+	 */
 	private const VOID_ELEMENTS = [
 		'img' => true, 'hr' => true, 'br' => true, 'input' => true, 'meta' => true, 'area' => true,
 		'embed' => true, 'keygen' => true, 'source' => true, 'base' => true, 'col' => true,
@@ -81,8 +83,10 @@ final class FormSiteScanner
 		'wbr' => true, 'command' => true, 'track' => true,
 	];
 
-	// PHP's own interpolation in a double-quoted string, which Latte 2's PhpWriter::formatWord() wraps every
-	// unquoted word in: the complex {$...} syntax and the simple $name, $name[key] and $name->prop syntax.
+	/**
+	 * PHP's own interpolation in a double-quoted string, which Latte 2's PhpWriter::formatWord() wraps every
+	 * unquoted word in: the complex {$...} syntax and the simple $name, $name[key] and $name->prop syntax.
+	 */
 	private const INTERPOLATION_PATTERN = '~\{\$[^{}]*+\}|\$[a-zA-Z_\x80-\xff][a-zA-Z0-9_\x80-\xff]*+(?:\[[^\]]*+\]|->[a-zA-Z_][a-zA-Z0-9_]*+)?~';
 
 	private ConfiguredParser $parsers;
@@ -216,10 +220,8 @@ final class FormSiteScanner
 		}
 
 		if ($token->name === self::ATTRIBUTE_NAME) {
-			// FormMacros::macroNameAttr() branches on strtolower($node->htmlNode->name) === 'form':
-			// on a <form> it pushes onto $this->global->formsStack (a scope), on anything else it
-			// emits end($this->global->formsStack)[name] (a lookup). The host tag is the only
-			// discriminator, and it is compared case-insensitively.
+			// FormMacros::macroNameAttr() opens a scope on a <form>, compared case-insensitively, and looks a control up
+			// on any other tag.
 			if ($tag === self::HTML_TAG_FORM) {
 				$this->openForm(
 					$this->firstLiteral($token->value),
@@ -321,11 +323,7 @@ final class FormSiteScanner
 				$frames,
 			);
 		} elseif ($token->name === self::MACRO_INPUT_ERROR) {
-			// An argument-less {inputError} echoes the $ʟ_input the preceding {input} left behind
-			// (FormMacros::macroInputError()) - it consults no form and names no control, so it is
-			// not a reference at all. With an argument it reads one fetchWord() and offsets the form
-			// with it verbatim, parts included, so ':' is not a part separator here as it is for
-			// {input}/{label}.
+			// An argument-less {inputError} names no control; with an argument, ':' is no part separator.
 			if (trim($token->value) !== '') {
 				$this->addReference(
 					ControlReference::KIND_INPUT_ERROR,
@@ -419,9 +417,7 @@ final class FormSiteScanner
 				];
 			}
 
-			// A {formContainer} whose argument is not a name pattern makes every name below it
-			// unresolvable - the container path could not express it - so the whole scope is dropped,
-			// exactly as the design's skip-never-guess rule prescribes. Siblings outside it stay recorded.
+			// A container argument that is no name pattern makes every name below it unresolvable: the scope is dropped.
 			if ($frame['container'] === null) {
 				return null;
 			}
@@ -489,12 +485,10 @@ final class FormSiteScanner
 		}
 	}
 
-	// <!--, <!DOCTYPE and <? share Token::HTML_TAG_BEGIN with real tags but are not elements:
-	// Parser::contextHtmlText() never assigns ->name for them, so it is null at runtime despite
-	// vendor declaring it string. Taking the value as mixed is what lets that be checked at all;
-	// treating those tokens as elements would unbalance the element stack.
-
 	/**
+	 * The lowercase element name of an HTML_TAG_BEGIN token, empty for <!--, <!DOCTYPE and <?, whose name is null
+	 * despite the vendor's string type.
+	 *
 	 * @param mixed $name
 	 */
 	private function elementName($name): string
@@ -535,11 +529,7 @@ final class FormSiteScanner
 		}
 	}
 
-	// {input}/{label}/n:name take the first ':'-separated word as the component name; vendor's own
-	// fetchWords() turns the rest into getControlPart()/getLabelPart() arguments, so a part suffix
-	// is never part of the name. fetchWords() is @deprecated and TokenIterator::joinUntil() is
-	// @internal, so the split is done on fetchWord()'s result instead - fetchWord() keeps ':' and
-	// everything after it in one word (its own operator-continuation branch lists ':').
+	/** The component name pattern of {input}/{label}/n:name, the first ':'-separated word; the rest names a part. */
 	private function firstWord(string $args): ?string
 	{
 		$word = (new MacroTokens($args))->fetchWord();
@@ -554,8 +544,7 @@ final class FormSiteScanner
 		return ComponentNameSyntax::literalName($word === null ? null : explode(':', $word)[0]);
 	}
 
-	// {form}/{formContext}/{formContainer}/n:formContainer read a single fetchWord(), with no
-	// ':'-part vocabulary at all. A form is named by a literal only.
+	/** The literal name of {form}/{formContext}/{formContainer}/n:formContainer, a single word with no ':' parts. */
 	private function singleWord(string $args): ?string
 	{
 		return ComponentNameSyntax::literalName((new MacroTokens($args))->fetchWord());
@@ -566,8 +555,10 @@ final class FormSiteScanner
 		return self::namePattern((new MacroTokens($args))->fetchWord());
 	}
 
-	// A macro word as a name pattern: a word starting with '$' is a value (a name or a component object), a
-	// single-quoted word a literal, any other word (in double quotes or bare) a PHP string with interpolation.
+	/**
+	 * A macro word as a name pattern: a word starting with '$' is a value (a name or a component object), a
+	 * single-quoted word a literal, any other word (in double quotes or bare) a PHP string with interpolation.
+	 */
 	private static function namePattern(?string $word): ?string
 	{
 		$word = trim((string) $word);

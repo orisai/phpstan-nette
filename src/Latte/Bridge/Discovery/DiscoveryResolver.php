@@ -45,10 +45,10 @@ use const DIRECTORY_SEPARATOR;
 final class DiscoveryResolver
 {
 
-	// The opaque reason prefix for a presenter no configured mapping reverse-maps; the class name follows.
+	/** The opaque reason prefix for a presenter no configured mapping reverse-maps; the class name follows. */
 	public const UNRESOLVED_PRESENTER_REASON = 'presenter name unresolved: no mapping reverse-maps class ';
 
-	// The opaque reason prefix for an abstract class whose convention method is abstract; "<method> on <class>" follows.
+	/** The opaque reason prefix for an abstract class whose convention method is abstract; "<method> on <class>" follows. */
 	public const ABSTRACT_CONVENTION_REASON = 'abstract convention method ';
 
 	public const DYNAMIC_LAYOUT_REASON = 'setLayout argument is not statically resolvable';
@@ -89,7 +89,9 @@ final class DiscoveryResolver
 		$this->projectRootPath = $real === false ? $projectRootPath : $real;
 	}
 
-	// nette/application 3.2.3+ looks for the templates next to a presenter without a templates/ directory.
+	/**
+	 * Whether nette/application looks for the templates next to a presenter without a templates/ directory (3.2.3+).
+	 */
 	private static function sameDirectoryTemplates(): bool
 	{
 		$application = NetteInstalledVersions::get()->getVersion('nette/application');
@@ -97,10 +99,9 @@ final class DiscoveryResolver
 		return $application !== null && version_compare($application, '3.2.3', '>=');
 	}
 
-	// The raw configured assignment map - like the resolved mapping, a live config input no
-	// read-set file reflects, so the PhpFactsCache envelope stores and value-compares it.
-
 	/**
+	 * The configured formula assignment map, a configuration input the PhpFactsCache envelope compares by value.
+	 *
 	 * @return array<string, string|array<string, string>>
 	 */
 	public function getFormulas(): array
@@ -108,13 +109,10 @@ final class DiscoveryResolver
 		return $this->formulas;
 	}
 
-	// Same optional dic-style container-loader seam as TemplateFactoryDefaultResolver: any failure
-	// on the way to a Nette PresenterFactory degrades to null, which makes every presenter's
-	// discovery opaque (never guessed). The RESOLVED value is what the PhpFactsCache envelope
-	// compares - no read-set file reflects the live container.
-
 	/**
-	 * @return MappingValue|null
+	 * The application's presenter mapping, read through the container loader; the PhpFactsCache envelope compares it.
+	 *
+	 * @return MappingValue|null null where the loader gives no PresenterFactory, making every presenter's discovery opaque
 	 */
 	public function resolveMapping(): ?array
 	{
@@ -146,11 +144,7 @@ final class DiscoveryResolver
 			return new DiscoveryFact([], [], [], []);
 		}
 
-		// Each probe is recorded under (path, kind) with the same function the envelope re-probes
-		// with: is_file for candidate gates (the vendor and app locators both gate on is_file),
-		// is_dir for the dir-adjustment branch - a dir/file swap under either name flips the result -
-		// and a listing digest for the directories the formulas' reverse operation enumerates, whose
-		// contents no stat reflects.
+		// Each probe is recorded under (path, kind) with the function the envelope re-probes it with.
 		/** @var array<string, array{path: string, kind: DiscoveryFact::PROBE_*, result: bool|string}> $existence */
 		$existence = [];
 		$probeFile = static function (string $path) use (&$existence): bool {
@@ -217,8 +211,7 @@ final class DiscoveryResolver
 					$opaques,
 				);
 				if ($layoutFormula !== null) {
-					// The default layout and each one a setLayout() some path runs sets, every one its own list of
-					// which the first existing file is chosen: the layout is looked for when the template renders.
+					// The default layout and each one a setLayout() sets: each its own list, its first existing file chosen.
 					foreach (array_merge(['layout'], $layouts) as $layout) {
 						if ($layout === null) {
 							$opaques[] = ['reason' => self::DYNAMIC_LAYOUT_REASON, 'line' => null];
@@ -264,9 +257,6 @@ final class DiscoveryResolver
 			$probeDir,
 		);
 
-		// Existence-set paths stay absolute on purpose: the PhpFactsCache envelope re-probes each
-		// (path, kind) entry verbatim with the kind's own function, the same way readSetHashes keys
-		// are absolute per-machine paths.
 		// A call site is one hole, however many of the ways into the class run it.
 		$distinct = [];
 		foreach ($opaques as $opaque) {
@@ -276,11 +266,9 @@ final class DiscoveryResolver
 		return new DiscoveryFact($viewCandidates, $layoutCandidates, array_values($distinct), array_values($existence));
 	}
 
-	// The views a presenter's template files give where its formula would put them (withFileDerivedViews()), with the
-	// probes reading them: the actions the trace runs besides the method-derived ones, before the trace says which
-	// paths render a file a setFile() set.
-
 	/**
+	 * The views a presenter's template files give where its formula would put them, with the probes reading them.
+	 *
 	 * @return array{views: list<string>, probes: list<array{path: string, kind: DiscoveryFact::PROBE_*, result: bool|string}>}
 	 */
 	public function offeredViews(ClassReflection $entryClass): array
@@ -331,12 +319,8 @@ final class DiscoveryResolver
 	}
 
 	/**
-	 * In Nette BOTH dispatch methods are optional: a template file sitting where the presenter's own
-	 * formula would put it renders on request with no action<View>/render<View> anywhere. The
-	 * method-derived view set therefore UNDER-approximates the renderable set, and the formulas'
-	 * reverse operation closes the gap - strictly by ADDING views, which can only add liveness.
-	 * Skipped when every path rendering the own template renders a file a setFile() set: the
-	 * formula's own output never reaches the renderer there, so a file at its path proves nothing.
+	 * The view names with the views of the template files where the presenter's formula would put them; unchanged
+	 * where every path rendering the own template renders a file a setFile() set.
 	 *
 	 * @param list<string> $viewNames
 	 * @param array<string, bool> $formulaViews
@@ -384,9 +368,8 @@ final class DiscoveryResolver
 	}
 
 	/**
-	 * Candidate seeds derived from setFile entries: 'view' scoped seeds land only on their view,
-	 * everything else lands on every view (the conservative union), chosen where a path renders the
-	 * file they set (LifecycleSiteFacts).
+	 * Candidate seeds of the setFile entries: a 'view' scoped seed lands only on its view, any other on every view,
+	 * chosen where a path renders the file it sets.
 	 *
 	 * @param list<SetFileEntry> $setFileEntries
 	 * @param list<array{reason: string, line: int|null}> $opaques
@@ -437,8 +420,6 @@ final class DiscoveryResolver
 				continue;
 			}
 
-			// KIND_OPAQUE: the write is real, the path is not derivable - recorded as an opaque hole
-			// instead of a candidate.
 			$opaques[] = [
 				'reason' => 'setFile argument is not statically resolvable',
 				'line' => $entry['line'],
@@ -476,8 +457,7 @@ final class DiscoveryResolver
 		callable $probeDir
 	): array
 	{
-		// Controls have no view axis and a viewless presenter still needs a home for class-level
-		// writes: the empty-string bucket.
+		// Controls and a viewless presenter's class-level writes go to the '' bucket.
 		if ($viewNames === []) {
 			$viewNames = $entryCandidates === [] ? [] : [''];
 		}
@@ -508,8 +488,7 @@ final class DiscoveryResolver
 					continue;
 				}
 
-				// The shared-fallback locators' gate: the derived path when it is a file, else the
-				// existing shared fallback, else the derived path anyway.
+				// As the shared-fallback locators choose: the derived path when it is a file, else an existing fallback.
 				$fallbackExists = $probeFile($candidate['fallbackPath']);
 				$list[] = new CandidatePath(
 					self::relativized($candidate['path'], $this->projectRootPath),
@@ -564,10 +543,7 @@ final class DiscoveryResolver
 	}
 
 	/**
-	 * Recognition is by DECLARING CLASS of the RESOLVED method only - a dead overridden ancestor
-	 * body never contributes. Native reflection reports a trait-declared method with the USING
-	 * class as its declaring class but the trait's file as getFileName(), so the identity is
-	 * re-attributed to the declaring trait by file (the config key is the trait's FQCN).
+	 * The formula configured for the declaring class (or trait) of the method the entry class resolves the name to.
 	 *
 	 * @param list<string> $applicableFormulas
 	 * @param list<array{reason: string, line: int|null}> $opaques
@@ -795,8 +771,7 @@ final class DiscoveryResolver
 				return $none;
 			}
 
-			// Resolved off the ENTRY class: the property carries the name, and a subclass that
-			// overrides the default while inheriting the convention method names its own template.
+			// Off the entry class: a subclass overriding the default while inheriting the method names its own template.
 			$native = $entryClass->getNativeReflection();
 			if (!$native->hasProperty($nameProperty)) {
 				$opaques[] = [
@@ -808,10 +783,7 @@ final class DiscoveryResolver
 				return $none;
 			}
 
-			// hasDefaultValue(), never key presence in getDefaultProperties(): PHPStan's reflection
-			// is BetterReflection, whose getDefaultProperties() maps EVERY declared property to a
-			// value, so a typed property with no default answers null there instead of being absent
-			// as it is under native reflection - and null is the value that derives a name.
+			// Never key presence in getDefaultProperties(): BetterReflection maps a typed property with no default to null.
 			$property = $native->getProperty($nameProperty);
 			if (!$property->hasDefaultValue()) {
 				$opaques[] = [
@@ -948,9 +920,11 @@ final class DiscoveryResolver
 		return $candidates;
 	}
 
-	// Mirror of the deprecated vendor PresenterFactory::unformatPresenterClass(), hardened with a
-	// forward round-trip: a class whose inverse name does not format back to the identical class
-	// (the vendor inverse is lossy for masks with repeated stars) does not reverse-map at all.
+	/**
+	 * The presenter name of a class, as PresenterFactory::unformatPresenterClass() gives it.
+	 *
+	 * @return string|null null where the name does not format back to the identical class
+	 */
 	private function presenterNameFor(string $class): ?string
 	{
 		$mapping = $this->resolveMapping();
@@ -1056,13 +1030,17 @@ final class DiscoveryResolver
 		return $property->getValue($factory);
 	}
 
-	// A path as the discovery store names templates: relative to the project root, absolute outside it.
+	/**
+	 * A path as the discovery store names templates: relative to the project root, absolute outside it.
+	 */
 	public function relativize(string $path): string
 	{
 		return self::relativized($path, $this->projectRootPath);
 	}
 
-	// A path as the discovery store names it, back to an absolute one.
+	/**
+	 * A path as the discovery store names it, back to an absolute one.
+	 */
 	public function absolutize(string $path): string
 	{
 		return strncmp($path, DIRECTORY_SEPARATOR, 1) === 0

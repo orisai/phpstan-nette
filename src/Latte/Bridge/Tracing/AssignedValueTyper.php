@@ -84,12 +84,10 @@ use function spl_object_id;
 use function strpos;
 use function strtolower;
 
-// The type the trace reads off an expression without a scope where it needs a class, not a template value (those
-// are typed by ScopeValueTyper): the receiver a call goes to, whether a value is a Latte engine, the constant strings
-// naming a template. Read from the AST and reflection alone - literals, `new`, casts, operators, properties and
-// methods of `$this` (late-bound on the traced class) and of what their declared types name, functions, a parameter
-// of the method and a local by every value the body binds it to. The declaring file of every property, method and
-// function read joins the read set, so an edit of the type there recomputes the facts. Anything else is mixed.
+/**
+ * The type the trace reads off an expression without a scope where it needs a class (a receiver, an engine, a template
+ * name), from the AST and reflection alone; every declaring file it reads joins the read set; anything else is mixed.
+ */
 final class AssignedValueTyper
 {
 
@@ -111,8 +109,10 @@ final class AssignedValueTyper
 
 	private const SOURCE_OFFSET = 'offset';
 
-	// A local passed as an argument (the call, the argument's position or name as the offset): a by-reference
-	// parameter leaves its out type in it, one the trace cannot resolve anything.
+	/**
+	 * A local passed as an argument (the argument's position or name as the offset): a by-reference parameter leaves its
+	 * out type in it, one the trace cannot resolve anything.
+	 */
 	private const SOURCE_REFERENCE = 'reference';
 
 	/** @var array<string, true> */
@@ -160,7 +160,9 @@ final class AssignedValueTyper
 		$this->isFirstParty = $isFirstParty;
 	}
 
-	// Keyed by the identities of the summaries' nodes, so forgotten with them.
+	/**
+	 * Forgets what is keyed by the identities of the summaries' nodes, released with them.
+	 */
 	public function release(): void
 	{
 		$this->locals = [];
@@ -462,7 +464,9 @@ final class AssignedValueTyper
 		return $this->assignedType($variable, $frame, $readSet, $depth);
 	}
 
-	// A parameter the body assigns, not only hands to a call, holds what it is assigned too.
+	/**
+	 * Whether the body assigns the parameter, not only hands it to a call, so it holds what it is assigned too.
+	 */
 	private function isReassigned(string $name, Frame $frame): bool
 	{
 		foreach ($this->assignmentsOf($frame)[$name] ?? [] as [$kind]) {
@@ -641,13 +645,12 @@ final class AssignedValueTyper
 		return TypeCombinator::union(...$held);
 	}
 
-	// What a local is assigned anywhere in the body - flow-insensitive, so the type is the union of every value it
-	// may hold: an assigned value, the values or keys of a loop over an expression, a concatenation; null for a local
-	// bound any other way (by reference, a list, another compound assignment, global or static). A closure's own
-	// locals are its own.
-
 	/**
-	 * @return array<string, list<array{self::SOURCE_*, Expr, Type|null}>|null>
+	 * What each local is assigned anywhere in the body, flow-insensitive: an assigned value, the values or keys of a
+	 * loop, a concatenation. A closure's own locals are its own.
+	 *
+	 * @return array<string, list<array{self::SOURCE_*, Expr, Type|null}>|null> null for a local bound any other way
+	 *   (by reference, a list, another compound assignment, global or static)
 	 */
 	private function assignmentsOf(Frame $frame): array
 	{
@@ -727,9 +730,9 @@ final class AssignedValueTyper
 		return $locals;
 	}
 
-	// A closure's by-value `use` and an arrow function's free variable hold what the enclosing body binds them to.
-
 	/**
+	 * A closure's by-value `use` and an arrow function's free variable hold what the enclosing body binds them to.
+	 *
 	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
 	 */
 	private static function captures($node, string $name): bool
@@ -747,8 +750,10 @@ final class AssignedValueTyper
 		return $node instanceof ArrowFunction && $name !== 'this';
 	}
 
-	// The body a closure is written in: the innermost function-like of its file holding it, composed for the same
-	// class.
+	/**
+	 * The body a closure is written in: the innermost function-like of its file holding it, composed for the same
+	 * class.
+	 */
 	private function enclosingFrame(Frame $frame): ?Frame
 	{
 		$closure = $frame->getNode();
@@ -829,10 +834,10 @@ final class AssignedValueTyper
 		return null;
 	}
 
-	// The locals an inline `@var` of a statement of the body declares, as PHPStan reads them: the declaration wins
-	// over what the body assigns.
-
 	/**
+	 * The locals an inline `@var` of a statement of the body declares, as PHPStan reads them: the declaration wins over
+	 * what the body assigns.
+	 *
 	 * @return array<string, Type>
 	 */
 	private function declaredOf(Frame $frame): array
@@ -944,9 +949,9 @@ final class AssignedValueTyper
 		return null;
 	}
 
-	// The locals a call is handed as arguments, which a by-reference parameter may write.
-
 	/**
+	 * The locals a call is handed as arguments, which a by-reference parameter may write.
+	 *
 	 * @return list<array{string, self::SOURCE_*, Expr, Type|null}>
 	 */
 	private static function argumentSources(CallLike $call): array
@@ -977,12 +982,11 @@ final class AssignedValueTyper
 		return $sources;
 	}
 
-	// The type a call leaves in a local it is handed: the out type of a by-reference parameter, false for a parameter
-	// taking it by value, null when the callee cannot be resolved.
-
 	/**
+	 * The type a call leaves in a local it is handed: the out type of a by-reference parameter.
+	 *
 	 * @param list<string> $readSet
-	 * @return Type|false|null
+	 * @return Type|false|null false for a parameter taking it by value, null when the callee cannot be resolved
 	 */
 	private function argumentParameter(CallLike $call, Type $argument, Frame $frame, array &$readSet, int $depth)
 	{
@@ -1284,9 +1288,9 @@ final class AssignedValueTyper
 		return $cast instanceof Cast\Array_ ? new ArrayType(new MixedType(), new MixedType()) : null;
 	}
 
-	// First-party declaring files only: a vendor declaration changes with the installed packages.
-
 	/**
+	 * Adds a first-party declaring file to the read set; a vendor declaration changes with the installed packages.
+	 *
 	 * @param list<string> $readSet
 	 */
 	private function read(ClassReflection $class, array &$readSet): void

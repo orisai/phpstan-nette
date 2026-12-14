@@ -6,9 +6,10 @@ use Latte\Compiler\Node;
 use Latte\Compiler\Tag;
 use Latte\Essential\Nodes\ForeachNode;
 
-// One element of the flat, source-ordered stream the node tree is reduced to: the Latte 2 token
-// kinds the token-level fact scanners keyed on (an opening or intermediate macro tag, a closing
-// tag, an HTML tag begin, a text run), each pointing back at the node and tag record behind it.
+/**
+ * One element of the source-ordered stream the node tree is reduced to, a Latte 2 token kind (an opening,
+ * intermediate or closing tag, an HTML tag begin, a text run) with the node and tag record behind it.
+ */
 final class TemplateEvent
 {
 
@@ -92,7 +93,7 @@ final class TemplateEvent
 		);
 	}
 
-	// {else}, {elseif}, {case}, ...: a tag of its own in the Latte 2 stream, no node of its own here.
+	/** An {else}, {elseif}, {case}, ...: a tag of its own in the Latte 2 stream, with no node of its own here. */
 	public static function intermediate(Tag $tag): self
 	{
 		return new self(

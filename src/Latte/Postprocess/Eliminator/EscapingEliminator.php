@@ -23,24 +23,27 @@ use function substr;
 final class EscapingEliminator extends EliminatorVisitor
 {
 
-	// Escaping and URL-check calls whose first argument is the printed value.
+	/** Escaping and URL-check calls whose first argument is the printed value. */
 	public const ROLE_UNWRAP_VALUE = 'unwrapValue';
 
-	// Whole-attribute formatters of a string-like value: the second argument is the printed value.
+	/** Whole-attribute formatters of a string-like value: the second argument is the printed value. */
 	public const ROLE_UNWRAP_ATTRIBUTE_VALUE = 'unwrapAttributeValue';
 
-	// Whole-attribute formatters accepting arrays and objects: the value goes through the typed
-	// Helpers::html*Attribute() stand-in named after the formatter, so an array-valued attribute is
-	// not an echo of an array.
+	/**
+	 * Whole-attribute formatters accepting arrays and objects: the value goes through the typed
+	 * Helpers::html*Attribute() stand-in named after the formatter.
+	 */
 	public const ROLE_ATTRIBUTE_STAND_IN = 'attributeStandIn';
 
 	private const HELPERS_CLASS = Helpers::class;
 
-	// URL-check filters applied as ($this->filters->name)($url).
+	/** URL-check filters applied as ($this->filters->name)($url). */
 	public const ROLE_UNWRAP_FILTER = 'unwrapFilter';
 
-	// The temporary of a null-safe filter, (($tmp = $value) === null ? null : filter($tmp)): once the filter is
-	// unwrapped, the guard is the identity of $value.
+	/**
+	 * The temporary of a null-safe filter, (($tmp = $value) === null ? null : filter($tmp)): once the filter is
+	 * unwrapped, the guard is the identity of $value.
+	 */
 	public const ROLE_NULL_SAFE_TEMP = 'nullSafeTemp';
 
 	public function describePattern(): string

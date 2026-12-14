@@ -70,17 +70,7 @@ final class ControlAnnotationValueTypeReader
 	public const ADDS_TAG_NAME = '@form-adds';
 
 	/**
-	 * Unlike every other tag here, the adds tag is REPEATABLE and carries TWO operands, so it is read
-	 * in two stages instead of by one matchTagBy(): the occurrence pattern takes the whole tail of
-	 * each line the tag opens, and ADDS_OPERANDS then either parses that tail or condemns it. A single
-	 * combined pattern could not tell a malformed occurrence from an absent one, and an invalid tag
-	 * has to be reported rather than skipped.
-	 *
-	 * ANCHORED to the start of a docblock line, past the opening delimiter or the leading asterisk,
-	 * because that is where a phpdoc tag begins and nowhere else. An unanchored pattern reads a
-	 * PROSE MENTION as a declaration, which this file and its neighbours are full of: the rule runs
-	 * over every function in the analysed tree, so the extension's own source documenting the tag
-	 * reported itself eight times before this anchor existed.
+	 * One adds-tag occurrence opening a docblock line, capturing the whole tail for ADDS_OPERANDS to parse or reject.
 	 */
 	private const ADDS_TAG = '~^[^\S\n]*(?:/\*\*+|\*)?[^\S\n]*@form-adds(?![\w-])([^\n]*)~m';
 
@@ -123,7 +113,9 @@ final class ControlAnnotationValueTypeReader
 		return $this->recorder === null ? $compute() : $this->recorder->track($tracker, $compute);
 	}
 
-	// Every tag read here is a cross-file shape input: the declaring file joins the active frames.
+	/**
+	 * Records the files of the class and its traits as dependencies of the active frames.
+	 */
 	private function recordClass(ClassReflection $class): void
 	{
 		if ($this->recorder === null) {
@@ -224,16 +216,9 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The value a VENDOR add* method produces.
+	 * The value a vendor `add*` method of this name produces, whatever receiver overrides it.
 	 *
-	 * Method-keyed, not class-keyed, because the value type genuinely is: addText(), addPassword()
-	 * and addEmail() all return a TextInput reading string, while addInteger() returns one reading
-	 * int|null and addFloat() one reading float|null — one control class, three value types. The same
-	 * split holds for addUpload()/addMultiUpload(), both UploadControl. The catalog is also what
-	 * says which vendor methods are value factories at all, as against addContainer()/addSubmit().
-	 *
-	 * Keyed by NAME rather than resolved through the receiver, which is what makes it independent of
-	 * the call site: a project container overriding addText() is still answered by the vendor fact.
+	 * @return Type|null null for a method that is not a vendor value factory
 	 */
 	public function readTypeForAddMethod(string $methodName): ?Type
 	{
@@ -243,9 +228,8 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The built-in accepted-value spec a vendor add* method's control uses, where it is not the one
-	 * its control class implies: addInteger()/addFloat() build a TextInput the ladder would call
-	 * `text`, and the spec records what the input really accepts.
+	 * The built-in accepted-value spec of a vendor `add*` method whose control accepts other values than its class
+	 * implies (addInteger() and addFloat() build a TextInput).
 	 */
 	public function writeSpecForAddMethod(string $methodName): ?string
 	{
@@ -253,9 +237,7 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The control class a vendor add* method registers — Nette\Forms\Container's own declared return
-	 * type for it, read live. Every one of its factories returns the control it just added, so the
-	 * class needs no catalog entry, no tag and no hand-kept table: it IS the vendor declaration.
+	 * The control class a vendor `add*` method registers: the return type `Nette\Forms\Container` declares for it.
 	 */
 	public function controlClassForAddMethod(string $methodName): ?string
 	{
@@ -328,8 +310,10 @@ final class ControlAnnotationValueTypeReader
 		);
 	}
 
-	// The replicator an add method declares it creates: its own `@form-replicator` tag (the class the tag names, or the
-	// class it declares it returns), or the tag of the class it declares it returns.
+	/**
+	 * The replicator an add method declares it creates with its own `@form-replicator` tag (the class the tag names, or
+	 * the class it declares it returns).
+	 */
 	public function replicatorMetaForMethod(MethodReflection $method): ?ReplicatorMeta
 	{
 		$returned = ComponentClassName::of($method->getVariants()[0]->getReturnType());
@@ -363,9 +347,8 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The replicator behind an instantiated container type ($form['x'] = new Rep(...), or
-	 * addComponent(new Rep(...))): the class (or an ancestor) carries @form-replicator, or it
-	 * descends from a container class declared by a catalog add method (e.g. Kdyby's Container).
+	 * The replicator behind an instantiated container type: the class or an ancestor carries `@form-replicator`, or it
+	 * descends from a container class declared by a catalog add method.
 	 */
 	public function replicatorMetaForContainerType(Type $controlType): ?ReplicatorMeta
 	{
@@ -448,8 +431,8 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * A @form-disabler method (e.g. one looping setDisabled() over getComponents(true)):
-	 * calling it on a container disables — and so omits from getValues() — every descendant.
+	 * Whether the method is a `@form-disabler`, which disables (and so omits from getValues()) every descendant of the
+	 * container it is called on.
 	 */
 	public function isFormDisabler(string $className, string $methodName): bool
 	{
@@ -559,10 +542,7 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * Whether a docblock OPENS the adds tag on a line of its own, as opposed to merely naming it in
-	 * prose. The rule asks this before reporting anything about a node it cannot hand to the reader
-	 * (a free function, a closure), so that a docblock discussing the tag is not condemned for
-	 * carrying it.
+	 * Whether a docblock opens the adds tag on a line of its own, not merely naming it in prose.
 	 */
 	public function declaresAdds(?string $docComment): bool
 	{
@@ -570,9 +550,8 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The adds-tag occurrences on $method that survived validation, read off the docblock
-	 * reflection resolves — so a tag written on a base class governs an override that inherits it,
-	 * and resolves against the OVERRIDE's own parameter list.
+	 * The valid adds-tag occurrences of the docblock reflection resolves, so an inherited tag resolves against the
+	 * override's own parameter list.
 	 *
 	 * @return list<FormAddsSpec>
 	 */
@@ -582,14 +561,9 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * Why each rejected occurrence was rejected. Takes the docblock explicitly so the rule can pass
-	 * the one the DECLARATION carries: an inherited tag is then reported once, where it is written,
-	 * rather than again on every override.
+	 * Why each rejected occurrence of the given docblock (the one the declaration carries) was rejected.
 	 *
-	 * $enforceContainerScope is off for a TRAIT, whose method is a fragment of whatever uses it: at
-	 * the declaration there is no receiver to gate on, and the model gates the using class instead.
-	 * Every other check still applies, the trait's own parameter list and return type being its own.
-	 *
+	 * @param bool $enforceContainerScope off for a trait method, whose using class the model gates instead
 	 * @return list<FormAddsViolation>
 	 */
 	public function addsViolationsForMethod(
@@ -602,11 +576,10 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The whole @form-adds contract of one method, in one pass: what the model may use, and what the
-	 * rule must report. Both answers come from here so an occurrence can never be honoured by one and
-	 * condemned by the other, and every occurrence the model drops leaves a diagnostic behind.
+	 * The whole `@form-adds` contract of one method in one pass, so an occurrence is never both used and reported.
 	 *
-	 * @return array{specs: list<FormAddsSpec>, violations: list<FormAddsViolation>}
+	 * @return array{specs: list<FormAddsSpec>, violations: list<FormAddsViolation>} what the model may use, and what
+	 *     the rule must report
 	 */
 	private function analyseAddsTag(
 		?string $docComment,
@@ -697,12 +670,8 @@ final class ControlAnnotationValueTypeReader
 			}
 
 			if ($valid) {
-				// The class operand and the declared return type are two SOURCES of one thing, so the
-				// spec carries whichever supplied it and the model never sees the difference. Filling
-				// it here rather than leaving null for the caller to rediscover is what keeps
-				// `@form-adds $name` on `: TextInput` resolving identically to the same tag spelling
-				// that class out; leaving it null made the explicit spelling resolve BETTER, which is
-				// a difference the tag does not mean to express.
+				// The class operand and the declared return type are two sources of one class, filled here so both
+				// spellings resolve identically.
 				$specs[] = new FormAddsSpec(
 					$parameterName,
 					$indexes[$parameterName],
@@ -772,16 +741,10 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * What the DECLARED return type contributes: the control class it names, and whether omitting the
-	 * tag's own class leaves nothing behind.
+	 * What the declared return type contributes to an adds tag; a return of the receiver itself names no control class.
 	 *
-	 * A return of the receiver itself contributes no control class — a fluent adder returning static
-	 * (or the container it is declared on) states nothing about what it registered, which is exactly
-	 * the case the optional class operand exists for. An UNDECLARED return contributes no class
-	 * either, but the body read can still supply one, so omission stays legal there; a void, null or
-	 * scalar return can never yield one, and omitting the class there makes the tag inert.
-	 *
-	 * @return array{class: string|null, forbidsOmission: bool}
+	 * @return array{class: string|null, forbidsOmission: bool} the control class it names, and whether omitting the
+	 *     tag's own class leaves none (a void, null or scalar return; an undeclared one may still be read off the body)
 	 */
 	private function declaredControlContract(Type $returnType, string $declaringClass): array
 	{
@@ -838,11 +801,7 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The repeatable sibling of matchTagBy(): every occurrence's captured group instead of the first
-	 * one's. Kept beside it rather than folded into it because every other tag here is single — a
-	 * second occurrence of @form-read-type is a contradiction, not a list.
-	 *
-	 * @return list<string>
+	 * @return list<string> the captured group of every occurrence
 	 */
 	private function matchAllTagBy(?string $docComment, string $pattern, int $group = 1): array
 	{

@@ -12,10 +12,10 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
 
-// The statements and calls of a body that may name a template class or create a template: a statement whose
-// expression is a method or static call, assigned or returned, a return, and every named method or static call,
-// closures' included. Which of them does is judged for the class the body runs for (TemplateClassCandidates).
 /**
+ * The statements and calls of a body that may name a template class or create a template: a method or static call
+ * statement, assigned or returned, a return, and every named method or static call, closures' included.
+ *
  * @phpstan-type Sites array{leaves: list<array{Stmt, bool}>, calls: list<MethodCall|StaticCall>}
  *
  * @implements BodyCollector<Sites>

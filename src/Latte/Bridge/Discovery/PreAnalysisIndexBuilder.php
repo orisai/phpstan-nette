@@ -26,31 +26,17 @@ use function sort;
 use function substr_compare;
 use const SORT_STRING;
 
-// The store's SOLE writer, and it runs ahead of the first parse: every consumer of this store is
-// parse-time, so the aggregate-stage writer this replaced was always one run behind and made the
-// run's results depend on the previous run's artifact.
-//
-// Two properties make that placement possible, and both are load-bearing:
-// - The universe is the CONFIGURED paths MINUS excludePaths, never the CLI-narrowed analysed set, so
-//   a path-narrowing spawn derives the same index as a full run instead of emptying the records it
-//   has no authority over. The exclusions are half of that identity, not a refinement of it: the
-//   writer this replaces derived its universe from the analysed set, where an excluded fixture class
-//   never appeared, and a build that indexed one would claim a link no analysis of this
-//   configuration can see. It is also never seeded from the store's own linkedClasses(): reading the
-//   previous run's index back in is precisely the cross-run dependency this class exists to remove.
-// - Nothing here consumes an analysis result. DiscoveryRecordSource reaches RenderFactsAssembler, which
-//   holds a ReflectionProvider and its own parser and takes no Scope, no collected data and no
-//   reflection of anything but source files.
+/**
+ * The only writer of the discovery store: builds it before the first parse of a run, from the configured paths minus
+ * the excluded ones, consuming no analysis result.
+ */
 final class PreAnalysisIndexBuilder
 {
 
-	// Below this many units to compute per worker, a fork costs more than it saves.
+	/** Below this many units to compute per worker, a fork costs more than it saves. */
 	private const UNITS_PER_WORKER = 16;
 
-	// Below this many units to compute per worker, a spawned worker booting the configuration costs more CPU than it
-	// takes off this process: on the benchmark a boot costs 0.5 s, the facts of a unit found without a walk 3 ms here and
-	// 4 ms in a subprocess, a walked unit's 11 ms and 24 ms; more walks per worker won no wall time
-	// (docs/internals/performance.md#pre-analysis-without-forks).
+	/** Below this many units to compute per worker, a spawned worker's boot costs more CPU than it saves. */
 	private const NON_RENDERING_UNITS_PER_SPAWNED_WORKER = 128;
 
 	private const WALKED_UNITS_PER_SPAWNED_WORKER = 32;
@@ -140,9 +126,7 @@ final class PreAnalysisIndexBuilder
 		$this->computeAhead($this->walkUnits($classNames, $scriptFiles), null);
 
 		foreach ($classNames as $className => $declaredAsClass) {
-			// Discovery describes render-side CLASSES, and a trait's or an interface's body only ever
-			// runs as part of the class using it. A universe admitting them would index names no
-			// analysis of this configuration can attribute a render to.
+			// A trait's or an interface's body only runs as part of a class: no render is attributed to it.
 			if (!$this->isRenderSideClass($className, $declaredAsClass)) {
 				continue;
 			}
@@ -150,8 +134,7 @@ final class PreAnalysisIndexBuilder
 			$facts = $this->recordSource->factsFor($className);
 			$this->recordSource->release($this->keptFiles);
 			$renderers[$className] = $facts;
-			// No discovery at all: not a renderer, outside the first-party boundary, or a class
-			// reflection cannot find. None of the three may enter the index - the writer's own skip.
+			// Not a renderer, outside the first-party paths, or a class reflection cannot find: not indexed.
 			if ($facts->getDiscovery() === null) {
 				continue;
 			}
@@ -165,8 +148,7 @@ final class PreAnalysisIndexBuilder
 			}
 		}
 
-		// A file declaring no class-like may be a script: its top-level statements and functions render as a renderer
-		// of their own, named by its path.
+		// A file declaring no class-like may be a script, a renderer of its own named by its path.
 		foreach ($scriptFiles as $file) {
 			$name = $this->recordSource->scriptName($file);
 			$facts = $this->recordSource->factsFor($name);
@@ -200,23 +182,18 @@ final class PreAnalysisIndexBuilder
 			$this->templateProperties->build($renderers, $files);
 		}
 
-		// The coordinator keeps none of the walks: the facts are cached, and its workers walk on their own. Between two
-		// classes it keeps up to as many files as PHPStan's own AST cache, so the walks of the classes sharing an
-		// ancestor do not each parse it again.
+		// The coordinator keeps none of the walks: the facts are cached, and its workers walk on their own.
 		$this->recordSource->release();
 	}
 
-	// Each file is read once ahead of the walks, in the order of its path: by the areas reading every file, and for the
-	// classes and the script it declares that render nothing, whose facts need no walk. A walk needing what every file
-	// says (the registration index of Forms) then reads it without parsing the files again.
-
-	// $rendering: the units the workers ahead found rendering, which have no facts found without a walk; null where no
-	// worker ran, and the readers did not either.
-
 	/**
+	 * Reads each file once ahead of the walks, in path order: by the readers of every file, and for the facts of the
+	 * class-likes and the script it declares that render nothing.
+	 *
 	 * @param list<string> $files
 	 * @param array<string, bool|null> $classNames
-	 * @param array<string, true>|null $rendering
+	 * @param array<string, true>|null $rendering the units the workers ahead found rendering; null where no worker ran,
+	 *   and the readers did not either
 	 */
 	private function readAhead(array $files, array $classNames, ?array $rendering): void
 	{
@@ -253,17 +230,14 @@ final class PreAnalysisIndexBuilder
 		}
 	}
 
-	// The first step of a parallel build: workers compute and store the facts of the units the store does not answer,
-	// and the serial build after them reads them. Forked workers fork from the state the serial build has at that point;
-	// where this process cannot fork, spawned workers boot the configuration and read what this process stored. The
-	// read-ahead's workers start before the readers run, which this process runs meanwhile, because the facts found
-	// without a walk read nothing of theirs. Returns the units found rendering, and so with no facts found without a walk
-	// to read, where the workers and the readers ran; null where they did not.
-
 	/**
+	 * Forked or spawned workers compute and store the facts of the units the store does not answer, for the serial
+	 * build to read; this process runs the readers of the files meanwhile.
+	 *
 	 * @param list<string> $units
 	 * @param list<string>|null $readerFiles
-	 * @return array<string, true>|null
+	 * @return array<string, true>|null the units found rendering where the workers and the readers ran; null where they
+	 *   did not
 	 */
 	private function computeAhead(array $units, ?array $readerFiles): ?array
 	{
@@ -387,18 +361,10 @@ final class PreAnalysisIndexBuilder
 		return $units;
 	}
 
-	// The materialization set the aggregate writer took from LatteAnalyzedFileMarkerCollector - one
-	// (possibly empty) store file per template, so DiscoveryRefResolver's file-exists gate lets that
-	// template reference its own discovery class from its very first parse. Derived from the same
-	// configured universe as the class half, not from the analysed set: a path-narrowing spawn would
-	// otherwise materialize only the templates it was pointed at.
-	//
-	// The excluder is applied HERE rather than inside LatteUniverse because that service answers a
-	// different question for TemplateEdgeIndex and ContextResolver - which .latte files EXIST as
-	// include targets - and an analysed template including an excluded one must keep resolving it.
-	// Only the store's own membership is `%paths%` minus `%excludePaths%`.
-
 	/**
+	 * The templates that get a store file, possibly empty, so each can reference its discovery class from its first
+	 * parse: the configured templates minus the excluded ones.
+	 *
 	 * @return list<string>
 	 */
 	private function templateRels(): array
@@ -441,10 +407,7 @@ final class PreAnalysisIndexBuilder
 	{
 		$classNames = [];
 		foreach ($files as $file) {
-			// EVERY class-like, not just the file's first: a class moved into a file that already
-			// declares one is a class this configuration analyses like any other, and a first-only
-			// universe would drop its records the moment the move happened. An unreadable or
-			// untokenizable file names none and contributes nothing.
+			// Every class-like, not just the file's first: a class moved into a file declaring one is analysed too.
 			foreach ($this->scanner->declarationsIn($file) as [$className, $declaredAsClass]) {
 				// A name declared twice is left to reflection, which picks the declaration analysis sees.
 				$classNames[$className] = array_key_exists($className, $classNames) ? null : $declaredAsClass;
@@ -471,7 +434,7 @@ final class PreAnalysisIndexBuilder
 				continue;
 			}
 
-			// A configured path is a file, a directory, or neither (LatteUniverse's own tolerance).
+			// A configured path is a file, a directory, or neither.
 			if (!is_dir($path)) {
 				continue;
 			}
@@ -490,15 +453,12 @@ final class PreAnalysisIndexBuilder
 
 	private function isRenderSideClass(string $className, ?bool $declaredAsClass): bool
 	{
-		// The single declaration's kind answers without reflection, which would parse every file in
-		// the coordinator on every run. A class reflection cannot resolve still gets no discovery
-		// from the walk.
+		// The single declaration answers without reflection, which would parse every file in the coordinator every run.
 		if ($declaredAsClass !== null) {
 			return $declaredAsClass;
 		}
 
-		// A file naming something reflection cannot resolve at all - the walk's own tolerance, and
-		// the reason an unloadable fixture beside a real renderer is skipped rather than fatal.
+		// An unloadable class beside a real renderer is skipped, never fatal.
 		if (!$this->reflectionProvider->hasClass($className)) {
 			return false;
 		}

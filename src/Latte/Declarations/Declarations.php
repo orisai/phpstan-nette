@@ -74,11 +74,10 @@ final class Declarations
 		$this->varTypePlacements = $varTypePlacements;
 	}
 
-	// Only PLACEMENT-CHECKABLE {varType} tags: a header one (parameter for the whole file) and a
-	// {block}/{define}-body one at that block's own top level (parameter for the block) are both
-	// declarations of an incoming variable, never a mid-file local, and never appear here.
-
 	/**
+	 * The mid-file {varType} tags; a header one and one at the top level of a {block}/{define} body declare an incoming
+	 * variable and are not here.
+	 *
 	 * @return list<VarTypePlacement>
 	 */
 	public function getVarTypePlacements(): array
@@ -152,13 +151,8 @@ final class Declarations
 		return $this->defineParams;
 	}
 
-	// A block param carrying an explicit `= default` is optional at the call site (real Latte
-	// generates a default PHP Param for it) - the missing-variable contract check must never
-	// treat it as required. Keyed the same way as getDefineParams() (block name -> param name),
-	// only the presence of a default matters, so this is a set, not a value map.
-
 	/**
-	 * @return array<string, array<string, true>>
+	 * @return array<string, array<string, true>> block name => names of its parameters with a default, optional at the call site
 	 */
 	public function getDefineParamDefaults(): array
 	{

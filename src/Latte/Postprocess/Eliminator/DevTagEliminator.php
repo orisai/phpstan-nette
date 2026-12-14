@@ -16,10 +16,10 @@ use function count;
 final class DevTagEliminator extends EliminatorVisitor
 {
 
-	// {dump}/{trace} calls dropped with their arguments kept analyzed.
+	/** {dump}/{trace} calls dropped with their arguments kept analyzed. */
 	public const ROLE_DROPPED_CALL = 'droppedCall';
 
-	// {templatePrint}'s class printer, dropped together with the exit that follows it.
+	/** {templatePrint}'s class printer, dropped together with the exit that follows it. */
 	public const ROLE_PRINT_CLASS = 'printClass';
 
 	private const HELPERS_CLASS = Helpers::class;

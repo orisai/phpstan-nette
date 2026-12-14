@@ -7,12 +7,10 @@ use function array_unique;
 use function array_values;
 use function sort;
 
-// Two independent axes over the same reason vocabulary. The VALUE axis (getReasons) records build
-// steps that lost a field's value; the NAME axis (getNameReasons) records build steps that added a
-// component under a name the walk could not determine. They differ: addSubmit($dynamic) contributes
-// no value at all, so it is not a value unknown, yet the component's NAME is lost and the shape's
-// name set is no longer complete. Consumers that answer "does this component exist" must consult
-// both; consumers that answer "what is this field's value" consult the value axis alone.
+/**
+ * The reasons a shape is open: the value axis (getReasons()) for build steps that lost a field's value, the name axis
+ * (getNameReasons()) for those that added a component under a name the walk could not determine.
+ */
 final class UnknownInfo
 {
 
@@ -92,8 +90,7 @@ final class UnknownInfo
 	 */
 	private static function union(array $left, array $right): array
 	{
-		// Both sides are kept sorted and deduped by construction, so an empty side needs no work at
-		// all - the case every merge of two value-only shapes takes.
+		// Both sides are sorted and deduplicated already.
 		if ($left === [] || $right === []) {
 			return $left === [] ? $right : $left;
 		}

@@ -58,8 +58,7 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 	public function __construct(ConfigurationGuard $guard, bool $enabled, ContainerModel $model, VisibleAdds $visible)
 	{
 		$this->visible = $visible;
-		// PHPStan builds type extensions with the container, before the reflection provider knows the
-		// analysed paths (and in the stub validator's container too), so validate on first use.
+		// Validated on first use: PHPStan builds type extensions before the reflection provider knows the analysed paths.
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->model = $model;
@@ -136,8 +135,8 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 				return null;
 			}
 
-			// nette/component-model 4 declares getComponents(): array, where phpstan-nette's
-			// Iterator stub no longer applies and the children would type as mixed.
+			// nette/component-model 4 declares getComponents(): array, where phpstan-nette's Iterator stub does not apply and the
+			// children would type as mixed.
 			return $this->declaredReturnTypeName($methodReflection) === 'array'
 				? $this->declaredIterable($methodReflection, new ObjectType(IComponent::class))
 				: null;
@@ -179,12 +178,10 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			?? $fallback;
 	}
 
-	// What getComponents() without the deep flag admits of the immediate children: a list holding the class filter or
-	// null for none, null where the call is deep, filters by a class the arguments do not name, or passes arguments
-	// component-model 4 throws on.
-
 	/**
-	 * @return array{ObjectType|null}|null
+	 * What getComponents() without the deep flag admits of the immediate children.
+	 *
+	 * @return array{ObjectType|null}|null a list holding the class filter or null for none; null where the call is deep, filters by a class the arguments do not name, or passes arguments component-model 4 throws on
 	 */
 	private function immediateFilter(MethodReflection $methodReflection, MethodCall $methodCall, Scope $scope): ?array
 	{
@@ -211,8 +208,10 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		return count($classes) === 1 ? [new ObjectType($classes[0]->getValue())] : null;
 	}
 
-	// The immediate children of a replicator are its rows and its own children: getComponents() without the deep flag
-	// yields both, those the class filter admits (component-model 3; on 4 any argument throws).
+	/**
+	 * The immediate children of a replicator, its rows and its own children, that the class filter admits (component-model 3;
+	 * on 4 any argument throws).
+	 */
 	private function replicatorComponents(
 		MethodReflection $methodReflection,
 		MethodCall $methodCall,
@@ -271,8 +270,10 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		return $members === [] ? null : TypeCombinator::union(...$members);
 	}
 
-	// The trace answers the forms a factory returns: a class its declared return names beside them, related to none, is a
-	// component it may return instead.
+	/**
+	 * The traced forms a factory returns, with each class its declared return names that is related to none of them: a
+	 * component it may return instead.
+	 */
 	private static function withDeclaredOthers(Type $resolved, Type $declared): Type
 	{
 		$known = TypeCombinator::removeNull($resolved);
@@ -302,7 +303,9 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		return $type instanceof UnionType ? $type->getTypes() : [$type];
 	}
 
-	// A child the type leaves any component, of a forms container, is what the add that certainly made it exist added.
+	/**
+	 * The type of a child of a forms container the type leaves any component: what the add that certainly made it exist added.
+	 */
 	private function visible(Type $type, Type $receiverType, MethodCall $methodCall, Scope $scope): ?Type
 	{
 		$args = $methodCall->getArgs();
@@ -323,7 +326,9 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		return $visible === null || !TypeCombinator::containsNull($type) ? $visible : TypeCombinator::addNull($visible);
 	}
 
-	// `getComponent('x', false)` of a child the shape holds on some paths only is null on the others.
+	/**
+	 * `getComponent('x', false)` of a child the shape holds on some paths only is null on the others.
+	 */
 	private static function withPresence(
 		FormShapeType $receiverType,
 		string $method,
@@ -422,9 +427,7 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 				$defaultType = new MixedType(false, new NullType());
 			}
 		} else {
-			// Mirror array access: an absent/unknown getComponent is IComponent (not mixed),
-			// so no-throw getComponent('x', false) → IComponent|null (like $form['x'] ?? null)
-			// and the throwing default getComponent('x') → IComponent (like $form['x']).
+			// Mirrors array access: an absent or unknown child is IComponent, nullable only without the throwing default.
 			if ($defaultType->isSuperTypeOf(new ObjectType(IComponent::class))->yes()) {
 				$defaultType = TypeCombinator::union(new ObjectType(IComponent::class), new NullType());
 			}
@@ -446,7 +449,11 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 		return self::factoriesReturn($calledOnType, $methodCall, $scope) ?? $defaultType;
 	}
 
-	// What the `createComponent<Name>()` factories of the names declare, null where a name has none.
+	/**
+	 * What the `createComponent<Name>()` factories of the names declare.
+	 *
+	 * @return Type|null null where a name has none
+	 */
 	private static function factoriesReturn(Type $calledOnType, MethodCall $methodCall, Scope $scope): ?Type
 	{
 		$names = ComponentPath::argumentNames($methodCall, $scope);

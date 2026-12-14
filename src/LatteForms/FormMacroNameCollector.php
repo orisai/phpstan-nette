@@ -24,17 +24,10 @@ use PHPStan\Type\UnionType;
 use function in_array;
 use function ltrim;
 
-// What the values in a form macro's name are, read off the compiled template: the eliminator leaves every
-// control and container reference as a Helpers call whose argument is the name, so `{formContainer rows-{$id}}`
-// is Helpers::formContainer("rows-{$id}") and `{formContainer $id}` Helpers::formContainer($id). A value is a
-// row key when PHPStan proves it an int or a string with no constant value - what `$replicator[$key]` reads a
-// row by in PHP. An object is a component handed in, a constant string may name an own child: neither is one.
-// A call is keyed by its line and its name pattern (rows-*-name), as the lexical sites (FormMacroCollector) key
-// each dynamic name; LatteFormsRule resolves the dynamic segments of a name as rows only when every call with
-// that line and pattern proves its values row keys. The pattern keeps a call Latte 2 compiles with the line of
-// the next macro (a {label} carries no line comment) from standing for that macro.
-
 /**
+ * Collects per line and name pattern of a form macro's compiled Helpers call whether the values in its name are row
+ * keys: an int or a string with no constant value.
+ *
  * @implements Collector<StaticCall, array{string, int, string, bool}>
  */
 final class FormMacroNameCollector implements Collector

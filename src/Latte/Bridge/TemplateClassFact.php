@@ -4,36 +4,35 @@ namespace OriPhpstan\Nette\Latte\Bridge;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
 
-// Channels are provenance labels for where the resolved class came from, not competing
-// resolution mechanisms. Class-level (conflict-judged): phpdoc is the entry class's own
-// @property override, genericBinding is the reflection-resolved surface (inherited and generic
-// members included, vendor-declared ones left to the floor), new is the creation inside the
-// entry class's resolved createTemplate() override (return new and trusted factory calls alike),
-// convention is the entry class's resolved getTemplateClass()/formatTemplateClass() hook return.
-// Per-site (never conflict): createTemplate/factoryStatic are walked call sites outside the
-// override. factoryDefault and templateFloor are the fallback rungs of the resolution ladder,
-// never walked observations.
+/**
+ * A template class with the channel it came from: class-level channels are judged for conflicts, per-site ones
+ * (createTemplate, factoryStatic) never, and factoryDefault and templateFloor are fallbacks, no observations.
+ */
 final class TemplateClassFact
 {
 
+	/** A createTemplate() call site outside the override. */
 	public const CHANNEL_CREATE_TEMPLATE = 'createTemplate';
 
+	/** The return of the entry class's resolved getTemplateClass() or formatTemplateClass(). */
 	public const CHANNEL_CONVENTION = 'convention';
 
+	/** The creation inside the entry class's resolved createTemplate() override. */
 	public const CHANNEL_NEW = 'new';
 
 	public const CHANNEL_FACTORY_STATIC = 'factoryStatic';
 
+	/** The template surface reflection resolves, inherited and generic members included, vendor-declared ones not. */
 	public const CHANNEL_GENERIC_BINDING = 'genericBinding';
 
+	/** The entry class's own `@property` of the template. */
 	public const CHANNEL_PHPDOC = 'phpdoc';
 
 	public const CHANNEL_FACTORY_DEFAULT = 'factoryDefault';
 
 	public const CHANNEL_TEMPLATE_FLOOR = 'templateFloor';
 
-	// A convention hook whose return is not a resolvable ::class constant records this
-	// never-a-class marker as its className; the judge maps it to an opaque finding.
+	/** The class name of a convention hook returning no resolvable `::class` constant, an opaque finding. */
 	public const DYNAMIC_CLASS_NAME = '*dynamic*';
 
 	private string $className;

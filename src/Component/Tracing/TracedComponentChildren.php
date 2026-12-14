@@ -48,16 +48,18 @@ use function sort;
 use function sprintf;
 use function strtolower;
 
-// The component tree traced per class: an object of the class runs its constructor, then the read of the path runs as
-// the component model runs it, a name at a time (its factory, entered on the class asking, or an overriding
-// createComponent()), without throwing, so that a name held on some paths only stays maybe. A child whose object the trace does not know is of the class its factory declares, and what it
-// holds is read for that class.
+/**
+ * The component tree traced per class: an object of the class runs its constructor, then the read of the path runs as
+ * the component model runs it, a name at a time, without throwing, so that a name held on some paths only stays maybe.
+ */
 final class TracedComponentChildren implements ComponentChildren
 {
 
 	private const UNKNOWN_CLASS = 'the class of a container on the path is not known';
 
-	// The key prefix of an answer for the class's own objects (exactChildOf()).
+	/**
+	 * The key prefix of an answer for the class's own objects.
+	 */
 	private const EXACT = "exact\0";
 
 	private ReflectionProvider $reflectionProvider;
@@ -121,15 +123,18 @@ final class TracedComponentChildren implements ComponentChildren
 		$this->memo = new DeclarationMemo();
 	}
 
-	// The answer depends on the resolution of the name asked, whichever name it resolves to.
+	/**
+	 * The answer depends on the resolution of the name asked, whichever name it resolves to.
+	 */
 	public function childOf(string $ownerClass, string $path): ?ChildAnswer
 	{
 		return $this->answerOf($ownerClass, $path, false);
 	}
 
-	// The answer for an object of exactly the class: a call of the path's factory or createComponent() on the traced
-	// object runs the class's own, and its subclasses are not joined (ClonedChildren judges each class an object may be
-	// of); a subclass overriding another method keeps the call open as for childOf().
+	/**
+	 * The answer for an object of exactly the class: a call of the path's factory or createComponent() on the traced
+	 * object runs the class's own, and its subclasses are not joined.
+	 */
 	public function exactChildOf(string $ownerClass, string $path): ?ChildAnswer
 	{
 		return $this->answerOf($ownerClass, $path, true);
@@ -218,9 +223,9 @@ final class TracedComponentChildren implements ComponentChildren
 		return [$answer, false];
 	}
 
-	// The trees this process traced, each a class and a path read on it, in the order traced.
-
 	/**
+	 * The trees this process traced, each a class and a path read on it, in the order traced.
+	 *
 	 * @return list<string>
 	 */
 	public function getTraced(): array
@@ -228,9 +233,9 @@ final class TracedComponentChildren implements ComponentChildren
 		return $this->traced;
 	}
 
-	// The answer with the class hierarchy values its traces and the answers it read rest on.
-
 	/**
+	 * The answer with the class hierarchy values its traces and the answers it read rest on.
+	 *
 	 * @param array<string, true> $files
 	 * @param array<string, true> $absent
 	 */
@@ -414,7 +419,7 @@ final class TracedComponentChildren implements ComponentChildren
 			: null;
 		if (count($segments) > 1 && $instance !== [] && $instanceClosed && $presence === Certainty::NEVER) {
 			// The child holding the last name may get it after the read created it: from its class's own later methods,
-			// through a read of the path elsewhere, from code it is handed to (rulings of 2026-11-26).
+			// through a read of the path elsewhere, from code it is handed to.
 			return new ChildAnswer(
 				self::sorted($classes),
 				Certainty::MAYBE,
@@ -436,15 +441,10 @@ final class TracedComponentChildren implements ComponentChildren
 		);
 	}
 
-	// The class's answer joined with those of its concrete scanned subclasses that may answer the path's first name
-	// differently (declaring its factory, createComponent() or a constructor, themselves or through a class between;
-	// design-rulings.md 2026-12-08). In a closed project as they are: what a subclass holds the class may hold, what one
-	// lacks the class may lack; an abstract class answers the join of its concrete subclasses alone, every object of it
-	// being one of them. In an open project strictly: a parent reads only what it or its parents define, so a subclass
-	// may take a name away but never add one. The answer depends on the class's hierarchy value; a vendor class's
-	// subclasses are not joined (its answer would depend on every subclass's declarations).
-
 	/**
+	 * The class's answer joined with those of its concrete scanned subclasses that may answer the path's first name
+	 * differently: as they are in a closed project, strictly (a subclass may only take a name away) in an open one.
+	 *
 	 * @param array<string, true> $files
 	 * @param array<string, true> $absent
 	 * @param array<string, array{string, string}> $values
@@ -599,12 +599,11 @@ final class TracedComponentChildren implements ComponentChildren
 		);
 	}
 
-	// The presence were the map closed after the constructor: the answer's own where the adds decide, its presence where
-	// it is certain anyway; null otherwise. A joined answer keeps it only where certain: a subclass that may not hold the
-	// child is the reason told, not the adds.
-
 	/**
-	 * @return Certainty::*|null
+	 * The presence were the map closed after the constructor: the answer's own where the adds decide, its presence
+	 * where it is certain anyway; a joined answer keeps it only where certain.
+	 *
+	 * @return Certainty::*|null null otherwise
 	 */
 	private static function closedOf(ChildAnswer $answer): ?string
 	{
@@ -614,9 +613,9 @@ final class TracedComponentChildren implements ComponentChildren
 			?? ($presence === Certainty::HAPPENS || $presence === Certainty::NEVER ? $presence : null);
 	}
 
-	// A subclass read strictly: it may take away what the class holds, never add what the class lacks.
-
 	/**
+	 * A subclass read strictly: it may take away what the class holds, never add what the class lacks.
+	 *
 	 * @param Certainty::* $own
 	 * @param Certainty::* $subclass
 	 * @return Certainty::*
@@ -655,10 +654,10 @@ final class TracedComponentChildren implements ComponentChildren
 		return $firstParty;
 	}
 
-	// The tree an object of the class holds after its constructor and a read of the path, joined over the paths
-	// returning from the read; null when no path does.
-
 	/**
+	 * The tree an object of the class holds after its constructor and a read of the path, joined over the paths
+	 * returning from the read; null when no path does.
+	 *
 	 * @param non-empty-list<string> $segments
 	 * @param array<string, true> $files
 	 * @param array<string, array{string, string}> $values
@@ -754,9 +753,9 @@ final class TracedComponentChildren implements ComponentChildren
 			: $tree;
 	}
 
-	// The classes the factory the name reads declares it returns, its PHPDoc included, resolved on the class asking.
-
 	/**
+	 * The classes the factory the name reads declares it returns, its PHPDoc included, resolved on the class asking.
+	 *
 	 * @param array<string, true> $files
 	 * @param array<string, true> $absent
 	 * @return list<string>
@@ -797,9 +796,9 @@ final class TracedComponentChildren implements ComponentChildren
 		return $left === $right ? $left : Certainty::MAYBE;
 	}
 
-	// The presence of a child of a child: there only when both are.
-
 	/**
+	 * The presence of a child of a child: there only when both are.
+	 *
 	 * @param Certainty::* $outer
 	 * @param Certainty::* $inner
 	 * @return Certainty::*

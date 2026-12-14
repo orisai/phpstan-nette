@@ -29,8 +29,10 @@ use function is_string;
 final class UiMacroEliminator extends EliminatorVisitor
 {
 
-	// {control $obj} resolves the operand to a component: Latte 2 with an if/else on is_object(),
-	// Latte 3 with a single if (!is_object($ʟ_tmp = ...)) re-assigning the temp.
+	/**
+	 * {control $obj} resolves the operand to a component: Latte 2 with an if/else on is_object(),
+	 * Latte 3 with a single if (!is_object($ʟ_tmp = ...)) re-assigning the temp.
+	 */
 	public const ROLE_DYNAMIC_COMPONENT = 'dynamicComponent';
 
 	public const SHAPE_IS_OBJECT_IF_ELSE = 'isObjectIfElse';

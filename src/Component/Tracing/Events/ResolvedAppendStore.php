@@ -12,10 +12,10 @@ use function is_array;
 use function is_string;
 use function sha1;
 
-// The resolved classes of each append kept in PHPStan's cache directory across runs, valid while every file they were
-// resolved from has its recorded content and every class found absent still is: a warm validation hashes files and
-// reflects and traces nothing; a changed file resolves again only the appends that read it. Salted by the code that
-// resolves them and the configuration types depend on.
+/**
+ * The resolved classes of each append kept in PHPStan's cache directory across runs, valid while the files they were
+ * resolved from and the classes found absent are unchanged; a changed file resolves again only the appends reading it.
+ */
 final class ResolvedAppendStore
 {
 
@@ -61,10 +61,10 @@ final class ResolvedAppendStore
 		return $this->questions->settling(fn (): array => $this->rememberOnce($key, $resolve));
 	}
 
-	// A resolution computed with a question cut beneath it is not stored; computed with no question open it is kept for
-	// the process, as PhpFactsCache keeps facts.
-
 	/**
+	 * A resolution computed with a question cut beneath it is not stored; computed with no question open it is kept for
+	 * the process.
+	 *
 	 * @param callable(): ResolvedAppend $resolve
 	 * @return array{ResolvedAppend, bool}
 	 */

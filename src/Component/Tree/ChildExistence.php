@@ -21,15 +21,13 @@ use function sprintf;
 use function strtolower;
 
 /**
+ * Whether a read of a child path finds it on an object of a class after its constructor, as the component tree and the
+ * adds of first-party code answer it; pending until the end of the run where the answer depends on the adds.
+ *
  * @phpstan-type Partial array{0: Certainty::*, 1: list<string>, 2: Certainty::*|null, 3: list<string>, 4: string, 5: string, 6?: list<string>, 7?: true, 8?: string}
  * @phpstan-import-type PendingProfile from ComponentAdds
  * @phpstan-import-type Subclass from HierarchyAnswer
  */
-// Whether a read of a child path finds it on an object of a class after its constructor, as the component tree and the
-// adds of first-party code answer it. The tree answers in the analysis, the files it read declared to the scope; where
-// the answer depends on the adds (the class's own map open only for what may be added after the constructor), it is
-// pending (ChildExistence::isPending()) until the end of the run judges the adds of every file
-// (ComponentAddsJudgementRule). Shared by the existence rule and every area judging a read of a known class.
 final class ChildExistence
 {
 
@@ -63,8 +61,10 @@ final class ChildExistence
 		$this->sites = $sites;
 	}
 
-	// What the end of the run needs of a class a read pending on it asks about (ComponentAdds::pendingProfile()), sent
-	// once per analysis of a file.
+	/**
+	 * What the end of the run needs of a class a read pending on it asks about (ComponentAdds::pendingProfile()), sent
+	 * once per analysis of a file.
+	 */
 	public function profile(string $className, Scope $scope): void
 	{
 		if (!$scope instanceof CollectedDataEmitter || !$this->sites->firstPending($scope->getFile(), $className)) {
@@ -78,15 +78,10 @@ final class ChildExistence
 		}
 	}
 
-	// The reasons a subclass may hold the path's first name, which its class does not hold (design-rulings.md,
-	// 2026-12-08), with the tip of the closed project's answer where it rules a subclass declaring the factory out. In a
-	// closed project, the counted scanned subclasses declaring its factory, overriding createComponent() or using a trait
-	// the index does not read (which may declare either), each named; in an open project a parent reads only what it or
-	// its parents define, so a concrete class has none, and an abstract class or an interface the generic one (a subclass
-	// elsewhere may declare the factory). Where the index does not answer (a class not scanned), the class is read as
-	// written.
-
 	/**
+	 * The reasons a subclass may hold the path's first name, which its class does not hold, with the tip of the closed
+	 * project's answer where it excludes a subclass declaring the factory.
+	 *
 	 * @return array{list<string>, string|null}
 	 */
 	public function openness(string $className, string $path, Scope $scope): array
@@ -157,13 +152,13 @@ final class ChildExistence
 		return $reasons;
 	}
 
-	// The tree's answer of the path: its presence, the reasons the object may hold children the tree does not name, the
-	// presence were the map closed after the constructor where the adds decide (null otherwise), the reasons a subclass
-	// may hold it (openness()), and the class and path asked; null where the tree has no answer.
-
 	/**
+	 * The tree's answer of the path.
+	 *
 	 * @param list<string> $subclassReasons
-	 * @return Partial|null
+	 * @return Partial|null its presence, the reasons the object may hold children the tree does not name, the presence
+	 *   were the map closed after the constructor where the adds decide (null otherwise), the reasons a subclass may
+	 *   hold it, and the class and path asked; null where the tree has no answer
 	 */
 	public function partial(
 		string $className,
@@ -209,10 +204,10 @@ final class ChildExistence
 		return $partial;
 	}
 
-	// The classes of the child at the path where the tree holds it on every path as objects the trace created, null
-	// otherwise; the files the answer was read from declared to the scope.
-
 	/**
+	 * The classes of the child at the path where the tree holds it on every path as objects the trace created, null
+	 * otherwise; the files the answer was read from declared to the scope.
+	 *
 	 * @return non-empty-list<string>|null
 	 */
 	public function createdClasses(string $className, string $path, Scope $scope): ?array
@@ -237,9 +232,9 @@ final class ChildExistence
 		return $partial[2] !== null;
 	}
 
-	// The answer of a partial one, given what may add the child where it is pending.
-
 	/**
+	 * The answer of a partial one, given what may add the child where it is pending.
+	 *
 	 * @param Partial $partial
 	 * @return array{Certainty::*, list<string>}
 	 */
@@ -262,9 +257,9 @@ final class ChildExistence
 		return [$answered, $reasons];
 	}
 
-	// The tips of the closed project's answers that ruled a subclass declaring the factory out.
-
 	/**
+	 * The tips of the closed project's answers that exclude a subclass declaring the factory.
+	 *
 	 * @param list<Partial> $partials
 	 * @return list<string>
 	 */
@@ -280,10 +275,10 @@ final class ChildExistence
 		return $tips;
 	}
 
-	// The answers of several classes the object may be of: one presence where they agree, maybe where they do not, and
-	// the reasons of the classes that may lack the child.
-
 	/**
+	 * The answers of several classes the object may be of: one presence where they agree, maybe where they do not, and
+	 * the reasons of the classes that may lack the child.
+	 *
 	 * @param non-empty-list<array{Certainty::*, list<string>}> $answers
 	 * @return array{Certainty::*, list<string>}
 	 */
@@ -303,13 +298,17 @@ final class ChildExistence
 		return [$presence === Certainty::UNKNOWN ? Certainty::MAYBE : $presence, $reasons];
 	}
 
-	// The class a name stands for (an alias of the scanned code is its original), so both names answer alike.
+	/**
+	 * The class a name stands for (an alias of the scanned code is its original), so both names answer alike.
+	 */
 	private function canonical(string $className, Scope $scope): string
 	{
 		return $this->finality === null ? $className : $this->finality->canonicalName($className, $scope);
 	}
 
-	// An anonymous class is known only where its declaration is analysed, not at the end of the run.
+	/**
+	 * An anonymous class is known only where its declaration is analysed, not at the end of the run.
+	 */
 	private function isAnonymous(string $className): bool
 	{
 		return !$this->reflectionProvider->hasClass($className)
