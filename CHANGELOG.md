@@ -715,7 +715,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   spawned PHPStan processes, their workers and the core's `diagnose` subprocesses included; the weekly workflow
   `Coverage` merges it over the coverage profiles, uploads it to Coveralls and fails on uncovered code of `src/` that is
   neither marked `@codeCoverageIgnore` with its reason nor in the backlog of `tools/coverage/gaps.json`, which only
-  shrinks ([testing.md](docs/internals/testing.md#coverage));
+  shrinks ([testing.md](docs/internals/testing.md#coverage)), which CI checks on every push (`make coverage-shrink`);
   `make coverage-report` writes the clover and an HTML report
 - The rules that filtered a broad node type (`Expr`, `Stmt`) for a few node classes register for those classes only
   (`MultipleNodeTypesRule`)

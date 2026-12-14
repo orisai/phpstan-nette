@@ -1,22 +1,52 @@
 #!/usr/bin/env php
 <?php declare(strict_types = 1);
 
-// Usage: tools/coverage/check.php <check|report|baseline> <vendor dir> [--base=<gaps.json of the base revision>]
+// Usage: tools/coverage/check.php shrink [--base=<gaps.json of the base revision>]
+//   or: tools/coverage/check.php <check|report|baseline> <vendor dir> [--base=<gaps.json of the base revision>]
 //   [--summary=<file>] [--report=<file>] [--clover=<file>] [--html=<dir>] [--dependents=<executed.json>,...]
 //   <executed.json of each profile>...
 // check: fails on an uncovered gap of src/ the backlog does not hold, on an entry that matches none, and on code marked
 //   untestable without a reason; --summary appends the result as Markdown.
 // report: prints the coverage per namespace and writes every gap with its classification to --report.
 // baseline: rewrites the data file to the gaps of the run, keeping the classifications, new gaps unclassified.
+// shrink: fails when the data file adds an entry to the base revision's or weakens the class of one, without coverage.
 
 use OrisaiCoverage\Gaps;
 
 $root = dirname(__DIR__, 2);
+$dataFile = 'tools/coverage/gaps.json';
 $arguments = array_slice($argv, 1);
 $command = array_shift($arguments);
+$readBacklog = static function (string $path, string $name): array {
+	try {
+		return Gaps::backlog((string) @file_get_contents($path), $name);
+	} catch (RuntimeException $e) {
+		fwrite(STDERR, $e->getMessage() . "\n");
+		exit(2);
+	}
+};
+
+if ($command === 'shrink') {
+	require __DIR__ . '/Gaps.php';
+	$base = preg_match('~^--base=(.+)$~', (string) ($arguments[0] ?? ''), $match) === 1 ? $match[1] : null;
+	$entries = $readBacklog($root . '/' . $dataFile, $dataFile);
+	if ($base === null || !is_file($base)) {
+		printf("%s: %d entries, no base revision to hold the backlog to.\n", $dataFile, count($entries));
+		exit(0);
+	}
+
+	$failures = Gaps::shrinks($entries, $readBacklog($base, 'the base revision\'s ' . $dataFile), $dataFile);
+	foreach ($failures as $failure) {
+		fwrite(STDERR, $failure . "\n");
+	}
+
+	printf("%s: %d entries, %d growing the backlog.\n", $dataFile, count($entries), count($failures));
+	exit($failures === [] ? 0 : 1);
+}
+
 $vendorDir = array_shift($arguments);
 if (!in_array($command, ['check', 'report', 'baseline'], true) || $vendorDir === null) {
-	fwrite(STDERR, "Usage: tools/coverage/check.php <check|report|baseline> <vendor dir> [options] <executed.json>...\n");
+	fwrite(STDERR, "Usage: tools/coverage/check.php shrink [--base=<file>] | <check|report|baseline> <vendor dir> [options] <executed.json>...\n");
 	exit(2);
 }
 
@@ -45,7 +75,6 @@ $readJson = static function (string $file): array {
 };
 
 $config = $readJson(__DIR__ . '/config.json');
-$dataFile = 'tools/coverage/gaps.json';
 $profiles = $config['profiles'];
 
 $runs = array_map($readJson, $runFiles);
@@ -63,11 +92,7 @@ if ($missing !== []) {
 $sourceFiles = Gaps::sourceFiles($root, (string) $config['source']);
 $merged = Gaps::forFiles($root, $sourceFiles, Gaps::unite($runs));
 
-$data = is_file($root . '/' . $dataFile) ? $readJson($root . '/' . $dataFile) : ['gaps' => []];
-$entries = [];
-foreach ($data['gaps'] as $entry) {
-	$entries[(string) $entry['key']] = $entry;
-}
+$entries = is_file($root . '/' . $dataFile) ? $readBacklog($root . '/' . $dataFile, $dataFile) : [];
 
 $executable = 0;
 $covered = 0;
@@ -164,10 +189,7 @@ if ($command === 'baseline') {
 
 $baseEntries = null;
 if ($options['base'] !== null && is_file($options['base'])) {
-	$baseEntries = [];
-	foreach ($readJson($options['base'])['gaps'] ?? [] as $entry) {
-		$baseEntries[(string) $entry['key']] = $entry;
-	}
+	$baseEntries = $readBacklog($options['base'], "the base revision's " . $dataFile);
 }
 
 $result = Gaps::check($merged['gaps'], $entries, $baseEntries, $unexplained, $dataFile);

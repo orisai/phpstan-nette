@@ -120,6 +120,12 @@ coverage-gaps: ## Check every uncovered gap of the merged COVERAGE_RUNS (default
 	git show "$(COVERAGE_BASE):tools/coverage/gaps.json" > $(COVERAGE_DIR)/gaps.base.json 2> /dev/null || rm -f $(COVERAGE_DIR)/gaps.base.json
 	$(PRE_PHP) tools/coverage/check.php check vendor --base=$(COVERAGE_DIR)/gaps.base.json $(if $(COVERAGE_SUMMARY),--summary=$(COVERAGE_SUMMARY)) $(COVERAGE_RUNS)
 
+coverage-shrink: ## Check tools/coverage/gaps.json only shrinks against BASE (default the merge base with origin/v1.x), without coverage data
+	git rev-parse -q --verify "$(COVERAGE_BASE)^{commit}" > /dev/null || { echo "No base revision \"$(COVERAGE_BASE)\" to hold the backlog to."; exit 1; }
+	mkdir -p $(COVERAGE_DIR)
+	git show "$(COVERAGE_BASE):tools/coverage/gaps.json" > $(COVERAGE_DIR)/gaps.base.json 2> /dev/null || rm -f $(COVERAGE_DIR)/gaps.base.json
+	$(PRE_PHP) tools/coverage/check.php shrink --base=$(COVERAGE_DIR)/gaps.base.json
+
 coverage-report: ## Print the coverage of COVERAGE_RUNS per namespace, write the gaps with their classes to var/coverage/gaps.json, clover.xml and html/: [DEPENDENTS=<executed.json>,…]
 	$(PRE_PHP) tools/coverage/check.php report vendor --report=$(COVERAGE_DIR)/gaps.json --clover=$(COVERAGE_DIR)/clover.xml --html=$(COVERAGE_DIR)/html $(if $(DEPENDENTS),--dependents=$(DEPENDENTS)) $(COVERAGE_RUNS)
 

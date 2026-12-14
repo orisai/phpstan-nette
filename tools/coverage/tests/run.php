@@ -196,5 +196,42 @@ $test('a statement spanning lines is covered by any of its lines, a function and
 	}
 });
 
+$shrinks = static fn (array $entries, array $base): array => Gaps::shrinks($entries, $base, 'tools/coverage/gaps.json');
+
+$test('a backlog that shrinks or stays passes the shrink check', static function () use ($shrinks, $same, $entry): void {
+	$base = $entry('A::a#1', 'missing-test') + $entry('A::b#2', 'unclassified') + $entry('A::c#3', 'dead');
+	$same([], $shrinks($base, $base));
+	$same([], $shrinks($entry('A::a#1', 'missing-test'), $base));
+	$same([], $shrinks($entry('A::b#2', 'missing-test') + $entry('A::c#3', 'missing-test'), $base));
+});
+
+$test('an entry the base lacks fails the shrink check, named', static function () use ($shrinks, $same, $contains, $entry): void {
+	$failures = $shrinks($entry('A::a#1', 'missing-test') + $entry('A::new#9', 'missing-test'), $entry('A::a#1', 'missing-test'));
+	$same(1, count($failures));
+	$contains("lists A::new#9, which the base revision's backlog does not hold", $failures[0]);
+});
+
+$test('a class saying less of its gap than on the base fails the shrink check', static function () use ($shrinks, $same, $contains, $entry): void {
+	$failures = $shrinks($entry('A::a#1', 'unclassified'), $entry('A::a#1', 'dead'));
+	$same(1, count($failures));
+	$contains('classifies A::a#1 as unclassified, the base revision as dead', $failures[0]);
+	$contains('unknown class "defensive"', $shrinks($entry('A::a#1', 'defensive'), $entry('A::a#1', 'dead'))[0]);
+});
+
+$test('a malformed data file fails', static function () use ($same): void {
+	foreach (['', '[]', '{"gaps": {"a": {}}}', '{"gaps": [{"key": "A::a#1"}]}', '{"gaps": [{"key": "A::a#1", "class": "dead"}, {"key": "A::a#1", "class": "dead"}]}'] as $json) {
+		try {
+			Gaps::backlog($json, 'gaps.json');
+			$failure = null;
+		} catch (RuntimeException $e) {
+			$failure = $e->getMessage();
+		}
+
+		$same(true, is_string($failure) && strpos($failure, 'gaps.json') !== false, $json);
+	}
+
+	$same(['A::a#1'], array_keys(Gaps::backlog('{"gaps": [{"key": "A::a#1", "class": "dead"}]}', 'gaps.json')));
+});
+
 printf("%d passed, %d failed\n", $passed, $failed);
 exit($failed === 0 ? 0 : 1);

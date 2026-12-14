@@ -35,6 +35,9 @@ final class Gaps
 
 	public const BaselineClasses = ['missing-test', 'dead', 'unclassified'];
 
+	/** How much a class says of its gap: an entry may change only to a class that says as much or more. */
+	private const ClassWeight = ['unclassified' => 0, 'missing-test' => 1, 'dead' => 1];
+
 	/**
 	 * @param array<int, true> $executed
 	 * @return array{executable: int, covered: int, lines: list<int>, uncovered: list<int>, unexplained: list<int>, gaps: list<array{key: string, scope: string, file: string, start: int, end: int, lines: int}>}
@@ -543,13 +546,9 @@ final class Gaps
 				continue;
 			}
 
-			if ($baseEntries !== null && !in_array((string) ($baseEntries[$entryOf[$key]]['class'] ?? ''), self::BaselineClasses, true)) {
-				$failures[] = $failure + ['message' => sprintf(
-					"%s lists %s, which the base revision's backlog does not hold; the backlog only shrinks:\n"
-					. '  add a test that executes it, delete it when it is dead, or mark it untestable at the code, then remove the entry.',
-					$dataFile,
-					$at,
-				)];
+			$grown = $baseEntries === null ? null : self::grown($entryOf[$key], $class, $baseEntries, $dataFile, $at);
+			if ($grown !== null) {
+				$failures[] = $failure + ['message' => $grown];
 				continue;
 			}
 
@@ -583,6 +582,89 @@ final class Gaps
 		ksort($counts);
 
 		return ['failures' => $failures, 'counts' => $counts, 'lines' => $lines];
+	}
+
+	/**
+	 * The entries of the data file that make the backlog grow against the base revision's.
+	 *
+	 * @param array<string, array<string, mixed>> $entries the entries of the data file, by key
+	 * @param array<string, array<string, mixed>> $baseEntries the entries of the data file on the base revision
+	 * @return list<string> a message per entry
+	 */
+	public static function shrinks(array $entries, array $baseEntries, string $dataFile): array
+	{
+		$failures = [];
+		foreach ($entries as $key => $entry) {
+			$class = (string) ($entry['class'] ?? '');
+			$at = $key . (isset($entry['at']) ? ' (' . $entry['at'] . ')' : '');
+			$failure = in_array($class, self::BaselineClasses, true)
+				? self::grown($key, $class, $baseEntries, $dataFile, $at)
+				: sprintf('%s classifies %s with the unknown class "%s"; the classes are %s.', $dataFile, $at, $class, implode(', ', self::BaselineClasses));
+			if ($failure !== null) {
+				$failures[] = $failure;
+			}
+		}
+
+		return $failures;
+	}
+
+	/**
+	 * The entries of a data file, by key.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 * @throws RuntimeException when the file is no list of entries with a key each, every key once
+	 */
+	public static function backlog(string $json, string $file): array
+	{
+		$data = json_decode($json, true);
+		if (!is_array($data) || !isset($data['gaps']) || !is_array($data['gaps']) || array_values($data['gaps']) !== $data['gaps']) {
+			throw new RuntimeException(sprintf('%s is no object with the list "gaps".', $file));
+		}
+
+		$entries = [];
+		foreach ($data['gaps'] as $index => $entry) {
+			if (!is_array($entry) || !is_string($entry['key'] ?? null) || !is_string($entry['class'] ?? null)) {
+				throw new RuntimeException(sprintf('Entry %d of %s has no string "key" and "class".', $index, $file));
+			}
+
+			if (isset($entries[$entry['key']])) {
+				throw new RuntimeException(sprintf('%s lists %s twice.', $file, $entry['key']));
+			}
+
+			$entries[$entry['key']] = $entry;
+		}
+
+		return $entries;
+	}
+
+	/**
+	 * Why an entry makes the backlog grow against the base revision's, null when it does not.
+	 *
+	 * @param array<string, array<string, mixed>> $baseEntries
+	 */
+	private static function grown(string $key, string $class, array $baseEntries, string $dataFile, string $at): ?string
+	{
+		$baseClass = (string) ($baseEntries[$key]['class'] ?? '');
+		if (!in_array($baseClass, self::BaselineClasses, true)) {
+			return sprintf(
+				"%s lists %s, which the base revision's backlog does not hold; the backlog only shrinks:\n"
+				. '  add a test that executes it, delete it when it is dead, or mark it untestable at the code, then remove the entry.',
+				$dataFile,
+				$at,
+			);
+		}
+
+		if (self::ClassWeight[$class] < self::ClassWeight[$baseClass]) {
+			return sprintf(
+				'%s classifies %s as %s, the base revision as %s: an entry keeps a class that says as much of its gap.',
+				$dataFile,
+				$at,
+				$class,
+				$baseClass,
+			);
+		}
+
+		return null;
 	}
 
 	/**

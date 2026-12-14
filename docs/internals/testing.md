@@ -304,6 +304,8 @@ splits files between workers) is marked where it is, with the reason in a few wo
   for its PHP; the profile `default-8.3` is the primary dependencies resolved on PHP 8.3.
 - `make coverage-gaps [COVERAGE_RUNS="<executed.json> ..."] [BASE=<rev>] [COVERAGE_SUMMARY=<file>]` runs the check
   alone; the summary appends the result as Markdown.
+- `make coverage-shrink [BASE=<rev>]` checks in seconds, without coverage data, that the backlog adds no entry and
+  weakens no class against the base revision; the `Coverage backlog` job of CI runs it on every push and pull request.
 - `make coverage-report [DEPENDENTS=<executed.json>,...]` prints the coverage per namespace and writes
   `var/coverage/gaps.json` (every gap with its class), `clover.xml` and `html/`. With `DEPENDENTS`, the report also
   names the gaps the dependent packages' suites execute.
@@ -317,6 +319,8 @@ splits files between workers) is marked where it is, with the reason in a few wo
 ### The backlog
 
 - An entry is `{"key": "<key>", "class": "missing-test|dead|unclassified", "reason": "<the test it is owed>"}`.
+- An entry's class changes only to one that says as much of its gap: `unclassified` to `missing-test` or `dead`, and
+  between those two.
 - `at` is the gap's position, informative only; an entry may carry `effort` (S, M, L) and `priority` (1 certainty and
   soundness, 2 behaviour, 3 diagnostics).
 - A gap's key is `<Class>::<method>#<hash>`, the hash of the method's name and the code of the gap's lines; comments,
