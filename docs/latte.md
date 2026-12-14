@@ -1,0 +1,462 @@
+# Latte
+
+Every `.latte` file is compiled with the installed Latte (2.11, 3.0 or 3.1) and analysed like a `.php` file, with
+errors on the template's lines; PHPStan's own rules (`variable.undefined`, `method.notFound`, …) work there. Templates
+are linked to the presenters and controls rendering them, which type their variables, filters and functions. Back to
+the [guide](README.md).
+
+## Set up
+
+Enable it with `latte` in `fileExtensions` and `orisai.nette.latte.enabled: true` ([options](README.md#latte-options)).
+Presenter templates are linked through the presenter mapping of the container `templateFactoryContainerLoader`
+returns; without it only through [discovery formulas](#discovery-formulas), and a presenter whose name cannot be
+resolved is not reported.
+
+## What is analysed
+
+- `{templateType}`, `{varType}`, `{parameters}` and typed `{define}` parameters type the template; the `@var` of a
+  `{templateType}` class's property is read with the `use` statements of the file declaring it.
+- `{include}`, `{extends}`, `{layout}`, `{import}` and `{embed}` pass types between templates, checked against what the
+  target declares (`{include block from 'file'}` against the file and the block). An unpacked argument (`...$args`)
+  provides the keys its array shape proves, a key expression the constant string its type proves; arguments whose
+  names their types do not prove make a declared variable possibly missing.
+- Filters and functions are checked against their real signatures: [your engine](#filters-functions-and-tags),
+  [render-time registrations](#render-time-filters-and-functions), [template customs](#template-customs).
+- The template factory's variables (`$control`, `$presenter`, `$user`, `$baseUrl`, `$basePath`, `$flashes`) are
+  provided where the factory provides them, in the template class it creates. A control's `$presenter` (set only
+  while attached) and, without `templateFactoryContainerLoader`, `$user`, `$baseUrl`, `$basePath` are null with
+  nette/application 3.1 and possibly undefined from 3.2; so is a presenter's `#[TemplateVariable]` property.
+- Tags follow the installed Latte: Latte 3-only tags (`{linkBase}`, `{templatePrint}`) work there, Latte 2 tags Latte 3
+  dropped (`{includeblock}`, `{status}`, `{use}`, `{ifCurrent}` with nette/application 3.3) are compile errors.
+- An error caused by generated code carries a tip naming the filter or tag that produced it. PHPStan's unused-variable
+  rules see only what the template writes, not the variables Latte binds by itself (`$iterator`, `$form`, …).
+
+## Call-site narrowing
+
+With `narrowing.enabled`, an included template is analysed with the types proven at each `{include}`, not only with its
+own declarations. The store (`narrowing.storePath`, one file per including template) is versioned like a baseline:
+written by ordinary runs, committed with the change that moved it, conflicts resolved by regenerating it.
+
+A type proven in one run feeds the next run, so a change travels one include per run. Every run rewriting the store
+reports it as the non-ignorable `orisai.nette.latte.narrowingStoreChanged`, whose tip says how many runs are left at
+most:
+
+```
+The Latte narrowing store changed for 2 including templates: app/a.latte, app/b.latte. Run PHPStan again until this
+error is gone, then commit the regenerated store files.
+```
+
+- Run plain `vendor/bin/phpstan analyse` until the error is gone, then commit the directory. In CI a store that does
+  not match the code fails the run (content is compared, not the git state).
+- A missing or outdated entry falls back to the template's own declarations.
+- The file of a deleted template is removed by the next run; a template moved out of the analysed paths keeps its file
+  until it is deleted.
+
+## Filters, functions and tags
+
+Filters, functions and tags are read from your engine: the container's `Nette\Bridges\ApplicationLatte\ILatteFactory`
+with `orisai.nette.dic.containerLoader`, else the file `orisai.nette.latte.engineLoader` returns:
+
+```php
+<?php declare(strict_types = 1);
+
+require __DIR__ . '/../../vendor/autoload.php';
+
+$latte = new Latte\Engine();
+$latte->addFilter('money', [App\Latte\Filters::class, 'money']);
+
+return $latte;
+```
+
+- On Latte 3 everything the engine's extensions register counts (tags, `n:` attributes, filters, functions,
+  providers) and templates compile with the engine's strict types and parsing. Without an engine source, Latte's own,
+  the Nette UI, forms, translator and cache extensions are used, strict types off.
+- Filter loaders are asked for every filter name a template uses that nothing registers; when the templates cannot be
+  scanned, a filter nobody registers is `orisai.nette.latte.possiblyUnknownFilter`.
+- A filter or function registered as an anonymous closure is known, but its arguments and result are `mixed`: register
+  a method or a named function to have them checked.
+- An extension is identified by its package version, your own by every PHP file in its class's directory and below:
+  keep your extensions in a directory of their own. A directory that cannot be read is
+  `orisai.nette.latte.customsHarvest`.
+
+## Render-time filters and functions
+
+With discovery on, a filter or function a presenter or control registers on its template before rendering
+(`$template->addFilter()`, `addFunction()`, also on `getLatte()`) is known in the templates it renders and everything
+those include, import, embed or use as a layout. It is found in `action*()`, `render*()`, `beforeRender()`,
+`startup()`, `createTemplate()` overrides, base classes, traits and helper methods.
+
+- A presenter renders the template of its action's view: `actionEdit()` and `renderEdit()` reach `edit.latte`,
+  `actionAdd()` only by `setView('edit')`, `changeAction('edit')` or `switch('edit')`. A control renders where its
+  `render*()` calls `$template->render()`.
+- Registered on every path reaching a template: known. On some paths only (in a condition, a signal, some actions or
+  some renderers of a shared template): `orisai.nette.latte.possiblyUnknownFilter`,
+  `orisai.nette.latte.possiblyUnknownFunction`, naming a path lacking it. Only after the render:
+  `orisai.nette.latte.unknownFilter`, naming the method.
+- A condition on the presenter's own action or view (`$this->getAction() === 'list'`) is decided per path. A redirect,
+  a forward, `error()`, `terminate()`, `sendResponse()`, `throw` and the methods of PHPStan's
+  `earlyTerminatingMethodCalls` end a path. Conditions in the template are not related to the paths.
+- A dynamic name (`addFilter($name, …)`) or a filter loader on the template's engine can be any name: an otherwise
+  unknown name is reported as possibly unknown, naming the registration.
+- A registered name replaces one of your engine, Latte or PHP; one of the `{templateType}` class replaces both.
+- Calls are checked against the registered callable (a closure by its native types); renderers registering a name with
+  different callables each have their call checked, the tip naming the renderer.
+
+## Template variables assigned in PHP
+
+With discovery on, what a presenter or control assigns to its template before rendering is the template's variables,
+typed by the assigned values:
+
+```php
+public function actionDetail(int $id): void
+{
+	$this->template->article = $this->articles->get($id);
+	if ($this->getUser()->isAllowed('article', 'edit')) {
+		$this->template->editLink = $this->link('edit', $id);
+	}
+}
+```
+
+```latte
+{$article->getTitle()}
+{ifset $editLink}<a href="{$editLink}">edit</a>{/ifset}
+```
+
+- Read are `$template->x = …`, `??=`, element writes, `setParameters([...])`, `add('x', …)` and the parameters of
+  `render($file, [...])`/`renderToString($file, [...])`, along the same paths as render-time filters.
+- Assigned on every path: defined, typed as the union. On some paths only: `orisai.nette.latte.possiblyUndefinedVariable`,
+  naming a path lacking it; check it with `{ifset}`, `isset()` or `??`. Only after the render: `variable.undefined`.
+  A dynamic name (`$template->$name = …`, `setParameters($values)`) makes an undefined variable possibly undefined.
+- Types are PHPStan's types in the assigning method, with literal types and narrowing (`$this->template->wide = true`
+  makes a condition on it always true). A method inherited from a parent is typed in the parent.
+- Calls are followed with their arguments: what a helper, a service of a known class or an object you create does to a
+  template it is handed counts on the caller's template, vendor code too. A template handed to code the analysis does
+  not read (an unknown service, a dynamic call, an interface without a known implementation, `extract()`) or stored
+  where it is not followed can have any variable afterwards: an undefined one is possibly undefined, naming the call;
+  so are its filters, functions and tags.
+- A callback handed to a call may run there, later or never: what it assigns is possibly defined. A SmartObject event
+  the renderer calls runs the handlers its own class appends.
+- A class rendering through a Latte engine of its own (a mailer, a PDF builder) is a renderer too: its render's
+  parameters are the variables, the engine's filters count. A partly literal file path (`__DIR__ . '/pdf/' . $type .
+  '.latte'`) links every existing template it matches (up to 64) as possibly rendered.
+- A PHP file outside classes (a script) is a renderer when it calls a [template locator](#template-locators), creates
+  an engine or a template: its top level and each function it does not call are ways of their own. A file it includes
+  is not followed.
+- A template declaring `{templateType}` or `{parameters}` keeps its declared variables only. A renderer whose template
+  class is your own class declares its variables there: every public property (the factory's variables included) is
+  a variable, assigned or not; a property no render assigns is reported at the render
+  ([typed template properties](#typed-template-properties)).
+- A template rendered in several ways (a layout, a partial) has a variable defined only where every way assigns it.
+
+### Generic renders
+
+A method taking the template in a parameter (`show(Template $t)`) renders what its callers pass. In a project, and for
+a private method, its template has what its callers assign: a variable one caller assigns and another does not might
+not be defined, naming the latter. Tag a method that renders or passes on the template its callers give it:
+
+```php
+/** @orisai-latte-generic-render $t */
+public function show(Template $t): void
+```
+
+- One tag per parameter. In a library, the template keeps its own findings and each call reports the variables the
+  template reads that the caller does not assign (`orisai.nette.latte.callerUndefinedVariable`,
+  `orisai.nette.latte.callerPossiblyUndefinedVariable`).
+- In a project a chain of tagged methods (`relay()` calling `show()`) has what the outermost callers assign; an untagged
+  method ends the chain.
+- A tag naming no parameter, a parameter that is no template, or one the method neither renders nor passes on is
+  `orisai.nette.latte.genericRender`; a promoted constructor parameter is not covered. A coding standard restricting
+  annotations needs the tag allowed.
+
+## Typed template properties
+
+With `checkUninitializedProperties: true`, PHPStan reports every property of a template class without a default as
+`property.uninitialized`. The library answers that from the render paths instead (needs Latte and discovery):
+
+- A property every render assigns before rendering is initialised. A render path is a presenter's lifecycle for one
+  action, or a control's `render<Name>()`; assignments count as for [template variables](#template-variables-assigned-in-php),
+  plus what the template factory writes where the property's type accepts it (`$user`, `$baseUrl`, `$basePath` only
+  with `templateFactoryContainerLoader`).
+- A template created at a call site (`createTemplate($this, FooTemplate::class)`, `$this->createTemplate(Foo::class)`,
+  `new FooTemplate($latte)`) is judged by what happens to that object up to each render of it.
+- A missing assignment is reported where the template is rendered — the `render()`/`renderToString()`/`renderToFile()`
+  call, for a presenter its `render<View>()`, else `action<View>()`, else the entry action, else the class:
+
+```
+Template property ArticleTemplate::$article is not assigned on any render path of ArticlePresenter.
+(orisai.nette.latte.templatePropertyUninitialized)
+
+Template property ArticleTemplate::$article might not be assigned: render path action 'edit' of
+ArticlePresenter does not always assign it.
+(orisai.nette.latte.templatePropertyPossiblyUninitialized)
+```
+
+- A certain finding becomes possible where a file outside the render paths may write the property. A control rendered
+  outside a presenter has no `$presenter`: possible at its render, certain where no code attaches it and the container
+  creates none.
+- A property of a shared base template class is judged per concrete template class.
+- Before nette/application 3.2.7 the factory assigns its variables whatever the type: a type rejecting the value is
+  `orisai.nette.latte.templatePropertyFactoryTypeError`.
+- What the analysis cannot follow keeps PHPStan's `property.uninitialized`: a template class code outside the renderers
+  may create, a creation with a non-constant class, a template stored or handed to unread code, a per-action template
+  class, `$presenter` of a control created outside a `createComponent<Name>()`, a template handed in as a parameter
+  (the parameter type is a contract of the callers). Where your code causes it, a note marks the site
+  (`orisai.nette.latte.templatePropertiesNotFollowed`), its tip saying what would make it followable.
+- A property with a default, a static, promoted or readonly one, and one the class's constructor writes, is never judged.
+
+To drop a blanket `ignoreErrors` entry for `property.uninitialized` in template classes, remove it and run once: what
+remains is what the library cannot prove (often `$presenter`/`$user`/`$baseUrl`/`$basePath` of a shared base class,
+which `templateFactoryContainerLoader` settles); ignore those by file.
+
+## Vendor code
+
+Vendor code your renderer runs (a library base class's `startup()`, `render()`, `createTemplate()`, a method handed the
+template) is read for what it does to the template. Calls inside it resolve on your class. Nothing inside vendor is
+reported.
+
+- nette/application's and nette/component-model's own classes are not read: their lifecycle is modelled, every other
+  method of theirs leaves the template as it is.
+- Vendor code is read as PHP 8. A body that cannot be read (an extension's class, evaluated code, an unparsable file),
+  more than eight vendor calls deep or past 512 vendor bodies in one class leaves the template open.
+- Updating a package a result depends on re-analyses the affected templates.
+
+## Template locators
+
+A library rendering templates by name (`createMessage('welcome', $params)`) builds the path from configuration the
+analysis cannot read. Share your application's code: implement `OriPhpstan\Nette\Latte\Locator\TemplateLocator` and tag
+the service `orisai.nette.latte.templateLocator`.
+
+```php
+final class MailTemplateLocator implements TemplateLocator
+{
+
+	public function getCalls(): array
+	{
+		return ['Acme\Mail\Postman::createMessage'];
+	}
+
+	public function locate(LocatorCall $call): ?LocatedTemplates
+	{
+		$directory = MailConfig::TEMPLATE_DIR;
+		$name = $call->getStringArgument(0);
+		if ($name === null) {
+			$call->dependsOnDirectoryListing($directory);
+
+			return new LocatedTemplates([$directory . '/*.latte'], 1, true);
+		}
+
+		return new LocatedTemplates([$directory . '/' . $name . '.latte'], 1, true);
+	}
+
+}
+```
+
+- `getCalls()` lists the methods (`Class::method`, the class or a subclass). `locate()` answers with the files
+  (absolute, `*` in a file name), the position of the argument holding the template parameters, and whether the
+  template factory sets the template up (`true`) or a bare engine renders it; `null` when it cannot tell.
+- A located file that does not exist is `orisai.nette.latte.templateMissing`, a call it cannot locate
+  `orisai.nette.latte.fileDiscoveryOpaque`.
+- The application's classes may not load inside PHPStan: read their constants through `getReflectionProvider()`.
+- A locator must be pure. Declare every other file it reads (`dependsOnFile()`) and directory it lists
+  (`dependsOnDirectoryListing()`).
+
+## Template customs
+
+A template declaring `{templateType}` gets that class's public methods tagged `@filter` or `@function` (or, with
+PHPStan's `phpVersion` 8.0+, `#[TemplateFilter]`/`#[TemplateFunction]`) as its own filters and functions, as Latte's
+`processParams()` registers them: Latte 3.0 reads attributes and tags, 3.1 attributes only. They apply only to
+templates declaring that class.
+
+```php
+final class ProductTemplate extends Template
+{
+
+	/** @filter */
+	public function price(int $cents): string
+	{
+		return number_format($cents / 100, 2);
+	}
+
+}
+```
+
+## Discovery formulas
+
+Templates are linked to their renderers through `setFile()`, `render($file)`, `renderToString($file)` and Nette's
+`formatTemplateFiles()`/`formatLayoutTemplateFiles()`. An override of either, or a control method deriving its path by
+convention, needs a formula, keyed by the class (or trait) declaring the method:
+
+```neon
+parameters:
+	orisai:
+		nette:
+			latte:
+				discovery:
+					formulas:
+						App\Presentation\TemplateLocator: samedir-single
+						App\Component\BaseControl: dirname-lcfirst
+						App\Component\BaseGridControl:
+							formula: dirname-templates-lcfirst-fallback
+							sharedFallback: '@@grid.latte'
+						App\Component\ArticleControl:
+							formula: dirname-property-lcfirst
+							nameProperty: layout
+```
+
+For a presenter `app/Ui/Admin/UserPresenter.php` (view `edit`) and a control `app/Ui/UserGrid.php`:
+
+| Formula | Derives | Example |
+|---|---|---|
+| `vendor-two-candidate` | `<dir>/templates/<Presenter>/<view>.latte`, then `<dir>/templates/<Presenter>.<view>.latte`; `<dir>` one level up without `templates/`; with neither, `<dir>/<view>.latte` (nette/application 3.2.3+) | `app/Ui/Admin/templates/User/edit.latte` |
+| `vendor-layout-walk` | `@layout.latte` and every literal `setLayout()`: `<dir>/templates/<Presenter>/@layout.latte`, `<dir>/templates/<Presenter>.@layout.latte`, then `templates/@layout.latte` upwards; without `templates/`, `<dir>/@layout.latte` upwards (3.2.3+) | `app/Ui/Admin/templates/User/@layout.latte` |
+| `samedir-single` | `<dir>/<Presenter>.<view>.latte` | `app/Ui/Admin/User.edit.latte` |
+| `dirname-lcfirst` | `<dir>/<lcfirst class name>.latte` | `app/Ui/userGrid.latte` |
+| `dirname-templates-lcfirst` | `<dir>/templates/<lcfirst class name>.latte` | `app/Ui/templates/userGrid.latte` |
+| `dirname-templates-lcfirst-fallback` | as above, or `<declaring dir>/templates/<sharedFallback>` when that does not exist | `app/Ui/templates/@grid.latte` |
+| `dirname-property-lcfirst` | `<dir>/<default of the nameProperty property>.latte`; for `null`, `<dir>/<lcfirst directory name>.latte` | `app/Ui/default.latte` |
+
+A leading `@` in a value is written `@@`. `nameProperty` is read from the rendered class. A method whose whole body is
+`return <path>;` with a static path (literals, `__DIR__`, concatenation) needs no formula. An override without either is
+`orisai.nette.latte.fileDiscoveryOpaque` and never guessed (an abstract method is not reported, its implementations
+are).
+
+## Debugging
+
+Call the functions bare in a template, all reporting `orisai.nette.latte.debugDump`:
+
+```latte
+{do dumpLatteIncluders()}
+{do dumpLatteVarOrigin($user)}
+{do dumpLatteDiscovery(\App\Presentation\Home\HomePresenter::class)}
+```
+
+- `dumpLatteIncluders()` – every `{include}`, `{extends}`, `{import}`, `{embed}` and `{sandbox}` site reaching the
+  template, with its number of contexts
+- `dumpLatteVarOrigin($var)` – the variable's type in every context and where it comes from (`declared`, `arg`,
+  `captured`, `topLevel`, `default`)
+- `dumpLatteCustoms()` – the filters, functions and tags of your engine, its loaders and the `{templateType}`
+- `dumpLatteRenderFacts(Foo::class)`, `dumpLattePairing(Foo::class)`, `dumpLatteDiscovery(Foo::class)` – what a
+  renderer assigns, sets and registers on each render path; the template class it renders with and why; its views,
+  candidate files and layouts. These take a `::class` constant and work from PHP too
+  (`use function OriPhpstan\Nette\Latte\Testing\dumpLatteDiscovery;`).
+
+## Findings
+
+"Discovery" marks findings that need `discovery.enabled`; "PHP" those reported in the renderer's PHP code.
+
+| What is reported | Identifier | Notes |
+|---|---|---|
+| Template that does not compile, or compiled code the PHP version does not parse | `orisai.nette.latte.parseError` | also an exception thrown by Latte or an extension |
+| Unknown tag or `n:` attribute | `orisai.nette.latte.unknownMacro` | its arguments are not analysed |
+| Unknown filter, or engine function without a declaration | `orisai.nette.latte.unknownFilter` | |
+| Filter or function registered on some paths only, or by a dynamic name | `orisai.nette.latte.possiblyUnknownFilter`, `orisai.nette.latte.possiblyUnknownFunction` | names the path or the registration; discovery |
+| Tag on the engine of some paths only, or of the configured engine missing on an engine of its own | `orisai.nette.latte.possiblyUnknownMacro` | discovery |
+| Variable assigned in PHP on some paths only, by a dynamic name, or a factory variable that may be unset | `orisai.nette.latte.possiblyUndefinedVariable` | names a path lacking it; discovery |
+| Variable a caller of a generic render does not assign | `orisai.nette.latte.callerUndefinedVariable`, `orisai.nette.latte.callerPossiblyUndefinedVariable` | at the call; [generic renders](#generic-renders) |
+| Malformed `@orisai-latte-generic-render` | `orisai.nette.latte.genericRender` | |
+| Typed template property not assigned on any / on some render paths (PHP) | `orisai.nette.latte.templatePropertyUninitialized`, `orisai.nette.latte.templatePropertyPossiblyUninitialized` | `checkUninitializedProperties`; discovery |
+| Typed template property rejecting a factory variable before nette/application 3.2.7 (PHP) | `orisai.nette.latte.templatePropertyFactoryTypeError` | |
+| Template object the analysis cannot follow (PHP) | `orisai.nette.latte.templatePropertiesNotFollowed` | a note |
+| Unknown class in `{templateType}` or `{varType}` | `orisai.nette.latte.unknownType` | |
+| Include, extends or layout target not statically known | `orisai.nette.latte.dynamicInclude`, `orisai.nette.latte.dynamicExtends` | |
+| Included file does not exist or is excluded | `orisai.nette.latte.unknownInclude` | a template outside `paths` is read, never reported in |
+| Included block in no reachable template / possibly in a template outside the analysis | `orisai.nette.latte.unknownBlock`, `orisai.nette.latte.possiblyUnknownBlock` | |
+| Include cycle | `orisai.nette.latte.includeCycle` | |
+| Include passing a type the target does not accept | `orisai.nette.latte.includeTypeMismatch` | |
+| Include missing a declared variable / on some paths | `orisai.nette.latte.includeMissingVariable`, `orisai.nette.latte.includePossiblyMissingVariable` | `includeIsolation` widens it |
+| `{varType}` repeating / narrowing / contradicting the native declaration | `orisai.nette.latte.duplicateDeclaration`, `orisai.nette.latte.narrowingOverride`, `orisai.nette.latte.impossibleOverride` | `allowNarrowingOverride` |
+| Mid-file `{varType}` not above an assignment / naming another variable / none of them | `orisai.nette.latte.varTypeMisplaced`, `orisai.nette.latte.varTypeDifferentVariable`, `orisai.nette.latte.varTypeVariableNotFound` | |
+| `{varType}` conflicting with the native / PHPDoc type of the assigned expression | `orisai.nette.latte.varTypeNativeType`, `orisai.nette.latte.varTypeType` | `reportAnyTypeWideningInVarType`, `reportWrongPhpDocTypeInVarType` |
+| Filter / function spelled in another case than registered | `orisai.nette.latte.filterCaseMismatch`, `orisai.nette.latte.functionCaseMismatch` | breaks on Latte 3 / 3.1 |
+| Template writing `$this->…` of the compiled class | `orisai.nette.latte.internalAccess` | |
+| Deprecation raised by Latte while compiling | `orisai.nette.latte.deprecated` | |
+| Broken invariant of the analysis | `orisai.nette.latte.internalError` | please report it |
+| Engine extension directory that cannot be read | `orisai.nette.latte.customsHarvest` | once |
+| Template class conflict / not statically resolvable (PHP) | `orisai.nette.latte.pairingConflict`, `orisai.nette.latte.pairingOpaque` | on the class |
+| Template file not resolvable (PHP) | `orisai.nette.latte.fileDiscoveryOpaque` | [formulas](#discovery-formulas) |
+| `setView()` or another template write without effect (PHP) | `orisai.nette.latte.ineffectiveTemplateMutation` | |
+| `{templateType}` other than the renderer's template class | `orisai.nette.latte.templateTypeMismatch` | discovery |
+| View without a template file | `orisai.nette.latte.templateMissing` | discovery |
+| `setView()` / `changeAction()` naming a view or action without a template (PHP) | `orisai.nette.latte.viewMissing`, `orisai.nette.latte.actionMissing` | literal names only |
+| Template setup only on paths that redirect or send another response (PHP) | `orisai.nette.latte.unsentTemplateSetup`, `orisai.nette.latte.possiblyUnsentTemplateSetup` | at the write |
+| Linked template without `{templateType}` | `orisai.nette.latte.templateTypeRequired` | `templateTypeRequired` |
+| Template nothing renders, includes or uses as a layout | `orisai.nette.latte.orphanTemplate` | advisory; its render-dependent findings are not reported |
+| `{control}`, `{link}`, `{snippet}`, … where no control renders the template / where one renderer gives none | `orisai.nette.latte.providerUnavailable`, `orisai.nette.latte.providerPossiblyUnavailable` | discovery |
+| Debugging output | `orisai.nette.latte.debugDump` | |
+| Narrowing store rewritten | `orisai.nette.latte.narrowingStoreChanged` | non-ignorable |
+
+## Forms in templates
+
+With Forms, Latte and discovery on, the forms a template's renderers build check the controls it names. Inside `{form}`,
+`$form` is the paired form and `{input}`, `{label}`, `n:name`, `{formContainer}` type their control.
+
+```latte
+{form form}
+	{foreach $form['rows']->getContainers() as $id => $row}
+		{formContainer rows-{$id}}
+			{input nmae}       {* Control 'rows.*.nmae' does not exist on form 'form' (App\OrderControl). *}
+			{label remove /}   {* Control 'rows.*.remove' on form 'form' is a Nette\Forms\Controls\SubmitButton, which renders no label (App\OrderControl). *}
+		{/formContainer}
+	{/foreach}
+{/form}
+```
+
+A dynamic part of a name (`rows-{$id}`) names a replicator row when PHPStan proves it an int or a non-constant string;
+a `*` stands for it in messages. A literal name under a replicator is its own child where it has one, a row otherwise.
+
+| What is reported | Identifier | Notes |
+|---|---|---|
+| Control absent from the form of every linked renderer | `orisai.nette.latteForms.unknownControl` | also in replicator rows |
+| `{form x}` naming a component that is no form | `orisai.nette.latteForms.unknownForm` | |
+| `{input}`, `{label}`, `n:name` naming a container | `orisai.nette.latteForms.containerAsControl` | also a component given as a value |
+| `{formContainer}` naming a control | `orisai.nette.latteForms.controlAsContainer` | |
+| `{label}` on a control rendering no label | `orisai.nette.latteForms.labellessControl` | |
+| A control no resolved form is known to hold (an open, unresolved or disagreeing form) | `orisai.nette.latteForms.possiblyUnknownControl` | the tip names the forms and why each open form is open |
+| The three checks above proven on some forms only | `orisai.nette.latteForms.possiblyContainerAsControl`, `orisai.nette.latteForms.possiblyControlAsContainer`, `orisai.nette.latteForms.possiblyLabellessControl` | |
+
+A template rendered by several forms reports a control as certainly missing only where all of them lack it. The
+template of an abstract control is checked with certainty in a project only, against the forms of its concrete
+subclasses. A change of a builder's body reaches its templates at most one warm run later.
+
+## Components in templates
+
+With components, Latte and discovery on, a template rendered by several presenters or controls reads their children
+per renderer: `$control['x']`, `$presenter['x']`, `getComponent('x')` and `{control x}` are typed by each renderer's
+factory, and a name some renderers lack is reported:
+
+```latte
+{* rendered by HomePresenter, which declares createComponentToolbar(), and GuestPresenter, which does not *}
+{control toolbar}    {* Component 'toolbar' may not exist on App\BasePresenter. *}
+{ifset $presenter['toolbar']}{control toolbar}{/ifset}
+```
+
+| What is reported | Identifier | Notes |
+|---|---|---|
+| A child no renderer holds | `orisai.nette.component.noSuchComponent` | judged as `$this['x']` in PHP, per renderer |
+| A child some renderers hold, or held on some paths | `orisai.nette.component.possiblyNoSuchComponent` | the tip names the renderers; guarded by `{ifset}`, `n:ifset`, `isset()`, `{try}` |
+
+## Limitations
+
+- In a library a non-final class is read as written
+  ([what a subclass elsewhere may break](internals/principles.md#where-an-open-project-is-read-as-written)); the
+  template of an abstract or non-final control reads components as the control declares them.
+- `slice` keeps value types, keys widen to `int|string`. `{default $x = …}` is analysed as `$x ??= …`.
+- Registrations are read on the renderer's own templates only, not on an engine your code creates or inside a closure;
+  `shutdown()` registrations count for the full page. Assignments are read from statements, not from inside
+  expressions, and not from another class (`$control->template->x = …`).
+- Render-time closures are typed by their native types only. A template property declared with a supertype of the
+  factory's template class gets no factory variables. A `templateClass` configured in the `latte:` section is not known
+  without `templateFactoryContainerLoader`.
+- In a `{templateType}` property's `@var`, type aliases are not resolved and only the first line is read.
+- `templateMissing` is not reported for a renderer linking no template; `unsentTemplateSetup` not for a write in a trait.
+- Sandbox policies are not modelled. A `#[TemplateVariable]` property counts as present even when never initialized.
+- On Latte 3 an unknown tag is paired when its closing tag (or any `{/}`) appears anywhere; `{else}` and similar inside
+  it pass through unanalysed. Latte 2's `$iterations` counters stay where `$iterations` is read anywhere.
+- The Latte shapes are verified on latte/latte 2.11.7, 3.0.26, 3.0.27, 3.1.6, 3.1.7, 3.1.8 and 3.1.9.
+- Forms in templates: certain only what can be proven, possible what an open form leaves unknown; a template whose
+  renderer builds its form outside `createComponent*()` is silent; a dynamic name is resolved only directly under a
+  replicator; on Latte 3 `rows-$id` is a subtraction (`binaryOp.invalid`): write `rows-{$id}`; on Latte 2 a `{label}`
+  with a value name is not checked; `<label n:name>` is not checked for a label-less control; a `{define}` inside
+  `{form a}` is attributed to `a`.
+- Components in templates: reads on `$control`, `$presenter` and `{control}` only; `{form x}` naming a missing
+  component and `{control x:part}` naming a missing `render<Part>()` are not reported.
