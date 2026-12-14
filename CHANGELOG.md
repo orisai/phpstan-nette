@@ -136,7 +136,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   or a method's array shape; several names, at most eight, each possibly added and the form staying closed, while a
   `foreach` over an array known item by item of up to eight items — a literal in its head, a class constant, a
   parameter bound to one, a local assigned one once, else the constant arrays PHPStan types it as, a name in some of
-  them optional, an enum's `cases()` with a case's name, value or what a method returns for it — whose body leaves early nowhere and writes no loop variable adds
+  them optional, an enum's `cases()` with a case's name, value (an int-backed one cast to a string by `(string)`, `strval()`, a
+  concatenation or an interpolated string) or what a method returns for it — whose body leaves early nowhere and writes no loop variable adds
   each for certain, a destructured value too, also through a helper it calls), and a
   method handed the form by calls on `$this` gets what the calls hand it, an add through `getForm()`, `getParent()` or
   `lookup(X::class)` of a child the trace holds (`$form['a']->getForm()->addText('late')`) is the form's, a switch flag

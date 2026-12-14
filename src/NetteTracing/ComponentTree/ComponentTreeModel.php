@@ -38,6 +38,7 @@ use PhpParser\Node\Expr\BinaryOp\Equal;
 use PhpParser\Node\Expr\BinaryOp\Identical;
 use PhpParser\Node\Expr\BinaryOp\NotEqual;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
+use PhpParser\Node\Expr\Cast\String_ as StringCast;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
@@ -63,10 +64,12 @@ use PhpParser\Node\Expr\UnaryPlus;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
+use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\Float_;
 use PhpParser\Node\Scalar\Int_;
+use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\StaticVar;
 use PhpParser\Node\Stmt;
@@ -1643,21 +1646,33 @@ final class ComponentTreeModel
 			return [(string) $expr->value];
 		}
 
-		if ($expr instanceof Concat) {
-			$left = $this->literalsOf($expr->left, $frame, true, $depth + 1);
-			$right = $left === null ? null : $this->literalsOf($expr->right, $frame, true, $depth + 1);
-			if ($left === null || $right === null || count($left) * count($right) > self::MAX_NAMES) {
-				return null;
-			}
+		if ($expr instanceof StringCast || $this->isStrval($expr)) {
+			$value = $expr instanceof StringCast ? $expr->expr : $expr->getArgs()[0]->value;
 
-			$names = [];
-			foreach ($left as $one) {
-				foreach ($right as $other) {
-					$names[] = $one . $other;
+			return $this->literalsOf($value, $frame, true, $depth + 1);
+		}
+
+		if ($expr instanceof Concat || $expr instanceof InterpolatedString) {
+			$names = [''];
+			foreach ($expr instanceof Concat ? [$expr->left, $expr->right] : $expr->parts as $part) {
+				$some = $part instanceof InterpolatedStringPart
+					? [$part->value]
+					: $this->literalsOf($part, $frame, true, $depth + 1);
+				if ($some === null || count($names) * count($some) > self::MAX_NAMES) {
+					return null;
 				}
+
+				$joined = [];
+				foreach ($names as $one) {
+					foreach ($some as $other) {
+						$joined[] = $one . $other;
+					}
+				}
+
+				$names = array_values(array_unique($joined));
 			}
 
-			return array_values(array_unique($names));
+			return $names;
 		}
 
 		if ($expr instanceof ClassConstFetch) {
@@ -2844,6 +2859,20 @@ final class ComponentTreeModel
 		}
 
 		return false;
+	}
+
+	/**
+	 * @phpstan-assert-if-true FuncCall $expr
+	 */
+	private function isStrval(Expr $expr): bool
+	{
+		return $expr instanceof FuncCall
+			&& $expr->name instanceof Name
+			&& !$expr->isFirstClassCallable()
+			&& count($expr->getArgs()) === 1
+			&& !$expr->getArgs()[0]->unpack
+			&& $this->reflectionProvider->hasFunction($expr->name, null)
+			&& $this->reflectionProvider->getFunction($expr->name, null)->getName() === 'strval';
 	}
 
 	// The ArrayAccess methods cast an integer name to a string; the container's own methods take a string.

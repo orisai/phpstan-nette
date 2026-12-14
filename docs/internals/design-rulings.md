@@ -2606,8 +2606,11 @@ precision", "Precise optional key over an open shape" and "Conditional means may
   the names dynamic. A name read off a case is its `->name`, its `->value`, or what a method of no parameters returns
   for it. The method's body is read when it is one `return match ($this)`, one `switch ($this)` of returns or one
   constant array indexed by `$this->value` or `$this->name`; else PHPStan's single constant return type is taken.
-  An int-backed `->value` is an integer, a name only inside a concatenation, because Nette's `$name` is a string.
-  Pinned by `MatrixAssertPhp81/EnumNames`.
+  An int-backed `->value` is an integer, a name only where code makes a string of it: `(string)`, `strval()`, a
+  concatenation, an interpolated string, or a `sprintf()` PHPStan folds to constant strings (first-party code). A bare
+  int argument is no name: Nette's `$name` is a string, so it is a `TypeError` under strict types (PHPStan reports
+  `argument.type`); the coercion of a file without strict types is not modelled, the name stays dynamic.
+  Pinned by `MatrixAssertPhp81/EnumNames` and `ComponentNamesRuntimeParityTest`.
 - **A body that may skip or stop an iteration** (`continue`, `break`, `return`, `throw`) adds each name optional, the
   same as a loop the core cannot unroll: nothing else is added, so the form stays closed. Above the core's bound
   (eight items) the names are dynamic as before.
