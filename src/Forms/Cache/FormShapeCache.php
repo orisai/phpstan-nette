@@ -438,7 +438,7 @@ final class FormShapeCache
 	private static function deleteDirectory(string $directory): void
 	{
 		if (!is_dir($directory)) {
-			return;
+			return; // @codeCoverageIgnore a sibling process pruned the directory after glob() listed it
 		}
 
 		try {

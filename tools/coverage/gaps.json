@@ -3874,16 +3874,6 @@
 			"at": "src/Forms/Cache/FormShapeCache.php:321-324"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Cache\\FormShapeCache::deleteDirectory#7cde97a4fe",
-			"class": "unclassified",
-			"at": "src/Forms/Cache/FormShapeCache.php:461-461"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Cache\\FormShapeCache::deleteDirectory#9beaa03180",
-			"class": "unclassified",
-			"at": "src/Forms/Cache/FormShapeCache.php:456-456"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Cache\\FormShapeCache::pruneOtherVersions#8e47d11331",
 			"class": "unclassified",
 			"at": "src/Forms/Cache/FormShapeCache.php:443-443"

@@ -20,6 +20,7 @@ use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
+use function chmod;
 use function glob;
 use function is_dir;
 use function serialize;
@@ -247,6 +248,22 @@ final class FormShapeCacheTest extends BaseTestCase
 		$dirs = glob($this->dir . '/v*', GLOB_ONLYDIR);
 		self::assertNotFalse($dirs);
 		self::assertCount(1, $dirs);
+	}
+
+	public function testAnOtherVersionDirectoryThatCannotBeDeletedIsKept(): void
+	{
+		$locked = $this->dir . '/vother/locked';
+		FileSystem::write($locked . '/entry', 'x');
+		chmod($locked, 0555);
+		try {
+			$cache = new FormShapeCache($this->dir);
+			$shape = $cache->remember('h', 'n', static fn (): FormShape => FormShape::empty('A'));
+
+			self::assertSame('A', $shape->getClassName());
+			self::assertFileExists($locked . '/entry');
+		} finally {
+			chmod($locked, 0755);
+		}
 	}
 
 	public function testCodeVersionIsStableAndDeterministic(): void
