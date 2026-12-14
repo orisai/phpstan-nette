@@ -2408,33 +2408,23 @@ that answered before (an in-file walk and indexed shapes) was deleted on 2026-11
   after `foreach ($names as &$one) { $one .= '_x'; }`, and an array appended to on some path is not read. The files
   the type rests on join the trace's read set (`getReadFiles()`). The component tree's own trace (presenter and
   control children) has no typer and reads names scope-free only.
-- **A loop over a known array runs once per item** (owner-approved 2026-11-26 for an array literal written in the
-  loop's head; OWNER-CONFIRMED 2026-12-14 for any array known item by item, design-rulings.md "Names a loop or a
-  choice gives"). A `foreach` whose body has no `break`, `continue`, `return`, `throw`, `goto` or `yield` of its own
-  and writes no loop variable (no assignment, increment, `unset()`, `global`, `static`, inner `foreach` target or
-  function argument) is unrolled by the core (`SummaryBuilder::unrolled()`, `Composer::unrolled()`) over an array
-  literal of up to eight items in its head (no unpacking, no reference, keys literal or implicit, a key written again
-  run once with the later value), or over the items the domain answers (`ComponentTreeModel::iteratedItems()`, the
-  core's `TraceHooks::iteratedItems()`): a class constant's, or the array a parameter the body leaves unchanged is
-  bound to, or a local whose only write is a plain assignment of one in the body's own statements before the loop (no
-  `goto`, `include` or `eval` in the body) and whose items nothing writes (`writesItems()`); else, in first-party
-  code, each constant array PHPStan types the expression as at the loop (`typedItems()`, the foreach's expression
-  typed by `ScopeValueTyper`), each combination of its optional keys one array, up to eight, where each local read is
-  typable with plain element writes, appends and `unset()` allowed but no reference, by-reference iteration,
-  destructuring into it or call argument taking it (`referencesItems()`): `$names[] = 'c'` under a condition, an
-  element written by a literal key, `unset()`, `array_merge()` of constants, `[...$a, ...$b]`; an enum's `cases()`
-  is known item by item (`EnumCases::cases()`), and a name read off a case bound to the loop variable is the case's
-  name, backing value or what a method returns for it (`ComponentTreeModel::enumCasesOf()`, `EnumCases::property()`,
-  `EnumCases::method()`: the method's body read through the core's `MethodSummaries`, a single `match ($this)`,
-  `switch ($this)` of returns or constant array indexed by `$this->value`/`$this->name`, else the one constant
-  PHPStan types its return as). The body runs for each
-  item in order with the value and key variables, a value destructured by literal keys too, bound in the body's frame
-  (`Frame::withBoundLocals()`; an item's value that is no constant expression is bound to nothing), which
-  `ComponentTreeModel::literalsOf()` reads first, also through a parameter a called helper is handed. Each name is
-  then added for certain, in the component tree and in the traced shapes; a path after the loop ran every item, so a
-  call in the body that may throw keeps the names certain there, while a catch around the loop sees each optional.
+- **A loop over a known array runs once per item** (design-rulings.md "Names a loop or a choice gives"). The core
+  unrolls a `foreach` whose body has no `break`, `continue`, `return`, `throw`, `goto` or `yield` of its own and writes
+  no loop variable (`SummaryBuilder::unrolled()`, `Composer::unrolled()`), at most eight arrays of eight items.
+  The items come from an array literal in its head or from `ComponentTreeModel::iteratedItems()`.
+  Scope-free that is a class constant, a parameter bound to a known array, a local assigned one once before the loop
+  (no `goto`, `include` or `eval` in the body) whose items nothing writes (`writesItems()`), or an enum's `cases()`.
+  Else, in first-party code, it is each constant array PHPStan types the foreach's expression as (`typedItems()`,
+  typed by `ScopeValueTyper`), each combination of optional keys one array, where nothing takes an element by
+  reference (`referencesItems()`).
+  The body runs per item with the loop variables bound in its frame (`Frame::withBoundLocals()`), which
+  `ComponentTreeModel::literalsOf()` reads first, also through a parameter of a called helper.
+  A name read off a bound enum case is its name, value or what a method returns for it (`enumCasesOf()`,
+  `EnumCases::property()`, `EnumCases::method()`, the method's body read through the core's `MethodSummaries`).
+  Each name is then added for certain; a catch around the loop sees each optional.
   Any other loop adds each name on some paths only (`LiteralLoopAddsSpawnTest`, `KnownLoopAddsSpawnTest`,
-  `MatrixAssert/LoopNames`, `MatrixAssert/LoopNamesCertain`, `MatrixAssert/LoopNamesTyped`, `MatrixAssertPhp81/EnumNames`).
+  `MatrixAssert/LoopNames`, `MatrixAssert/LoopNamesCertain`, `MatrixAssert/LoopNamesTyped`,
+  `MatrixAssertPhp81/EnumNames`).
 - **Container factories.** `NetteTracing\ComponentTree\ContainerFactories` is the tree's extension point for methods
   outside the component model that add a child of a known class: `Forms\Tracing\CatalogContainerFactories` answers a
   vendor method whose only `@form-adds` names a class, a catalog replicator factory (Kdyby's `addDynamic()`, also as an

@@ -1881,14 +1881,9 @@ final class ComponentTreeModel
 		return $items;
 	}
 
-	// The arrays a foreach over the expression may iterate, item by item, for the core to unroll the loop
-	// (TraceHooks::iteratedItems()): a class constant's, or the one a local or parameter holds - a parameter the body
-	// leaves unchanged bound to one, a local whose only write is a plain assignment of one written in the body's own
-	// statements before the loop, and whose items nothing writes (writesItems()) -, else in first-party code the
-	// constant arrays PHPStan types the expression as at the loop (typedItems()). A value that is no constant
-	// expression is unknown (null). Null for anything else.
-
 	/**
+	 * The arrays a foreach over the expression may iterate, item by item: known scope-free, else PHPStan's constant arrays.
+	 *
 	 * @return list<list<array{Expr, Expr|null}>>|null
 	 */
 	public function iteratedItems(Expr $expr, Frame $frame): ?array
@@ -1910,11 +1905,9 @@ final class ComponentTreeModel
 		return [$known];
 	}
 
-	// The enum cases an expression may be: a case named, a local bound to one, a parameter bound to one by the caller, a
-	// local whose writes are foreach values or plain assignments of such, else in first-party code the cases PHPStan
-	// types it as; null where it may be anything else or more than MAX_NAMES cases.
-
 	/**
+	 * The enum cases an expression may be: a case named, a local or parameter bound to one, else PHPStan's cases.
+	 *
 	 * @return list<EnumCaseReflection>|null
 	 */
 	private function enumCasesOf(Expr $expr, Frame $frame, int $depth): ?array
@@ -2002,12 +1995,9 @@ final class ComponentTreeModel
 		return false;
 	}
 
-	// The arrays PHPStan types the iterated expression as at the loop, each with every combination of its optional keys,
-	// where each is a constant array of at most MAX_NAMES items and the arrays are as many at most: only where every
-	// local the expression reads is written in a way PHPStan types precisely (typable(), an element written, appended
-	// or unset included, none taken by reference). A value PHPStan types as no constant is unknown (null).
-
 	/**
+	 * Each constant array, with every combination of optional keys, PHPStan types the iterated expression as.
+	 *
 	 * @return list<list<array{Expr, Expr|null}>>|null
 	 */
 	private function typedItems(Expr $expr, Frame $frame): ?array
@@ -2060,8 +2050,9 @@ final class ComponentTreeModel
 		return $variants;
 	}
 
-	// An expression of the constant value a type holds: a scalar, null, an enum case, an array of them; null for any
-	// other type.
+	/**
+	 * An expression of the constant value a type holds: a scalar, null, an enum case, an array of them.
+	 */
 	private static function expressionOf(Type $type, int $depth): ?Expr
 	{
 		$scalars = $type->getConstantScalarValues();
@@ -2197,8 +2188,9 @@ final class ComponentTreeModel
 			: null;
 	}
 
-	// An expression evaluating to the same wherever it is written, in another body too: a scalar, a constant, a class
-	// constant of a class named, an array of them.
+	/**
+	 * Whether the expression evaluates the same in any body: a scalar, a constant, a named class's constant, an array.
+	 */
 	private static function isConstantExpression(Expr $expr): bool
 	{
 		if (
@@ -2487,10 +2479,9 @@ final class ComponentTreeModel
 		return $writes;
 	}
 
-	// Whether the body may change an item of the local's array in a way PHPStan does not type: an element taken by
-	// reference, the array iterated by reference or an element made a loop variable or a destructuring's target, or the
-	// array or an element handed to a call that may take it by reference (writesItems() but for plain element writes,
-	// appends, increments and unset(), which PHPStan types as they are).
+	/**
+	 * Whether the body may take an item of the local's array by reference or hand it to a call.
+	 */
 	private function referencesItems(FunctionLike $node, string $name): bool
 	{
 		$key = spl_object_id($node) . "\0references\0" . $name;

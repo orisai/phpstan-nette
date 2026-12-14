@@ -50,20 +50,16 @@ final class EnumCases
 		$this->summaries = $summaries;
 	}
 
-	// The files of the enums read.
-
 	/**
-	 * @return list<string>
+	 * @return list<string> the files of the enums read
 	 */
 	public function getReadFiles(): array
 	{
 		return $this->readFiles;
 	}
 
-	// The cases of an enum, in order, as an enum's cases() lists them; null for a class that is no enum.
-
 	/**
-	 * @return list<EnumCaseReflection>|null
+	 * @return list<EnumCaseReflection>|null the enum's cases in order, null for a class that is no enum
 	 */
 	public function cases(Name $class, Frame $frame): ?array
 	{
@@ -72,7 +68,6 @@ final class EnumCases
 		return $enum === null ? null : array_values($this->read($enum)->getEnumCases());
 	}
 
-	// The case a class constant fetch names; null for anything else.
 	public function caseOf(Expr $expr, Frame $frame): ?EnumCaseReflection
 	{
 		return $this->caseIn($expr, $frame->getLexicalClass());
@@ -95,7 +90,9 @@ final class EnumCases
 		return new ClassConstFetch(new FullyQualified($case->getDeclaringEnum()->getName()), $case->getName());
 	}
 
-	// A case's name or backing value, as a literal; null for any other property or a case of no backing value.
+	/**
+	 * @return Expr|null the case's name or backing value as a literal, null for any other property
+	 */
 	public function property(EnumCaseReflection $case, string $property): ?Expr
 	{
 		if ($property === 'name') {
@@ -107,9 +104,11 @@ final class EnumCases
 		return $value === null ? null : self::literal($value);
 	}
 
-	// What a method of no parameters returns for the case, as a literal: read off its body where it is a single return of
-	// a match or a constant array indexed by the case's name or value, or a switch of returns, over $this; else the one
-	// constant PHPStan types its return as. Null where neither tells.
+	/**
+	 * What a method of no parameters returns for the case, read off its body or its single constant return type.
+	 *
+	 * @return Expr|null a literal, null where neither tells
+	 */
 	public function method(EnumCaseReflection $case, string $method): ?Expr
 	{
 		$enum = $case->getDeclaringEnum();
