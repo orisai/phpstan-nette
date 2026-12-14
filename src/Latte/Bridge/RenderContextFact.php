@@ -40,6 +40,8 @@ final class RenderContextFact
 
 	public const CALLERS = 'callers';
 
+	public const GENERIC = 'generic';
+
 	// A creation whose class the trace cannot name.
 	public const CREATED_UNKNOWN = 'unknown';
 
@@ -98,6 +100,9 @@ final class RenderContextFact
 	/** @var list<string>|null */
 	private ?array $callers;
 
+	/** @var list<string>|null */
+	private ?array $generic;
+
 	/**
 	 * @param array<string, Registration> $filters
 	 * @param array<string, Registration> $functions
@@ -112,6 +117,7 @@ final class RenderContextFact
 	 * @param RenderSite|null $site
 	 * @param list<ContextCreation> $creations
 	 * @param list<string>|null $callers
+	 * @param list<string>|null $generic
 	 */
 	public function __construct(
 		string $label,
@@ -134,9 +140,11 @@ final class RenderContextFact
 		array $creations = [],
 		?string $action = null,
 		?string $passedAt = null,
-		?array $callers = null
+		?array $callers = null,
+		?array $generic = null
 	)
 	{
+		$this->generic = $generic;
 		$this->passedAt = $passedAt;
 		$this->callers = $callers;
 		$this->action = $action;
@@ -196,6 +204,9 @@ final class RenderContextFact
 			is_string($data['site'][self::PASSED_AT] ?? null) ? $data['site'][self::PASSED_AT] : null,
 			is_string($data['site'][self::CALLERS] ?? null) ? self::callersFromString(
 				$data['site'][self::CALLERS],
+			) : null,
+			is_string($data['site'][self::GENERIC] ?? null) ? self::callersFromString(
+				$data['site'][self::GENERIC],
 			) : null,
 		);
 	}
@@ -381,6 +392,17 @@ final class RenderContextFact
 	}
 
 	/**
+	 * For a method rendering what its callers pass (@orisai-latte-generic-render), or called by such methods only, the
+	 * sites of the calls of it that may run, through those methods.
+	 *
+	 * @return list<string>|null
+	 */
+	public function getGeneric(): ?array
+	{
+		return $this->generic;
+	}
+
+	/**
 	 * @return list<string>
 	 */
 	public function getLateVariables(): array
@@ -431,6 +453,10 @@ final class RenderContextFact
 
 		if ($this->callers !== null) {
 			$parameter[self::CALLERS] = implode("\n", $this->callers);
+		}
+
+		if ($this->generic !== null) {
+			$parameter[self::GENERIC] = implode("\n", $this->generic);
 		}
 
 		return $parameter === [] ? $site : ($site ?? []) + $parameter;

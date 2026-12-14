@@ -8,6 +8,7 @@ use Nette\Application\UI\Presenter as UiPresenter;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\AssignmentFact;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Bridge\Callers\GenericRenders;
 use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex;
 use OriPhpstan\Nette\Latte\Bridge\Callers\PossibleCallers;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
@@ -54,6 +55,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
 use ReflectionMethod;
+use function array_filter;
 use function array_keys;
 use function array_values;
 use function assert;
@@ -71,6 +73,7 @@ use function sort;
 use function spl_object_id;
 use function sprintf;
 use function strlen;
+use function strpos;
 use function strtolower;
 use function substr;
 use function usort;
@@ -119,6 +122,8 @@ final class RenderContextTracer
 	private ?MethodCallIndex $callIndex;
 
 	private ?PossibleCallers $possibleCallers;
+
+	private ?GenericRenders $genericRenders;
 
 	/** @var list<string> */
 	private array $callerFiles = [];
@@ -178,9 +183,11 @@ final class RenderContextTracer
 		?ValueDependencyLog $valueDependencies = null,
 		?Finality $finality = null,
 		?MethodCallIndex $callIndex = null,
-		?TestCode $testCode = null
+		?TestCode $testCode = null,
+		?GenericRenders $genericRenders = null
 	)
 	{
+		$this->genericRenders = $genericRenders;
 		$this->callIndex = $callIndex;
 		$this->possibleCallers = $callIndex === null
 			? null
@@ -1180,6 +1187,7 @@ final class RenderContextTracer
 					: null,
 				$this->passedAt($observation, $effects),
 				$class === null ? null : $this->callers($observation, $effects, $class),
+				$class === null ? null : $this->generic($observation, $effects, $class),
 			);
 			$facts[serialize(self::withoutSites($fact->toArray())) . "\0" . serialize($fact->toArray())] = $fact;
 		}
@@ -1230,7 +1238,107 @@ final class RenderContextTracer
 			return null;
 		}
 
-		return $this->callSitesOf($method);
+		$sites = $this->callSitesOf($method);
+
+		return $sites === null ? null : $this->throughRelays($sites, true, []);
+	}
+
+	// A template object the method received in a parameter is what the callers of the method pass, in any project: for
+	// a method whose `@orisai-latte-generic-render` names the parameter, or one called by methods rendering what their
+	// callers pass, the calls of it that may run, through those methods.
+
+	/**
+	 * @return list<string>|null
+	 */
+	private function generic(TemplateObservation $observation, TemplateEffects $effects, ClassReflection $class): ?array
+	{
+		$parameter = $effects->parameterOf($observation->getIdentity());
+		$native = $class->getNativeReflection();
+		if (
+			$parameter === null
+			|| $this->genericRenders === null
+			|| $this->callIndex === null
+			|| !$native->hasMethod($parameter[1])
+		) {
+			return null;
+		}
+
+		$method = $native->getMethod($parameter[1]);
+		$sites = $this->callSitesOf($method);
+		if ($sites === null) {
+			return null;
+		}
+
+		$through = $this->throughRelays($sites, false, []);
+
+		return $through !== $sites || $this->genericRenders->names($method->getDocComment(), $parameter[2])
+			? $through
+			: null;
+	}
+
+	// A call made in a method rendering what its callers pass is each of the calls of that method; where every way in
+	// must be known, only through a method whose every call is written.
+
+	/**
+	 * @param list<string> $sites
+	 * @param array<string, true> $visited
+	 * @return list<string>
+	 */
+	private function throughRelays(array $sites, bool $complete, array $visited): array
+	{
+		$through = [];
+		foreach ($sites as $site) {
+			foreach ($this->relayedSites($site, $complete, $visited) ?? [$site] as $relayed) {
+				$through[$relayed] = true;
+			}
+		}
+
+		return array_keys($through);
+	}
+
+	/**
+	 * @param array<string, true> $visited
+	 * @return list<string>|null
+	 */
+	private function relayedSites(string $site, bool $complete, array $visited): ?array
+	{
+		$body = explode('#', $site, 2)[0];
+		if ($this->genericRenders === null || isset($visited[$body]) || strpos($body, '::') === false) {
+			return null;
+		}
+
+		[$className, $name] = explode('::', $body, 2);
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return null;
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		$native = $class->getNativeReflection();
+		if (!$native->hasMethod($name)) {
+			return null;
+		}
+
+		$method = $native->getMethod($name);
+		assert($this->possibleCallers !== null);
+		if (
+			array_filter(
+				$this->genericRenders->tagsOf($method->getDocComment()),
+				static fn (?string $name): bool => $name !== null,
+			) === []
+			|| (
+				$complete
+				&& (
+					(!$method->isPrivate() && !$this->possibleCallers->isClosedProject())
+					|| !$this->possibleCallers->isCalledOnlyAsWritten($method, $class, $this->callerFiles)
+				)
+			)
+		) {
+			return null;
+		}
+
+		$sites = $this->callSitesOf($method);
+
+		return $sites === null ? null : $this->throughRelays($sites, $complete, $visited + [$body => true]);
 	}
 
 	/**

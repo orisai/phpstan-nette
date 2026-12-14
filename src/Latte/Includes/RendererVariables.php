@@ -43,6 +43,7 @@ use const SORT_STRING;
 // Template floor) declares its variables in that class: it is the interface, and the trace stops there.
 /**
  * @phpstan-type Resolved array{vars: array<string, string>, maybe: array<string, string>, late: array<string, string>, open: string|null}
+ * @phpstan-type CallerCheck array{site: string, caller: string, method: string, vars: array<string, string|null>}
  */
 final class RendererVariables
 {
@@ -74,6 +75,9 @@ final class RendererVariables
 	/** @var array<string, Resolved> */
 	private array $memo = [];
 
+	/** @var array<string, list<CallerCheck>> */
+	private array $callerMemo = [];
+
 	public function __construct(
 		Container $container,
 		DiscoveryStore $store,
@@ -101,6 +105,19 @@ final class RendererVariables
 		}
 
 		return $this->memo[$projectRelativePath] = $this->resolve($projectRelativePath);
+	}
+
+	/**
+	 * The renders passing the template to a method rendering what its callers pass that is still a way to it of its
+	 * own, each with what it assigns: name => null where it always does, else the reason it may not.
+	 *
+	 * @return list<CallerCheck>
+	 */
+	public function callerChecksFor(string $projectRelativePath): array
+	{
+		$this->resolveFor($projectRelativePath);
+
+		return $this->callerMemo[$projectRelativePath] ?? [];
 	}
 
 	/**
@@ -185,6 +202,7 @@ final class RendererVariables
 			}
 		}
 
+		$this->callerMemo[$projectRelativePath] = self::callerChecks(TemplateParameterJoin::genericCallers($selected));
 		$selected = TemplateParameterJoin::joined($selected);
 		$unrendered = TemplateParameterJoin::joined($unrendered);
 		if (!$traced && $unrendered !== []) {
@@ -452,6 +470,31 @@ final class RendererVariables
 		ksort($resolved['late'], SORT_STRING);
 
 		return $resolved;
+	}
+
+	/**
+	 * @param list<array{string, RenderContextFact, RenderContextFact}> $callers
+	 * @return list<CallerCheck>
+	 */
+	private static function callerChecks(array $callers): array
+	{
+		$checks = [];
+		foreach ($callers as [$site, $caller, $method]) {
+			foreach ($caller->getOpenings() as $opening) {
+				if ($opening['type'] === 'variable') {
+					continue 2;
+				}
+			}
+
+			$vars = [];
+			foreach ($caller->getVariables() as $name => $assignment) {
+				$vars[$name] = $assignment['always'] ? null : $assignment['reason'] ?? 'conditionally';
+			}
+
+			$checks[] = ['site' => $site, 'caller' => $caller->getLabel(), 'method' => $method->getLabel(), 'vars' => $vars];
+		}
+
+		return $checks;
 	}
 
 	private static function opening(string $reason): string

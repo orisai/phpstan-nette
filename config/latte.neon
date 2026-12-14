@@ -325,6 +325,27 @@ services:
 		class: OriPhpstan\Nette\Latte\Rule\PathVariableIgnoreExtension
 		tags: [phpstan.ignoreErrorExtension]
 
+	# A render passing a template to a method rendering what its callers pass, reported at its call
+	# (docs/internals/latte.md#generic-renders).
+	-
+		class: OriPhpstan\Nette\Latte\Rule\GenericCallerVariableCollector
+		arguments:
+			variables: @latteRendererVariables
+			universe: @latteUniverse
+		tags: [phpstan.collector]
+
+	-
+		class: OriPhpstan\Nette\Latte\Rule\GenericCallerVariableRule
+		arguments:
+			index: @latteMethodCallIndex
+		tags: [phpstan.rules.rule]
+
+	-
+		class: OriPhpstan\Nette\Latte\Rule\GenericRenderAnnotationRule
+		arguments:
+			renders: @latteGenericRenders
+		tags: [phpstan.rules.rule]
+
 	-
 		class: OriPhpstan\Nette\Latte\Rule\OrphanTemplateIgnoreExtension
 		arguments:
@@ -441,6 +462,11 @@ services:
 			finality: @orisai.trace.finality
 			callIndex: @latteMethodCallIndex
 			testCode: @orisai.trace.testCode
+			genericRenders: @latteGenericRenders
+		autowired: false
+
+	latteGenericRenders:
+		class: OriPhpstan\Nette\Latte\Bridge\Callers\GenericRenders
 		autowired: false
 
 	# Template values typed by a per-body PHPStan scope pass, kept per body under the configuration's salt

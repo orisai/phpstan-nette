@@ -29,7 +29,11 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 	private const SITE_KEYS = ['line' => true, 'site' => true, 'sites' => true];
 
 	// What a render context's site slot keeps for the parameter join, which a caller's edit changes.
-	private const KEPT_SITE_KEYS = [RenderContextFact::PASSED_AT => true, RenderContextFact::CALLERS => true];
+	private const KEPT_SITE_KEYS = [
+		RenderContextFact::PASSED_AT => true,
+		RenderContextFact::CALLERS => true,
+		RenderContextFact::GENERIC => true,
+	];
 
 	private RenderFactsAssembler $renderWalk;
 

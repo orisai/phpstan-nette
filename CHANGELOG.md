@@ -393,7 +393,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   parameter is, in a closed project or for a private method, what the calls of the method pass (a variable one caller
   assigns and another does not possibly undefined, naming the latter; one no caller assigns undefined) where every call
   that may enter it is a direct one the analysis follows (a same-named call on a receiver of an unrelated class, or in
-  a method nothing reachable calls, is none), and a class taking a template parameter is analysed wherever it is
+  a method nothing reachable calls, is none), through any number of methods whose
+  `@orisai-latte-generic-render $parameter` says they render or pass on what their callers pass; in an open project
+  such a method's template keeps its findings and each call passing it a template reports at the call the variables
+  the template reads that it does not assign (`orisai.nette.latte.callerUndefinedVariable`,
+  `orisai.nette.latte.callerPossiblyUndefinedVariable`), and a tag naming no template parameter the method renders or
+  passes on is `orisai.nette.latte.genericRender`; a class taking a template parameter is analysed wherever it is
   declared (before, only in a file creating a template or a Latte engine); in a closed project, and for a private
   method in any, a method the framework does not call that the Latte domain ran on its own (a public method of a class
   without a lifecycle, a method of a presenter or a control no lifecycle path calls) renders only where a call may

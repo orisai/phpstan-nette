@@ -1236,6 +1236,25 @@ public function actionDetail(int $id): void
   local holding the same template (`$t = $template`), one a method returns (`$template = $this->buildTemplate()`), and
   an object you create handing it the template or the renderer (`$column = new Column($this)`) and then call
   (`$column->render()`) — what that object's code does to the template counts.
+- A method taking the template in a parameter (`show(Template $t)`) renders what its callers pass. In a project
+  (`projectType: closed`), and for a private method, its template has what its callers assign: a variable one caller
+  assigns and another does not might not be defined, naming the latter. Tag a method that renders or passes on the
+  template its callers give it:
+
+  ```php
+  /** @orisai-latte-generic-render $t */
+  public function show(Template $t): void
+  ```
+
+  One tag per parameter. In a library, the template keeps its own findings and each call of the method reports the
+  variables the template reads that the caller does not assign, at the call
+  (`orisai.nette.latte.callerUndefinedVariable`, `orisai.nette.latte.callerPossiblyUndefinedVariable`). In a project, a
+  chain of tagged methods passing the template on (`relay()` calling `show()`) has what the outermost callers assign; a
+  method without the tag ends the chain, and the template's variables beyond it are not known completely. A tag naming
+  no parameter, a parameter that is no Latte template, or one the method neither renders nor passes on is
+  `orisai.nette.latte.genericRender`; on a promoted constructor parameter the template is kept in a property, which the
+  tag does not cover. PHPStan ignores tags it does not know; a coding standard restricting annotations needs this one
+  allowed.
 - A template handed to code the analysis does not read — a service whose class it cannot tell, a method called
   dynamically (`$this->$method($this->template)`), a callable the analysis cannot tell
   (`$callback($this->template)` with a parameter `$callback`), an interface without a known implementation, the renderer

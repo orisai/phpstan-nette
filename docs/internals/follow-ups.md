@@ -318,7 +318,8 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
 ## Latte
 
 - **A template parameter beyond one hop** (ruling of 2026-12-13, [latte.md](latte.md#a-template-parameter)): a chain
-  of methods passing the template keeps it open, as is a parameter handed on by a constructor or `new`
+  of methods passing the template keeps it open where a relay has no `@orisai-latte-generic-render`
+  ([latte.md](latte.md#generic-renders)), as is a parameter handed on by a constructor or `new`
   (`new Helper($template)`), a variadic template parameter (whose context is an orphan, as
   the trace runs no variadic item — pre-existing, `TemplateParameterSpawnTest`), and a call by the receiver's type rather
   than the name. Closing it means recording per context the whole chain of call sites and requiring, for each method

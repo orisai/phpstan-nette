@@ -54,6 +54,7 @@ use function array_merge;
 use function array_values;
 use function assert;
 use function count;
+use function explode;
 use function file_get_contents;
 use function in_array;
 use function is_array;
@@ -166,6 +167,24 @@ final class MethodCallIndex
 		}
 
 		return $calls;
+	}
+
+	/**
+	 * The file and the position of the call of the site.
+	 *
+	 * @return array{string, int}|null
+	 */
+	public function locationOf(string $site): ?array
+	{
+		$this->load();
+		$name = explode('#', $site)[1] ?? '';
+		foreach ($this->byName[$name] ?? [] as [$at, , $file, $position]) {
+			if ($at === $site) {
+				return [$file, $position];
+			}
+		}
+
+		return null;
 	}
 
 	/**

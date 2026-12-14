@@ -375,7 +375,9 @@ left out in an open project and the parent's read stands for it (`AbstractRender
 Listed for contrast. In an open project a method outside code may call (public or protected) may be handed any
 template, so what its template parameter holds is open, whatever the scanned callers assign; only a private method,
 and every method in a closed project, is the join over its call sites ([latte.md](latte.md#a-template-parameter)). This
-is the compliant stopping point: nothing is assumed of callers the analysis does not see.
+is the compliant stopping point: nothing is assumed of callers the analysis does not see. A method tagged
+`@orisai-latte-generic-render` stays so: each call the analysis sees is checked at the call, against what that call
+assigns, and the template keeps its own findings ([latte.md](latte.md#generic-renders)).
 
 ### L9. An uncalled method is a way in of its own (compliant)
 

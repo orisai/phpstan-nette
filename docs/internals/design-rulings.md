@@ -2662,7 +2662,14 @@ depended on file layout (false in both directions).
 - **A call on a receiver proven to be of an unrelated class, or in a body no way in reaches, is no call site**
   ([an uncalled method](#an-uncalled-method-renders-only-where-a-call-may-enter-it)).
 - **No call site**: in a closed project the method renders nothing ([an uncalled method](#an-uncalled-method-renders-only-where-a-call-may-enter-it)).
-- **One hop**: a call site counts only as the outermost entry of a chain; two methods passing the template keep it open.
+- **One hop, or any number of generic ones**: a call site counts only as the outermost entry of a chain; two methods
+  passing the template keep it open, unless the relay's `@orisai-latte-generic-render` says it passes on what its
+  callers pass — then its call sites stand for the site inside it, recursively; an untagged hop is a boundary
+  ([latte.md](latte.md#generic-renders)).
+- **A generic render in an open project is checked at each visible caller**: the template keeps its findings, as
+  outside callers are unseen, and each call passing a followed template reports at the call what the template reads that
+  the call does not assign; nothing only callers assign becomes certain in the template. A tag naming no template
+  parameter the method renders or passes on is a finding, not ignored.
 - **A non-private method in an open project stays open**: the compliant stopping point
   ([lsp-violations.md](lsp-violations.md#l8-a-template-parameter-of-a-non-private-method-is-open-compliant)).
 - **A constructor storing its template parameter into the template property** (promoted too) replaces the template.

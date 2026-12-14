@@ -155,7 +155,7 @@ final class TemplateEffects
 	/** @var array<string, string> */
 	private array $unattributed = [];
 
-	/** @var array<string, array{string, string}> */
+	/** @var array<string, array{string, string, string}> */
 	private array $parameters = [];
 
 	/** @var array<string, true> */
@@ -1987,7 +1987,7 @@ final class TemplateEffects
 			&& $node instanceof ClassMethod
 			&& self::isUnwrittenParameter($node, $expr->name)
 		) {
-			$this->parameters[$identity] = [$frame->getLexicalClass()->getName(), $node->name->toString()];
+			$this->parameters[$identity] = [$frame->getLexicalClass()->getName(), $node->name->toString(), $expr->name];
 		}
 
 		return $identity;
@@ -2097,11 +2097,11 @@ final class TemplateEffects
 		return false;
 	}
 
-	// The class and method of a template object the method received from outside in a parameter it never writes
-	// (heldTemplate()): what its callers pass.
+	// The class, method and parameter of a template object the method received from outside in a parameter it never
+	// writes (heldTemplate()): what its callers pass.
 
 	/**
-	 * @return array{string, string}|null
+	 * @return array{string, string, string}|null
 	 */
 	public function parameterOf(string $identity): ?array
 	{

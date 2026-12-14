@@ -2858,13 +2858,38 @@ unless all of these hold:
 
 The bound is one hop: a call site counts only as the outermost entry, so a chain of two methods passing the template
 (`relay(Template $t) { $this->show($t); }`) keeps both open, as an unattributed caller of the relay could not be told
-from an attributed one. A constructor storing its template parameter into the template property, promoted ones too,
-replaces the template (`LatteTraceHooks::replaced()`). The call index is a pre-analysis reader
-(`MethodCallsReader`) cached per file content; a context's callers are a value dependency
+from an attributed one — unless the relay is [generic](#generic-renders). A constructor storing its template parameter
+into the template property, promoted ones too, replaces the template (`LatteTraceHooks::replaced()`). The call index is
+a pre-analysis reader (`MethodCallsReader`) cached per file content; a context's callers are a value dependency
 (`MethodCallsValueExtension`, keyed by the method name), so a caller added, edited or deleted re-analyses the method's
 class and the template, and a line shift re-analyses the caller only, as a call is known by its ordinal among the calls
 of the name in its method (`TemplateParameterInvalidationTest`). The shapes and their open/closed answers are pinned by
 `TemplateParameterSpawnTest`; the cost is one index pass over the project's files and one set lookup per context.
+
+### Generic renders
+
+`@orisai-latte-generic-render $t` on a method says it renders, or passes on, what its callers pass in `$t`.
+`GenericRenders` reads the tags with PHPStan's own PHPDoc parser (a `GenericTagValueNode` per tag, several per
+docblock); `GenericRenderAnnotationRule` reports a tag naming no parameter, a parameter not of a `Template` type, or one
+the body neither renders (`render()`, `renderToString()` on it) nor passes as an argument — a promoted constructor
+parameter included, as the property holding it is no parameter of the rendering method.
+
+- **Through relays** (`RenderContextTracer::throughRelays()`): a call site inside a tagged method stands for the call
+  sites of that method, recursively. For `getCallers()` each relay must itself be private or in a closed project and
+  called only as written, so a chain of tagged methods joins into its outermost callers; an untagged relay ends the
+  expansion, leaving the site — the one-hop bound.
+- **At the caller** (`RenderContextFact::getGeneric()`, in any project): a tagged method, or one whose calls expand
+  through a tagged relay, records its visible call sites. Where the join keeps the method's own context — a public
+  method of an open project — `TemplateParameterJoin::genericCallers()` pairs it with each context whose outermost call
+  is one of those sites, and `RendererVariables::callerChecksFor()` keeps what each assigns. The template's own findings
+  are unchanged (no variable only callers assign becomes defined or undefined there); `GenericCallerVariableCollector`
+  collects, per template read not certainly defined, the callers lacking the variable, and
+  `GenericCallerVariableRule`, a collected-data rule, reports at the call site (`MethodCallIndex::locationOf()`), so the
+  line is the caller's current one on a warm run too. A caller with a variable it cannot name is not checked.
+- **Invalidation** (`GenericRenderInvalidationTest`): the tag added or removed re-analyses the method's file, its
+  caller (PHPStan's own dependency on a changed method) and the template; a caller assigning or no longer assigning
+  re-analyses the caller and the template; a line shift in the caller re-analyses the caller only, the finding moving
+  with it. The sites are in the facts the parameter join already keeps (`LatteRenderFactsValueExtension`).
 
 ### A method no call reaches
 

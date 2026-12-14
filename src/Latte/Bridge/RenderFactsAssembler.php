@@ -6,6 +6,7 @@ use Closure as PhpClosure;
 use Latte\Engine as LatteEngine;
 use Nette\Application\UI\Presenter as UiPresenter;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Latte\Bridge\Callers\GenericRenders;
 use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
@@ -125,7 +126,8 @@ final class RenderFactsAssembler
 		?ValueDependencyLog $valueDependencies = null,
 		?Finality $finality = null,
 		?MethodCallIndex $callIndex = null,
-		?TestCode $testCode = null
+		?TestCode $testCode = null,
+		?GenericRenders $genericRenders = null
 	)
 	{
 		$this->locators = new TemplateLocators($templateLocators);
@@ -158,6 +160,7 @@ final class RenderFactsAssembler
 			$finality,
 			$callIndex,
 			$testCode,
+			$genericRenders,
 		);
 		$this->templateClasses = new TemplateClassCandidates(
 			$this->recognizer,
