@@ -130,6 +130,9 @@ Composer update flags (`update-flags`), ignored platform requirements (`ignore-p
 - `lowest` resolves the floors `composer.json` declares, which are the lowest versions the suite passes on: raise a
   floor rather than let the `lowest` suite fail. The `nikic/php-parser` floor (require-dev) follows the php-parser the
   lowest PHPStan phar bundles, as PHPUnit loads the vendor copy first.
+- The floors of the development tools (PHPUnit, paratest, the coding standard, phpat, the PHPStan extensions that
+  analyse this repository, the Composer plugins) follow the newest version every profile's PHP installs, as a tool's
+  floor promises nothing to users; the supported libraries keep their real floors.
 - The primary set, `latte2-nette32` and `latte30` install kdyby/forms-replicator 3.
 - The Latte 2 sets cap at PHP 8.3 (Latte 2.11.7, nette/forms 3.1.15 and nette/utils 3.2 do): their `php-ceiling` is
   8.3, and `tools/profile.php --flags` adds `--ignore-platform-req=php` only when the running PHP is above it, so they

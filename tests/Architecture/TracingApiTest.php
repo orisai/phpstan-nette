@@ -92,7 +92,7 @@ final class TracingApiTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(Selector::inNamespace(self::TRACE))
 			->excluding(
 				Selector::classname(BudgetListener::class),

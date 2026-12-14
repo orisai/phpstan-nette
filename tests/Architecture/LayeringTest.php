@@ -43,7 +43,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\NetteTracing'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(
 				...self::areas(
 					'Latte',
@@ -63,7 +63,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\NetteTracing'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Component'))
 			->excluding(
 				Selector::inNamespace(self::ROOT . '\Component\Model'),
@@ -76,7 +76,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Component\Model'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(Selector::inNamespace(self::ROOT))
 			->excluding(
 				Selector::inNamespace(self::ROOT . '\Component\Model'),
@@ -92,7 +92,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Support'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(Selector::inNamespace(self::TRACE), ...self::areas(
 				'Component',
 				'Configuration',
@@ -112,7 +112,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Dic'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(
 				Selector::inNamespace(self::TRACE),
 				...self::areas(
@@ -133,7 +133,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\DicTracing'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Component', 'Configuration', 'Forms', 'Latte', 'LatteComponent', 'LatteForms'))
 			->because('the bridge reads the compiled containers for the Nette tracing; neither depends on the other');
 	}
@@ -143,7 +143,7 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
 			->excluding(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(
 				Selector::inNamespace(self::TRACE),
 				...self::areas(
@@ -171,7 +171,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Dic', 'DicTracing', 'Latte', 'LatteComponent', 'LatteForms'))
 			->because('the forms domain extends the tracing core for forms only; the bridges read its answers');
 	}
@@ -181,7 +181,7 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
 			->excluding(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
 			->because(
 				'the traced form shapes are answered through Forms\Shapes\FormShapes, which names no tracing type',
@@ -192,7 +192,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Component'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Dic', 'DicTracing', 'Forms', 'Latte', 'LatteComponent', 'LatteForms'))
 			->because(
 				'forms are built on components and templates read them through the bridge, never the opposite way',
@@ -204,7 +204,7 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Component'))
 			->excluding(Selector::inNamespace(self::ROOT . '\Component\Tracing'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(Selector::inNamespace(self::TRACE), ...self::areas('NetteTracing'))
 			->excluding(
 				Selector::inNamespace(self::TRACE . '\Support'),
@@ -220,7 +220,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Component\Tracing\Events'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(Selector::inNamespace(self::ROOT . '\Component\Tracing'))
 			->excluding(Selector::inNamespace(self::ROOT . '\Component\Tracing\Events'))
 			->because(
@@ -233,7 +233,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Component\Adds'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Component\Tracing'))
 			->because(
 				'the adds first-party code makes are plain facts of its syntax, resolved through reflection and '
@@ -245,7 +245,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Component\Tracing'))
 			->because('forms build on the component model, the attachment domain is the rule\'s');
 	}
@@ -254,7 +254,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Component\Tree'))
 			->excluding(
 				Selector::classname(self::ROOT . '\Component\Tree\ChildExistence'),
@@ -272,7 +272,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Latte'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Dic', 'DicTracing', 'Forms', 'LatteComponent', 'LatteForms'))
 			->because('Latte is independent of forms and of the component model, the bridges build on both');
 	}
@@ -281,7 +281,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Latte'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Component'))
 			->excluding(Selector::inNamespace(self::ROOT . '\Component\Shape'))
 			->because('Latte shares only the presence certainty and the component path syntax with components');
@@ -295,7 +295,7 @@ final class LayeringTest
 				Selector::inNamespace(self::ROOT . '\Latte\Forms'),
 				Selector::inNamespace(self::ROOT . '\Latte\Version'),
 			)
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(Selector::inNamespace(self::ROOT . '\Latte\Forms'))
 			->because(
 				'the form-macro sites are the bridge\'s, extracted in the version adapters\' own traversal; Latte reads none of them',
@@ -306,7 +306,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\LatteForms'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(
 				Selector::inNamespace(self::TRACE),
 				...self::areas('Dic', 'DicTracing', 'LatteComponent', 'NetteTracing'),
@@ -321,7 +321,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\LatteForms'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Latte'))
 			->excluding(
 				Selector::classname(ComponentNameSyntax::class),
@@ -343,7 +343,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\LatteForms'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Forms'))
 			->excluding(
 				Selector::classname(FormReplicatorType::class),
@@ -364,7 +364,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\LatteComponent'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(
 				Selector::inNamespace(self::TRACE),
 				...self::areas('Dic', 'DicTracing', 'Forms', 'LatteForms', 'NetteTracing'),
@@ -377,7 +377,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\LatteComponent'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Component'))
 			->excluding(
 				Selector::inNamespace(self::ROOT . '\Component\Shape'),
@@ -391,7 +391,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\LatteComponent'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(...self::areas('Latte'))
 			->excluding(
 				Selector::classname(FactoryProvidedVars::class),
@@ -411,7 +411,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Configuration'))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(Selector::inNamespace(self::TRACE), ...self::areas(
 				'Component',
 				'Dic',
@@ -430,7 +430,7 @@ final class LayeringTest
 	{
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT))
-			->shouldNotDependOn()
+			->shouldNot()->dependOn()
 			->classes(Selector::inNamespace('Tests\OriPhpstan\Nette'))
 			->because('tests are not shipped');
 	}
