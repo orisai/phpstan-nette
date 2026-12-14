@@ -23,7 +23,7 @@ orisai/phpstan-trace `docs/internals/follow-ups.md` ("the core's follow-ups" bel
 - Adds following call sites into an untyped method parameter: its own section, last
 
 Deferred by the owner, recorded in the core's follow-ups: per-process reuse of traces and both reuse designs, the merged
-walk, the query-builder domain ([query-tracing-study.md](query-tracing-study.md)).
+walk, the query-builder domain ([trace-extraction.md](trace-extraction.md)).
 
 ## Needs a look
 

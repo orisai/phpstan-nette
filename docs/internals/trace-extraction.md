@@ -23,8 +23,10 @@ installer adds it, and this package's own installs ignore it in the installer (`
 `tests/extension.neon`. Step 8 (the core's runner, salt and validated store replacing phpstan-spaghetti's and the three
 stores here) is the next step. The owner's direction (2026-11-28): "When we are completely done with phpstan-nette and
 phpstan-spaghetti, it will become time to separate tracing into new repository phpstan-trace so both can depend on the
-shared core." Later domains are expected to overlap with today's walks (see
-[query-tracing-study.md](query-tracing-study.md)). The core's contracts must therefore allow several domains on one
+shared core." Later domains are expected to overlap with today's walks: a study of a query-builder domain found most
+SQL text and builders local to one body, answerable by PHPStan's scope at the call, while the builders that cross a
+body boundary sit mostly in model-layer classes that no domain walks today, so such a domain needs entry points of its
+own (every body creating a builder, the callers of a body returning one). The core's contracts must therefore allow several domains on one
 walk, although each domain runs its own walk today. The merged walk itself is the last step of the build order, but it
 is expected.
 
@@ -597,7 +599,7 @@ did. The traps that hold for any later move of code between the packages:
    file themselves (risk of registering it twice), or should the consumer add a fourth line?
 5. **Is `Lifecycle::external()`'s idea, "every method nobody entered runs from outside", a core entry point?**
    Example: a query domain needs every facade method that creates a query builder as an entry
-   ([query-tracing-study.md](query-tracing-study.md#d-the-overlap-argument-quantified)). Today `external()` lives in
+   (the query-builder study of the introduction). Today `external()` lives in
    `NetteTracing\Lifecycle`.
 6. **Where do the gates and the profiling tools live?** Example: `tools/gates/gates.sh` and `tests.sh` are identical
    in both repositories. Options are a third copy in phpstan-trace, a small dev package, or keeping copies.
