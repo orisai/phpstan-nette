@@ -85,7 +85,7 @@ for profile in default latte2 latte2-nette32 latte30 php74 lowest php-next; do
 		inputs "tools/profiles/$profile.json"
 		untracked "composer.$profile.json" "composer.$profile.lock"
 	fi
-	inputs $code tests tools/corpus tools/phpunit.xml tools/profile.php docs/README.md
+	inputs $code tests tools/corpus tools/phpunit.xml tools/profile.php docs/README.md docs/internals/supported-versions.md
 	untracked "var/corpus/templates/$profile/manifest-source.json"
 	tool "$php -v"
 	tool "cd $vendor && $php phpstan/phpstan/phpstan.phar --version"

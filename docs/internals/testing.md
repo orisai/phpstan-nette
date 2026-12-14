@@ -476,10 +476,10 @@ installed orisai/phpstan-trace). The hash is content-addressed, so it does not d
 
 - `docs/README.md` is an input of every tests gate: `ConfigReferenceCoverageTest` reads its Configuration section and
   checks the configuration reference against `Configuration::schema()`.
-- The other user guide pages (`docs/di.md`, `docs/forms.md`, `docs/components.md`, `docs/latte.md`), `docs/internals/`
-  and `CHANGELOG.md` are inputs of no gate. `SupportedVersionsTest` reads the version table of
-  [supported-versions.md](supported-versions.md), so an edit of that table alone leaves the tests gates' records
-  valid: run `make gates REUSE=0` or the test itself after one.
+- [supported-versions.md](supported-versions.md) is an input of every tests gate: `SupportedVersionsTest` reads its
+  version table.
+- The other user guide pages (`docs/di.md`, `docs/forms.md`, `docs/components.md`, `docs/latte.md`), the rest of
+  `docs/internals/` and `CHANGELOG.md` are inputs of no gate.
 
 On a tree without a result for a gate, `make gates` reuses a green, clean result of the same gate with the same inputs
 hash from any kept record, so a docs-only commit costs seconds. `STALE` in `make gates-check` means an untracked input
