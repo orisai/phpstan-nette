@@ -52,7 +52,6 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantIntegerType;
-use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
@@ -182,9 +181,9 @@ final class ContainerModel
 			return null;
 		}
 
-		$consts = $scope->getType($args[0]->value)->getConstantStrings();
+		$consts = ComponentPath::argumentNames($methodCall, $scope);
 		if (count($consts) === 1) {
-			$segments = ComponentPath::split($consts[0]->getValue());
+			$segments = ComponentPath::split($consts[0]);
 			$chain = array_merge([''], $segments);
 
 			return $this->walk($formShape, $chain, $scope);
@@ -203,13 +202,13 @@ final class ContainerModel
 	}
 
 	/**
-	 * @param non-empty-list<ConstantStringType> $names
+	 * @param non-empty-list<string> $names
 	 */
 	private function unionOfNamedChildren(FormShape $formShape, array $names, Scope $scope): ?Type
 	{
 		$types = [];
 		foreach ($names as $name) {
-			$type = $this->walk($formShape, array_merge([''], ComponentPath::split($name->getValue())), $scope);
+			$type = $this->walk($formShape, array_merge([''], ComponentPath::split($name)), $scope);
 			if ($type === null) {
 				return null;
 			}
@@ -447,12 +446,11 @@ final class ContainerModel
 	{
 		$this->evictOnFileChange($scope->getFile());
 
-		$args = $methodCall->getArgs();
-		$names = $args === [] ? [] : $scope->getType($args[0]->value)->getConstantStrings();
+		$names = ComponentPath::argumentNames($methodCall, $scope);
 		if (count($names) > 1) {
 			$named = [];
 			foreach ($names as $name) {
-				$type = $this->resolveStoreChain($methodCall->var, ComponentPath::split($name->getValue()), $scope);
+				$type = $this->resolveStoreChain($methodCall->var, ComponentPath::split($name), $scope);
 				if ($type === null) {
 					$named = null;
 
@@ -547,9 +545,9 @@ final class ContainerModel
 					return null;
 				}
 
-				$consts = $scope->getType($cur->dim)->getConstantStrings();
+				$consts = ComponentPath::offsetNames($scope->getType($cur->dim));
 				if (count($consts) === 1) {
-					array_unshift($chain, ...ComponentPath::split($consts[0]->getValue()));
+					array_unshift($chain, ...ComponentPath::split($consts[0]));
 				} else {
 					array_unshift($chain, self::REPLICATOR_OFFSET_SENTINEL);
 				}
@@ -684,9 +682,9 @@ final class ContainerModel
 			return false;
 		}
 
-		$consts = $scope->getType($args[0]->value)->getConstantStrings();
+		$consts = ComponentPath::argumentNames($call, $scope);
 		if (count($consts) === 1) {
-			array_unshift($chain, ...ComponentPath::split($consts[0]->getValue()));
+			array_unshift($chain, ...ComponentPath::split($consts[0]));
 		} else {
 			array_unshift($chain, self::REPLICATOR_OFFSET_SENTINEL);
 		}
@@ -1795,18 +1793,18 @@ final class ContainerModel
 	private function splitContainerOffset(Expr $expr, Scope $scope): array
 	{
 		if ($expr instanceof ArrayDimFetch && $expr->dim !== null) {
-			$consts = $scope->getType($expr->dim)->getConstantStrings();
+			$consts = ComponentPath::offsetNames($scope->getType($expr->dim));
 			if (count($consts) === 1) {
-				return [$expr->var, $consts[0]->getValue()];
+				return [$expr->var, $consts[0]];
 			}
 		}
 
 		if ($expr instanceof MethodCall && $this->isComponentAccessCall($expr)) {
 			$args = $expr->getArgs();
 			if (count($args) === 1) {
-				$consts = $scope->getType($args[0]->value)->getConstantStrings();
+				$consts = ComponentPath::argumentNames($expr, $scope);
 				if (count($consts) === 1) {
-					return [$expr->var, $consts[0]->getValue()];
+					return [$expr->var, $consts[0]];
 				}
 			}
 		}
@@ -2063,11 +2061,11 @@ final class ContainerModel
 		}
 
 		if ($assign[0] instanceof ArrayDimFetch && $assign[0]->dim !== null) {
-			$componentNames = $scope->getType($assign[0]->dim)->getConstantStrings();
+			$componentNames = ComponentPath::offsetNames($scope->getType($assign[0]->dim));
 			if (count($componentNames) === 1) {
 				$ownerClasses = $this->resolveReceiverClasses($assign[0]->var, $enclosing, $scope);
 				if (count($ownerClasses) === 1) {
-					$shape = $this->classComponentShape($ownerClasses[0], $componentNames[0]->getValue());
+					$shape = $this->classComponentShape($ownerClasses[0], $componentNames[0]);
 					if ($shape !== null) {
 						return $shape;
 					}

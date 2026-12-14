@@ -110,13 +110,13 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		$names = $scope->getType($read->getNameExpr())->getConstantStrings();
+		$names = ComponentPath::offsetNames($scope->getType($read->getNameExpr()));
 		if (count($names) !== 1) {
 			return [];
 		}
 
 		// The guard is matched by the printed read, so a compiled `"x"` is spelled as the template's `'x'`.
-		$name = $names[0]->getValue();
+		$name = $names[0];
 		$nameExpr = new String_($name);
 		$receiver = $node instanceof StaticCall ? new Variable($read->getVariable()) : self::receiverOf($node);
 		if (

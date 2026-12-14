@@ -166,7 +166,7 @@ final class FormReadJudge
 
 		$base = $scope->getType($node->var);
 
-		$strings = $scope->getType($args[0]->value)->getConstantStrings();
+		$strings = ComponentPath::argumentNames($node, $scope);
 		if (
 			count($strings) !== 1
 			|| !$this->mayHoldNamedChildren($base)
@@ -176,7 +176,7 @@ final class FormReadJudge
 		}
 
 		if ($base instanceof FormReplicatorType) {
-			$name = $strings[0]->getValue();
+			$name = $strings[0];
 
 			return $this->classifyReplicatorPath(
 				$base->getOwnFormShape(),
@@ -191,7 +191,7 @@ final class FormReadJudge
 
 		return $shape === null ? FormReadVerdict::none() : $this->classify(
 			$shape,
-			$strings[0]->getValue(),
+			$strings[0],
 			$node,
 			false,
 			$scope,
@@ -305,7 +305,7 @@ final class FormReadJudge
 
 		$base = $scope->getType($node->var);
 
-		$strings = $scope->getType($node->dim)->getConstantStrings();
+		$strings = ComponentPath::offsetNames($scope->getType($node->dim));
 		if (
 			count($strings) !== 1
 			|| (!$base instanceof FormValuesObjectShapeType && !$this->mayHoldNamedChildren($base))
@@ -314,7 +314,7 @@ final class FormReadJudge
 			return FormReadVerdict::none();
 		}
 
-		$name = $strings[0]->getValue();
+		$name = $strings[0];
 
 		if ($base instanceof FormReplicatorType) {
 			return $this->classifyReplicatorPath(

@@ -17,6 +17,8 @@ use function array_filter;
 use function array_values;
 use function count;
 use function in_array;
+use function is_int;
+use function is_string;
 use function ltrim;
 use function strlen;
 use function substr;
@@ -232,9 +234,9 @@ final class FormValuesObjectShapeType extends ObjectShapeType
 
 	private function constantKey(Type $offsetType): ?string
 	{
-		$strings = $offsetType->getConstantStrings();
+		$keys = $offsetType->getConstantScalarValues();
 
-		return count($strings) === 1 ? $strings[0]->getValue() : null;
+		return count($keys) === 1 && (is_int($keys[0]) || is_string($keys[0])) ? (string) $keys[0] : null;
 	}
 
 }

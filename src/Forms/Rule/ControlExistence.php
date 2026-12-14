@@ -57,8 +57,8 @@ final class ControlExistence
 		while (true) {
 			if ($values instanceof PropertyFetch && $values->name instanceof Identifier) {
 				array_unshift($path, $values->name->toString());
-			} elseif ($values instanceof ArrayDimFetch && $values->dim instanceof String_) {
-				array_unshift($path, $values->dim->value);
+			} elseif ($values instanceof ArrayDimFetch && ComponentPath::offsetName($values->dim) !== null) {
+				array_unshift($path, ComponentPath::offsetName($values->dim));
 			} else {
 				break;
 			}
@@ -114,12 +114,12 @@ final class ControlExistence
 	{
 		$names = [];
 		while ($expr instanceof ArrayDimFetch || $expr instanceof MethodCall) {
-			$name = self::nameOf($expr);
+			$name = ComponentPath::offsetName(self::nameOf($expr));
 			if ($name === null) {
 				break;
 			}
 
-			$names = array_merge(ComponentPath::split($name->value), $names);
+			$names = array_merge(ComponentPath::split($name), $names);
 			$expr = $expr->var;
 		}
 
@@ -129,10 +129,10 @@ final class ControlExistence
 	/**
 	 * @param ArrayDimFetch|MethodCall $expr
 	 */
-	private static function nameOf(Expr $expr): ?String_
+	private static function nameOf(Expr $expr): ?Expr
 	{
 		if ($expr instanceof ArrayDimFetch) {
-			return $expr->dim instanceof String_ ? $expr->dim : null;
+			return ComponentPath::offsetName($expr->dim) === null ? null : $expr->dim;
 		}
 
 		if (
@@ -145,7 +145,10 @@ final class ControlExistence
 
 		$first = $expr->getArgs()[0]->value ?? null;
 
-		return $first instanceof String_ ? $first : null;
+		return $first instanceof String_
+			|| ($expr->name->toLowerString() === 'offsetget' && ComponentPath::offsetName($first) !== null)
+			? $first
+			: null;
 	}
 
 	private static function throws(Expr $read): bool

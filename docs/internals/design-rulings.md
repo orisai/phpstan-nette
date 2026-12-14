@@ -2620,6 +2620,27 @@ precision", "Precise optional key over an open shape" and "Conditional means may
   optional. A method returning a literal but declaring only `array` stays dynamic (PHPStan does not infer it, and the
   name reading reads no other body).
 
+## A numeric name
+
+Nette's name rule (`^[a-zA-Z0-9_]+$`) admits a name of digits, `'1'`, `'01'`, `'1e3'`; `'1.5'`, `'-1'` and `' 1'`
+throw at registration. PHP keys an array by the integer of a canonical decimal string, so the container's components,
+the values and every map of names keyed by them carry `1` for `'1'` and keep `'01'` a string.
+
+- **A name is a string everywhere it is read.** A map keyed by names is typed `array<int|string, …>` and its key
+  cast back at the read (`(string) $key`, `array_map('strval', array_keys(…))`); names sort as strings
+  (`SORT_STRING`), so the order does not depend on which keys PHP made integers.
+- **An int offset is the name of its decimal string.** Nette's `ArrayAccess` casts it (`$form[1]`, `$form[1] = …`,
+  `isset($form[1])`, `unset($form[1])`); `ComponentPath::offsetNames()` and `offsetName()` read an offset so. A call
+  taking the name (`getComponent()`, `addComponent()`, an add method) is typed `string`: an int there is a `TypeError`
+  under strict types. phpstan-nette's stub declares the container `ArrayAccess<string, …>`, so the form's type takes
+  an int offset as the string before PHPStan's own offset checks see it.
+- **No factory answers a numeric name**: Nette calls `createComponent<Name>()` only for a name `ucfirst()` changes.
+- The values carry the integer key as PHP does: `$values->{'1'}`, `$values['1']` and `$values[1]` read the same field,
+  `getValues('array')` is `array{1: …, '01': …}`.
+- Pinned by `MatrixAssert/NumericNames`, `DumpType/NumericNamesResolve`, `ComponentExistenceRuleTest`
+  (`NumericNamesControl`), `FormMacroNumericNamesSpawnTest` and `ComponentNamesRuntimeParityTest` (Nette's behaviour
+  on the installed line).
+
 ## A template parameter is what its callers pass, coordinator's defaults of 2026-12-13 (owner to confirm)
 
 A method taking the template in a parameter was an entry whose template the trace held nothing of: in an open project

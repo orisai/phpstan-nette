@@ -139,7 +139,7 @@ class ComponentExistenceRuleTest extends RuleTestCase
 				[
 					"Component 'Grid' does not exist on $presenter.",
 					29,
-					'Nette resolves no factory for a capitalised name, and no path holds it here.',
+					'Nette resolves no factory for a name not starting with a lowercase letter, and no path holds it here.',
 				],
 				["Component 'nope' in isset() never exists on $presenter.", 34, $never],
 				["Component 'other' in isset() never exists on $presenter.", 38, $never],
@@ -291,6 +291,17 @@ class ComponentExistenceRuleTest extends RuleTestCase
 			)],
 			["Component 'typed' may not exist on $written.", 63, $open . self::check('typed')],
 			["Component 'nope' may not exist on $written.", 64, $open . self::check('nope')],
+		]);
+	}
+
+	public function testNumericNames(): void
+	{
+		$control = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\NumericNamesControl';
+		$noFactory = 'Nette resolves no factory for a name not starting with a lowercase letter, and no path holds it here.';
+		$this->analyse([self::Fixtures . '/NumericNamesControl.php'], [
+			["Component '1' does not exist on $control.", 23, $noFactory],
+			["Component '1' does not exist on $control.", 24, $noFactory],
+			["Component '02' does not exist on $control.", 25, $noFactory],
 		]);
 	}
 

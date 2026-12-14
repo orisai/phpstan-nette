@@ -3,13 +3,13 @@
 namespace OriPhpstan\Nette\Component\Tracing;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
-use PhpParser\Node\Scalar\String_;
 use function array_key_exists;
 use function is_string;
 
@@ -86,7 +86,7 @@ final class AttachmentTrace
 	public static function holdsValueOf(Expr $expr): bool
 	{
 		while ($expr instanceof ArrayDimFetch) {
-			if (!$expr->dim instanceof String_) {
+			if (ComponentPath::offsetName($expr->dim) === null) {
 				return false;
 			}
 

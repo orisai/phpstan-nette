@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Tracing\Events;
 
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Trace\Ir\CallableCreation;
 use PhpParser\Node;
@@ -403,8 +404,8 @@ final class EventAppendIndex
 	{
 		$segments = [];
 		while (true) {
-			if ($expr instanceof ArrayDimFetch && $expr->dim instanceof String_) {
-				$segments[] = $expr->dim->value;
+			if ($expr instanceof ArrayDimFetch && ComponentPath::offsetName($expr->dim) !== null) {
+				$segments[] = ComponentPath::offsetName($expr->dim);
 				$expr = $expr->var;
 			} elseif (
 				$expr instanceof MethodCall

@@ -139,12 +139,12 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		$names = $scope->getType($nameExpr)->getConstantStrings();
+		$names = ComponentPath::offsetNames($scope->getType($nameExpr));
 		if (count($names) !== 1) {
 			return [];
 		}
 
-		$name = $names[0]->getValue();
+		$name = $names[0];
 		$classes = $this->containerClasses(
 			$receiver,
 			$node instanceof MethodCall && $node->name instanceof Identifier ? $node->name->toString() : 'offsetGet',
@@ -214,13 +214,13 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	 */
 	private function check(Node $node, Expr $receiver, Expr $nameExpr, string $spelling, Scope $scope): array
 	{
-		$names = $scope->getType($nameExpr)->getConstantStrings();
+		$names = ComponentPath::offsetNames($scope->getType($nameExpr));
 		$classes = count($names) === 1 ? $this->containerClasses($receiver, 'offsetExists', $scope) : null;
 		if ($classes === null) {
 			return [];
 		}
 
-		$name = $names[0]->getValue();
+		$name = $names[0];
 		$owner = $receiver instanceof Variable && $receiver->name === 'this' && $scope->isInClass()
 			? $scope->getClassReflection()->getName()
 			: implode('|', $classes);

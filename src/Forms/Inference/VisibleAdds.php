@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Inference;
 
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container as NetteContainer;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Rule\Effects\Bodies;
 use OriPhpstan\Nette\Forms\Rule\Effects\Selection;
 use OriPhpstan\Nette\Forms\Rule\ReadPoint;
@@ -167,11 +168,11 @@ final class VisibleAdds
 			if ($node instanceof Assign) {
 				if (
 					$node->var instanceof ArrayDimFetch
-					&& $node->var->dim instanceof String_
+					&& ComponentPath::offsetName($node->var->dim) !== null
 					&& $node->expr instanceof New_
 					&& $node->expr->class instanceof Name
 				) {
-					$adds[self::printed($node->var->var) . "\0" . $node->var->dim->value][] = [
+					$adds[self::printed($node->var->var) . "\0" . ComponentPath::offsetName($node->var->dim)][] = [
 						'',
 						$node->expr->class->toString(),
 					];

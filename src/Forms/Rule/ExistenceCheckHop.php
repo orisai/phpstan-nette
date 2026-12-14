@@ -60,12 +60,12 @@ final class ExistenceCheckHop
 			return null;
 		}
 
-		$strings = $scope->getType($offset)->getConstantStrings();
-		if (count($strings) !== 1) {
+		$names = ComponentPath::offsetNames($scope->getType($offset));
+		if (count($names) !== 1) {
 			return null;
 		}
 
-		$name = $strings[0]->getValue();
+		$name = $names[0];
 
 		// Component-path semantics stay in ComponentPath: a name it will not walk as one segment is
 		// one this rule has no presence for, so it is refused rather than guessed at.

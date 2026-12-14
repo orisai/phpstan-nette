@@ -8,7 +8,7 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use PHPStan\Type\ArrayType;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
-use PHPStan\Type\Constant\ConstantStringType;
+use PHPStan\Type\ConstantTypeHelper;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\Generic\GenericObjectType;
 use PHPStan\Type\IntegerType;
@@ -72,18 +72,18 @@ final class FormValuesProjector
 			}
 
 			$value = $filled ? $slot->getFilledValueType() : $slot->getValueType();
-			$properties[$name] = self::maybeNullable($value, $slot->valueMaybeAbsent());
+			$properties[(string) $name] = self::maybeNullable($value, $slot->valueMaybeAbsent());
 		}
 
 		foreach ($shape->getContainers() as $name => $child) {
-			$properties[$name] = self::maybeNullable(
+			$properties[(string) $name] = self::maybeNullable(
 				self::containerType($child, true, $filled),
 				($shape->getContainerPresence()[$name] ?? Certainty::HAPPENS) === Certainty::MAYBE,
 			);
 		}
 
 		foreach ($shape->getReplicators() as $name => $replicator) {
-			$properties[$name] = self::maybeNullable(
+			$properties[(string) $name] = self::maybeNullable(
 				self::replicatorObjectCollection($replicator, $filled),
 				($shape->getReplicatorPresence()[$name] ?? Certainty::HAPPENS) === Certainty::MAYBE,
 			);
@@ -113,7 +113,7 @@ final class FormValuesProjector
 			}
 
 			$builder->setOffsetValueType(
-				new ConstantStringType($name),
+				ConstantTypeHelper::getTypeFromValue($name),
 				$filled ? $slot->getFilledValueType() : $slot->getValueType(),
 				$slot->valueMaybeAbsent(),
 			);
@@ -121,7 +121,7 @@ final class FormValuesProjector
 
 		foreach ($shape->getContainers() as $name => $child) {
 			$builder->setOffsetValueType(
-				new ConstantStringType($name),
+				ConstantTypeHelper::getTypeFromValue($name),
 				self::containerType($child, false, $filled),
 				($shape->getContainerPresence()[$name] ?? Certainty::HAPPENS) === Certainty::MAYBE,
 			);
@@ -129,7 +129,7 @@ final class FormValuesProjector
 
 		foreach ($shape->getReplicators() as $name => $replicator) {
 			$builder->setOffsetValueType(
-				new ConstantStringType($name),
+				ConstantTypeHelper::getTypeFromValue($name),
 				new ArrayType(
 					new UnionType([new IntegerType(), new StringType()]),
 					self::replicatorItemType($replicator, false, $filled),

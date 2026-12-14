@@ -19,13 +19,13 @@ final class FormShape
 
 	private ?string $className;
 
-	/** @var array<string, ComponentSlot> */
+	/** @var array<int|string, ComponentSlot> */
 	private array $slots;
 
-	/** @var array<string, FormShape> */
+	/** @var array<int|string, FormShape> */
 	private array $containers;
 
-	/** @var array<string, ReplicatorShape> */
+	/** @var array<int|string, ReplicatorShape> */
 	private array $replicators;
 
 	private UnknownInfo $unknown;
@@ -33,33 +33,33 @@ final class FormShape
 	/** @var list<string> */
 	private array $originNodeIds;
 
-	/** @var array<string, string> */
+	/** @var array<int|string, string> */
 	private array $containerPresence;
 
-	/** @var array<string, string> */
+	/** @var array<int|string, string> */
 	private array $replicatorPresence;
 
-	/** @var array<string, string> */
+	/** @var array<int|string, string> */
 	private array $componentTypes;
 
-	/** @var array<string, string> */
+	/** @var array<int|string, string> */
 	private array $componentTypePresence;
 
 	private ?string $mappedType;
 
-	/** @var array<string, true> */
+	/** @var array<int|string, true> */
 	private array $outside;
 
 	/**
-	 * @param array<string, ComponentSlot> $slots
-	 * @param array<string, FormShape> $containers
-	 * @param array<string, ReplicatorShape> $replicators
+	 * @param array<int|string, ComponentSlot> $slots
+	 * @param array<int|string, FormShape> $containers
+	 * @param array<int|string, ReplicatorShape> $replicators
 	 * @param list<string> $originNodeIds
-	 * @param array<string, string> $containerPresence
-	 * @param array<string, string> $replicatorPresence
-	 * @param array<string, string> $componentTypes
-	 * @param array<string, string> $componentTypePresence
-	 * @param array<string, true> $outside
+	 * @param array<int|string, string> $containerPresence
+	 * @param array<int|string, string> $replicatorPresence
+	 * @param array<int|string, string> $componentTypes
+	 * @param array<int|string, string> $componentTypePresence
+	 * @param array<int|string, true> $outside
 	 */
 	public function __construct(
 		?string $className,
@@ -106,19 +106,19 @@ final class FormShape
 		return $this->className;
 	}
 
-	/** @return array<string, ComponentSlot> */
+	/** @return array<int|string, ComponentSlot> */
 	public function getSlots(): array
 	{
 		return $this->slots;
 	}
 
-	/** @return array<string, FormShape> */
+	/** @return array<int|string, FormShape> */
 	public function getContainers(): array
 	{
 		return $this->containers;
 	}
 
-	/** @return array<string, ReplicatorShape> */
+	/** @return array<int|string, ReplicatorShape> */
 	public function getReplicators(): array
 	{
 		return $this->replicators;
@@ -135,19 +135,19 @@ final class FormShape
 		return $this->originNodeIds;
 	}
 
-	/** @return array<string, string> */
+	/** @return array<int|string, string> */
 	public function getContainerPresence(): array
 	{
 		return $this->containerPresence;
 	}
 
-	/** @return array<string, string> */
+	/** @return array<int|string, string> */
 	public function getReplicatorPresence(): array
 	{
 		return $this->replicatorPresence;
 	}
 
-	/** @return array<string, string> */
+	/** @return array<int|string, string> */
 	public function getComponentTypes(): array
 	{
 		return $this->componentTypes;
@@ -162,7 +162,7 @@ final class FormShape
 	 * Read it through componentTypePresence() below, never directly, unless you are deriving a new
 	 * shape - the default for a missing key is the whole point and must not be re-spelled per site.
 	 *
-	 * @return array<string, string>
+	 * @return array<int|string, string>
 	 */
 	public function getComponentTypePresence(): array
 	{
@@ -205,7 +205,7 @@ final class FormShape
 	// whether a read of one may fail.
 
 	/**
-	 * @return array<string, true>
+	 * @return array<int|string, true>
 	 */
 	public function getOutsideNames(): array
 	{
@@ -253,8 +253,8 @@ final class FormShape
 	}
 
 	/**
-	 * @param array<string, ComponentSlot> $slots
-	 * @param array<string, FormShape> $containers
+	 * @param array<int|string, ComponentSlot> $slots
+	 * @param array<int|string, FormShape> $containers
 	 */
 	public function withSlotsAndContainers(array $slots, array $containers): self
 	{
@@ -473,15 +473,15 @@ final class FormShape
 	// A name stays added only from outside where each side marks it or lacks it.
 
 	/**
-	 * @return array<string, true>
+	 * @return array<int|string, true>
 	 */
 	private function joinOutside(self $other): array
 	{
 		$outside = [];
 		foreach ($this->outside + $other->outside as $name => $_) {
 			if (
-				(isset($this->outside[$name]) || !$this->holds($name))
-				&& (isset($other->outside[$name]) || !$other->holds($name))
+				(isset($this->outside[$name]) || !$this->holds((string) $name))
+				&& (isset($other->outside[$name]) || !$other->holds((string) $name))
 			) {
 				$outside[$name] = true;
 			}
@@ -582,12 +582,12 @@ final class FormShape
 	 * componentTypes, whose axis is younger and carries no |null redundancy behind it - see
 	 * componentTypePresence().
 	 *
-	 * @param array<string> $names
-	 * @param array<string, string> $presenceA
-	 * @param array<string, string> $presenceB
-	 * @param array<string, mixed> $childrenA
-	 * @param array<string, mixed> $childrenB
-	 * @return array<string, string>
+	 * @param array<int|string> $names
+	 * @param array<int|string, string> $presenceA
+	 * @param array<int|string, string> $presenceB
+	 * @param array<int|string, mixed> $childrenA
+	 * @param array<int|string, mixed> $childrenB
+	 * @return array<int|string, string>
 	 */
 	private static function joinPresence(
 		array $names,

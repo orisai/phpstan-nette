@@ -6,6 +6,7 @@ use Nette\ComponentModel\Container as ComponentContainer;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container;
 use Nette\NotImplementedException;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Tree\ClonedChildren;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver;
@@ -657,7 +658,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 	private static function seenInCallback(Expr $receiver, Expr $callback): bool
 	{
 		while (
-			($receiver instanceof ArrayDimFetch && $receiver->dim instanceof String_)
+			($receiver instanceof ArrayDimFetch && ComponentPath::offsetName($receiver->dim) !== null)
 			|| ($receiver instanceof PropertyFetch && $receiver->name instanceof Identifier)
 		) {
 			$receiver = $receiver->var;

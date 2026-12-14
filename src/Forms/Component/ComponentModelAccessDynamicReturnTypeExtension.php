@@ -315,9 +315,9 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 			return null;
 		}
 
-		$names = $scope->getType($args[0]->value)->getConstantStrings();
+		$names = ComponentPath::argumentNames($methodCall, $scope);
 		$visible = count($names) === 1
-			? $this->visible->typeOf($methodCall, $methodCall->var, $names[0]->getValue(), $receiverType, $scope)
+			? $this->visible->typeOf($methodCall, $methodCall->var, $names[0], $receiverType, $scope)
 			: null;
 
 		return $visible === null || !TypeCombinator::containsNull($type) ? $visible : TypeCombinator::addNull($visible);
@@ -449,19 +449,13 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 	// What the `createComponent<Name>()` factories of the names declare, null where a name has none.
 	private static function factoriesReturn(Type $calledOnType, MethodCall $methodCall, Scope $scope): ?Type
 	{
-		$args = $methodCall->getArgs();
-		if (count($args) < 1) {
-			return null;
-		}
-
-		$argType = $scope->getType($args[0]->value);
-		if (count($argType->getConstantStrings()) === 0) {
+		$names = ComponentPath::argumentNames($methodCall, $scope);
+		if ($names === []) {
 			return null;
 		}
 
 		$types = [];
-		foreach ($argType->getConstantStrings() as $constantString) {
-			$componentName = $constantString->getValue();
+		foreach ($names as $componentName) {
 			$createName = sprintf('createComponent%s', ucfirst($componentName));
 			if (!$calledOnType->hasMethod($createName)->yes()) {
 				return null;

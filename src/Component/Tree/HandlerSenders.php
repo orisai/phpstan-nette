@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Tree;
 
 use OriPhpstan\Nette\Component\Model\EventSenders;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -240,8 +241,8 @@ final class HandlerSenders
 				return $segments;
 			}
 
-			if ($receiver instanceof ArrayDimFetch && $receiver->dim instanceof String_) {
-				$name = $receiver->dim->value;
+			if ($receiver instanceof ArrayDimFetch && ComponentPath::offsetName($receiver->dim) !== null) {
+				$name = ComponentPath::offsetName($receiver->dim);
 				$receiver = $receiver->var;
 			} elseif (
 				$receiver instanceof MethodCall

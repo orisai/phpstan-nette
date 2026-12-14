@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\NetteTracing\ComponentTree;
 
 use Nette\ComponentModel\IContainer;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Trace\Debug\TraceLabeller;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -61,8 +62,8 @@ final class ComponentTreeTraceLabeller implements TraceLabeller
 
 	private static function childName(Expr $child): ?string
 	{
-		if ($child instanceof ArrayDimFetch && $child->dim instanceof String_) {
-			return $child->dim->value;
+		if ($child instanceof ArrayDimFetch) {
+			return ComponentPath::offsetName($child->dim);
 		}
 
 		if (

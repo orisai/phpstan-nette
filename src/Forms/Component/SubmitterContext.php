@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Component;
 
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use PhpParser\Node;
@@ -255,7 +256,7 @@ final class SubmitterContext
 			$button = $button->var;
 		}
 
-		return $button instanceof ArrayDimFetch && $button->dim instanceof String_ ? $button->dim->value : null;
+		return $button instanceof ArrayDimFetch ? ComponentPath::offsetName($button->dim) : null;
 	}
 
 	// A button named in the shape: an unscoped one, when no scoped button matched.

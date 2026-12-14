@@ -54,7 +54,7 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 				[
 					"Form component 'Sub' in isset() never exists.",
 					48,
-					'Nette resolves no factory for a capitalised name, so the check cannot build one either.',
+					'Nette resolves no factory for a name not starting with a lowercase letter, so the check cannot build one either.',
 				],
 				// CE-08 / CE-09 the spelled-out check answers identically
 				["Form component 'nope' in offsetExists() never exists.", 84, $noFactoryTip],

@@ -90,6 +90,7 @@ use function array_intersect_key;
 use function array_key_exists;
 use function array_key_first;
 use function array_keys;
+use function array_map;
 use function array_merge;
 use function array_pop;
 use function array_slice;
@@ -1845,7 +1846,7 @@ final class TracedFormShapes implements FormShapes
 		return [
 			$exposed && $shape !== null ? $shape->withUnknownReason(UnknownReason::UNRESOLVED_ORIGIN) : $shape,
 			$files,
-			$everyHeld && $shape !== null ? array_keys($paths) : [],
+			$everyHeld && $shape !== null ? array_map('strval', array_keys($paths)) : [],
 		];
 	}
 
@@ -2306,8 +2307,7 @@ final class TracedFormShapes implements FormShapes
 
 			$receiver = $inner->var->var;
 
-			return ($receiver instanceof ArrayDimFetch && $receiver->dim instanceof String_
-					&& $receiver->dim->value === $name)
+			return ($receiver instanceof ArrayDimFetch && ComponentPath::offsetName($receiver->dim) === $name)
 				|| ($receiver instanceof MethodCall && $receiver->name instanceof Identifier
 					&& $receiver->name->toLowerString() === 'getcomponent'
 					&& ($receiver->getArgs()[0]->value ?? null) instanceof String_

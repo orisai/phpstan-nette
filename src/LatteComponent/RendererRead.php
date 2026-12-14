@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\LatteComponent;
 
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
@@ -75,12 +76,12 @@ final class RendererRead
 				return null;
 			}
 
-			$names = $scope->getType($outer[1])->getConstantStrings();
+			$names = ComponentPath::offsetNames($scope->getType($outer[1]));
 			if (count($names) !== 1) {
 				return null;
 			}
 
-			array_unshift($prefix, $names[0]->getValue());
+			array_unshift($prefix, $names[0]);
 			$receiver = $outer[0];
 		}
 	}

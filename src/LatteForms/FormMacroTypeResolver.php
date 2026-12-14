@@ -302,14 +302,14 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 				return null;
 			}
 
-			$names = $scope->getType($expr->dim)->getConstantStrings();
+			$names = ComponentPath::offsetNames($scope->getType($expr->dim));
 			if ($names === []) {
 				return null;
 			}
 
 			$types = [];
 			foreach ($names as $name) {
-				$type = FormShapeProjector::offsetPath($base->getFormShape(), ComponentPath::split($name->getValue()));
+				$type = FormShapeProjector::offsetPath($base->getFormShape(), ComponentPath::split($name));
 				if ($type === null) {
 					return null;
 				}

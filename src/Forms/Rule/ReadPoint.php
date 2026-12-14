@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Rule;
 
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Rule\Effects\Bodies;
 use OriPhpstan\Nette\Forms\Rule\Effects\Selection;
 use OriPhpstan\Nette\Support\DeclaredNames;
@@ -271,7 +272,7 @@ final class ReadPoint
 	private static function addedOn(Expr $expr, string $name): ?Expr
 	{
 		if ($expr instanceof Assign && $expr->var instanceof ArrayDimFetch) {
-			return $expr->var->dim instanceof String_ && $expr->var->dim->value === $name ? $expr->var->var : null;
+			return ComponentPath::offsetName($expr->var->dim) === $name ? $expr->var->var : null;
 		}
 
 		$add = self::addCall($expr, $name);
@@ -889,7 +890,7 @@ final class ReadPoint
 	{
 		while (true) {
 			if ($expr instanceof ArrayDimFetch) {
-				if (!$expr->dim instanceof String_) {
+				if (ComponentPath::offsetName($expr->dim) === null) {
 					return null;
 				}
 

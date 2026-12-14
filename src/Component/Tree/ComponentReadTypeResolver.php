@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Tree;
 use Nette\ComponentModel\IComponent;
 use Nette\ComponentModel\IContainer;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Type\ComponentTypeNarrowing;
 use OriPhpstan\Nette\Component\Type\DynamicChildRead;
 use OriPhpstan\Nette\Component\Type\ReadNarrowing;
@@ -104,11 +105,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			return null;
 		}
 
-		$names = [];
-		foreach ($scope->getType($name)->getConstantStrings() as $constant) {
-			$names[] = $constant->getValue();
-		}
-
+		$names = ComponentPath::offsetNames($scope->getType($name));
 		if ($names === []) {
 			return $this->dynamicRead($expr, $receiverType, $name, $scope);
 		}
@@ -336,12 +333,12 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 				return null;
 			}
 
-			$names = $scope->getType($read[1])->getConstantStrings();
+			$names = ComponentPath::offsetNames($scope->getType($read[1]));
 			if (count($names) !== 1) {
 				return null;
 			}
 
-			array_unshift($segments, $names[0]->getValue());
+			array_unshift($segments, $names[0]);
 			$receiver = $read[0];
 		}
 	}

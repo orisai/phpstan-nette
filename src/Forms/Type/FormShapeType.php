@@ -6,13 +6,17 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use PHPStan\TrinaryLogic;
+use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\IsSuperTypeOfResult;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\TypeTraverser;
 use PHPStan\Type\VerbosityLevel;
+use function array_map;
 use function count;
 use function sha1;
 
@@ -147,15 +151,12 @@ final class FormShapeType extends ObjectType
 	 */
 	public function hasOffsetValueType(Type $offsetType): TrinaryLogic
 	{
-		$strings = $offsetType->getConstantStrings();
-		if (
-			count($strings) === 1
-			&& ShapePath::hasDefinitePath($this->shape, ComponentPath::split($strings[0]->getValue()))
-		) {
+		$names = ComponentPath::offsetNames($offsetType);
+		if (count($names) === 1 && ShapePath::hasDefinitePath($this->shape, ComponentPath::split($names[0]))) {
 			return TrinaryLogic::createYes();
 		}
 
-		return parent::hasOffsetValueType($offsetType);
+		return parent::hasOffsetValueType(self::nameOffset($offsetType));
 	}
 
 	public function getOffsetValueType(Type $offsetType): Type
@@ -163,15 +164,43 @@ final class FormShapeType extends ObjectType
 		// PHPStan 2.3 types the value of `$form['x'] ?? …` and isset() from this method instead of the
 		// offsetGet() dynamic return type extensions, and keeps that answer for later reads of the
 		// same offset. ErrorType and mixed stay with the offsetGet() channel and the parent.
-		$strings = $offsetType->getConstantStrings();
-		if (count($strings) === 1) {
-			$type = FormShapeProjector::offsetPath($this->shape, ComponentPath::split($strings[0]->getValue()));
+		$names = ComponentPath::offsetNames($offsetType);
+		if (count($names) === 1) {
+			$type = FormShapeProjector::offsetPath($this->shape, ComponentPath::split($names[0]));
 			if ($type !== null && !$type instanceof ErrorType && !$type instanceof MixedType) {
 				return $type;
 			}
 		}
 
-		return parent::getOffsetValueType($offsetType);
+		return parent::getOffsetValueType(self::nameOffset($offsetType));
+	}
+
+	public function setOffsetValueType(?Type $offsetType, Type $valueType, bool $unionValues = true): Type
+	{
+		return parent::setOffsetValueType(
+			$offsetType === null ? null : self::nameOffset($offsetType),
+			$valueType,
+			$unionValues,
+		);
+	}
+
+	/**
+	 * The offset as the name Nette's ArrayAccess reads, an int one as its decimal string, which phpstan-nette's stub
+	 * of the container does not declare.
+	 */
+	private static function nameOffset(Type $offsetType): Type
+	{
+		if (!$offsetType->isInteger()->yes()) {
+			return $offsetType;
+		}
+
+		$names = ComponentPath::offsetNames($offsetType);
+
+		return $names === []
+			? new StringType()
+			: TypeCombinator::union(
+				...array_map(static fn (string $name): Type => new ConstantStringType($name), $names),
+			);
 	}
 
 	// A form proven validated is a narrower form: a join with one not proven so keeps the latter. Two shapes of one class

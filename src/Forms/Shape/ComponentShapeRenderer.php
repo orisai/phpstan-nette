@@ -8,13 +8,12 @@ use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;
 use function array_keys;
 use function array_map;
-use function array_unique;
-use function array_values;
 use function implode;
 use function in_array;
 use function ltrim;
 use function sort;
 use function str_repeat;
+use const SORT_STRING;
 
 /**
  * Renders a component shape in PHPStan-shape style, multi-line and indented: a form/container
@@ -245,13 +244,10 @@ final class ComponentShapeRenderer
 	 */
 	private function orderedChildren(FormShape $shape): array
 	{
-		$names = array_values(array_unique([
-			...array_keys($shape->getSlots()),
-			...array_keys($shape->getContainers()),
-			...array_keys($shape->getReplicators()),
-			...array_keys($shape->getComponentTypes()),
-		]));
-		sort($names);
+		$names = array_map('strval', array_keys(
+			$shape->getSlots() + $shape->getContainers() + $shape->getReplicators() + $shape->getComponentTypes(),
+		));
+		sort($names, SORT_STRING);
 
 		return $names;
 	}

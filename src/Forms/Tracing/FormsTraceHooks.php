@@ -11,6 +11,7 @@ use Nette\Forms\Controls\CsrfProtection;
 use Nette\Forms\Controls\MultiChoiceControl;
 use Nette\NotImplementedException;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
@@ -902,7 +903,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	private static function readsHeld(Expr $expr): bool
 	{
 		while ($expr instanceof ArrayDimFetch) {
-			if (!$expr->dim instanceof String_) {
+			if (ComponentPath::offsetName($expr->dim) === null) {
 				return false;
 			}
 

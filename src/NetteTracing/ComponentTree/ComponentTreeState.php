@@ -12,10 +12,11 @@ use function implode;
 use function ksort;
 use function strlen;
 use function strncmp;
-
 // The children each container a path follows holds, by parent: per name whether the container holds it (a certainty,
 // conditional is maybe) and the objects it may be, and the reasons a container may hold children the path does not
 // name (open). A container the path does not follow is not kept: what it holds is unknown.
+use const SORT_STRING;
+
 final class ComponentTreeState implements ComponentTreeHolder
 {
 
@@ -87,7 +88,7 @@ final class ComponentTreeState implements ComponentTreeHolder
 				$names[$name] = [$presence, $held];
 			}
 
-			ksort($names);
+			ksort($names, SORT_STRING);
 			$children[$parent] = $names;
 		}
 

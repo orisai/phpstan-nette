@@ -606,13 +606,13 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				return $baseType->getOffsetValueType($scope->getType($expr->dim));
 			}
 
-			$strings = $scope->getType($expr->dim)->getConstantStrings();
+			$strings = ComponentPath::offsetNames($scope->getType($expr->dim));
 			if (!$baseType instanceof FormShapeType) {
 				return count($strings) === 1
 					&& $baseType->getObjectClassNames() !== []
 					&& $this->container->isSuperTypeOf($baseType)->yes()
 					&& $this->catalog->replicatorMetaForContainerType($baseType) === null
-					? $this->visible->typeOf($expr, $expr->var, $strings[0]->getValue(), $baseType, $scope)
+					? $this->visible->typeOf($expr, $expr->var, $strings[0], $baseType, $scope)
 					: null;
 			}
 
@@ -626,15 +626,12 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			// runtime. Both spellings go through the shared ShapePath walk here; a name with no
 			// separator is a one-segment path, which the projector resolves with plain offset().
 			if (count($strings) === 1) {
-				$type = FormShapeProjector::offsetPath(
-					$baseType->getFormShape(),
-					ComponentPath::split($strings[0]->getValue()),
-				);
+				$type = FormShapeProjector::offsetPath($baseType->getFormShape(), ComponentPath::split($strings[0]));
 
 				// A name an open shape does not know is what the add that certainly made it exist added, else any component,
 				// as Nette's offsetGet() declares it.
 				$shape = $baseType->getFormShape();
-				$name = $strings[0]->getValue();
+				$name = $strings[0];
 				$known = isset($shape->getSlots()[$name])
 					|| isset($shape->getContainers()[$name])
 					|| isset($shape->getReplicators()[$name])
@@ -650,10 +647,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 			$types = [];
 			foreach ($strings as $string) {
-				$type = FormShapeProjector::offsetPath(
-					$baseType->getFormShape(),
-					ComponentPath::split($string->getValue()),
-				);
+				$type = FormShapeProjector::offsetPath($baseType->getFormShape(), ComponentPath::split($string));
 				if ($type === null || $type instanceof ErrorType || $type instanceof MixedType) {
 					return null;
 				}

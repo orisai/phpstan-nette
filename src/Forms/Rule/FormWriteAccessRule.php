@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Rule;
 use Nette\Forms\Container as NetteContainer;
 use Nette\Forms\Controls\BaseControl;
 use Nette\Utils\ArrayHash;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Analyzer\WrittenValues;
 use OriPhpstan\Nette\Forms\Catalog\ControlAcceptedTypeResolver;
@@ -36,7 +37,6 @@ use PHPStan\Type\VerbosityLevel;
 use stdClass;
 use function array_keys;
 use function array_map;
-use function array_merge;
 use function count;
 use function implode;
 use function in_array;
@@ -419,7 +419,8 @@ final class FormWriteAccessRule implements Rule
 		$builder = ConstantArrayTypeBuilder::createEmpty();
 		if ($classes[0]->getName() === stdClass::class) {
 			$found = false;
-			foreach (array_merge(array_keys($shape->getSlots()), array_keys($shape->getContainers())) as $name) {
+			foreach (array_keys($shape->getSlots() + $shape->getContainers()) as $key) {
+				$name = (string) $key;
 				$has = $type->hasInstanceProperty($name);
 				if ($has->yes()) {
 					$found = true;
@@ -636,12 +637,9 @@ final class FormWriteAccessRule implements Rule
 			return null;
 		}
 
-		$strings = $scope->getType($expr->dim)->getConstantStrings();
-		if (count($strings) !== 1) {
-			return null;
-		}
+		$names = ComponentPath::offsetNames($scope->getType($expr->dim));
 
-		return $strings[0]->getValue();
+		return count($names) === 1 ? $names[0] : null;
 	}
 
 }

@@ -54,7 +54,7 @@ final class ExistenceVerdict
 					->identifier('orisai.nette.component.noSuchComponent')
 					->tip(
 						($factory === null
-							? 'Nette resolves no factory for a capitalised name, and no path holds it here.'
+							? 'Nette resolves no factory for a name not starting with a lowercase letter, and no path holds it here.'
 							: sprintf('No path holds it here, and %s declares no %s().', $owner, $factory))
 						. ($followUp === null ? '' : ' ' . ReadFollowUpNodeVisitor::tip($followUp))
 						. ($closedTips === [] ? '' : ' ' . implode(' ', $closedTips)),

@@ -35,6 +35,7 @@ use PHPStan\Type\UnionType;
 use PHPStan\Type\VerbosityLevel;
 use stdClass;
 use function array_keys;
+use function array_map;
 use function array_merge;
 use function count;
 use function filter_var;
@@ -214,14 +215,14 @@ final class FormValuesMappedTypeRule implements Rule
 		$valueSlots = [];
 		foreach ($shape->getSlots() as $slotName => $slot) {
 			if (!$slot->isOmitted()) {
-				$valueSlots[] = $slotName;
+				$valueSlots[] = (string) $slotName;
 			}
 		}
 
 		$fieldNames = array_merge(
 			$valueSlots,
-			array_keys($shape->getContainers()),
-			array_keys($shape->getReplicators()),
+			array_map('strval', array_keys($shape->getContainers())),
+			array_map('strval', array_keys($shape->getReplicators())),
 		);
 
 		$constructor = $dto->hasConstructor() ? $dto->getConstructor() : null;
@@ -258,10 +259,12 @@ final class FormValuesMappedTypeRule implements Rule
 		}
 
 		$errors = [];
-		foreach ($shape->getSlots() as $name => $slot) {
+		foreach ($shape->getSlots() as $key => $slot) {
 			if ($slot->isOmitted() || $slot->isTypeOpaque()) {
 				continue;
 			}
+
+			$name = (string) $key;
 
 			if (!$byConstructor) {
 				if (!$dto->hasInstanceProperty($name)) {
@@ -303,7 +306,8 @@ final class FormValuesMappedTypeRule implements Rule
 				->build();
 		}
 
-		foreach ($shape->getContainers() as $name => $child) {
+		foreach ($shape->getContainers() as $key => $child) {
+			$name = (string) $key;
 			$target = $byConstructor
 				? ($targets[$name][0] ?? null)
 				: ($dto->hasInstanceProperty($name) ? $dto->getInstanceProperty($name, $scope)->getNativeType() : null);

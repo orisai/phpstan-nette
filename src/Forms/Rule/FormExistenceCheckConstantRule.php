@@ -189,7 +189,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 				->identifier('orisai.nette.component.constantExistenceCheck')
 				->tip(
 					$factory === null
-						? 'Nette resolves no factory for a capitalised name, so the check cannot build one either.'
+						? 'Nette resolves no factory for a name not starting with a lowercase letter, so the check cannot build one either.'
 						: "The form declares no $factory(), so the check cannot build one either.",
 				)
 				->line($reported->getStartLine())

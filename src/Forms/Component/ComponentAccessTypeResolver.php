@@ -63,7 +63,7 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 
 		$this->guard->validate();
 
-		$names = $scope->getType($expr->dim)->getConstantStrings();
+		$names = ComponentPath::offsetNames($scope->getType($expr->dim));
 		if (count($names) !== 1) {
 			return null;
 		}
@@ -100,24 +100,24 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 			}
 
 			if ($var instanceof ArrayDimFetch && $var->dim !== null) {
-				$outer = $scope->getType($var->dim)->getConstantStrings();
+				$outer = ComponentPath::offsetNames($scope->getType($var->dim));
 				if (count($outer) !== 1) {
 					return null;
 				}
 
-				$shape = $this->shape($class->getName(), $outer[0]->getValue());
-				$childClass = $shape === null ? null : self::lookupChild($shape, $names[0]->getValue());
+				$shape = $this->shape($class->getName(), $outer[0]);
+				$childClass = $shape === null ? null : self::lookupChild($shape, $names[0]);
 
 				return $childClass === null ? null : new ObjectType($childClass);
 			}
 
-			$shape = $this->shape($class->getName(), $names[0]->getValue());
+			$shape = $this->shape($class->getName(), $names[0]);
 			if ($shape !== null && $shape->getClassName() !== null) {
 				return new ObjectType($shape->getClassName());
 			}
 
 			$own = $this->shape($class->getName(), '');
-			$ownChild = $own === null ? null : self::lookupChild($own, $names[0]->getValue());
+			$ownChild = $own === null ? null : self::lookupChild($own, $names[0]);
 
 			return $ownChild === null ? null : new ObjectType($ownChild);
 		} finally {

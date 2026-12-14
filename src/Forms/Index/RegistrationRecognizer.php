@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Index;
 
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Graph\FunctionNodes;
 use OriPhpstan\Nette\Forms\Graph\RegisteringMethodName;
 use OriPhpstan\Nette\Forms\Inference\EventPropertyName;
@@ -227,7 +228,7 @@ final class RegistrationRecognizer
 				continue;
 			}
 
-			if ($expr instanceof ArrayDimFetch && $expr->dim instanceof String_) {
+			if ($expr instanceof ArrayDimFetch && ComponentPath::offsetName($expr->dim) !== null) {
 				$expr = $expr->var;
 
 				continue;
@@ -987,9 +988,9 @@ final class RegistrationRecognizer
 	private function literalAccess(Expr $expr): ?array
 	{
 		if ($expr instanceof ArrayDimFetch) {
-			return $expr->dim instanceof String_
-				? ['name' => $expr->dim->value, 'receiver' => $expr->var]
-				: null;
+			$name = ComponentPath::offsetName($expr->dim);
+
+			return $name === null ? null : ['name' => $name, 'receiver' => $expr->var];
 		}
 
 		if (

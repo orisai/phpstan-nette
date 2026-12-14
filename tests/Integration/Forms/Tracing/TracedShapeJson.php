@@ -46,7 +46,7 @@ final class TracedShapeJson
 
 		$types = [];
 		foreach ($shape->getComponentTypes() as $name => $class) {
-			$types[$name] = $class . '/' . $shape->componentTypePresence($name);
+			$types[$name] = $class . '/' . $shape->componentTypePresence((string) $name);
 		}
 
 		$containers = [];

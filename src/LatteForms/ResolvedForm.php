@@ -90,7 +90,7 @@ final class ResolvedForm
 			}
 
 			if ($gated !== $container) {
-				$shape = $shape->withContainer($name, $gated);
+				$shape = $shape->withContainer((string) $name, $gated);
 			}
 		}
 
@@ -471,14 +471,9 @@ final class ResolvedForm
 
 	private static function similarName(FormShape $shape, string $name): ?string
 	{
-		// A decimal name is an int key of the shape's maps.
-		// @phpstan-ignore cast.useless
-		$names = array_map(static fn ($name): string => (string) $name, [
-			...array_keys($shape->getSlots()),
-			...array_keys($shape->getContainers()),
-			...array_keys($shape->getReplicators()),
-			...array_keys($shape->getComponentTypes()),
-		]);
+		$names = array_map('strval', array_keys(
+			$shape->getSlots() + $shape->getContainers() + $shape->getReplicators() + $shape->getComponentTypes(),
+		));
 		sort($names, SORT_STRING);
 		$best = null;
 		$bestDistance = null;

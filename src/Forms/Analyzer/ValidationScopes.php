@@ -21,14 +21,14 @@ final class ValidationScopes
 	{
 		$slots = $shape->getSlots();
 		foreach ($slots as $name => $slot) {
-			if (!in_array($name, $names, true)) {
+			if (!in_array((string) $name, $names, true)) {
 				$slots[$name] = $slot->withScopedOutBy($submitter);
 			}
 		}
 
 		$containers = $shape->getContainers();
 		foreach ($containers as $name => $child) {
-			if (!in_array($name, $names, true)) {
+			if (!in_array((string) $name, $names, true)) {
 				$containers[$name] = self::outside($child, [], $submitter);
 			}
 		}

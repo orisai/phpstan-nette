@@ -65,12 +65,12 @@ final class ChildRead
 				return null;
 			}
 
-			$names = $scope->getType($read[1])->getConstantStrings();
+			$names = ComponentPath::offsetNames($scope->getType($read[1]));
 			if (count($names) !== 1) {
 				return null;
 			}
 
-			array_unshift($segments, $names[0]->getValue());
+			array_unshift($segments, $names[0]);
 			$receiver = $read[0];
 		}
 	}

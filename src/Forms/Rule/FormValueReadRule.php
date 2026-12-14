@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\SubmitterContext;
@@ -17,7 +18,6 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Identifier;
-use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Rules\IdentifierRuleError;
@@ -147,11 +147,11 @@ final class FormValueReadRule implements Rule
 	 */
 	private function arrayRead(ArrayDimFetch $node, Scope $scope): array
 	{
-		if (!$node->dim instanceof String_) {
+		$name = ComponentPath::offsetName($node->dim);
+		if ($name === null) {
 			return [];
 		}
 
-		$name = $node->dim->value;
 		$receiver = $scope->getType($node->var);
 		if ($receiver instanceof FormValuesObjectShapeType) {
 			$absence = $this->absence($receiver->getFormShape(), $name, $node, $scope);
