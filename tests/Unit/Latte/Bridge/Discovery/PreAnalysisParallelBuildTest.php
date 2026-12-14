@@ -9,13 +9,13 @@ use Nette\Utils\Json;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryStoreLinkedControl;
 use function array_diff;
 use function array_keys;
 use function array_values;
 use function dirname;
 use function function_exists;
-use function getmypid;
 use function is_array;
 use function ksort;
 use function preg_replace;
@@ -25,7 +25,6 @@ use function sha1;
 use function strlen;
 use function strpos;
 use function substr;
-use function sys_get_temp_dir;
 use function time;
 use function touch;
 use function unserialize;
@@ -39,6 +38,8 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 {
 
 	private const CONFIG = __DIR__ . '/discovery-build-parallel.neon';
+
+	private static ?string $tmpDir = null;
 
 	protected function setUp(): void
 	{
@@ -73,7 +74,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 
 	public function testAGeneratedApplicationStoresTheSameInWorkersAsInOneProcess(): void
 	{
-		$app = dirname(__DIR__, 5) . '/var/parallel-build-app-' . getmypid();
+		$app = TempDirectory::inProject('parallel-build-app');
 		try {
 			$config = $this->generateApplication($app);
 
@@ -237,7 +238,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 
 	private static function tmpDir(): string
 	{
-		return sys_get_temp_dir() . '/parallel-build-' . getmypid();
+		return self::$tmpDir ??= TempDirectory::path('parallel-build');
 	}
 
 	private static function fixtures(): string

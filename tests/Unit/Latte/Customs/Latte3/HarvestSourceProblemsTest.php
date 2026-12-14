@@ -11,14 +11,13 @@ use OriPhpstan\Nette\Latte\Customs\HarvestProblemReporter;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function array_map;
 use function chmod;
 use function crc32;
-use function dirname;
 use function function_exists;
 use function posix_geteuid;
-use function uniqid;
 use const DIRECTORY_SEPARATOR;
 
 // The salt walk's findings travel with the harvest: an unreadable directory keeps the extensions and
@@ -34,7 +33,7 @@ final class HarvestSourceProblemsTest extends BaseTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->root = dirname(__DIR__, 5) . '/var/tmp/harvest-source-problems-' . uniqid();
+		$this->root = TempDirectory::inProject('harvest-source-problems');
 	}
 
 	protected function tearDown(): void

@@ -8,9 +8,9 @@ use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\TracedAskCountRule;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
-use function getmypid;
 use function glob;
 use function ksort;
 use function preg_match;
@@ -18,8 +18,6 @@ use function preg_match_all;
 use function preg_quote;
 use function sort;
 use function str_replace;
-use function sys_get_temp_dir;
-use function uniqid;
 use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
@@ -86,7 +84,7 @@ final class FactoryServiceFormsSpawnTest extends BaseTestCase
 			$templates[] = str_replace($root . '/', '', $template);
 		}
 
-		$tmpDir = sys_get_temp_dir() . '/factory-service-' . getmypid() . '-' . uniqid('', true);
+		$tmpDir = TempDirectory::path('factory-service');
 		$store = $tmpDir . '/discovery';
 		DiscoveryStore::bootstrap($store, $templates);
 		$computed = [];

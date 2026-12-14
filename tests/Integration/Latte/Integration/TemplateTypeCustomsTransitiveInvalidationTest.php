@@ -6,6 +6,7 @@ use Nette\Utils\FileSystem;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_pop;
 use function dirname;
@@ -39,7 +40,7 @@ final class TemplateTypeCustomsTransitiveInvalidationTest extends BaseTestCase
 		$projectRoot = dirname(__DIR__, 4);
 		$className = self::PROBE_PREFIX . str_replace('.', '', uniqid('', true));
 		$fqcn = 'Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\\' . $className;
-		$scratch = $projectRoot . '/var/tmp/latte-template-type-transitive-test-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-template-type-transitive-test');
 		$srcDir = $scratch . '/src';
 		$classFile = $scratch . '/probe/' . $className . '.php';
 		FileSystem::createDir($srcDir);

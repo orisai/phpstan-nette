@@ -31,6 +31,7 @@ use PHPStan\Rules\LineRuleError;
 use PHPStan\Rules\NonIgnorableRuleError;
 use PHPStan\Rules\TipRuleError;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TracedShapesForTests;
@@ -58,8 +59,6 @@ use function implode;
 use function in_array;
 use function is_dir;
 use function sort;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // The diagnostics themselves. Two properties carry the whole file: every reported row is a fixture
 // that stops being reported the moment the rule's decision is broken, and every SILENT row asserts
@@ -966,7 +965,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 
 	private function makeDir(): string
 	{
-		$dir = sys_get_temp_dir() . '/latte-forms-rule-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-forms-rule');
 		FileSystem::createDir($dir);
 		$this->dirs[] = $dir;
 

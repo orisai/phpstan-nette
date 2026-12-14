@@ -18,13 +18,12 @@ use OriPhpstan\Nette\Latte\Version\LatteVersionAdapter;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function array_keys;
 use function dirname;
 use function preg_match;
 use function sha1;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class Latte2AdapterTest extends BaseTestCase
 {
@@ -59,7 +58,7 @@ final class Latte2AdapterTest extends BaseTestCase
 
 	public function testCompileCacheKeyCarriesTheFamilyAndTheAdapterClass(): void
 	{
-		$directory = sys_get_temp_dir() . '/latte2-adapter-cache-' . uniqid('', true);
+		$directory = TempDirectory::path('latte2-adapter-cache');
 		$cache = new LatteAnalysisCache($directory, 'testv1');
 		$source = "{var \$x = 1}{\$x}\n";
 		$className = 'LatteTpl_adapter_cache_test';

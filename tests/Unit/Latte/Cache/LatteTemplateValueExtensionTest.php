@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use PHPStan\Analyser\ResultCache\ResultCacheMetaExtension;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use function array_fill_keys;
@@ -25,10 +26,7 @@ use function array_unique;
 use function count;
 use function dirname;
 use function explode;
-use function getmypid;
 use function is_array;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class LatteTemplateValueExtensionTest extends BaseTestCase
 {
@@ -325,7 +323,7 @@ final class LatteTemplateValueExtensionTest extends BaseTestCase
 
 	private function dir(): string
 	{
-		$this->dir = sys_get_temp_dir() . '/latte-template-value-test-' . getmypid() . '-' . uniqid('', true);
+		$this->dir = TempDirectory::path('latte-template-value-test');
 		FileSystem::createDir($this->dir);
 
 		return $this->dir;

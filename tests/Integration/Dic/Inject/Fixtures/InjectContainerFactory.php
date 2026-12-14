@@ -6,15 +6,14 @@ use Nette\DI\Compiler;
 use Nette\DI\Container;
 use Nette\DI\ContainerLoader;
 use Nette\DI\Extensions\InjectExtension;
-use function sys_get_temp_dir;
-use function uniqid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 
 final class InjectContainerFactory
 {
 
 	public static function create(): Container
 	{
-		$loader = new ContainerLoader(sys_get_temp_dir() . '/' . uniqid('orisai-inject-', true), true);
+		$loader = new ContainerLoader(TempDirectory::path('orisai-inject'), true);
 		$class = $loader->load(static function (Compiler $compiler): ?string {
 			$compiler->addExtension('inject', new InjectExtension());
 			$compiler->addConfig([

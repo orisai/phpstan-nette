@@ -10,7 +10,6 @@ use Symfony\Component\Process\Process;
 use Throwable;
 use function count;
 use function explode;
-use function getmypid;
 use function is_array;
 use function sort;
 use function str_replace;
@@ -18,7 +17,6 @@ use function strlen;
 use function strpos;
 use function substr;
 use function trim;
-use function uniqid;
 use const PHP_BINARY;
 
 // The reusable cold-vs-warm harness. One scenario owns one scratch corpus, one PHPStan tmpDir (so
@@ -97,7 +95,7 @@ final class InvalidationScenario
 		return new self(
 			$configFactory,
 			$projectRoot,
-			$projectRoot . '/var/tmp/' . $name . '-' . getmypid() . '-' . uniqid('', true),
+			TempDirectory::inProject($name),
 		);
 	}
 
@@ -128,6 +126,11 @@ final class InvalidationScenario
 		$this->analyseArguments = ['--debug'];
 
 		return $this;
+	}
+
+	public function getProjectRoot(): string
+	{
+		return $this->projectRoot;
 	}
 
 	public function getScratchDir(): string

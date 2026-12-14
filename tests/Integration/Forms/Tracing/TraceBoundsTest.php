@@ -13,13 +13,12 @@ use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedGridControl;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedGrowth;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures\TracedSpending;
 use Tests\OriPhpstan\Nette\Toolkit\ShapeSnapshotAssertions;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function dirname;
 use function file_get_contents;
 use function strrpos;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // What bounds a trace: a record joined with the paths going on from it keeps each written value once (a branch changing
 // the control on one side used to double its written values), a vendor data grid building its inner form in loops and
@@ -106,7 +105,7 @@ final class TraceBoundsTest extends PHPStanTestCase
 	// A store of its own, so every answer is computed and the counts hold on every run.
 	private function shapes(): TracedFormShapes
 	{
-		$this->store = sys_get_temp_dir() . '/trace-bounds-' . uniqid('', true);
+		$this->store = TempDirectory::path('trace-bounds');
 		FileSystem::createDir($this->store);
 		$container = self::getContainer();
 		$summaries = $container->getService('orisai.trace.methodSummaries');

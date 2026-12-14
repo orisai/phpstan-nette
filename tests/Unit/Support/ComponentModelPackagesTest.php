@@ -17,9 +17,8 @@ use Tests\OriPhpstan\Nette\Doubles\Component\Adds\Packages\Related\RelatedStore;
 use Tests\OriPhpstan\Nette\Doubles\Component\Adds\Packages\Unrelated\UnrelatedStore;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\NoConfiguredCalls;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function array_map;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // Which installed packages relate to nette/component-model (ruling of 2026-11-25): through require, require-dev or
 // conflict, transitively over require and the packages that replace or provide one; a file maps to its package by the
@@ -32,7 +31,7 @@ final class ComponentModelPackagesTest extends BaseTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->dir = sys_get_temp_dir() . '/component-model-packages-' . uniqid('', true);
+		$this->dir = TempDirectory::path('component-model-packages');
 		FileSystem::createDir($this->dir . '/composer');
 		FileSystem::createDir($this->dir . '/acme/sheet');
 		FileSystem::write($this->dir . '/acme/sheet/Sheet.php', '<?php');

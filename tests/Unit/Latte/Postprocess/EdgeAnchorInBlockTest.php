@@ -15,11 +15,10 @@ use PhpParser\NodeFinder;
 use PhpParser\PrettyPrinter\Standard;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function sort;
 use function strpos;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // A file include inside a block body has its statement in the block's own method, not in a
 // latteMain clone: the edge anchor sits right before that statement there, on every Latte line.
@@ -138,7 +137,7 @@ final class EdgeAnchorInBlockTest extends BaseTestCase
 
 	private function project(string $target, string $include = "{include 'x.latte'}"): string
 	{
-		$projectRoot = sys_get_temp_dir() . '/latte-edge-anchor-block-' . uniqid('', true);
+		$projectRoot = TempDirectory::path('latte-edge-anchor-block');
 		FileSystem::write(
 			$projectRoot . '/includer.latte',
 			"{varType string \$user}\n{block title}T{/block}\n{block content}\n\t" . $include . "\n{/block}\n",

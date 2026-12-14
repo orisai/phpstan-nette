@@ -14,6 +14,7 @@ use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_filter;
@@ -21,10 +22,7 @@ use function array_map;
 use function array_merge;
 use function array_values;
 use function dirname;
-use function getmypid;
 use function sha1_file;
-use function sys_get_temp_dir;
-use function uniqid;
 
 /**
  * @group latte2
@@ -94,7 +92,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 	// cycle cut may (see testDynamicUnknownAndCycleDiagnostics above for that case).
 	public function testDeepNonCyclicChainReportsNoIncludeCycleFromAnyMember(): void
 	{
-		$dir = sys_get_temp_dir() . '/latte-cap-cycle-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-cap-cycle-test');
 
 		for ($i = 0; $i < 20; $i++) {
 			$content = $i === 19 ? "Root.\n" : "{include 'chain-" . ($i + 1) . ".latte'}\n";
@@ -814,7 +812,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 
 	private function isolatedDir(string $prefix): string
 	{
-		return sys_get_temp_dir() . '/' . $prefix . '-test-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path($prefix . '-test');
 	}
 
 	/**

@@ -27,7 +27,6 @@ use function random_bytes;
 use function rmdir;
 use function sprintf;
 use function str_replace;
-use function sys_get_temp_dir;
 use function trim;
 use function unlink;
 use function usort;
@@ -53,8 +52,9 @@ final class ScratchProject
 
 	public static function create(string $name, ?string $root = null): self
 	{
-		$root ??= sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'orisai-phpstan-nette';
-		$leaf = $root . DIRECTORY_SEPARATOR . $name . '-' . bin2hex(random_bytes(6));
+		$leaf = $root === null
+			? TempDirectory::path($name)
+			: $root . DIRECTORY_SEPARATOR . $name . '-' . bin2hex(random_bytes(6));
 		self::makeDirectory($leaf);
 
 		return new self($leaf);

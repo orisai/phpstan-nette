@@ -13,6 +13,7 @@ use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\AppendedHandlerPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\CompleteTemplatePresenter;
@@ -230,12 +231,12 @@ final class RenderContextTracerTest extends PHPStanTestCase
 	}
 
 	// A pattern links the templates it matches, each a candidate of the render, up to a bound: beyond it the pattern
-	// names nothing. The renderer and its templates are written under var/tmp, never under tests/: PHPStan 2.3.6
+	// names nothing. The renderer and its templates are written under the project's scratch, never under tests/: PHPStan 2.3.6
 	// hashes the files of the Composer autoload paths in every analysis spawned meanwhile.
 	public function testAPathPatternLinksTheTemplatesItMatchesUpToABound(): void
 	{
 		$id = str_replace('.', '', uniqid('', true));
-		$scratch = dirname(__DIR__, 5) . '/var/tmp/pattern-renderer-' . $id;
+		$scratch = TempDirectory::inProject('pattern-renderer-' . $id);
 		$className = 'PatternRenderer' . $id;
 		$directory = $scratch . '/App/patterned';
 		FileSystem::createDir($directory);

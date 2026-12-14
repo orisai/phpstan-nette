@@ -36,6 +36,7 @@ use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsAncestorBasePresenter;
@@ -69,11 +70,8 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\FixtureTemplateTypeConta
 use function array_keys;
 use function array_map;
 use function array_values;
-use function getmypid;
 use function realpath;
 use function sha1;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // TemplateFactory's own injected variables, resolved per template. The rows below pin both halves
 // of the vendor contract (property_exists against the RESOLVED template class, and the value-null
@@ -1156,7 +1154,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 
 	private function scratchDir(): string
 	{
-		return sys_get_temp_dir() . '/latte-factory-vars-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-factory-vars');
 	}
 
 }

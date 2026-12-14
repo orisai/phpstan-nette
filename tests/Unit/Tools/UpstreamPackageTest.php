@@ -6,9 +6,7 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Tools\Corpus\UpstreamPackage;
 use RuntimeException;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
-use function getmypid;
-use function sys_get_temp_dir;
-use function uniqid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 
 final class UpstreamPackageTest extends BaseTestCase
 {
@@ -25,7 +23,7 @@ final class UpstreamPackageTest extends BaseTestCase
 
 	public function testTestDirectoriesFollowTheInstalledLatteMajor(): void
 	{
-		$checkout = sys_get_temp_dir() . '/corpus-upstream-test-' . getmypid() . '-' . uniqid();
+		$checkout = TempDirectory::path('corpus-upstream-test');
 		foreach (['Bridges.Latte', 'Bridges.Latte2', 'Bridges.Latte3', 'Bridges.DI', 'Forms.Latte3'] as $directory) {
 			FileSystem::createDir($checkout . '/tests/' . $directory);
 		}

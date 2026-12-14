@@ -46,6 +46,7 @@ use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
@@ -90,13 +91,10 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingVanishe
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\FixtureTemplateTypeCustoms;
 use function class_exists;
 use function dirname;
-use function getmypid;
 use function implode;
 use function is_dir;
 use function realpath;
 use function sprintf;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // Real ContextResolver/TemplateEdgeIndex/LatteUniverse built by hand against a fixture directory
 // (ContextResolverTest's own pattern), never RuleTestCase: the rule's constructor deps are cheap
@@ -2128,7 +2126,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 
 	private function isolatedDir(string $prefix): string
 	{
-		return sys_get_temp_dir() . '/latte-debug-dump-rule-' . $prefix . '-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-debug-dump-rule-' . $prefix);
 	}
 
 }

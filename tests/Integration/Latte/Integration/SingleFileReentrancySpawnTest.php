@@ -9,11 +9,11 @@ use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\FirstPartyPaths;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function glob;
 use function str_replace;
-use function uniqid;
 use const PHP_BINARY;
 
 // Naming a .latte file DIRECTLY on the command line makes PHPStan build an
@@ -38,7 +38,7 @@ final class SingleFileReentrancySpawnTest extends BaseTestCase
 	public function testATemplateSurvivesTheReflectionLookupsItsOwnParseMakes(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 		$storeDir = $scratch . '/discovery';
@@ -183,11 +183,9 @@ PHP);
 		}
 	}
 
-	private function createScratchDir(string $projectRoot): string
+	private function createScratchDir(): string
 	{
-		// var/tmp/, never the system temp dir - see LatteDebugDumpIntegrationTest's own note on
-		// ProjectRelativePath::relativize.
-		$dir = $projectRoot . '/var/tmp/latte-single-file-reentrancy-test-' . uniqid('', true);
+		$dir = TempDirectory::inProject('latte-single-file-reentrancy-test');
 		FileSystem::createDir($dir);
 
 		return $dir;

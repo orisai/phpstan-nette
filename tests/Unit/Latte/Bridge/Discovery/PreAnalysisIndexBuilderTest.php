@@ -18,6 +18,7 @@ use PHPStan\File\FileHelper;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryStoreActionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryStoreLinkedControl;
@@ -25,13 +26,10 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryStoreTrailing
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LiteralAssignmentTarget;
 use function basename;
 use function chmod;
-use function getmypid;
 use function glob;
 use function is_readable;
 use function ksort;
 use function realpath;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 {
@@ -462,7 +460,7 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 
 	private function scratchDir(): string
 	{
-		return sys_get_temp_dir() . '/latte-pre-analysis-index-test-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-pre-analysis-index-test');
 	}
 
 }

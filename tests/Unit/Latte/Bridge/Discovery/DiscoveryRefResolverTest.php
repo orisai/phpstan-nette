@@ -16,16 +16,14 @@ use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Discovery\Fixtures\FixtureRecordSourceContainer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryStoreLinkedControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixtureStoreLinkedControlBase;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Opaque\MissingParentVendorControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\OutsideMissingParentFiller;
-use function getmypid;
 use function realpath;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class DiscoveryRefResolverTest extends PHPStanTestCase
 {
@@ -249,7 +247,7 @@ final class DiscoveryRefResolverTest extends PHPStanTestCase
 
 	private function scratchDir(): string
 	{
-		return sys_get_temp_dir() . '/latte-discovery-refresolver-test-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-discovery-refresolver-test');
 	}
 
 }

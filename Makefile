@@ -86,9 +86,7 @@ phpstan-baseline: ## Add PHPStan errors to baseline
 .PHONY: tests
 tests: ## Run all tests
 	mkdir -p var/tools/PHPUnit var/tests
-	run=$$(mktemp -d "$(CURDIR)/var/tests/run-XXXXXX") \
-		&& $(PRE_PHP) tools/tests/ini.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" "$$run" \
-		&& { $(PROFILE_ENV) PHP_INI_SCAN_DIR=":$$run/ini" $(PRE_PHP) $(PHPUNIT_COMMAND) $(ARGS); status=$$?; rm -rf "$$run"; exit $$status; }
+	$(PROFILE_ENV) $(PRE_PHP) tools/tests/run.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" env $(PRE_PHP) $(PHPUNIT_COMMAND) --no-test-tokens $(ARGS)
 
 coverage-clover: ## Generate code coverage of the tests and the PHPStan processes they spawn in XML format (var/coverage/clover.xml), needs pcov
 	rm -rf $(COVERAGE_DIR)

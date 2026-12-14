@@ -22,6 +22,7 @@ use Nette\Http\UrlScript;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Lifecycle\Fixtures\LifecycleProbePresenter;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Throwable;
 use function file_put_contents;
 use function in_array;
@@ -29,8 +30,6 @@ use function ob_get_clean;
 use function ob_start;
 use function sort;
 use function sprintf;
-use function sys_get_temp_dir;
-use function uniqid;
 use function unlink;
 
 /**
@@ -218,7 +217,7 @@ final class ModelledNetteMethodsParityTest extends LifecycleParityTestCase
 	// constructor as keeping nothing else of it.
 	public function testATextResponseRendersTheTemplateItIsGivenWhenSent(): void
 	{
-		$file = sys_get_temp_dir() . '/' . uniqid('text-response-', true) . '.latte';
+		$file = TempDirectory::path('text-response', '.latte');
 		file_put_contents($file, 'rendered {$name}');
 		$template = new DefaultTemplate(new Engine());
 		$template->setFile($file);

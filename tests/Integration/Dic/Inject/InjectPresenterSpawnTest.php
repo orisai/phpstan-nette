@@ -143,7 +143,7 @@ final class Consumer
 }
 
 PHP);
-		$projectRoot = dirname($scenario->getScratchDir(), 3);
+		$projectRoot = $scenario->getProjectRoot();
 		$loader = <<<'PHP'
 <?php declare(strict_types = 1);
 

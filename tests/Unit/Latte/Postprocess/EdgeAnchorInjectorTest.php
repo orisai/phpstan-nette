@@ -22,12 +22,11 @@ use PhpParser\NodeFinder;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function array_map;
 use function count;
 use function preg_quote;
 use function strpos;
-use function sys_get_temp_dir;
-use function uniqid;
 
 /**
  * @group latte2
@@ -691,7 +690,7 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 	 */
 	private function withProject(array $files, callable $test): void
 	{
-		$projectRoot = sys_get_temp_dir() . '/latte-edge-anchor-test-' . uniqid('', true);
+		$projectRoot = TempDirectory::path('latte-edge-anchor-test');
 		foreach ($files as $name => $content) {
 			FileSystem::write($projectRoot . '/' . $name, $content);
 		}

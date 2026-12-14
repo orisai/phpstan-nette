@@ -8,12 +8,12 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function str_replace;
 use function strlen;
 use function substr_compare;
-use function uniqid;
 use function usort;
 use const PHP_BINARY;
 
@@ -29,7 +29,7 @@ final class FormMacroTypingSpawnIntegrationTest extends BaseTestCase
 	public function testControlsAreTypedFromTheBuilderAndFollowItsEdits(): void
 	{
 		$projectRoot = dirname(__DIR__, 3);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 		$storeDir = $scratch . '/discovery';
@@ -116,7 +116,7 @@ final class FormMacroTypingSpawnIntegrationTest extends BaseTestCase
 	public function testSharedTemplateWithDisagreeingRenderersKeepsTheWideTypes(): void
 	{
 		$projectRoot = dirname(__DIR__, 3);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 		$storeDir = $scratch . '/discovery';
@@ -316,12 +316,9 @@ final class FormMacroTypingSpawnIntegrationTest extends BaseTestCase
 		}
 	}
 
-	private function createScratchDir(string $projectRoot): string
+	private function createScratchDir(): string
 	{
-		// var/tmp/, never the system temp dir: ProjectRelativePath::relativize is a bare
-		// str_replace($projectRoot . '/', '', $file), so a path outside the project never relativizes
-		// and every rel-path lookup in the store and the universe breaks.
-		$dir = $projectRoot . '/var/tmp/latte-forms-spawn-test-' . uniqid('', true);
+		$dir = TempDirectory::inProject('latte-forms-spawn-test');
 		FileSystem::createDir($dir);
 
 		return $dir;

@@ -25,10 +25,9 @@ use Tests\OriPhpstan\Nette\Integration\Dic\Inject\Fixtures\InjectionTargetMaker;
 use Tests\OriPhpstan\Nette\Integration\Dic\Inject\Fixtures\UnregisteredPresenter;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function assert;
 use function is_string;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // When nette/di injects, on the installed lines, and what the compiled container shows of it, as InjectionSites reads
 // it: `inject: true` on a service, the decorator's `inject: true` for a type and `inject: true` on a generated factory
@@ -147,7 +146,7 @@ final class InjectionRuntimeParityTest extends BaseTestCase
 	 */
 	private static function compile(string $key, callable $configure): Container
 	{
-		$loader = new ContainerLoader(sys_get_temp_dir() . '/' . uniqid('orisai-injection-', true), true);
+		$loader = new ContainerLoader(TempDirectory::path('orisai-injection'), true);
 		$class = $loader->load(static function (Compiler $compiler) use ($configure): ?string {
 			$configure($compiler);
 

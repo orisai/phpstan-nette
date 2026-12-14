@@ -22,6 +22,7 @@ use OriPhpstan\Nette\LatteForms\ResolvedForm;
 use PHPStan\Type\StringType;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\RecordingDependencyTracker;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TracedShapesForTests;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\AliasReachedRenderer;
 use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\ArrayReachedRenderer;
@@ -49,8 +50,6 @@ use function array_keys;
 use function array_map;
 use function dirname;
 use function is_dir;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class FormPairingTest extends FormShapeTestCase
 {
@@ -1084,7 +1083,7 @@ final class FormPairingTest extends FormShapeTestCase
 
 	private function makeDir(): string
 	{
-		$dir = sys_get_temp_dir() . '/latte-forms-pairing-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-forms-pairing');
 		FileSystem::createDir($dir);
 		$this->dirs[] = $dir;
 

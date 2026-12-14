@@ -6,6 +6,7 @@ use Nette\Utils\FileSystem;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function explode;
@@ -13,7 +14,6 @@ use function implode;
 use function rtrim;
 use function sort;
 use function str_replace;
-use function uniqid;
 use const PHP_BINARY;
 use const SORT_STRING;
 
@@ -33,7 +33,7 @@ final class IncludeIsolationFlagTest extends BaseTestCase
 	public function testFlagOffKeepsTheUnionSemanticsAndFlagOnReportsTheInheritedVariable(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $projectRoot . '/var/tmp/latte-include-isolation-test-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-include-isolation-test');
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 

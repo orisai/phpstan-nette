@@ -6,11 +6,10 @@ use Composer\InstalledVersions;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Catalog\Stub\VendorCatalogFreshness;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function implode;
 use function preg_replace;
 use function str_replace;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class VendorCatalogFreshnessTest extends BaseTestCase
 {
@@ -156,7 +155,7 @@ final class VendorCatalogFreshnessTest extends BaseTestCase
 	private function rootWithMutated(string $relativePath, string $search, string $replace, bool $regex = false): string
 	{
 		$real = __DIR__ . '/../../..';
-		$root = sys_get_temp_dir() . '/' . uniqid('forms-vendor-freshness-', true);
+		$root = TempDirectory::path('forms-vendor-freshness');
 		$this->throwawayRoots[] = $root;
 
 		$installed = InstalledVersions::getInstallPath(VendorCatalogFreshness::PACKAGE);

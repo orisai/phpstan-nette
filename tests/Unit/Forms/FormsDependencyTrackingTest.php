@@ -17,13 +17,11 @@ use PHPStan\Analyser\ValueDependencyCollector;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\RecordingDependencyTracker;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function getcwd;
-use function getmypid;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class FormsDependencyTrackingTest extends PHPStanTestCase
 {
@@ -242,7 +240,7 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 	private function dir(): string
 	{
 		if ($this->dir === null) {
-			$this->dir = sys_get_temp_dir() . '/forms-dependency-tracking-' . getmypid() . '-' . uniqid('', true);
+			$this->dir = TempDirectory::path('forms-dependency-tracking');
 			FileSystem::createDir($this->dir);
 		}
 

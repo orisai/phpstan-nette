@@ -18,11 +18,9 @@ use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PackageType;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
-use function getmypid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function glob;
 use function sha1_file;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class PhpFactsCacheTest extends BaseTestCase
 {
@@ -35,7 +33,7 @@ final class PhpFactsCacheTest extends BaseTestCase
 
 	protected function setUp(): void
 	{
-		$this->workDir = sys_get_temp_dir() . '/php-facts-cache-test-' . getmypid() . '-' . uniqid('', true);
+		$this->workDir = TempDirectory::path('php-facts-cache-test');
 		FileSystem::createDir($this->workDir);
 	}
 

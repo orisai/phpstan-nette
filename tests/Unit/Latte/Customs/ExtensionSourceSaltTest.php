@@ -7,8 +7,8 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Customs\ExtensionSourceSalt;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function chmod;
-use function dirname;
 use function function_exists;
 use function posix_geteuid;
 use function str_repeat;
@@ -23,7 +23,7 @@ final class ExtensionSourceSaltTest extends BaseTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->root = dirname(__DIR__, 4) . '/var/tmp/extension-source-salt-' . uniqid();
+		$this->root = TempDirectory::inProject('extension-source-salt');
 	}
 
 	protected function tearDown(): void

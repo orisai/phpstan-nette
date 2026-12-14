@@ -8,12 +8,10 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use ReflectionMethod;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
-use function getmypid;
 use function strpos;
-use function sys_get_temp_dir;
-use function uniqid;
 use const PHP_BINARY;
 
 // A real subprocess spawn (mirrors IntegrationSnapshotTest), not RuleTestCase: RuleTestCase's own
@@ -32,7 +30,7 @@ final class LatteSiteScopeCaptureIntegrationTest extends BaseTestCase
 	public function testCapturesNarrowedAmbientVarAndCompoundArgExpressionEndToEnd(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratchDir = sys_get_temp_dir() . '/latte-sitescope-capture-' . getmypid() . '-' . uniqid('', true);
+		$scratchDir = TempDirectory::path('latte-sitescope-capture');
 		FileSystem::createDir($scratchDir);
 
 		try {

@@ -7,7 +7,7 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
-use function bin2hex;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function dirname;
 use function explode;
 use function fclose;
@@ -16,11 +16,9 @@ use function is_dir;
 use function mkdir;
 use function proc_close;
 use function proc_open;
-use function random_bytes;
 use function rmdir;
 use function rtrim;
 use function stream_get_contents;
-use function sys_get_temp_dir;
 use function touch;
 use function trim;
 use function unlink;
@@ -47,8 +45,7 @@ PHP;
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->base = sys_get_temp_dir() . DIRECTORY_SEPARATOR
-			. 'orisai-phpstan-nette-race-' . bin2hex(random_bytes(6));
+		$this->base = TempDirectory::path('orisai-phpstan-nette-race');
 	}
 
 	protected function tearDown(): void

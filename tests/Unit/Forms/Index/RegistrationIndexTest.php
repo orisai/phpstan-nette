@@ -16,14 +16,13 @@ use PhpParser\ParserFactory;
 use PHPStan\File\FileFinder;
 use PHPStan\Parser\Parser;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
 use Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\OrderedRegistrationIndex;
 use function array_map;
 use function getcwd;
 use function is_dir;
 use function sha1;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class RegistrationIndexTest extends BaseTestCase
 {
@@ -259,7 +258,7 @@ final class RegistrationIndexTest extends BaseTestCase
 
 	private function makeDir(): string
 	{
-		$dir = sys_get_temp_dir() . '/registration-index-test-' . uniqid('', true);
+		$dir = TempDirectory::path('registration-index-test');
 		FileSystem::createDir($dir);
 		$this->dirs[] = $dir;
 

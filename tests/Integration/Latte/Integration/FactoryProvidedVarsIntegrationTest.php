@@ -8,6 +8,7 @@ use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_keys;
 use function array_map;
@@ -18,7 +19,6 @@ use function preg_replace;
 use function rtrim;
 use function str_replace;
 use function strpos;
-use function uniqid;
 use const PHP_BINARY;
 
 // End-to-end, against a real spawned phpstan: what the factory-provided scope actually does to the
@@ -188,10 +188,7 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 	): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		// var/tmp/, never the system temp dir: ProjectRelativePath::relativize is a bare
-		// str_replace($projectRoot . '/', '', $file), so a path outside $projectRoot never
-		// relativizes and every rel-path lookup misses.
-		$scratch = $projectRoot . '/var/tmp/latte-factory-vars-integration-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-factory-vars-integration');
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 		// Outside the analysed paths, as the default under %tmpDir% is.

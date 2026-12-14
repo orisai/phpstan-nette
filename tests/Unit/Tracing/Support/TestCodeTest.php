@@ -11,8 +11,7 @@ use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 use OriPhpstan\Trace\Support\TestCode;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\NoConfiguredCalls;
-use function sys_get_temp_dir;
-use function uniqid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 
 // Test code is the root package's autoload-dev paths unless testPaths names others, and its adds count
 // in a library and not in a project unless component.adds.fromTests says (ruling of 2026-11-25); the per-file value a
@@ -27,7 +26,7 @@ final class TestCodeTest extends BaseTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->dir = sys_get_temp_dir() . '/component-adds-test-code-' . uniqid('', true);
+		$this->dir = TempDirectory::path('component-adds-test-code');
 		foreach (['src/App.php', 'tests/Unit/A.php', 'probes/B.php', 'fixtures/C.php', 'bootstrap.php', 'other/D.php'] as $file) {
 			FileSystem::write($this->dir . '/' . $file, '<?php');
 		}

@@ -21,13 +21,11 @@ use PHPStan\Rules\LineRuleError;
 use PHPStan\Rules\NonIgnorableRuleError;
 use PHPStan\Rules\TipRuleError;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 use function chmod;
-use function getmypid;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 {
@@ -640,7 +638,7 @@ final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 
 	private function scratchDir(): string
 	{
-		return sys_get_temp_dir() . '/latte-sitescope-writer-test-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-sitescope-writer-test');
 	}
 
 }

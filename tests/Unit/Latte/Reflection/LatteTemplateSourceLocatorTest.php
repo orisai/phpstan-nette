@@ -20,8 +20,7 @@ use PHPStan\Reflection\BetterReflection\SourceLocator\OptimizedSingleFileSourceL
 use ReflectionProperty;
 use RuntimeException;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
-use function sys_get_temp_dir;
-use function uniqid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 
 final class LatteTemplateSourceLocatorTest extends BaseTestCase
 {
@@ -359,7 +358,7 @@ final class LatteTemplateSourceLocatorTest extends BaseTestCase
 	 */
 	private function createTempLatteFixture(): array
 	{
-		$projectRoot = sys_get_temp_dir() . '/latte-source-locator-test-' . uniqid('', true);
+		$projectRoot = TempDirectory::path('latte-source-locator-test');
 		$templatesDir = $projectRoot . '/templates';
 		$latteFile = $templatesDir . '/foo.latte';
 		FileSystem::write($latteFile, "{* fixture *}\n");

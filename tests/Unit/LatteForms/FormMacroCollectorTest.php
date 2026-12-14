@@ -12,18 +12,16 @@ use OriPhpstan\Nette\LatteForms\FormMacroCollector;
 use OriPhpstan\Nette\LatteForms\LatteFormsCodeVersion;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function array_map;
 use function basename;
 use function dirname;
-use function getmypid;
 use function glob;
 use function implode;
 use function in_array;
 use function sha1;
 use function substr;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class FormMacroCollectorTest extends BaseTestCase
 {
@@ -379,7 +377,7 @@ final class FormMacroCollectorTest extends BaseTestCase
 	{
 		$root = $this->projectRoot();
 		$relPath = self::FIXTURE_DIR . '/attr-form-uppercase.latte';
-		$directory = sys_get_temp_dir() . '/latteforms-collector-test-' . getmypid() . '-' . uniqid('', true);
+		$directory = TempDirectory::path('latteforms-collector-test');
 		$cache = new LatteAnalysisCache($directory, 'testv1');
 		$universe = new LatteUniverse([$root . '/' . self::FIXTURE_DIR], $root);
 
@@ -437,7 +435,7 @@ final class FormMacroCollectorTest extends BaseTestCase
 	{
 		$root = $this->projectRoot();
 		$relPath = self::FIXTURE_DIR . '/macro-form.latte';
-		$directory = sys_get_temp_dir() . '/latteforms-collector-test-' . getmypid() . '-' . uniqid('', true);
+		$directory = TempDirectory::path('latteforms-collector-test');
 		$cache = new LatteAnalysisCache($directory, 'testv1');
 		$universe = new LatteUniverse([$root . '/' . self::FIXTURE_DIR], $root);
 		$loader = InstalledVersionsGuard::latteMajor() === 2

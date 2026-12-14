@@ -12,9 +12,8 @@ use PHPStan\Cache\Cache;
 use PHPStan\Cache\MemoryCacheStorage;
 use PHPStan\Testing\PHPStanTestCase;
 use stdClass;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // The classes of an append are resolved once: a later run validates them by the content of the files they were
 // resolved from and the classes found absent, and resolves again only when one of those changed.
@@ -28,7 +27,7 @@ final class ResolvedAppendStoreTest extends PHPStanTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->file = sys_get_temp_dir() . '/' . uniqid('resolved-append-', true) . '.php';
+		$this->file = TempDirectory::path('resolved-append', '.php');
 		FileSystem::write($this->file, '<?php');
 	}
 

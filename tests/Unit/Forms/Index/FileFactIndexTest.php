@@ -14,11 +14,10 @@ use PhpParser\ParserFactory;
 use PHPStan\Parser\Parser;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function array_map;
 use function glob;
 use function is_dir;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class FileFactIndexTest extends BaseTestCase
 {
@@ -34,10 +33,9 @@ final class FileFactIndexTest extends BaseTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->dir = sys_get_temp_dir() . '/file-fact-index-test-' . uniqid('', true);
+		$this->dir = TempDirectory::path('file-fact-index-test');
 
-		$this->noRegistrationsFixture = sys_get_temp_dir()
-			. '/file-fact-index-no-registrations-' . uniqid('', true) . '.php';
+		$this->noRegistrationsFixture = TempDirectory::path('file-fact-index-no-registrations', '.php');
 		FileSystem::write($this->noRegistrationsFixture, <<<'PHP'
 <?php declare(strict_types = 1);
 

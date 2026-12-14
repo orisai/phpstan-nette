@@ -31,6 +31,7 @@ use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\NodeCallbackInvoker;
 use PHPStan\Analyser\Scope;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TracedShapesForTests;
@@ -44,8 +45,6 @@ use Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer\WrapperConfiguredRe
 use function array_keys;
 use function dirname;
 use function is_dir;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class FormMacroTypeResolverTest extends FormShapeTestCase
 {
@@ -357,7 +356,7 @@ final class FormMacroTypeResolverTest extends FormShapeTestCase
 
 	private function makeDir(): string
 	{
-		$dir = sys_get_temp_dir() . '/latte-forms-rule-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-forms-rule');
 		FileSystem::createDir($dir);
 		$this->dirs[] = $dir;
 

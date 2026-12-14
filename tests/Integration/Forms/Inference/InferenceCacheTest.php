@@ -8,10 +8,9 @@ use OriPhpstan\Nette\Forms\Shape\FormShape;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\FormShapeTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
-use function sys_get_temp_dir;
-use function uniqid;
 use const PHP_BINARY;
 
 final class InferenceCacheTest extends FormShapeTestCase
@@ -95,7 +94,7 @@ final class InferenceCacheTest extends FormShapeTestCase
 
 	private function freshDir(): string
 	{
-		$dir = sys_get_temp_dir() . '/form-shape-cache-' . uniqid('', true);
+		$dir = TempDirectory::path('form-shape-cache');
 		$this->tempDirs[] = $dir;
 
 		return $dir;

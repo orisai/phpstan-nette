@@ -32,6 +32,7 @@ use PHPStan\Rules\TipRuleError;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPUnit\Framework\MockObject\Stub;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
@@ -39,10 +40,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryVendorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingAgreeExactPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\FixtureTemplateTypeContainer;
-use function getmypid;
 use function realpath;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // The aggregation seam itself: the reportable set comes from collected data, and each finding is
 // attributed back to an individual .latte path with ->file() (shipmonk's DeadCodeRule precedent) -
@@ -374,7 +372,7 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 
 	private function discoveryCorpus(): string
 	{
-		$dir = sys_get_temp_dir() . '/latte-graphrule-missing-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-graphrule-missing-test');
 		FileSystem::write($dir . '/page.latte', "body\n");
 
 		return $dir;
@@ -382,7 +380,7 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 
 	private function corpus(): string
 	{
-		$dir = sys_get_temp_dir() . '/latte-graphrule-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-graphrule-test');
 		FileSystem::write($dir . '/app/page.latte', "body\n");
 		FileSystem::write($dir . '/app/dead.latte', "{include 'partial.latte'}\n");
 		FileSystem::write($dir . '/app/partial.latte', "body\n");

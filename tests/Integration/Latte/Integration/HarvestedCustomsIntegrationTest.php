@@ -6,10 +6,10 @@ use Nette\Utils\FileSystem;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function str_replace;
-use function uniqid;
 use const PHP_BINARY;
 
 // Real-app-style spawn (production wiring, not PipelineFactory): proves the harvested-filter/
@@ -117,7 +117,7 @@ final class HarvestedCustomsIntegrationTest extends BaseTestCase
 	private function spawn(string $latte, array $extraParameters): string
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $projectRoot . '/var/tmp/latte-harvested-customs-test-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-harvested-customs-test');
 		FileSystem::createDir($scratch);
 		$srcDir = $scratch . '/src';
 		FileSystem::write($srcDir . '/target.latte', $latte);

@@ -5,10 +5,10 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Includes;
 use LogicException;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function array_keys;
 use function dirname;
 use function sort;
-use function sys_get_temp_dir;
 
 final class LatteUniverseTest extends BaseTestCase
 {
@@ -51,7 +51,7 @@ final class LatteUniverseTest extends BaseTestCase
 	public function testFileOutsideProjectRootThrowsLogicException(): void
 	{
 		$fixturesDir = dirname(__DIR__) . '/Fixtures';
-		$fakeProjectRoot = sys_get_temp_dir() . '/latte-universe-fake-root';
+		$fakeProjectRoot = TempDirectory::path('latte-universe-fake-root');
 		$universe = new LatteUniverse([$fixturesDir], $fakeProjectRoot);
 
 		try {

@@ -16,12 +16,10 @@ use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_map;
-use function getmypid;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // orisai.nette.latte.includeIsolation switches EdgeScope::resolve() from the union every Latte line runs
 // (includer's scope + explicit args) to explicit args only. The probes fix what the flag changes
@@ -127,7 +125,7 @@ final class EdgeScopeIsolationTest extends PHPStanTestCase
 
 	public function testIsolationTurnsAnInheritedVariableIntoAnIncludeMissingVariableFinding(): void
 	{
-		$dir = sys_get_temp_dir() . '/latte-isolation-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-isolation-test');
 
 		FileSystem::write($dir . '/includer.latte', "{varType string \$shared}\n{include 'partial.latte'}\n");
 		FileSystem::write($dir . '/partial.latte', "{varType string \$shared}\n{\$shared}\n");

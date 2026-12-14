@@ -9,12 +9,12 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Postprocess\FilterTable;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\FixtureLoaderFilters;
 use function array_keys;
 use function bin2hex;
 use function random_bytes;
-use function sys_get_temp_dir;
 
 final class OnDemandFilterResolutionTest extends BaseTestCase
 {
@@ -28,7 +28,7 @@ final class OnDemandFilterResolutionTest extends BaseTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->dir = sys_get_temp_dir() . '/orisai-on-demand-filters-' . bin2hex(random_bytes(6));
+		$this->dir = TempDirectory::path('orisai-on-demand-filters');
 		FileSystem::createDir($this->dir);
 	}
 

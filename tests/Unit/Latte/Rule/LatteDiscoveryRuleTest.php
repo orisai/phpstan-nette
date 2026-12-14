@@ -14,6 +14,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryDynamicReturnControl;
@@ -21,11 +22,8 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryUnassignedPre
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryUnmappedAbstractRenderer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryUnmappedEndpoint;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixturePresenterTemplateLocator;
-use function getmypid;
 use function is_dir;
 use function realpath;
-use function sys_get_temp_dir;
-use function uniqid;
 
 /**
  * @extends RuleTestCase<LatteDiscoveryRule>
@@ -407,7 +405,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 
 	private function isolatedCacheDir(): string
 	{
-		return $this->cacheDir ??= sys_get_temp_dir() . '/latte-discovery-rule-' . getmypid() . '-' . uniqid('', true);
+		return $this->cacheDir ??= TempDirectory::path('latte-discovery-rule');
 	}
 
 }

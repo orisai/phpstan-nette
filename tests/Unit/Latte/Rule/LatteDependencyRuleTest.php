@@ -11,12 +11,10 @@ use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteDependencyRule;
 use PHPStan\Node\FileNode;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
-use function getmypid;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class LatteDependencyRuleTest extends BaseTestCase
 {
@@ -25,7 +23,7 @@ final class LatteDependencyRuleTest extends BaseTestCase
 
 	protected function setUp(): void
 	{
-		$this->dir = sys_get_temp_dir() . '/latte-dependency-rule-' . getmypid() . '-' . uniqid('', true);
+		$this->dir = TempDirectory::path('latte-dependency-rule');
 		FileSystem::write($this->dir . '/a.latte', "{include 'b.latte'}\n");
 		FileSystem::write($this->dir . '/b.latte', "{include 'c.latte'}\n");
 		FileSystem::write($this->dir . '/c.latte', "content\n");

@@ -7,10 +7,9 @@ use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function is_dir;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // The traced answers hold values the scope typer typed by PHPStan's scope: a stored answer is never served to another
 // typer or under another PHPStan configuration.
@@ -26,7 +25,7 @@ final class FormShapeCacheIdentityTest extends PHPStanTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->dir = sys_get_temp_dir() . '/form-shape-cache-identity-test-' . uniqid('', true);
+		$this->dir = TempDirectory::path('form-shape-cache-identity-test');
 	}
 
 	protected function tearDown(): void

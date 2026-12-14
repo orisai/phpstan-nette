@@ -23,6 +23,7 @@ use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Discovery\Fixtures\FixtureRecordSourceContainer;
@@ -32,10 +33,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsStandalon
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsUserService;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsVendorDefaultPresenter;
 use function array_map;
-use function getmypid;
 use function realpath;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // The guard's OWN axis is entirely PhpRenderFacts::getCreateTemplateControl() - already exercised
 // exhaustively for the `presenter` variable by FactoryProvidedVarsTest, whose renderer fixtures
@@ -291,7 +289,7 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 
 	private function scratchDir(): string
 	{
-		return sys_get_temp_dir() . '/latte-provider-availability-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-provider-availability');
 	}
 
 }

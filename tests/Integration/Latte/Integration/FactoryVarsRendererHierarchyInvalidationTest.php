@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_column;
 use function dirname;
@@ -17,7 +18,6 @@ use function rtrim;
 use function sort;
 use function str_replace;
 use function strpos;
-use function uniqid;
 use const PHP_BINARY;
 use const SORT_STRING;
 
@@ -45,7 +45,7 @@ final class FactoryVarsRendererHierarchyInvalidationTest extends BaseTestCase
 	public function testReparentingARendererReanalysesTheLayoutAndMovesTheMergedType(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 		// Outside the analysed paths, as the default under %tmpDir% is.
@@ -281,12 +281,9 @@ final class SpawnMergeTwoPresenter extends SpawnMergeMiddle
 PHP;
 	}
 
-	private function createScratchDir(string $projectRoot): string
+	private function createScratchDir(): string
 	{
-		// var/tmp/, never the system temp dir: ProjectRelativePath::relativize is a bare
-		// str_replace($projectRoot . '/', '', $file) - a path outside $projectRoot never
-		// relativizes, breaking every rel-path lookup that assumes project-relative paths.
-		$dir = $projectRoot . '/var/tmp/latte-factory-vars-hierarchy-test-' . uniqid('', true);
+		$dir = TempDirectory::inProject('latte-factory-vars-hierarchy-test');
 		FileSystem::createDir($dir);
 
 		return $dir;

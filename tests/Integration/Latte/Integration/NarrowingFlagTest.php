@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function explode;
@@ -16,7 +17,6 @@ use function preg_replace;
 use function rtrim;
 use function sort;
 use function str_replace;
-use function uniqid;
 use const PHP_BINARY;
 use const SORT_STRING;
 
@@ -43,7 +43,7 @@ final class NarrowingFlagTest extends BaseTestCase
 	public function testFlagOffIgnoresAPrePopulatedStoreAndLeavesItByteUnchanged(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 		$storeDir = $srcDir . '/sitescope';
@@ -79,7 +79,7 @@ final class NarrowingFlagTest extends BaseTestCase
 	public function testFlagOnAppliesAPrePopulatedStoreMatchingTheExistingMechanism(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 		$storeDir = $srcDir . '/sitescope';
@@ -163,13 +163,9 @@ final class NarrowingFlagTest extends BaseTestCase
 		return $storeDir . '/' . SliceClassName::forPath($includerRel) . '.php';
 	}
 
-	private function createScratchDir(string $projectRoot): string
+	private function createScratchDir(): string
 	{
-		// var/tmp/, never the system temp dir: ProjectRelativePath::relativize is a bare
-		// str_replace($projectRoot . '/', '', $file) - a path outside $projectRoot never
-		// relativizes, breaking every include-target/edge lookup that assumes project-relative
-		// paths.
-		$dir = $projectRoot . '/var/tmp/latte-narrowing-flag-test-' . uniqid('', true);
+		$dir = TempDirectory::inProject('latte-narrowing-flag-test');
 		FileSystem::createDir($dir);
 
 		return $dir;

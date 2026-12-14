@@ -8,10 +8,9 @@ use OriPhpstan\Nette\Dic\Inject\InjectInstantiationCollector;
 use OriPhpstan\Nette\Dic\Inject\InjectNotConfiguredRule;
 use PHPStan\Node\CollectedDataNode;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 use function sprintf;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // The end-of-run judgement of InjectNotConfiguredRule over the collected facts: a member no creation sets is certain,
 // one some creations miss is possible with those named, one of a class no container creates is possible only where
@@ -24,7 +23,7 @@ final class InjectNotConfiguredRuleTest extends BaseTestCase
 
 	public function testTheTiersAndTheirTips(): void
 	{
-		$dir = sys_get_temp_dir() . '/' . uniqid('orisai-inject-rule-', true);
+		$dir = TempDirectory::path('orisai-inject-rule');
 		foreach (['Plain', 'Partial', 'Unseen', 'Maker'] as $class) {
 			FileSystem::write($dir . '/' . $class . '.php', '<?php');
 		}

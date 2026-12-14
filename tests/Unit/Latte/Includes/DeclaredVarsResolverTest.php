@@ -7,10 +7,8 @@ use OriPhpstan\Nette\Latte\Includes\DeclaredVarsResolver;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
-use function getmypid;
-use function sys_get_temp_dir;
-use function uniqid;
 
 /**
  * @group latte2
@@ -97,7 +95,7 @@ final class DeclaredVarsResolverTest extends BaseTestCase
 
 	private function isolatedDir(string $prefix): string
 	{
-		return sys_get_temp_dir() . '/' . $prefix . '-test-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path($prefix . '-test');
 	}
 
 }

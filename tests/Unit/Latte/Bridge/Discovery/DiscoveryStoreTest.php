@@ -7,12 +7,10 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
 use OriPhpstan\Nette\Latte\Compile\TemplateClassName;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
-use function getmypid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function md5;
 use function sha1;
 use function substr;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class DiscoveryStoreTest extends BaseTestCase
 {
@@ -450,7 +448,7 @@ final class DiscoveryStoreTest extends BaseTestCase
 
 	private function scratchDir(): string
 	{
-		return sys_get_temp_dir() . '/latte-discovery-store-test-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-discovery-store-test');
 	}
 
 }

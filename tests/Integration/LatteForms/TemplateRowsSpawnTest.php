@@ -8,19 +8,17 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function class_exists;
 use function dirname;
 use function getenv;
-use function getmypid;
 use function glob;
 use function implode;
 use function preg_match_all;
 use function preg_quote;
 use function sort;
 use function str_replace;
-use function sys_get_temp_dir;
-use function uniqid;
 use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
@@ -56,7 +54,7 @@ final class TemplateRowsSpawnTest extends BaseTestCase
 			$templates[] = str_replace($root . '/', '', $template);
 		}
 
-		$tmpDir = sys_get_temp_dir() . '/template-rows-' . getmypid() . '-' . uniqid('', true);
+		$tmpDir = TempDirectory::path('template-rows');
 		$store = $tmpDir . '/discovery';
 		DiscoveryStore::bootstrap($store, $templates);
 		try {

@@ -6,10 +6,10 @@ use Nette\Utils\FileSystem;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function str_replace;
-use function uniqid;
 use const PHP_BINARY;
 
 // DeclarationInjectorTest's own multi-context tests
@@ -31,7 +31,7 @@ final class MultiContextClonesReachTheEngineTest extends BaseTestCase
 	public function testTwoContextsWithDifferentTypesForTheSameParamAreEachHonoredDistinctly(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 
 		try {
@@ -71,7 +71,7 @@ final class MultiContextClonesReachTheEngineTest extends BaseTestCase
 	public function testWarmSecondRunWithANewlyAddedContextStillHonorsItsOwnType(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$tmpDir = $scratch . '/pstmp';
 
@@ -131,13 +131,9 @@ final class MultiContextClonesReachTheEngineTest extends BaseTestCase
 		return str_replace($projectRoot . '/', '', $process->getOutput());
 	}
 
-	private function createScratchDir(string $projectRoot): string
+	private function createScratchDir(): string
 	{
-		// var/tmp/, never the system temp dir: ProjectRelativePath::relativize is a bare
-		// str_replace($projectRoot . '/', '', $file) - a path outside $projectRoot never
-		// relativizes, breaking every include-target/edge lookup that assumes project-relative
-		// paths.
-		$dir = $projectRoot . '/var/tmp/latte-multicontext-engine-test-' . uniqid('', true);
+		$dir = TempDirectory::inProject('latte-multicontext-engine-test');
 		FileSystem::createDir($dir);
 
 		return $dir;

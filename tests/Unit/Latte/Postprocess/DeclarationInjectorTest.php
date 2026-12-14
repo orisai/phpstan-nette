@@ -19,13 +19,11 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\UnionType;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function array_keys;
 use function explode;
-use function getmypid;
 use function sha1_file;
 use function substr_count;
-use function sys_get_temp_dir;
-use function uniqid;
 
 /**
  * @group latte2
@@ -872,10 +870,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 
 	private function isolatedDir(string $prefix): string
 	{
-		return sys_get_temp_dir() . '/latte-declaration-injector-' . $prefix . '-' . getmypid() . '-' . uniqid(
-			'',
-			true,
-		);
+		return TempDirectory::path('latte-declaration-injector-' . $prefix);
 	}
 
 	private function process(string $latte): string

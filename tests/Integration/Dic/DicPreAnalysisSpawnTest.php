@@ -220,7 +220,7 @@ PHP);
 			$services .= "\ts$i:\n\t\tfactory: Service$i\n\t\tinject: true\n\t\tsetup:\n\t\t\t- setUp\n";
 		}
 
-		$projectRoot = dirname($scenario->getScratchDir(), 3);
+		$projectRoot = $scenario->getProjectRoot();
 		$loader = <<<'PHP'
 <?php declare(strict_types = 1);
 

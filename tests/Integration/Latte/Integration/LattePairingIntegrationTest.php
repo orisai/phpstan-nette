@@ -7,11 +7,11 @@ use Nette\Utils\Json;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function in_array;
 use function str_replace;
-use function uniqid;
 use function usort;
 use const PHP_BINARY;
 
@@ -26,7 +26,7 @@ final class LattePairingIntegrationTest extends BaseTestCase
 	public function testPairingConflictAndOpaqueFireInARealAnalysisRun(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 
@@ -174,11 +174,9 @@ PHP);
 		}
 	}
 
-	private function createScratchDir(string $projectRoot): string
+	private function createScratchDir(): string
 	{
-		// var/tmp/, never the system temp dir - see LatteDebugDumpIntegrationTest's own note on
-		// ProjectRelativePath::relativize.
-		$dir = $projectRoot . '/var/tmp/latte-pairing-integration-test-' . uniqid('', true);
+		$dir = TempDirectory::inProject('latte-pairing-integration-test');
 		FileSystem::createDir($dir);
 
 		return $dir;

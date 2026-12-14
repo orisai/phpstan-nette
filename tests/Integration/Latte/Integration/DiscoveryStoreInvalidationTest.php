@@ -11,6 +11,7 @@ use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function explode;
@@ -20,7 +21,6 @@ use function rtrim;
 use function sort;
 use function str_replace;
 use function strpos;
-use function uniqid;
 use const PHP_BINARY;
 
 // The discovery cascade: a body-only edit to a PHP file in a renderer's read set changes no
@@ -42,7 +42,7 @@ final class DiscoveryStoreInvalidationTest extends BaseTestCase
 	public function testHelperBodyEditReachesTheLinkedTemplateThroughTheStoreOnPlainWarmRuns(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 		// Outside the analysed paths, as the default under %tmpDir% is.
@@ -199,12 +199,9 @@ final class DiscoveryStoreInvalidationTest extends BaseTestCase
 		}
 	}
 
-	private function createScratchDir(string $projectRoot): string
+	private function createScratchDir(): string
 	{
-		// var/tmp/, never the system temp dir: ProjectRelativePath::relativize is a bare
-		// str_replace($projectRoot . '/', '', $file) - a path outside $projectRoot never
-		// relativizes, breaking every rel-path lookup that assumes project-relative paths.
-		$dir = $projectRoot . '/var/tmp/latte-discovery-store-test-' . uniqid('', true);
+		$dir = TempDirectory::inProject('latte-discovery-store-test');
 		FileSystem::createDir($dir);
 
 		return $dir;

@@ -3,7 +3,7 @@
 
 keep=20
 tmpdir=var/tmp/gates
-clean=(var/tools var/tmp)
+clean=(var/tools var/tmp var/tests/containers)
 siblings=()
 
 make='env -u CLAUDECODE -u AI_AGENT make LOGICAL_CORES=16'

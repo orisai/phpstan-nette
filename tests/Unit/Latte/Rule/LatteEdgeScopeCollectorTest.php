@@ -26,14 +26,12 @@ use PHPStan\Type\Type;
 use PHPUnit\Framework\MockObject\Stub;
 use RuntimeException;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 use Tests\OriPhpstan\Nette\Unit\Latte\Fixtures\EdgeScope\RecursiveAliasHolder;
-use function getmypid;
 use function sha1;
 use function str_repeat;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class LatteEdgeScopeCollectorTest extends BaseTestCase
 {
@@ -109,7 +107,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 	public function testReturnsNullWhenTheAnalysedFileIsUnreadable(): void
 	{
 		$node = $this->edgeScopeCall('k', []);
-		$scope = $this->scope(sys_get_temp_dir() . '/does-not-exist-' . uniqid('', true) . '.latte', [], []);
+		$scope = $this->scope(TempDirectory::path('does-not-exist', '.latte'), [], []);
 
 		self::assertNull(self::collector(TestGuard::latte(true, true))->processNode($node, $scope));
 	}
@@ -322,10 +320,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 
 	private function writeTempFile(string $content): string
 	{
-		$path = sys_get_temp_dir() . '/latte-edge-scope-collector-test-' . getmypid() . '-' . uniqid(
-			'',
-			true,
-		) . '.latte';
+		$path = TempDirectory::path('latte-edge-scope-collector-test', '.latte');
 		FileSystem::write($path, $content);
 
 		return $path;

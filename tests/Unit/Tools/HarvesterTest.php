@@ -9,11 +9,9 @@ use OriPhpstan\Nette\Tools\Corpus\HarvestSource;
 use OriPhpstan\Nette\Tools\Corpus\PhptTemplateExtractor;
 use SplFileInfo;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
-use function getmypid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function ksort;
 use function ltrim;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class HarvesterTest extends BaseTestCase
 {
@@ -23,7 +21,7 @@ final class HarvesterTest extends BaseTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->outputDirectory = sys_get_temp_dir() . '/corpus-harvester-test-' . getmypid() . '-' . uniqid();
+		$this->outputDirectory = TempDirectory::path('corpus-harvester-test');
 	}
 
 	protected function tearDown(): void

@@ -8,6 +8,7 @@ use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\FirstPartyPaths;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ConditionalCertaintyPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryVendorPresenter;
@@ -16,11 +17,10 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingChildTe
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingNarrowerDeclarationPresenter;
 use function dirname;
 use function str_replace;
-use function uniqid;
 use function usort;
 use const PHP_BINARY;
 
-// Real subprocess spawns (mirrors NarrowingFlagTest), fixtures written to scratch under var/tmp/ -
+// Real subprocess spawns (mirrors NarrowingFlagTest), fixtures written to scratch under the project root -
 // never tests/Integration/Latte/Integration/Fixtures/, which IntegrationSnapshotTest diffs against
 // a committed snapshot; a dump call left there would corrupt that snapshot rather than exercise
 // this test. --error-format=json (not raw): dumpLatteVarOrigin's message is multi-line, and raw's
@@ -37,7 +37,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 	public function testDumpIncludersReportsExactZeroEdgeTextForAFileWithNoIncomingEdges(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 
 		try {
@@ -70,7 +70,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 	public function testDumpIncludersFiresForTheBareUnqualifiedFormAUserActuallyTypes(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 
 		try {
@@ -91,7 +91,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 	public function testDumpIncludersListsEachIncomingEdgeWithItsIncluderContextCount(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 
@@ -118,7 +118,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 	public function testDumpVarOriginReportsOneErrorPerContextPlusAUnionSummary(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 
@@ -168,7 +168,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 	public function testDumpRenderFactsListsFactsByDomainForAFixtureClass(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$fixtureRel = 'tests/Unit/Latte/Bridge/Fixtures/App/ConditionalCertaintyPresenter.php';
 		$fqcn = ConditionalCertaintyPresenter::class;
@@ -212,7 +212,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 	public function testDumpPairingRendersTheVerdictForAFixtureClass(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$fqcn = PairingNarrowerDeclarationPresenter::class;
 		$child = PairingChildTemplateReplica::class;
@@ -260,7 +260,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 	public function testDumpDiscoveryRendersTheViewCandidatesForAFixturePresenter(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$fixtureDir = 'tests/Unit/Latte/Bridge/Fixtures';
 		$fqcn = DiscoveryVendorPresenter::class;
@@ -319,7 +319,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 	public function testLeftoverDumpCallFailsTheAnalysisNonIgnorably(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 
 		try {
@@ -412,13 +412,9 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 		}
 	}
 
-	private function createScratchDir(string $projectRoot): string
+	private function createScratchDir(): string
 	{
-		// var/tmp/, never the system temp dir: ProjectRelativePath::relativize is a bare
-		// str_replace($projectRoot . '/', '', $file) - a path outside $projectRoot never
-		// relativizes, breaking every include-target/edge lookup that assumes project-relative
-		// paths.
-		$dir = $projectRoot . '/var/tmp/latte-debug-dump-integration-test-' . uniqid('', true);
+		$dir = TempDirectory::inProject('latte-debug-dump-integration-test');
 		FileSystem::createDir($dir);
 
 		return $dir;

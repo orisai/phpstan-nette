@@ -7,10 +7,10 @@ use Nette\Utils\Json;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\FixtureTemplateTypeCustoms;
 use function dirname;
-use function uniqid;
 use const PHP_BINARY;
 
 // Real subprocess spawns (LatteDebugDumpIntegrationTest's own pattern), covering the three states
@@ -131,7 +131,7 @@ final class LatteDebugDumpCustomsIntegrationTest extends BaseTestCase
 	private function spawn(string $latte, array $extraParameters): array
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $projectRoot . '/var/tmp/latte-debug-dump-customs-integration-test-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-debug-dump-customs-integration-test');
 		$srcDir = $scratch . '/src';
 		FileSystem::createDir($srcDir);
 

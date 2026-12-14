@@ -41,12 +41,11 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function dirname;
 use function is_dir;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class CatalogTest extends TypeInferenceTestCase
 {
@@ -68,7 +67,7 @@ final class CatalogTest extends TypeInferenceTestCase
 		parent::setUp();
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 		assert($parser instanceof Parser);
-		$this->cacheDir = sys_get_temp_dir() . '/forms-catalog-test-' . uniqid('', true);
+		$this->cacheDir = TempDirectory::path('forms-catalog-test');
 		$this->resolver = new NetteEffectiveControlValueTypeResolver(
 			new ControlAnnotationValueTypeReader(
 				self::createReflectionProvider(),

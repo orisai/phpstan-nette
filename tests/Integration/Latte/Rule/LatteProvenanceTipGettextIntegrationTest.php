@@ -11,7 +11,7 @@ use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Integration\Latte\Rule\Fixtures\ForbiddenCallFixtureRule;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
-use function sys_get_temp_dir;
+use function dirname;
 
 // Real pipeline, end to end: {_'Hello'} compiles through the REAL vendor
 // gettext macro set (h4kuna\Gettext\Macros\Gettext, same fixture engine loader
@@ -69,7 +69,7 @@ final class LatteProvenanceTipGettextIntegrationTest extends RuleTestCase
 	// so the generated file's own location never matters.
 	private static function generatedConfigPath(): string
 	{
-		$path = sys_get_temp_dir() . '/latte-provenance-tip-gettext-test.neon';
+		$path = dirname(__DIR__, 4) . '/var/tests/latte-provenance-tip-gettext-test.neon';
 		FileSystem::write(
 			$path,
 			Neon::encode(

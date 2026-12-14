@@ -17,17 +17,15 @@ use OriPhpstan\Nette\Latte\Version\Latte2\LatteCompiler;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_map;
 use function array_unique;
 use function dirname;
-use function getmypid;
 use function preg_match;
 use function sha1_file;
-use function sys_get_temp_dir;
 use function trim;
-use function uniqid;
 use const PHP_BINARY;
 
 /**
@@ -132,7 +130,7 @@ final class ContextResolverTest extends BaseTestCase
 		// chain-0 includes chain-1 includes chain-2 ... includes chain-19 (root, no include):
 		// resolving the deepest target (chain-19) requires walking 20 levels of incoming edges,
 		// past the depth cap.
-		$dir = sys_get_temp_dir() . '/latte-context-resolver-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-context-resolver-test');
 
 		for ($i = 0; $i < 20; $i++) {
 			$content = $i === 19 ? "Root.\n" : "{include 'chain-" . ($i + 1) . ".latte'}\n";
@@ -578,8 +576,8 @@ final class ContextResolverTest extends BaseTestCase
 	public function testEndToEndNarrowingRemovesNullabilityErrorAfterRealCapture(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$run1Dir = sys_get_temp_dir() . '/latte-narrowing-e2e-run1-' . getmypid() . '-' . uniqid('', true);
-		$run2Dir = sys_get_temp_dir() . '/latte-narrowing-e2e-run2-' . getmypid() . '-' . uniqid('', true);
+		$run1Dir = TempDirectory::path('latte-narrowing-e2e-run1');
+		$run2Dir = TempDirectory::path('latte-narrowing-e2e-run2');
 		FileSystem::createDir($run1Dir);
 		FileSystem::createDir($run2Dir);
 
@@ -660,7 +658,7 @@ final class ContextResolverTest extends BaseTestCase
 
 	private function isolatedDir(string $prefix): string
 	{
-		return sys_get_temp_dir() . '/latte-context-resolver-' . $prefix . '-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-context-resolver-' . $prefix);
 	}
 
 	private function isolatedResolver(string $dir, SiteScopeStore $store): ContextResolver

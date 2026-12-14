@@ -14,11 +14,11 @@ use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function count;
 use function dirname;
 use function explode;
-use function getmypid;
 use function ksort;
 use function preg_match;
 use function preg_match_all;
@@ -29,8 +29,6 @@ use function stripos;
 use function strlen;
 use function strpos;
 use function substr;
-use function sys_get_temp_dir;
-use function uniqid;
 use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
@@ -165,7 +163,7 @@ final class FormReadNarrowingTest extends BaseTestCase
 	private static function templateFindings(string $root): array
 	{
 		$templates = __DIR__ . '/Fixtures';
-		$tmpDir = sys_get_temp_dir() . '/forms-narrowing-' . getmypid() . '-' . uniqid('', true);
+		$tmpDir = TempDirectory::path('forms-narrowing');
 		$store = $tmpDir . '/discovery';
 		DiscoveryStore::bootstrap($store, ['tests/Integration/Forms/Narrowing/Fixtures/narrowing.latte']);
 		try {

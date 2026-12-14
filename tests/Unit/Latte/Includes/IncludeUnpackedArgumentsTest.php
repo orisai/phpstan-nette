@@ -12,12 +12,10 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_map;
-use function getmypid;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // Unpacked arguments and arguments keyed by an expression provide what their type proves: the keys of a sealed array
 // shape (all of a union's members for a certain name, some of them for a possible one) and a constant string key;
@@ -41,7 +39,7 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->dir = sys_get_temp_dir() . '/latte-unpacked-args-' . getmypid() . '-' . uniqid('', true);
+		$this->dir = TempDirectory::path('latte-unpacked-args');
 		FileSystem::write($this->dir . '/part.latte', self::PART);
 	}
 

@@ -11,13 +11,11 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function array_keys;
 use function dirname;
-use function getmypid;
 use function sort;
-use function sys_get_temp_dir;
-use function uniqid;
 
 /**
  * @group latte2
@@ -62,7 +60,7 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 
 	public function testColdFoldEqualsHydratedFoldThroughCache(): void
 	{
-		$cacheDir = sys_get_temp_dir() . '/latte-edgeidx-test-' . getmypid() . '-' . uniqid('', true);
+		$cacheDir = TempDirectory::path('latte-edgeidx-test');
 
 		$cold = $this->indexForTree();
 		$warm = $this->indexForTree(new LatteAnalysisCache($cacheDir, 'testv1'));
@@ -180,7 +178,7 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 	// tree-wide assertions (incomingEdges() counts, etc.).
 	public function testIncludeBlockJoinsLayoutChainForReachableBlocks(): void
 	{
-		$tempDir = sys_get_temp_dir() . '/latte-includeblock-test-' . getmypid() . '-' . uniqid('', true);
+		$tempDir = TempDirectory::path('latte-includeblock-test');
 		FileSystem::write($tempDir . '/includer.latte', "{includeblock 'included.latte'}\n");
 		FileSystem::write($tempDir . '/included.latte', "{block shared}x{/block}\n");
 
@@ -306,7 +304,7 @@ final class TemplateEdgeIndexTest extends BaseTestCase
 
 	private function isolatedDir(string $prefix): string
 	{
-		return sys_get_temp_dir() . '/' . $prefix . '-test-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path($prefix . '-test');
 	}
 
 	private function isolatedIndex(string $dir): TemplateEdgeIndex

@@ -12,13 +12,13 @@ use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LiteralAssignmentPresenter;
 use function dirname;
 use function is_array;
 use function realpath;
 use function serialize;
-use function uniqid;
 use function unserialize;
 
 // The types of a body are kept per body and configuration: a later trace reads them without a scope pass while the
@@ -33,7 +33,7 @@ final class ScopeValueTyperCacheTest extends PHPStanTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->cacheDirectory = dirname(__DIR__, 5) . '/var/tmp/scope-value-cache-' . uniqid();
+		$this->cacheDirectory = TempDirectory::inProject('scope-value-cache');
 	}
 
 	protected function tearDown(): void

@@ -6,10 +6,10 @@ use Nette\Utils\FileSystem;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function str_replace;
-use function uniqid;
 use const PHP_BINARY;
 
 // Real-app-style spawn (production wiring): proves Latte's NATIVE per-template customs mechanism
@@ -125,7 +125,7 @@ final class TemplateTypeCustomsIntegrationTest extends BaseTestCase
 	private function spawnFiles(array $filesByName): string
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $projectRoot . '/var/tmp/latte-template-type-customs-test-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-template-type-customs-test');
 		$srcDir = $scratch . '/src';
 		FileSystem::createDir($srcDir);
 

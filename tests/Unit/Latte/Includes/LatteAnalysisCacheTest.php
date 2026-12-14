@@ -11,15 +11,13 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function array_unique;
 use function dirname;
-use function getmypid;
 use function glob;
 use function sha1_file;
 use function strlen;
 use function substr;
-use function sys_get_temp_dir;
-use function uniqid;
 use const GLOB_ONLYDIR;
 
 final class LatteAnalysisCacheTest extends BaseTestCase
@@ -27,7 +25,7 @@ final class LatteAnalysisCacheTest extends BaseTestCase
 
 	public function testRememberByManifestComputesOnceAndReloads(): void
 	{
-		$dir = sys_get_temp_dir() . '/latte-cache-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-cache-test');
 		$cache = new LatteAnalysisCache($dir, 'testv1');
 		$calls = 0;
 		$compute = static function () use (&$calls): array {
@@ -58,7 +56,7 @@ final class LatteAnalysisCacheTest extends BaseTestCase
 	 */
 	public function testDifferentCodeVersionsDoNotShareEntries(): void
 	{
-		$dir = sys_get_temp_dir() . '/latte-cache-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-cache-test');
 		$a = new LatteAnalysisCache($dir, 'va');
 		$a->rememberByManifest('k', 'm', static fn (): array => ['v' => 'a']);
 		$b = new LatteAnalysisCache($dir, 'vb');
@@ -92,7 +90,7 @@ final class LatteAnalysisCacheTest extends BaseTestCase
 
 	public function testRememberContentAddressedComputesOnceAndReloads(): void
 	{
-		$dir = sys_get_temp_dir() . '/latte-cache-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-cache-test');
 		$cache = new LatteAnalysisCache($dir, 'testv1');
 		$calls = 0;
 		$compute = static function () use (&$calls): array {
@@ -114,7 +112,7 @@ final class LatteAnalysisCacheTest extends BaseTestCase
 
 	public function testWriteContentAddressedThenReadReturnsWrittenValue(): void
 	{
-		$dir = sys_get_temp_dir() . '/latte-cache-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-cache-test');
 		$cache = new LatteAnalysisCache($dir, 'testv1');
 
 		self::assertNull($cache->readContentAddressed('hash1', 'node1'));
@@ -130,7 +128,7 @@ final class LatteAnalysisCacheTest extends BaseTestCase
 
 	public function testReadWriteContentAddressedShareKeySpaceWithRememberContentAddressed(): void
 	{
-		$dir = sys_get_temp_dir() . '/latte-cache-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-cache-test');
 		$cache = new LatteAnalysisCache($dir, 'testv1');
 
 		$cache->writeContentAddressed('hash1', 'node1', ['fact' => 'pre-written']);
@@ -238,7 +236,7 @@ final class LatteAnalysisCacheTest extends BaseTestCase
 
 	public function testManifestAndContentAddressedNamespacesAreDisjoint(): void
 	{
-		$dir = sys_get_temp_dir() . '/latte-cache-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-cache-test');
 		$cache = new LatteAnalysisCache($dir, 'testv1');
 
 		// Collision pair: rememberByManifest('abc', 'def|ghi') and rememberContentAddressed('def|ghi', 'abc')

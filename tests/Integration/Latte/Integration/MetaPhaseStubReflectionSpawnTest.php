@@ -7,10 +7,10 @@ use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function sprintf;
-use function uniqid;
 use const PHP_BINARY;
 use const PHP_VERSION;
 use const PHP_VERSION_ID;
@@ -34,7 +34,7 @@ final class MetaPhaseStubReflectionSpawnTest extends BaseTestCase
 		}
 
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $projectRoot . '/var/tmp/latte-meta-phase-stubs-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-meta-phase-stubs');
 		$srcDir = $scratch . '/src';
 
 		try {

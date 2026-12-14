@@ -10,14 +10,12 @@ use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_filter;
 use function array_map;
 use function array_values;
-use function getmypid;
-use function sys_get_temp_dir;
-use function uniqid;
 
 /**
  * @group latte2
@@ -368,7 +366,7 @@ final class DeclarationConsistencyCheckerTest extends PHPStanTestCase
 
 	private function isolatedDir(string $prefix): string
 	{
-		return sys_get_temp_dir() . '/' . $prefix . '-test-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path($prefix . '-test');
 	}
 
 }

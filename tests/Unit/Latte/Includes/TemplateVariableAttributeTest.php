@@ -19,6 +19,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsPresenterRenderer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsTemplateVariableBasePresenter;
@@ -26,10 +27,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsTemplateV
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsTemplateVariablePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\FixtureTemplateTypeContainer;
 use function array_map;
-use function getmypid;
 use function realpath;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class TemplateVariableAttributeTest extends PHPStanTestCase
 {
@@ -204,7 +202,7 @@ final class TemplateVariableAttributeTest extends PHPStanTestCase
 
 	private function scratchDir(): string
 	{
-		return sys_get_temp_dir() . '/latte-template-variable-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-template-variable');
 	}
 
 }

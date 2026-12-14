@@ -19,11 +19,10 @@ use PHPStan\Type\StringType;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function glob;
 use function is_dir;
 use function serialize;
-use function sys_get_temp_dir;
-use function uniqid;
 use function unserialize;
 use const GLOB_ONLYDIR;
 
@@ -35,7 +34,7 @@ final class FormShapeCacheTest extends BaseTestCase
 	protected function setUp(): void
 	{
 		parent::setUp();
-		$this->dir = sys_get_temp_dir() . '/form-shape-cache-test-' . uniqid('', true);
+		$this->dir = TempDirectory::path('form-shape-cache-test');
 	}
 
 	protected function tearDown(): void

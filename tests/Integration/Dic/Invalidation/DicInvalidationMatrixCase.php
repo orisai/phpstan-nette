@@ -218,7 +218,7 @@ PHP);
 	 */
 	protected function writeLoader(InvalidationScenario $scenario, string $profileMap): void
 	{
-		$projectRoot = dirname($scenario->getScratchDir(), 3);
+		$projectRoot = $scenario->getProjectRoot();
 
 		// A nowdoc with placeholders rather than an interpolating heredoc: the generated code contains
 		// `new $className([])`, and an escaped `\$` inside a heredoc is tokenised as a namespace

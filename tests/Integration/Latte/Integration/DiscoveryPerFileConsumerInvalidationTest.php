@@ -10,13 +10,13 @@ use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function implode;
 use function preg_match;
 use function sort;
 use function str_replace;
-use function uniqid;
 use const PHP_BINARY;
 
 // The PER-FILE half of the discovery consumers - orisai.nette.latte.templateTypeMismatch is evaluated against
@@ -54,7 +54,7 @@ final class DiscoveryPerFileConsumerInvalidationTest extends BaseTestCase
 	private function assertSecondRendererConverges(string $storeSubPath): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $projectRoot . '/var/tmp/latte-per-file-consumer-test-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-per-file-consumer-test');
 		$srcDir = $scratch . '/src';
 		$storeDir = $scratch . $storeSubPath;
 		$tmpDir = $scratch . '/pstmp';

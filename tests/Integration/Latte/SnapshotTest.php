@@ -16,6 +16,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\SnapshotAssertions;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function array_filter;
 use function basename;
@@ -23,8 +24,6 @@ use function dirname;
 use function glob;
 use function in_array;
 use function preg_replace;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class SnapshotTest extends BaseTestCase
 {
@@ -304,7 +303,7 @@ final class SnapshotTest extends BaseTestCase
 		// byte-identical .latte source must still compile to independent classes/ASTs, since
 		// TemplateClassName bakes each file's own relative path into its class name.
 		$source = "{varType string \$s}\n{\$s|totallyUnknownFilterForIdenticalContentTest}\n";
-		$projectRoot = sys_get_temp_dir() . '/latte-router-snapshot-test-' . uniqid('', true);
+		$projectRoot = TempDirectory::path('latte-router-snapshot-test');
 		$pathA = $projectRoot . '/a.latte';
 		$pathB = $projectRoot . '/b.latte';
 		FileSystem::write($pathA, $source);
@@ -357,7 +356,7 @@ final class SnapshotTest extends BaseTestCase
 	 */
 	private function withTempProjectFile(string $latteSource, callable $test): void
 	{
-		$projectRoot = sys_get_temp_dir() . '/latte-router-snapshot-test-' . uniqid('', true);
+		$projectRoot = TempDirectory::path('latte-router-snapshot-test');
 		$fixturePath = $projectRoot . '/unknown-filter.latte';
 		FileSystem::write($fixturePath, $latteSource);
 

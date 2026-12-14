@@ -16,15 +16,14 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_keys;
 use function array_map;
 use function array_merge;
 use function array_reverse;
-use function getmypid;
 use function sort;
-use function sys_get_temp_dir;
 use function uniqid;
 use const SORT_STRING;
 
@@ -444,7 +443,7 @@ final class DiscoveryEdgeIngestionTest extends PHPStanTestCase
 	 */
 	private function corpus(array $templates): string
 	{
-		$dir = sys_get_temp_dir() . '/latte-discovery-edges-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-discovery-edges');
 		foreach ($templates as $basename => $source) {
 			FileSystem::write($dir . '/templates/' . $basename, $source);
 		}

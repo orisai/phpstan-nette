@@ -9,10 +9,10 @@ use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use function array_map;
 use function dirname;
-use function uniqid;
 
 final class EdgeFingerprintTest extends BaseTestCase
 {
@@ -198,7 +198,7 @@ final class EdgeFingerprintTest extends BaseTestCase
 	public function testUnrelatedNeighborSiteDoesNotAffectFingerprintOfDisjointSet(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$dir = $projectRoot . '/var/tmp/latte-edgefp-test-' . uniqid('', true);
+		$dir = TempDirectory::inProject('latte-edgefp-test');
 		FileSystem::createDir($dir);
 
 		try {

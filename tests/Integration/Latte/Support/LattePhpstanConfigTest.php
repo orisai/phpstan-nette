@@ -6,10 +6,10 @@ use Nette\Utils\FileSystem;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function glob;
-use function uniqid;
 use const PHP_BINARY;
 
 // Pins the structural isolation default LattePhpstanConfig::create() now provides: a caller that
@@ -30,7 +30,7 @@ final class LattePhpstanConfigTest extends BaseTestCase
 		$realStoreDir = $projectRoot . '/phpstan-latte-store';
 		$realStoreSnapshotBefore = $this->snapshotStore($realStoreDir);
 
-		$scratch = $projectRoot . '/var/tmp/latte-phpstan-config-test-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-phpstan-config-test');
 		$srcDir = $scratch . '/src';
 
 		try {

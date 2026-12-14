@@ -6,10 +6,8 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Compile\SliceClassName;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
-use function getmypid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function str_replace;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class SiteScopeStoreTest extends BaseTestCase
 {
@@ -593,7 +591,7 @@ final class SiteScopeStoreTest extends BaseTestCase
 
 	private function scratchDir(): string
 	{
-		return sys_get_temp_dir() . '/latte-sitescope-test-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-sitescope-test');
 	}
 
 	private function sliceFile(string $storeDir, string $includerRel): string

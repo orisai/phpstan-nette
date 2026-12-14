@@ -6,10 +6,8 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Includes\CapturedOverlay;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
-use function getmypid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function sha1;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class CapturedOverlayTest extends BaseTestCase
 {
@@ -245,7 +243,7 @@ final class CapturedOverlayTest extends BaseTestCase
 
 	private function scratchDir(): string
 	{
-		$dir = sys_get_temp_dir() . '/latte-captured-overlay-test-' . getmypid() . '-' . uniqid('', true);
+		$dir = TempDirectory::path('latte-captured-overlay-test');
 		FileSystem::createDir($dir);
 
 		return $dir;

@@ -73,9 +73,9 @@ a test whose name claims the shape is closed.
   shape store.
 - A fixture inside the analysed paths cannot prove vendor behaviour: its base class is analysed. Only a spawn over a
   real target or a `ScratchProject` with the class outside the paths proves the vendor arm.
-- A spawned analysis writes its scratch files under `var/tmp/`, never under `tests/`: PHPStan 2.3.6 hashes the
-  files of the Composer autoload paths in every spawn, so a probe written and deleted there aborts the analyses
-  running meanwhile. A probe class the analysis loads at runtime comes with its own autoloader as a bootstrap file
+- A spawned analysis writes its scratch files under `TempDirectory::inProject()`, never under `tests/`: PHPStan 2.3.6
+  hashes the files of the Composer autoload paths in every spawn, so a probe written and deleted there aborts the
+  analyses running meanwhile. A probe class the analysis loads at runtime comes with its own autoloader as a bootstrap file
   (`TemplateTypeCustomsInvalidationTest`).
 - The supported PHPStan releases differ in behaviour a test may pin (an exact re-analysed set, a phar service
   definition). Such an expectation branches on `InstalledVersionsGuard::satisfies('phpstan/phpstan', '>=X')` and
@@ -88,8 +88,8 @@ a test whose name claims the shape is closed.
 ## Test runs
 
 Most of a run's time is the start of the spawned PHPStan processes: loading the phar, compiling the container, reading
-the result cache. `make tests` cuts it with an ini that `tools/tests/ini.php` writes into a directory of the run
-(`var/tests/run-*`, removed when the run ends), passed through `PHP_INI_SCAN_DIR` to every process of the run:
+the result cache. `make tests` (`tools/tests/run.php`) cuts it with an ini it writes into the directory of the run,
+passed through `PHP_INI_SCAN_DIR` to every process of the run:
 
 - an OPcache file cache shared by all of them (`opcache.file_cache_only`, timestamps validated, so a scratch file a
   test rewrites is compiled again), which PHPStan's restart leaves alone;
@@ -99,6 +99,23 @@ the result cache. `make tests` cuts it with an ini that `tools/tests/ini.php` wr
 
 A process started with `pcntl_fork` disabled (`InvalidationScenario::spawnWorkers()`) must stay out of the file cache:
 scripts compiled where the function exists crash it. `make coverage-clover` has an ini of its own and uses neither.
+
+## Temporary files
+
+- A test creates temporary paths only through `Toolkit\TempDirectory`: `path()` under the system temp directory,
+  `inProject()` under the project root, for a spawned analysis (`ProjectRelativePath` relativizes by a bare prefix, a
+  path outside the root never matches). Both are removed when the process that asked for them ends, not by a forked
+  child of it.
+- `make tests` points the temp directory of every process of the run (`sys_temp_dir`, `TMPDIR`) into the directory
+  of the run, removed when the run ends, and fails when anything but PHPStan's own directories is left there.
+- PHPStan keys a test container by its `tmpDir` and the whole environment. The run therefore passes
+  `--no-test-tokens` to paratest (its tokens differ per worker and run), and one run per checkout at a time gets the
+  fixed directory `var/tests/run`, whose compiled containers are kept in `var/tests/containers` (emptied past 1000
+  files); a concurrent run of the same checkout gets a random `var/tests/run-*` and compiles its own.
+- A configuration file a test container includes has a fixed path (`var/tests/<name>.neon`), or every run compiles
+  the container again.
+- A run first removes this repository's leftovers older than six hours: `var/tests/run-*` and the `TempDirectory`
+  roots of direct PHPUnit runs.
 
 ## Coverage
 

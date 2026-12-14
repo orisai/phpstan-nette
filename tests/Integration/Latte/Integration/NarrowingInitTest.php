@@ -8,13 +8,13 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_map;
 use function dirname;
 use function glob;
 use function pathinfo;
 use function sort;
-use function uniqid;
 use const PATHINFO_FILENAME;
 use const PHP_BINARY;
 use const SORT_STRING;
@@ -34,7 +34,7 @@ final class NarrowingInitTest extends BaseTestCase
 	public function testTheFirstRunCreatesExactlyOneSlicePerLatteFileInTheResolvedUniverse(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		$scratch = $this->createScratchDir($projectRoot);
+		$scratch = $this->createScratchDir();
 		$srcDir = $scratch . '/src';
 		$storeDir = $srcDir . '/sitescope';
 
@@ -98,13 +98,9 @@ final class NarrowingInitTest extends BaseTestCase
 		}
 	}
 
-	private function createScratchDir(string $projectRoot): string
+	private function createScratchDir(): string
 	{
-		// var/tmp/, never the system temp dir: ProjectRelativePath::relativize is a bare
-		// str_replace($projectRoot . '/', '', $file) - a path outside $projectRoot never
-		// relativizes, breaking every include-target/edge lookup that assumes project-relative
-		// paths.
-		$dir = $projectRoot . '/var/tmp/latte-narrowing-init-test-' . uniqid('', true);
+		$dir = TempDirectory::inProject('latte-narrowing-init-test');
 		FileSystem::createDir($dir);
 
 		return $dir;

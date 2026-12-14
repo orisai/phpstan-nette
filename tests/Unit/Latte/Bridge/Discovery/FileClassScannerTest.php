@@ -5,16 +5,14 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Discovery;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\FileClassScanner;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
-use function getmypid;
-use function sys_get_temp_dir;
-use function uniqid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 
 final class FileClassScannerTest extends BaseTestCase
 {
 
 	public function testEveryDeclarationCarriesWhetherItIsAClass(): void
 	{
-		$file = sys_get_temp_dir() . '/file-class-scanner-' . getmypid() . '-' . uniqid() . '.php';
+		$file = TempDirectory::path('file-class-scanner', '.php');
 		FileSystem::write($file, <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -69,7 +67,7 @@ PHP);
 	public function testAnUnreadableFileDeclaresNothing(): void
 	{
 		$scanner = new FileClassScanner();
-		$file = sys_get_temp_dir() . '/file-class-scanner-missing-' . uniqid() . '.php';
+		$file = TempDirectory::path('file-class-scanner-missing', '.php');
 
 		self::assertSame([], $scanner->declarationsIn($file));
 		self::assertNull($scanner->firstClassLikeIn($file));

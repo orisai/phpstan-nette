@@ -9,12 +9,12 @@ use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_column;
 use function dirname;
 use function sort;
 use function str_replace;
-use function uniqid;
 use function usort;
 use const PHP_BINARY;
 use const SORT_STRING;
@@ -37,9 +37,7 @@ final class DeclaredParametersMultiRendererTest extends BaseTestCase
 	public function testDeclaredPropertiesStayDefinedForEveryLinkedRendererIncludingTheOneWritingNothing(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		// var/tmp/, never the system temp dir - see LatteDebugDumpIntegrationTest's own note on
-		// ProjectRelativePath::relativize.
-		$scratch = $projectRoot . '/var/tmp/latte-declared-multi-renderer-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-declared-multi-renderer');
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 		$storeDir = $scratch . '/discovery';

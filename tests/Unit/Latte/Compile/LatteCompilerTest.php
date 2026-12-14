@@ -14,16 +14,14 @@ use OriPhpstan\Nette\Latte\Version\Latte2\LatteCompiler;
 use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
-use function getmypid;
 use function glob;
 use function ob_get_clean;
 use function ob_start;
 use function restore_error_handler;
 use function set_error_handler;
 use function sha1;
-use function sys_get_temp_dir;
-use function uniqid;
 
 /**
  * @group latte2
@@ -791,7 +789,7 @@ final class LatteCompilerTest extends BaseTestCase
 
 	private function isolatedCacheDir(): string
 	{
-		return sys_get_temp_dir() . '/latte-compiler-cache-test-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-compiler-cache-test');
 	}
 
 	/**

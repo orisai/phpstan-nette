@@ -23,6 +23,7 @@ use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryAbstractViewPresenter;
@@ -48,12 +49,9 @@ use function array_keys;
 use function array_map;
 use function array_merge;
 use function array_reverse;
-use function getmypid;
 use function is_int;
 use function realpath;
 use function sort;
-use function sys_get_temp_dir;
-use function uniqid;
 use const SORT_STRING;
 
 final class TemplateTypeCheckerTest extends PHPStanTestCase
@@ -1076,7 +1074,7 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 
 	private function scratchDir(): string
 	{
-		return sys_get_temp_dir() . '/latte-templatetype-test-' . getmypid() . '-' . uniqid('', true);
+		return TempDirectory::path('latte-templatetype-test');
 	}
 
 }

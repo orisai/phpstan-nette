@@ -84,8 +84,8 @@ hash from any kept record, so a docs-only commit costs seconds. `REUSE=0` turns 
 ## Cold results
 
 Before each gate it runs, `make gates` deletes `var/tools` (the PHPStan, PHPUnit and PHP_CodeSniffer caches, the test
-containers' fixtures) and `var/tmp`, and runs the gate with `TMPDIR` set to the emptied `var/tmp/gates`, so the test
-containers under `sys_get_temp_dir()` (PHPStan's `phpstan-tests`, the scratch projects) start cold. The shared
+containers' fixtures), `var/tmp` and `var/tests/containers` (the PHPStan test containers `make tests` keeps), and runs
+the gate with `TMPDIR` set to the emptied `var/tmp/gates`, so the test containers start cold. The shared
 `/tmp/phpstan-tests` is neither used nor cleared: other checkouts' tests may be using it.
 
 ## Dirty trees

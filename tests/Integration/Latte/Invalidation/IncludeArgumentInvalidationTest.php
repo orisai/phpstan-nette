@@ -4,11 +4,9 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
 use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
-use function dirname;
-use function getmypid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function implode;
 use function sort;
-use function uniqid;
 
 // Matrix group G - include ARGUMENTS read further down than the template they are passed to. An
 // argument travels through every include hop below its includer, and the includer's own contract
@@ -56,7 +54,7 @@ final class IncludeArgumentInvalidationTest extends LatteInvalidationMatrixCase
 	// The writer stores a's captures after the run that analysed a; the run after that must see them.
 	public function testTheIncluderReadsItsOwnNarrowingSlice(): void
 	{
-		$storePath = dirname(__DIR__, 4) . '/var/tmp/latte-inval-own-slice-' . getmypid() . '-' . uniqid('', true);
+		$storePath = TempDirectory::inProject('latte-inval-own-slice');
 		$this->setParameter('orisai.nette.latte.narrowing.storePath', $storePath);
 		$scenario = $this->newScenario('own-slice');
 

@@ -9,10 +9,7 @@ use function array_key_exists;
 use function array_merge;
 use function array_shift;
 use function explode;
-use function getmypid;
 use function is_array;
-use function sys_get_temp_dir;
-use function uniqid;
 
 // Per-PID tmpDir keeps the spawned phpstan child's result cache isolated under parallel paratest
 // workers, mirroring IsolatedPhpstanConfig.
@@ -62,7 +59,7 @@ final class LattePhpstanConfig
 		array $services = []
 	): self
 	{
-		$tmpDir ??= sys_get_temp_dir() . '/latte-phpstan-' . getmypid() . '-' . uniqid('', true);
+		$tmpDir ??= TempDirectory::path('latte-phpstan');
 		FileSystem::createDir($tmpDir);
 
 		$configPath = $tmpDir . '/wrapper.neon';

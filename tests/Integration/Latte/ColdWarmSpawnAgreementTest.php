@@ -5,18 +5,16 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte;
 use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LatteIntegrationSpawn;
-use function getmypid;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function in_array;
 use function substr;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class ColdWarmSpawnAgreementTest extends BaseTestCase
 {
 
 	public function testColdAndWarmSpawnsSucceedAndAgree(): void
 	{
-		$tmpDir = sys_get_temp_dir() . '/latte-cold-warm-' . getmypid() . '-' . uniqid('', true);
+		$tmpDir = TempDirectory::path('latte-cold-warm');
 
 		try {
 			$cold = LatteIntegrationSpawn::analyse($tmpDir);

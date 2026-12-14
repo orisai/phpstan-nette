@@ -16,6 +16,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function basename;
@@ -263,7 +264,7 @@ final class DeterminismTest extends BaseTestCase
 	private function buildStoreParametrizedFixture(): array
 	{
 		$projectRoot = dirname(__DIR__, 3);
-		$scratch = $projectRoot . '/var/tmp/latte-determinism-test-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-determinism-test');
 		$srcDir = $scratch . '/src';
 		$relSrc = str_replace($projectRoot . '/', '', $srcDir);
 		$storeDir = $srcDir . '/sitescope';

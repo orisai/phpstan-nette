@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_keys;
 use function basename;
@@ -19,7 +20,6 @@ use function rtrim;
 use function sort;
 use function str_replace;
 use function strpos;
-use function uniqid;
 use const PHP_BINARY;
 use const SORT_STRING;
 
@@ -44,7 +44,7 @@ final class NarrowingStoreRunsTest extends BaseTestCase
 	{
 		parent::setUp();
 		$this->projectRoot = dirname(__DIR__, 4);
-		$this->scratch = $this->projectRoot . '/var/tmp/latte-store-runs-test-' . uniqid('', true);
+		$this->scratch = TempDirectory::inProject('latte-store-runs-test');
 		$this->srcDir = $this->scratch . '/src';
 		$this->storeDir = $this->srcDir . '/sitescope';
 	}

@@ -27,13 +27,12 @@ use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\InvocationCounter;
 use function count;
 use function in_array;
 use function sha1;
-use function sys_get_temp_dir;
-use function uniqid;
 
 final class LatteRoutingParserTest extends BaseTestCase
 {
@@ -373,7 +372,7 @@ final class LatteRoutingParserTest extends BaseTestCase
 	 */
 	private function withTempIncluderAndTarget(callable $test): void
 	{
-		$projectRoot = sys_get_temp_dir() . '/latte-router-slice-ref-test-' . uniqid('', true);
+		$projectRoot = TempDirectory::path('latte-router-slice-ref-test');
 		FileSystem::write(
 			$projectRoot . '/includer.latte',
 			"{varType Exception|null \$x}\n{if \$x !== null}\n\t{include 'target.latte'}\n{/if}\n",
@@ -477,7 +476,7 @@ final class LatteRoutingParserTest extends BaseTestCase
 	 */
 	private function withTempLatteFile(string $source, callable $test): void
 	{
-		$projectRoot = sys_get_temp_dir() . '/latte-router-test-' . uniqid('', true);
+		$projectRoot = TempDirectory::path('latte-router-test');
 		$latteFile = $projectRoot . '/templates/foo.latte';
 		FileSystem::write($latteFile, $source);
 

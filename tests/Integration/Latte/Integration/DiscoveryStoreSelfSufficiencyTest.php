@@ -9,6 +9,7 @@ use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use function explode;
@@ -21,7 +22,6 @@ use function strlen;
 use function strncmp;
 use function strpos;
 use function substr;
-use function uniqid;
 use function unserialize;
 use const PHP_BINARY;
 
@@ -155,10 +155,7 @@ final class DiscoveryStoreSelfSufficiencyTest extends BaseTestCase
 	private function withCorpus(callable $test): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
-		// var/tmp/, never the system temp dir: ProjectRelativePath::relativize is a bare
-		// str_replace($projectRoot . '/', '', $file), so a corpus outside the project root never
-		// relativizes and every store lookup misses.
-		$scratch = $projectRoot . '/var/tmp/latte-self-sufficiency-test-' . uniqid('', true);
+		$scratch = TempDirectory::inProject('latte-self-sufficiency-test');
 		$srcDir = $scratch . '/src';
 
 		try {
