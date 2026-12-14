@@ -12,12 +12,10 @@ use function sort;
 use function str_replace;
 use function substr;
 
-// A public method a renderer has no lifecycle for is a way in of its own in an open project, where outside code may
-// call it. In a closed project it is one only where a call may enter it, as shipmonk/dead-code-detector counts calls: a
-// call on the class, on a receiver of no known class, on an interface the class implements, a string naming it, a
-// template calling it; a call on an unrelated final class is no call of it, and a method no call enters renders nothing,
-// so its template is an orphan. A same-named call on an unrelated final class is no caller of a template parameter
-// either, so the template is the join over the callers that are; a call on a receiver of no known class keeps it open.
+/**
+ * A renderer's public method without a lifecycle: always an entry in an open project, in a closed one only where a call
+ * may enter it, counted as dead-code-detector counts calls.
+ */
 final class UncalledEntrySpawnTest extends BaseTestCase
 {
 

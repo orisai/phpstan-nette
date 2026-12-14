@@ -1137,9 +1137,9 @@ final class RenderContextTracer
 		return $this->callSitesOf($method);
 	}
 
-	// Whether a way into the class's code may run a method no lifecycle path enters: one the framework calls, one outside
-	// code may call (public or protected in an open project), one a call the analysed files hold may enter. A method no
-	// call may enter (PossibleCallers) contributes nothing (the rulings of 2026-11-17 and 2026-12-14).
+	/**
+	 * Whether a method no lifecycle path enters may run.
+	 */
 	private function mayRun(ReflectionMethod $method, ClassReflection $class): bool
 	{
 		if (

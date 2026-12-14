@@ -24,17 +24,9 @@ use function strtolower;
 use function substr;
 use const PHP_VERSION_ID;
 
-// The calls that may enter a method, as shipmonk/dead-code-detector counts them (MethodCallCollector): a call of the name
-// on a receiver that may be an object of the method's class or of a subclass inheriting it - one of no known class
-// (`mixed`, `object`, no type), the class, a subclass, an ancestor or an interface it implements, an interface a subclass
-// may implement; a call by a name the code builds on such a receiver; a string, a first-class callable, a template or a
-// DI configuration naming it; ReflectionClass::getMethods() on a receiver that may be a reflection. A receiver the code
-// proves to be of an unrelated class, or no object, is no call of it. Receivers are read without a scope
-// (MethodCallIndex), so where the code does not spell the class the receiver may be anything. A call counts where the
-// body holding it may run: a way in (a method the framework or outside code calls, a function, code outside a body),
-// or a method a counted call enters, followed back to a way in - a method only methods no way in reaches call is dead
-// with them.
 /**
+ * The calls that may enter a method, counted as shipmonk/dead-code-detector counts them.
+ *
  * @phpstan-import-type Receivers from MethodCallIndex
  */
 final class PossibleCallers
@@ -70,21 +62,16 @@ final class PossibleCallers
 		$this->testCode = $testCode;
 	}
 
-	// Whether the project is closed: a public or protected method nothing in it calls is then no way in.
 	public function isClosedProject(): bool
 	{
 		return $this->finality !== null && $this->finality->isClosedProject();
 	}
 
-	// The sites of the calls that may enter the method from a body that may run, sorted; null where a way in has no site
-	// the index knows (a string, a first-class callable, a template, a DI configuration, a call by a built name, a call
-	// outside a named body, a reflection). The first-party files the answer reads (the receivers' classes and their
-	// ancestors) are added to $files, the value dependencies it rests on to $dependencies.
-
 	/**
-	 * @param list<string> $files
-	 * @param list<array{string, string}> $dependencies
-	 * @return list<string>|null
+	 * @param list<string> $files the first-party files the answer reads, appended
+	 * @param list<array{string, string}> $dependencies the value dependencies, appended
+	 * @return list<string>|null the sites of the calls that may enter the method from a body that may run; null for a call
+	 *                           the index cannot attribute
 	 */
 	public function sitesOf(ReflectionMethod $method, array &$files, array &$dependencies): ?array
 	{
@@ -106,10 +93,9 @@ final class PossibleCallers
 		return $live;
 	}
 
-	// No caller but the written calls may reach the method: not a magic method, a framework's convention name, one
-	// carrying attributes, one of test code (a test runner calls it), an accessor of a class with a magic property access
-	// (Nette's SmartObject calls it for the property), nor one a vendor class or interface declares, which vendor code
-	// may call.
+	/**
+	 * Whether only the written calls may reach the method, not the framework, a test runner or vendor code.
+	 */
 	public function isCalledOnlyAsWritten(ReflectionMethod $method, ClassReflection $class): bool
 	{
 		$name = $method->getName();
@@ -148,10 +134,9 @@ final class PossibleCallers
 		return true;
 	}
 
-	// Whether a body may run, followed back over the calls that may enter it to a way in, with what the answer read.
-
 	/**
-	 * @return array{bool, list<string>, list<array{string, string}>}
+	 * @return array{bool, list<string>, list<array{string, string}>} whether a way in reaches the body, the files and
+	 *                                                                 the dependencies read
 	 */
 	private function bodyMayRun(string $body): array
 	{
@@ -186,8 +171,9 @@ final class PossibleCallers
 		return $this->bodies[$body] = [false, $files, $dependencies];
 	}
 
-	// The method of a body that runs only where a call enters it, null for a way in: a function, a body of a trait, of a
-	// class the analysis does not know, a method the framework or outside code calls.
+	/**
+	 * The method of a body that runs only where a call enters it, null for a way in.
+	 */
 	private function entryOf(string $body): ?ReflectionMethod
 	{
 		if (strpos($body, '::') === false) {
@@ -263,9 +249,9 @@ final class PossibleCallers
 		return $sites;
 	}
 
-	// Whether a call on the receivers may run the method of the name the class declares (any of its methods for null).
-
 	/**
+	 * Whether a call on the receivers may run the declaring class's method of the name (any method for null).
+	 *
 	 * @param Receivers $receivers
 	 * @param list<string> $files
 	 * @param list<array{string, string}> $dependencies
@@ -320,9 +306,9 @@ final class PossibleCallers
 		return false;
 	}
 
-	// Whether no subclass of the class may be an object implementing another interface.
-
 	/**
+	 * Whether no subclass of the class may implement another interface.
+	 *
 	 * @param list<array{string, string}> $dependencies
 	 */
 	private function isFinal(ClassReflection $class, array &$dependencies): bool

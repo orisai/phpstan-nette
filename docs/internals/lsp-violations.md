@@ -379,13 +379,9 @@ is the compliant stopping point: nothing is assumed of callers the analysis does
 
 ### L9. An uncalled method is a way in of its own (compliant)
 
-Listed for contrast. In an open project a public or protected method of a renderer the framework does not call is a
-way in of its own whether or not the scanned code calls it, since outside code may ([latte.md](latte.md#a-method-no-call-reaches),
-ruling of 2026-12-14); only a private one, and every one in a closed project, renders only where a call may enter it.
-This is the compliant stopping point. What the private method's answer assumes (in every project type): no call from
-outside the analysed paths, no vendor code calling it by a name it builds, no PHPDoc type lying where the index reads
-none (it reads native types only), and a call by a name assembled at runtime only through a concatenation or an
-interpolation in a callable array.
+Listed for contrast. In an open project a public or protected method the framework does not call renders in its own
+context, as outside code may call it ([latte.md](latte.md#a-method-no-call-reaches)). A private method renders only
+where a call may enter it, which assumes no call from outside the analysed paths and no vendor code building its name.
 
 ## DI
 

@@ -2839,10 +2839,9 @@ unless all of these hold:
 - the project is closed (`Finality::isClosedProject()`), or the method is private;
 - the method is no magic method, carries no PHP 8 attribute, is no lifecycle method or factory of a component, and no
   vendor ancestor or interface declares its name (`RenderContextTracer::callers()`);
-- every call that may enter it in the analysed files (`PossibleCallers::sitesOf()`, [below](#a-method-no-call-reaches):
-  a same-named call on a receiver of an unrelated class, or in a body no way in reaches, is none) is a direct call
-  inside a named method or function, no string, first-class callable or template names it, a DI configuration does not
-  (`ConfiguredCalls`), no call by a built name may be of it;
+- every call that may enter it (`PossibleCallers::sitesOf()`, [below](#a-method-no-call-reaches)) is a direct call
+  inside a named method or function, and no string, first-class callable, template, DI configuration (`ConfiguredCalls`)
+  or call by a built name may reach it;
 - the method has a call site at all (no call that may run: it renders nothing, below);
 - each call site passes a template the trace follows (not another method's parameter, a held object, an unread
   call's result — `TemplateEffects::getUnattributedEntries()`), and the template the method renders is that one: a
@@ -2860,43 +2859,29 @@ of the name in its method (`TemplateParameterInvalidationTest`). The shapes and 
 
 ### A method no call reaches
 
-The ruling of 2026-12-14 ([design-rulings.md](design-rulings.md#an-uncalled-method-counts-only-in-an-open-project-owners-ruling-of-2026-12-14-owner-confirmed)):
-in a closed project, and for a private method in any, a method the Latte domain enters on its own — a public method
-of a renderer without a lifecycle (`RenderContextTracer::publicMethods()`), a method of a presenter or a control no
-lifecycle path enters (`unreachedMethods()`) — is run only where a call may enter it (`RenderContextTracer::mayRun()`).
-A method the framework calls (`PossibleCallers::isCalledOnlyAsWritten()` false: magic, attributed, a component's
-lifecycle name or factory, vendor-declared, test code, a magic accessor) and, in an open project, a public or protected
-one stay entries. A method no call may enter is not run: no render context, nothing joined into another entry, no
-template file; a template only it renders is an orphan.
+In a closed project, and for a private method in any, a method the Latte domain enters on its own renders only where a
+call may enter it ([design-rulings.md](design-rulings.md#an-uncalled-method-renders-only-where-a-call-may-enter-it)).
 
-The calls are the index's (`MethodCallIndex`, format 2), per file under its content hash: for each method call its
-site (the body and the call's ordinal among the calls of the name there), the name (`*` for a name an expression gives,
-and for a callable array whose method name is built by concatenation or interpolation) and the classes its receiver may
-be as the code spells them, without a scope — `$this` of a method of a named class (not in a closure, which may be
-rebound, nor in a trait), a parameter the body never writes, assigns by reference, passes as an argument or loses to a
-variable variable, `extract()`, `include` (its native type), a property `$this` declares with a native type in the
-class's own body (promoted ones too), `new X`, `X::m()`, `self::`, `static::`, `parent::`; null (any object) otherwise.
-Beside them the names written where no call is read: a string naming a method (`'name'`, `'Class::name'`), code in a
-string (`'->name('`), a first-class callable; a template's source is read the same way (`->name(`, `::name(`, a quoted
-name inside a `{…}` tag or an n:attribute value, a call by an expression's name making every method possibly called),
-as it spells every first-party call its compiled code makes. `PossibleCallers::sitesOf()` resolves a call against the
-method's class with PHPStan's reflection, as dead-code-detector's `MethodCallCollector` does: a receiver of no known
-class, the class, a subclass inheriting the method, an ancestor or an implemented interface (not exactly), an interface
-where `Finality` gives the class a possible subclass; a final unrelated class, an unrelated class and a scalar are none.
-A site counts where its body may run (`bodyMayRun()`, a search back over the callers to a way in, memoised per body):
-the least fixpoint, so a chain of dead methods is dead and a cycle nothing else calls too.
-
-Dependencies: the facts of the renderer record the method's name (`MethodCallsValueExtension`, whose value now covers
-the receivers, the calls by a built name, the `getMethods()` calls and the names strings and templates spell), every
-name the search back read, the first-party files of the receivers' classes and ancestors (the facts' read set) and,
-for an interface receiver, the class's hierarchy (`Finality::dependency()`). A call added, moved to a receiver of an
-unrelated final class or to an `object` one, and deleted each re-analyses the caller, the renderer and its template; a
-line shift in the caller re-analyses the caller only (`UncalledEntryInvalidationTest`: 3, 1, 3, 3 and 2 files). A warm
-run asks the value extension, which reads the index's cached facts and reflects nothing. `UncalledEntrySpawnTest` pins
-the kinds of calls in both project types. Not read: a PHPDoc type of a receiver (more conservative than the detector);
-a template outside the analysed paths (its calls are not seen, the closed project being the analysed paths); a call
-through a name assembled at runtime outside a concatenation in a callable array (as the detector, an assumption the
-component domain states too); vendor code calling a first-party method by a name it builds.
+- `RenderContextTracer::mayRun()` skips such a method in `publicMethods()` and `unreachedMethods()`.
+- `PossibleCallers::isCalledOnlyAsWritten()` excludes the methods the framework calls.
+- `MethodCallIndex` (format 2) stores per file each call's site, lowercase name (`*` for a built name) and the classes
+  its receiver may be.
+- A receiver is known for `$this` in a method of a named class, an unwritten parameter, a natively typed own property,
+  `new X`, `X::m()`, `self::`, `static::` and `parent::`; any other receiver is null, any object.
+- A closure reads only its own parameters, as it may be rebound.
+- The index also records names written without a call: strings, code inside strings, first-class callables.
+- A template's source is scanned for `->name(`, `::name(` and quoted names inside tags and n:attributes, as it spells
+  every first-party call its compiled code makes.
+- `PossibleCallers::sitesOf()` resolves the receivers against the method's class with PHPStan's reflection.
+- `PossibleCallers::bodyMayRun()` searches back over the callers to a way in, memoised per body, so the answer does not
+  depend on the order of traces.
+- The facts record the method name's `MethodCallsValueExtension` dependency, every name the search read, the first-party
+  files of the receivers' classes and ancestors, and `Finality::dependency()` for an interface receiver.
+- `UncalledEntryInvalidationTest` pins the re-analysed files: 3 for a call added, 1 for a line shift in the caller, 3
+  for a receiver changed to an unrelated final class, 3 for one changed to `object`, 2 for the caller deleted.
+- A warm run reads the index's cached facts through the value extension and reflects nothing.
+- `UncalledEntrySpawnTest` pins each kind of call in both project types.
+- Not read: PHPDoc receiver types, templates outside the analysed paths, and vendor code building a first-party name.
 
 ## Template properties
 

@@ -114,9 +114,9 @@ class](#the-template-factorys-variables-of-a-template-naming-no-class-coordinato
 - **Whether an uncalled public method counts follows Composer's package type** (2026-11-17). In a library an unused
   public method may be called by a package that depends on it and cannot be analysed, so it is a possible way to
   render, as a dead-code detector treats it. In a project nothing can depend on the code, so a public method outside
-  the framework's lifecycle and conventions is a way to render only when a call to it exists in the project. Since
-  2026-12-04 a library is `projectType: open` and a project `closed`; in Latte applied since 2026-12-14, where a call
-  exists as dead-code-detector counts calls ([the ruling of 2026-12-14](#an-uncalled-method-counts-only-in-an-open-project-owners-ruling-of-2026-12-14-owner-confirmed)).
+  the framework's lifecycle and conventions is a way to render only when a call to it exists in the project. A library
+  is `projectType: open` and a project `closed`; Latte counts a call as dead-code-detector does
+  ([an uncalled method](#an-uncalled-method-renders-only-where-a-call-may-enter-it)).
 - **Code that is never called is not traced** (2026-11-18). A body no path enters — an overridden ancestor method
   that is never called, an unused static method — contributes nothing: no template file, signal wiring or template
   class is taken from it. Where the tracer knows such code is dead and a dead-code detector cannot determine it, the
@@ -2634,67 +2634,41 @@ depended on file layout (false in both directions).
   undefined ([latte.md](latte.md#a-template-parameter)).
 - **Any call site the analysis cannot attribute keeps the method open**: a string or first-class callable naming it, a
   DI configuration calling it, a call outside a named method, a caller passing a template it does not follow, a magic,
-  attributed, lifecycle or vendor-declared method name, a body writing the parameter. Calls were matched by name only
-  until 2026-12-14; since then a call whose receiver provably cannot be an object of the method's class is no call site,
-  and a call in a body no way in reaches is none either ([the ruling of 2026-12-14](#an-uncalled-method-counts-only-in-an-open-project-owners-ruling-of-2026-12-14-owner-confirmed)).
-- **No call site kept the entry** until 2026-12-14; since then, in a closed project, a method no call may enter renders
-  nothing ([the ruling of 2026-12-14](#an-uncalled-method-counts-only-in-an-open-project-owners-ruling-of-2026-12-14-owner-confirmed)).
+  attributed, lifecycle or vendor-declared method name, a body writing the parameter.
+- **A call on a receiver proven to be of an unrelated class, or in a body no way in reaches, is no call site**
+  ([an uncalled method](#an-uncalled-method-renders-only-where-a-call-may-enter-it)).
+- **No call site**: in a closed project the method renders nothing ([an uncalled method](#an-uncalled-method-renders-only-where-a-call-may-enter-it)).
 - **One hop**: a call site counts only as the outermost entry of a chain; two methods passing the template keep it open.
 - **A non-private method in an open project stays open**: the compliant stopping point
   ([lsp-violations.md](lsp-violations.md#l8-a-template-parameter-of-a-non-private-method-is-open-compliant)).
 - **A constructor storing its template parameter into the template property** (promoted too) replaces the template.
 
-## An uncalled method counts only in an open project, owner's ruling of 2026-12-14 (OWNER-CONFIRMED)
+## An uncalled method renders only where a call may enter it
 
-Asked whether a public method nothing calls should count only in a library for Latte too, the owner (2026-12-14):
+Outside code may call a public or protected method of an open project, but nothing outside calls a closed project's
+code, so there an uncalled method is no way to render. Calls are counted as shipmonk/dead-code-detector counts them,
+so a method is thrown away only where the absence of a call is provable. The component and forms domains apply the same
+rule ([outside adds by instance](#outside-adds-by-instance)); Latte's details are in
+[latte.md](latte.md#a-method-no-call-reaches).
 
-> "I'd say that they should count only in an open project, but we should apply the same logic as dead-code-detector -
-> calls un unknown (super) types like mixed, object, IComponent should count as possibly called and only thrown away
-> when proovable."
-
-The ruling of 2026-11-17 said "in a library"; since the ruling of 2026-12-04 a library is PHPStan's `projectType: open`
-and a project `closed`, so it is the same rule in today's words, not a reversal. The component and forms domains
-already apply it (R2 of [outside adds by instance](#outside-adds-by-instance)); Latte did not
-([follow-ups](follow-ups.md#latte) until 2026-12-14). Applied to Latte's render entries
-([latte.md](latte.md#a-method-no-call-reaches), `Callers\PossibleCallers`):
-
-- **What is an entry.** The methods the Latte domain runs as a way in of their own, without a framework lifecycle
-  reason: every public method of a renderer that is neither a presenter nor a control (one taking a template parameter,
-  a static one creating an object of the class too), and every method of a presenter or a control no lifecycle path
-  enters (any visibility). Not entries, as the framework calls them: a constructor and other magic methods, a
-  presenter's and a control's lifecycle methods (`startup`, `beforeRender`, `afterRender`, `shutdown`,
-  `checkRequirements`, `action*`, `render`, `render*`, `handle*`, `inject*`, `createComponent*`), a method carrying an
-  attribute, one a vendor ancestor or interface declares, one of test code, an accessor (`get*`, `is*`, `set*`) of a
-  class with a magic `__get()`/`__set()` (SmartObject), and a method a DI configuration may call (by name). A script's
-  functions are unchanged (functions are not indexed).
-- **An open project: a public or protected entry counts** in its own context, as before: outside code may call it.
-- **A closed project, and a private entry in any**: an entry counts only when a call may enter it. A call counts as
-  shipmonk/dead-code-detector's `MethodCallCollector` counts it: on a receiver that may be an object of the class or of a
-  subclass inheriting the method — no known class (`mixed`, `object`, no type, a local, a call's result), the class, a
-  subclass not overriding it, an ancestor or interface the class implements (not on an exact receiver, `new X`, `X::m()`,
-  `self::`, `parent::`), an interface where the class may have a subclass; a call by a name an expression gives on such a
-  receiver (any method); a callable array building its name on such a receiver; a string naming the method anywhere in
-  the analysed PHP (a callable array, `call_user_func()`, `method_exists()`, reflection by name, code a tag generates),
-  a first-class callable, a call in a template; `ReflectionClass::getMethods()` on a receiver that may be a reflection
-  (any method). A receiver the code proves is of an unrelated class, or no object, is no call.
-- **A call counts where its body may run**: a way in (a method the framework or outside code calls, a function, code
-  outside a named body), or a method a counted call enters, followed back to a way in (`PossibleCallers::bodyMayRun()`,
-  the least fixpoint: a method only dead methods call is dead with them, a cycle nothing outside calls is dead). The
-  answer is a property of the graph, so it does not depend on which class is traced first.
-- **A method no call may enter contributes nothing**: no render context, no registration joined into another entry's
-  render, no template file. A template only it renders is an orphan (`orisai.nette.latte.orphanTemplate`, every variable
-  undefined, as any orphan). The method itself is not reported: dead code is dead-code-detector's (`shipmonk.deadMethod`).
-- **The same calls are a template parameter's call sites**: a same-named call on a receiver of an unrelated class is no
-  caller, and a call in a dead body is none either, so the join closes over the callers that may run.
-- **Receivers are read without a scope** (`Callers\MethodCallIndex`, per file): `$this` in a method of a named class,
-  a parameter its body never writes (its native type), a property `$this` declares with a native type in the class's own
-  body, `new` and static calls of a named class. Anything else is a receiver of no known class, which only keeps more
-  methods alive. PHPDoc types are not read, unlike the detector: the scope-free reading stays sound where a PHPDoc
-  lies, and the cost is precision only.
-- **The answer's dependencies**: the calls of the name (receivers included), the calls by a built name and of
-  `getMethods()`, the names strings and templates spell (`MethodCallsValueExtension`, keyed by the method name), the
-  first-party files of the receivers' classes and their ancestors (the facts' read set) and the class hierarchy of a
-  class asked whether a subclass may implement an interface (`Finality::dependency()`).
+- **Entries**: a public method of a renderer that is neither a presenter nor a control, and a method of a presenter or a
+  control no lifecycle path enters.
+- **Not entries, the framework calls them**: magic methods, lifecycle and factory names, methods with an attribute,
+  methods a vendor ancestor or interface declares, test code, magic accessors of a class with `__get()`/`__set()`, and
+  methods a DI configuration names.
+- **An open project**: a public or protected entry is a way in of its own.
+- **A closed project, and a private entry in any**: an entry renders only where a call may enter it.
+- **A possible call**: a receiver of no known class (`mixed`, `object`, no type), the class, a subclass inheriting the
+  method, an ancestor or interface of the class, or an interface a subclass may implement.
+- **Also possible calls**: a name an expression builds, a string or first-class callable naming the method, a call in a
+  template, and `ReflectionClass::getMethods()`.
+- **No call**: a receiver proven to be an unrelated class or no object.
+- **A call counts where its body may run**: a method only dead methods call is dead too, as is a cycle nothing else
+  calls.
+- **A method no call may enter contributes nothing**, so a template only it renders is an orphan.
+- **The method itself is not reported**: dead code is dead-code-detector's.
+- **Receivers are read without a scope and without PHPDoc**: an unread receiver is any object, which only keeps more
+  methods alive.
 
 ## The tracing core's public API, 2026-11-29
 

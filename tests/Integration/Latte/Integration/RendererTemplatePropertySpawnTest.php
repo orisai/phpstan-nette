@@ -19,8 +19,7 @@ use const PHP_VERSION_ID;
 // and assigns every variable of is defined at the render, as it is where a render method does it; a template stored
 // into the property is the renderer's template, what was registered on it included. A variable some constructor paths
 // assign, or one only a method not every entry calls assigns, stays possibly undefined; a template property the domain
-// does not name is the core's field, open as stored where the trace does not follow it. The project is closed, so a
-// function calls the classes' outside callers: a public method no call reaches renders nothing there.
+// does not name is the core's field, open as stored where the trace does not follow it.
 final class RendererTemplatePropertySpawnTest extends BaseTestCase
 {
 

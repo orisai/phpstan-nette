@@ -6,14 +6,13 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function sort;
 use function str_replace;
 
-// In a closed project a public method of a class without a lifecycle renders only where a call may enter it
-// (Callers\PossibleCallers): a call added, moved to a receiver of an unrelated final class, to an `object` one and
-// deleted each settles a warm run on what a cold one reports, re-analysing the caller, the renderer and its
-// template where the method's callers change; a line shift in a caller re-analyses the caller only.
+/**
+ * The files re-analysed when the calls that may enter an uncalled public method change in a closed project.
+ */
 final class UncalledEntryInvalidationTest extends LatteInvalidationMatrixCase
 {
 
-	// The corpus's own finding in a closed project, which no subclass may override.
+	/** The corpus's own finding in a closed project. */
 	private const CORPUS = 'ScratchControl.php:6 :: return.unusedType :: Method ScratchControl::formatTemplateClass() never returns null so it can be removed from the return type.';
 
 	private const UNDEFINED = 'shown.latte:1 :: variable.undefined :: Undefined variable: $z';

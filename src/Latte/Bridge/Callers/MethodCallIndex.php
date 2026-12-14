@@ -69,14 +69,10 @@ use function strtolower;
 use function substr;
 use function usort;
 
-// Every first-party method call, as plain facts per file: where it is written and its site, the body holding it and its
-// place among the calls of the name there (`Class::method#name#n`, stable while the body's calls of the name stay), the
-// classes its receiver may be an object of as the code spells them (`Receivers`, null where it may be any object), and
-// every name written where no call is followed - a string (a callable array, a call_user_func() argument, code a tag
-// generates), a first-class callable, a call in a template. A call by a name an expression gives, and a callable array
-// building its name, is kept under DYNAMIC. Kept per file under its content hash, so a worker and a warm run parse no
-// file.
 /**
+ * Every first-party method call per file: its site, its name and the classes its receiver may be, and the names
+ * written where no call is read (strings, first-class callables, templates); cached per file under its content hash.
+ *
  * @phpstan-type Receivers list<array{string, bool}>|null
  * @phpstan-type ClassContext array{name: string, final: bool, parent: string|null, properties: array<string, list<array{string, bool}>|null>}
  * @phpstan-type Facts array{calls: list<array{int, string, string|null, Receivers}>, names: list<string>, any: bool}
@@ -148,11 +144,8 @@ final class MethodCallIndex
 		$this->factsOf($file);
 	}
 
-	// The calls of methods of the name (DYNAMIC: by a name the code builds) in the analysed files, each with its site
-	// (null outside a named function or a method of a named class, and for DYNAMIC) and the classes its receiver may be.
-
 	/**
-	 * @return list<array{string|null, Receivers}>
+	 * @return list<array{string|null, Receivers}> the site (null outside a named body) and the receivers of each call
 	 */
 	public function callsOf(string $name): array
 	{
@@ -161,8 +154,9 @@ final class MethodCallIndex
 		return $this->byName[strtolower($name)] ?? [];
 	}
 
-	// Whether a call the index does not follow may name the method: a string or a first-class callable naming it, a
-	// template calling it, a DI configuration.
+	/**
+	 * Whether a string, a first-class callable, a template or a DI configuration names the method.
+	 */
 	public function isNamed(string $name): bool
 	{
 		$this->load();
@@ -171,7 +165,9 @@ final class MethodCallIndex
 		return isset($this->named[$name]) || isset($this->configured->methodNames()[$name]);
 	}
 
-	// Whether a template calls a method by a name an expression gives, which may be any method of any class.
+	/**
+	 * Whether a template calls a method by a name an expression gives.
+	 */
 	public function callsAny(): bool
 	{
 		$this->load();
@@ -179,7 +175,9 @@ final class MethodCallIndex
 		return $this->any;
 	}
 
-	// What the callers of a method of the name are read from, the receivers included.
+	/**
+	 * The hash of what the possible callers of a method of the name are read from.
+	 */
 	public function valueOf(string $name): string
 	{
 		$name = strtolower($name);
@@ -276,11 +274,9 @@ final class MethodCallIndex
 		return $this->files[$file] = $stored;
 	}
 
-	// A template's calls read from its source, which spells every call of a first-party method its compiled code makes:
-	// a call (`->name(`, `::name(`) and a quoted name inside a tag or an n:attribute name the method, a call by a name an
-	// expression gives may be of any method.
-
 	/**
+	 * The calls a template's source spells: `->name(`, `::name(`, quoted names inside tags and n:attributes.
+	 *
 	 * @return Facts
 	 */
 	private static function templateFacts(string $code): array
@@ -307,9 +303,9 @@ final class MethodCallIndex
 		];
 	}
 
-	// The text of every `{…}` tag (braces nested) and n:attribute value of a template.
-
 	/**
+	 * The text of every tag (nested braces included) and n:attribute value of a template.
+	 *
 	 * @return list<string>
 	 */
 	private static function tagSpans(string $code): array
@@ -476,10 +472,9 @@ final class MethodCallIndex
 		}
 	}
 
-	// The class a method's `$this`, `self`, `static` and `parent` stand for, and the types the class's own body declares
-	// for its properties.
-
 	/**
+	 * The classes `$this`, `self`, `static` and `parent` stand for in a method, and its class's declared property types.
+	 *
 	 * @return ClassContext
 	 */
 	private static function classContext(Class_ $class, string $className): array
@@ -509,12 +504,9 @@ final class MethodCallIndex
 		return $context;
 	}
 
-	// The receivers of the calls a function-like writes, by the call's end position: `$this` of a method of a named class,
-	// a parameter the body never writes (its declared type), a property of `$this` declared with a type in the class's own
-	// body, `new` of a named class, a static call of a named class; null where the code does not say. A closure may be
-	// bound to another object and scope, so only its own parameters are read in it.
-
 	/**
+	 * The receivers of the calls a function-like holds, by the call's end position; null where the code does not say.
+	 *
 	 * @param ClassContext|null $class
 	 * @param ClassContext|null $object
 	 * @param array<int, Receivers> $receivers
@@ -610,10 +602,9 @@ final class MethodCallIndex
 		return null;
 	}
 
-	// The class a name stands for, `exact` where no subclass of it can be the object (`new X`, `X::m()`, `self::m()`,
-	// `parent::m()`, a final class).
-
 	/**
+	 * The class a name stands for, exact where no subclass can be the object.
+	 *
 	 * @param ClassContext|null $class
 	 * @return Receivers
 	 */
@@ -633,11 +624,9 @@ final class MethodCallIndex
 		return [[ltrim($name->toString(), '\\'), $exact]];
 	}
 
-	// The classes a declared type may hold an object of; null where it may be any object.
-
 	/**
 	 * @param ClassContext|null $class
-	 * @return Receivers
+	 * @return Receivers the classes a declared type may hold an object of
 	 */
 	private static function receiversOfType(?Node $type, ?array $class): ?array
 	{
@@ -670,12 +659,9 @@ final class MethodCallIndex
 		return null;
 	}
 
-	// The parameters a function-like never writes, by name, with their declared types: none of a body that may write
-	// any local (a variable variable, extract(), parse_str(), include, eval), none passed by reference or variadic, none
-	// the body assigns, destructures into, iterates into, unsets, declares global or static, captures or puts in an array
-	// by reference or passes as an argument (which may be a by-reference parameter).
-
 	/**
+	 * The parameters a function-like never writes, nor passes as an argument, with their declared types.
+	 *
 	 * @param ClassContext|null $class
 	 * @return array<string, Receivers>
 	 */
@@ -776,9 +762,9 @@ final class MethodCallIndex
 		return [];
 	}
 
-	// The variables an assignment target names directly or by destructuring.
-
 	/**
+	 * The variables an assignment target names directly or by destructuring.
+	 *
 	 * @return list<string>
 	 */
 	private static function variablesIn(Node $target): array
@@ -801,8 +787,9 @@ final class MethodCallIndex
 		return $names;
 	}
 
-	// The receiver of a two-item array literal whose second item builds a method name (a concatenation, an interpolated
-	// string): a callable naming a method the index cannot read.
+	/**
+	 * The receiver of a callable array whose method name is built by concatenation or interpolation.
+	 */
 	private static function builtCallable(Array_ $array): ?Expr
 	{
 		if (count($array->items) !== 2) {
