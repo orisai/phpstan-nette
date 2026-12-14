@@ -269,8 +269,9 @@ The core's contract is `BodyModels` (tag `orisai.trace.bodyModels`), a public, f
 model is PHP code, written like a test stub, and is preferred over a hook API for describing a body: it stands in for
 the body it replaces and carries that body's standing (a model of a first-party method is judged as first-party code,
 one of a vendor method as vendor code). What it leaves uncertain it states itself, through a small vocabulary of
-functions the trace recognises by name (`maybe()`, `anyName()`, `unread()`). It is matched by declaring class and method and covers subclasses that do not override the method. A model is
-trusted input: it salts every store whose answers it can change. This library's uses:
+functions the trace recognises by name (`maybe()`, `anyName()`, `unread()`). It is matched by declaring class and
+method and covers subclasses that do not override the method, and those that do when the model's method has
+`@orisai-trace-model-overrides`. A model is trusted input: it salts every store whose answers it can change. This library's uses:
 
 - `NetteTracing\Model\NetteBodyModels`, files under `models/`: Kdyby's replicator (`createOne()`, `createDefault()`,
   `getContainers()`, `attached()`, `loadHttpData()`: the next free index `anyName()`, the forced rows of a submitted form

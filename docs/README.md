@@ -381,7 +381,8 @@ final class RowsContainerModel
   properties set); an empty method does nothing. `maybe(): bool` is a condition nobody knows, `anyName(): string` a
   name nobody knows, `unread(...$values)` hands values to code that is not read.
 - A model covers the method in every subclass inheriting it, an override keeps its own body unless the model's method
-  has `@trace-model-overrides`. A model of your method counts as your code, of a vendor method as vendor code.
+  has `@orisai-trace-model-overrides`. A model of your method counts as your code, of a vendor method as vendor
+  code.
 - A model is trusted: check it with `orisai.trace.traceModelledBodies`. Changing a model re-analyses the project. A
   service implementing `OriPhpstan\Trace\Model\BodyModels`, tagged the same way, names model files too.
 
