@@ -197,7 +197,7 @@ PHP);
 		FileSystem::write(
 			$path,
 			"<?php declare(strict_types = 1);\n\n"
-			. "require '" . dirname($srcDir, 4) . "/tests/autoload.php';\n"
+			. "require '" . dirname(__DIR__, 4) . "/tests/autoload.php';\n"
 			. "require '$srcDir/SpawnDeclaredTemplate.php';\n"
 			. "require '$srcDir/SpawnWritingControl.php';\n"
 			. "require '$srcDir/SpawnSilentControl.php';\n",
