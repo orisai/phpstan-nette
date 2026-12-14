@@ -262,6 +262,7 @@ jobs:
             profile: "php74"
             php-version: "7.4"
             experimental: false
+            coverage: true
           - operating-system: "ubuntu-latest"
             profile: "latte2"
             php-version: "8.3"
@@ -274,6 +275,7 @@ jobs:
             profile: "latte30"
             php-version: "8.4"
             experimental: false
+            coverage: true
           # The newest set on the PHPs above orisai/coding-standard's ceiling (8.4), which php-next ignores there.
           - operating-system: "ubuntu-latest"
             profile: "php-next"
@@ -283,7 +285,6 @@ jobs:
             profile: "php-next"
             php-version: "8.6"
             experimental: false
-            no-coverage: true
 
     steps:
       - name: "Checkout"
@@ -293,7 +294,7 @@ jobs:
         uses: "orisai/github-workflows/.github/actions/setup-php@v1"
         with:
           version: "${{ matrix.php-version }}"
-          coverage: "${{ matrix.no-coverage && 'none' || 'pcov' }}"
+          coverage: "${{ matrix.coverage && 'pcov' || 'none' }}"
           token: "${{ secrets.GITHUB_TOKEN }}"
 
       - name: "Composer"
@@ -301,15 +302,15 @@ jobs:
         with:
           command: "make profile PROFILE=${{ matrix.profile }} PRE_PHP=php"
 
-      # The profiles with pcov record the lines the tests execute, the coverage job checks their merge.
+      # The profiles with coverage record the lines the tests execute, the coverage job checks their merge.
       - name: "PHPUnit"
         uses: "orisai/github-workflows/.github/actions/phpunit@v1"
         with:
-          command: "make ${{ matrix.no-coverage && 'tests' || 'coverage' }} PROFILE=${{ matrix.profile }}"
+          command: "make ${{ matrix.coverage && 'coverage' || 'tests' }} PROFILE=${{ matrix.profile }}"
           cache-path: "var/tools/PHPUnit"
 
       - name: "Upload coverage"
-        if: "${{ !matrix.no-coverage }}"
+        if: "${{ matrix.coverage }}"
         uses: "actions/upload-artifact@v7"
         with:
           name: "coverage-${{ matrix.profile }}"

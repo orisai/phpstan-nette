@@ -3,5 +3,5 @@
 	"package": "orisai/phpstan-nette",
 	"tempDirectory": "Tests\\OriPhpstan\\Nette\\Toolkit\\TempDirectory",
 	"primary": "default",
-	"profiles": ["default", "default-8.3", "lowest", "php74", "latte2", "latte2-nette32", "latte30", "php-next"]
+	"profiles": ["default", "default-8.3", "php74", "latte30"]
 }
