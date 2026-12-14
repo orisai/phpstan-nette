@@ -710,8 +710,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - The newest checked release of every package the library models, per line, is recorded in
   `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
   release, patch releases included
-- Code coverage (`make coverage-clover`, CI's Coveralls upload) includes the PHPStan processes the tests spawn, merged
-  with PHPUnit's own (`tools/coverage/`); `make coverage-html` renders the merged data without running the tests again
+- Code coverage (`make coverage`, `tools/coverage/`) records every PHP process of the tests with pcov (or turbocov),
+  spawned PHPStan processes, their workers and the core's `diagnose` subprocesses included, merged over the CI
+  profiles; `make coverage-gaps` (CI's job `Coverage gaps`) fails on uncovered code of `src/` that
+  `tools/coverage/gaps.json` does not justify, the baseline of the existing gaps only shrinking
+  ([coverage-gaps.md](docs/internals/coverage-gaps.md)); `make coverage-report` writes the clover CI uploads to Coveralls
+  and an HTML report
 - The rules that filtered a broad node type (`Expr`, `Stmt`) for a few node classes register for those classes only
   (`MultipleNodeTypesRule`)
 - The coordinator releases the parses and method summaries of Latte's pre-analysis discovery build between classes and

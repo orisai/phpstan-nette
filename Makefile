@@ -88,24 +88,38 @@ tests: ## Run all tests
 	mkdir -p var/tools/PHPUnit var/tests
 	$(PROFILE_ENV) $(PRE_PHP) tools/tests/run.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" env $(PRE_PHP) $(PHPUNIT_COMMAND) --no-test-tokens $(ARGS)
 
-coverage-clover: ## Generate code coverage of the tests and the PHPStan processes they spawn in XML format (var/coverage/clover.xml), needs pcov
-	rm -rf $(COVERAGE_DIR)
-	mkdir -p $(COVERAGE_DIR)/ini $(COVERAGE_DIR)/parts
-	$(PRE_PHP) tools/coverage/ini.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" $(COVERAGE_DIR)/ini/coverage.ini
-	$(PROFILE_ENV) PHP_INI_SCAN_DIR=":$(CURDIR)/$(COVERAGE_DIR)/ini" COVERAGE_PARTS_DIR="$(CURDIR)/$(COVERAGE_DIR)/parts" $(PRE_PHP) $(PHPUNIT_COMMAND) --passthru="'--extensions' 'Tests\OriPhpstan\Nette\Toolkit\CoverageTestIdExtension'" --coverage-php=$(COVERAGE_DIR)/phpunit.cov $(ARGS)
-	$(PRE_PHP) tools/coverage/merge.php "$(VENDOR_DIR)" $(COVERAGE_DIR)/phpunit.cov $(COVERAGE_DIR)/parts $(COVERAGE_DIR)/clover.xml $(COVERAGE_DIR)/merged.cov
-
-coverage-html: ## Render the coverage of the last coverage-clover in HTML format (var/coverage/html), runs coverage-clover when there is none
-	test -f $(COVERAGE_DIR)/merged.cov || make coverage-clover
-	rm -rf $(COVERAGE_DIR)/html
-	$(PRE_PHP) tools/coverage/html.php "$(VENDOR_DIR)" $(COVERAGE_DIR)/merged.cov $(COVERAGE_DIR)/html
-
-
 tests-tooling: ## Run the shell tests of the tooling in tools/ (make gates)
 	tools/gates/tests.sh
 
 shellcheck: ## Check the shell scripts in tools/
 	shellcheck --severity=warning tools/gates/*.sh
+
+## Coverage
+
+coverage: ## Run all tests with pcov, the PHPStan processes they spawn included, into var/coverage/executed-<id>.json: make coverage [PROFILE=…] [COVERAGE_ID=…]
+	rm -rf $(COVERAGE_DIR)/ini $(COVERAGE_DIR)/parts
+	mkdir -p $(COVERAGE_DIR)/ini $(COVERAGE_DIR)/parts var/tools/PHPUnit
+	$(PRE_PHP) tools/coverage/ini.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" $(COVERAGE_DIR)/ini/coverage.ini
+	$(PROFILE_ENV) PHP_INI_SCAN_DIR=":$(CURDIR)/$(COVERAGE_DIR)/ini" COVERAGE_PARTS_DIR="$(CURDIR)/$(COVERAGE_DIR)/parts" $(PRE_PHP) $(PHPUNIT_COMMAND) $(ARGS)
+	$(PRE_PHP) tools/coverage/collect.php $(COVERAGE_DIR)/parts $(COVERAGE_ID) $(COVERAGE_DIR)/executed-$(COVERAGE_ID).json
+	rm -rf $(COVERAGE_DIR)/parts
+
+coverage-check: ## Run make coverage, then make coverage-gaps: make coverage-check [COVERAGE_RUN=0] [BASE=<rev>]
+	test "$(COVERAGE_RUN)" = 0 || make coverage
+	make coverage-gaps
+
+coverage-gaps: ## Check every uncovered gap of COVERAGE_RUNS (default the primary profile's) is justified in tools/coverage/gaps.json, the baseline held to its version on BASE (default the merge base with origin/v1.x)
+	git show "$(COVERAGE_BASE):tools/coverage/gaps.json" > $(COVERAGE_DIR)/gaps.base.json 2> /dev/null || rm -f $(COVERAGE_DIR)/gaps.base.json
+	$(PRE_PHP) tools/coverage/check.php check vendor --base=$(COVERAGE_DIR)/gaps.base.json $(COVERAGE_RUNS)
+
+coverage-report: ## Print the coverage of COVERAGE_RUNS per namespace, write the gaps with their classes to var/coverage/gaps.json, clover.xml and html/: [DEPENDENTS=<executed.json>,…]
+	$(PRE_PHP) tools/coverage/check.php report vendor --report=$(COVERAGE_DIR)/gaps.json --clover=$(COVERAGE_DIR)/clover.xml --html=$(COVERAGE_DIR)/html $(if $(DEPENDENTS),--dependents=$(DEPENDENTS)) $(COVERAGE_RUNS)
+
+coverage-baseline: ## Rewrite tools/coverage/gaps.json to the gaps of COVERAGE_RUNS: classifications kept, new gaps unclassified, stale entries dropped
+	$(PRE_PHP) tools/coverage/check.php baseline vendor $(COVERAGE_RUNS)
+
+tests-coverage-tool: ## Run the tests of tools/coverage
+	$(PRE_PHP) tools/coverage/tests/run.php vendor
 
 ## Gates
 
@@ -168,5 +182,8 @@ PRE_PHP=XDEBUG_MODE=off
 
 PHPUNIT_COMMAND="$(VENDOR_DIR)/bin/paratest" -c $(PHPUNIT_CONFIG) --runner=WrapperRunner -p$(LOGICAL_CORES)
 COVERAGE_DIR=var/coverage
+COVERAGE_ID ?= $(or $(PROFILE),default)
+COVERAGE_RUNS ?= $(COVERAGE_DIR)/executed-default.json
+COVERAGE_BASE=$(or $(filter-out 0000000000000000000000000000000000000000,$(BASE)),$(shell git merge-base HEAD origin/v1.x 2> /dev/null))
 
 LOGICAL_CORES=$(shell nproc || sysctl -n hw.logicalcpu || wmic cpu get NumberOfLogicalProcessors || echo 4)

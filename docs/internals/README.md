@@ -291,9 +291,9 @@ Version groups gate tests at runtime (`VersionGroupGate`, `InstalledVersionsGuar
 visibly, when the installed versions do not match it, so each suite runs everything its versions support — the primary
 set skips about 760 tests. An unknown group name throws.
 
-Coverage (`make coverage-clover`) does not process uncovered files (`processUncoveredFiles="false"` in
-`tools/phpunit.xml`): loading them would include the other Latte line's classes. It includes the PHPStan processes the
-tests spawn ([testing.md](testing.md#coverage)).
+Coverage (`make coverage`) records every PHP process of the tests, the PHPStan processes they spawn included, and
+reads the executable lines of `src/` from the sources, never loading them (which would include the other Latte line's
+classes) ([testing.md](testing.md#coverage)).
 
 ### Static analysis
 
@@ -343,7 +343,7 @@ there.
 
 The primary set and `latte30` develop on PHP 8.4; the `lowest` and `php74` profiles on PHP 7.4; the Latte 2 profiles on
 PHP 8.3, or on PHP 8.4, above their ceiling, with the php platform requirement ignored. Coverage runs with pcov on the
-`php` of `PRE_PHP`: `make coverage-clover ARGS=<test>`, then `make coverage-html` from the same data.
+`php` of `PRE_PHP`: `make coverage ARGS=<test>`, then `make coverage-report` from the same data.
 
 ```
 make update PRE_PHP="php8.4"
