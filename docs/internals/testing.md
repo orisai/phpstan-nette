@@ -120,6 +120,7 @@ Composer update flags (`update-flags`), ignored platform requirements (`ignore-p
 | `latte2-nette32` | Latte 2.11, nette/application 3.2, nette/forms 3.2                         | 3.2             | 1.x                | 8.3      |
 | `latte30`        | Latte 3.0, nette/application 3.2, nette/forms 3.2                          | 3.2             | 1.x                | 8.4      |
 | `php-next`       | the primary set on the PHPs above orisai/coding-standard's 8.4 ceiling     | 4.0             | 1.x                | 8.5, 8.6 |
+| `default-8.3`    | the primary set resolved on PHP 8.3, for the coverage record only          | 4.0             | 1.x                | 8.3      |
 
 - nette/component-model 4 needs nette/application and nette/forms 3.3 and PHP 8.3, so only the primary set installs
   it; shipmonk/dead-code-detector 1.x needs PHP 8.1, so `lowest` and `php74` keep 0.15. Code which differs between the
