@@ -8,7 +8,7 @@ models, composing paths and recording a trace are described in its
 [tracing.md](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/tracing.md), its public API in
 [public-api.md](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/public-api.md) and the variable writes,
 reads and aliases it defines in
-[general-semantics.md](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/general-semantics.md). This
+[semantics.md](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/semantics.md#variable-effects). This
 file describes what this library builds on it: the Nette model and lifecycle (`src/NetteTracing/`), the domains (Latte
 render contexts in `src/Latte/Bridge/Tracing/`, component attachment in `src/Component/Tracing/`, the component tree in
 `src/NetteTracing/ComponentTree/`, forms in `src/Forms/Tracing/`, [forms.md](forms.md)) and the event handler sources.
