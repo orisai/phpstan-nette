@@ -193,6 +193,11 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 		return $this->tree->iteratedChildren($expr, $frame, $state, $this);
 	}
 
+	public function iteratedItems(Expr $expr, Frame $frame): ?array
+	{
+		return $this->tree->iteratedItems($expr, $frame);
+	}
+
 	/**
 	 * @return array<string, true>
 	 */

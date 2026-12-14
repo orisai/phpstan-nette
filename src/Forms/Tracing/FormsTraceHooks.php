@@ -731,6 +731,11 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		return $this->tree->iterated($expr, $frame, $state);
 	}
 
+	public function iteratedItems(Expr $expr, Frame $frame): ?array
+	{
+		return $this->tree->iteratedItems($expr, $frame);
+	}
+
 	public function holdsFields(string $id): bool
 	{
 		return $this->tree->holdsFields($id);

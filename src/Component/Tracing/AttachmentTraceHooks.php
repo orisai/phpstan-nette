@@ -1764,6 +1764,11 @@ final class AttachmentTraceHooks implements
 		return $this->tree->iteratedChildren($expr, $frame, $state, $this);
 	}
 
+	public function iteratedItems(Expr $expr, Frame $frame): ?array
+	{
+		return $this->tree->iteratedItems($expr, $frame);
+	}
+
 	public function escaped(array $ids, Frame $frame, PathState $state): PathState
 	{
 		$state = ComponentTreeModel::opened($ids, $state);

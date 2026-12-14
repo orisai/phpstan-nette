@@ -35,9 +35,9 @@ final class LoopNames
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
 			  export: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
-			  presetAll?: Nette\Forms\Controls\Button<*any*, string|null>,
-			  presetClear?: Nette\Forms\Controls\Button<*any*, string|null>,
-			  presetYear?: Nette\Forms\Controls\Button<*any*, string|null>,
+			  presetAll: Nette\Forms\Controls\Button<*any*, string|null>,
+			  presetClear: Nette\Forms\Controls\Button<*any*, string|null>,
+			  presetYear: Nette\Forms\Controls\Button<*any*, string|null>,
 			}
 			OUTPUT);
 	}
@@ -50,8 +50,8 @@ final class LoopNames
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  presetAll?: Nette\Forms\Controls\Button<*any*, string|null>,
-			  presetYear?: Nette\Forms\Controls\Button<*any*, string|null>,
+			  presetAll: Nette\Forms\Controls\Button<*any*, string|null>,
+			  presetYear: Nette\Forms\Controls\Button<*any*, string|null>,
 			}
 			OUTPUT);
 	}
@@ -64,11 +64,11 @@ final class LoopNames
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  city?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  street?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  city: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  street: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
-		assertFormValues($form, 'Nette\Utils\ArrayHash{street: string|null, city: string|null}');
+		assertFormValues($form, 'Nette\Utils\ArrayHash{street: string, city: string}');
 	}
 
 	public function l04(): void
@@ -79,8 +79,8 @@ final class LoopNames
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  a?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  b?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -94,8 +94,8 @@ final class LoopNames
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  a?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  b?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}
@@ -167,10 +167,10 @@ final class LoopNames
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  home?: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			  home: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    street: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  },
-			  work?: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
+			  work: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    street: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  },
 			}
@@ -343,8 +343,8 @@ final class LoopNames
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  a?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
-			  b?: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  a: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
+			  b: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			}
 			OUTPUT);
 	}

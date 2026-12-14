@@ -40,7 +40,9 @@ use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
+use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\List_;
@@ -55,10 +57,13 @@ use PhpParser\Node\Expr\PreInc;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Expr\UnaryMinus;
+use PhpParser\Node\Expr\UnaryPlus;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\Float_;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\StaticVar;
@@ -67,6 +72,7 @@ use PhpParser\Node\Stmt\Catch_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Global_;
+use PhpParser\Node\Stmt\Goto_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Static_;
 use PhpParser\Node\Stmt\Unset_;
@@ -1808,6 +1814,145 @@ final class ComponentTreeModel
 		}
 
 		return $items;
+	}
+
+	// The arrays a foreach over the expression may iterate, item by item, for the core to unroll the loop
+	// (TraceHooks::iteratedItems()): a class constant's, or the one a local or parameter holds - a parameter the body
+	// leaves unchanged bound to one, a local whose only write is a plain assignment of one written in the body's own
+	// statements before the loop, and whose items nothing writes (writesItems()). A value that is no constant
+	// expression is unknown (null). Null for anything else.
+
+	/**
+	 * @return list<list<array{Expr, Expr|null}>>|null
+	 */
+	public function iteratedItems(Expr $expr, Frame $frame): ?array
+	{
+		$items = $this->knownItems($expr, $frame, $expr, 0);
+		if ($items === null) {
+			return null;
+		}
+
+		$known = [];
+		foreach ($items as [$key, $value]) {
+			if (!$key instanceof Int_ && !$key instanceof String_) {
+				return null;
+			}
+
+			$known[] = [$key, self::isConstantExpression($value) ? $value : null];
+		}
+
+		return [$known];
+	}
+
+	/**
+	 * @return list<array{Expr, Expr}>|null
+	 */
+	private function knownItems(Expr $expr, Frame $frame, Node $at, int $depth): ?array
+	{
+		if ($expr instanceof Array_) {
+			return self::literalItems($expr);
+		}
+
+		if ($expr instanceof ClassConstFetch) {
+			$value = $this->constantValue($expr, $frame);
+
+			return is_array($value) ? self::literalItems(self::literalOfValue($value)) : null;
+		}
+
+		if (
+			!$expr instanceof Variable
+			|| !is_string($expr->name)
+			|| $expr->name === 'this'
+			|| $depth >= ComponentTree::MAX_DEPTH
+		) {
+			return null;
+		}
+
+		$bound = $frame->boundLocal($expr->name);
+		if ($bound !== null) {
+			return $this->knownItems($bound, $frame, $at, $depth + 1);
+		}
+
+		$node = $frame->getNode();
+		if ($this->writesItems($node, $expr->name)) {
+			return null;
+		}
+
+		foreach ($node->getParams() as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $expr->name) {
+				$bound = $param->byRef || $this->writes($node, $expr->name)
+					? null
+					: $frame->boundParameter($expr->name);
+
+				return $bound === null ? null : $this->knownItems($bound[0], $bound[1], $bound[0], $depth + 1);
+			}
+		}
+
+		$written = $this->definitions($node, $expr->name);
+		if ($written === null || count($written) !== 1 || $written[0][1] !== null) {
+			return null;
+		}
+
+		$assignment = null;
+		foreach ($node->getStmts() ?? [] as $stmt) {
+			if ($stmt instanceof Expression && $stmt->expr instanceof Assign && $stmt->expr->expr === $written[0][0]) {
+				$assignment = $stmt->expr;
+			}
+		}
+
+		return $assignment !== null
+			&& $assignment->getEndFilePos() < $at->getStartFilePos()
+			&& BodyNodes::find(
+				$node->getStmts() ?? [],
+				static fn (Node $inner): bool => $inner instanceof Goto_
+					|| $inner instanceof Include_
+					|| $inner instanceof Eval_,
+			) === []
+			? $this->knownItems($written[0][0], $frame, $assignment, $depth + 1)
+			: null;
+	}
+
+	// An expression evaluating to the same wherever it is written, in another body too: a scalar, a constant, a class
+	// constant of a class named, an array of them.
+	private static function isConstantExpression(Expr $expr): bool
+	{
+		if (
+			$expr instanceof String_
+			|| $expr instanceof Int_
+			|| $expr instanceof Float_
+			|| $expr instanceof ConstFetch
+		) {
+			return true;
+		}
+
+		if ($expr instanceof ClassConstFetch) {
+			return $expr->class instanceof Name && !$expr->class->isSpecialClassName() && $expr->name instanceof Identifier;
+		}
+
+		if ($expr instanceof UnaryMinus || $expr instanceof UnaryPlus) {
+			return self::isConstantExpression($expr->expr);
+		}
+
+		if ($expr instanceof Concat) {
+			return self::isConstantExpression($expr->left) && self::isConstantExpression($expr->right);
+		}
+
+		if (!$expr instanceof Array_) {
+			return false;
+		}
+
+		foreach ($expr->items as $item) {
+			if (
+				$item->byRef
+				|| $item->unpack
+				|| ($item->key !== null && !self::isConstantExpression($item->key))
+				|| !self::isConstantExpression($item->value)
+			) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**

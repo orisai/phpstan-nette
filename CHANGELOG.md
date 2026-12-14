@@ -134,8 +134,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   of a `foreach` over an array known item by item — an array literal, a class constant, a local holding one whose items
   nothing writes — and in first-party code the constant strings PHPStan types the name as, `array_keys()` of a constant
   or a method's array shape; several names, at most eight, each possibly added and the form staying closed, while a
-  `foreach` over an array literal of up to eight items whose body leaves early nowhere and writes neither loop variable
-  adds each for certain, also through a helper it calls), and a
+  `foreach` over an array known item by item of up to eight items — a literal in its head, a class constant, a
+  parameter bound to one, a local assigned one once — whose body leaves early nowhere and writes no loop variable adds
+  each for certain, a destructured value too, also through a helper it calls), and a
   method handed the form by calls on `$this` gets what the calls hand it, an add through `getForm()`, `getParent()` or
   `lookup(X::class)` of a child the trace holds (`$form['a']->getForm()->addText('late')`) is the form's, a switch flag
   (`setRequired($flag)`, `setNullable()`, `setDisabled()`, `setOmitted()`, `checkDefaultValue()`) PHPStan types `true`
@@ -541,8 +542,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   every run judges no adds; the forms stores are salted by the component adds and tree areas; the add index names a
   modelled class as the model's source spells it, not by a lower-cased lookup whose answer depended on what the
   process had reflected before (which made the first warm run judge the outside adds again)
-- Tracing: a `foreach` over a few literal items is unrolled (`Ir\Loop::getUnrolled()`, the items bound to the loop's
-  variables in the body's frame, `Frame::withBoundLocals()`)
+- Tracing: a `foreach` over a few literal items, or over the items the component tree knows of a class constant or a
+  local (`ComponentTreeModel::iteratedItems()`, the core's `TraceHooks::iteratedItems()`), is unrolled (the items bound
+  to the loop's variables in the body's frame, `Frame::withBoundLocals()`)
 - Tests: the render context tracer's work is pinned by the paths entering a body instead of CPU seconds
 
 - Components: what the workers resolve of outside adds depends on which installed packages relate to the component

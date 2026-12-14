@@ -2570,7 +2570,7 @@ reported every one `Undefined variable` (certain, false for `$control` and `$fla
   absence of the conditionally attached container itself (PHPStan's "might not exist" for `known`) is not reported,
   as a conditionally added field never was.
 
-## Names a loop or a choice gives, coordinator's defaults of 2026-12-13 (owner to confirm)
+## Names a loop or a choice gives, coordinator's defaults of 2026-12-13, certain presence OWNER-CONFIRMED 2026-12-14
 
 Seen on a consumer application right after the Latte-forms bridge gained its possibly level: a form adding buttons in
 `foreach ($presets as $presetName => [$caption, $presetKey])` over a local array literal was opened by `dynamic_name`,
@@ -2586,16 +2586,22 @@ precision", "Precise optional key over an open shape" and "Conditional means may
   imprecisely (forms.md, "Names PHPStan types"). The same add call gives every name the same control class; what a
   destructuring feeds the label does not matter. Consumers: `{input presetAll}` is silent (a conditionally added field
   never was a finding) and `{input nope}` on the now closed form is a certain `unknownControl`; a handler's
-  `$values->street` reads a nullable value, as for any optional field. Pinned by `MatrixAssert/LoopNames` and
+  `$values->street` reads a nullable value, as for any optional field, and a plain one where the loop is unrolled
+  (below). Pinned by `MatrixAssert/LoopNames` and
   `FormMacroLoopNamesSpawnTest`.
-- **Certain needs the core's unrolling.** "Every key exactly once" is provable only by binding the loop variable item by
-  item, which the core does for a foreach over an array literal written in its head with a plain value variable
-  (owner-approved 2026-11-26). A local array, a constant or a destructured value gives optional names only, even
-  where the body adds on every iteration; the core change that would make them certain is in follow-ups.md (Forms,
-  "Loops over a known array"). Chosen over opening the form: optional names lose only presence, and everything else
-  the shape proves (no other name, each name's class) holds.
-- **A body that may skip or stop an iteration** (`continue`, `break`, `return`, a throwing call before the add) adds
-  each name optional, the same as a loop the core cannot unroll: nothing else is added, so the form stays closed.
+- **Certain presence where the core unrolls the loop** (OWNER-CONFIRMED 2026-12-14: "Agreed", to the follow-up
+  "Loops over a known array"). "Every key exactly once" is provable only by binding the loop variable item by item,
+  which the core does for a foreach whose body leaves early nowhere and writes no loop variable, over an array literal
+  in its head (owner-approved 2026-11-26) or over the items the domain answers (`TraceHooks::iteratedItems()`,
+  `ComponentTreeModel::iteratedItems()`): a class constant, a parameter the body leaves unchanged bound to a known
+  array, a local whose only write is a plain assignment of one in the body's own statements before the loop and whose
+  items nothing writes. A destructured value (`[$caption, $key]`, `['k' => $a]`) is bound per variable by its literal
+  keys, a key written again in a literal runs once with the later value. Each name the body adds is then certain; a
+  path after the loop ran every item (a call that may throw ends its path), a catch around the loop sees each name
+  optional. Pinned by `MatrixAssert/LoopNames`, `MatrixAssert/LoopNamesCertain`, `KnownLoopAddsSpawnTest`.
+- **A body that may skip or stop an iteration** (`continue`, `break`, `return`, `throw`) adds each name optional, the
+  same as a loop the core cannot unroll: nothing else is added, so the form stays closed. Above the core's bound
+  (eight items) the names are dynamic as before.
 - **An array that may change is not known.** An element written or appended (also on some path only: `if ($x) {
   $names[] = 'c'; }`), an element unset, a by-reference foreach over it, the array handed to a method, a static call
   or a `new` (by reference or not, the trace cannot tell scope-free) leave its names dynamic, also through PHPStan's

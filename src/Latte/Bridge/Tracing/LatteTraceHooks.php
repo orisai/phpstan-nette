@@ -760,6 +760,11 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 		return $held;
 	}
 
+	public function iteratedItems(Expr $expr, Frame $frame): ?array
+	{
+		return $this->tree->iteratedItems($expr, $frame);
+	}
+
 	public function opaqueCall(OpaqueCall $call, Frame $frame, PathState $state): PathState
 	{
 		$memoKey = spl_object_id($call->getCall()) . "\0" . $call->getReason() . "\0" . $frame->getKey() . "\0"

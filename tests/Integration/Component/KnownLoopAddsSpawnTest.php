@@ -9,9 +9,9 @@ use function dirname;
 use function str_replace;
 use function strpos;
 
-// A foreach over an array known item by item that the core does not unroll (a local holding an array literal, a class
-// constant) adds each key or value on some paths only, and nothing else: a read of a name the array lacks is certainly
-// missing.
+// A foreach over an array known item by item (a local holding an array literal, a class constant) runs its body once per
+// item, so each key or value it adds exists for certain, and nothing else: a read of a name the array lacks is certainly
+// missing. A body that may skip an item adds each name on some paths only.
 final class KnownLoopAddsSpawnTest extends BaseTestCase
 {
 
@@ -66,6 +66,35 @@ final class KnownLoopPresenter extends Nette\Application\UI\Presenter
 }
 
 PHP);
+		$this->project->write('src/SkippedLoopPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+use Nette\Application\UI\Control;
+
+final class SkippedLoopPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function __construct(bool $flag)
+	{
+		parent::__construct();
+		foreach (['third', 'fourth'] as $name) {
+			if ($flag) {
+				continue;
+			}
+
+			$this->addComponent(new Control(), $name);
+		}
+	}
+
+	public function actionDefault(): void
+	{
+		$this['third']->getName();
+		$this['nope']->getName();
+	}
+
+}
+
+PHP);
 	}
 
 	protected function tearDown(): void
@@ -74,7 +103,7 @@ PHP);
 		parent::tearDown();
 	}
 
-	public function testEachKeyOfAKnownArrayIsAddedOnSomePathsAndNothingElse(): void
+	public function testEachKeyOfAKnownArrayIsAddedForCertainAndNothingElse(): void
 	{
 		$result = $this->project->analyse(
 			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
@@ -98,9 +127,9 @@ PHP);
 
 		self::assertSame(
 			[
-				"KnownLoopPresenter.php:25 Component 'first' may not exist on KnownLoopPresenter.",
-				"KnownLoopPresenter.php:26 Component 'right' may not exist on KnownLoopPresenter.",
 				"KnownLoopPresenter.php:27 Component 'nope' does not exist on KnownLoopPresenter.",
+				"SkippedLoopPresenter.php:22 Component 'third' may not exist on SkippedLoopPresenter.",
+				"SkippedLoopPresenter.php:23 Component 'nope' does not exist on SkippedLoopPresenter.",
 			],
 			$findings,
 		);

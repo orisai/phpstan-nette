@@ -2408,20 +2408,23 @@ that answered before (an in-file walk and indexed shapes) was deleted on 2026-11
   after `foreach ($names as &$one) { $one .= '_x'; }`, and an array appended to on some path is not read. The files
   the type rests on join the trace's read set (`getReadFiles()`). The component tree's own trace (presenter and
   control children) has no typer and reads names scope-free only.
-- **A name is never certain from a loop the core does not unroll.** A name a loop variable gives is added on some
-  paths only even where the array is known and the body adds on every iteration: only the core's unrolling (below)
-  binds the variable item by item, and it unrolls a foreach over an array literal written in the loop's head with a
-  plain value variable. `foreach ($presets as $name => [$label])` over a local literal therefore gives each name
-  optional and the form closed (`MatrixAssert/LoopNames`, `FormMacroLoopNamesSpawnTest`); what the core would need
-  for certain is in follow-ups.md (Forms, "Loops over a known array").
-- **A loop over a few literal items runs once per item** (owner-approved 2026-11-26). A `foreach` over an array literal
-  of up to eight plain items (no unpacking, no reference, keys literal or implicit) whose body has no `break`,
-  `continue`, `return`, `throw`, `goto` or `yield` of its own and writes neither loop variable (no assignment, increment,
-  `unset()`, `global`, `static`, inner `foreach` target or function argument) is unrolled by the core
-  (`SummaryBuilder::unrolled()`, `Composer::unrolled()`): the body runs for each item in order with the value and key
-  variables bound in the body's frame (`Frame::withBoundLocals()`), which `ComponentTreeModel::literalsOf()` reads
-  first, also through a parameter a called helper is handed. Each name is then added for certain, in the component
-  tree and in the traced shapes; any other loop adds each name on some paths only (`LiteralLoopAddsSpawnTest`).
+- **A loop over a known array runs once per item** (owner-approved 2026-11-26 for an array literal written in the
+  loop's head; OWNER-CONFIRMED 2026-12-14 for any array known item by item, design-rulings.md "Names a loop or a
+  choice gives"). A `foreach` whose body has no `break`, `continue`, `return`, `throw`, `goto` or `yield` of its own
+  and writes no loop variable (no assignment, increment, `unset()`, `global`, `static`, inner `foreach` target or
+  function argument) is unrolled by the core (`SummaryBuilder::unrolled()`, `Composer::unrolled()`) over an array
+  literal of up to eight items in its head (no unpacking, no reference, keys literal or implicit, a key written again
+  run once with the later value), or over the items the domain answers (`ComponentTreeModel::iteratedItems()`, the
+  core's `TraceHooks::iteratedItems()`): a class constant's, or the array a parameter the body leaves unchanged is
+  bound to, or a local whose only write is a plain assignment of one in the body's own statements before the loop (no
+  `goto`, `include` or `eval` in the body) and whose items nothing writes (`writesItems()`). The body runs for each
+  item in order with the value and key variables, a value destructured by literal keys too, bound in the body's frame
+  (`Frame::withBoundLocals()`; an item's value that is no constant expression is bound to nothing), which
+  `ComponentTreeModel::literalsOf()` reads first, also through a parameter a called helper is handed. Each name is
+  then added for certain, in the component tree and in the traced shapes; a path after the loop ran every item, so a
+  call in the body that may throw keeps the names certain there, while a catch around the loop sees each optional.
+  Any other loop adds each name on some paths only (`LiteralLoopAddsSpawnTest`, `KnownLoopAddsSpawnTest`,
+  `MatrixAssert/LoopNames`, `MatrixAssert/LoopNamesCertain`).
 - **Container factories.** `NetteTracing\ComponentTree\ContainerFactories` is the tree's extension point for methods
   outside the component model that add a child of a known class: `Forms\Tracing\CatalogContainerFactories` answers a
   vendor method whose only `@form-adds` names a class, a catalog replicator factory (Kdyby's `addDynamic()`, also as an
@@ -3309,7 +3312,7 @@ wizards; DTO mapping; forms held in an object property (`$this->form`); generic 
 | Limitation                                                | Cause                                                                                                                                                                                                                                           | Workaround                                                                |
 |-----------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------|
 | Magic `add*` methods via `extensionMethod()`              | Runtime `__call` registrations aren't real methods, so PHPStan can't see them and no shape is inferred.                                                                                                                                          | [Add a real component](#magic-add-methods-are-not-supported) — offset assignment or extend + shared trait. |
-| Dynamic / non-constant component names                    | `addContainer($name)` / `addComponent(new Foo(), $bar)` with a non-literal name can't be keyed; the child resolves to `unknown`. A removal by non-literal name opens the shape. A name among at most eight known ones (a loop over a known array, a ternary, a union of constant strings PHPStan types) adds each as optional, never as certain unless the core unrolls the loop. | Use a constant string name, or loop over an array literal written in the `foreach` itself with a plain value variable. |
+| Dynamic / non-constant component names                    | `addContainer($name)` / `addComponent(new Foo(), $bar)` with a non-literal name can't be keyed; the child resolves to `unknown`. A removal by non-literal name opens the shape. A name among at most eight known ones (a ternary, a union of constant strings PHPStan types, a loop over a known array whose body may skip an item) adds each as optional; a loop over a known array whose body adds on every item adds each for certain. | Use a constant string name, or loop over an array known item by item (a literal, a class constant, a local assigned one) without leaving the body early. |
 | `setMappedType()` with a non-literal or conditional class | Only a direct `setMappedType(Dto::class)` statement with a class-constant literal is captured; otherwise the container falls back to the crate/array shape.                                                                                     | Call it unconditionally with a `Dto::class` argument.                     |
 | Value-side inputs still read the **asking scope**          | Names and nested container classes are scope-free (see [A shape does not depend on who asks](#a-shape-does-not-depend-on-who-asks)), but other walk inputs are still typed through the consumer's scope: a control assigned as `$form['x'] = $control` whose class the builder's own code does not name, `addComponent($control, 'x')`, modifier arguments (`setRequired($flag)`, `setItems($items)`, `setNullable($n)`), a choice control's item keys from a variable, a replicator's own class (`$rep = $form->addDynamic(…)`). Where a consumer's scope binds the same variable name these can differ by who asked first. | Pass literals to modifiers in builders read from other files. |
 | `eval()` / `extract()` in a form-building method          | The body can't be analysed and the shape opens.                                                                                                                                                                                                 | Don't use them in a builder.                                              |
