@@ -92,40 +92,41 @@ $test('the keys survive lines added above, a changed line changes its key only',
 	$same(true, $keys[1] !== $changedKeys[1], 'changed gap');
 });
 
-$check = static fn (array $gaps, array $entries, ?array $base = null, array $context = ['mode' => 'primary', 'primaryFiles' => []]): array => Gaps::check(
+$check = static fn (array $gaps, array $entries, ?array $base = null, array $unexplained = []): array => Gaps::check(
 	$gaps,
 	$entries,
 	$base,
-	$context,
+	$unexplained,
 	'tools/coverage/gaps.json',
 );
+$messages = static fn (array $result): array => array_column($result['failures'], 'message');
 $entry = static fn (string $key, string $class, string $reason = 'r'): array => [$key => ['key' => $key, 'class' => $class, 'reason' => $reason]];
 [$coveredKey, $uncoveredKey] = array_keys($fixture['gaps']);
 
-$test('an unclassified new gap fails, naming the place and what to do', static function () use ($fixture, $check, $same, $contains, $entry, $coveredKey): void {
-	$result = $check($fixture['gaps'], $entry($coveredKey, 'defensive'));
+$test('a new gap fails, naming the place, the method and what to do', static function () use ($fixture, $check, $messages, $same, $contains, $entry, $coveredKey): void {
+	$result = $check($fixture['gaps'], $entry($coveredKey, 'missing-test'));
 	$same(1, count($result['failures']));
-	$contains('Uncovered new code at src/Sample.php:22-25', $result['failures'][0]);
-	$contains('add a test that executes it', $result['failures'][0]);
-	$contains('missing-test and dead are not accepted', $result['failures'][0]);
+	$same(['src/Sample.php', 'Fixture\Sample::uncovered'], [$result['failures'][0]['file'], $result['failures'][0]['scope']]);
+	$contains('Uncovered new code at src/Sample.php:22-25', $messages($result)[0]);
+	$contains('add a test that executes it', $messages($result)[0]);
+	$contains('// @codeCoverageIgnore <reason>', $messages($result)[0]);
 });
 
-$test('justified classes pass with a reason, fail without one', static function () use ($fixture, $check, $same, $entry, $coveredKey, $uncoveredKey): void {
-	$result = $check($fixture['gaps'], $entry($coveredKey, 'defensive') + $entry($uncoveredKey, 'unreachable-in-tests'));
-	$same([], $result['failures']);
-	$same(['defensive' => 1, 'unreachable-in-tests' => 1], $result['counts']);
-	$result = $check($fixture['gaps'], $entry($coveredKey, 'defensive', ' ') + $entry($uncoveredKey, 'version-gated-uncovered'));
-	$same(1, count($result['failures']));
-});
-
-$test('missing-test and dead pass only while the base holds them in the baseline', static function () use ($fixture, $check, $same, $contains, $entry, $coveredKey, $uncoveredKey): void {
-	$entries = $entry($coveredKey, 'missing-test') + $entry($uncoveredKey, 'dead');
+$test('the backlog passes while the base holds it, fails on an entry the base lacks', static function () use ($fixture, $check, $messages, $same, $contains, $entry, $coveredKey, $uncoveredKey): void {
+	$entries = $entry($coveredKey, 'missing-test') + $entry($uncoveredKey, 'unclassified');
+	$same([], $check($fixture['gaps'], $entries)['failures']);
 	$same([], $check($fixture['gaps'], $entries, $entries)['failures']);
-	$same([], $check($fixture['gaps'], $entries, $entry($coveredKey, 'unclassified') + $entry($uncoveredKey, 'missing-test'))['failures']);
-	$result = $check($fixture['gaps'], $entries, $entry($coveredKey, 'missing-test') + $entry($uncoveredKey, 'defensive'));
+	$same(['missing-test' => 1, 'unclassified' => 1], $check($fixture['gaps'], $entries, $entries)['counts']);
+	$same(['missing-test' => 3, 'unclassified' => 3], $check($fixture['gaps'], $entries, $entries)['lines']);
+	$result = $check($fixture['gaps'], $entries, $entry($coveredKey, 'missing-test'));
 	$same(1, count($result['failures']));
-	$contains('the baseline only shrinks', $result['failures'][0]);
-	$same(2, count($check($fixture['gaps'], $entries, [])['failures']));
+	$contains('the backlog only shrinks', $messages($result)[0]);
+});
+
+$test('a class outside the backlog fails', static function () use ($fixture, $check, $messages, $same, $contains, $entry, $coveredKey, $uncoveredKey): void {
+	$result = $check($fixture['gaps'], $entry($coveredKey, 'defensive') + $entry($uncoveredKey, 'missing-test'));
+	$same(1, count($result['failures']));
+	$contains('unknown class "defensive"', $messages($result)[0]);
 });
 
 $test('identical gaps of one method take each other\'s entries, numbered in any order', static function () use ($fixture, $check, $same, $entry, $uncoveredKey): void {
@@ -137,74 +138,42 @@ $test('identical gaps of one method take each other\'s entries, numbered in any 
 	$same(1, count($check($gaps, $entry($uncoveredKey . '~3', 'missing-test'), $entries)['failures']));
 });
 
-$test('a covered-on gap among identical gaps of one method takes a key the merge leaves free', static function () use ($fixture, $check, $same, $contains, $entry, $uncoveredKey): void {
-	$gap = $fixture['gaps'][$uncoveredKey];
-	$at = static fn (string $key, int $line): array => [$key => ['key' => $key, 'start' => $line, 'end' => $line] + $gap];
-	$primaryGaps = $at($uncoveredKey, 10) + $at($uncoveredKey . '~2', 20) + $at($uncoveredKey . '~3', 30);
-	$merged = $at($uncoveredKey, 20) + $at($uncoveredKey . '~2', 30);
-	$context = ['mode' => 'full', 'primaryGaps' => $primaryGaps, 'primaryFiles' => ['src/Sample.php' => ['executable' => 9, 'covered' => 3]], 'coveredElsewhere' => [$uncoveredKey => ['php74']]];
-	$entries = $entry($uncoveredKey, 'missing-test') + $entry($uncoveredKey . '~2', 'missing-test');
-	$result = $check($merged, $entries, $entries, $context);
-	$same(1, count($result['failures']));
-	$contains('"key": "' . addslashes($uncoveredKey) . '~3", "class": "covered-on"', $result['failures'][0]);
-	$entries += [$uncoveredKey . '~3' => ['key' => $uncoveredKey . '~3', 'class' => 'covered-on', 'profiles' => ['php74']]];
-	$same([], $check($merged, $entries, $entries, $context)['failures']);
-	$same([], $check($primaryGaps, $entries, $entries)['failures']);
-});
-
-$test('an entry matching no gap is stale', static function () use ($fixture, $check, $same, $contains, $entry, $coveredKey, $uncoveredKey): void {
-	$entries = $entry($coveredKey, 'missing-test') + $entry($uncoveredKey, 'defensive');
+$test('an entry matching no gap is stale', static function () use ($fixture, $check, $messages, $same, $contains, $entry, $coveredKey, $uncoveredKey): void {
+	$entries = $entry($coveredKey, 'missing-test') + $entry($uncoveredKey, 'missing-test');
 	$gaps = $fixture['gaps'];
 	unset($gaps[$coveredKey]);
-	$result = $check($gaps, $entries, $entries, ['mode' => 'full']);
+	$result = $check($gaps, $entries, $entries);
 	$same(1, count($result['failures']));
-	$contains('no longer an uncovered gap', $result['failures'][0]);
-	// The primary profile alone cannot tell while the method keeps an uncovered line.
-	$unknown = $entries + $entry('Fixture\Sample::uncovered#0123456789', 'missing-test');
-	$same(1, count($check($fixture['gaps'], $unknown, $unknown, ['mode' => 'full'])['failures']));
-	$same([], $check($fixture['gaps'], $unknown, $unknown)['failures']);
+	$contains('no longer an uncovered gap', $messages($result)[0]);
 });
 
-$test('a nondeterministic entry is not stale when its gap is covered', static function () use ($fixture, $check, $same, $entry, $coveredKey, $uncoveredKey): void {
-	$entries = $entry($coveredKey, 'missing-test') + $entry($uncoveredKey, 'defensive');
-	$entries[$coveredKey]['nondeterministic'] = 'a race of parallel writers';
-	$gaps = $fixture['gaps'];
-	unset($gaps[$coveredKey]);
-	$same([], $check($gaps, $entries, $entries, ['mode' => 'full'])['failures']);
-	$same([], $check($fixture['gaps'], $entries, $entries, ['mode' => 'full'])['failures']);
+$test('code marked untestable is no executable line; a mark without a reason fails', static function () use ($fixtures, $check, $messages, $same, $contains): void {
+	$result = Gaps::forFiles($fixtures, ['src/Ignored.php'], []);
+	$file = $result['files']['src/Ignored.php'];
+	// Line 11 trails the code, 21-22 lie between the start and the end, 34 is in the method of the doc comment.
+	$same([10, 14, 19, 26], $file['lines']);
+	$same([39], $file['unexplained']);
+	$same(
+		['Fixture\Ignored::line 10-14', 'Fixture\Ignored::block 19-26'],
+		array_values(array_map(static fn (array $gap): string => $gap['scope'] . ' ' . $gap['start'] . '-' . $gap['end'], $result['gaps'])),
+	);
+	$failures = $messages($check([], [], null, ['src/Ignored.php' => $file['unexplained']]));
+	$same(1, count($failures));
+	$contains('src/Ignored.php:39 marks code untestable without a reason', $failures[0]);
 });
 
-$test('an unknown class fails', static function () use ($fixture, $check, $same, $entry, $coveredKey, $uncoveredKey): void {
-	$result = $check($fixture['gaps'], $entry($coveredKey, 'testable') + $entry($uncoveredKey, 'defensive'));
-	$same(1, count($result['failures']));
-});
+$test('the clover report counts the lines the check counts', static function () use ($fixtures, $scratch, $same): void {
+	$executed = ['src/Ignored.php' => [10 => true, 14 => true]];
+	$files = Gaps::forFiles($fixtures, ['src/Ignored.php'], $executed)['files'];
+	Gaps::writeReports($fixtures, $files, $scratch . '/clover.xml', null);
+	$xml = simplexml_load_file($scratch . '/clover.xml');
+	$lines = [];
+	foreach ($xml->xpath('//line[@type="stmt"]') as $line) {
+		$lines[(int) $line['num']] = (int) $line['count'] > 0;
+	}
 
-$test('covered-on: accepted by the primary profile alone, verified by the full run', static function () use ($fixture, $check, $same, $contains, $entry, $coveredKey, $uncoveredKey): void {
-	$entries = $entry($coveredKey, 'covered-on') + $entry($uncoveredKey, 'defensive');
-	$same([], $check($fixture['gaps'], $entries)['failures']);
-	$merged = $fixture['gaps'];
-	unset($merged[$coveredKey]);
-	$full = [
-		'mode' => 'full',
-		'primaryGaps' => $fixture['gaps'],
-		'primaryFiles' => $fixture['files'],
-		'coveredElsewhere' => [$coveredKey => ['latte2']],
-	];
-	$same([], $check($merged, $entries, null, $full)['failures']);
-	$result = $check($fixture['gaps'], $entries, null, $full);
-	$same(1, count($result['failures']));
-	$contains('no profile executes it', $result['failures'][0]);
-	$result = $check($merged, $entry($uncoveredKey, 'defensive'), null, $full);
-	$same(1, count($result['failures']));
-	$contains('"class": "covered-on", "profiles": ["latte2"]', $result['failures'][0]);
-});
-
-$test('a file entry of covered-on stands for every gap of a file the primary profile never loads', static function () use ($fixtures, $gapsOf, $check, $same): void {
-	$none = $gapsOf($fixtures, []);
-	$entries = ['file:src/Sample.php' => ['key' => 'file:src/Sample.php', 'class' => 'covered-on', 'profiles' => ['php74']]];
-	$same([], $check($none['gaps'], $entries, null, ['mode' => 'primary', 'primaryFiles' => $none['files']])['failures']);
-	$full = ['mode' => 'full', 'primaryGaps' => $none['gaps'], 'primaryFiles' => $none['files'], 'coveredElsewhere' => []];
-	$same([], $check([], $entries, null, $full)['failures']);
+	ksort($lines);
+	$same([10 => true, 14 => true, 19 => false, 26 => false], $lines);
 });
 
 $test('the scopes name methods with their class, functions with their namespace, closures by their method', static function () use ($same): void {

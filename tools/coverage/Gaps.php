@@ -19,6 +19,12 @@ use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitorAbstract;
 use PhpParser\ParserFactory;
 use RuntimeException;
+use SebastianBergmann\CodeCoverage\CodeCoverage;
+use SebastianBergmann\CodeCoverage\Driver\Driver;
+use SebastianBergmann\CodeCoverage\Filter;
+use SebastianBergmann\CodeCoverage\RawCodeCoverageData;
+use SebastianBergmann\CodeCoverage\Report\Clover;
+use SebastianBergmann\CodeCoverage\Report\Html\Facade as HtmlFacade;
 use SebastianBergmann\CodeCoverage\StaticAnalysis\ParsingFileAnalyser;
 
 final class Gaps
@@ -26,24 +32,21 @@ final class Gaps
 
 	public const BaselineClasses = ['missing-test', 'dead', 'unclassified'];
 
-	public const JustifiedClasses = ['defensive', 'unreachable-in-tests', 'version-gated-uncovered'];
-
-	public const CoveredOn = 'covered-on';
-
 	/**
 	 * @param array<int, true> $executed
-	 * @return array{executable: int, covered: int, uncovered: list<int>, gaps: list<array{key: string, scope: string, file: string, start: int, end: int, lines: int}>}
+	 * @return array{executable: int, covered: int, lines: list<int>, uncovered: list<int>, unexplained: list<int>, gaps: list<array{key: string, scope: string, file: string, start: int, end: int, lines: int}>}
 	 */
 	public static function forFile(string $root, string $file, array $executed): array
 	{
 		$path = $root . '/' . $file;
+		$code = (string) file_get_contents($path);
 		$analyser = new ParsingFileAnalyser(true, false);
 		$branches = $analyser->executableLinesIn($path);
-		foreach ($analyser->ignoredLinesFor($path) as $line) {
+		[$ignored, $unexplained] = self::ignored($code);
+		foreach ([...$analyser->ignoredLinesFor($path), ...$ignored] as $line) {
 			unset($branches[$line]);
 		}
 
-		$code = (string) file_get_contents($path);
 		$codeLines = self::codeLines($code);
 		[$scopes, $statements, $empty] = self::structure($code);
 		foreach ($empty as [$start, $end]) {
@@ -149,7 +152,64 @@ final class Gaps
 			];
 		}
 
-		return ['executable' => count($branches), 'covered' => $covered, 'uncovered' => $uncovered, 'gaps' => $gaps];
+		return [
+			'executable' => count($branches),
+			'covered' => $covered,
+			'lines' => array_keys($branches),
+			'uncovered' => $uncovered,
+			'unexplained' => $unexplained,
+			'gaps' => $gaps,
+		];
+	}
+
+	/**
+	 * The lines the annotations of untestable code mark: `// @codeCoverageIgnore <reason>` after the code of a line,
+	 * `// @codeCoverageIgnoreStart <reason>` to `// @codeCoverageIgnoreEnd`, and `@codeCoverageIgnore <reason>` in the
+	 * doc comment of a function, method or class, which php-code-coverage's analyser reads.
+	 *
+	 * @return array{list<int>, list<int>} the lines marked, the lines of annotations without a reason
+	 */
+	public static function ignored(string $code): array
+	{
+		$ignored = [];
+		$unexplained = [];
+		$start = null;
+		foreach (token_get_all($code) as $token) {
+			if (!is_array($token) || ($token[0] !== T_COMMENT && $token[0] !== T_DOC_COMMENT)) {
+				continue;
+			}
+
+			if ($token[0] === T_DOC_COMMENT) {
+				if (preg_match('~@codeCoverageIgnore\b(.*)$~m', $token[1], $match) === 1 && trim(rtrim(trim($match[1]), '*/')) === '') {
+					$unexplained[] = $token[2] + substr_count(substr($token[1], 0, (int) strpos($token[1], '@codeCoverageIgnore')), "\n");
+				}
+
+				continue;
+			}
+
+			if (preg_match('~^//\s*@codeCoverageIgnore(Start|End)?\b(.*)$~', trim($token[1]), $match) !== 1) {
+				continue;
+			}
+
+			$line = $token[2];
+			if ($match[1] !== 'End' && trim($match[2]) === '') {
+				$unexplained[] = $line;
+			}
+
+			if ($match[1] === '') {
+				$ignored[] = $line;
+			} elseif ($match[1] === 'Start') {
+				$start = $line;
+			} else {
+				foreach (range($start ?? $line, $line) as $ignoredLine) {
+					$ignored[] = $ignoredLine;
+				}
+
+				$start = null;
+			}
+		}
+
+		return [$ignored, $unexplained];
 	}
 
 	/**
@@ -296,7 +356,7 @@ final class Gaps
 	/**
 	 * @param list<string> $sourceFiles
 	 * @param array<string, array<int, true>> $executed
-	 * @return array{files: array<string, array{executable: int, covered: int, uncovered: list<int>}>, gaps: array<string, array{key: string, scope: string, file: string, start: int, end: int, lines: int}>}
+	 * @return array{files: array<string, array{executable: int, covered: int, lines: list<int>, uncovered: list<int>, unexplained: list<int>}>, gaps: array<string, array{key: string, scope: string, file: string, start: int, end: int, lines: int}>}
 	 */
 	public static function forFiles(string $root, array $sourceFiles, array $executed): array
 	{
@@ -307,7 +367,9 @@ final class Gaps
 			$files[$file] = [
 				'executable' => $result['executable'],
 				'covered' => $result['covered'],
+				'lines' => $result['lines'],
 				'uncovered' => $result['uncovered'],
+				'unexplained' => $result['unexplained'],
 			];
 			foreach ($result['gaps'] as $gap) {
 				$gaps[$gap['key']] = $gap;
@@ -315,6 +377,52 @@ final class Gaps
 		}
 
 		return ['files' => $files, 'gaps' => $gaps];
+	}
+
+	/**
+	 * Writes the coverage of the files as php-code-coverage reports, with the lines the check counts: the executable
+	 * lines without the ones marked untestable.
+	 *
+	 * @param array<string, array{lines: list<int>, uncovered: list<int>}> $files
+	 */
+	public static function writeReports(string $root, array $files, ?string $clover, ?string $html): void
+	{
+		$filter = new Filter();
+		$raw = [];
+		foreach ($files as $file => $counts) {
+			$filter->includeFile($root . '/' . $file);
+			$uncovered = array_flip($counts['uncovered']);
+			foreach ($counts['lines'] as $line) {
+				$raw[$root . '/' . $file][$line] = isset($uncovered[$line]) ? -1 : 1;
+			}
+		}
+
+		$driver = new class extends Driver {
+
+			public function nameAndVersion(): string
+			{
+				return 'tools/coverage';
+			}
+
+			public function start(): void
+			{
+			}
+
+			public function stop(): RawCodeCoverageData
+			{
+				return RawCodeCoverageData::fromXdebugWithoutPathCoverage([]);
+			}
+
+		};
+		$coverage = new CodeCoverage($driver, $filter);
+		$coverage->append(RawCodeCoverageData::fromXdebugWithoutPathCoverage($raw), 'tests');
+		if ($clover !== null) {
+			(new Clover())->process($coverage, $clover);
+		}
+
+		if ($html !== null) {
+			(new HtmlFacade())->process($coverage, $html);
+		}
 	}
 
 	/**
@@ -369,86 +477,55 @@ final class Gaps
 	/**
 	 * Decides a run of the check.
 	 *
-	 * @param array<string, array{key: string, scope: string, file: string, start: int, end: int, lines: int}> $gaps the gaps of the run
+	 * @param array<string, array{key: string, scope: string, file: string, start: int, end: int, lines: int}> $gaps the gaps of the merged run
 	 * @param array<string, array<string, mixed>> $entries the entries of the data file, by key
 	 * @param array<string, array<string, mixed>>|null $baseEntries the entries of the data file on the base revision
-	 * @param array{mode: string, primaryGaps?: array<string, array{key: string, scope: string, file: string, start: int, end: int, lines: int}>, primaryFiles?: array<string, array{executable: int, covered: int}>, coveredElsewhere?: array<string, list<string>>} $context
-	 *   mode full: every profile ran, primaryGaps are the gaps of the primary profile alone, coveredElsewhere the
-	 *   profiles that execute a line of each of them; mode primary: only the primary profile ran
-	 * @return array{failures: list<string>, counts: array<string, int>, lines: array<string, int>}
+	 * @param array<string, list<int>> $unexplained the lines of annotations without a reason, by file
+	 * @return array{failures: list<array{file: string|null, scope: string|null, message: string}>, counts: array<string, int>, lines: array<string, int>}
 	 */
-	public static function check(array $gaps, array $entries, ?array $baseEntries, array $context, string $dataFile): array
+	public static function check(array $gaps, array $entries, ?array $baseEntries, array $unexplained, string $dataFile): array
 	{
 		$failures = [];
 		$counts = [];
 		$lines = [];
 		$matched = [];
-		$fileEntries = [];
-		foreach ($entries as $key => $entry) {
-			if (strncmp($key, 'file:', 5) === 0) {
-				$fileEntries[substr($key, 5)] = $key;
-			}
-		}
-
-		$primary = $context['mode'] === 'primary';
-		$entryOf = self::entriesOfGaps($gaps, $entries, $primary);
+		$entryOf = self::entriesOfGaps($gaps, $entries);
 		foreach ($gaps as $key => $gap) {
 			$entry = isset($entryOf[$key]) ? $entries[$entryOf[$key]] : null;
-			if ($entry === null && $primary && isset($fileEntries[$gap['file']])) {
-				$entry = $entries[$fileEntries[$gap['file']]];
-				$matched[$fileEntries[$gap['file']]] = true;
-			} elseif ($entry !== null) {
-				$matched[$entryOf[$key]] = true;
-			}
-
-			$class = $entry === null ? null : (string) ($entry['class'] ?? '');
 			$at = sprintf('%s:%d%s (%s)', $gap['file'], $gap['start'], $gap['end'] === $gap['start'] ? '' : '-' . $gap['end'], $key);
-			if ($class === null) {
-				$failures[] = sprintf(
+			$failure = ['file' => $gap['file'], 'scope' => $gap['scope']];
+			if ($entry === null) {
+				$failures[] = $failure + ['message' => sprintf(
 					"Uncovered new code at %s, %d line(s): add a test that executes it, or delete it when it is dead.\n"
-					. "  Only code a test cannot execute may be classified, in %s: {\"key\": %s, \"class\": \"defensive|unreachable-in-tests|version-gated-uncovered\", \"reason\": \"<why no test can execute it>\"}.\n"
-					. '  missing-test and dead are not accepted for new code.',
+					. '  Only code a test cannot execute may be marked untestable, at the code: `// @codeCoverageIgnore <reason>`'
+					. ' after its line, `// @codeCoverageIgnoreStart <reason>` … `// @codeCoverageIgnoreEnd`, or'
+					. ' `@codeCoverageIgnore <reason>` in the doc comment of its method.',
 					$at,
 					$gap['lines'],
-					$dataFile,
-					json_encode($key, JSON_UNESCAPED_SLASHES),
-				);
+				)];
 				continue;
 			}
 
-			if ($class === self::CoveredOn) {
-				if (!$primary) {
-					$failures[] = sprintf(
-						'%s lists %s as covered on another profile, but no profile executes it: add a test or classify it.',
-						$dataFile,
-						$at,
-					);
-					continue;
-				}
-			} elseif (in_array($class, self::BaselineClasses, true)) {
-				if ($baseEntries !== null && !in_array((string) ($baseEntries[$entryOf[$key]]['class'] ?? ''), self::BaselineClasses, true)) {
-					$failures[] = sprintf(
-						"%s classifies %s as %s, which only the baseline of the existing gaps may hold and the baseline only shrinks:\n"
-						. '  add a test that executes it (missing-test) or delete it (dead), then remove the entry.',
-						$dataFile,
-						$at,
-						$class,
-					);
-					continue;
-				}
-			} elseif (in_array($class, self::JustifiedClasses, true)) {
-				if (trim((string) ($entry['reason'] ?? '')) === '') {
-					$failures[] = sprintf('%s classifies %s as %s without a reason: give the reason.', $dataFile, $at, $class);
-					continue;
-				}
-			} else {
-				$failures[] = sprintf(
+			$matched[$entryOf[$key]] = true;
+			$class = (string) ($entry['class'] ?? '');
+			if (!in_array($class, self::BaselineClasses, true)) {
+				$failures[] = $failure + ['message' => sprintf(
 					'%s classifies %s with the unknown class "%s"; the classes are %s.',
 					$dataFile,
 					$at,
 					$class,
-					implode(', ', array_merge(self::JustifiedClasses, self::BaselineClasses, [self::CoveredOn])),
-				);
+					implode(', ', self::BaselineClasses),
+				)];
+				continue;
+			}
+
+			if ($baseEntries !== null && !in_array((string) ($baseEntries[$entryOf[$key]]['class'] ?? ''), self::BaselineClasses, true)) {
+				$failures[] = $failure + ['message' => sprintf(
+					"%s lists %s, which the base revision's backlog does not hold; the backlog only shrinks:\n"
+					. '  add a test that executes it, delete it when it is dead, or mark it untestable at the code, then remove the entry.',
+					$dataFile,
+					$at,
+				)];
 				continue;
 			}
 
@@ -456,93 +533,26 @@ final class Gaps
 			$lines[$class] = ($lines[$class] ?? 0) + $gap['lines'];
 		}
 
-		$coveredOn = $primary ? [] : self::coveredOnNeeds($gaps, $context['primaryGaps'] ?? [], $context['coveredElsewhere'] ?? []);
-		$coveredOnLeft = array_map('count', $coveredOn);
-		$uncoveredScopes = [];
-		foreach ($gaps as $gap) {
-			$uncoveredScopes[$gap['scope']] = true;
-		}
-
 		foreach ($entries as $key => $entry) {
 			if (isset($matched[$key])) {
 				continue;
 			}
 
-			$class = (string) ($entry['class'] ?? '');
-			$where = isset($entry['at']) ? ' (' . $entry['at'] . ')' : '';
-			// A gap some runs cover and others not (a race, an order); listed to be made deterministic.
-			if (trim((string) ($entry['nondeterministic'] ?? '')) !== '') {
-				continue;
-			}
-
-			if ($class === self::CoveredOn && !$primary) {
-				$primaryGaps = $context['primaryGaps'] ?? [];
-				if (strncmp($key, 'file:', 5) === 0) {
-					$file = substr($key, 5);
-					$primaryFile = $context['primaryFiles'][$file] ?? null;
-					if ($primaryFile !== null && $primaryFile['executable'] > 0 && $primaryFile['covered'] === 0) {
-						$counts[$class] = ($counts[$class] ?? 0) + 1;
-						continue;
-					}
-				} elseif (($coveredOnLeft[explode('~', $key, 2)[0]] ?? 0) > 0) {
-					$coveredOnLeft[explode('~', $key, 2)[0]]--;
-					$counts[$class] = ($counts[$class] ?? 0) + 1;
-					continue;
-				}
-			}
-
-			if ($primary) {
-				// The primary profile alone splits the gaps of code other profiles execute differently; an entry is
-				// stale for sure only when its method has no uncovered line left.
-				$scope = explode('#', $key, 2)[0];
-				if ($class !== self::CoveredOn && isset($uncoveredScopes[$scope])) {
-					continue;
-				}
-
-				if (strncmp($key, 'file:', 5) === 0) {
-					$file = substr($key, 5);
-					$primaryFile = $context['primaryFiles'][$file] ?? null;
-					if ($primaryFile !== null && $primaryFile['executable'] > 0 && $primaryFile['covered'] === 0) {
-						continue;
-					}
-				}
-			}
-
-			$failures[] = sprintf(
-				'%s lists %s%s, which is no longer an uncovered gap (now covered, changed or removed): remove the entry%s.',
+			$failures[] = ['file' => isset($entry['at']) ? explode(':', (string) $entry['at'])[0] : null, 'scope' => explode('#', $key, 2)[0], 'message' => sprintf(
+				'%s lists %s%s, which is no longer an uncovered gap (now covered, changed or removed): remove the entry.',
 				$dataFile,
 				$key,
-				$where,
-				in_array($class, self::BaselineClasses, true) ? '' : ', or move its classification to the gap the change left',
-			);
+				isset($entry['at']) ? ' (' . $entry['at'] . ')' : '',
+			)];
 		}
 
-		$taken = array_fill_keys(array_merge(array_keys($gaps), array_keys($entries)), true);
-		foreach ($coveredOn as $identical => $needed) {
-			foreach (array_slice($needed, 0, $coveredOnLeft[$identical]) as [$gap, $profiles]) {
-				if (isset($fileEntries[$gap['file']]) || (isset($entries[$gap['key']]) && !isset($matched[$gap['key']]))) {
-					continue;
-				}
-
-				$file = $context['primaryFiles'][$gap['file']] ?? null;
-				$whole = $file !== null && $file['covered'] === 0;
-				$entryKey = $whole ? 'file:' . $gap['file'] : self::freeKey($identical, $taken);
-				$taken[$entryKey] = true;
-				$failures[] = sprintf(
-					"%s:%d-%d (%s) is uncovered on the primary profile and covered on %s: add {\"key\": %s, \"class\": \"%s\", \"profiles\": [\"%s\"]} to %s, so the check of the primary profile alone accepts it.",
-					$gap['file'],
-					$gap['start'],
-					$gap['end'],
-					$gap['key'],
-					implode(', ', $profiles),
-					json_encode($entryKey, JSON_UNESCAPED_SLASHES),
-					self::CoveredOn,
-					implode('", "', $profiles),
-					$dataFile,
-				);
-				if ($whole) {
-					$fileEntries[$gap['file']] = $entryKey;
-				}
+		foreach ($unexplained as $file => $fileLines) {
+			foreach ($fileLines as $line) {
+				$failures[] = ['file' => $file, 'scope' => null, 'message' => sprintf(
+					'%s:%d marks code untestable without a reason: say in a few words, on the same comment, why no test can execute it.',
+					$file,
+					$line,
+				)];
 			}
 		}
 
@@ -552,64 +562,13 @@ final class Gaps
 	}
 
 	/**
-	 * The gaps of the primary profile that other profiles cover, per identical gaps of one method: as many as the
-	 * primary profile has more of them than the merge, each with the profiles covering it.
-	 *
-	 * @param array<string, array{key: string, scope: string, file: string, start: int, end: int, lines: int}> $gaps
-	 * @param array<string, array{key: string, scope: string, file: string, start: int, end: int, lines: int}> $primaryGaps
-	 * @param array<string, list<string>> $coveredElsewhere
-	 * @return array<string, list<array{array{key: string, scope: string, file: string, start: int, end: int, lines: int}, list<string>}>>
-	 */
-	public static function coveredOnNeeds(array $gaps, array $primaryGaps, array $coveredElsewhere): array
-	{
-		$merged = [];
-		$positions = [];
-		foreach ($gaps as $key => $gap) {
-			$identical = explode('~', $key, 2)[0];
-			$merged[$identical] = ($merged[$identical] ?? 0) + 1;
-			$positions[$gap['file'] . ':' . $gap['start'] . '-' . $gap['end']] = true;
-		}
-
-		$needs = [];
-		$sizes = [];
-		foreach ($primaryGaps as $key => $gap) {
-			$identical = explode('~', $key, 2)[0];
-			$sizes[$identical] = ($sizes[$identical] ?? 0) + 1;
-			$profiles = $coveredElsewhere[$key] ?? [];
-			if ($profiles !== [] && !isset($positions[$gap['file'] . ':' . $gap['start'] . '-' . $gap['end']])) {
-				$needs[$identical][] = [$gap, $profiles];
-			}
-		}
-
-		foreach ($needs as $identical => $needed) {
-			$needs[$identical] = array_slice($needed, 0, max(0, $sizes[$identical] - ($merged[$identical] ?? 0)));
-		}
-
-		return array_filter($needs);
-	}
-
-	/**
-	 * @param array<string, true> $taken
-	 */
-	public static function freeKey(string $identical, array $taken): string
-	{
-		for ($n = 1; ; $n++) {
-			$key = $n === 1 ? $identical : $identical . '~' . $n;
-			if (!isset($taken[$key])) {
-				return $key;
-			}
-		}
-	}
-
-	/**
 	 * The entry of each gap: its own key, else an entry of an identical gap of the same method no gap holds.
 	 *
 	 * @param array<string, array{key: string, scope: string, file: string, start: int, end: int, lines: int}> $gaps
 	 * @param array<string, array<string, mixed>> $entries
-	 * @param bool $coveredOn whether a covered-on entry may be taken
 	 * @return array<string, string>
 	 */
-	private static function entriesOfGaps(array $gaps, array $entries, bool $coveredOn): array
+	private static function entriesOfGaps(array $gaps, array $entries): array
 	{
 		$entryOf = [];
 		$spare = [];
@@ -620,7 +579,7 @@ final class Gaps
 		}
 
 		foreach ($entries as $key => $entry) {
-			if (!isset($gaps[$key]) && ($coveredOn || ($entry['class'] ?? '') !== self::CoveredOn)) {
+			if (!isset($gaps[$key])) {
 				$spare[explode('~', $key, 2)[0]][] = $key;
 			}
 		}

@@ -104,13 +104,20 @@ coverage: ## Run all tests with pcov, the PHPStan processes they spawn included,
 	$(PRE_PHP) tools/coverage/collect.php $(COVERAGE_DIR)/parts $(COVERAGE_ID) $(COVERAGE_DIR)/executed-$(COVERAGE_ID).json
 	rm -rf $(COVERAGE_DIR)/parts
 
-coverage-check: ## Run make coverage, then make coverage-gaps: make coverage-check [COVERAGE_RUN=0] [BASE=<rev>]
-	test "$(COVERAGE_RUN)" = 0 || make coverage
+coverage-check: ## Run make coverage on every profile of tools/coverage/config.json (make profile of each first, pcov on its PHP), then make coverage-gaps: make coverage-check [COVERAGE_RUN=0] [BASE=<rev>]
+	test "$(COVERAGE_RUN)" = 0 || for profile in $(COVERAGE_PROFILES); do \
+		case $$profile in \
+			default) make coverage || exit 1;; \
+			default-*) make coverage COVERAGE_ID=$$profile PRE_PHP="$(PRE_PHP) php$${profile#default-}" || exit 1;; \
+			php74) make coverage PROFILE=$$profile PRE_PHP="$(PRE_PHP) php7.4" || exit 1;; \
+			*) make coverage PROFILE=$$profile || exit 1;; \
+		esac; \
+	done
 	make coverage-gaps
 
-coverage-gaps: ## Check every uncovered gap of COVERAGE_RUNS (default the primary profile's) is justified in tools/coverage/gaps.json, the baseline held to its version on BASE (default the merge base with origin/v1.x)
+coverage-gaps: ## Check every uncovered gap of the merged COVERAGE_RUNS (default every profile's) is in the backlog tools/coverage/gaps.json, the backlog held to its version on BASE (default the merge base with origin/v1.x): [COVERAGE_SUMMARY=<markdown file>]
 	git show "$(COVERAGE_BASE):tools/coverage/gaps.json" > $(COVERAGE_DIR)/gaps.base.json 2> /dev/null || rm -f $(COVERAGE_DIR)/gaps.base.json
-	$(PRE_PHP) tools/coverage/check.php check vendor --base=$(COVERAGE_DIR)/gaps.base.json $(COVERAGE_RUNS)
+	$(PRE_PHP) tools/coverage/check.php check vendor --base=$(COVERAGE_DIR)/gaps.base.json $(if $(COVERAGE_SUMMARY),--summary=$(COVERAGE_SUMMARY)) $(COVERAGE_RUNS)
 
 coverage-report: ## Print the coverage of COVERAGE_RUNS per namespace, write the gaps with their classes to var/coverage/gaps.json, clover.xml and html/: [DEPENDENTS=<executed.json>,…]
 	$(PRE_PHP) tools/coverage/check.php report vendor --report=$(COVERAGE_DIR)/gaps.json --clover=$(COVERAGE_DIR)/clover.xml --html=$(COVERAGE_DIR)/html $(if $(DEPENDENTS),--dependents=$(DEPENDENTS)) $(COVERAGE_RUNS)
@@ -183,7 +190,8 @@ PRE_PHP=XDEBUG_MODE=off
 PHPUNIT_COMMAND="$(VENDOR_DIR)/bin/paratest" -c $(PHPUNIT_CONFIG) --runner=WrapperRunner -p$(LOGICAL_CORES)
 COVERAGE_DIR=var/coverage
 COVERAGE_ID ?= $(or $(PROFILE),default)
-COVERAGE_RUNS ?= $(COVERAGE_DIR)/executed-default.json
+COVERAGE_PROFILES=$(shell php -r 'echo implode(" ", json_decode(file_get_contents("tools/coverage/config.json"), true)["profiles"]);')
+COVERAGE_RUNS ?= $(foreach profile,$(COVERAGE_PROFILES),$(COVERAGE_DIR)/executed-$(profile).json)
 COVERAGE_BASE=$(or $(filter-out 0000000000000000000000000000000000000000,$(BASE)),$(shell git merge-base HEAD origin/v1.x 2> /dev/null))
 
 LOGICAL_CORES=$(shell nproc || sysctl -n hw.logicalcpu || wmic cpu get NumberOfLogicalProcessors || echo 4)

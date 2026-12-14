@@ -249,78 +249,80 @@ Wall-clock assertions get close to their budget under coverage at `-p$(nproc)` o
 
 ## Coverage
 
-Every uncovered line of `src/` is either tested, deleted, or classified in `tools/coverage/gaps.json` with the reason
-no test can execute it. CI fails on uncovered code that is new and not justified there (job `Coverage gaps`).
+Every uncovered line of `src/` is tested, deleted, marked untestable at the code, or in the backlog
+`tools/coverage/gaps.json`, which only shrinks.
+
+### The weekly run
+
+`.github/workflows/coverage.yaml` runs on Mondays on `v1.x` and on demand (`workflow_dispatch`, also on another
+branch): it records the coverage of each profile, checks their merge against the backlog, uploads the clover report to
+Coveralls and lists the result in the run's summary, the uncovered code by file and method. The backlog is held to the
+commit of the last green run on `v1.x`. Pushes and pull requests run no coverage.
+
+When it is red:
+
+- **A recording job failed**: a new release of a dependency broke a profile. The job names the profile; it installs
+  the newest versions its PHP allows, so compare the versions its `Composer` step lists with the last green run's and
+  with [supported-versions.md](supported-versions.md), and reproduce with `make profile PROFILE=<name>` and
+  `make tests PROFILE=<name>`. Add the support where the library models that package's version: the
+  [version seam](latte-versions.md) for Latte, the per-version tables of the modelled packages for the others, with a
+  test; then the new release in `supported-versions.md`.
+- **The check failed**: the summary lists the uncovered code by file and method. Write the test that executes it;
+  delete the code when nothing can reach it, with the proof (no caller, no registration, no extension interface, no
+  reflection; for a guard, why the excluded input cannot arrive); or mark it untestable with the reason. A stale entry
+  is removed.
+
+### Untestable code
+
+Code no test can execute (a guard of an IO failure, of a corrupt cache, of malformed external data, of PHPStan's
+internals; code only a spawned process with `zend.assertions` off runs; code whose coverage depends on how PHPStan
+splits files between workers) is marked where it is, with the reason in a few words on the same comment:
+
+- `return null; // @codeCoverageIgnore <reason>` ignores the line the comment ends.
+- `// @codeCoverageIgnoreStart <reason>` … `// @codeCoverageIgnoreEnd` ignores the lines from the one to the other.
+- `@codeCoverageIgnore <reason>` in the doc comment of a function, method or class ignores all of it.
+- A mark without a reason fails the check.
+- The gap tool, the clover report and Coveralls count the same lines: the executable lines without the marked ones.
+  php-code-coverage itself reads only the doc comment form and the line forms without a reason, so the tool reads the
+  line forms itself and writes the reports from its own lines.
 
 ### Running it
 
 - `make coverage [PROFILE=<name>]` runs the whole suite with pcov and writes `var/coverage/executed-<id>.json`;
   `make coverage ARGS=<test>` runs a part of it. `COVERAGE_TURBOCOV=<path to turbocov.so>` records with turbocov
   instead of pcov.
-- `make coverage-check` runs `make coverage` and then the check; `COVERAGE_RUN=0` checks the last run without running
-  the tests again.
-- `make coverage-gaps [COVERAGE_RUNS="<executed.json> ..."] [BASE=<rev>]` runs the check alone.
+- `make coverage-check` runs `make coverage` on every profile of `tools/coverage/config.json` and then the check;
+  `COVERAGE_RUN=0` checks the last runs without running the tests again. Each profile needs `make profile` and pcov
+  for its PHP; `default-8.3` runs the primary `vendor/` on PHP 8.3.
+- `make coverage-gaps [COVERAGE_RUNS="<executed.json> ..."] [BASE=<rev>] [COVERAGE_SUMMARY=<file>]` runs the check
+  alone; the summary appends the result as Markdown.
 - `make coverage-report [DEPENDENTS=<executed.json>,...]` prints the coverage per namespace and writes
-  `var/coverage/gaps.json` (every gap with its class), the `clover.xml` CI uploads to Coveralls and `html/`. With
-  `DEPENDENTS`, the report also names the gaps the dependent packages' suites execute.
-- `make coverage-baseline` rewrites the data file to the gaps of the run: classifications kept, new gaps
+  `var/coverage/gaps.json` (every gap with its class), `clover.xml` and `html/`. With `DEPENDENTS`, the report also
+  names the gaps the dependent packages' suites execute.
+- `make coverage-baseline` rewrites the backlog to the gaps of the runs: classifications kept, new gaps
   `unclassified`, stale entries dropped.
 - `make tests-coverage-tool` runs the tests of the tool.
 - `make coverage ARGS=tests/Integration/Latte/Latte3/ArrayAttributeSpawnTest.php` checks the mechanism: the test runs
   no rule in its own process, so only its PHPStan processes (the main one and its forked worker) cover
   `LatteVarTypeExpressionRule::processNode()` past its early returns.
 
-### What a failure means
+### The backlog
 
-- `Uncovered new code at <file>:<lines> (<key>)`: write a test that executes it, or delete it when nothing can reach it.
-- Only code no test can execute may be classified instead: add
-  `{"key": "<key>", "class": "defensive|unreachable-in-tests|version-gated-uncovered", "reason": "<why>"}`.
-- `missing-test` and `dead` are never accepted for new code.
-- `... no longer an uncovered gap`: remove the entry.
-- When a change only moved a gap, give its classification to the new key the same run reports.
-- `... which only the baseline of the existing gaps may hold`: the entry is new in a baseline class; test or delete the
-  code instead.
-- `... covered on <profiles>`: add the `covered-on` entry the message gives, so the check of the primary profile alone
-  accepts the gap.
-
-### Classes
-
-| class | accepted | meaning |
-| --- | --- | --- |
-| `defensive` | with a reason | a guard against external input: IO failure, malformed data, PHPStan internals |
-| `unreachable-in-tests` | with a reason | real code no test can execute for a structural reason |
-| `version-gated-uncovered` | with a reason | code that runs only on a version no profile installs |
-| `covered-on` | while true | uncovered on the primary profile, covered on the listed profiles |
-| `missing-test` | baseline only | testable code a test is owed for |
-| `dead` | baseline only | unreachable code to delete |
-| `unclassified` | baseline only | an existing gap not classified yet |
-
-An entry may carry `effort` (S, M, L) and `priority` (1 certainty and soundness, 2 behaviour, 3 diagnostics); `at` is
-the gap's position, informative only; an entry with `"nondeterministic": "<why>"` is exempt from the stale check (a gap
-some runs cover and others not).
+- An entry is `{"key": "<key>", "class": "missing-test|dead|unclassified", "reason": "<the test it is owed>"}`.
+- `at` is the gap's position, informative only; an entry may carry `effort` (S, M, L) and `priority` (1 certainty and
+  soundness, 2 behaviour, 3 diagnostics).
+- A gap's key is `<Class>::<method>#<hash>`, the hash of the method's name and the code of the gap's lines; comments,
+  whitespace and lines elsewhere in the file do not change it, an edit of the gap's code does. A second identical gap
+  of one method gets `~2`.
+- A gap is a maximal run of uncovered executable lines of one method (closures belong to their method).
 
 ### The check
 
-- A gap is a maximal run of uncovered executable lines of one method (closures belong to their method).
-- A gap's key is `<Class>::<method>#<hash>`, the hash of the method's name and the code of the gap's lines: comments,
-  whitespace and lines elsewhere in the file do not change a key, an edit of the gap's code does. A second identical
-  gap of one method gets `~2`.
-- The check fails on an uncovered gap without an entry, on an entry no gap matches, on an unknown class and on a
-  justified entry without a reason.
-- It fails on a `missing-test`, `dead` or `unclassified` entry that the base revision's data file does not hold in one
-  of those classes: the baseline only shrinks. The base is the pull request's base, the previous head on a push to
-  `v1.x`, otherwise the merge base with `origin/v1.x`.
-- Whether code is new is judged from the coverage of the same run; no coverage is stored between runs.
-
-### Profiles
-
-- Version-gated code runs only on its profile, so CI merges the coverage of every profile listed in
-  `tools/coverage/config.json` before calling anything uncovered. The listed profiles are the fewest whose merge
-  executes every line all profiles execute; the other test jobs run `make tests`. A profile goes back on the list when
-  it alone executes a line, which a merge of every profile shows.
-- Each coverage job uploads its `executed-<id>.json`; the job `Coverage gaps` checks their merge.
-- Locally only the primary profile runs, and `covered-on` entries stand for the other profiles; the check then reports
-  stale entries only of methods with no uncovered line left.
+- It merges the coverage of every profile of `tools/coverage/config.json`: version-gated code runs only on its profile.
+  The listed profiles are the fewest whose merge executes every line all profiles execute.
+- It fails on an uncovered gap the backlog does not hold, on an entry no gap matches, on an entry the base revision's
+  backlog does not hold, on an unknown class and on a mark without a reason.
+- The base is `BASE`, by default the merge base with `origin/v1.x`.
 
 ### How it records
 
@@ -454,8 +456,7 @@ variables unset (`CLAUDECODE`, `AI_AGENT`):
   `php-next` on PHP 8.5.
 
 The profiles must be installed (`make profile`). CI runs more: lint and `php-next` on PHP 8.6, the primary tests on
-PHP 8.3 and with coverage (`make coverage`, merged and checked by the job `Coverage gaps`), the Latte 2 profiles'
-static analysis on PHP 8.3, and the corpus jobs, which install the versions the corpus manifests record
+PHP 8.3, the Latte 2 profiles' static analysis on PHP 8.3 and the corpus jobs, which install the versions the corpus manifests record
 (`make corpus-install`). Locally the corpus test runs inside `tests` over the harvested corpus in `var/corpus`. The
 primary `vendor/` is resolved for PHP 8.4, so its tests on PHP 8.3 end in hundreds of errors (spawned analyses that
 cannot run): a local 8.3 gate needs a profile of its own.

@@ -1,0 +1,161 @@
+name: "Coverage"
+
+on:
+  schedule:
+    - cron: "0 8 * * 1" # At 08:00 on Monday
+  workflow_dispatch:
+    inputs: {}
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+permissions:
+  contents: "read"
+  actions: "read"
+
+jobs:
+  record:
+    name: "Record - ${{ matrix.profile }}"
+    runs-on: "${{ matrix.operating-system }}"
+
+    # The profiles of tools/coverage/config.json, whose merge executes every line any profile executes.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - operating-system: "ubuntu-latest"
+            profile: "default"
+            php-version: "8.4"
+            composer: "make update PRE_PHP=php"
+            coverage: "make coverage COVERAGE_ID=default"
+          - operating-system: "ubuntu-latest"
+            profile: "default-8.3"
+            php-version: "8.3"
+            composer: "make update PRE_PHP=php"
+            coverage: "make coverage COVERAGE_ID=default-8.3"
+          - operating-system: "ubuntu-latest"
+            profile: "php74"
+            php-version: "7.4"
+            composer: "make profile PROFILE=php74 PRE_PHP=php"
+            coverage: "make coverage PROFILE=php74"
+          - operating-system: "ubuntu-latest"
+            profile: "latte30"
+            php-version: "8.4"
+            composer: "make profile PROFILE=latte30 PRE_PHP=php"
+            coverage: "make coverage PROFILE=latte30"
+
+    steps:
+      - name: "Checkout"
+        uses: "actions/checkout@v7"
+
+      - name: "PHP"
+        uses: "orisai/github-workflows/.github/actions/setup-php@v1"
+        with:
+          version: "${{ matrix.php-version }}"
+          coverage: "pcov"
+          token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: "Composer"
+        uses: "orisai/github-workflows/.github/actions/setup-composer@v1"
+        with:
+          command: "${{ matrix.composer }}"
+
+      - name: "PHPUnit"
+        uses: "orisai/github-workflows/.github/actions/phpunit@v1"
+        with:
+          command: "${{ matrix.coverage }}"
+          cache-path: "var/tools/PHPUnit"
+
+      - name: "Upload coverage"
+        uses: "actions/upload-artifact@v7"
+        with:
+          name: "coverage-${{ matrix.profile }}"
+          path: "var/coverage/executed-${{ matrix.profile }}.json"
+          if-no-files-found: "error"
+
+  check:
+    name: "Coverage gaps"
+    runs-on: "${{ matrix.operating-system }}"
+    needs: [ "record" ]
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - operating-system: "ubuntu-latest"
+            php-version: "8.4"
+
+    steps:
+      - name: "Checkout"
+        uses: "actions/checkout@v7"
+        with:
+          fetch-depth: 0
+
+      - name: "PHP"
+        uses: "orisai/github-workflows/.github/actions/setup-php@v1"
+        with:
+          version: "${{ matrix.php-version }}"
+          coverage: "pcov"
+          token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: "Composer"
+        uses: "orisai/github-workflows/.github/actions/setup-composer@v1"
+        with:
+          command: "make update PRE_PHP=php"
+
+      - name: "Tool tests"
+        run: "make tests-coverage-tool"
+
+      - name: "Download coverage"
+        uses: "actions/download-artifact@v8"
+        with:
+          pattern: "coverage-*"
+          path: "var/coverage"
+          merge-multiple: true
+
+      # The backlog only shrinks: on v1.x since the commit of the last green run, elsewhere since the merge base with v1.x.
+      - name: "Base"
+        id: "base"
+        env:
+          GH_TOKEN: "${{ github.token }}"
+        run: |
+          base=""
+          if [ "${{ github.ref }}" = "refs/heads/v1.x" ]; then
+            base="$(gh run list --repo "${{ github.repository }}" --workflow coverage.yaml --branch v1.x --status success --limit 1 --json headSha --jq '.[0].headSha // ""')"
+          fi
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+
+      - name: "Check"
+        run: >-
+          make coverage-gaps
+          BASE="${{ steps.base.outputs.sha }}"
+          COVERAGE_SUMMARY="$GITHUB_STEP_SUMMARY"
+
+      - name: "Report"
+        if: "${{ always() }}"
+        run: "make coverage-report"
+
+      - name: "Upload report"
+        if: "${{ always() }}"
+        uses: "actions/upload-artifact@v7"
+        with:
+          name: "Coverage report"
+          path: |
+            var/coverage/gaps.json
+            var/coverage/clover.xml
+            var/coverage/executed-*.json
+          if-no-files-found: "ignore"
+
+      - name: "Coveralls"
+        if: "${{ always() }}"
+        uses: "orisai/github-workflows/.github/actions/coveralls-php-upload@v1"
+        with:
+          config: "tools/.coveralls.yml"
+          token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: "Coveralls finish"
+        if: "${{ always() }}"
+        uses: "orisai/github-workflows/.github/actions/coveralls-finish@v1"
+        with:
+          token: "${{ secrets.GITHUB_TOKEN }}"

@@ -2,19 +2,14 @@
 <?php declare(strict_types = 1);
 
 // Usage: tools/coverage/check.php <check|report|baseline> <vendor dir> [--base=<gaps.json of the base revision>]
-//   [--report=<file>] [--clover=<file>] [--html=<dir>] [--dependents=<executed.json>,...] <executed.json>...
-// check: fails on an uncovered gap of src/ the data file does not justify, and on an entry that no longer matches one.
+//   [--summary=<file>] [--report=<file>] [--clover=<file>] [--html=<dir>] [--dependents=<executed.json>,...]
+//   <executed.json of each profile>...
+// check: fails on an uncovered gap of src/ the backlog does not hold, on an entry that matches none, and on code marked
+//   untestable without a reason; --summary appends the result as Markdown.
 // report: prints the coverage per namespace and writes every gap with its classification to --report.
 // baseline: rewrites the data file to the gaps of the run, keeping the classifications, new gaps unclassified.
 
 use OrisaiCoverage\Gaps;
-use SebastianBergmann\CodeCoverage\CodeCoverage;
-use SebastianBergmann\CodeCoverage\Driver\Driver;
-use SebastianBergmann\CodeCoverage\Filter;
-use SebastianBergmann\CodeCoverage\RawCodeCoverageData;
-use SebastianBergmann\CodeCoverage\Report\Clover;
-use SebastianBergmann\CodeCoverage\Report\Html\Facade as HtmlFacade;
-use SebastianBergmann\CodeCoverage\StaticAnalysis\ParsingFileAnalyser;
 
 $root = dirname(__DIR__, 2);
 $arguments = array_slice($argv, 1);
@@ -29,11 +24,11 @@ require $root . '/' . $vendorDir . '/autoload.php';
 require __DIR__ . '/Gaps.php';
 ini_set('memory_limit', '-1');
 
-$options = ['base' => null, 'report' => null, 'dependents' => null, 'clover' => null, 'html' => null];
+$options = ['base' => null, 'summary' => null, 'report' => null, 'dependents' => null, 'clover' => null, 'html' => null];
 $runFiles = [];
 foreach ($arguments as $argument) {
-	if (preg_match('~^--(base|report|dependents|clover|html)=(.*)$~', $argument, $match) === 1) {
-		$options[$match[1]] = $match[2];
+	if (preg_match('~^--(base|summary|report|dependents|clover|html)=(.*)$~', $argument, $match) === 1) {
+		$options[$match[1]] = $match[2] === '' ? null : $match[2];
 	} else {
 		$runFiles[] = $argument;
 	}
@@ -51,47 +46,22 @@ $readJson = static function (string $file): array {
 
 $config = $readJson(__DIR__ . '/config.json');
 $dataFile = 'tools/coverage/gaps.json';
-$primaryProfile = (string) $config['primary'];
 $profiles = $config['profiles'];
 
 $runs = array_map($readJson, $runFiles);
 $ran = array_values(array_unique(array_map(static fn (array $run): string => (string) $run['profile'], $runs)));
 $missing = array_values(array_diff($profiles, $ran));
-if ($runs === []) {
-	fwrite(STDERR, "No executed.json given; make coverage writes one.\n");
+if ($missing !== []) {
+	fwrite(STDERR, sprintf(
+		"The coverage of every profile (%s) is needed; not given: %s. make coverage-check records them all.\n",
+		implode(', ', $profiles),
+		implode(', ', $missing),
+	));
 	exit(2);
 }
 
-$mode = $missing === [] ? 'full' : ($ran === [$primaryProfile] ? 'primary' : 'partial');
 $sourceFiles = Gaps::sourceFiles($root, (string) $config['source']);
 $merged = Gaps::forFiles($root, $sourceFiles, Gaps::unite($runs));
-$context = ['mode' => $mode];
-if ($mode !== 'partial') {
-	$primaryRuns = array_values(array_filter($runs, static fn (array $run): bool => $run['profile'] === $primaryProfile));
-	$primary = $mode === 'primary' ? $merged : Gaps::forFiles($root, $sourceFiles, Gaps::unite($primaryRuns));
-	$coveredElsewhere = [];
-	if ($mode === 'full') {
-		$byProfile = [];
-		foreach ($runs as $run) {
-			if ($run['profile'] !== $primaryProfile) {
-				$byProfile[$run['profile']] = Gaps::unite([$run]);
-			}
-		}
-
-		foreach ($primary['gaps'] as $key => $gap) {
-			foreach ($byProfile as $profile => $executed) {
-				for ($line = $gap['start']; $line <= $gap['end']; $line++) {
-					if (isset($executed[$gap['file']][$line])) {
-						$coveredElsewhere[$key][] = $profile;
-						break;
-					}
-				}
-			}
-		}
-	}
-
-	$context += ['primaryGaps' => $primary['gaps'], 'primaryFiles' => $primary['files'], 'coveredElsewhere' => $coveredElsewhere];
-}
 
 $data = is_file($root . '/' . $dataFile) ? $readJson($root . '/' . $dataFile) : ['gaps' => []];
 $entries = [];
@@ -102,26 +72,29 @@ foreach ($data['gaps'] as $entry) {
 $executable = 0;
 $covered = 0;
 $byNamespace = [];
+$unexplained = [];
 foreach ($merged['files'] as $file => $counts) {
 	$executable += $counts['executable'];
 	$covered += $counts['covered'];
 	$namespace = implode('/', array_slice(explode('/', dirname($file)), 0, 2));
 	$byNamespace[$namespace]['executable'] = ($byNamespace[$namespace]['executable'] ?? 0) + $counts['executable'];
 	$byNamespace[$namespace]['covered'] = ($byNamespace[$namespace]['covered'] ?? 0) + $counts['covered'];
+	if ($counts['unexplained'] !== []) {
+		$unexplained[$file] = $counts['unexplained'];
+	}
 }
 
 $percent = static fn (int $part, int $whole): string => sprintf('%.2f %%', 100 * $part / max(1, $whole));
-printf(
-	"%s: %d of %d executable lines of %s covered (%s), %d uncovered gaps; profiles %s%s\n",
-	$mode === 'full' ? 'Merged' : ucfirst($mode),
+$totals = sprintf(
+	'%d of %d executable lines of %s covered (%s), %d uncovered gaps; profiles %s',
 	$covered,
 	$executable,
 	$config['source'],
 	$percent($covered, $executable),
 	count($merged['gaps']),
 	implode(', ', $ran),
-	$missing === [] ? '' : ' (not collected: ' . implode(', ', $missing) . ')',
 );
+echo $totals, "\n";
 
 if ($command === 'report') {
 	ksort($byNamespace);
@@ -156,44 +129,11 @@ if ($command === 'report') {
 	}
 
 	if ($options['clover'] !== null || $options['html'] !== null) {
-		$filter = new Filter();
-		$raw = [];
-		foreach ($merged['files'] as $file => $counts) {
-			$filter->includeFile($root . '/' . $file);
-			$uncovered = array_flip($counts['uncovered']);
-			$analyser = new ParsingFileAnalyser(true, false);
-			foreach (array_keys($analyser->executableLinesIn($root . '/' . $file)) as $line) {
-				$raw[$root . '/' . $file][$line] = isset($uncovered[$line]) ? -1 : 1;
+		Gaps::writeReports($root, $merged['files'], $options['clover'], $options['html']);
+		foreach (['clover' => 'Clover', 'html' => 'HTML'] as $option => $name) {
+			if ($options[$option] !== null) {
+				printf("%s written to %s.\n", $name, $options[$option]);
 			}
-		}
-
-		$driver = new class extends Driver {
-
-			public function nameAndVersion(): string
-			{
-				return 'tools/coverage';
-			}
-
-			public function start(): void
-			{
-			}
-
-			public function stop(): RawCodeCoverageData
-			{
-				return RawCodeCoverageData::fromXdebugWithoutPathCoverage([]);
-			}
-
-		};
-		$coverage = new CodeCoverage($driver, $filter);
-		$coverage->append(RawCodeCoverageData::fromXdebugWithoutPathCoverage($raw), 'tests');
-		if ($options['clover'] !== null) {
-			(new Clover())->process($coverage, $options['clover']);
-			printf("Clover written to %s.\n", $options['clover']);
-		}
-
-		if ($options['html'] !== null) {
-			(new HtmlFacade())->process($coverage, $options['html']);
-			printf("HTML written to %s.\n", $options['html']);
 		}
 	}
 
@@ -206,56 +146,11 @@ if ($command === 'report') {
 }
 
 if ($command === 'baseline') {
-	if ($mode === 'partial') {
-		fwrite(STDERR, "The baseline needs the primary profile or every profile.\n");
-		exit(2);
-	}
-
 	$written = [];
 	foreach ($merged['gaps'] as $key => $gap) {
 		$entry = $entries[$key] ?? ['key' => $key, 'class' => 'unclassified'];
 		$entry['at'] = sprintf('%s:%d-%d', $gap['file'], $gap['start'], $gap['end']);
 		$written[$key] = $entry;
-	}
-
-	foreach ($entries as $key => $entry) {
-		if (!isset($written[$key]) && trim((string) ($entry['nondeterministic'] ?? '')) !== '') {
-			$written[$key] = $entry;
-		}
-
-		if (($entry['class'] ?? '') === Gaps::CoveredOn && !isset($written[$key])) {
-			$written[$key] = $entry;
-		}
-	}
-
-	if ($mode === 'full') {
-		foreach ($written as $key => $entry) {
-			if (($entry['class'] ?? '') === Gaps::CoveredOn) {
-				unset($written[$key]);
-			}
-		}
-
-		$taken = array_fill_keys(array_keys($written), true);
-		foreach (Gaps::coveredOnNeeds($merged['gaps'], $context['primaryGaps'], $context['coveredElsewhere']) as $identical => $needed) {
-			foreach ($needed as [$gap, $profilesCovering]) {
-				if (isset($written[$gap['key']]) && !isset($merged['gaps'][$gap['key']])) {
-					continue;
-				}
-
-				$whole = $context['primaryFiles'][$gap['file']]['covered'] === 0;
-				$entryKey = $whole ? 'file:' . $gap['file'] : Gaps::freeKey($identical, $taken);
-				$taken[$entryKey] = true;
-				$previous = $written[$entryKey]['profiles'] ?? [];
-				$profilesCovering = array_values(array_unique(array_merge($previous, $profilesCovering)));
-				sort($profilesCovering);
-				$written[$entryKey] = [
-					'key' => $entryKey,
-					'class' => Gaps::CoveredOn,
-					'profiles' => $profilesCovering,
-					'at' => $whole ? $gap['file'] : sprintf('%s:%d-%d', $gap['file'], $gap['start'], $gap['end']),
-				];
-			}
-		}
 	}
 
 	ksort($written);
@@ -268,32 +163,51 @@ if ($command === 'baseline') {
 }
 
 $baseEntries = null;
-if ($options['base'] !== null && $options['base'] !== '' && is_file($options['base'])) {
+if ($options['base'] !== null && is_file($options['base'])) {
 	$baseEntries = [];
 	foreach ($readJson($options['base'])['gaps'] ?? [] as $entry) {
 		$baseEntries[(string) $entry['key']] = $entry;
 	}
 }
 
-if ($mode === 'partial') {
-	fwrite(STDERR, sprintf(
-		"The check needs the primary profile (%s) alone or every profile (%s); this run has %s.\n",
-		$primaryProfile,
-		implode(', ', $profiles),
-		implode(', ', $ran),
-	));
-	exit(2);
-}
-
-$result = Gaps::check($merged['gaps'], $entries, $baseEntries, $context, $dataFile);
-$summary = [];
+$result = Gaps::check($merged['gaps'], $entries, $baseEntries, $unexplained, $dataFile);
+$backlog = [];
 foreach ($result['counts'] as $class => $count) {
-	$summary[] = sprintf('%d %s', $count, $class);
+	$backlog[] = sprintf('%d %s (%d lines)', $count, $class, $result['lines'][$class]);
 }
 
-printf("Gaps by class: %s%s\n", $summary === [] ? 'none' : implode(', ', $summary), $baseEntries === null ? ' (no base revision to hold the baseline to)' : '');
-if ($mode === 'primary') {
-	printf("Only the primary profile ran: CI checks the merge of every profile (%s).\n", implode(', ', $profiles));
+printf(
+	"Backlog: %s%s\n",
+	$backlog === [] ? 'none' : implode(', ', $backlog),
+	$baseEntries === null ? ' (no base revision to hold the backlog to)' : '',
+);
+
+if ($options['summary'] !== null) {
+	$markdown = "## Coverage\n\n" . $totals . "\n\nBacklog of " . $dataFile . ': '
+		. ($backlog === [] ? 'none' : implode(', ', $backlog)) . "\n\n";
+	if ($result['failures'] === []) {
+		$markdown .= "No uncovered code outside the backlog.\n";
+	} else {
+		$byPlace = [];
+		foreach ($result['failures'] as $failure) {
+			$byPlace[$failure['file'] ?? $dataFile][$failure['scope'] ?? '(file)'][] = $failure['message'];
+		}
+
+		ksort($byPlace);
+		$markdown .= sprintf("### %d problem(s)\n\n", count($result['failures']));
+		foreach ($byPlace as $file => $scopes) {
+			$markdown .= sprintf("- `%s`\n", $file);
+			ksort($scopes);
+			foreach ($scopes as $scope => $messages) {
+				$markdown .= sprintf("  - `%s`\n", $scope);
+				foreach ($messages as $message) {
+					$markdown .= sprintf("    - %s\n", strtr($message, ["\n" => ' ']));
+				}
+			}
+		}
+	}
+
+	file_put_contents($options['summary'], $markdown . "\n", FILE_APPEND);
 }
 
 if ($result['failures'] === []) {
@@ -301,5 +215,9 @@ if ($result['failures'] === []) {
 	exit(0);
 }
 
-fwrite(STDERR, sprintf("\n%d problem(s):\n\n%s\n", count($result['failures']), implode("\n\n", $result['failures'])));
+fwrite(STDERR, sprintf(
+	"\n%d problem(s):\n\n%s\n",
+	count($result['failures']),
+	implode("\n\n", array_column($result['failures'], 'message')),
+));
 exit(1);

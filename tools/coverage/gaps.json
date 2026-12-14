@@ -41,17 +41,6 @@
 			"at": "src/Component/Adds/ClassProfiles.php:246-246"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ClassProfiles::of#4250ee9b68",
-			"class": "covered-on",
-			"profiles": [
-				"default-8.3",
-				"latte30",
-				"php74"
-			],
-			"at": "src/Component/Adds/ClassProfiles.php:48-48",
-			"nondeterministic": "whether the asking worker knows the class depends on how PHPStan splits the files between its workers"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ClassProfiles::related#be67ea07d4",
 			"class": "missing-test",
 			"reason": "Unit call of ClassProfiles::related() with a trait profile ('t'), or a value/parameter typed by a trait name in a judgement fixture.",
@@ -401,13 +390,6 @@
 			"at": "src/Component/Adds/ComponentAddExtractor.php:462-462"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAddIndex::entryOf#056e6ab900",
-			"class": "defensive",
-			"reason": "sha1_file() failing: a file FileFinder/ModelledMembers listed is deleted or unreadable before it is hashed (IO)",
-			"priority": 2,
-			"at": "src/Component/Adds/ComponentAddIndex.php:366-366"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAddIndex::entryOf#056e6ab900~2",
 			"class": "dead",
 			"reason": "both callers (entriesExcept(), entries()) pass $extract = true; the parameter and the branch are leftovers",
@@ -466,14 +448,6 @@
 			"at": "src/Component/Adds/ComponentAddIndex.php:172-172"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::accepts#4260ea2b11",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Component/Adds/ComponentAdds.php:3442-3447"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::accepts#9bd133c44a",
 			"class": "unclassified",
 			"at": "src/Component/Adds/ComponentAdds.php:3444-3447"
@@ -517,13 +491,6 @@
 			"effort": "M",
 			"priority": 2,
 			"at": "src/Component/Adds/ComponentAdds.php:4544-4544"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::callees#369814487c",
-			"class": "defensive",
-			"reason": "PHPStan reflection throwing while resolving a callee (malformed vendor code, a missing native method PHPStan cannot reflect); no first-party input throws there",
-			"priority": 2,
-			"at": "src/Component/Adds/ComponentAdds.php:3535-3536"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::childOfForm#2bdf566cfa",
@@ -810,17 +777,6 @@
 			"at": "src/Component/Adds/ComponentAdds.php:3865-3866"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::fluentOverridesOf#e885df5f8e",
-			"class": "covered-on",
-			"profiles": [
-				"default-8.3",
-				"latte30",
-				"php74"
-			],
-			"at": "src/Component/Adds/ComponentAdds.php:4482-4482",
-			"nondeterministic": "whether the asking worker knows the class depends on how PHPStan splits the files between its workers"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::handReaches#185e5d86c4",
 			"class": "missing-test",
 			"reason": "a call in a file no worker analysed on a class expression (`$class::attach($c)`, callee receiver `class`) to a fed method",
@@ -987,17 +943,6 @@
 			"at": "src/Component/Adds/ComponentAdds.php:4195-4200"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::methodEntries#dd6287d7bd",
-			"class": "covered-on",
-			"profiles": [
-				"default-8.3",
-				"latte30",
-				"php74"
-			],
-			"at": "src/Component/Adds/ComponentAdds.php:941-941",
-			"nondeterministic": "whether the asking worker knows the class depends on how PHPStan splits the files between its workers"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::methodReturnsThis#9b9818989b",
 			"class": "missing-test",
 			"reason": "fluentOverridesOf() for a component whose abstract parent leaves an internal interface method (`\\Countable::count`) to the child: the overridden method has no file",
@@ -1020,15 +965,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Component/Adds/ComponentAdds.php:5072-5072"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::nameOf#14dc99b546~2",
-			"class": "covered-on",
-			"profiles": [
-				"latte30",
-				"php74"
-			],
-			"at": "src/Component/Adds/ComponentAdds.php:5077-5077"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::onClasses#8b5f97a45d",
@@ -1257,14 +1193,6 @@
 			"at": "src/Component/Adds/ComponentAdds.php:4697-4697"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::resolve#f23c39aec6~4",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Component/Adds/ComponentAdds.php:4713-4713"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::resolvedCallees#174db61140",
 			"class": "missing-test",
 			"reason": "resolved hand whose handed value ('a' site) PHPStan types as a class unrelated to the asked container",
@@ -1405,14 +1333,6 @@
 			"at": "src/Component/Adds/ComponentAdds.php:2321-2321"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::selected#80b3ae6bbf",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Component/Adds/ComponentAdds.php:1133-1138"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::selected#926e3679f8",
 			"class": "unclassified",
 			"at": "src/Component/Adds/ComponentAdds.php:1135-1138"
@@ -1439,17 +1359,6 @@
 			"effort": "M",
 			"priority": 1,
 			"at": "src/Component/Adds/ComponentAdds.php:2425-2427"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::subclassProfile#7a03d435b0",
-			"class": "covered-on",
-			"profiles": [
-				"default-8.3",
-				"latte30",
-				"php74"
-			],
-			"at": "src/Component/Adds/ComponentAdds.php:1057-1057",
-			"nondeterministic": "whether the asking worker knows the class depends on how PHPStan splits the files between its workers"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::subclassReasons#39e293f25b",
@@ -1490,13 +1399,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Component/Adds/ComponentAdds.php:4925-4945"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::typeOfOrigin#f2b16439ae",
-			"class": "defensive",
-			"reason": "guards against PHPStan reflection/type operations throwing inside resolve() (broken vendor declarations, PHPStan internals); no first-party input is known to throw there",
-			"priority": 2,
-			"at": "src/Component/Adds/ComponentAdds.php:4623-4624"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::typeOrigins#3f5fa08fb7",
@@ -1753,13 +1655,6 @@
 			"at": "src/Component/Adds/Instances.php:296-298"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\MethodImplementations::addDirectory#d8e19893d7",
-			"class": "defensive",
-			"reason": "IO failure of RecursiveDirectoryIterator (unreadable/vanishing directory under an autoload root)",
-			"priority": 3,
-			"at": "src/Component/Adds/MethodImplementations.php:266-267"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\MethodImplementations::scanned#ce8b611fb5",
 			"class": "missing-test",
 			"reason": "the library's own src is reached only through a non-skipped prefix or fallback dir enclosing it (its own OriPhpstan\\Nette\\ prefix is skipped first); a registered loader mapping e.g. '' to the package root",
@@ -1774,13 +1669,6 @@
 			"effort": "M",
 			"priority": 1,
 			"at": "src/Component/Adds/MethodImplementations.php:213-213"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\MethodImplementations::sources#bcfa58b180",
-			"class": "defensive",
-			"reason": "guards a PHPStan run without Composer's ClassLoader loaded (external runtime); every test process is Composer-autoloaded",
-			"priority": 3,
-			"at": "src/Component/Adds/MethodImplementations.php:185-185"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\PendingClassCollector::getNodeType#998224d70b",
@@ -1802,13 +1690,6 @@
 			"reason": "sole caller TypedAddsSiteCollector::processNode() returns early unless expectsAny() (wanted !== []) and outside traits, and TypedAddsCollector (same enabled flag) calls expect() for every file at its FileNode, visited before its expressions, so file always matches",
 			"priority": 2,
 			"at": "src/Component/Adds/TypedAddSites.php:137-137"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\TypedAddsCollector::parsed#311f33cb8c",
-			"class": "defensive",
-			"reason": "traitFacts() parses the file of a trait reflection already read; a parse error there means the file changed or is unparseable for the configured parser (external file content)",
-			"priority": 3,
-			"at": "src/Component/Adds/TypedAddsCollector.php:412-413"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\TypedAddsCollector::processNode#12674352b9",
@@ -2566,13 +2447,6 @@
 			"at": "src/Component/Tracing/Events/ResolvedAppend.php:107-107"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Tracing\\Events\\ResolvedAppendStore::fresh#c7eea553a4",
-			"class": "defensive",
-			"reason": "a cache entry under this key and format identity that is not the shape save() writes: a corrupted or foreign cache file",
-			"priority": 1,
-			"at": "src/Component/Tracing/Events/ResolvedAppendStore.php:123-123"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Tracing\\Events\\ResolvedAppendStore::rememberOnce#46e7d286d0",
 			"class": "missing-test",
 			"reason": "a resolution computed under a question cycle (an append's child origin whose tree question re-enters the appends being resolved)",
@@ -2944,13 +2818,6 @@
 			"at": "src/Component/Tracing/TracedComponentChildren.php:767-769"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Tree\\ChildAnswer::track#0dc93d602e",
-			"class": "defensive",
-			"reason": "Scope does not guarantee DependencyTracker; PHPStan's MutatingScope implements it (only a foreign Scope implementation reaches this)",
-			"priority": 1,
-			"at": "src/Component/Tree/ChildAnswer.php:190-190"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Tree\\ChildExistence::declaring#0e9094a791",
 			"class": "missing-test",
 			"reason": "closed project: a subclass using a trait the index does not read (a vendor/unscanned trait)",
@@ -2987,13 +2854,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Component/Tree/ClonedChildren.php:330-330"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Tree\\ClonedChildren::depend#354762b344",
-			"class": "defensive",
-			"reason": "Scope does not guarantee DependencyTracker; PHPStan's MutatingScope implements it (only a foreign Scope implementation reaches this)",
-			"priority": 1,
-			"at": "src/Component/Tree/ClonedChildren.php:729-729"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Tree\\ClonedChildren::detaches#c056194683",
@@ -3117,13 +2977,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Component/Tree/ComponentRemovalCollector.php:187-191"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Tree\\ComponentRemovalCollector::trackBodies#b01d5cdbe8",
-			"class": "defensive",
-			"reason": "Scope does not guarantee DependencyTracker; PHPStan's MutatingScope implements it (only a foreign Scope implementation reaches this)",
-			"priority": 1,
-			"at": "src/Component/Tree/ComponentRemovalCollector.php:530-530"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Tree\\ComponentRemovals::describe#f04731d24c",
@@ -3506,15 +3359,6 @@
 			"at": "src/Dic/Inject/ContainerInjections.php:157-157"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\ContainerInjections::unregisteredPresenter#5ed28fa9b6",
-			"class": "covered-on",
-			"profiles": [
-				"latte30",
-				"php74"
-			],
-			"at": "src/Dic/Inject/ContainerInjections.php:192-192"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Dic\\Inject\\InjectDeclarationCollector::fromTrait#a01fe21732",
 			"class": "unclassified",
 			"at": "src/Dic/Inject/InjectDeclarationCollector.php:125-125"
@@ -3565,33 +3409,9 @@
 			"at": "src/Dic/Metadata/ContainerMetadataFactory.php:71-71"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ContainerMetadataFactory::fromContainer#de3e348d85",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Dic/Metadata/ContainerMetadataFactory.php:61-61"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ContainerMetadataFactory::fromContainer#ea34b1b1c4",
 			"class": "unclassified",
 			"at": "src/Dic/Metadata/ContainerMetadataFactory.php:52-54"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ContainerMetadataFactory::resolveReturnTypeName#df89ceeaac",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Dic/Metadata/ContainerMetadataFactory.php:126-126"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ContainerMetadataFactory::resolveWiredType#a7a850ea85",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Dic/Metadata/ContainerMetadataFactory.php:94-115"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ContainerMetadataFactory::resolveWiredType#d048ffeffe",
@@ -3607,22 +3427,6 @@
 			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\MultiContainerRegistry::getResolvedServiceMethodName#51ce75b041",
 			"class": "unclassified",
 			"at": "src/Dic/Metadata/MultiContainerRegistry.php:193-193"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\MultiContainerRegistry::getServiceType#fbe9fa062e",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Dic/Metadata/MultiContainerRegistry.php:227-227"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\MultiContainerRegistry::getServiceTypeNames#0ee193ec73",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Dic/Metadata/MultiContainerRegistry.php:260-260"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\MultiContainerRegistry::opened#033a24df2f",
@@ -4245,14 +4049,6 @@
 			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:331-336"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::uploadUnvalidatedExtra#275f4753b1",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:484-484"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\Stub\\ControlAnnotationValueTypeReader::choiceModelForClass#cbf6fde56f",
 			"class": "unclassified",
 			"at": "src/Forms/Catalog/Stub/ControlAnnotationValueTypeReader.php:304-304"
@@ -4398,27 +4194,9 @@
 			"at": "src/Forms/Component/ComponentAccessTypeResolver.php:132-132"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::admitted#1acf955eaf",
-			"class": "covered-on",
-			"profiles": [
-				"latte30",
-				"php74"
-			],
-			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:263-267"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::admitted#8e731959a8",
 			"class": "unclassified",
 			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:267-267"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::declaredIterable#627391a602",
-			"class": "covered-on",
-			"profiles": [
-				"latte30",
-				"php74"
-			],
-			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:378-383"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::declaredIterable#cea50c73e9",
@@ -4434,15 +4212,6 @@
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::factoriesReturn#c004e61cd1",
 			"class": "unclassified",
 			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:454-454"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::immediateFilter#285d147f1b",
-			"class": "covered-on",
-			"profiles": [
-				"latte30",
-				"php74"
-			],
-			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:204-211"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::replicatorComponents#b7cb785531",
@@ -4463,15 +4232,6 @@
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::buttonClosureFormShape#7563d8b2ec",
 			"class": "unclassified",
 			"at": "src/Forms/Component/ContainerModel.php:1124-1130"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::buttonClosureFormShape#fc6187dd80",
-			"class": "covered-on",
-			"profiles": [
-				"latte30",
-				"php74"
-			],
-			"at": "src/Forms/Component/ContainerModel.php:1109-1109"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::callableTargetsMethod#67b1eba688",
@@ -4846,14 +4606,6 @@
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\HandlerParamFormTypeResolver::getTypeUntracked#e857cc41ac",
 			"class": "unclassified",
 			"at": "src/Forms/Component/HandlerParamFormTypeResolver.php:54-54"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ReplicatorMethodReturnTypeExtension::getTypeFromMethodCallUntracked#0b31a1f291",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Forms/Component/ReplicatorMethodReturnTypeExtension.php:99-99"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ReplicatorMethodReturnTypeExtension::getTypeFromMethodCallUntracked#e73fea8f74",
@@ -5618,15 +5370,6 @@
 			"at": "src/Forms/Rule/ReadPoint.php:347-347"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ReadPoint::readBefore#ffa1177c3d",
-			"class": "missing-test",
-			"reason": "a read that the statements of the analysed file do not contain",
-			"effort": "M",
-			"priority": 2,
-			"at": "src/Forms/Rule/ReadPoint.php:339-339",
-			"nondeterministic": "the primary profile executes it in some runs and not in others"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ReadPoint::seenThrough#533b317d1f",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/ReadPoint.php:674-675"
@@ -5800,14 +5543,6 @@
 			"effort": "M",
 			"priority": 1,
 			"at": "src/Forms/Tracing/FieldValues.php:150-150"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\FieldValues::uploadExtra#b5578ba046",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Forms/Tracing/FieldValues.php:333-333"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\FieldValues::uploadNullable#093c820352",
@@ -6415,23 +6150,6 @@
 			"at": "src/Forms/Tracing/TracedFormShapes.php:982-982"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\TracedFormShapes::declaredComponentClass#3c0a28a91d",
-			"class": "covered-on",
-			"profiles": [
-				"default-8.3",
-				"latte30"
-			],
-			"at": "src/Forms/Tracing/TracedFormShapes.php:2604-2604",
-			"nondeterministic": "whether the asking worker knows the class depends on how PHPStan splits the files between its workers"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\TracedFormShapes::eachPositionAnswer#8e0c245c06",
-			"class": "defensive",
-			"reason": "eachPositionAnswer(): serialize() of a FormShape throwing - only if PHPStan Type objects inside hold closures/unserializable reflection (PHPStan internals)",
-			"priority": 2,
-			"at": "src/Forms/Tracing/TracedFormShapes.php:703-704"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\TracedFormShapes::fired#e12fe879ea",
 			"class": "missing-test",
 			"reason": "fired(): an on* field holding a non-callable (unknown) value on an object whose handler may add a component (mayAddOnEvent)",
@@ -6661,14 +6379,6 @@
 			"at": "src/Forms/Tracing/TracedFormShapes.php:2300-2300"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Type\\ControlClassValues::emptyType#635e31f4bd",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Forms/Type/ControlClassValues.php:102-102"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\ControlClassValues::emptyType#8830f7b3bd",
 			"class": "unclassified",
 			"at": "src/Forms/Type/ControlClassValues.php:93-93"
@@ -6852,14 +6562,6 @@
 			"at": "src/LatteForms/FormMacroTypeResolver.php:291-291"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroValueRule::kindAt#42c5a69aef",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/LatteForms/FormMacroValueRule.php:171-171"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroValueRule::processNode#b410df6e8f",
 			"class": "unclassified",
 			"at": "src/LatteForms/FormMacroValueRule.php:96-96"
@@ -6963,20 +6665,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Latte/Bridge/Callers/MethodCallIndex.php:479-479"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Callers\\MethodCallIndex::factsOf#c4cde5a585",
-			"class": "defensive",
-			"reason": "file_get_contents() failing on a file FileFinder listed (deleted or unreadable mid-run, IO).",
-			"priority": 3,
-			"at": "src/Latte/Bridge/Callers/MethodCallIndex.php:295-295"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Callers\\MethodCallIndex::locationOf#93a7bd93c6",
-			"class": "defensive",
-			"reason": "GenericCallerVariableRule asks only for sites the same index produced in the analysis; a site it no longer holds comes only from collected data the result cache kept past a change of the calling file.",
-			"priority": 3,
-			"at": "src/Latte/Bridge/Callers/MethodCallIndex.php:187-187"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Callers\\MethodCallIndex::receiversOfCallable#1ff0600e1a",
@@ -7236,14 +6924,6 @@
 			"at": "src/Latte/Bridge/Discovery/DiscoveryResolver.php:1026-1026"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryResolver::doResolveMapping#c7efbacf10",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Discovery/DiscoveryResolver.php:1021-1021"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryResolver::mappingFromContainer#1879f1ce48",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/Discovery/DiscoveryResolver.php:1045-1046"
@@ -7292,27 +6972,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryStore::isValidRecord#728e5f7c64~2",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/Discovery/DiscoveryStore.php:515-515"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryStore::loadList#87728074fc",
-			"class": "defensive",
-			"reason": "A roots file in the discovery store directory whose include throws (a corrupt or hand-edited store file).",
-			"priority": 2,
-			"at": "src/Latte/Bridge/Discovery/DiscoveryStore.php:532-533"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryStore::loadList#a63853bbc7",
-			"class": "defensive",
-			"reason": "A roots file returning no array (a corrupt or hand-edited store file).",
-			"priority": 2,
-			"at": "src/Latte/Bridge/Discovery/DiscoveryStore.php:537-537"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryStore::loadList#a63853bbc7~2",
-			"class": "defensive",
-			"reason": "A roots file listing a non-string item (a corrupt or hand-edited store file).",
-			"priority": 2,
-			"at": "src/Latte/Bridge/Discovery/DiscoveryStore.php:543-543"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryStore::loadOne#94bc712d2c",
@@ -7563,14 +7222,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateFactoryDefaultResolver::bridgeFactoryOf#e809dac0d5",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/TemplateFactoryDefaultResolver.php:235-236"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateFactoryDefaultResolver::containers#678ebb208d",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/TemplateFactoryDefaultResolver.php:174-174"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateFactoryDefaultResolver::containers#b9c20465f4",
@@ -7883,22 +7534,6 @@
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1788-1788"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::judgeRenderer#aa530be57f",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1341-1354"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::judgeRenderer#ed90a470cc",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1306-1311"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::locate#5ad58e4daa",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1471-1476"
@@ -7979,14 +7614,6 @@
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1574-1578"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::stateOf#f12fa54fb8",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1551-1551"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::unattachedRenders#ea2c6b5cf1",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1227-1227"
@@ -8000,14 +7627,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::usesOf#7134f5063d",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1058-1059"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyRule::processNode#3493d14c0d",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyRule.php:95-106"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyRule::processNode#653bb01a4d",
@@ -8031,14 +7650,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:1005-1005"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::arrayLiteralType#44af94692e",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:593-593"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::arrayLiteralType#5a44bb1633",
@@ -8070,14 +7681,6 @@
 			"reason": "assignedType(): only caller variableType() returns null for a non-string name before every assignedType() call with the same Variable",
 			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:483-483"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::assignedType#2d574f04a3~2",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:562-562"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::assignedType#6e12f8c537",
@@ -8253,14 +7856,6 @@
 			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:1258-1258"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::namedClass#bf3488fd45",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:1254-1254"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::parameterType#aedc1d9807",
 			"class": "missing-test",
 			"reason": "parameterType(): a parameter of a body the lexical class has no native method of (e.g. a PHP 8.4 property set hook `$prop::set`) used as receiver",
@@ -8299,14 +7894,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:282-282"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::resolve#5f83c8b07f~3",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:304-304"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::resolve#96a7b0c373",
@@ -8367,14 +7954,6 @@
 			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:629-633"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::withElements#ee2736d766",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:619-633"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\LatteTraceHooks::adopted#af56111425",
 			"class": "missing-test",
 			"reason": "adopted(): `$this->template = $tpl` in a method that also holds core-internal locals (an array local or try/catch)",
@@ -8421,20 +8000,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/LatteTraceHooks.php:659-659"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\RenderContextTracer::callSitesOf#c8aa16f42d",
-			"class": "unreachable-in-tests",
-			"reason": "Same as callers(): callSitesOf() runs only in the spawned PHPStan with zend.assertions 0, where the assert line is skipped; the lines after it are covered.",
-			"priority": 3,
-			"at": "src/Latte/Bridge/Tracing/RenderContextTracer.php:1365-1365"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\RenderContextTracer::callers#daa59171dc",
-			"class": "unreachable-in-tests",
-			"reason": "The lines after the assert run (callers() is covered), but only in the spawned PHPStan, whose binary sets zend.assertions to 0, so the assert line is jumped over and pcov never records it.",
-			"priority": 3,
-			"at": "src/Latte/Bridge/Tracing/RenderContextTracer.php:1233-1233"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\RenderContextTracer::classWide#ebe11423d0",
@@ -8488,13 +8053,6 @@
 			"at": "src/Latte/Bridge/Tracing/RenderContextTracer.php:1457-1457"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\RenderContextTracer::relayedSites#54fb555c06",
-			"class": "unreachable-in-tests",
-			"reason": "Same as callers(): relayedSites() runs only in the spawned PHPStan with zend.assertions 0, where the assert line is skipped; the lines after it are covered.",
-			"priority": 3,
-			"at": "src/Latte/Bridge/Tracing/RenderContextTracer.php:1322-1322"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\RenderContextTracer::relayedSites#bb0ac5ae71",
 			"class": "missing-test",
 			"reason": "A call of a generic render from a class declared inside a function body, which PHPStan's reflection does not locate, so the site is kept without relaying.",
@@ -8535,20 +8093,6 @@
 			"at": "src/Latte/Bridge/Tracing/ScopeValueTyper.php:451-451"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\ScopeValueTyper::bodyOnce#0eb9a524b8",
-			"class": "defensive",
-			"reason": "bodyOnce(): compute() throwing outside its own catch - only a configured bootstrap file failing in BootstrapFilesLoader::load() (external); the catch rebalances the open questions",
-			"priority": 2,
-			"at": "src/Latte/Bridge/Tracing/ScopeValueTyper.php:400-403"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\ScopeValueTyper::bodyOnce#4bbd21926e",
-			"class": "defensive",
-			"reason": "bodyOnce(): parser failing on a file the core already parsed for the frame (IO/parse failure)",
-			"priority": 3,
-			"at": "src/Latte/Bridge/Tracing/ScopeValueTyper.php:303-304"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\ScopeValueTyper::bodyOnce#4f80c78114",
 			"class": "missing-test",
 			"reason": "bodyOnce(): a value typed inside a method of an anonymous class the trace enters (`(new class { function f($t) {...} })->f($this->template)`)",
@@ -8563,13 +8107,6 @@
 			"effort": "M",
 			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/ScopeValueTyper.php:321-321"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\ScopeValueTyper::bodyOnce#4f80c78114~3",
-			"class": "defensive",
-			"reason": "bodyOnce(): file_get_contents() failing after parseFile() succeeded (IO race)",
-			"priority": 3,
-			"at": "src/Latte/Bridge/Tracing/ScopeValueTyper.php:359-359"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\ScopeValueTyper::bodyOnce#74c95251c6",
@@ -8588,26 +8125,12 @@
 			"at": "src/Latte/Bridge/Tracing/ScopeValueTyper.php:636-640"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\ScopeValueTyper::compute#ae117e43d8",
-			"class": "defensive",
-			"reason": "compute(): an Expr handed to the walk callback without file positions - only PHPStan-internal synthetic nodes",
-			"priority": 3,
-			"at": "src/Latte/Bridge/Tracing/ScopeValueTyper.php:604-604"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\ScopeValueTyper::compute#e16a0bf440",
 			"class": "missing-test",
 			"reason": "compute(): ScopePass::stage() null (ScopeWalk::walk() null after NodeScopeResolver threw); needs seam: ScopeWalks double injected via ScopeValueTypers",
 			"effort": "M",
 			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/ScopeValueTyper.php:627-630"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\ScopeValueTyper::parse#c58ee45a4a",
-			"class": "defensive",
-			"reason": "parse(): TypeStringResolver throwing on a description describe() already read back (or cached): only if PHPStan's type parser changes",
-			"priority": 3,
-			"at": "src/Latte/Bridge/Tracing/ScopeValueTyper.php:283-284"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\ScopeValueTyper::typeOf#780b17b5ec",
@@ -8807,14 +8330,6 @@
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:2756-2765"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::installEffects#21e71dc8a0",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:968-983"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::installEffects#5c0a84e13c",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:969-971"
@@ -8838,14 +8353,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::installedMacros#25a2bbd18b",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:1017-1032"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::installedMacros#848f422558",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:993-1037"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::installedMacros#ea35aaac11",
@@ -8906,14 +8413,6 @@
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:684-685"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::macroEffect#bcf7d2b90f",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:927-932"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::macroEffect#ea9a42677b",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:929-929"
@@ -8964,14 +8463,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:2226-2226"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::newTemplateClass#803746c15f~2",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:2235-2235"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::objectParameters#8bbe62bdd2",
@@ -9142,25 +8633,9 @@
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:529-529"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::tagRegistrations#1d1c607a29",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:895-895"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::tagRegistrations#2c063acaa2",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:824-824"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::tagRegistrations#552583a405",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:845-862"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::tagRegistrations#80324ce05d",
@@ -9169,14 +8644,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:808-808"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::tagRegistrations#897c4be9b2",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:806-837"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::tagRegistrations#e7e7c13461",
@@ -9334,13 +8801,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/TemplatePathResolver.php:467-467"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplatePathResolver::sprintfParts#328645f037~2",
-			"class": "defensive",
-			"reason": "sprintfParts(): preg_split() false only on a PCRE runtime error (backtrack/JIT limit) with the fixed pattern",
-			"priority": 3,
-			"at": "src/Latte/Bridge/Tracing/TemplatePathResolver.php:477-477"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplatePathResolver::sprintfParts#95e4c5bb68",
@@ -9591,25 +9051,9 @@
 			"at": "src/Latte/Cache/LatteTemplateValueExtension.php:91-92"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Cache\\LatteTemplateValueExtension::templateFactorySalt#ef6ed8501e",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Cache/LatteTemplateValueExtension.php:146-146"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Cache\\TemplateNeighbourhood::componentOf#1673ef5068",
 			"class": "unclassified",
 			"at": "src/Latte/Cache/TemplateNeighbourhood.php:248-248"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Cache\\TemplateNeighbourhood::rendererClasses#ddeb35a93c",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Cache/TemplateNeighbourhood.php:72-72"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Compile\\GeneratedSyntaxCheck::newerSyntax#1cf0d5e58a",
@@ -9627,14 +9071,6 @@
 			"at": "src/Latte/Compile/GeneratedSyntaxCheck.php:81-85"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Customs\\EngineSource::resolve#2979ab31ec",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Customs/EngineSource.php:38-38"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Customs\\EngineSource::resolveFromContainer#127f9f688b",
 			"class": "unclassified",
 			"at": "src/Latte/Customs/EngineSource.php:96-97"
@@ -9645,33 +9081,9 @@
 			"at": "src/Latte/Customs/EngineSource.php:106-107"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Customs\\EngineSource::resolveFromContainer#95c7b9b6b5",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Customs/EngineSource.php:105-107"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Customs\\EngineSource::resolveFromContainerLoader#28487d8d19",
 			"class": "unclassified",
 			"at": "src/Latte/Customs/EngineSource.php:74-74"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Customs\\EngineSource::resolveFromContainerLoader#67a161b649",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Customs/EngineSource.php:70-70"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Customs\\EngineSource::resolveFromContainerLoader#bbf76ff7b4",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Customs/EngineSource.php:85-85"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Customs\\EngineSource::resolveFromContainerLoader#d262f0f373",
@@ -9707,14 +9119,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Customs\\FilterLoaderProbe::ask#3798a8ad2e",
 			"class": "unclassified",
 			"at": "src/Latte/Customs/FilterLoaderProbe.php:71-72"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Customs\\FilterLoaderProbe::resolve#81e76df0ae",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Customs/FilterLoaderProbe.php:47-47"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Customs\\FilterNameScan::scan#6ba490c092",
@@ -9872,14 +9276,6 @@
 			"at": "src/Latte/Declarations/PhpDocTypeQualifier.php:43-43"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Declarations\\PropertyTypeResolver::resolve#d8e2cdc6f9",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Declarations/PropertyTypeResolver.php:58-58"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Declarations\\TemplateClassProperties::builtinCallType#69d6955739",
 			"class": "unclassified",
 			"at": "src/Latte/Declarations/TemplateClassProperties.php:195-196"
@@ -9908,14 +9304,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Declarations\\TemplateClassProperties::typedExpression#7b03261233",
 			"class": "unclassified",
 			"at": "src/Latte/Declarations/TemplateClassProperties.php:241-241"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Forms\\ComponentNameSyntax::dequote#7b3a74b2de",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Forms/ComponentNameSyntax.php:90-90"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Forms\\ExistenceGuard::covers#d0e2f24408",
@@ -9958,30 +9346,6 @@
 			"at": "src/Latte/Includes/ArgTyper.php:499-499"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ContextResolver::depthCapCuts#ab99d90ef0",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/ContextResolver.php:150-150"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ContextResolver::recordDepthCapCut#d84f982381",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/ContextResolver.php:388-389"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ContextResolver::resolveContextsTracked#61642d9333",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/ContextResolver.php:204-207"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ContextResolver::resolveContextsTracked#92c5f1702b",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/ContextResolver.php:212-212"
@@ -9995,38 +9359,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\DeclarationConsistencyChecker::checkFile#2c0a5d2cf8",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/DeclarationConsistencyChecker.php:76-76"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\DeclarationConsistencyChecker::compare#2627966652",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/DeclarationConsistencyChecker.php:182-182"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\DeclarationConsistencyChecker::compare#6e3d2b4b91",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/DeclarationConsistencyChecker.php:154-155"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\DeclarationConsistencyChecker::compare#6e3d2b4b91~2",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/DeclarationConsistencyChecker.php:160-161"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\DeclaredVarsResolver::resolve#c57dbb9f18",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/DeclaredVarsResolver.php:62-62"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\EdgeFingerprint::compute#3b71082aec",
@@ -10047,22 +9379,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\EdgeScope::overlay#dd0a8828e6",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/EdgeScope.php:128-128"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\EdgeScope::resolve#f6a4d2b69a",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/EdgeScope.php:87-87"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\EdgeScope::resolve#f6a4d2b69a~2",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/EdgeScope.php:99-99"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\FactoryProvidedVars::createdClassOf#8aa492a67e",
@@ -10115,14 +9431,6 @@
 			"at": "src/Latte/Includes/FactoryProvidedVars.php:948-948"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\FactoryProvidedVars::nullable#12f9a0073a",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/FactoryProvidedVars.php:1118-1131"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\FactoryProvidedVars::nullable#60bbf6ed47",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/FactoryProvidedVars.php:1120-1120"
@@ -10163,14 +9471,6 @@
 			"at": "src/Latte/Includes/IncludeContractChecker.php:519-519"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkDeclaredVar#16e8d9d554",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/IncludeContractChecker.php:500-501"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkDeclaredVar#43696b4e82",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/IncludeContractChecker.php:585-585"
@@ -10179,14 +9479,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkDeclaredVar#43696b4e82~2",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/IncludeContractChecker.php:645-645"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkDeclaredVar#43696b4e82~3",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/IncludeContractChecker.php:565-565"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkDeclaredVars#94d405ec9f",
@@ -10202,14 +9494,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkMismatch#5b7c9a3d27",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/IncludeContractChecker.php:672-673"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkMismatch#5b7c9a3d27~2",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/IncludeContractChecker.php:665-666"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::includerTopLevelVars#30aae56410",
@@ -10250,14 +9534,6 @@
 			"at": "src/Latte/Includes/OrphanTemplates.php:145-145"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\OrphanTemplates::certain#f47102219e~2",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/OrphanTemplates.php:127-127"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\OrphanTemplates::renderedRoots#addd95336b",
 			"class": "dead",
 			"reason": "The only caller, PreAnalysisIndexBuilder, passes only the facts it put in `$discovered`, and it skips every renderer whose getDiscovery() is null in both loops.",
@@ -10271,14 +9547,6 @@
 			"effort": "M",
 			"priority": 2,
 			"at": "src/Latte/Includes/OrphanTemplates.php:83-83"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ProviderAvailabilityChecker::engineWayDiagnostics#2803382b14",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/ProviderAvailabilityChecker.php:156-174"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ProviderAvailabilityChecker::recordSource#718bfc6046",
@@ -10329,14 +9597,6 @@
 			"at": "src/Latte/Includes/RendererVariables.php:556-556"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::lackingContext#335a9d7ff2",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/RendererVariables.php:339-339"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::opening#11b5aeeb9d",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/RendererVariables.php:519-519"
@@ -10345,22 +9605,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::recordSource#c7b50f219b",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/RendererVariables.php:540-542"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::resolve#379b00533f",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/RendererVariables.php:153-156"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::resolve#f62cfdd23a",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/RendererVariables.php:130-130"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\SiteScopeStore::firstSlicePath#23436f95bc",
@@ -10403,14 +9647,6 @@
 			"at": "src/Latte/Includes/TagArgument.php:70-70"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::autoLayoutApplies#3ed602a41d",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:581-581"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::autoLayoutApplies#9000bf8739",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/TemplateEdgeIndex.php:574-574"
@@ -10419,14 +9655,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::canonicalDiscoveryEdges#0243b97418",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/TemplateEdgeIndex.php:543-543"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::collectExtenderBlockOrigins#0dcf030194",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:644-644"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::collectExtenderBlockOrigins#13a814567b",
@@ -10454,65 +9682,9 @@
 			"at": "src/Latte/Includes/TemplateEdgeIndex.php:286-286"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::readAndExtract#2443620533",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:692-693"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::targetExists#a379c9f73d",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/TemplateEdgeIndex.php:268-268"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::targetExists#a379c9f73d~2",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:263-263"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::checkAggregate#c6386bce47",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:177-177"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::checkRenderers#677835249e",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:249-249"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::checkTemplateTypeMismatch#10323671d1",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:298-298"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::checkTemplateTypeRequired#4855f2b099",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:330-339"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::conventionNameRoots#963d055a14",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:674-697"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::conventionNameRoots#fc4e649f13",
@@ -10530,22 +9702,6 @@
 			"at": "src/Latte/Includes/TemplateTypeChecker.php:805-805"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::liveTemplates#c212566005",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:591-591"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::missingByHost#99c1356e97",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:363-363"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::recordSource#b902a6d933",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/TemplateTypeChecker.php:789-791"
@@ -10561,49 +9717,9 @@
 			"at": "src/Latte/Includes/TemplateTypeChecker.php:630-630"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::shortClassName#b87086f644",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:711-713"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::unreachableIncludersTip#b675aecc92",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/TemplateTypeChecker.php:546-546"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\VarTypePlacementChecker::checkPlacement#049eb21725",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/VarTypePlacementChecker.php:90-90"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\VarTypePlacementChecker::checkPlacement#788b335bdb",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/VarTypePlacementChecker.php:94-102"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\VarTypePlacementChecker::checkPlacement#cf4521a96d",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/VarTypePlacementChecker.php:122-126"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\VarTypePlacementChecker::listVariables#055da2343a",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Includes/VarTypePlacementChecker.php:134-134"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Locator\\LocatorCall::getArgument#1429576247",
@@ -10636,14 +9752,6 @@
 			"at": "src/Latte/Parser/LatteRoutingParser.php:179-183"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Parser\\LatteRoutingParser::scopeClasses#bfc0d5a68d",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Parser/LatteRoutingParser.php:384-384"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\AnalysisPipeline::dump#e052637681",
 			"class": "unclassified",
 			"at": "src/Latte/Postprocess/AnalysisPipeline.php:175-177"
@@ -10664,14 +9772,6 @@
 			"at": "src/Latte/Postprocess/CallableTargetResolution.php:159-159"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\CallableTargetResolution::resolveDefaultTarget#0dee07a69a",
-			"class": "covered-on",
-			"profiles": [
-				"latte30"
-			],
-			"at": "src/Latte/Postprocess/CallableTargetResolution.php:64-64"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\CallableTargetResolution::resolveDefaultTarget#8014d8f812",
 			"class": "unclassified",
 			"at": "src/Latte/Postprocess/CallableTargetResolution.php:84-84"
@@ -10687,54 +9787,14 @@
 			"at": "src/Latte/Postprocess/DeclarationInjector.php:468-468"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::applyBlockParams#b56b6373f7",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/DeclarationInjector.php:981-981"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::applyBlockParams#c64d3e0d86",
 			"class": "unclassified",
 			"at": "src/Latte/Postprocess/DeclarationInjector.php:993-994"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::applyBlockParams#ef63834462",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/DeclarationInjector.php:964-967"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::applyParameterList#135b802a56",
 			"class": "unclassified",
 			"at": "src/Latte/Postprocess/DeclarationInjector.php:1170-1170"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::buildPropPlan#66d9c023d5",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/DeclarationInjector.php:1512-1512"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::capturedBlockArgTypes#4edb72fe27",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/DeclarationInjector.php:1072-1072"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::capturedBlockArgTypes#d2ff05b68b",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/DeclarationInjector.php:1064-1065"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::cloneMainPerContext#f582f7839b",
@@ -10767,25 +9827,9 @@
 			"at": "src/Latte/Postprocess/DeclarationInjector.php:1101-1101"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::findInsertIndex#f9ddd18f2b",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/DeclarationInjector.php:1466-1466"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::flatUnion#85cd2617ec",
 			"class": "unclassified",
 			"at": "src/Latte/Postprocess/DeclarationInjector.php:601-601"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::inject#1aabb0e89d",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/DeclarationInjector.php:189-189"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\DeclarationInjector::inject#a14477addf",
@@ -10873,33 +9917,9 @@
 			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:273-273"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildAnchor#8ccef6e538",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:255-262"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildArgItems#f2923e88c4",
 			"class": "unclassified",
 			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:511-511"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildBlockAnchor#4666114616",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:308-322"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildBlockArgItems#69dc804388",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:449-464"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildBlockArgItems#9420f0001c",
@@ -10907,25 +9927,9 @@
 			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:458-458"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildImportedBlockManifest#23c77277d1",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:416-427"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildManifest#969c8e6986",
 			"class": "unclassified",
 			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:487-487"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildSameFileBlockManifest#900de660b0",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:372-391"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::inject#5373d97345",
@@ -10933,41 +9937,9 @@
 			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:125-125"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::injectIntoMethod#b07223fed6",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:217-217"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::insertAtEnd#08fe71d14e",
 			"class": "unclassified",
 			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:675-676"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::insertAtEnd#89bbc3607e",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:665-676"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::matchClone#34f16906c3",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:184-184"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::ownDefineParamsFor#b2757721af",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:435-435"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::parseExpr#e356a0b72d",
@@ -11658,14 +10630,6 @@
 			"at": "src/Latte/Postprocess/Eliminator/FormsMacroEliminator.php:556-558"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\FormsMacroEliminator::rebuildPartGetter#463f7b3dd0",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/Eliminator/FormsMacroEliminator.php:888-888"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\IteratorEliminator::markTrailingIncrement#829a9d79d2",
 			"class": "missing-test",
 			"reason": "unit EliminatorRun case: Latte 2 family `$iterations = 0; foreach ($a as $b) { echo $b; }` (loop body not ending with $iterations++) is not marked",
@@ -11729,14 +10693,6 @@
 			"at": "src/Latte/Postprocess/Eliminator/PatternSet.php:60-60"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\PrologEliminator::isExtendsGuard#e088d728c5",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/Eliminator/PrologEliminator.php:93-93"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\PrologEliminator::isOverwriteWarningForeach#f1c071c943",
 			"class": "missing-test",
 			"reason": "template `{if $c}{foreach $items as $i}{$i}{/foreach}{/if}` (if wrapping only a foreach not over array_intersect_key) must stay — pins that user code is not dropped as the overwrite warning",
@@ -11751,14 +10707,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Latte/Postprocess/Eliminator/PrologEliminator.php:124-124"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\PrologEliminator::leaveNode#40c14bd029",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/Eliminator/PrologEliminator.php:65-65"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\UiMacroEliminator::matchDynamicGetComponent#0fa20a0ef3",
@@ -11838,14 +10786,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Latte/Postprocess/Eliminator/UiMacroEliminator.php:285-285"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\UiMacroEliminator::matchIsObjectIfElse#6828874fb6~4",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/Eliminator/UiMacroEliminator.php:273-273"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\UiMacroEliminator::matchNotIsObjectAssign#edd6a2bd79",
@@ -12061,15 +11001,6 @@
 			"at": "src/Latte/Postprocess/ProviderMacroScanner.php:111-111"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ProviderMacroScanner::classifyMethodCall#a1844598a7",
-			"class": "covered-on",
-			"profiles": [
-				"latte30",
-				"php74"
-			],
-			"at": "src/Latte/Postprocess/ProviderMacroScanner.php:135-135"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ProviderMacroScanner::lineOf#17c94aa035",
 			"class": "unclassified",
 			"at": "src/Latte/Postprocess/ProviderMacroScanner.php:159-161"
@@ -12080,53 +11011,14 @@
 			"at": "src/Latte/Reflection/LatteTemplateSourceLocator.php:152-167"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\GenericCallerVariableRule::processNode#3bb77277bb",
-			"class": "defensive",
-			"reason": "Same as MethodCallIndex::locationOf(): a collected site the index does not hold comes only from result-cached collected data outliving a change of the calling file.",
-			"priority": 3,
-			"at": "src/Latte/Rule/GenericCallerVariableRule.php:64-64"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteConventionNameCollector::processNode#7e43375f3f",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/LatteConventionNameCollector.php:70-70"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::contextForScope#06e405f094",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:872-877"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeChain#388f5176af",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:882-888"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeFactlessClass#cdafbb36c8",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:755-755"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeHarvestEntries#3b738a725d",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:812-812"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeNames#6203baa6a7",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:833-833"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeRenderContexts#50a101da92",
@@ -12159,22 +11051,6 @@
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:461-461"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeTemplateEntries#e056e5b020",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:851-859"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeUnion#a27e16583e",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:896-910"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeUnion#f83ab6b639",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:901-901"
@@ -12183,14 +11059,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpCustoms#2fd3a1a22f",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:265-265"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpCustoms#4cea163398",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:278-281"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpCustoms#5db89baff0",
@@ -12203,49 +11071,9 @@
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:278-278"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpIncluders#6121c6bee9",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:192-216"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpRenderFacts#cba9b4ae7a",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:392-392"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpRenderFacts#f3ebd7f94e",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:315-315"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpVarOrigin#c3dfa5b1e0",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:221-247"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::processNode#50554ec6a1",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:173-173"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::processNode#abc297119f",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:180-180"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDiagnosticRule::constantStringArg#46d480b29a",
@@ -12368,14 +11196,6 @@
 			"at": "src/Latte/Rule/LatteVarTypeExpressionRule.php:170-182"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteVarTypeExpressionRule::processForeach#7ff7415259",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/LatteVarTypeExpressionRule.php:151-205"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteVarTypeExpressionRule::processForeach#c8e379f384",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/LatteVarTypeExpressionRule.php:163-164"
@@ -12394,22 +11214,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\PathVariableRule::processNode#89b166a6db",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/PathVariableRule.php:73-73"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::check#a0307fbe17",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:92-115"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isAtLeastMaybeSuperTypeOfVarType#31db01baa7",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:216-223"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isAtLeastMaybeSuperTypeOfVarType#fb4862c2d8",
@@ -12432,14 +11236,6 @@
 			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:175-175"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperType#942bcd3461",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:187-191"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperType#ac65b91281",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:165-169"
@@ -12448,14 +11244,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperType#c6c7920406",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:181-181"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperTypeOfExpr#34a16c48d5",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:134-134"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperTypeOfExpr#8191ae385c",
@@ -12678,198 +11466,14 @@
 			"at": "src/Latte/Type/FormHelperObjectReturnTypeExtension.php:42-42"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\ExtractedFacts::lazy#b9077a6ee8",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/ExtractedFacts.php:54-54"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\ConfiguredParser::contentType#0002f2ecd6",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/ConfiguredParser.php:36-36"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\ConfiguredParser::create#fa30bf37e5",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/ConfiguredParser.php:21-31"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\ConfiguredParser::settings#3b0205712f",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/ConfiguredParser.php:44-44"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::blockNameWord#853999719a",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:771-771"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::describeAnchor#e8a7636358",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:473-540"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::doScan#c34b0c4484",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:78-253"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::empty#31bb65886f",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:796-796"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::findForeachAttribute#004f4e4e3f",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:568-568"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::findForeachAttribute#e7e2f82bc9",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:552-568"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::isDynamicName#c72014ba6c",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:777-777"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::isNameBoundBefore#2c0e466843",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:355-387"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::isNameBoundBefore#4b72637562",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:370-370"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::keepsHead#dd991f6044",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:258-260"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::nextAnchorIndex#a122672251",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:446-464"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::popClosedBodies#59a3a8d68c",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:760-764"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::resolvePlacements#e3b8a95c42",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:292-340"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scan#7c4c098ea4",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:59-73"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scanAssignedNames#3dcc6f251d",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:406-438"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scanDefine#8361b2f131",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:727-748"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scanFirstVariable#7b9fd5cdfa",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:621-624"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scanForeachBindings#ae2f6e094d",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:576-616"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scanParameters#2e3abc5e2b",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:702-719"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scanSimpleAssignTarget#21a8be65eb",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:629-639"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scanTypePrefix#51b4716b4b",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:782-791"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scanVarDeclarations#5fa677388f",
@@ -12882,22 +11486,6 @@
 			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:669-669"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scanVarDeclarations#b0c5335dc4",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:647-694"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scanVarType#62a6b19ab6",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:268-276"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::scanVarType#cbd0473a89",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:273-273"
@@ -12908,33 +11496,9 @@
 			"at": "src/Latte/Version/Latte2/DeterministicCacheMacro.php:34-34"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::addReference#2365fc5180",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:388-435"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::addReference#adc97b39df",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:426-426"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::applyAttribute#2e515b5a3b",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:212-266"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::applyMacro#87f9e297c8",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:286-345"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::closeElement#4ef66d0745",
@@ -12942,174 +11506,14 @@
 			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:513-513"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::closeElement#abfb775232",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:511-519"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::closeHtmlFrames#50275ebb89",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:531-533"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::elementName#59308c3831",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:502-502"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::firstLiteral#b061119ca3",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:552-554"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::firstWord#f84ce58807",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:545-547"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::namePattern#60b7204918",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:573-597"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::openForm#1d74cdbf71",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:366-366"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::openForm#d5a5cac875",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:363-377"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::openGuard#2285a19615",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:484-484"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::openGuard#5e42676892",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:463-488"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::recordElementRef#3a8a5624f1",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:444-445"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::scan#e2a07eb43f",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:101-194"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::singlePattern#218cb51d59",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:566-566"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\FormSiteScanner::singleWord#a8780888c2",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/FormSiteScanner.php:561-561"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\Latte2Adapter::bareEngineCallables#9f9f6f7c5c",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/Latte2Adapter.php:91-96"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\Latte2Adapter::compile#63a222d2e8",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/Latte2Adapter.php:50-53"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\Latte2Adapter::defaultCallables#78f28a3d79",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/Latte2Adapter.php:115-131"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\Latte2Adapter::extractFacts#769bd7faab",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/Latte2Adapter.php:58-63"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\Latte2Adapter::factsSalt#d28d7a372c",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/Latte2Adapter.php:68-68"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\Latte2Adapter::lineMarkerPattern#aa04e98f1f",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/Latte2Adapter.php:73-73"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\Latte2Adapter::lowered#6345a1dea1",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/Latte2Adapter.php:105-110"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\Latte2Adapter::parseTagArguments#135887febd",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/Latte2Adapter.php:139-139"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\Latte2EngineReader::macroClassesByName#b9f050e3b0",
@@ -13122,97 +11526,9 @@
 			"at": "src/Latte/Version/Latte2/Latte2EngineReader.php:117-117"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::attemptTokens#1eea8c16b5",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/LatteCompiler.php:269-283"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::caseMismatchScanner#53cb315c79",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/LatteCompiler.php:90-96"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::compile#569a85a528",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/LatteCompiler.php:106-140"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::createCompiler#4294f70a9d",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/LatteCompiler.php:298-312"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::doCompile#382dfaf119",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte2/LatteCompiler.php:252-255"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::doCompile#b8cdab13ee",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/LatteCompiler.php:145-255"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::harvestSalt#00033c38f2",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/LatteCompiler.php:101-101"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::hasClosingTag#d25e2c374f",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/LatteCompiler.php:290-290"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::installHarvestedMacroSets#5009479b27",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/LatteCompiler.php:356-397"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::matchUnknownName#4c061958b7",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/LatteCompiler.php:403-415"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::recoverLine#434905723c",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/LatteCompiler.php:420-420"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\LatteCompiler::tagUses#c6bf40c6e5",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/LatteCompiler.php:321-342"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\MacroTokensArguments::classified#59de8e1e1a",
@@ -13225,65 +11541,9 @@
 			"at": "src/Latte/Version/Latte2/MacroTokensArguments.php:129-129"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::blockFromSite#e2e52cdc34",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:283-297"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::classifyLiteralType#52e6135e92",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:424-424"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::classifyLiteralType#881dcc0758",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:423-448"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::dequote#124fd9a136",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:453-458"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::doExtract#33e4efd691",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:53-164"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::empty#0b471e500f",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:463-463"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::extract#df53343e6c",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:45-47"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::extractIncludeTarget#0b9f97f382",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:191-271"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::extractIncludeTarget#631dee5807",
@@ -13301,54 +11561,14 @@
 			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:227-227"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::layoutModeFor#c12a775643",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:176-186"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::scanBlockOrDefineName#c0099a2662",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:302-305"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::scanBlockVarType#5dd2ba89ec",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:415-415"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::scanBlockVarType#69db7c3fa1",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:410-418"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::scanTopLevelDefaultNames#332a04a1e7",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:378-379"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::scanTopLevelDefaultNames#3ae7bfb776",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:365-397"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::scanTopLevelVarLiterals#7bd0c67373",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/TemplateFactExtractor.php:313-351"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\TemplateFactExtractor::scanTopLevelVarLiterals#b6e121922d",
@@ -13486,49 +11706,9 @@
 			"at": "src/Latte/Version/Latte3/Latte3Compiler.php:387-387"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte3\\Latte3Compiler::functionCallLines#0acf1e35df",
-			"class": "covered-on",
-			"profiles": [
-				"latte30"
-			],
-			"at": "src/Latte/Version/Latte3/Latte3Compiler.php:525-525"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte3\\Latte3Compiler::functionCallLines#99dcf52e15",
-			"class": "covered-on",
-			"profiles": [
-				"latte30"
-			],
-			"at": "src/Latte/Version/Latte3/Latte3Compiler.php:532-533"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte3\\Latte3Compiler::functionCallLines#c155b19be9",
-			"class": "covered-on",
-			"profiles": [
-				"latte30"
-			],
-			"at": "src/Latte/Version/Latte3/Latte3Compiler.php:527-527"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte3\\Latte3Compiler::generate#213c30138c",
-			"class": "covered-on",
-			"profiles": [
-				"latte30"
-			],
-			"at": "src/Latte/Version/Latte3/Latte3Compiler.php:226-236"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte3\\Latte3Compiler::generate#30586ccfa0",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte3/Latte3Compiler.php:203-203"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte3\\Latte3Compiler::generate#3f4d663c64",
-			"class": "covered-on",
-			"profiles": [
-				"latte30"
-			],
-			"at": "src/Latte/Version/Latte3/Latte3Compiler.php:240-253"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte3\\Latte3Compiler::generate#98df6c56f9",
@@ -13554,14 +11734,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte3\\Latte3EngineReader::filterLoaders#f79dd0a47f",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte3/Latte3EngineReader.php:87-87"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte3\\Latte3EngineReader::withRuntimeExtensions#320f86addb",
-			"class": "covered-on",
-			"profiles": [
-				"latte30"
-			],
-			"at": "src/Latte/Version/Latte3/Latte3EngineReader.php:146-146"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte3\\NodeFormSiteCollector::openGuard#f600270543",
@@ -14480,62 +12652,6 @@
 			"key": "OriPhpstan\\Nette\\Support\\MagicProperties::setter#fc75e35e2b",
 			"class": "unclassified",
 			"at": "src/Support/MagicProperties.php:63-63"
-		},
-		{
-			"key": "file:src/Latte/Version/Latte2/CaseMismatchScanner.php",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/CaseMismatchScanner.php"
-		},
-		{
-			"key": "file:src/Latte/Version/Latte2/DeterministicCacheMacro.php",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/DeterministicCacheMacro.php"
-		},
-		{
-			"key": "file:src/Latte/Version/Latte2/Latte2EngineReader.php",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/Latte2EngineReader.php"
-		},
-		{
-			"key": "file:src/Latte/Version/Latte2/MacroPairing.php",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/MacroPairing.php"
-		},
-		{
-			"key": "file:src/Latte/Version/Latte2/MacroTokensArguments.php",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/MacroTokensArguments.php"
-		},
-		{
-			"key": "file:src/Latte/Version/Latte2/PassthroughMacro.php",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/PassthroughMacro.php"
-		},
-		{
-			"key": "file:src/Latte/Version/Latte2/RecordingCompiler.php",
-			"class": "covered-on",
-			"profiles": [
-				"php74"
-			],
-			"at": "src/Latte/Version/Latte2/RecordingCompiler.php"
 		}
 	]
 }
