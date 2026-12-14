@@ -94,13 +94,13 @@ final class DiscoveryStoreInvalidationTest extends BaseTestCase
 			// across every run, so they pin output identity just as well as a clean fixture would
 			// (guarding them away would turn the setFile write conditional and destroy the very
 			// record this test exists to move).
-			$expectedOutput = (InstalledVersionsGuard::satisfies('nette/application', '<3.2')
+			// The unrelated template is an orphan: its variables are not reported.
+			$expectedOutput = InstalledVersionsGuard::satisfies('nette/application', '<3.2')
 				? "$relSrc/ScratchRenderer.php:9:"
 					. "Cannot call method render() on Nette\\Application\\UI\\Template|stdClass.\n"
 					. "$relSrc/ScratchTemplateBase.php:8:"
 					. "Cannot call method setFile() on Nette\\Application\\UI\\Template|stdClass.\n"
-				: '')
-				. "$relSrc/unrelated.latte:1:Undefined variable: \$undefinedVar\n";
+				: "(no errors)\n";
 
 			$run1 = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir);
 			self::assertSame(

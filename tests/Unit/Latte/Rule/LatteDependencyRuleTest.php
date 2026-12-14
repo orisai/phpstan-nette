@@ -47,6 +47,7 @@ final class LatteDependencyRuleTest extends BaseTestCase
 				LatteTemplateValueExtension::TEMPLATE_FACTORY,
 				LatteTemplateValueExtension::neighbourhoodKey('c.latte'),
 				LatteTemplateValueExtension::harvestHostKey('c.latte'),
+				LatteTemplateValueExtension::orphanKey('c.latte'),
 			],
 			$values,
 		);
@@ -70,7 +71,7 @@ final class LatteDependencyRuleTest extends BaseTestCase
 	{
 		[$values, $files] = $this->track(false, $this->dir . '/c.latte');
 
-		self::assertCount(4, $values);
+		self::assertCount(5, $values);
 		self::assertSame([$this->dir . '/a.latte', $this->dir . '/b.latte'], $files);
 	}
 

@@ -135,7 +135,7 @@ PHP);
 			'part.latte:1 binaryOp.invalid Binary operation "+" between \'a\' and 1 results in an error.',
 			'part.latte:1 ' . self::ORPHAN . ' | Included only from templates that are themselves unreachable: src/includer.latte.',
 			'syntax.latte:1 ' . self::ORPHAN,
-			'syntax.latte:2 orisai.nette.latte.parseError',
+			'syntax.latte orisai.nette.latte.parseError',
 			'typed.latte:1 ' . self::ORPHAN,
 			'typed.latte:2 variable.undefined Undefined variable: $z',
 			'uncalled.latte:1 ' . self::ORPHAN . ' | It is rendered only by Uncalled::show(), which no call that may run enters.',
@@ -174,18 +174,24 @@ PHP);
 
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			if (in_array($message['identifier'], ['shipmonk.deadMethod', 'shipmonk.deadProperty'], true)) {
+			// nette/application 3.1's template property is `Template|stdClass`, which a call on it is told.
+			if (in_array(
+				$message['identifier'],
+				['shipmonk.deadMethod', 'shipmonk.deadProperty', 'method.nonObject'],
+				true,
+			)) {
 				continue;
 			}
 
 			$tip = $message['identifier'] === 'orisai.nette.latte.orphanTemplate'
 				? $this->project->tipOf($message['file'], $message['line'], $message['message'])
 				: null;
-			$text = $message['identifier'] === 'orisai.nette.latte.parseError'
-				? ''
-				: ' ' . $message['message'] . ($tip === null ? '' : ' | ' . $tip);
-			$findings[] = str_replace($this->project->path('src') . '/', '', $message['file']) . ':' . $message['line']
-				. ' ' . $message['identifier'] . $text;
+			// The line of a parse error is where the Latte version notices it.
+			$parseError = $message['identifier'] === 'orisai.nette.latte.parseError';
+			$findings[] = str_replace($this->project->path('src') . '/', '', $message['file'])
+				. ($parseError ? '' : ':' . $message['line'])
+				. ' ' . $message['identifier']
+				. ($parseError ? '' : ' ' . $message['message'] . ($tip === null ? '' : ' | ' . $tip));
 		}
 
 		sort($findings);
