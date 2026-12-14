@@ -12,13 +12,10 @@ use function dirname;
 use function str_replace;
 use const PHP_BINARY;
 
-// Real-app-style spawn (production wiring, not PipelineFactory): proves the harvested-MACRO
-// consumption end to end - a fixture engine-loader registers the real vendor gettext macro set
-// (h4kuna\Gettext\Macros\Gettext, the same class GettextLatteExtension installs in production),
-// and the spawned analysis run must compile {_}/{g_}/{ng_}/{dg_}/{dng_} through that real macro
-// code (no orisai.nette.latte.unknownMacro) while an unrelated, genuinely unregistered macro name keeps
-// reporting exactly what it reports today (passthrough stays the fallback).
 /**
+ * The real gettext macro set an engine-loader registers compiles its tags in a spawned run; an unregistered macro stays
+ * unknown.
+ *
  * @group latte2
  */
 final class HarvestedGettextMacroIntegrationTest extends BaseTestCase

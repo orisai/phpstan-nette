@@ -8,7 +8,7 @@ use function in_array;
 use function is_string;
 use function strncmp;
 
-// A finding whose explanation is its tip, as one line: the message and, after ` | `, the tip.
+/** A finding whose explanation is its tip, as one line: the message and, after ` | `, the tip. */
 final class OwnTip
 {
 

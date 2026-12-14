@@ -24,8 +24,10 @@ use function get_debug_type;
 use function is_array;
 use const PHP_VERSION_ID;
 
-// What the values of a form are on the installed nette/forms, as the Forms analysis types them. The forms are run in
-// Fixtures/ParityForms, outside static analysis, which would otherwise judge the very calls asserted here.
+/**
+ * What the values of a form are on the installed nette/forms, as the Forms analysis types them, the forms run from
+ * Fixtures/ParityForms outside static analysis.
+ */
 final class FormValuesParityTest extends BaseTestCase
 {
 
@@ -160,10 +162,10 @@ final class FormValuesParityTest extends BaseTestCase
 		self::assertSame(['second'], ParityForms::replicatorRowAfterSetFactory());
 	}
 
-	// The modifiers the forms domain on the tracing core models (Forms\Tracing\FormsTraceHooks): a required rule set
-	// unconditionally (setRequired() with anything but false, an addRule(Form::Filled)) and not inside a condition,
-	// omission as setOmitted() decides or setDisabled() where it is not set, null for an empty nullable text, and the
-	// tracker field only for a form given a name.
+	/**
+	 * The modifiers the forms domain on the tracing core models (Forms\Tracing\FormsTraceHooks): required, omitted,
+	 * disabled, nullable text and the tracker field.
+	 */
 	public function testTheModifiersTheFormsDomainModels(): void
 	{
 		self::assertSame(

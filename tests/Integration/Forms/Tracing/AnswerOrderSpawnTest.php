@@ -12,16 +12,10 @@ use function preg_quote;
 use function sort;
 use function str_replace;
 
-// No answer depends on which ran first (the owner's ruling of 2026-11-28): one project analysed in one process and by
-// several workers, with its files in one order and in the other, reports the same, and so does the warm run after
-// each. Two controls each holding the other as a child (`peer`), whose forms' builders read the peer's form
-// (`$this['peer']['form']['count']`, typed by the peer's form shape): a cycle of two questions, which form is asked first
-// following the file order. Computed first, the asked form would read its peer computed with itself cut, where `count`
-// is known; settled, each is computed with the other cut, so `count` is a control of the open form and the write and
-// the read in `go()` are of any control value, in every order (a nette/forms line may spell the values differently, all
-// variants of a line alike). And a form a handler hands to a helper. Each control renders a template with a variable
-// typed by the peer's form, so the render facts reuse an answer of the cycle, computed with the other member cut, on
-// every computation: they are computed once, not again and again with no question open (the hang of 2026-11-29).
+/**
+ * No answer depends on which ran first: a cycle of two forms, analysed in one process and by workers in either file
+ * order, reports the same, warm as cold, and its render facts are computed once.
+ */
 final class AnswerOrderSpawnTest extends BaseTestCase
 {
 

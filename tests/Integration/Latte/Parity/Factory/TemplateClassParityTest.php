@@ -16,8 +16,10 @@ use Tests\OriPhpstan\Nette\Integration\Latte\Parity\Factory\Fixtures\ClassProbeT
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureBridgeLatteFactory;
 
-// The template class a control's template is, on the installed nette/application: the class the template-class
-// candidates of the render facts name.
+/**
+ * The class a control's template is on the installed nette/application, the one the template-class candidates of the
+ * render facts name.
+ */
 final class TemplateClassParityTest extends BaseTestCase
 {
 
@@ -46,7 +48,7 @@ final class TemplateClassParityTest extends BaseTestCase
 		);
 	}
 
-	// An ancestor's override the class's own override does not call never runs: its class is not created.
+	/** An ancestor's override the class's own override does not call never runs: its class is not created. */
 	public function testAnOverriddenAncestorOverrideNotCalledCreatesNothing(): void
 	{
 		$template = $this->templateOf(new ClassProbeOverridingControl());
@@ -55,7 +57,7 @@ final class TemplateClassParityTest extends BaseTestCase
 		self::assertInstanceOf(DefaultTemplate::class, $template);
 	}
 
-	// A declared $template type is the author's binding, not what runs: the convention and the factory choose the class.
+	/** A declared $template type does not choose the class: the convention and the factory do. */
 	public function testADeclaredTemplateTypeDoesNotChooseTheClass(): void
 	{
 		$template = $this->templateOf(new ClassProbeDeclaredControl());

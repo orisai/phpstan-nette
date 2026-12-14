@@ -8,9 +8,9 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 use function sort;
 
-// The project engine's content type and its parser's default syntax are what a template compiles under; the
-// template's own {syntax} still switches it, as Latte lets it.
 /**
+ * A template compiles under the project engine's content type and default syntax; its own {syntax} still switches it.
+ *
  * @group latte2
  */
 final class HarvestedEngineSettingsSpawnTest extends BaseTestCase

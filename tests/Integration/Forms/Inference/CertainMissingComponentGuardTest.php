@@ -19,34 +19,40 @@ use function substr;
 use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 
-// Every certain missing component of the Forms fixtures, with why the shape it is judged against is complete for the
-// object read. A new certain finding has to say which of these it is; a read in a handler or another method whose shape
-// is complete for none of these reasons must be the possibly tier.
+/**
+ * Every certain missing component of the Forms fixtures, with why its shape is complete for the object read; any other
+ * read must be the possibly tier.
+ */
 final class CertainMissingComponentGuardTest extends BaseTestCase
 {
 
-	// The read follows the adds in the method building the form, at the time it runs.
+	/** The read follows the adds in the method building the form, at the time it runs. */
 	private const BUILDER = 'builder';
 
-	// A read of a component (`$this['form']`, `$control['form']`, a local assigned one) is the shape of its
-	// createComponent<Name>() factory with the adds of other code folded in.
+	/**
+	 * A read of a component is the shape of its createComponent<Name>() factory with the adds of other code folded in.
+	 */
 	private const COMPONENT_READ = 'component read';
 
-	// A handler registered by a createComponent<Name>() factory returning the form: the same folded shape.
+	/** A handler registered by a createComponent<Name>() factory returning the form: the same folded shape. */
 	private const FACTORY_HANDLER = 'handler of a factory';
 
-	// A read the traced shape answers (`forms.internals.tracedShapes`): a handler given the form a factory appends it
-	// to and hands to nothing else, a component a generated factory creates as its declared class built by its constructor,
-	// a private method given the closed forms its calls on `$this` hand it, from the call to the end of the calling method,
-	// a local of a method at the read (the form the paths reaching the read hold).
+	/**
+	 * A read the traced shape answers (`forms.internals.tracedShapes`): handlers, generated factories, private methods
+	 * given closed forms and locals at the read.
+	 */
 	private const TRACED = 'traced';
 
-	// A handler's parameter is the object it was registered on, at a position the event passes it at, and so is what the
-	// handler hands to the helpers it calls (the owner's ruling of 2026-11-28).
+	/**
+	 * A handler's parameter is the object it was registered on, and so is what the handler hands to the helpers it
+	 * calls.
+	 */
 	private const HANDLER_SENDER = 'handler sender';
 
-	// A read on a presenter or control of a name nothing can add to an object of its class (Component\Adds), a child
-	// read never being a presenter (ruling of 2026-11-25).
+	/**
+	 * A read on a presenter or control of a name nothing can add to an object of its class (Component\Adds); a child
+	 * read is never a presenter.
+	 */
 	private const NO_OUTSIDE_ADD = 'no outside add';
 
 	private const IDENTIFIERS = [
@@ -162,10 +168,10 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 
-	// A form class building itself in its constructor (and its parent's), a trait, a helper, a static factory, a generated
-	// factory, a handler typed as the plain form, a closure capturing the form, a form attached elsewhere: certain only in
-	// the handler of a createComponent<Name>() factory. A name the form holds on some paths only (`late`) is possibly
-	// missing; the names the traced shape of a trait, a helper, a static factory or a generated factory holds are not.
+	/**
+	 * A handler read is certain only in the handler of a createComponent<Name>() factory; a name held on some paths
+	 * only is possibly missing.
+	 */
 	public function testAHandlerReadIsCertainOnlyWhereTheShapeIsCompleteForTheObjectRead(): void
 	{
 		$fixture = 'Unit/Forms/Inference/Fixtures/Rule/HandlerContextExistence.php';

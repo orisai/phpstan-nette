@@ -10,10 +10,10 @@ use function in_array;
 use function sort;
 use function str_replace;
 
-// A template locator an application registers tells the tracer which templates a call of a library renders: the
-// located template is rendered with the call's parameters, a located file that does not exist is reported at the
-// call, a name the locator cannot read links every template of its pattern as possibly rendered, and a call it
-// cannot locate is reported as opaque.
+/**
+ * A template locator an application registers tells the tracer which templates a library call renders, and what it
+ * cannot locate is reported.
+ */
 final class TemplateLocatorSpawnTest extends BaseTestCase
 {
 

@@ -9,8 +9,7 @@ use function in_array;
 use function sort;
 use function str_replace;
 
-// A template nothing live renders reports the orphan finding and what holds however it is rendered, never what a
-// renderer or an includer would decide.
+/** A template nothing live renders reports the orphan finding and what holds however it is rendered. */
 final class OrphanTemplateSpawnTest extends BaseTestCase
 {
 

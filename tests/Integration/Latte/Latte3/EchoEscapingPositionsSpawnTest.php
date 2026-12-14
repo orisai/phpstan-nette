@@ -8,10 +8,10 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 
-// The value printed in <title>, <textarea>, an HTML document attribute (srcdoc) and a URL attribute reaches echo
-// with its own type, whichever escaping the installed Latte 3.1 emits there: escapeRcData(), formatSrcdocAttribute(),
-// escapeHtmlAttr() and the null-safe URL check since 3.1.8.
 /**
+ * A value printed in <title>, <textarea>, srcdoc and a URL attribute reaches echo with its own type under Latte 3.1's
+ * escaping.
+ *
  * @group latte31
  */
 final class EchoEscapingPositionsSpawnTest extends BaseTestCase

@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Doubles\Component\Adds;
 use Nette\Application\UI\Control;
 use Nette\ComponentModel\IContainer;
 
-// A grid outside first-party code whose constructor adds it to the container it is given, as a vendor data grid does.
+/** A grid outside first-party code whose constructor adds it to the container it is given, as a vendor data grid does. */
 class VendorGrid extends Control
 {
 

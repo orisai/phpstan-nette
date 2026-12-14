@@ -8,9 +8,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function implode;
 use function is_file;
 
-// A template a locator names created, deleted and renamed, and the locator itself edited: the facts read the
-// located file's existence and the locator's source, so each edit re-analyses the calling class and the templates
-// it reaches, and a cold run agrees with the warm one.
+/**
+ * A located template created, deleted and renamed, and the locator edited, each re-analyse the calling class and its
+ * templates.
+ */
 final class TemplateLocatorInvalidationTest extends LatteInvalidationMatrixCase
 {
 

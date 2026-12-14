@@ -10,7 +10,7 @@ final class NamedChildrenFixture extends Control
 
 	public bool $flag = false;
 
-	// offsetUnset() removes the child, and removeComponent() sets its parent to null.
+	/** offsetUnset() removes the child, and removeComponent() sets its parent to null. */
 	public function anUnsetChildIsDetached(): void
 	{
 		$container = new Control();
@@ -20,7 +20,7 @@ final class NamedChildrenFixture extends Control
 		$child->getPresenter();
 	}
 
-	// The child read back by name is the one object the container holds, so removing it detaches that object.
+	/** The child read back by name is the one object the container holds, so removing it detaches that object. */
 	public function aRemovedChildReadByNameIsDetached(): void
 	{
 		$child = new Control();
@@ -29,7 +29,7 @@ final class NamedChildrenFixture extends Control
 		$child->getPresenter();
 	}
 
-	// The factory the unset's lazy read runs creates the child, which the unset removes again.
+	/** The factory the unset's lazy read runs creates the child, which the unset removes again. */
 	public function aChildItsFactoryCreatedIsDetachedByTheUnset(): void
 	{
 		$child = $this['made'];
@@ -49,7 +49,7 @@ final class NamedChildrenFixture extends Control
 		$child->getPresenter();
 	}
 
-	// An unset of a child the container does not hold leaves the component attached elsewhere attached.
+	/** An unset of a child the container does not hold leaves the component attached elsewhere attached. */
 	public function anUnsetOfAnotherNameKeepsTheChildAttached(): void
 	{
 		$container = new Control();
@@ -59,7 +59,7 @@ final class NamedChildrenFixture extends Control
 		$child->getPresenter();
 	}
 
-	// Iterating the children yields the components the container holds: each is attached, until it is removed.
+	/** Iterating the children yields the components the container holds: each is attached, until it is removed. */
 	public function iteratedChildrenAreTheHeldOnes(): void
 	{
 		$container = new Control();
@@ -73,7 +73,7 @@ final class NamedChildrenFixture extends Control
 		}
 	}
 
-	// A removed child is not iterated.
+	/** A removed child is not iterated. */
 	public function aRemovedChildIsNotIterated(): void
 	{
 		$container = new Control();

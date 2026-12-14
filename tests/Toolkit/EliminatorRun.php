@@ -12,8 +12,10 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use function assert;
 
-// Runs eliminators over generated PHP the way AnalysisPipeline does (names resolved, one traversal),
-// so a committed Latte 2/3.0/3.1 shape is exercised on any installed Latte.
+/**
+ * Runs eliminators over generated PHP as AnalysisPipeline does, so a committed Latte 2/3.0/3.1 shape is exercised on
+ * any installed Latte.
+ */
 final class EliminatorRun
 {
 
@@ -25,14 +27,14 @@ final class EliminatorRun
 		);
 	}
 
-	// A template class whose main() holds $body, as the generators indent it (tabs, LR alias in scope).
+	/** A template class whose main() holds $body, as the generators indent it (tabs, LR alias in scope). */
 	public static function template(string $body): string
 	{
 		return "<?php\n\nuse Latte\\Runtime as LR;\n\nfinal class T extends Latte\\Runtime\\Template\n{\n"
 			. "\tpublic function main(): void\n\t{\n" . $body . "\n\t}\n}\n";
 	}
 
-	// The same class as the pretty printer emits it after the traversal.
+	/** The same class as the pretty printer emits it after the traversal. */
 	public static function printed(string $body): string
 	{
 		return "<?php\n\nuse Latte\\Runtime as LR;\nfinal class T extends \\Latte\\Runtime\\Template\n{\n"
@@ -44,7 +46,7 @@ final class EliminatorRun
 		return (new Standard())->prettyPrintFile(self::eliminate($php, ...$eliminators));
 	}
 
-	// The eliminators, then ImplicitBindingPruner, which AnalysisPipeline runs after every other pass.
+	/** The eliminators, then ImplicitBindingPruner, which AnalysisPipeline runs after every other pass. */
 	public static function applyPruned(string $php, EliminatorVisitor ...$eliminators): string
 	{
 		return (new Standard())->prettyPrintFile(

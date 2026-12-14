@@ -5,9 +5,10 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function sort;
 
-// An unpacked argument typed by a static helper's declared return reaches the template it is passed to, whose compiled
-// code names no such class: it references the class, so editing the return re-analyses the includer and the included
-// template, nothing else.
+/**
+ * An edit of a static helper's declared return typing an unpacked argument re-analyses the includer and the included
+ * template only.
+ */
 final class CalledArgumentInvalidationTest extends LatteInvalidationMatrixCase
 {
 

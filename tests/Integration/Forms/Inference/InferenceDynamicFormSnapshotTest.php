@@ -23,8 +23,10 @@ use function str_replace;
 use const PHP_BINARY;
 use const PHP_VERSION_ID;
 
-// A form built from configuration rows has an open shape: every forms rule and type on it, in every context, pinned
-// as the full analysis reports it (dumped types and findings).
+/**
+ * A form built from configuration rows has an open shape: every forms rule and type on it, in every context, pinned as
+ * the full analysis reports it.
+ */
 final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 {
 
@@ -37,10 +39,10 @@ final class InferenceDynamicFormSnapshotTest extends FormShapeTestCase
 		);
 	}
 
-	// The snapshot's configuration leaves phpstan/phpstan-nette's component-model extension on, as a user with both
-	// extensions has it. The library's answer alone (the extension off, as the user guide says) differs only in the
-	// getComponent('code') reads phpstan-nette types as mixed~null; the mapped type's two findings of handleSubmitted()
-	// are the library's own (the form has the containers 'extra' and 'lines', DynamicFormDto lacks them).
+	/**
+	 * With phpstan/phpstan-nette's component-model extension off the answer differs only in the getComponent('code')
+	 * reads it types as mixed~null.
+	 */
 	public function testTheLibrarysAnswerAloneDiffersOnlyInTheReadsPhpstanNetteTypes(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);

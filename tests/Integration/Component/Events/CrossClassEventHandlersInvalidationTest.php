@@ -5,8 +5,10 @@ namespace Tests\OriPhpstan\Nette\Integration\Component\Events;
 use Tests\OriPhpstan\Nette\Integration\Latte\Invalidation\LatteInvalidationMatrixCase;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
-// A handler a presenter appends to an event of a grid runs where the grid fires it: the presenter's file is read for
-// the grid's template, so an edit of the handler there settles a warm run on what a cold one reports.
+/**
+ * A handler a presenter appends to an event of a grid runs where the grid fires it; an edit of the handler settles a
+ * warm run on what a cold one reports.
+ */
 final class CrossClassEventHandlersInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -129,8 +131,10 @@ final class CrossClassEventHandlersInvalidationTest extends LatteInvalidationMat
 		);
 	}
 
-	// The append's object is of a class declared in a file nothing else the grid's facts read: its hierarchy decides
-	// whether the append reaches the grid, so the kept classes of the append depend on that file.
+	/**
+	 * The append's object is of a class declared in a file the grid's facts do not otherwise read: the kept classes of
+	 * the append depend on that file.
+	 */
 	public function testAHierarchyEditOfTheAppendedClassReachesTheFiringClass(): void
 	{
 		$this->assertScenario(
@@ -165,8 +169,10 @@ final class CrossClassEventHandlersInvalidationTest extends LatteInvalidationMat
 		);
 	}
 
-	// The append's object is a child of the appending presenter, of the class a generated factory in another file
-	// declares: the tree answer read that file, so the kept classes of the append depend on it.
+	/**
+	 * The append's object is a child of a class a generated factory in another file declares: the kept classes of the
+	 * append depend on that file.
+	 */
 	public function testATreeReadFileEditChangesTheClassOfTheChildAppendedTo(): void
 	{
 		$this->assertScenario(

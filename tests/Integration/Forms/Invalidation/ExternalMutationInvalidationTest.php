@@ -4,9 +4,10 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Invalidation;
 
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
-// Group I - a class other than the builder adds a field to the form through a component access. The
-// consumer reads the form in the builder's own file, so only the fold recording the mutating file
-// re-analyses it after a body-only edit there.
+/**
+ * Group I: a class other than the builder adds a field through a component access, and only the fold recording that
+ * file re-analyses the consumer.
+ */
 final class ExternalMutationInvalidationTest extends FormsInvalidationMatrixCase
 {
 

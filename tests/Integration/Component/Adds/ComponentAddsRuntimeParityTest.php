@@ -30,11 +30,10 @@ use function trim;
 use const DIRECTORY_SEPARATOR;
 use const PREG_SET_ORDER;
 
-// What the component adds index takes from the installed nette/component-model and nette/application: an element write
-// adds under the name it spells, one without a name under the child's own name, nette/application's form adds itself to
-// the container its constructor is given, setParent() alone adds nothing, and no other method of the nette packages adds
-// a child to a container it is handed. A value that is no component is never added, an operator other than `??=` on a
-// child adds nothing.
+/**
+ * What the component adds index takes from the installed nette/component-model and nette/application, checked against
+ * what their methods really add.
+ */
 final class ComponentAddsRuntimeParityTest extends TestCase
 {
 
@@ -153,8 +152,6 @@ final class ComponentAddsRuntimeParityTest extends TestCase
 		self::assertSame($form, $container->getComponent('formed', false));
 	}
 
-	// What the analysis takes of a form part's ancestors (ruling 2026-11-26): the parent of a control is the container
-	// it was added to, and lookup() of a class gives an object of it.
 	public function testTheParentOfAFormControlIsItsContainerAndALookupGivesTheClassLookedUp(): void
 	{
 		$form = new Form();

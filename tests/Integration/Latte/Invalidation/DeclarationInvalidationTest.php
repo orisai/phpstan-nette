@@ -6,9 +6,10 @@ use Closure;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function sort;
 
-// Edits on the Latte side only: a template's own declarations, and the include, extends, embed,
-// import and block edges between templates. A scenario whose findings depend on how a template is
-// rendered gives its top template a renderer; every other template is an orphan.
+/**
+ * Latte-side edits: a template's declarations and the include, extends, embed, import and block edges between
+ * templates.
+ */
 final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 {
 

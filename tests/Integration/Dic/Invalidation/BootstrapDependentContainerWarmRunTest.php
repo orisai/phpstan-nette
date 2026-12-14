@@ -10,12 +10,10 @@ use function dirname;
 use function implode;
 use function str_replace;
 
-// ResultCacheManager::restore() values every tracked key in the coordinator before %bootstrapFiles%
-// run, the workers value them after. A container class only the bootstrap autoloader loads (as an
-// application's compiled container is) makes the registry answers differ between the two, and a
-// Forms catalog class loaded the same way makes the configuration guard reject the configuration in
-// the coordinator only, unless both run the bootstrap files first - otherwise every warm run
-// re-analyses every file asking the container something.
+/**
+ * Classes only the bootstrap autoloader loads give the coordinator, which values the tracked keys before
+ * %bootstrapFiles% run, and the workers the same answers.
+ */
 final class BootstrapDependentContainerWarmRunTest extends BaseTestCase
 {
 

@@ -10,10 +10,10 @@ use function explode;
 use function sort;
 use function str_replace;
 
-// The attachment trace's decisions on a branch (a null check of an object the trace knows exactly, a presence check of
-// a name, a guard on a parent) depend on no file analysed before: two controls each holding the other as a child, each
-// cloning itself and its peer behind such checks, analysed in one process and by workers with the files in one order
-// and in the other, report the same, and so does the warm run after each.
+/**
+ * The attachment trace's branch decisions depend on no file analysed before: one process and workers in either file
+ * order report the same, warm as cold.
+ */
 final class AttachmentOrderSpawnTest extends BaseTestCase
 {
 

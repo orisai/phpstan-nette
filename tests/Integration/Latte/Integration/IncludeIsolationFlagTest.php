@@ -17,12 +17,10 @@ use function str_replace;
 use const PHP_BINARY;
 use const SORT_STRING;
 
-// End-to-end proof that orisai.nette.latte.includeIsolation reaches a real analysis through DI (EdgeScopeIsolationTest
-// pins the seam itself). The same fixture pair is analysed twice, flag off then on: under Latte 2's
-// union semantics the includer's own $shared satisfies the target's declaration, under Latte 3's
-// isolated params it does not - and that difference IS the migration worklist the flag exists to
-// produce.
 /**
+ * orisai.nette.latte.includeIsolation reaches a real analysis: off, the includer's own variable satisfies the target's
+ * declaration, on, it does not.
+ *
  * @group latte2
  */
 final class IncludeIsolationFlagTest extends BaseTestCase

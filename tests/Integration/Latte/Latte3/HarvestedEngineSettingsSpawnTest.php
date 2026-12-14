@@ -9,9 +9,9 @@ use function basename;
 use function dirname;
 use function sort;
 
-// The project engine's setContentType() and setSyntax() are what a template compiles under; the template's own
-// {syntax} still switches it, as Latte lets it.
 /**
+ * A template compiles under the project engine's setContentType() and setSyntax(); its own {syntax} still switches it.
+ *
  * @group latte3
  */
 final class HarvestedEngineSettingsSpawnTest extends BaseTestCase

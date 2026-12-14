@@ -6,10 +6,10 @@ use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function str_replace;
 
-// A template variable PHP code assigns is typed from the assigned expression, read in whichever file declares it: an
-// edit of the type there, an assignment moved across the render call and a line shift above an assignment each settle
-// a warm run on what a cold one reports, re-analysing exactly the files depending on the edit - as does a local's flow
-// changed in the assigning method.
+/**
+ * Edits of an assigned variable's type, an assignment moved across the render, a line shift and a local's flow settle a
+ * warm run on a cold one's findings.
+ */
 final class RendererVariablesInvalidationTest extends LatteInvalidationMatrixCase
 {
 

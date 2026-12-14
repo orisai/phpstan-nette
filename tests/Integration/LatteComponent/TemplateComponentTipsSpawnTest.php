@@ -10,10 +10,10 @@ use function sprintf;
 use function str_replace;
 use function strpos;
 
-// The tip of a template's component read names the renderers the child is missing on, how many hold it, and then what may
-// add it to those lacking it (in a closed project an add in a method nothing calls is none). In an open project the
-// renderers extending the abstract class rendering the template are its subclasses: the read is the class's own, its tip
-// the one a read in the class gives; renderers extending no other renderer keep the per-renderer tip.
+/**
+ * The tip of a template's component read names the renderers lacking the child, how many hold it and what may add it;
+ * in an open project the class's own tip.
+ */
 final class TemplateComponentTipsSpawnTest extends BaseTestCase
 {
 

@@ -10,11 +10,10 @@ use function dirname;
 use function explode;
 use function preg_match;
 
-// The class hierarchy index of a closed project (orisai/phpstan-trace Hierarchy\ClassHierarchy) decides whether the
-// attachment trace follows a helper of a non-final control as final. A subclass overriding it, added in a new file
-// nothing else names, re-analyses the control's file on the next warm run and turns the certain finding into a possible
-// one; deleting it turns it back; an edit of an unrelated file re-analyses that file alone. A warm run tokenises
-// nothing: it lists the scanned directories and hashes the scanned files (counted, never timed).
+/**
+ * A new subclass overriding a helper of a non-final control re-analyses the control's file and turns the certain
+ * finding possible; a warm run tokenises nothing.
+ */
 final class ClosedProjectInvalidationTest extends BaseTestCase
 {
 

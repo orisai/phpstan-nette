@@ -6,8 +6,10 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 
-// The class named by a header {varType} is checked by PHPStan itself, as the type of the injected
-// parameter: the finding is class.notFound on the template, whichever Latte compiled it.
+/**
+ * The class a header {varType} names is checked by PHPStan as the injected parameter's type: class.notFound on the
+ * template, on every Latte line.
+ */
 final class UnknownVarTypeClassSpawnTest extends BaseTestCase
 {
 
@@ -52,7 +54,7 @@ final class UnknownVarTypeClassSpawnTest extends BaseTestCase
 		], $findings);
 	}
 
-	// A block method is reported at its body's first marker (here the tag's own line), on every line.
+	/** A block method is reported at its body's first marker, the tag's own line, on every line. */
 	public function testUnknownVarTypeClassIsReportedOnTheBlockMethodAtTheTagLine(): void
 	{
 		$this->project->write('src/block.latte', "{varType UnknownClass \$x}\n{block b}{\$x}{/block}\n");

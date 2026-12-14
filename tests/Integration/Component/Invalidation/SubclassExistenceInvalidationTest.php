@@ -10,10 +10,10 @@ use function dirname;
 use function explode;
 use function preg_match;
 
-// The existence of a child a subclass changes rests on the class hierarchy index in either project type
-// (design-rulings.md 2026-12-08): a subclass in a new file nothing else names, its constructor not running the parent's
-// adding 'note' and declaring createComponentEmail(), re-analyses the reading control's file and the new one on the next
-// warm run, and the findings move; deleting it moves them back; an edit of an unrelated file re-analyses that file alone.
+/**
+ * The existence of a child a subclass changes rests on the class hierarchy index in either project type: a new or
+ * deleted subclass re-analyses the reader and moves the findings.
+ */
 final class SubclassExistenceInvalidationTest extends BaseTestCase
 {
 
@@ -152,9 +152,9 @@ final class SubclassExistenceInvalidationTest extends BaseTestCase
 		}
 	}
 
-	// The findings of the extension (PHPStan's own on the subclass's constructor left out).
-
 	/**
+	 * The findings of the extension (PHPStan's own on the subclass's constructor left out).
+	 *
 	 * @return list<string>
 	 */
 	private static function findings(AnalysisRun $run): array

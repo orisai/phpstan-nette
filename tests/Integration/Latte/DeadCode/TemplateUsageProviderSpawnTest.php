@@ -11,12 +11,10 @@ use function sort;
 use function str_replace;
 use function strpos;
 
-// What TemplateUsageProvider tells shipmonk/dead-code-detector of template classes: a variable a template reads is a
-// read of the property on every template class the template may be rendered with — its `{templateType}`, its
-// renderer's template class, those of a template including it — and nothing else; the properties the template factory
-// sets are written, as are the literal keys of setParameters(), render() and renderToString(), but not of add(), which
-// throws for a declared property. DefaultTemplate, which declares both, is final on every supported line, so the
-// template class declaring them is the project's own.
+/**
+ * The template-class property reads and writes TemplateUsageProvider gives shipmonk/dead-code-detector for the
+ * variables templates read and the factory and render calls write.
+ */
 final class TemplateUsageProviderSpawnTest extends BaseTestCase
 {
 
@@ -63,8 +61,7 @@ PHP);
 		);
 	}
 
-	// The usages belong to the template whose analysis reads them: a warm run after an edit adding a read agrees with
-	// a cold one.
+	/** A warm run after an edit adding a read agrees with a cold one on the usages. */
 	public function testATemplateEditChangesTheUsagesOnAWarmRun(): void
 	{
 		$this->writeProject();
@@ -249,8 +246,7 @@ final class ListedControl extends Nette\Application\UI\Control
 PHP);
 	}
 
-	// With shipmonk/dead-code-detector 1.5's own Latte usage provider on, no property of a template class is reported
-	// never read.
+	/** With the detector's own Latte usage provider on, no template class property is reported never read. */
 	public function testTheDetectorsOwnLatteProviderReadsEveryTemplateProperty(): void
 	{
 		if (!DetectorLatteProvider::exists()) {

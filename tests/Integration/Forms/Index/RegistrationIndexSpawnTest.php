@@ -17,9 +17,10 @@ use function preg_match;
 use function print_r;
 use function range;
 
-// The registration index of Forms is built by the main process once the pre-analysis pass read every file: the fold
-// runs there once, a forked worker inherits the index, a spawned one reads the fold the main process kept (hashing the
-// universe for its key), and a warm run reads it too.
+/**
+ * The Forms registration index is folded once by the main process after the pre-analysis pass: forked workers inherit
+ * it, spawned ones and warm runs read the kept fold.
+ */
 final class RegistrationIndexSpawnTest extends BaseTestCase
 {
 

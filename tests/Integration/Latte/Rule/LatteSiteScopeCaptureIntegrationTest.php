@@ -14,12 +14,9 @@ use function dirname;
 use function strpos;
 use const PHP_BINARY;
 
-// A real subprocess spawn (mirrors IntegrationSnapshotTest), not RuleTestCase: RuleTestCase's own
-// container pins %currentWorkingDirectory% to the phpstan library's internal root (see
-// wiring.neon's orisai.nette.latte.narrowing.storePath comment), so LatteUniverse's own project-root containment
-// guard rejects every fixture path before EdgeAnchorInjector ever runs. Only a spawn from the real
-// repo root exercises the collector against genuinely narrowed PHPStan types.
 /**
+ * The site scope capture against real narrowed types, in a spawn from the repository root.
+ *
  * @group latte2
  */
 final class LatteSiteScopeCaptureIntegrationTest extends BaseTestCase
@@ -112,12 +109,9 @@ final class LatteSiteScopeCaptureIntegrationTest extends BaseTestCase
 		return $configPath;
 	}
 
-	// SiteScopeStore's own directory load is lazy - reflecting
-	// into its private entries() accessor (rather than the backing property directly) both
-	// triggers that load and returns the result in one step, staying correct regardless of how
-	// the lazy-cache is internally represented.
-
 	/**
+	 * All entries of the store, through its private entries() accessor, which triggers the lazy directory load.
+	 *
 	 * @return array<string, array{sha: string, vars: array<string, string>, args: array<string, string>}>
 	 */
 	private function allEntries(SiteScopeStore $store): array

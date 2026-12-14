@@ -15,12 +15,10 @@ use function sprintf;
 use function str_replace;
 use function unserialize;
 
-// A control's $presenter where a local variable is rendered after an attach (TemplatePropertyJudge::attachment(),
-// AttachmentFlow; the owner's ruling of 2026-12-12): the render is judged as the render of the value the variable holds
-// there, so a `new` object no path attached is rendered outside a presenter certainly, at the render; the claim for every
-// render path of the control holds only where no object of it is attached anywhere (the replaced object stays attached)
-// and the container gives none (a service of it, a generated factory of it, one a setup creates and attaches), and
-// every way the analysis cannot prove either is possible. Each row is one control rendered only by its runner method.
+/**
+ * A control's $presenter where a local is rendered after an attach: the render is judged by the value the variable
+ * holds there.
+ */
 final class TemplatePropertiesReassignmentSpawnTest extends BaseTestCase
 {
 

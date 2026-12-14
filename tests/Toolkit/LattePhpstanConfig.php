@@ -11,8 +11,7 @@ use function array_shift;
 use function explode;
 use function is_array;
 
-// Per-PID tmpDir keeps the spawned phpstan child's result cache isolated under parallel paratest
-// workers, mirroring IsolatedPhpstanConfig.
+/** A per-PID tmpDir keeps the spawned phpstan child's result cache isolated under parallel paratest workers. */
 final class LattePhpstanConfig
 {
 
@@ -108,10 +107,7 @@ final class LattePhpstanConfig
 	}
 
 	/**
-	 * Folds a flat `dotted.path => value` map into nested `parameters:` entries - every key sharing a
-	 * dotted prefix (e.g. `orisai.nette.latte.discovery.enabled`, `orisai.nette.latte.discovery.storePath`)
-	 * lands in one nested block, mirroring the extension's own namespaced parameter schema. A key with
-	 * no dot stays a plain top-level entry.
+	 * Folds a flat `dotted.path => value` map into nested `parameters:` entries; a key with no dot stays top-level.
 	 *
 	 * @param array<string, mixed> $parameters
 	 * @return array<string, mixed>

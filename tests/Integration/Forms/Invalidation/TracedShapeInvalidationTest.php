@@ -10,10 +10,10 @@ use function glob;
 use function ksort;
 use function strpos;
 
-// The forms the traced shapes answer and the old engine opens for - built by a trait method, a static factory, a helper
-// of the parent class, a generated factory's product - each read by a consumer in a file of its own: a body edit of the
-// file the trace read re-analyses the consumer and moves its shape, a comment edit re-analyses the edited file only, and
-// a warm run equals a cold one at every step.
+/**
+ * Forms the traced shapes answer, each read in a file of its own: a body edit of a read file moves the consumer's
+ * shape, a comment edit re-analyses that file only.
+ */
 final class TracedShapeInvalidationTest extends FormsInvalidationMatrixCase
 {
 
@@ -84,8 +84,10 @@ final class TracedShapeInvalidationTest extends FormsInvalidationMatrixCase
 		);
 	}
 
-	// The traced answers persist in the shape store: an edit of a file one was read from is seen with the store kept and
-	// the result cache gone, with both kept and with both gone.
+	/**
+	 * An edit of a file a traced answer was read from is seen with the store kept and the result cache gone, with both
+	 * kept and with both gone.
+	 */
 	public function testEveryStateOfTheCachesAgreesAfterAnEditOfATracedFile(): void
 	{
 		$scenario = $this->newScenario('t3-traced-states');
@@ -117,9 +119,7 @@ final class TracedShapeInvalidationTest extends FormsInvalidationMatrixCase
 		}
 	}
 
-	// A stored traced answer is a function of its key and what it was read from only: the coordinator computing every
-	// answer (one process), forked workers inheriting what the coordinator computed before the fork and spawned workers
-	// computing everything afresh store byte-identical entries.
+	/** One process, forked workers and spawned workers store byte-identical traced answers. */
 	public function testAStoredTracedAnswerIsTheSameWhicheverProcessComputesIt(): void
 	{
 		$scenario = $this->newScenario('t4-traced-who');

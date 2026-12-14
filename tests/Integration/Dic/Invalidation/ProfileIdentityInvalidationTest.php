@@ -5,15 +5,8 @@ namespace Tests\OriPhpstan\Nette\Integration\Dic\Invalidation;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
 /**
- * The rows that reproduce the hole this matrix was written for: the container-file digest is the only
- * thing salting the whole result cache, and a profile can be renamed, added or reordered WITHOUT any
- * container file changing - two profiles may compile to one file, and the loader's array keys are the
- * profile identities the rules print. Before the salt carried the profile keys, both rows below left
- * `Result cache restored. 0 files will be reanalysed.` and every DIC message in the project naming
- * profiles that no longer existed.
- *
- * These are deliberately NOT bounded by maxReanalysed: a changed profile identity SHOULD discard the
- * cache, since it moves the answer of every consumer in the analysed set.
+ * A profile renamed, added or reordered without any container file changing reaches the result cache salt; not bounded
+ * by maxReanalysed, as it moves every consumer's answer.
  */
 final class ProfileIdentityInvalidationTest extends DicInvalidationMatrixCase
 {

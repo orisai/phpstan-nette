@@ -6,9 +6,10 @@ use Closure;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function sort;
 
-// `{include block from 'file'}` makes the file an include target: an edit of the block's parameters, a rename, a
-// deletion and a re-creation of the file re-analyse the includer and the file, a retargeting the files the edge
-// leaves and reaches, and nothing else.
+/**
+ * Edits of a `{include block from 'file'}` target re-analyse the includer and the file, a retargeting the files the
+ * edge leaves and reaches.
+ */
 final class BlockFromInvalidationTest extends LatteInvalidationMatrixCase
 {
 

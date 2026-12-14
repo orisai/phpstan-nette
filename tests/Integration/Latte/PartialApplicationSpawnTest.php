@@ -6,8 +6,9 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 
-// PHP 8.6's partial function application (php-parser 5.9 parses `f(?, 1)` with an ArgPlaceholder): a call that
-// creates a closure, as a first-class callable does, and whose arguments the library never reads as Args.
+/**
+ * PHP 8.6's partial function application: a call creating a closure, whose arguments the library never reads as Args.
+ */
 final class PartialApplicationSpawnTest extends BaseTestCase
 {
 
@@ -62,8 +63,10 @@ PHP);
 		self::assertSame([], $result['messages']);
 	}
 
-	// Every call the library reads the arguments of, as a partial application: an argument placeholder never reaches
-	// code reading the arguments (php-parser asserts it in CallLike::getArgs()).
+	/**
+	 * A partial application of every call the library reads the arguments of: no argument placeholder reaches code
+	 * reading the arguments.
+	 */
 	public function testPartialApplicationsOfReadCallsAreNotReadAsCalls(): void
 	{
 		$project = ScratchProject::create('partial-application-reads');

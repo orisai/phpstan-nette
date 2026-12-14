@@ -6,10 +6,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function array_merge;
 use function strpos;
 
-// A filter registered on the template before rendering reaches the template and its includes through
-// the renderer's render facts: editing the registration, the closure's signature or the file declaring
-// a method the template cannot call directly re-analyses every template the renderer reaches - none of
-// them is an edit PHPStan itself propagates to a .latte file.
+/**
+ * Editing a filter registered before rendering, its closure's signature or a declaring file re-analyses every template
+ * the renderer reaches.
+ */
 final class RenderTimeFilterInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -123,8 +123,10 @@ final class RenderTimeFilterInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// The message names the opener by class and method, never by line: the template tracks the renderer's
-	// facts without sites, so a line shift re-analyses only the renderer and must leave the message as is.
+	/**
+	 * A line shift above a dynamic registration re-analyses only the renderer and keeps the message, which names the
+	 * opener by class and method.
+	 */
 	public function testLineShiftAboveADynamicRegistrationKeepsTheMessage(): void
 	{
 		$this->assertScenario(

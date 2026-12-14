@@ -12,12 +12,10 @@ use function strlen;
 use function strpos;
 use function substr;
 
-// A form the trace proves empty - every statement creating it read, its constructor included, nothing adding a component
-// and no unread call receiving it before the render - is a closed shape: a macro naming anything on it does not exist.
-// An empty interior the trace did not see into (a container an unread factory creates, a form handed to an unread call,
-// a constructor calling what the trace does not read) is open, a name it lacks possibly missing with the reason. A name
-// inside a {formContainer} the form lacks is the container reference's finding alone, as PHPStan reports only the outer
-// offset of a nested access on an array shape.
+/**
+ * A form the trace proves empty is closed, so a macro naming anything on it does not exist; an empty interior the trace
+ * did not see into is open.
+ */
 final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 {
 

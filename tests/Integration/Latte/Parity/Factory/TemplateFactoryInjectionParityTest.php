@@ -29,20 +29,14 @@ use function call_user_func_array;
 use function property_exists;
 use function sort;
 
-// Vendor-upgrade tripwire for FactoryProvidedVars: every rule the availability source applies when
-// deciding whether a template variable exists, and with what value, is proven here against the
-// INSTALLED nette/application (3.1 and 3.2 lines) rather than read off its source once. A vendor upgrade that
-// moves the goalposts breaks a test instead of turning the analysis model into fiction.
+/**
+ * The rules FactoryProvidedVars applies to whether a template variable exists and with what value, against the
+ * installed nette/application.
+ */
 final class TemplateFactoryInjectionParityTest extends BaseTestCase
 {
 
-	// The injected keys and the null-valued ones, in one shot. Nothing here has an HTTP request, a
-	// user or a control, so five of the six values the factory computes are null and are NOT written
-	// - yet every one of them is still a template PARAMETER, because DefaultTemplate declares them
-	// untyped and Template::getParameters() exports whatever the property holds (null). That is the
-	// runtime fact behind modelling a MAYBE variable as a nullable one rather than an absent one:
-	// the body sees the name, so variable.undefined would be a false positive, and isset() on it is
-	// genuinely false, so claiming otherwise would be one too.
+	/** A null-valued factory key is not written, yet stays a template parameter holding its untyped default null. */
 	public function testFactoryLeavesEveryNullValuedKeyAtItsPropertyDefault(): void
 	{
 		$parameters = $this->factory()->createTemplate()->getParameters();
@@ -66,11 +60,10 @@ final class TemplateFactoryInjectionParityTest extends BaseTestCase
 		self::assertNull($parameters['presenter']);
 	}
 
-	// THE ARGUMENT, not the renderer's type, decides $control and $presenter: the same factory called
-	// with a control writes $control, while $presenter stays null because a detached control has no
-	// presenter to look up. This is why the availability source claims neither variable - the walked
-	// facts record no createTemplate() argument, and 20 of this corpus's 34 factory call sites pass
-	// none. The row exists to pin the vendor half of that follow-up.
+	/**
+	 * The createTemplate() argument, not the renderer's type, decides $control; $presenter stays null for a detached
+	 * control.
+	 */
 	public function testControlIsWrittenOnlyWhenCreateTemplateReceivesOne(): void
 	{
 		$control = new class extends Control {
@@ -87,15 +80,13 @@ final class TemplateFactoryInjectionParityTest extends BaseTestCase
 		}
 	}
 
-	// $flashes is the one key the factory's own value is never null for: no presenter means no flash
-	// session, and the fallback is [] rather than null.
+	/** $flashes is always written: without a presenter its value is [], never null. */
 	public function testFlashesIsAlwaysWrittenBecauseItsValueIsNeverNull(): void
 	{
 		self::assertSame([], $this->factory()->createTemplate()->getParameters()['flashes']);
 	}
 
-	// THE property_exists GATE, at runtime: a template class declaring no $flashes never receives
-	// one, even though the factory's value for it is non-null and unconditional.
+	/** A template class declaring no $flashes never receives one. */
 	public function testUndeclaredKeyIsNeverInjected(): void
 	{
 		$parameters = $this->factory()->createTemplate(null, ParityFlashlessTemplate::class)->getParameters();
@@ -104,9 +95,7 @@ final class TemplateFactoryInjectionParityTest extends BaseTestCase
 		self::assertSame(['declared'], $this->sortedKeys($parameters));
 	}
 
-	// A template built WITHOUT the factory still hands its body every untyped declared property as a
-	// parameter - the reason the availability source needs no creation-channel gate for a variable it
-	// models as nullable: manual construction and a skipped injection are the same thing to the body.
+	/** A template built without the factory still exports every untyped declared property as a parameter. */
 	public function testManuallyConstructedTemplateStillExportsEveryDeclaredProperty(): void
 	{
 		$parameters = (new DefaultTemplate(new Engine()))->getParameters();
@@ -129,11 +118,10 @@ final class TemplateFactoryInjectionParityTest extends BaseTestCase
 		self::assertSame([], $parameters['flashes']);
 	}
 
-	// THE VERSION DIVERGENCE, pinned. 3.1 gates injection on property_exists() ALONE: it writes the
-	// value into a declared property whose type cannot hold it, and PHP throws. 3.2 swallows the
-	// TypeError and SKIPS the write, so the property keeps its default - or stays uninitialized, and
-	// therefore absent, which is the type clause FactoryProvidedVars applies to a typed property with
-	// no default.
+	/**
+	 * nette/application 3.1 writes a value a typed property cannot hold and PHP throws; 3.2 skips the write, keeping
+	 * the default or leaving it uninitialized.
+	 */
 	public function testInjectionIgnoresPropertyTypeCompatibility(): void
 	{
 		if (self::typedDefaultTemplate()) {
@@ -167,8 +155,7 @@ final class TemplateFactoryInjectionParityTest extends BaseTestCase
 		self::assertSame(['initialized', 'nullable'], $names);
 	}
 
-	// The keys the factory writes when it has everything — a user, an HTTP request and a presenter as the control — are the
-	// properties TemplateUsageProvider marks as written for shipmonk/dead-code-detector (FactoryProvidedVars::VARIABLES).
+	/** The keys a fully supplied factory writes are the properties TemplateUsageProvider marks as written. */
 	public function testTheFactoryWritesExactlyTheVariablesMarkedAsWritten(): void
 	{
 		$request = new Request(new UrlScript('http://x/'));
@@ -196,11 +183,7 @@ final class TemplateFactoryInjectionParityTest extends BaseTestCase
 		self::assertSame($expected, $written);
 	}
 
-	// THE WIRING READ's own vendor dependency: whether $user/$baseUrl/$basePath are definitely
-	// present is decided by reading TemplateFactory's PRIVATE $user and $httpRequest out of the
-	// compiled container's instance. A vendor rename would degrade that read to "not wired" - the
-	// conservative direction, but silently, turning every one of those variables back into a
-	// nullable one across the whole corpus. Pinned here so the rename breaks a test instead.
+	/** TemplateFactory keeps the private $user and $httpRequest the wiring read takes out of the compiled container. */
 	public function testFactoryKeepsThePrivateDependencyNamesTheWiringReadDependsOn(): void
 	{
 		foreach (
@@ -213,8 +196,7 @@ final class TemplateFactoryInjectionParityTest extends BaseTestCase
 		}
 	}
 
-	// ... and that reading them back really does report what the container supplied, against the
-	// installed vendor's own constructor rather than a stand-in.
+	/** Reading the dependencies back off the installed factory reports what the container supplied. */
 	public function testSuppliedDependenciesAreReadableBackOffTheFactoryInstance(): void
 	{
 		$user = $this->user();

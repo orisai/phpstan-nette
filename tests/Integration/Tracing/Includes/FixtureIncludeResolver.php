@@ -41,7 +41,7 @@ final class FixtureIncludeResolver implements IncludeResolver
 
 	private ?string $directory;
 
-	// The directory of the targets PHPStan does not analyse, whose content the fingerprint covers.
+	/** The directory of the targets PHPStan does not analyse, whose content the fingerprint covers. */
 	public function __construct(?string $directory = null)
 	{
 		$this->directory = $directory;

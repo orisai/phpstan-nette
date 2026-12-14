@@ -11,11 +11,10 @@ use function file_get_contents;
 use function implode;
 use function unserialize;
 
-// A property a base template class declares is judged for each concrete template class extending it, by the renderers
-// creating that class, and PHPStan's report on the base class is replaced exactly when every concrete subclass is
-// answered (TemplatePropertyJudge): one control rendered outside a presenter is reported at its own render, a concrete
-// subclass nothing judges keeps PHPStan's report on its base. Filtering a presenter's children by class
-// (`getComponents(false, X::class)`) creates no control.
+/**
+ * A property a base template class declares is judged per concrete subclass; PHPStan's report on the base goes when
+ * every subclass is answered.
+ */
 final class TemplatePropertiesBaseClassSpawnTest extends BaseTestCase
 {
 

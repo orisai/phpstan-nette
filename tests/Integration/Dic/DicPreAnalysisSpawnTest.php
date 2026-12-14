@@ -21,9 +21,10 @@ use function range;
 use function str_replace;
 use function strpos;
 
-// The compiled container is read for the dead-code usages and for the inject sites once per run, by the main process
-// before any worker starts: a forked worker inherits what it read, a spawned one reads it from the cache, and a later
-// run reads it there too.
+/**
+ * The compiled container is read once per run by the main process before any worker starts: forked workers inherit it,
+ * spawned ones and later runs read it from the cache.
+ */
 final class DicPreAnalysisSpawnTest extends BaseTestCase
 {
 

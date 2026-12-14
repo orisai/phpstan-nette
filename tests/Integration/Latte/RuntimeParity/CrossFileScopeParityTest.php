@@ -17,10 +17,10 @@ use const E_STRICT;
 use const E_WARNING;
 use const PHP_VERSION_ID;
 
-// Grounds the "declaration consistency" design: paired execute-and-compare probes for how
-// {import}/{include file}/{include block} propagate `{var}` locals, template params and
-// explicit args across a two-file A->B edge, verified against real Latte 2.11.7 (VERSION_ID
-// 21107). Findings feed docs/phpstan-latte.md's C6 table.
+/**
+ * Runtime probes of how {import}, {include file} and {include block} pass {var} locals, template parameters and
+ * arguments across two files.
+ */
 final class CrossFileScopeParityTest extends BaseTestCase
 {
 
@@ -231,15 +231,11 @@ final class CrossFileScopeParityTest extends BaseTestCase
 
 	public function testOwnParamBlockNeverExtractsUnmatchedExtraArg(): void
 	{
-		// BlockMacros::extractMethod only emits the universal `extract($ʟ_args)` fallback for a
-		// block with NO own declared params at all (BlockMacros.php's own `$params ? ... : null`
-		// branch selects the positional-only prologue instead the moment a block declares even one
-		// param) - a named arg beyond the declared param list is never bound for such a block,
-		// unlike the fully param-less case (testImportExplicitIncludeArgWinsOverParamAndLocal). $y
-		// (the block's own positional param) still resolves to the call's first positional arg;
-		// $extra (an unmatched named arg) stays genuinely undefined and degrades silently to
-		// 'UNDEF' via the same `?? 'UNDEF'` guard used throughout this file (bare-read notices are
-		// suppressed under this project's error_reporting, confirmed by the probe below).
+		// BlockMacros::extractMethod emits the `extract($ʟ_args)` fallback only for a block declaring no
+		// params, so a named arg beyond the declared params is never bound here, unlike the param-less case
+		// (testImportExplicitIncludeArgWinsOverParamAndLocal). $y (the block's positional param) resolves to
+		// the call's first positional arg; $extra stays undefined and renders 'UNDEF' through the `?? 'UNDEF'`
+		// guard used throughout this file.
 		self::assertSame('OWN-VAL|UNDEF', $this->renderSet(
 			['main' => 'cfs-p13-main.latte'],
 			'main',

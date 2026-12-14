@@ -19,7 +19,7 @@ final class EscapeHoles
 	/** @var array<AppForm> */
 	private array $forms = [];
 
-	// (a) by-ref closure passed directly as argument, never assigned to a var
+	/** (a) by-ref closure passed directly as argument, never assigned to a var */
 	public function ea(): void
 	{
 		$form = new AppForm();
@@ -35,7 +35,7 @@ final class EscapeHoles
 			OUTPUT);
 	}
 
-	// (b) by-ref closure stored to property or array
+	/** (b) by-ref closure stored to property or array */
 	public function eb(): void
 	{
 		$form = new AppForm();
@@ -51,7 +51,7 @@ final class EscapeHoles
 			OUTPUT);
 	}
 
-	// (c) by-ref closure returned
+	/** (c) by-ref closure returned */
 	public function ec(bool $cond): ?Closure
 	{
 		$form = new AppForm();
@@ -72,7 +72,7 @@ final class EscapeHoles
 		return null;
 	}
 
-	// (d) tracked var stored into a property
+	/** (d) tracked var stored into a property */
 	public function ed(): void
 	{
 		$form = new AppForm();
@@ -86,7 +86,7 @@ final class EscapeHoles
 			OUTPUT);
 	}
 
-	// (e) tracked var stored into an array literal assigned to another var
+	/** (e) tracked var stored into an array literal assigned to another var */
 	public function ee(): void
 	{
 		$form = new AppForm();
@@ -100,7 +100,7 @@ final class EscapeHoles
 			OUTPUT);
 	}
 
-	// tracked var appended to a local array
+	/** tracked var appended to a local array */
 	public function ef(): void
 	{
 		$form = new AppForm();
@@ -115,7 +115,7 @@ final class EscapeHoles
 			OUTPUT);
 	}
 
-	// tracked var appended to an array property
+	/** tracked var appended to an array property */
 	public function eg(): void
 	{
 		$form = new AppForm();
@@ -129,7 +129,7 @@ final class EscapeHoles
 			OUTPUT);
 	}
 
-	// variable-bound by-ref closure stored into an array
+	/** variable-bound by-ref closure stored into an array */
 	public function eh(): void
 	{
 		$form = new AppForm();
@@ -146,7 +146,7 @@ final class EscapeHoles
 			OUTPUT);
 	}
 
-	// variable-bound by-ref closure stored into a static property
+	/** variable-bound by-ref closure stored into a static property */
 	public function ei(): void
 	{
 		$form = new AppForm();

@@ -109,10 +109,10 @@ final class FormMacroTypingSpawnIntegrationTest extends BaseTestCase
 		}
 	}
 
-	// The shared template is rendered by two controls whose `typingForm` builders disagree on
-	// `years` (checkbox list vs text input). The bridge must keep the eliminator's wide types there:
-	// the part macro stays the unresolved part stand-in, which takes the key, the offset stays
-	// IComponent.
+	/**
+	 * Two controls whose builders disagree on `years` share a template: the bridge keeps the eliminator's wide types
+	 * there.
+	 */
 	public function testSharedTemplateWithDisagreeingRenderersKeepsTheWideTypes(): void
 	{
 		$projectRoot = dirname(__DIR__, 3);
@@ -147,10 +147,11 @@ final class FormMacroTypingSpawnIntegrationTest extends BaseTestCase
 		}
 	}
 
-	// Discovery links one template per control (its class-level setFile() writes share one bucket),
-	// so the shared template gets its own renderer class next to the disagreeing one.
+	/** Writes the corpus with the given `years` control. */
 	private function writeCorpus(string $srcDir, string $yearsBuilderCall): void
 	{
+		// Discovery links one template per control, so the shared template gets its own renderer class next to the
+		// disagreeing one.
 		FileSystem::write(
 			$srcDir . '/TypingForm.php',
 			"<?php declare(strict_types = 1);\n\n"

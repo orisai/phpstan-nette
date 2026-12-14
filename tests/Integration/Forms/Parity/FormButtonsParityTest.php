@@ -7,7 +7,7 @@ use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityForms;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 
-// nette/forms 3.3's addSubmit() appends its third argument to the button's onClick.
+/** nette/forms 3.3's addSubmit() appends its third argument to the button's onClick. */
 final class FormButtonsParityTest extends BaseTestCase
 {
 

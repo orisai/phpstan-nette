@@ -567,14 +567,11 @@ final class ContextResolverTest extends BaseTestCase
 		}
 	}
 
-	// Real subprocess spawns (mirrors LatteSiteScopeCaptureIntegrationTest), not RuleTestCase: only a
-	// spawn from the real repo root exercises the collector against genuinely narrowed PHPStan types
-	// and the writer's own store-file bootstrap gate. Run 2 uses a FRESH tmpDir/result-cache (never
-	// run 1's) so this test isolates the overlay's narrowing of a COLD analysis from the separate
-	// mechanism (folding the store slice hash into LATTE_EDGE_FINGERPRINT so PHPStan's own result
-	// cache invalidates on a store change) that ResultCacheInvalidationTest exercises instead.
+	/** A real capture narrows a cold analysis of a later spawn and removes the nullability error. */
 	public function testEndToEndNarrowingRemovesNullabilityErrorAfterRealCapture(): void
 	{
+		// Run 2 uses a fresh tmpDir and result cache, so it measures the narrowing of a cold analysis, not result cache
+		// invalidation on a store change.
 		$projectRoot = dirname(__DIR__, 4);
 		$run1Dir = TempDirectory::path('latte-narrowing-e2e-run1');
 		$run2Dir = TempDirectory::path('latte-narrowing-e2e-run2');

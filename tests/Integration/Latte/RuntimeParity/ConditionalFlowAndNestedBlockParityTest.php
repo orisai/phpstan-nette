@@ -8,9 +8,10 @@ use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function rtrim;
 
-// Round 2 of the runtime-parity investigation for the "declaration consistency" design: probes
-// for (A) conditional/loop EXECUTION FLOW reaching a same-file block, and (B) block-inside-block
-// nesting - both against real Latte 2.11.7 (VERSION_ID 21107, the installed version).
+/**
+ * Runtime probes of conditional and loop flow reaching a same-file block and of nested blocks, against the installed
+ * Latte 2.
+ */
 final class ConditionalFlowAndNestedBlockParityTest extends BaseTestCase
 {
 
@@ -18,9 +19,8 @@ final class ConditionalFlowAndNestedBlockParityTest extends BaseTestCase
 	{
 		// CoreMacros::macroIf compiles to a bare `if (EXPR) { ... }` - no scope boundary in PHP -
 		// so a {var} assignment inside a taken branch is a real local in main()'s own frame by the
-		// time {include b} runs. BlockMacros::finalize()'s get_defined_vars() placeholder (same
-		// mechanism as the round-1 same-file-block probe) captures it like any other local: the
-		// branch being conditional makes no difference once it actually ran.
+		// time {include b} runs. The get_defined_vars() placeholder of BlockMacros::finalize()
+		// captures it like any other local: the branch being conditional makes no difference once it ran.
 		self::assertSame('cond-var', $this->render('cflow-cond-true.latte', []));
 	}
 
@@ -51,7 +51,7 @@ final class ConditionalFlowAndNestedBlockParityTest extends BaseTestCase
 		// CoreMacros compiles {foreach} to a native PHP `foreach (...) { ... }` (no closure/scope
 		// wrapper), so both the iteration variable and any {var} assigned inside the loop body are
 		// ordinary locals that keep their LAST value after the loop ends - visible to a same-file
-		// {include} placed after the loop, just like the round-1 same-file-block probe.
+		// {include} placed after the loop.
 		self::assertSame('2', $this->render('cflow-foreach-last.latte', []));
 	}
 
@@ -65,9 +65,8 @@ final class ConditionalFlowAndNestedBlockParityTest extends BaseTestCase
 
 	public function testVarTypeInsideConditionHasZeroRuntimeEffect(): void
 	{
-		// CoreMacros::macroVarType emits no PHP at all (validates and returns void) regardless of
-		// where the tag sits - confirmed here for a placement inside {if}, matching round-1 probe
-		// 12's top-level/block-body confirmation: byte-identical output with and without the tag.
+		// CoreMacros::macroVarType emits no PHP at all regardless of where the tag sits, inside {if}
+		// too: the output is byte-identical with and without the tag.
 		$without = $this->render('cflow-vartype-control.latte', []);
 		$with = $this->render('cflow-vartype-in-if.latte', []);
 		self::assertSame('UNDEF', $without);
@@ -94,31 +93,25 @@ final class ConditionalFlowAndNestedBlockParityTest extends BaseTestCase
 
 	public function testNestedDefineIncludedFromFileTopLevelNeverSeesOuterBlocksLocals(): void
 	{
-		// Same fixture shape as the previous probe, but {include inner} is called from main()'s own
-		// top level - a call site that is NEVER inside outer's compiled method frame, since outer's
-		// body only runs if and when {include outer} itself is invoked (never, in this fixture). $o
-		// is a local of outer's own call frame exclusively; from main()'s frame it was never
-		// assigned anywhere, so inner reads it as undefined - the same block-as-function-scope
-		// boundary as the round-1 leakage-out probe, unaffected by lexical nesting.
+		// {include inner} called from main()'s own top level, never inside outer's compiled method
+		// frame: $o is a local of outer's call frame only, so inner reads it as undefined - a block is
+		// a function scope, whatever the lexical nesting.
 		self::assertSame('UNDEF', $this->render('nest-inner-from-top.latte', []));
 	}
 
 	public function testNestedDefineParamDefaultNeverSeesOuterLocal(): void
 	{
 		// BlockMacros::macroDefine's compiled param formula (`$p = $ʟ_args[0] ?? $ʟ_args['p'] ?? 'PARAM-DEFAULT';`)
-		// is identical for a nested {define} as for a top-level one - it doesn't consult the
-		// enclosing block's frame at all, only $ʟ_args. {include inner} with no args resolves an
-		// empty $ʟ_args (inner has declared params, so BlockMacros::finalize()'s placeholder is the
-		// literal '[]', not get_defined_vars() - same rule as round-1 probe 10a), so the param falls
-		// through to its own literal default.
+		// is identical for a nested {define} as for a top-level one - it consults only $ʟ_args. {include inner}
+		// with no args gives an empty $ʟ_args (inner declares params, so the placeholder of
+		// BlockMacros::finalize() is the literal '[]'), so the param falls through to its own literal default.
 		self::assertSame('PARAM-DEFAULT', $this->render('nest-param-default.latte', []));
 	}
 
 	public function testNestedDefineParamExplicitArgWinsOverDefault(): void
 	{
 		// Same compiled formula as the previous probe: a positional {include inner, 'arg'} call
-		// short-circuits `$ʟ_args[0] ?? ...` to the call's own argument, exactly as round-1 probe
-		// 10b showed for a top-level block.
+		// short-circuits `$ʟ_args[0] ?? ...` to the call's own argument, as for a top-level block.
 		self::assertSame('arg', $this->render('nest-param-arg.latte', []));
 	}
 

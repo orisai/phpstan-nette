@@ -11,9 +11,10 @@ use function str_replace;
 use function strpos;
 use const PHP_VERSION_ID;
 
-// What FrameworkUsageProvider tells shipmonk/dead-code-detector: an event call reads the event's property, a persistent
-// parameter is read and written, a #[Parameter] property written, a #[TemplateVariable] property read and an inject
-// property written by the framework; a property with none of these keeps both findings.
+/**
+ * What FrameworkUsageProvider tells shipmonk/dead-code-detector about event, persistent, parameter, template variable
+ * and inject properties; any other property keeps both findings.
+ */
 final class FrameworkUsageProviderSpawnTest extends BaseTestCase
 {
 

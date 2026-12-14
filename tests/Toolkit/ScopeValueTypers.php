@@ -19,7 +19,7 @@ use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Reflection\ReflectionProvider;
 use function assert;
 
-// A ScopeValueTyper over a test container's services, without a persisted cache unless one is given.
+/** A ScopeValueTyper over a test container's services, without a persisted cache unless one is given. */
 final class ScopeValueTypers
 {
 

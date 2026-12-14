@@ -17,15 +17,10 @@ use function str_replace;
 use function strlen;
 use function substr;
 
-// The forms, tree and Latte traces follow a helper of a non-final class as final where no scanned subclass of the closed
-// project overrides it, read `static::NAME` as the class's own constant where no scanned subclass may redeclare it, and
-// prove a constructor ran as written and a protected property written by the class alone where nothing extends it;
-// their answers are kept across runs (FormShapeCache, ChildAnswerStore, PhpFactsCache). The stored answer carries the
-// class hierarchy value it rests on: a subclass (overriding the helper, redeclaring the constant), added in a new file
-// nothing else names, re-analyses the reader and the new file on the next warm run, and the reader is told what a cold
-// run tells; deleting it turns the finding back; an edit of an unrelated file re-analyses that file alone. The same holds
-// for an abstract class (answered from its subclasses: the only one adding the child, the finding goes), for a test double (counted) and, for a subclass not redeclaring
-// the constant or calling the parent's constructor, with the finding kept.
+/**
+ * The stored forms, tree and Latte answers carry the class hierarchy value they rest on: a subclass added or deleted
+ * re-analyses the reader, warm as cold.
+ */
 final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 {
 
@@ -103,8 +98,10 @@ final class ClosedProjectStoresInvalidationTest extends BaseTestCase
 		return substr($store, -strlen(' double')) === ' double';
 	}
 
-	// The store a variant seeds and expects as: an abstract Holder as the plain one, a test double and a subclass not
-	// redeclaring the constant as the overriding one.
+	/**
+	 * The store a variant seeds and expects as: an abstract Holder as the plain one, a test double and a subclass not
+	 * redeclaring the constant as the overriding one.
+	 */
 	private static function base(string $store): string
 	{
 		return str_replace([' abstract', ' double', ' kept'], '', $store);
@@ -370,9 +367,9 @@ PHP);
 		);
 	}
 
-	// The files reading the stored answer, the findings with the helper final and with it overridden.
-
 	/**
+	 * The files reading the stored answer, the findings with the helper final and with it overridden.
+	 *
 	 * @return array{list<string>, list<string>, list<string>}
 	 */
 	private static function expectations(string $store): array
@@ -384,8 +381,7 @@ PHP);
 		}
 
 		if ($store === 'forms abstract' || $store === 'tree abstract') {
-			// Every object of the abstract class is one of its concrete subclasses, the override adding the child
-			// (design-rulings.md 2026-12-08, row 6).
+			// Every object of the abstract class is one of its concrete subclasses, the override adding the child.
 			[$readers, $certain] = self::expectations(self::base($store));
 
 			return [$readers, $certain, []];

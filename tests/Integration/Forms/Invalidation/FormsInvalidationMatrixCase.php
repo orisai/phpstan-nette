@@ -11,30 +11,8 @@ use function implode;
 use function sort;
 
 /**
- * The Forms half of the cold-vs-warm invalidation matrix. Every scenario in every subclass runs the
- * same shape - seed and settle, then for each step: mutate, settle again, and compare the settled
- * WARM error set against a COLD one taken at the byte-identical tree - over the corpus below, so the
- * only variable is the EDIT. A subclass whose channel this corpus cannot express (the property-held
- * form needs a class split across files, which only a trait gives) overrides seed() and seedErrors()
- * with its own; everything else it runs is the machinery here.
- *
- * The corpus is built so that every consumer sits in a DIFFERENT file from the definer whose body
- * supplies the field it reads: ScratchChildControl reads four component shapes whose contributors
- * are ScratchForm (a form subclass constructor), ScratchSharedMethods (a shared add*() helper two
- * files away), ScratchParentControl (an inherited factory), ScratchGrandParentControl (two classes
- * up) and ScratchFactoryTrait (a trait-declared factory). Every one of those contributions is a
- * pure METHOD BODY fact: editing it leaves every signature byte-identical, which is exactly the
- * class of edit PHPStan's own result cache does not propagate to dependents
- * (ResultCacheManager::restore() needs exportedNodesChanged() !== null before it looks at
- * dependentFiles). A corpus whose cross-file facts lived in signatures could never tell a holed
- * consumer from a safe one.
- *
- * dumpFormValues() is the consumer of record because its message IS the resolved shape, so every
- * scenario states the whole answer and cannot quietly stop discriminating. The one hand-written
- * `$this['form']['ctorField']->setRequired()` consumer is there because it reproduces the
- * PRODUCTION failure in miniature: when the field goes, PHPStan's own CallMethodsRule reports
- * `Call to an undefined method Nette\ComponentModel\IComponent::setRequired()` - a real error a
- * warm run used to swallow.
+ * The Forms half of the cold-vs-warm invalidation matrix: each consumer sits in another file than the method body
+ * supplying its field, the edits leaving signatures byte-identical.
  */
 abstract class FormsInvalidationMatrixCase extends BaseTestCase
 {
@@ -144,9 +122,8 @@ abstract class FormsInvalidationMatrixCase extends BaseTestCase
 	}
 
 	/**
-	 * The five consumer dumps, defaulted to the seeded corpus's answer so a scenario states only
-	 * the shapes its edit is supposed to move - and, because every one of the five is always
-	 * stated, cannot silently stop discriminating on the other four.
+	 * The five consumer dumps, defaulted to the seeded corpus's answer, so a scenario states only those its edit moves
+	 * and still asserts all five.
 	 *
 	 * @return list<string>
 	 */
@@ -172,7 +149,7 @@ abstract class FormsInvalidationMatrixCase extends BaseTestCase
 		return $this->rawDump($line, 'Nette\Utils\ArrayHash{' . $shape . '}', $file);
 	}
 
-	// For the rows whose component stops resolving to a shape at all.
+	/** For the rows whose component stops resolving to a shape at all. */
 	protected function rawDump(int $line, string $rendered, string $file = 'ScratchChildControl.php'): string
 	{
 		return $file . ':' . $line . ' :: orisai.nette.forms.formValuesDump :: ' . $rendered;
@@ -225,8 +202,10 @@ abstract class FormsInvalidationMatrixCase extends BaseTestCase
 		$scenario->write('ScratchUnrelated.php', $this->unrelatedSource('1'));
 	}
 
-	// The delegate hop: the consumer reads $this['factoryMade'], whose factory only forwards to
-	// this class, so the answer is a property of a file the consumer never names.
+	/**
+	 * The delegate hop: the factory of $this['factoryMade'] only forwards to this class, a file the consumer never
+	 * names.
+	 */
 	protected function formFactorySource(
 		string $body = "\t\t\$form->addText('factoryField');\n",
 		string $docBlock = ''
@@ -251,11 +230,8 @@ PHP;
 	}
 
 	/**
-	 * The shared add*() helper: two files away from the consumer, and the only contributor whose
-	 * edit has to travel trait -> form subclass -> factory -> consumer. Its mutation renames the
-	 * added field rather than retyping it: the value type comes from the DECLARED return type, so
-	 * a retype would have to move the signature too - i.e. stop being the body-only edit this row
-	 * exists to test - while the field NAME is read out of the body alone.
+	 * The shared add*() helper two files away from the consumer; its mutation renames the field, as a retype would move
+	 * the declared return type too.
 	 */
 	protected function sharedMethodsSource(
 		string $addedName = '$name',
@@ -408,10 +384,10 @@ final class ScratchExtraControl extends \Nette\Application\UI\Control
 PHP;
 	}
 
-	// ScratchUnrelated and ScratchExtraControl in ONE file: the "class moved between two existing
-	// files" row's destination. The dump lands on line 20 of this layout.
+	/** ScratchUnrelated and ScratchExtraControl in one file, the destination of the class-moved row. */
 	protected function unrelatedWithExtraControlSource(): string
 	{
+		// The dump lands on line 20 of this layout.
 		return <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -448,10 +424,9 @@ final class ScratchExtraControl extends \Nette\Application\UI\Control
 PHP;
 	}
 
-	// probe() sits FIRST on purpose: every dump line number is asserted, so no scenario that adds a
-	// member to this class may be able to shift them.
 	protected function childSource(): string
 	{
+		// probe() stays first: every dump line number is asserted, so a scenario adding a member must not shift them.
 		return <<<'PHP'
 <?php declare(strict_types = 1);
 
@@ -493,8 +468,7 @@ final class ScratchChildControl extends ScratchParentControl
 PHP;
 	}
 
-	// Deliberately free of every form construct, so no shape is read from it - which is what makes "a
-	// body edit here must re-analyse nothing else" a real control rather than a restatement of the fix.
+	/** Free of every form construct, so no shape is read from it and a body edit here re-analyses nothing else. */
 	protected function unrelatedSource(string $returned, string $comment = ''): string
 	{
 		return <<<PHP

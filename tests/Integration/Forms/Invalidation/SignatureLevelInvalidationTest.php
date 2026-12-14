@@ -6,9 +6,8 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function array_merge;
 
 /**
- * Group B - edits that DO move an exported node. PHPStan propagates these itself, which is exactly
- * why they belong in the matrix: they are the control that pins the mechanism the body-level group
- * fails on. If one of these ever goes red, the defect is not the one this task closed.
+ * Group B: edits that move an exported node, which PHPStan propagates itself; the control for the mechanism the
+ * body-level group fails on.
  */
 final class SignatureLevelInvalidationTest extends FormsInvalidationMatrixCase
 {
@@ -17,7 +16,7 @@ final class SignatureLevelInvalidationTest extends FormsInvalidationMatrixCase
 
 	private const HELPER_DOCBLOCK_WIDENED = "\n\t/**\n\t * @return \Nette\Forms\Controls\BaseControl\n\t */";
 
-	// Seeded WITHOUT the inherited factory, so the step is a genuine method ADDITION.
+	/** Seeded without the inherited factory, so the step is a genuine method addition. */
 	public function testFactoryMethodAdded(): void
 	{
 		$this->assertScenario(
@@ -52,8 +51,10 @@ final class SignatureLevelInvalidationTest extends FormsInvalidationMatrixCase
 		]);
 	}
 
-	// The shape is read from the factory body, so retyping its return leaves the dumps as they were:
-	// what the edit must move is the factory's own finding, and only it and its consumer re-analyse.
+	/**
+	 * The shape is read from the factory body, so a return retype leaves the dumps; only the factory's own finding
+	 * moves, and it and its consumer re-analyse.
+	 */
 	public function testFactoryReturnTypeRetypedRemovedAndMovedToTheDocblock(): void
 	{
 		$body = "\t\t\$form->addText('sharedField');\n";
@@ -113,9 +114,10 @@ final class SignatureLevelInvalidationTest extends FormsInvalidationMatrixCase
 		]);
 	}
 
-	// The shared add*() helper's declared return type is what the old engine's value projection reads; the traced
-	// shape reads the control the helper creates, so widening the declared type changes no consumer's shape. The
-	// edit still re-analyses every consumer that goes through ScratchForm, and the settled state equals a cold run.
+	/**
+	 * The traced shape reads the control the helper creates, so widening its declared return changes no shape; every
+	 * consumer through ScratchForm re-analyses, warm as cold.
+	 */
 	public function testSharedHelperReturnTypeWidened(): void
 	{
 		$this->assertScenario('b4-return-type', [
@@ -135,8 +137,7 @@ final class SignatureLevelInvalidationTest extends FormsInvalidationMatrixCase
 		]);
 	}
 
-	// The same widening as b4 expressed in a DOCBLOCK instead of a native return type, so the only
-	// bytes that move are inside a PHPDoc.
+	/** The same widening expressed in a docblock, so the only bytes that move are inside a PHPDoc. */
 	public function testSharedHelperReturnDocblockWidened(): void
 	{
 		$this->assertScenario(
@@ -170,7 +171,7 @@ final class SignatureLevelInvalidationTest extends FormsInvalidationMatrixCase
 	{
 		return [
 			$this->valuesDump(self::FORM_DUMP_LINE, 'ctorField: string, childField: string, pairField: string'),
-			// Without the factory the read is reported (dumpFormValues() takes `mixed`, data: ruling of 2026-11-25), and
+			// Without the factory the read is reported (dumpFormValues() takes `mixed`, data), and
 			// adding the factory to the parent's file removes the finding.
 			'ScratchChildControl.php:' . self::SHARED_DUMP_LINE . ' :: orisai.nette.component.noSuchComponent :: '
 				. "Component 'shared' does not exist on ScratchChildControl.",

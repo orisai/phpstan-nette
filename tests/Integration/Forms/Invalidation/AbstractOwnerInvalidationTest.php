@@ -4,9 +4,10 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Invalidation;
 
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
-// The traced form of an abstract owner of a closed project joins its concrete subclasses: a subclass appearing in a file
-// of its own, which no file the answer read names, moves the abstract class's reader, and a warm run equals a cold one.
-// An open project reads what the owner itself adds (design-rulings.md 2026-12-08): the subclasses move nothing.
+/**
+ * The traced form of an abstract owner joins its concrete subclasses in a closed project, so a new subclass moves its
+ * reader warm as cold; in an open project they move nothing.
+ */
 final class AbstractOwnerInvalidationTest extends FormsInvalidationMatrixCase
 {
 
@@ -35,7 +36,7 @@ final class AbstractOwnerInvalidationTest extends FormsInvalidationMatrixCase
 		);
 	}
 
-	// Every object of the abstract class is one of its concrete subclasses: their join, nothing left open.
+	/** Every object of the abstract class is one of its concrete subclasses: their join, nothing left open. */
 	public function testANewSubclassMovesTheAbstractOwnersForm(): void
 	{
 		$this->setParameter('projectType', 'closed');

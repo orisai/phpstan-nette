@@ -12,10 +12,10 @@ use function explode;
 use function implode;
 use function strpos;
 
-// An answer relying on "this include does not touch $form" depends on the files the resolver names: an edit of the
-// included file that changes the answer reaches a run with every store kept as it reaches a run with every store
-// deleted, whether the target is a file PHPStan analyses (its dependency reaches the result cache) or one it does not
-// (the resolver's fingerprint covers it).
+/**
+ * An answer relying on an include not touching `$form` depends on the files the resolver names, whether PHPStan
+ * analyses the target or only the fingerprint covers it.
+ */
 final class IncludeAnswerInvalidationSpawnTest extends BaseTestCase
 {
 

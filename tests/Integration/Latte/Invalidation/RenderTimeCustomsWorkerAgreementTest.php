@@ -9,9 +9,10 @@ use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use function dirname;
 use function implode;
 
-// Render-time filters and functions are read off render facts the coordinator values before the
-// bootstrap files run and every spawned worker computes afresh while it analyses a template: a single
-// process and spawned workers must find the same, and a warm run with workers must re-analyse nothing.
+/**
+ * A single process and spawned workers find the same render-time filters and functions, and a warm run with workers
+ * re-analyses nothing.
+ */
 final class RenderTimeCustomsWorkerAgreementTest extends BaseTestCase
 {
 

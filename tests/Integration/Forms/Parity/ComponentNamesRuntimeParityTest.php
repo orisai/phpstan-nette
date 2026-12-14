@@ -12,10 +12,10 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use TypeError;
 use function array_keys;
 
-// What phpstan-nette takes from nette/forms and nette/component-model about a numeric component name, on the installed
-// line: a name of digits is valid and the container keys it as the integer PHP makes of it, an int offset reads, writes
-// and tests the name of its decimal string, an int name is a TypeError under strict types and its decimal string
-// otherwise, and no factory answers a name not starting with a lowercase letter.
+/**
+ * What phpstan-nette takes from nette/forms and nette/component-model about numeric component names, checked on the
+ * installed line.
+ */
 final class ComponentNamesRuntimeParityTest extends TestCase
 {
 

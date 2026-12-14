@@ -15,9 +15,10 @@ use const PHP_BINARY;
 use const PHP_VERSION;
 use const PHP_VERSION_ID;
 
-// The pre-analysis index build runs inside PHPStan's result-cache meta phase, before PHPStan 2.2.10+
-// loads its PHP 7 runtime stubs (ReflectionAttribute among them); resolving ScratchItems<int, string>
-// there reflects the attributed getIterator().
+/**
+ * The index build in the result cache meta phase, before PHPStan loads its runtime stubs, reflects an attributed
+ * getIterator().
+ */
 final class MetaPhaseStubReflectionSpawnTest extends BaseTestCase
 {
 

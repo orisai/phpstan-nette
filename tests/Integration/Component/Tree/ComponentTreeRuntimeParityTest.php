@@ -15,10 +15,10 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Throwable;
 use function get_class;
 
-// What the component tree model takes from nette/component-model's lazy read, on the installed line: a factory runs
-// once per container and never for a name it already holds, a name with no factory throws (or is null without
-// $throw), an overriding createComponent() decides, and addComponent(), removeComponent() and offsetUnset() change
-// what a later read gets.
+/**
+ * What the component tree model takes from nette/component-model's lazy read, checked on the installed line: factory
+ * runs, missing names, overrides and later adds and removals.
+ */
 final class ComponentTreeRuntimeParityTest extends TestCase
 {
 
@@ -91,7 +91,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		}
 	}
 
-	// Without $throw too: a name with a factory is never null, which getComponent('x', false) is typed by.
+	/** Without $throw too: a name with a factory is never null, which getComponent('x', false) is typed by. */
 	public function testAFactoryReturningNothingThatAddsNothingFailsWithoutThrowToo(): void
 	{
 		$container = new TreeProbeContainer();
@@ -204,7 +204,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		$container->getComponent('Child');
 	}
 
-	// A joined name reads hop by hop: the first segment runs its factory, the rest is read on the child.
+	/** A joined name reads hop by hop: the first segment runs its factory, the rest is read on the child. */
 	public function testAJoinedNameReadsHopByHop(): void
 	{
 		$container = new TreeProbeContainer();
@@ -216,7 +216,7 @@ final class ComponentTreeRuntimeParityTest extends TestCase
 		$container->getComponent('child-missing');
 	}
 
-	// A container without the ArrayAccess trait reads through getComponent() alone, with the same lazy read.
+	/** A container without the ArrayAccess trait reads through getComponent() alone, with the same lazy read. */
 	public function testAPlainContainerReadsThroughGetComponent(): void
 	{
 		$container = new Container();

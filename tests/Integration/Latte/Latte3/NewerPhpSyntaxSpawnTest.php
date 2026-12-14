@@ -9,10 +9,10 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function sort;
 use function str_replace;
 
-// Latte 3.1.10 prints PHP 8.5's pipe operator as written. Below PHP 8.5 the compiled template does not parse, which
-// PHPStan treats as a severe error, printing nothing else of the run: the template reports it as its own compile
-// error instead, and the other templates keep their findings.
 /**
+ * PHP 8.5's pipe operator below PHP 8.5 is the template's own compile error, and the other templates keep their
+ * findings.
+ *
  * @group latte31
  */
 final class NewerPhpSyntaxSpawnTest extends BaseTestCase

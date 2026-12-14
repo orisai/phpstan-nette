@@ -10,11 +10,10 @@ use Tests\OriPhpstan\Nette\Integration\Latte\Rule\Fixtures\ForbiddenCallFixtureR
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
-// Real pipeline, end to end: {$x|webalize} compiles through
-// FilterRewriter into a real Nette\Utils\Strings::webalize() static call - the node FilterRewriter
-// itself tags with the provenance attribute, proving the attribute survives from the rewriter
-// into the exact node the rule dispatch (and therefore this decorator) sees.
 /**
+ * {$x|webalize} through the real pipeline: the provenance attribute FilterRewriter sets survives into the node the rule
+ * sees.
+ *
  * @extends RuleTestCase<LatteProvenanceTipRule<Node>>
  *
  * @group latte2

@@ -13,15 +13,10 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\FixtureTemplateTypeCustom
 use function dirname;
 use const PHP_BINARY;
 
-// Real subprocess spawns (LatteDebugDumpIntegrationTest's own pattern), covering the three states
-// dumpLatteCustoms() documents: a populated global harvest, a configured-but-empty one
-// (EngineSource resolves but the resolved engine never produces anything - here forced via a
-// throwing engine-loader, a distinct state from "nothing configured at all", which
-// LatteDebugDumpRuleTest already pins at the unit level), and per-template ({templateType})
-// entries - plus the bare unqualified {do dumpLatteCustoms()} form a real compiled template
-// actually emits (compiled Latte classes carry no `namespace`, so the FQN
-// form the other three spawns use here essentially never occurs in practice).
 /**
+ * dumpLatteCustoms() in spawned runs: a populated harvest, a configured but empty one, per-template entries and the
+ * unqualified call a compiled template emits.
+ *
  * @group latte2
  */
 final class LatteDebugDumpCustomsIntegrationTest extends BaseTestCase
@@ -35,15 +30,10 @@ final class LatteDebugDumpCustomsIntegrationTest extends BaseTestCase
 
 	private const TEMPLATE_TYPE_CLASS = FixtureTemplateTypeCustoms::class;
 
-	// The full expected text below is a LITERAL, hand-verified pin (not derived via the rule's own
-	// sort/join/orig-case algorithm run a second time here) - obtained once from a real harvest of
-	// this exact engine-loader fixture and pinned by hand, the same "shared bug in both copies
-	// would otherwise go undetected" discipline LatteDebugDumpRuleTest's own describeUnion() test
-	// note states. A real Latte\Engine unconditionally registers ~40 stock filters/functions/macros
-	// in its constructor, so this pin will need a manual refresh on a latte/latte upgrade that
-	// changes the stock set - an accepted, rare cost for a literal, independently-verifiable proof
-	// of the orig-case-suffix format (escapeCss, firstUpper, padLeft, ... below are genuine
-	// non-ambiguous case-differing vendor filters, not contrived).
+	/**
+	 * The expected dump of the harvest of this engine-loader, a literal; it changes when a Latte upgrade changes the
+	 * stock filters, functions or macros.
+	 */
 	private const EXPECTED_POPULATED_MESSAGE = <<<'TEXT'
 		global filters: batch, breaklines, bytes, capitalize, ceil, checkurl (checkUrl), clamp, datastream, date, escapecss (escapeCss), escapehtml (escapeHtml), escapehtmlcomment (escapeHtmlComment), escapeical (escapeICal), escapejs (escapeJs), escapeurl (escapeUrl), escapexml (escapeXml), explode, first, firstupper (firstUpper), fixturefilter (fixtureFilter), floor, implode, indent, join, last, length, lower, number, padleft (padLeft), padright (padRight), query, random, repeat, replace, replacere, reverse, round, slice, sort, spaceless, split, strip, striphtml, striptags, substr, trim, truncate, upper, webalize
 		global functions: clamp, divisibleBy, even, first, fixtureFunction, last, odd, slice
@@ -65,11 +55,9 @@ final class LatteDebugDumpCustomsIntegrationTest extends BaseTestCase
 		self::assertFalse($message['ignorable']);
 	}
 
-	// {do dumpLatteCustoms()} unqualified is the form a real compiled
-	// template body actually contains (no `namespace` statement survives compilation), never the
-	// FQN form the other spawns above use - the bare-form unit test in LatteDebugDumpRuleTest only
-	// proves the rule's own string matching against a hand-built FuncCall node, not that the real
-	// pipeline produces that node shape for this third dispatch arm.
+	/**
+	 * The unqualified {do dumpLatteCustoms()} a compiled template contains reaches the rule through the real pipeline.
+	 */
 	public function testBareUnqualifiedFormFiresThroughTheRealCompiledPipeline(): void
 	{
 		$message = $this->dumpOne($this->spawn("{do dumpLatteCustoms()}\nHello.\n", []));

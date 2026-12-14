@@ -73,8 +73,10 @@ final class MinimalConfigurationTest extends BaseTestCase
 		);
 	}
 
-	// The corpus container has no presenter mapping, so with a mapping source configured the
-	// presenter's template discovery is opaque - and switching discovery off silences exactly that.
+	/**
+	 * Without a presenter mapping a presenter's template discovery is opaque; switching discovery off silences exactly
+	 * that.
+	 */
 	public function testDiscoveryOptOutSilencesOpaqueDiscovery(): void
 	{
 		$parameters = $this->quickStartParameters();

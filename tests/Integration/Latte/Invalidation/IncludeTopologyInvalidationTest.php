@@ -5,11 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function sort;
 
-// Matrix group F - the include TOPOLOGY. A template is analysed once per incoming context, so a
-// brand-new {include} of an unedited file changes that file's analysis although none of its own
-// bytes and no exported node it depends on moved. Each template tracks the edges of its connected
-// component, so the edit re-analyses exactly that component - never the unrelated pair beside it,
-// never the PHP renderer and template the seeded corpus already holds.
+/** Matrix group F: a new {include} of an unedited file re-analyses exactly its connected component. */
 final class IncludeTopologyInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -40,9 +36,9 @@ final class IncludeTopologyInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// The negative half: an argument edit inside one component reaches its target through the
-	// exported edge fingerprint and nothing in the other component, and a PHP file nothing reads
-	// re-analyses only itself.
+	/**
+	 * An argument edit reaches nothing in the other component, and a PHP file nothing reads re-analyses only itself.
+	 */
 	public function testUnrelatedEditsStayInsideTheirOwnFile(): void
 	{
 		$this->assertScenario(

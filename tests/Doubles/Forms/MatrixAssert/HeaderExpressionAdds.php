@@ -31,12 +31,12 @@ final class HeaderExpressionAdds
 		}
 
 		// A container added in a header is registered but not child-composed or class-resolved
-		// (that is attachChildShapes' job, which compound headers bypass), so it stands as a
-		// classless container whose children are UNKNOWN. It used to stand closed and empty here
-		// instead, which reads as a positive claim that the container has none — the C1
-		// false-positive class, and the exact value CompositionState::openContainerPlaceholder()'s
-		// probe caught reaching FormShapeUnknownAccessRule and ShapePath::hasDefiniteChild()
-		// through this very shape. Open is the honest answer for a container this walk never
+		// (attachChildShapes() does that, and compound headers bypass it), so it stands as a
+		// classless container whose children are UNKNOWN. A closed and empty container here
+		// would read as a positive claim that the container has none, a false positive
+		// that would reach FormShapeUnknownAccessRule and ShapePath::hasDefiniteChild()
+		// through this very shape.
+		// Open is the honest answer for a container this walk never
 		// composed.
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{

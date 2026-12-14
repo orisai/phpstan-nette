@@ -6,7 +6,7 @@ use OriPhpstan\Nette\Forms\Shapes\FormShapes;
 use OriPhpstan\Nette\Forms\Shapes\LocalAnswer;
 use OriPhpstan\Nette\Forms\Shapes\ShapeAnswer;
 
-// The traced shapes counting what they are asked, for TracedAskCountRule.
+/** The traced shapes counting what they are asked, for TracedAskCountRule. */
 final class CountingFormShapes implements FormShapes
 {
 

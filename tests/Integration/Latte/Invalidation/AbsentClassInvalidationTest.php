@@ -8,10 +8,9 @@ use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function strpos;
 
-// Matrix group H - a class the render walk found ABSENT appears. The persisted render facts were
-// computed while the paired template class did not exist, and no file of their read set changes
-// when it is created, so the facts must record the absence itself. Deleting only the result cache
-// would not show it: the cold run reads the same persisted facts, hence the stated settled states.
+/**
+ * Matrix group H: a paired template class the render walk found absent appears; the persisted facts record the absence.
+ */
 final class AbsentClassInvalidationTest extends LatteInvalidationMatrixCase
 {
 

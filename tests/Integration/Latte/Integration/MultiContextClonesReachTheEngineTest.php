@@ -12,15 +12,10 @@ use function dirname;
 use function str_replace;
 use const PHP_BINARY;
 
-// DeclarationInjectorTest's own multi-context tests
-// (testTwoContextsProduceTwoMainClones et al.) only assert the PRINTED PHP TEXT of each
-// latteMain_ctx<N> clone - they never run the result through PHPStan's actual type checker, so a
-// defect where the engine only honors ctx0's captured/declared type (the rest silently degrading
-// to implicit mixed) could ship undetected. is_object() makes a
-// function.impossibleType "always false" hit with the TYPE embedded in the message, so the
-// message itself is proof the engine actually resolved that specific clone's own type - not just
-// that codegen printed the right PHPDoc text.
 /**
+ * Each per-context clone of a template's main method reaches PHPStan's type checker with its own type, the type quoted
+ * in an impossible-type message.
+ *
  * @group latte2
  */
 final class MultiContextClonesReachTheEngineTest extends BaseTestCase
@@ -60,14 +55,10 @@ final class MultiContextClonesReachTheEngineTest extends BaseTestCase
 		}
 	}
 
-	// Not just the mechanism in isolation: PHPStan's
-	// own FileTypeMapper/BetterReflection reflection caches persist to disk across separate CLI
-	// invocations, invalidated only by hash_file() of the referenced .latte path - a hash that
-	// never changes when target.latte's OWN bytes stay fixed but the SET of includers reaching it
-	// grows (exactly what happens as the narrowing store's captured universe converges over
-	// repeated `make phpstan` runs). A warm second run - SAME tmpDir, SAME cache directory as run
-	// 1 - that adds a brand-new context must still see that new context's own type live, not a
-	// stale, pre-cloning-change reflection.
+	/**
+	 * A warm second run on the same cache adding a new includer context sees that context's own type, though the
+	 * target's bytes did not change.
+	 */
 	public function testWarmSecondRunWithANewlyAddedContextStillHonorsItsOwnType(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);

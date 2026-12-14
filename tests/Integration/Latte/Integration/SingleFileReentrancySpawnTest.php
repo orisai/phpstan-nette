@@ -16,16 +16,10 @@ use function glob;
 use function str_replace;
 use const PHP_BINARY;
 
-// Naming a .latte file DIRECTLY on the command line makes PHPStan build an
-// OptimizedSingleFileSourceLocator over it, and such a locator answers EVERY identifier lookup by
-// fetching that one file's nodes through LatteRoutingParser - unlike the directory-mode locator,
-// whose class->file map comes from tokenizing raw text and so never reaches a template at all.
-// Parsing a template in turn asks the ReflectionProvider about classes (PairingJudge, on a template
-// some renderer records), so the parse is re-entered for the file it is already parsing:
-// unboundedly, until the C stack overflows and PHP 7.4 (which has no zend.max_allowed_stack_size)
-// SIGSEGVs the process with no catchable error at all. Hence assertions on the child's signal and
-// exit code - a segfaulted child writes no output to assert on.
 /**
+ * A .latte file named on the command line, whose single-file locator re-enters the parse of that file, analyses without
+ * a crash.
+ *
  * @group latte2
  */
 final class SingleFileReentrancySpawnTest extends BaseTestCase

@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\DeadCode\Fixtures;
 use Nette\Application\Attributes\Persistent;
 use Nette\Application\UI\Presenter;
 
-// Every spelling of a persistent parameter and its look-alikes.
+/** Every spelling of a persistent parameter and its look-alikes. */
 final class ParityStatePresenter extends Presenter
 {
 

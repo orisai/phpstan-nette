@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Parity\Factory\Fixtures;
 
 use Nette\Bridges\ApplicationLatte\Template;
 
-// Declares every key a template factory may write, untyped, and one it never writes.
+/** Declares every key a template factory may write, untyped, and one it never writes. */
 final class ParityEveryKeyTemplate extends Template
 {
 

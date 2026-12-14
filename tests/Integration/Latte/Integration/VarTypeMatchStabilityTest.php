@@ -18,17 +18,10 @@ use function strpos;
 use const PHP_BINARY;
 use const SORT_STRING;
 
-// LatteVarTypeExpressionRule pairs a compiled assignment with one of several {varType} placements
-// sharing its anchor line through a cursor that advances in scan order. The compiled class holds one
-// latteMain_ctx{i} clone per distinct include context, and every clone re-traverses the identical
-// statement sequence, so a cursor bounded by the FILE rather than by the traversal let the pairing
-// drift by (statements per traversal * clone index) mod (candidate count). A run of two {varType}s
-// anchored on ONE statement is the shape where that arithmetic does not cancel: at one includer the
-// statement paired with the first declaration and nothing was reported, at two includers the second
-// traversal paired the very same statement with the SECOND declaration and a
-// orisai.nette.latte.varTypeNativeType finding appeared - a template's own findings changing because an unrelated
-// file started including it.
 /**
+ * Two {varType}s anchored on one statement pair with the same declaration in every per-context clone, at one includer
+ * and at two.
+ *
  * @group latte2
  */
 final class VarTypeMatchStabilityTest extends BaseTestCase
@@ -36,8 +29,7 @@ final class VarTypeMatchStabilityTest extends BaseTestCase
 
 	private const REAL_CONFIG_PATH = __DIR__ . '/Fixtures/integration.neon';
 
-	// Both sites pass a DIFFERENT literal type for $v, which is what makes the two include contexts
-	// distinct (equal contexts would collapse to a single clone and prove nothing).
+	/** The two include sites pass different literal types for $v, so their contexts stay distinct clones. */
 	private const RUN_TEMPLATE = "hello\n{varType int \$x}{varType string \$x}{var \$x = 1}\n{\$x}{\$v}\n";
 
 	public function testAVarTypeRunAnchoredOnOneStatementReportsTheSameAtOneAndAtTwoIncludeContexts(): void
@@ -66,9 +58,10 @@ final class VarTypeMatchStabilityTest extends BaseTestCase
 		}
 	}
 
-	// The pairing must also stay correct where it genuinely matters: two {varType}s each with their
-	// OWN {var} on one anchor line still pair one-to-one in scan order, in every clone, so the
-	// second declaration's real conflict is reported exactly once whatever the includer count is.
+	/**
+	 * Two {varType}s each with their own {var} on one line pair one-to-one, so the real conflict is reported once
+	 * whatever the includer count.
+	 */
 	public function testTwoSameLineRedeclarationsStayPairedOneToOneAtBothIncludeCounts(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -102,14 +95,11 @@ final class VarTypeMatchStabilityTest extends BaseTestCase
 		}
 	}
 
-	// The SET of distinct {varType} messages, not the multiset: every clone of latteMain re-emits
-	// whatever its own traversal found (core's own "Overwriting variable" scales the same way on
-	// these fixtures), so a multiset comparison would fail on that unrelated - and correct -
-	// clone-count scaling instead of on the pairing this test is about. WHICH declaration a
-	// statement pairs with is a set question: the defect showed up as a message present at two
-	// includers and absent at one, which survives deduplication intact.
+	/** The set of distinct {varType} messages. */
 	private function varTypeFindings(string $output): string
 	{
+		// A set, not a multiset: every clone of latteMain re-emits what its traversal found, so counts scale with the
+		// clones.
 		$lines = [];
 		foreach (explode("\n", $output) as $line) {
 			if (strpos($line, '{varType}') !== false) {

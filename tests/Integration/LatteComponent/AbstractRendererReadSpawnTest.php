@@ -13,11 +13,10 @@ use function strlen;
 use function strpos;
 use function substr;
 
-// `$control['form']` in the template of a control whose factory of the form is abstract (declared, required by an
-// interface or a trait) and declared IComponent, or concrete and overridden by a subclass: in a closed project the
-// template is read as its concrete renderers, each giving what its factory gives, a component that is no form beside
-// the forms; in an open one as the class rendering it declares, its subclasses' evidence left out. A final class
-// rendering through an inherited render() and unrelated classes sharing a template are read per renderer in both.
+/**
+ * `$control['form']` in the template of a control whose form factory is abstract or overridden: read per concrete
+ * renderer in a closed project, as the declaring class in an open one.
+ */
 final class AbstractRendererReadSpawnTest extends BaseTestCase
 {
 

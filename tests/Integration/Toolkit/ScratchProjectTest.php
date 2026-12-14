@@ -65,11 +65,10 @@ PHP;
 		parent::tearDown();
 	}
 
-	// The shared root and the per-test leaf are created one level at a time: under paratest two
-	// workers race for the root, and a recursive mkdir() losing that race reports failure with the
-	// leaf still missing.
 	public function testProjectsShareOneRootAndOwnDistinctDirectories(): void
 	{
+		// Under paratest two workers race for the root: a recursive mkdir() losing the race fails with the leaf still
+		// missing.
 		$first = ScratchProject::create('scratch-project');
 		$second = ScratchProject::create('scratch-project');
 

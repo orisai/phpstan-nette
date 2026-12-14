@@ -12,10 +12,10 @@ use function preg_quote;
 use function realpath;
 use const PHP_VERSION_ID;
 
-// Latte 3 resolves filter and function names case-sensitively: a spelling which differs from the
-// registered one only in case is reported and typed as unknown. Latte 3.0 still resolves such a
-// function with a compile warning, so the call keeps its real signature there.
 /**
+ * Latte 3 reports a filter or function name differing from the registered one only in case as unknown; Latte 3.0 still
+ * resolves such a function.
+ *
  * @group latte3
  */
 final class CaseSensitiveNamesSpawnTest extends BaseTestCase
@@ -59,8 +59,7 @@ final class CaseSensitiveNamesSpawnTest extends BaseTestCase
 		);
 	}
 
-	// Latte 3.0 warns for a mis-cased first-class callable too, then fails in its own pass; the failure
-	// stays a parse error of the template, never an internal error of the analysis.
+	/** A mis-cased first-class callable is the template's parse error on Latte 3.0, never an internal error. */
 	public function testMisCasedFirstClassCallableIsNoInternalError(): void
 	{
 		$this->project->write('src/callable.latte', "{var \$f = LengthOf(...)}\n");

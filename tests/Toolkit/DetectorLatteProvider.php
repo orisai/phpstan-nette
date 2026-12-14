@@ -2,8 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Toolkit;
 
-// shipmonk/dead-code-detector 1.5 reads every public property a typed template declares (its LatteUsageProvider), which
-// hides what the detector and the library's TemplateUsageProvider report of them; a test pinning those runs without it.
+/**
+ * shipmonk/dead-code-detector's LatteUsageProvider, which reads every public property of a typed template; a test
+ * pinning the library's own answer runs without it.
+ */
 final class DetectorLatteProvider
 {
 

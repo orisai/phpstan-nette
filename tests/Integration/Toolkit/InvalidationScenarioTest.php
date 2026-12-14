@@ -10,18 +10,8 @@ use function dirname;
 use const PHP_VERSION_ID;
 
 /**
- * The permanent regression pin for the reusable invalidation harness.
- *
- * PHPStan's JSON report has a SECOND top-level key besides `files`: `errors`, holding
- * getNotFileSpecificErrors() - invalid ignore entries, a crashed analysis worker, internal
- * errors. A decode path that reads only `files` turns such a report into "(no errors)", which every
- * scenario step whose expectation is the empty set then passes vacuously - in the one class that
- * exists to stop scenarios passing vacuously. The bug was fixed without a test; this is that test.
- *
- * The trigger used here is the cheapest reproducible one: an `ignoreErrors` entry with a path but
- * neither a message nor an identifier, which PHPStan reports as `{"files":{},"errors":[…]}` with
- * exit code 1. A never-matching pattern no longer does: PHPStan 2.3 reports it at its line in the
- * config file.
+ * A report holding only PHPStan's not-file-specific `errors` (an ignore entry with a path and neither message nor
+ * identifier) is no empty error set.
  */
 final class InvalidationScenarioTest extends BaseTestCase
 {

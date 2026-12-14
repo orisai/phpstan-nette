@@ -14,9 +14,10 @@ use function array_slice;
 use function array_values;
 use function strpos;
 
-// The lifecycle steps ViewMutationParityTest and SetFileParityTest leave out: the constructor and the inject methods,
-// which run before Presenter::run() sets the action and the view of the request, checkRequirements(), afterRender(),
-// switch() and a control's signal.
+/**
+ * The lifecycle steps other parity tests leave out: constructor and inject methods, checkRequirements(), afterRender(),
+ * switch() and a control's signal.
+ */
 final class LifecycleStepsParityTest extends LifecycleParityTestCase
 {
 
@@ -55,7 +56,7 @@ final class LifecycleStepsParityTest extends LifecycleParityTestCase
 		self::assertSame($this->templatePath('probe'), $this->resolvedFile($response));
 	}
 
-	// The container calls injectPrimary() of Presenter before the inject methods of its descendants.
+	/** The container calls injectPrimary() of Presenter before the inject methods of its descendants. */
 	public function testSetViewInAnInjectMethodIsOverwrittenByRun(): void
 	{
 		$presenter = $this->createPresenter();
@@ -131,8 +132,7 @@ final class LifecycleStepsParityTest extends LifecycleParityTestCase
 		self::assertSame($this->templatePath('switched'), $this->resolvedFile($response));
 	}
 
-	// An action with no method and no template runs no method of its own and fails at the template render with a 404
-	// (ruling 2026-11-19: a written action that does not exist is reported).
+	/** An action with no method and no template fails at the template render with a 404. */
 	public function testChangeActionToAnActionWithNoMethodAndNoTemplateFailsAtTheRender(): void
 	{
 		$presenter = $this->createPresenter();
@@ -153,8 +153,7 @@ final class LifecycleStepsParityTest extends LifecycleParityTestCase
 		self::assertContains('formatTemplateFiles(view=ghost)', $presenter->log);
 	}
 
-	// A view needs only its template file: setView() to a view with no template fails the same way, while the action
-	// method of the request has run.
+	/** setView() to a view with no template fails at the render, after the action method of the request has run. */
 	public function testSetViewToAViewWithNoTemplateFailsAtTheRender(): void
 	{
 		$presenter = $this->createPresenter();
@@ -173,7 +172,6 @@ final class LifecycleStepsParityTest extends LifecycleParityTestCase
 		self::assertTrue($this->renderMethodDispatched($presenter, 'actionProbe'));
 	}
 
-	// An action with a method and no template needs none as long as it sends another response.
 	public function testAnActionWithAMethodSendingAResponseNeedsNoTemplate(): void
 	{
 		$presenter = $this->createPresenter();
@@ -450,8 +448,10 @@ final class LifecycleStepsParityTest extends LifecycleParityTestCase
 		);
 	}
 
-	// checkRequirements() runs for the class and again for every method tryCall() runs: a write in its run for the
-	// render method changes the file, not the render method already chosen.
+	/**
+	 * checkRequirements() runs for the class and for every method tryCall() runs: a write in it changes the file, not
+	 * the chosen render method.
+	 */
 	public function testCheckRequirementsRunsForEveryMethodTheRequestCalls(): void
 	{
 		$presenter = $this->createPresenter();

@@ -5,12 +5,10 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use const PHP_VERSION_ID;
 
-// Matrix group B - IN-FILE, SIGNATURE-CHANGING edits. These are the ones PHPStan's own result cache
-// already propagates: each moves an exported node, so exportedNodesChanged() is non-null and
-// ResultCacheManager reaches its dependent-files loop. They are CONTROLS - they worked before the
-// aggregate move and their job is to prove the move did not cost them - plus the line-attribution
-// pin, which a per-file-to-aggregate move is exactly the kind of change that can silently regress.
 /**
+ * Matrix group B: in-file signature-changing edits PHPStan's result cache propagates itself, plus the line attribution
+ * of the findings.
+ *
  * @group latte2
  */
 final class SignatureLevelInvalidationTest extends LatteInvalidationMatrixCase
@@ -18,8 +16,7 @@ final class SignatureLevelInvalidationTest extends LatteInvalidationMatrixCase
 
 	private const FLOOR_TEMPLATE = 'Nette\Application\UI\Template';
 
-	// Read only from the template's synthesized locals, which shipmonk's dead-property rule cannot
-	// see - the ignore keeps that unavoidable artefact out of every expected error set.
+	/** Read only from the template's synthesized locals, which shipmonk's dead-property rule cannot see. */
 	private const DEAD_PROPERTY_IGNORE = ' // @phpstan-ignore shipmonk.deadProperty.neverRead';
 
 	private const NATIVE_INT_PROPERTY = "\tpublic int \$count = 0;" . self::DEAD_PROPERTY_IGNORE . "\n";
@@ -30,8 +27,7 @@ final class SignatureLevelInvalidationTest extends LatteInvalidationMatrixCase
 	private const DOCBLOCK_STRING_PROPERTY = "\t/** @var string */\n\tpublic \$count = '';"
 		. self::DEAD_PROPERTY_IGNORE . "\n";
 
-	// Scenario 7 - a method ADDED. Without a convention hook the renderer pairs the bare floor, so
-	// adding one is the edit that has to reach the template and silence the finding.
+	/** Scenario 7: a convention hook method added reaches the template and silences the finding. */
 	public function testMethodAdded(): void
 	{
 		$this->assertScenario(
@@ -53,7 +49,7 @@ final class SignatureLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 8 - a method REMOVED.
+	/** Scenario 8: a method removed. */
 	public function testMethodRemoved(): void
 	{
 		$this->assertScenario(
@@ -70,9 +66,7 @@ final class SignatureLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 9 - a class's SIGNATURE changed, in a third file neither the renderer nor the
-	// template names: the paired class gains the declared class as a parent, so the declaration
-	// starts WIDENING it and the finding must clear.
+	/** Scenario 9: the paired class gains the declared class as a parent in a third file, and the finding clears. */
 	public function testClassSignatureChanged(): void
 	{
 		$this->assertScenario(
@@ -94,9 +88,7 @@ final class SignatureLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 10 - a PROPERTY of the declared template class removed and added back. The template's
-	// synthesized locals come from that class's public properties, so its own body stops and starts
-	// type-checking without the template file being touched.
+	/** Scenario 10: a property of the declared template class removed and added back, the template file untouched. */
 	public function testPropertyRemovedAndAddedBack(): void
 	{
 		$this->assertScenario(
@@ -121,7 +113,7 @@ final class SignatureLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 11 - only the DOCBLOCK type annotation changed; the native code is byte-identical.
+	/** Scenario 11: only the docblock type annotation changed. */
 	public function testDocblockTypeAnnotationChanged(): void
 	{
 		$this->assertScenario(
@@ -139,11 +131,7 @@ final class SignatureLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 23 (added by this task) - the {templateType} declaration MOVES to another line. The
-	// aggregate stage builds its errors with an explicit ->file()->line() instead of materializing
-	// them into the compiled template's AST, so the line a finding lands on is now this checker's
-	// own answer rather than the compiler's line map. That is precisely the kind of thing a
-	// per-file-to-aggregate move regresses silently, so it gets a pin of its own.
+	/** Scenario 23: the {templateType} declaration moves to another line, and the finding follows it. */
 	public function testTemplateTypeDeclarationMovedToAnotherLine(): void
 	{
 		$this->assertScenario(
@@ -198,7 +186,7 @@ final class SignatureLevelInvalidationTest extends LatteInvalidationMatrixCase
 			. ' of function str_repeat expects int, string given.';
 	}
 
-	// PHPStan's function map names it, not the runtime's reflection (7.4 reflects `$mult`).
+	/** PHPStan's function map names it, not the runtime's reflection (7.4 reflects `$mult`). */
 	private static function strRepeatCountParameter(): string
 	{
 		return PHP_VERSION_ID >= 80000 ? 'times' : 'multiplier';

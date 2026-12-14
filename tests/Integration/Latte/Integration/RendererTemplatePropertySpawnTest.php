@@ -14,12 +14,10 @@ use function strpos;
 use function strtolower;
 use const PHP_VERSION_ID;
 
-// A renderer's own template property and an engine property the Latte domain names itself, so the tracing core keeps no
-// field for them (orisai/phpstan-trace, a field the domain names): a template the constructor stores into the property
-// and assigns every variable of is defined at the render, as it is where a render method does it; a template stored
-// into the property is the renderer's template, what was registered on it included. A variable some constructor paths
-// assign, or one only a method not every entry calls assigns, stays possibly undefined; a template property the domain
-// does not name is the core's field, open as stored where the trace does not follow it.
+/**
+ * A renderer's own template property and an engine property the Latte domain names: what the constructor or a render
+ * method stores and assigns there.
+ */
 final class RendererTemplatePropertySpawnTest extends BaseTestCase
 {
 
@@ -267,9 +265,10 @@ PHP);
 		);
 	}
 
-	// A class without a lifecycle may have its public methods run in any order, any number of times: what one registers
-	// on the own template is possible at a render of another, what the constructor registers on every path stays
-	// defined unless a method replaces the template, and what nothing registers stays undefined.
+	/**
+	 * Public methods of a class without a lifecycle run in any order: what one registers is possible at a render of
+	 * another.
+	 */
 	public function testWhatAnotherPublicMethodOfAPlainClassRegistersIsPossible(): void
 	{
 		$this->project->write('src/PlainBase.php', <<<'PHP'
@@ -489,10 +488,10 @@ PHP);
 		);
 	}
 
-	// A template a factory creates is followed wherever the trace types the factory (a constructor or method parameter,
-	// a local, a getter, a static locator, an array item, a nullsafe call, the deprecated interface); one whose creation
-	// it cannot attribute (a receiver nothing types, an interface returning no template, a template a parameter or an
-	// unread call hands over) is open, never an orphan with certainly undefined variables.
+	/**
+	 * A template a factory creates is followed wherever the trace types the factory, otherwise it is open, never an
+	 * orphan.
+	 */
 	public function testATemplateFromAFactoryIsFollowedOrOpen(): void
 	{
 		$this->project->write('src/Locator.php', <<<'PHP'
@@ -673,9 +672,10 @@ PHP);
 		self::assertSame($expected, $findings);
 	}
 
-	// A template stored into the renderer's own template property is the own template from there on: what was registered
-	// on it, its file and where it was created come with it, and a local holding it holds the own template. A later
-	// setFile() on the own template replaces the file; a store on some paths brings its file on those paths only.
+	/**
+	 * A template stored into the renderer's template property brings what was registered on it, its file and its
+	 * origin.
+	 */
 	public function testAnAdoptedTemplateBringsItsFile(): void
 	{
 		$shapes = [

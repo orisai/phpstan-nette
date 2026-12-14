@@ -8,9 +8,10 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function sort;
 use function str_replace;
 
-// `{include block from 'file'}` renders the named block of a new template of the file with the arguments and the
-// includer's parameters: the file is an include target, the block's parameters a contract as for a local block, a
-// block the file's own table (its blocks, imports and layouts) lacks unknown.
+/**
+ * `{include block from 'file'}` renders the named block of the file with the arguments and the includer's parameters; a
+ * block the file's table lacks is unknown.
+ */
 final class BlockFromIncludeSpawnTest extends BaseTestCase
 {
 

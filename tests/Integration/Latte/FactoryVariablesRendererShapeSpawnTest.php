@@ -15,15 +15,10 @@ use function strlen;
 use function substr;
 use function var_export;
 
-// The variables Nette's template factory writes, read by the template of every way a presenter or a control renders
-// it through its own template - setFile() and render(), getTemplate(), a local, render($file), a presenter's
-// template - and of a template class the control declares (@property-read, the <Name>Template convention,
-// formatTemplateClass()) or a presenter's <Name>Template. Without a template factory read the factory is taken to
-// create Nette's DefaultTemplate: $control and $flashes are always there, a presenter's $presenter too. On
-// nette/application 3.1 the other keys are untyped properties, null where unwritten; from 3.2 they are typed and
-// absent where unwritten, so possibly undefined where the analysis cannot tell (a control's attachment, a container
-// not read), undefined where the container proves the dependency unwired. A template class declaring none of them
-// gives none; one declaring them is the contract.
+/**
+ * The variables Nette's template factory writes, read by the template of every way a presenter or a control renders it
+ * and of every template class the control declares, per nette/application line.
+ */
 final class FactoryVariablesRendererShapeSpawnTest extends BaseTestCase
 {
 

@@ -19,15 +19,16 @@ use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParitySubmittedForm
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function is_iterable;
 
-// Nette's data getters (NetteDataGetters, ruling of 2026-11-25) on the installed lines: each listed method exists where
-// the table names it and declares no component return type, and what each really returns for present, absent and
-// submitted values is never a component.
+/**
+ * Nette's data getters (NetteDataGetters) on the installed lines: each listed method exists, declares no component
+ * return type and never returns a component.
+ */
 final class NetteDataGettersParityTest extends PHPStanTestCase
 {
 
 	use VersionGroupGate;
 
-	// A listed method declared by nette subclasses of the listed class only.
+	/** A listed method declared by nette subclasses of the listed class only. */
 	private const DECLARED_BY = [
 		'Nette\Forms\Controls\BaseControl::getrawvalue' => [ChoiceControl::class, MultiChoiceControl::class],
 	];

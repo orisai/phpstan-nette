@@ -10,10 +10,10 @@ use function dirname;
 use function implode;
 use function str_replace;
 
-// A presenter is judged by what the compiled container does with it (design ruling of 2026-11-26): its service gets the
-// inject tag nette/application adds, unless an extension overrides it; a presenter no container creates is injected by
-// the presenter factory of nette/application 3.1 and 3.2 and cannot be created on 3.3, so it is not judged on any line.
-// Without a container loader every presenter counts as injected.
+/**
+ * A presenter is judged by what the compiled container does with it; one no container creates is not judged, and
+ * without a container loader every presenter counts as injected.
+ */
 final class InjectPresenterSpawnTest extends BaseTestCase
 {
 
@@ -30,7 +30,7 @@ final class InjectPresenterSpawnTest extends BaseTestCase
 			. ' written',
 	];
 
-	// shipmonk's own Nette usage provider takes a presenter's inject methods as used whatever the container does.
+	/** shipmonk's own Nette usage provider takes a presenter's inject methods as used whatever the container does. */
 	private const NO_LOADER = [
 		'Consumer.php:6 :: shipmonk.deadMethod :: Unused Consumer::consume',
 	];

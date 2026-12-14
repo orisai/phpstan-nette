@@ -19,14 +19,10 @@ use function usort;
 use const PHP_BINARY;
 use const SORT_STRING;
 
-// The weakest point of the "a {templateType} declaration is a contract" reading, measured rather
-// than argued: ONE template, TWO linked renderer classes, and only one of them ever writes the
-// declared property. The dumps in the same spawn prove the walk HAS that write information per
-// renderer (one carries the assignment, the other reports none) - and the template's own findings
-// prove the declared-parameter channel never consults it. Both declared properties stay defined for
-// every renderer, including the one that writes neither. See docs/phpstan-latte.md's
-// "A declared property is a parameter even when nothing ever writes it" limitation.
 /**
+ * A template with two linked renderers, only one writing the declared property: both declared properties stay defined
+ * for every renderer.
+ *
  * @group latte2
  */
 final class DeclaredParametersMultiRendererTest extends BaseTestCase
@@ -189,10 +185,10 @@ PHP);
 		);
 	}
 
-	// {templateType} resolution is a runtime class_exists() autoload, and a scratch corpus has no
-	// PSR-4 mapping - see LattePhpstanConfig::create()'s own $extraBootstrapFiles doc.
 	private function writeBootstrap(string $scratch, string $srcDir): string
 	{
+		// {templateType} resolves through a runtime class_exists() autoload, and the scratch corpus has no PSR-4
+		// mapping.
 		$path = $scratch . '/bootstrap-classes.php';
 		FileSystem::write(
 			$path,

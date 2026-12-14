@@ -16,15 +16,14 @@ use function substr;
 use function ucfirst;
 use const PHP_VERSION_ID;
 
-// A method whose `@orisai-latte-generic-render $parameter` names a template parameter renders what its callers pass.
-// Where the method stays a way to the template of its own (a public method of an open project), the template keeps
-// its findings and each call passing a template object the trace follows reports the variables it does not assign; where
-// every call of it is written, the renders of a chain of such methods join into their outermost callers' renders. A
-// method without the annotation, and a hop without it, keep the one-hop bound.
+/**
+ * A method whose `orisai-latte-generic-render` annotation names a template parameter renders what its callers pass;
+ * chains of such methods join into the outermost callers.
+ */
 final class GenericRenderSpawnTest extends BaseTestCase
 {
 
-	// nette/application 3.1's template property is `Template|stdClass`, which a call passing or calling it is told.
+	/** nette/application 3.1's template property is `Template|stdClass`, which a call passing or calling it is told. */
 	private const UNRELATED_IDENTIFIERS = [
 		'argument.type',
 		'method.nonObject',

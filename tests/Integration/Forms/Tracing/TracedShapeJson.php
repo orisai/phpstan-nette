@@ -11,9 +11,9 @@ use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 use const JSON_UNESCAPED_UNICODE;
 
-// A form shape as one line of JSON: its class, the reasons it is open, its mapped type, and per
-// child what the shape says of it - a control's value types, presence and flags, a value-less child's class, a nested
-// container or a replicator's row and own children in full.
+/**
+ * A form shape as one line of JSON: its class, open reasons, mapped type and per child what the shape says of it.
+ */
 final class TracedShapeJson
 {
 

@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Toolkit\Latte3;
 
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 
-// The Latte 3 shape families for tests that read committed Latte 3 output on any installed Latte.
+/** The Latte 3 shape families for tests that read committed Latte 3 output on any installed Latte. */
 final class Latte3Layouts
 {
 

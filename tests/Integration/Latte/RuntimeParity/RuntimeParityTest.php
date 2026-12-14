@@ -13,8 +13,6 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use function rtrim;
 
-// {translate}/{_} are not probed: they need a registered translator and Presenter/Control
-// binding this bare StringLoader engine does not provide.
 final class RuntimeParityTest extends BaseTestCase
 {
 

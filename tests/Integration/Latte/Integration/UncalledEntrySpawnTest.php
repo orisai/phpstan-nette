@@ -424,8 +424,10 @@ PHP;
 		]);
 	}
 
-	// A receiver PHPStan types from PHPDoc: an unrelated class is no call, the class, an ancestor or an interface is one,
-	// and a type the receiver may hold an object of no known class in is a possible call.
+	/**
+	 * A receiver typed from PHPDoc: an unrelated class is no call, the class, an ancestor or an interface is one, an
+	 * unknown object a possible one.
+	 */
 	public function testAPhpDocReceiverTypeCounts(): void
 	{
 		$cases = [

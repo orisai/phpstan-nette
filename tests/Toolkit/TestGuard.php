@@ -50,7 +50,7 @@ final class TestGuard
 		);
 	}
 
-	// Every other key at its default; narrowing or discovery on implies Latte on, as the guard requires.
+	/** Every other key at its default; narrowing or discovery on implies Latte on, as the guard requires. */
 	public static function latte(
 		bool $enabled = true,
 		bool $narrowing = false,
@@ -68,7 +68,7 @@ final class TestGuard
 		return self::create($config, $installedVersions);
 	}
 
-	// The Latte-Forms bridge runs only with Forms, Latte and template discovery all on.
+	/** The Latte-Forms bridge runs only with Forms, Latte and template discovery all on. */
 	public static function bridge(bool $forms = true, bool $latte = true, bool $discovery = true): ConfigurationGuard
 	{
 		$config = self::defaults();

@@ -6,10 +6,7 @@ use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
-// Edits on the PHP side of a renderer: render-time functions, a trait supplying the convention hook,
-// the file render() is given, a template assignment, and a presenter's class hierarchy, render
-// methods, convention template files and auto-layout. Presenters are linked through a presenter
-// mapping read from the scenario's own container loader.
+/** Edits on the PHP side of a renderer, presenters linked through the scenario's own presenter mapping. */
 final class RendererEditInvalidationTest extends LatteInvalidationMatrixCase
 {
 

@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Parity;
 use Nette\Forms\Form;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
-// Which rules make a control required on the installed nette/forms, as the Forms analysis narrows its value.
+/** Which rules make a control required on the installed nette/forms, as the Forms analysis narrows its value. */
 final class FormRulesParityTest extends BaseTestCase
 {
 

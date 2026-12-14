@@ -10,10 +10,10 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 use function version_compare;
 
-// Since Latte 3.1.11 the loop tags ({first}, {last}, {sep}, {skipIf}, {iterateWhile}, a {foreach}'s {else}) call the
-// internal iterator, so a template overwriting $iterator keeps them working; only the template's own mistake is
-// reported.
 /**
+ * From Latte 3.1.11 the loop tags call the internal iterator, so a template overwriting $iterator reports only its own
+ * mistake.
+ *
  * @group latte31
  */
 final class LoopTagsIteratorSpawnTest extends BaseTestCase

@@ -9,10 +9,10 @@ use function ob_get_clean;
 use function ob_start;
 use function trim;
 
-// The tripwire for TemplateEdgeIndex's auto-layout ingestion. Every rule the model applies when
-// deciding whether a discovery layout record may attach to a rendered template is proven here
-// against real Latte + nette/application, so a vendor upgrade that moves the goalposts breaks a
-// test rather than silently turning the analyser's layout edges into fiction.
+/**
+ * The rules TemplateEdgeIndex applies to attaching a discovery layout record to a rendered template, against real Latte
+ * and nette/application.
+ */
 final class LayoutSuppressionParityTest extends LifecycleParityTestCase
 {
 
@@ -30,8 +30,10 @@ final class LayoutSuppressionParityTest extends LifecycleParityTestCase
 		self::assertSame('LAYOUT[block-body]', $output);
 	}
 
-	// {define} registers a block under its own name exactly like {block} does, so it satisfies
-	// UIRuntime::initialize()'s block-set condition on its own.
+	/**
+	 * {define} registers a block under its own name like {block}, which satisfies the block-set condition of
+	 * UIRuntime::initialize().
+	 */
 	public function testDefineOnlyTemplateStillConsultsTheLayoutFinder(): void
 	{
 		$presenter = $this->createPresenter();
@@ -41,9 +43,10 @@ final class LayoutSuppressionParityTest extends LifecycleParityTestCase
 		self::assertSame('LAYOUT[]', $output, 'the layout renders, and its {ifset content} slot stays empty');
 	}
 
-	// THE condition the owner amendment does not spell out and the model therefore has to carry
-	// separately: UIRuntime::initialize() bails before findLayoutTemplateFile() when the template
-	// registers no non-'_'-prefixed block at all.
+	/**
+	 * UIRuntime::initialize() returns before findLayoutTemplateFile() when the template registers no block without a
+	 * '_' prefix.
+	 */
 	public function testBlocklessTemplateNeverConsultsTheLayoutFinder(): void
 	{
 		$presenter = $this->createPresenter();
@@ -58,9 +61,9 @@ final class LayoutSuppressionParityTest extends LifecycleParityTestCase
 		self::assertSame('blockless-body', $output);
 	}
 
-	// A snippet's block is registered as '_box'; initialize()'s own array_filter drops every
-	// '_'-prefixed name before testing the set, so a snippet-only template stays layout-less. (A
-	// hand-written {block _x} cannot exist - BlockMacros rejects the name at compile time.)
+	/**
+	 * A snippet's block is registered as '_box' and filtered out, so a snippet-only template stays without a layout.
+	 */
 	public function testSnippetOnlyTemplateNeverConsultsTheLayoutFinder(): void
 	{
 		$presenter = $this->createPresenter();
@@ -99,9 +102,9 @@ final class LayoutSuppressionParityTest extends LifecycleParityTestCase
 		self::assertSame('EXPLICIT[explicit-body]', $output);
 	}
 
-	// {layout auto} is the one declaration that REQUESTS the walk: UIMacros::macroExtends() writes
-	// the findLayoutTemplateFile() call straight into the prolog, ahead of - and independent of -
-	// initialize()'s block-set condition.
+	/**
+	 * {layout auto} writes the findLayoutTemplateFile() call into the prolog, independent of the block-set condition.
+	 */
 	public function testLayoutAutoConsultsTheFinderEvenWithoutBlocks(): void
 	{
 		$presenter = $this->createPresenter();
@@ -111,11 +114,10 @@ final class LayoutSuppressionParityTest extends LifecycleParityTestCase
 		self::assertSame('LAYOUT[]', $output);
 	}
 
-	// DISCLOSED DIVERGENCE: the model suppresses auto-layout for a dynamic {layout $var} (owner
-	// amendment - the existing dynamicExtends OPEN handling covers it), but vendor does NOT: a
-	// $var evaluating to null leaves $parentName null and initialize() then runs the walk anyway.
-	// The model is therefore an under-approximation here, not parity - pinned so the gap stays a
-	// known, deliberate one.
+	/**
+	 * A dynamic {layout $var} evaluating to null still runs the layout walk, where the model suppresses auto-layout: an
+	 * under-approximation.
+	 */
 	public function testDynamicLayoutResolvingToNullStillFallsThroughToTheFinder(): void
 	{
 		$presenter = $this->createPresenter();

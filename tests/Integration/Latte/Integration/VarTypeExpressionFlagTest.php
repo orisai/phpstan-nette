@@ -17,12 +17,9 @@ use function str_replace;
 use const PHP_BINARY;
 use const SORT_STRING;
 
-// End-to-end proof that orisai.nette.latte.reportWrongPhpDocTypeInVarType and orisai.nette.latte.reportAnyTypeWideningInVarType
-// reach LatteVarTypeExpressionRule through DI - LatteVarTypeExpressionRuleTest pins the checker's own
-// behaviour by constructing it directly, which cannot catch a parameter wired to the wrong argument.
-// Each fixture is analysed twice, its own flag off then on; the OTHER flag stays on both times, so a
-// swapped pair of constructor arguments changes the answer.
 /**
+ * The two var-type report flags reach LatteVarTypeExpressionRule through DI, each off then on with the other flag on.
+ *
  * @group latte2
  */
 final class VarTypeExpressionFlagTest extends BaseTestCase

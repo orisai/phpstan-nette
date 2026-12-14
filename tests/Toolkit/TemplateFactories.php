@@ -11,7 +11,7 @@ use ReflectionClass;
 final class TemplateFactories
 {
 
-	// nette/application 3.3 dropped the cacheStorage constructor parameter that sat before templateClass.
+	/** A TemplateFactory on any nette/application line: 3.3 has no cacheStorage parameter before templateClass. */
 	public static function create(
 		LatteFactory $latteFactory,
 		?IRequest $httpRequest = null,

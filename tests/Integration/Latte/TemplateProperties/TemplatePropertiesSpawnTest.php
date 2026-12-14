@@ -13,9 +13,7 @@ use function str_replace;
 use function strncmp;
 use function unserialize;
 
-// Which typed template properties every render of the template assigns (TemplatePropertyJudge): those are initialised,
-// one a render of its renderer does not assign is reported there, and a template class the analysis cannot follow
-// keeps PHPStan's own property.uninitialized.
+/** Typed template properties every render assigns are initialised, one a render does not assign is reported there. */
 final class TemplatePropertiesSpawnTest extends BaseTestCase
 {
 
@@ -50,7 +48,7 @@ final class TemplatePropertiesSpawnTest extends BaseTestCase
 			. ' TraitedTemplate::$traited is not assigned on any render path of TraitedControl.',
 	];
 
-	// Where a finding has no render call of its own to stand at, its tip says why it stands where it does.
+	/** Where a finding has no render call of its own to stand at, its tip says why it stands where it does. */
 	private const CLASS_LINE_TIPS = [
 		'BarePresenter' => 'It is assigned conditionally in BarePresenter::beforeRender().'
 			. ' No renderPreview() or actionPreview() method of BarePresenter in its own code handles the view,'
@@ -87,8 +85,10 @@ final class TemplatePropertiesSpawnTest extends BaseTestCase
 		}
 	}
 
-	// The answers follow other files: a renderer no longer assigning a property reports it, and a file naming a
-	// template class going away lets the class be judged, its own property.uninitialized dropped.
+	/**
+	 * An edit of another file changes the answers: a property a renderer stops assigning is reported, a removed file
+	 * naming the class lets it be judged.
+	 */
 	public function testAnEditOfAnotherFileChangesTheAnswers(): void
 	{
 		$scenario = self::scenario('template-properties-edit')->spawnWorkers();

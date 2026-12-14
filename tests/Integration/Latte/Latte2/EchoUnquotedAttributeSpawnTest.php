@@ -8,9 +8,9 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 
-// Latte 2 escapes an unquoted attribute value with escapeHtmlAttrUnquoted(), a URL one around safeUrl(); the value
-// reaches echo with its own type there too.
 /**
+ * An unquoted attribute value and a URL one reach echo with their own type under Latte 2's escaping.
+ *
  * @group latte2
  */
 final class EchoUnquotedAttributeSpawnTest extends BaseTestCase

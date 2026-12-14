@@ -11,11 +11,10 @@ use function explode;
 use function implode;
 use function strpos;
 
-// Types of a class's own recursive aliases reaching a template (PHPStan 2.4's recursive types, phpstan-src#7257): a
-// type a template variable gets from PHP must read back in the template's global namespace as a supertype of the
-// value's type, or it is mixed (ScopeValueTyper::describe()). The alias's name reaches the template, where `Item` reads
-// as the class Item and `Node` as a class nobody declares, so both are mixed there and the template reads the tree two
-// levels deep without a finding.
+/**
+ * Types of a class's own recursive aliases reaching a template read back as a supertype of the value's type or as
+ * mixed, without a finding.
+ */
 final class RecursiveTypesSpawnTest extends BaseTestCase
 {
 
@@ -90,9 +89,10 @@ PHP);
 		}
 	}
 
-	// The entry points a recursive alias can pass through: a form's default values, a template variable declared by
-	// {varType}, a form tag type read by TypeStringResolver. The analysis ends, prints no recursion marker and answers
-	// the same warm and cold.
+	/**
+	 * A recursive alias through every entry point: the analysis ends, prints no recursion marker and answers the same
+	 * warm and cold.
+	 */
 	public function testARecursiveAliasThroughEveryEntryPointEnds(): void
 	{
 		$scenario = self::scenario('recursive-smoke', ['Tree' => 'array{title: string, children: list<Tree>}']);

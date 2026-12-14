@@ -20,16 +20,10 @@ use function str_replace;
 use const PHP_BINARY;
 use const SORT_STRING;
 
-// Opt-in gate: orisai.nette.latte.narrowing.enabled defaults false and is
-// independent of orisai.nette.latte.enabled. Both scenarios below reuse
-// ResultCacheInvalidationTest::testSliceFileContentChangePropagatesToItsTargetOnAPlainWarmRun's
-// exact fixture shape (an {if $x !== null} guard around an {include} into an undeclared-var
-// target). Rather than hand-deriving TemplateContext::canonicalHash() to construct a store entry
-// by hand, both tests populate the store with a REAL capturing spawn first (narrowing on) and
-// then re-run the actual scenario under test against that genuinely-populated store - the same
-// "empirically verified before writing assertions" discipline the sibling ResultCacheInvalidationTest
-// payoff test uses.
 /**
+ * orisai.nette.latte.narrowing.enabled defaults to off, independent of orisai.nette.latte.enabled, against a store a
+ * real capturing spawn populated.
+ *
  * @group latte2
  */
 final class NarrowingFlagTest extends BaseTestCase
@@ -37,9 +31,10 @@ final class NarrowingFlagTest extends BaseTestCase
 
 	private const REAL_CONFIG_PATH = __DIR__ . '/Fixtures/integration.neon';
 
-	// "no store reads/writes... nothing committed": a genuinely matching, valid store entry
-	// (not stale, not corrupt) must still be ignored - the wide nullability error must survive,
-	// and the slice file's bytes must be byte-identical before and after the run.
+	/**
+	 * With the flag off a valid matching store entry is ignored: the wide nullability error stays and the slice file is
+	 * unchanged.
+	 */
 	public function testFlagOffIgnoresAPrePopulatedStoreAndLeavesItByteUnchanged(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -73,9 +68,7 @@ final class NarrowingFlagTest extends BaseTestCase
 		}
 	}
 
-	// "on = current behavior": the exact same populated store, flag explicitly turned on, and a
-	// FRESH (cold) tmpDir reproduce the narrowed result the store-capture mechanism already pins -
-	// the flag gates the mechanism without changing it.
+	/** With the flag on and a cold tmpDir the same store gives the narrowed result. */
 	public function testFlagOnAppliesAPrePopulatedStoreMatchingTheExistingMechanism(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -100,12 +93,7 @@ final class NarrowingFlagTest extends BaseTestCase
 		}
 	}
 
-	// Bootstraps the store, then runs the real narrowing-enabled TWO-spawn sequence
-	// ResultCacheInvalidationTest's own payoff test pins (the intrinsic one-run lag: a
-	// capture is born during analysis and can only feed the NEXT run's parse) so the includer's
-	// slice ends up with the actual key/sha/type the mechanism computes - never a hand-derived
-	// guess, and the store reaches the genuinely-converged, already-committed state both
-	// scenarios under test are about.
+	/** Populates the store by the real two-spawn capturing sequence, a capture feeding only the next run. */
 	private function populateRealCapture(
 		string $projectRoot,
 		string $srcDir,

@@ -12,9 +12,7 @@ use function sort;
 use function str_replace;
 use function strpos;
 
-// Tags follow the tracing of filters: registered on the engine of every way before the render is known, on some ways
-// or by a registration the trace cannot read possibly unknown, only afterwards or on no way unknown; a way through a
-// Latte\Engine of its own has only what it installs - tags, providers and the configured engine's filters.
+/** Tags follow the tracing of filters; a way through a Latte\Engine of its own has only what it installs. */
 final class RenderTimeTagsSpawnTest extends BaseTestCase
 {
 

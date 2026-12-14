@@ -17,13 +17,9 @@ use function str_replace;
 use function usort;
 use const PHP_BINARY;
 
-// Real subprocess spawn (LatteDiscoveryDiagnosticsIntegrationTest's pattern): proves
-// TemplateTypeChecker is reachable through wiring.neon's real service graph - reached from the
-// routing parser's own pass chain, with its record source, pairing judge and reflection provider
-// resolved through the lazy container seam that exists precisely because eager injection would be a
-// DI cycle. Two spawns per assertion: the writer links the templates on the first, the checker
-// consumes those links on the second, exactly like the committed-store workflow in this repo.
 /**
+ * TemplateTypeChecker is reachable through the real service graph from the routing parser's pass chain.
+ *
  * @group latte2
  */
 final class LatteTemplateTypeIntegrationTest extends BaseTestCase
@@ -77,9 +73,10 @@ final class LatteTemplateTypeIntegrationTest extends BaseTestCase
 		}
 	}
 
-	// The flag-on half of the dormancy pin: the SAME corpus, with orisai.nette.latte.templateTypeRequired flipped,
-	// reports the floor-verdict renderer's untyped template and nothing else new - a renderer whose
-	// verdict names a real template class never qualifies however the flag is set.
+	/**
+	 * With orisai.nette.latte.templateTypeRequired on, only the floor-verdict renderer's untyped template is reported
+	 * in addition.
+	 */
 	public function testStrictFlagOnReportsOnlyTheFloorVerdictRenderer(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);

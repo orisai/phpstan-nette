@@ -11,8 +11,9 @@ use Nette\Bridges\FormsLatte\FormsExtension;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 
-// nette/forms 3.3: {form scope x} inside a form renders the enclosing form's container x, as the form sites read it.
 /**
+ * nette/forms 3.3: {form scope x} inside a form renders the enclosing form's container x, as the form sites read it.
+ *
  * @group latte3
  */
 final class FormScopeRuntimeParityTest extends BaseTestCase

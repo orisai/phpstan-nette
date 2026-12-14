@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\CostCycle;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 
-// The builder reads a field of the other control's form, whose builder reads this one's: a cycle of two questions.
+/** The builder reads a field of the other control's form, whose builder reads this one's: a cycle of two questions. */
 final class CycleFirstControl extends Control
 {
 

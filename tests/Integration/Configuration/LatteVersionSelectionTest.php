@@ -10,9 +10,10 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function implode;
 use function strpos;
 
-// Spawns PHPStan with the installed-version service overridden: the version switch must never run
-// while the container is built, so an unsupported install is inert with Latte off and the guard's
-// own message with Latte on.
+/**
+ * PHPStan with the installed-version service overridden: the version switch never runs while the container is built, so
+ * an unsupported install is inert with Latte off.
+ */
 final class LatteVersionSelectionTest extends BaseTestCase
 {
 

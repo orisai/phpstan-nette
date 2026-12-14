@@ -9,9 +9,10 @@ use function dirname;
 use function str_replace;
 use function strpos;
 
-// A foreach over an array known item by item (a local holding an array literal, a class constant) runs its body once per
-// item, so each key or value it adds exists for certain, and nothing else: a read of a name the array lacks is certainly
-// missing. A body that may skip an item adds each name on some paths only.
+/**
+ * A foreach over an array known item by item runs its body once per item: each name it adds exists for certain, any
+ * other is certainly missing.
+ */
 final class KnownLoopAddsSpawnTest extends BaseTestCase
 {
 

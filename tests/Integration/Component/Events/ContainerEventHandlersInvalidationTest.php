@@ -11,8 +11,10 @@ use function filemtime;
 use function str_replace;
 use function touch;
 
-// A handler the compiled container appends to an event of a grid it creates runs where the grid fires it. A setup
-// added to a container the grid's facts did not read reaches a warm run as it reaches a cold one.
+/**
+ * A handler the compiled container appends to an event of a grid it creates runs where the grid fires it; a setup added
+ * later reaches a warm run as a cold one.
+ */
 final class ContainerEventHandlersInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -111,9 +113,10 @@ PHP;
 		);
 	}
 
-	// Nette's DependencyChecker compares whole-second mtimes, so a rewrite inside one second would not recompile.
+	/** Writes the file with an mtime past the previous one's second. */
 	private static function writeTouched(string $path, string $contents): void
 	{
+		// Nette's DependencyChecker compares whole-second mtimes, so a rewrite inside one second would not recompile.
 		$previous = file_exists($path) ? (int) filemtime($path) : (int) filemtime(__FILE__);
 		FileSystem::write($path, $contents);
 		touch($path, $previous + 1);

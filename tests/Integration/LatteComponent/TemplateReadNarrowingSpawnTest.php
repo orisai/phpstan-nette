@@ -19,16 +19,19 @@ use function str_replace;
 use function strlen;
 use function substr;
 
-// Every read of a literal child the fixture templates dump, typed with the component-Latte bridge and without it: the
-// bridge keeps what the rest of the analysis gives, reads through a form keep the Forms shape, and every difference is
-// listed here.
+/**
+ * Every read of a literal child the fixture templates dump, typed with the component-Latte bridge and without it: each
+ * listed difference is a narrowing.
+ */
 final class TemplateReadNarrowingSpawnTest extends BaseTestCase
 {
 
 	private const DUMPED = 'Dumped type: ';
 
-	// The renderers of shared.latte extend the abstract class rendering it, so in this open project the template reads
-	// as that class does, the subclasses' factories left out, as the rest of the analysis reads it.
+	/**
+	 * The renderers of shared.latte extend the abstract class rendering it, so in this open project the template reads
+	 * as that class does.
+	 */
 	private const DIFFERENCES = [
 		// Unrelated renderers, each giving its own factory's class, where their common class knows no such name.
 		'unrelated.latte:1' => 'mixed~null -> SharedChild|SharedSpecialChild',
@@ -51,7 +54,7 @@ final class TemplateReadNarrowingSpawnTest extends BaseTestCase
 		$with = $this->types(false);
 		$without = $this->types(true);
 		self::assertNotSame([], $with);
-		// A row read by the key getContainers() gives (int|string) is the row (the replicator row rule of 2026-11-27).
+		// A row read by the key getContainers() gives (int|string) is the row.
 		self::assertSame(
 			'Tests\\OriPhpstan\\Nette\\Doubles\\Forms\\Form\\FormContainer{question: string}',
 			$with['form.latte:19'],

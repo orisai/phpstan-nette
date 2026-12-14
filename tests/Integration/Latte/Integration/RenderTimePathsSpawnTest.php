@@ -10,10 +10,10 @@ use function in_array;
 use function sort;
 use function str_replace;
 
-// Which registrations reach a template depends on the path rendering it: a presenter renders the view of
-// its action unless something on the path changes it, and a control renders at its explicit render calls. A
-// name registered on every path reaching a template is known, on some only it might not exist, and registered
-// only after the render it is unknown.
+/**
+ * Which registrations reach a template depends on the paths rendering it: on every path known, on some possibly
+ * unknown, after the render unknown.
+ */
 final class RenderTimePathsSpawnTest extends BaseTestCase
 {
 
@@ -381,8 +381,7 @@ PHP);
 		);
 	}
 
-	// A presenter renders its layout only with a view: one whose every path redirects renders none, so what it would
-	// register is no way to the shared layout another presenter renders.
+	/** A presenter whose every path redirects renders no layout, so its registrations do not reach a shared layout. */
 	public function testAPresenterRenderingNoViewIsNoRendererOfTheLayout(): void
 	{
 		$this->project->write('src/DevPresenter.php', self::presenter('DevPresenter', <<<'PHP'
@@ -417,8 +416,6 @@ PHP));
 		self::assertSame([], $this->analyse());
 	}
 
-	// A file a parent's createTemplate() sets and an override replaces on every path is no template the overriding
-	// control renders, so the variables the parent assigns are not only possibly defined there.
 	public function testAFileAnOverriddenCreateTemplateReplacesIsNotRenderedByTheOverride(): void
 	{
 		$this->project->write('src/MenuBaseControl.php', <<<'PHP'
@@ -486,9 +483,7 @@ PHP);
 		self::assertSame([], $this->analyse());
 	}
 
-	// The view template of an action no path of which renders (every view ends the request in beforeRender()) is no way
-	// to the template another action of the same presenter renders as a string: what that action assigns and the
-	// filters its createTemplate() registers are certain there.
+	/** A view no path renders is no way to a template another action renders as a string. */
 	public function testAViewNoPathRendersIsNoWayToATemplateAnActionRenders(): void
 	{
 		$this->project->write('src/DescriptionHelper.php', <<<'PHP'
@@ -540,8 +535,10 @@ PHP));
 		);
 	}
 
-	// A file set after a redirect or a throw, in a method that runs, was meant to be rendered: it stays linked to its
-	// renderer, which no path of renders it (ruling 2026-11-19).
+	/**
+	 * A file set after a redirect or a throw in a method that runs stays linked to its renderer, though no path renders
+	 * it.
+	 */
 	public function testTemplateFilesFollowThePaths(): void
 	{
 		$this->project->write('src/FilePresenter.php', self::presenter('FilePresenter', <<<'PHP'
@@ -617,8 +614,10 @@ PHP);
 		);
 	}
 
-	// A base control's createTemplate() override, not calling parent::createTemplate(), sets a file named after the
-	// concrete class, or a shared one: each subclass renders it with what the override assigns.
+	/**
+	 * A base control's createTemplate() override not calling the parent sets a file named after the concrete class or a
+	 * shared one.
+	 */
 	public function testAFileACreateTemplateOverrideNamesAfterTheClass(): void
 	{
 		$this->project->write('src/Menu/BaseControl.php', <<<'PHP'
@@ -733,8 +732,6 @@ PHP);
 		);
 	}
 
-	// A template object set to one file or another, with what each branch assigns: each file renders with what the
-	// branch setting it assigns.
 	public function testATemplateObjectRendersEachFileWithWhatItsBranchAssigns(): void
 	{
 		$this->project->write('src/ReadPresenter.php', self::presenter('ReadPresenter', <<<'PHP'
@@ -771,7 +768,7 @@ PHP));
 		);
 	}
 
-	// One setFile() call site is one finding, however many paths run it.
+	/** One setFile() call site is one finding, however many paths run it. */
 	public function testAnOpaqueFileEveryActionSetsIsReportedOnce(): void
 	{
 		$this->project->write('src/OpaquePresenter.php', self::presenter('OpaquePresenter', <<<'PHP'

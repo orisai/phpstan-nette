@@ -23,10 +23,10 @@ use function set_error_handler;
 use function strtolower;
 use const PHP_VERSION_ID;
 
-// Qualification-parity tier: each assertion below is a PAIR - what the installed Latte's REAL
-// render-time registration actually registers off ProcessParamsQualificationFixture, immediately
-// followed by what TemplateTypeCustoms - the analysis-side model - decides for the identical
-// fixture. A mismatch here means the MODEL is wrong, never the probe.
+/**
+ * Each assertion pairs what the installed Latte registers off ProcessParamsQualificationFixture with what
+ * TemplateTypeCustoms decides for it.
+ */
 final class ProcessParamsQualificationParityTest extends BaseTestCase
 {
 
@@ -40,18 +40,13 @@ final class ProcessParamsQualificationParityTest extends BaseTestCase
 		$this->assertParity('function', 'docFunction', self::readsDocTags());
 	}
 
-	// getMethods(ReflectionMethod::IS_PUBLIC) filters on the public bit alone - it does not exclude
-	// static, on the vendor side or on ours ([$params, $method->name] and $params->$name(...) are
-	// legal PHP callables even for a static method).
+	/** A public static method with a filter doc tag qualifies, on the vendor side and on ours. */
 	public function testPublicStaticMethodWithFilterDocTagQualifiesWhereTheLineReadsDocTags(): void
 	{
 		$this->assertParity('filter', 'docStaticFilter', self::readsDocTags());
 	}
 
-	// Private is the only non-public visibility this fixture pins directly (a `protected` member on
-	// a `final` class is a separate project-wide rule, app.finalClass.protectedMember - pointless
-	// to fight for one probe method); IS_PUBLIC excludes both visibilities identically, on the
-	// vendor side and on ours, so private-only coverage already proves "non-public never qualifies".
+	/** A private method with a filter doc tag never qualifies, on either side. */
 	public function testPrivateMethodWithFilterDocTagNeverQualifiesOnEitherSide(): void
 	{
 		$this->assertParity('filter', 'docPrivateFilter', false);
@@ -63,26 +58,23 @@ final class ProcessParamsQualificationParityTest extends BaseTestCase
 		$this->assertParity('function', 'untaggedPublic', false);
 	}
 
-	// Vendor's condition is a bare `strpos((string) $method->getDocComment(), '@filter')` truthy
-	// check - a plain substring search, not an exact-tag match - so a docblock merely CONTAINING
-	// '@filter' as a substring (e.g. '@filterish') qualifies too. Surprising, real, and worth
-	// pinning explicitly rather than assuming a maintainer's mental model of "the tag" is exact.
+	/** The vendor matches the filter doc tag as a plain substring, so a docblock merely containing it qualifies too. */
 	public function testDocCommentSubstringMatchQualifiesWhereTheLineReadsDocTags(): void
 	{
 		$this->assertParity('filter', 'substringBug', self::readsDocTags());
 	}
 
-	// The vendor runs two independent `if` statements, never elseif - a single method carrying both
-	// tags registers as BOTH a filter and a function.
+	/** A method carrying both tags registers as a filter and as a function. */
 	public function testMethodWithBothTagsQualifiesAsBothFilterAndFunctionWhereTheLineReadsDocTags(): void
 	{
 		$this->assertParity('filter', 'bothTags', self::readsDocTags());
 		$this->assertParity('function', 'bothTags', self::readsDocTags());
 	}
 
-	// #[TemplateFilter] alone (no docblock tag): Latte 2 gates its getAttributes() call on
-	// PHP_VERSION_ID >= 80000, and on PHP 7.4 the '#[...]' line parses as a comment; Latte 3 runs on
-	// PHP 8 only. The model's own gate is the PhpVersion it is constructed with, here the running one.
+	/**
+	 * #[TemplateFilter] alone qualifies exactly where the runtime reads attributes: Latte 2 on PHP 8, Latte 3; the
+	 * model gates on its PhpVersion.
+	 */
 	public function testAttributeOnlyMethodQualifiesExactlyWhenTheRuntimeReadsAttributes(): void
 	{
 		$this->assertParity('filter', 'attrOnlyFilter', PHP_VERSION_ID >= 80000);
@@ -100,17 +92,15 @@ final class ProcessParamsQualificationParityTest extends BaseTestCase
 		self::assertSame($expected, array_key_exists(strtolower($method), $model), "model entry for $method");
 	}
 
-	// Latte 2 and 3.0 read the docblock tags; 3.1's Helpers::inspectParamsClass() reads attributes only.
+	/** Latte 2 and 3.0 read the docblock tags; 3.1's Helpers::inspectParamsClass() reads attributes only. */
 	private static function readsDocTags(): bool
 	{
 		return InstalledVersionsGuard::latteLine() !== ShapeFamily::LATTE_31;
 	}
 
-	// What the installed line's own render path registers off the fixture: Latte 2 and 3.0 run the
-	// private Engine::processParams() (3.0 raising a deprecation notice per docblock tag), 3.1
-	// Helpers::resolveParams(). Names are compared lowercased - Latte 3 keeps the registered case.
-
 	/**
+	 * What the installed line's render path registers off the fixture, names lowercased.
+	 *
 	 * @return array{list<string>, list<string>}
 	 */
 	private function realRegistrations(): array

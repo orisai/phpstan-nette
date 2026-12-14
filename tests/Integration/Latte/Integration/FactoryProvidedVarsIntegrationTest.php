@@ -21,11 +21,10 @@ use function str_replace;
 use function strpos;
 use const PHP_BINARY;
 
-// End-to-end, against a real spawned phpstan: what the factory-provided scope actually does to the
-// findings, which is the only measurement that settles it. Everything else in this feature's test
-// suite pins the source's own answers; these rows pin that those answers reach the analyser and
-// change its verdict, in both directions.
 /**
+ * The factory-provided scope against a real spawned analysis: the variables it provides change the findings, in both
+ * directions.
+ *
  * @group latte2
  */
 final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
@@ -37,30 +36,17 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 
 	private const ORPHAN_MESSAGE = 'No analysable render, include or layout path reaches this template file.';
 
-	// The createTemplate() override that bypasses the vendor body the component would otherwise
-	// inherit, so the factory receives no control at all.
+	/** A createTemplate() override calling the factory without the control. */
 	private const STANDALONE_FACTORY_MEMBERS = "\tpublic Nette\\Bridges\\ApplicationLatte\\TemplateFactory \$templateFactory;\n\n"
 		. "\tprotected function createTemplate(?string \$class = null): Nette\\Application\\UI\\Template\n"
 		. "\t{\n"
 		. "\t\treturn \$this->templateFactory->createTemplate();\n"
 		. "\t}\n\n";
 
-	// The whole feature in one measurement, on the FIRST run: the pre-analysis index build links the
-	// renderer to the template before anything is parsed, so the five claimed variables are already
-	// clear - including the one used inside a {block}, which is a different generated method from the
-	// template body. $control is not merely defined but DEFINITELY NON-NULL, which is why line 5 now
-	// carries a strict-comparison finding instead of an undefined-variable one: the renderer is a
-	// plain component on the inherited createTemplate(), so the factory really does receive it. Its
-	// $presenter is the runtime attachment state: null on 3.1, possibly undefined on 3.2+. The type is
-	// the template class's own declared Control rather than the renderer's class only because a
-	// scratch fixture written outside the autoloader cannot be reflected by controlArgumentTypeOf()'s
-	// is_a() - on real, autoloadable renderers the refinement lands (FactoryProvidedVarsTest pins
-	// it). $undefinedVar keeps being reported throughout, which is what proves the run still reports
-	// undefined variables at all.
-	//
-	// Run 2 asserts the same output for the reason DiscoveryStoreSelfSufficiencyTest exists: this
-	// used to be the row where run 1 reported all eight variables and only run 2 the three, because
-	// the store a run read was the PREVIOUS run's.
+	/**
+	 * A store-linked template stops reporting the factory variables on the first run, $control definitely non-null, and
+	 * run 2 reports the same.
+	 */
 	public function testStoreLinkedTemplateStopsReportingTheFactoryVariables(): void
 	{
 		$this->withCorpus(function (string $projectRoot, string $srcDir, string $relSrc, string $storeDir): void {
@@ -95,13 +81,10 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 		});
 	}
 
-	// THE CONTROL AXIS end to end, against the row above, with the ONLY difference being the
-	// renderer's createTemplate(): this one bypasses the vendor body and calls the factory
-	// standalone, so no control reaches it and both axis variables are the untyped properties' own
-	// implicit null on 3.1 - present, and nullable - and certainly undefined on 3.2+, where the row above has
-	// $presenter possibly undefined. $control's line stops carrying the always-false comparison it carries above,
-	// because a nullable $control really can be null. That pair is the whole discrimination the recorded argument
-	// buys.
+	/**
+	 * A renderer calling the factory standalone gives no control: the control variables are null on nette/application
+	 * 3.1 and undefined from 3.2.
+	 */
 	public function testStandaloneFactoryRendererProvidesTheControlAxisAsNull(): void
 	{
 		$this->withCorpus(
@@ -130,11 +113,10 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 		);
 	}
 
-	// THE WIRING READ, end to end. With no container the scope's $user is nullable, so calling a
-	// method on it is a nullability error; with a container that wires one, $user is definitely
-	// present AND carries the wired class, so the same call type-checks and the wired subclass's own
-	// members resolve. This is the direction that decides whether the feature subtracts findings or
-	// trades one identifier for another.
+	/**
+	 * A container wiring the user makes $user present and of the wired class, so the nullability error of the unwired
+	 * scope goes.
+	 */
 	public function testWiredContainerRemovesTheNullabilityErrorTheUnwiredScopeProduces(): void
 	{
 		$this->withCorpus(
@@ -166,7 +148,7 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 		);
 	}
 
-	// PHPStan compares the type a possibly undefined variable has where it is defined, which is never null.
+	/** PHPStan compares the type a possibly undefined variable has where it is defined, which is never null. */
 	private static function possiblyUndefined(string $relSrc, int $line, string $name, string $type): string
 	{
 		return "$relSrc/tpl.latte:$line:Strict comparison using === between $type and null will always evaluate to false.\n"
@@ -288,11 +270,10 @@ final class FactoryProvidedVarsIntegrationTest extends BaseTestCase
 		];
 	}
 
-	// The orphan verdict is a moving target BY DESIGN here (the store starts empty and the writer
-	// links the template during the very runs this test measures), so it is dropped rather than
-	// asserted - DiscoveryStoreInvalidationTest's own precedent.
 	private function normalize(string $raw, string $projectRoot): string
 	{
+		// The orphan verdict is dropped: the store starts empty and the writer links the template during the measured
+		// runs.
 		$lines = [];
 		foreach (explode("\n", str_replace($projectRoot . '/', '', $raw)) as $line) {
 			$line = rtrim($line);

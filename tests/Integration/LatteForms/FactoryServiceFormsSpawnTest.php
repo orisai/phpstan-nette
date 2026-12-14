@@ -21,11 +21,10 @@ use function str_replace;
 use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
-// Forms a factory service creates (`$this->formFactory->createForm()`, the service held in a private property of an
-// abstract base), built in the base with containers and an abstract hook the final subclasses implement, rendered by each
-// subclass's template; a form built behind a magic property, a builder chain and a container of dynamic names. The
-// template reads of the names the builders certainly add are certain and typed with their control classes, and the pairing in the coordinator asks the trace once per paired form and computes
-// nothing on a second run.
+/**
+ * Forms a factory service creates, built in an abstract base with hooks the subclasses implement: their template reads
+ * are certain and typed, and a second run computes nothing.
+ */
 final class FactoryServiceFormsSpawnTest extends BaseTestCase
 {
 

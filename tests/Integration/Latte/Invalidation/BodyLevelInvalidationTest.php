@@ -6,19 +6,18 @@ use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\Rule\LatteDiscoveryRule;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
-// Matrix group C - BODY-ONLY edits: every signature in the corpus stays byte-identical, so
-// PHPStan's exportedNodesChanged() returns null and nothing propagates to the linked template
-// through its dependency edge. This is the group the probe reproduced as holed, and the group that
-// is RED against a per-file templateTypeMismatch consumer and GREEN against an aggregate-stage one.
 /**
+ * Matrix group C: body-only edits, every signature unchanged, reach the linked template.
+ *
  * @group latte2
  */
 final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 {
 
-	// Scenario 12 - a statement ADDED inside a method body. The added setFile links a template that
-	// was already analysed and already clean to a SECOND renderer whose verdict disagrees with its
-	// declaration, so the finding has to appear on a file whose own bytes never moved.
+	/**
+	 * Scenario 12: an added setFile links a clean template to a second renderer whose verdict disagrees, and the
+	 * finding appears.
+	 */
 	public function testStatementAddedInsideAMethodBody(): void
 	{
 		$this->assertScenario(
@@ -43,9 +42,7 @@ final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 13 - a statement REMOVED. The inverse direction of the same edge: the finding has to
-	// DISAPPEAR from a file whose own bytes never moved, which is the stale-positive half of the
-	// hole (the probe's RUN 3, the more dangerous direction of the two).
+	/** Scenario 13: a removed statement makes the finding disappear from a template whose bytes did not change. */
 	public function testStatementRemovedFromAMethodBody(): void
 	{
 		$this->assertScenario(
@@ -67,8 +64,7 @@ final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 14 - the probe's decisive case: one statement EDITED inside the convention hook. The
-	// signature line, the return type and the class docblock are all byte-identical afterwards.
+	/** Scenario 14: one statement edited inside the convention hook, signature and docblocks unchanged. */
 	public function testStatementEditedInsideAMethodBody(): void
 	{
 		$this->assertScenario(
@@ -81,9 +77,8 @@ final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 					),
 					'expect' => [$this->mismatchError(self::OTHER_TEMPLATE)],
 				],
-				// And back again: the stale-POSITIVE direction, where the warm run keeps reporting a
-				// mismatch against a class the renderer no longer pairs. The probe found this one
-				// survived repeated warm runs at "0 files will be reanalysed", i.e. permanently.
+				// And back again: the warm run must stop reporting a mismatch against a class the renderer does not pair any more,
+				// not keep it at "0 files will be reanalysed".
 				[
 					'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
 						self::CONTROL . '.php',
@@ -95,9 +90,7 @@ final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 15 - a conditional wrapped around an existing statement. Structurally a different AST
-	// shape from a plain replacement (two Return_ nodes in two branches, both walked), still not one
-	// byte of signature.
+	/** Scenario 15: a conditional wrapped around an existing statement, no signature byte changed. */
 	public function testConditionalWrappedAroundAnExistingStatement(): void
 	{
 		$this->assertScenario(
@@ -114,8 +107,7 @@ final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 16 - the body edit happens in a PARENT class, in a different file, which the renderer
-	// only inherits. The renderer's own file is not even re-hashed.
+	/** Scenario 16: a body edit in a parent class in another file, the renderer's own file unchanged. */
 	public function testBodyEditInAParentClass(): void
 	{
 		$this->assertScenario(
@@ -142,11 +134,9 @@ final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 17 - the body edit happens in a TRAIT the renderer uses. RenderFactsAssembler walks the methods
-	// a class's first-party traits give it, so the trait's convention hook pairs the renderer and the
-	// trait file is part of the renderer's read set: the body-only edit reaches the template through
-	// the renderer's render facts, which PHPStan's own trait branch (ResultCacheManager (D) reanalyses
-	// the using files) would not do for a .latte file.
+	/**
+	 * Scenario 17: a body edit in a trait the renderer uses reaches the template through the renderer's render facts.
+	 */
 	public function testBodyEditInATraitTheRendererUsesReachesTheTemplate(): void
 	{
 		$this->assertScenario(
@@ -175,9 +165,7 @@ final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 18 - MULTI-HOP: the hook lives two files up the hierarchy, so the renderer's verdict
-	// depends on a body RenderFactsAssembler reaches only after resolving through an intermediate class
-	// that is itself untouched.
+	/** Scenario 18: the hook two classes up the hierarchy, through an untouched intermediate class. */
 	public function testBodyEditTwoClassesUpTheHierarchy(): void
 	{
 		$this->assertScenario(
@@ -208,10 +196,7 @@ final class BodyLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 19 - the setFile argument is a convention method whose static `return <path>;` lives
-	// in a TRAIT, which the walk never iterates. The trait's file is an input of the renderer's
-	// facts: retargeting the return re-links the renderer, reverting it unlinks it again, and a
-	// dynamic body turns the renderer's own cached discovery opaque.
+	/** Scenario 19: a static convention return in a trait retargeted, reverted and made dynamic. */
 	public function testStaticConventionReturnEditedInATrait(): void
 	{
 		$secondMismatch = $this->mismatchError(

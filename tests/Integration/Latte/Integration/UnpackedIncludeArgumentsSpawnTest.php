@@ -9,10 +9,10 @@ use function preg_replace;
 use function sort;
 use function str_replace;
 
-// Unpacked include arguments end to end, on every Latte line: a block's own parameters take what the unpacked shape
-// proves by name (PHPStan checks the call on the include's line, as for a written argument), a key it might lack is
-// left open (the parameter's default may apply), a shape key reaches an included file's variable, and arguments whose
-// type proves no keys report nothing certain.
+/**
+ * Unpacked include arguments on every Latte line: a block's parameters take what the shape proves by name, a possibly
+ * missing key stays open.
+ */
 final class UnpackedIncludeArgumentsSpawnTest extends BaseTestCase
 {
 

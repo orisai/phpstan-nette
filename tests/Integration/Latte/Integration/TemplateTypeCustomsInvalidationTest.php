@@ -16,18 +16,10 @@ use function str_replace;
 use function uniqid;
 use const PHP_BINARY;
 
-// Spec §5's invalidation clause for per-template customs: "PHPStan's own exported-nodes machinery
-// invalidates dependents when C's methods/docblocks change (verify: docblock tag changes
-// propagate as exported-node diffs; if not, fold C's relevant surface into the consuming
-// template's edge fingerprint)". This spawns a real phpstan process twice against the SAME warm
-// tmpDir (result cache) - only the {templateType} class C's OWN file changes (a docblock tag
-// added to an existing, already-typed method) between the two runs; the consuming .latte file's
-// own bytes never change. The templateType class must live at a REAL PSR-4-mapped path
-// (Tests\ => tests/) for class_exists()/native reflection to find it at all (see
-// PropertyTypeResolver/TemplateTypeCustoms - neither goes through PHPStan's own BetterReflection),
-// so this test creates a BRAND NEW fixture file there for the duration of the test and deletes it
-// in `finally`, never touching an existing committed fixture.
 /**
+ * A docblock tag added to a method of the {templateType} class re-analyses the consuming template on a warm run, its
+ * own bytes unchanged.
+ *
  * @group latte2
  */
 final class TemplateTypeCustomsInvalidationTest extends BaseTestCase

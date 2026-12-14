@@ -6,9 +6,8 @@ use function preg_match;
 use function str_replace;
 
 /**
- * The assertComponent() literals of the shape fixtures write a single-choice control with the set it accepts below
- * nette/forms 3.3.2; from 3.3.2 it accepts any scalar or Stringable. A mismatch whose actual shape is the expected
- * one with exactly that set widened is no mismatch on 3.3.2+.
+ * A shape mismatch that differs only by the accepted set of a single-choice control, which nette/forms 3.3.2 widened to
+ * any scalar or Stringable.
  */
 final class ChoiceAcceptedSet
 {

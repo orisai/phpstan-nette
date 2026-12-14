@@ -17,11 +17,10 @@ use function str_replace;
 use function usort;
 use const PHP_BINARY;
 
-// Real subprocess spawn: the unit test proves the rule DECIDES correctly, this proves it is
-// REGISTERED - that config/latteForms.neon's service graph builds, that the switches reach it, and that a finding
-// travels out of a genuine analysis run attributed to the .latte file. The package shipped inert
-// through Tasks 1-2, so "the rule exists and its tests pass" and "the rule runs" are different
-// claims and only a spawn settles the second one.
+/**
+ * A spawned analysis proves the rule registered: config/latteForms.neon's services build, the switches reach the rule,
+ * and a finding comes out attributed to the .latte file.
+ */
 final class LatteFormsSpawnIntegrationTest extends BaseTestCase
 {
 

@@ -10,10 +10,11 @@ use PHPStan\Rules\Rule;
 use function array_values;
 
 /**
+ * A rule judging some of its findings at the end of the run, tested with that judgement: the rule's own nodes, and the
+ * collected data for the judgement rule.
+ *
  * @implements Rule<Node>
  */
-// A rule judging some of its findings at the end of the run, tested with that judgement: the rule's own nodes, and the
-// collected data for the judgement rule.
 final class JudgedRule implements Rule
 {
 

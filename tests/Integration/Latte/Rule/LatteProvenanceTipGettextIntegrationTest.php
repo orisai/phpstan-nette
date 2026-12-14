@@ -13,12 +13,9 @@ use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function dirname;
 
-// Real pipeline, end to end: {_'Hello'} compiles through the REAL vendor
-// gettext macro set (h4kuna\Gettext\Macros\Gettext, same fixture engine loader
-// HarvestedGettextMacroIntegrationTest uses) into a genuine gettext() call - the shipmonk denial
-// this app's own gettext migration backlog is built on. The macro tag never survives into the
-// generated code, so the tip is the only thing naming its origin.
 /**
+ * {_'Hello'} compiled through the real gettext macro set into a gettext() call gets the tip naming the macro.
+ *
  * @extends RuleTestCase<LatteProvenanceTipRule<Node>>
  *
  * @group latte2
@@ -63,12 +60,10 @@ final class LatteProvenanceTipGettextIntegrationTest extends RuleTestCase
 		);
 	}
 
-	// Written once per process into a fixed scratch path (not per-call __DIR__-relative neon,
-	// which would need orisai.nette.latte.engineLoader resolved against an unpredictable CWD under RuleTestCase
-	// - see config/latte.neon's currentWorkingDirectory-rooted defaults) - every path embedded is absolute,
-	// so the generated file's own location never matters.
 	private static function generatedConfigPath(): string
 	{
+		// Every path in the generated file is absolute: a relative engineLoader would resolve against the unpredictable
+		// working directory of RuleTestCase.
 		$path = dirname(__DIR__, 4) . '/var/tests/latte-provenance-tip-gettext-test.neon';
 		FileSystem::write(
 			$path,

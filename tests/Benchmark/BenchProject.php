@@ -100,7 +100,7 @@ final class BenchProject
 		return $this->files;
 	}
 
-	// What ResultCacheManager::restore() runs before any file is parsed, the build of Latte's discovery store among it.
+	/** What ResultCacheManager::restore() runs before any file is parsed, the build of Latte's discovery store among it. */
 	public function runPreAnalysis(): void
 	{
 		foreach ($this->container->getExtensionsCollection(ResultCacheMetaExtension::class)->getAll() as $extension) {

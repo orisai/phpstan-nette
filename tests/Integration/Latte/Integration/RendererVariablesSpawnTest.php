@@ -17,10 +17,10 @@ use function str_replace;
 use function strpos;
 use function ucfirst;
 
-// Template variables PHP code assigns before rendering type the template along the lifecycle paths rendering it: a
-// variable every path assigns is defined, one some paths assign is possibly undefined and still typed, one assigned
-// only after the render is undefined; a template class other than Nette's DefaultTemplate is the interface: it stops
-// the trace and defines the properties it declares.
+/**
+ * Variables PHP code assigns before rendering type the template along the lifecycle paths: defined, possibly undefined
+ * or undefined.
+ */
 final class RendererVariablesSpawnTest extends BaseTestCase
 {
 
@@ -357,9 +357,10 @@ PHP);
 		);
 	}
 
-	// A layout every presenter's view extends receives what all of them assign: the analysis stays within a small
-	// memory limit, the layout reads a handful of the variables only, and an extending view's own variables do not
-	// multiply the layout's contexts.
+	/**
+	 * A layout every presenter's view extends: the analysis stays within a small memory limit and the views' own
+	 * variables do not multiply the layout's contexts.
+	 */
 	public function testASharedLayoutOfManyPresentersAssigningManyVariables(): void
 	{
 		$this->project->write(
@@ -388,9 +389,7 @@ PHP);
 		);
 	}
 
-	// A variable is certain in a template only when every way it is rendered assigns it: a layout two presenters'
-	// views extend, one assigning the variable in a base class and one not, and a partial one renderer includes and
-	// another renders directly.
+	/** A variable is certain in a template only when every way rendering it assigns it. */
 	public function testEveryWayReachingATemplateDecidesItsDefinedness(): void
 	{
 		$this->project->write('src/BaseAppPresenter.php', <<<'PHP'
@@ -514,8 +513,10 @@ PHP));
 		);
 	}
 
-	// The assigned values are typed without a scope: a local assigned more than once is the union of its values, a loop
-	// variable the iterated values, an array element the element, arithmetic a number, a class constant its value.
+	/**
+	 * Assigned values are typed without a scope: repeated assignments as a union, loop variables, array elements,
+	 * arithmetic and class constants.
+	 */
 	public function testAssignedValuesAreTypedFromTheCode(): void
 	{
 		$this->project->write('src/Item.php', "<?php declare(strict_types = 1);\n\nfinal class Item\n{\n\n}\n");
@@ -571,8 +572,10 @@ PHP));
 		);
 	}
 
-	// A service rendering through an engine of its own is an entry of its own: the parameters type the template, a
-	// file named by a partly literal path links every template matching it, and the engine's filters count.
+	/**
+	 * A service rendering through an engine of its own is an entry: parameters type the template, a partly literal path
+	 * links every matching template.
+	 */
 	public function testServicesRenderingThroughAnEngineAndPathPatterns(): void
 	{
 		$this->project->write('src/PdfRenderer.php', <<<'PHP'
@@ -648,8 +651,10 @@ PHP);
 		);
 	}
 
-	// A vendor render method the renderer runs is followed for what it assigns, its template file resolved against
-	// the first-party subclass through the vendor fallback; nothing inside vendor is reported.
+	/**
+	 * A vendor render method of a first-party subclass is followed for what it assigns; nothing inside vendor is
+	 * reported.
+	 */
 	public function testAVendorRenderOfAFirstPartySubclassIsFollowed(): void
 	{
 		$this->project->write('vendorlike/ReplicaGrid.php', <<<'PHP'
@@ -714,9 +719,10 @@ PHP);
 		self::assertSame($followed, self::withoutOrphan($this->analyse($parameters)));
 	}
 
-	// An open variable set turns into "possibly" exactly what the closed one reports as undefined: what the renderer
-	// assigns ($columns) and what the template defines itself ({var}, a {foreach} variable, the arguments an {include}
-	// passes to a {define} declaring no parameters, its name holding a hyphen) stay defined in both.
+	/**
+	 * An open variable set turns into possibly undefined exactly what the closed one reports undefined; what the
+	 * renderer or the template defines stays defined.
+	 */
 	public function testAnOpenSetWeakensOnlyWhatTheClosedOneReports(): void
 	{
 		$this->project->write('src/BlockControl.php', <<<'PHP'
@@ -769,9 +775,10 @@ PHP);
 		);
 	}
 
-	// A template handed to code the trace does not read may have any variable afterwards: a variable it lacks is
-	// possibly undefined. A vendor body the template is handed to is followed, and what it assigns is defined; a
-	// variable nothing assigns stays undefined.
+	/**
+	 * A template handed to code the trace does not read may have any variable afterwards; a vendor body it is handed to
+	 * is followed.
+	 */
 	public function testATemplateHandedToCodeTheTraceDoesNotReadOpensItsVariables(): void
 	{
 		$this->project->write('vendorlike/Decorator.php', <<<'PHP'
@@ -836,9 +843,10 @@ PHP);
 		);
 	}
 
-	// A type that is a numeric literal (`15`) stays a type wherever the variables of the renders are joined: a layout
-	// block reading a possibly undefined variable, a variable two renders assign different literals, include and
-	// define arguments.
+	/**
+	 * A numeric literal type stays a type wherever the variables of renders are joined: layout blocks, differing
+	 * literals, include and define arguments.
+	 */
 	public function testNumericLiteralTypesStayTypesInLayoutBlocksAndIncludes(): void
 	{
 		$this->project->write('src/PageControl.php', <<<'PHP'
@@ -886,8 +894,7 @@ PHP);
 		], $this->analyse());
 	}
 
-	// A closure a component factory wires to an event of the component it creates runs in the request's signal, after
-	// the action: what it writes to the template is a value the template may get.
+	/** What a closure wired to a component's event writes to the template is a value the template may get. */
 	public function testATemplateWriteInAClosureWiredToAComponentEventIsAMaybe(): void
 	{
 		$this->project->write('src/ReloadGrid.php', <<<'PHP'
@@ -942,8 +949,7 @@ PHP);
 		self::assertSame([], $this->analyse());
 	}
 
-	// Types joined from several renders, an engine render, include sites and block calls are one union PHPStan
-	// normalised: no member another one holds, in a stable order.
+	/** Types joined from several renders, includes and blocks are one normalised union in a stable order. */
 	public function testJoinedTypesAreNormalised(): void
 	{
 		$this->project->write('src/JoinControl.php', <<<'PHP'
@@ -1039,8 +1045,7 @@ PHP);
 		], array_keys($findings));
 	}
 
-	// A callable array stays callable in the template with PHPStan's bleeding edge, where an array shape written in
-	// PHPDoc is sealed: the description keeps the shape sealed.
+	/** A callable array stays callable in the template with PHPStan's bleeding edge, its shape kept sealed. */
 	public function testACallableArrayStaysCallableInTheTemplate(): void
 	{
 		$this->project->write('src/Waiter.php', <<<'PHP'
@@ -1120,8 +1125,7 @@ PHP);
 		return $kept;
 	}
 
-	// A {default} rewritten for typing reports on its own line; a renderer assigning the variable makes it no longer
-	// never defined.
+	/** A {default} rewritten for typing reports on its own line; a renderer assigning the variable makes it defined. */
 	public function testLocalsBuiltByElementWritesAndDestructuring(): void
 	{
 		$this->project->write('src/ListControl.php', <<<'PHP'

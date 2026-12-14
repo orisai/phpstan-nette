@@ -148,7 +148,7 @@ final class RegisteringMethodOnTracked
 			OUTPUT);
 	}
 
-	// A callee that also removes a component is followed: the swap leaves the name it adds.
+	/** A callee that also removes a component is followed: the swap leaves the name it adds. */
 	public function aSubtractingBuilderIsNotFollowed(): void
 	{
 		$form = new RegisteringMethodForm();
@@ -163,12 +163,12 @@ final class RegisteringMethodOnTracked
 	}
 
 	/**
-	 * A builder whose every registration sits inside a branch. This used to be refused and pinned as a
-	 * residual — `epsilon` was missing from a CLOSED shape, i.e. proven absent, about a control the
-	 * callee plainly adds — because the gate demanded a registration every path reaches. It never
-	 * needed to: the descent does not assume the branch ran, it walks the callee and meets presences at
-	 * the callee's own joins, so `epsilon` comes back MAYBE and reads neither resolve to a proof nor
-	 * report an absence.
+	 * A builder whose every registration sits inside a branch. The descent is not gated on a
+	 * registration every path reaches: it does not assume the branch ran, it walks the callee and
+	 * meets presences at the callee's own joins, so `epsilon` comes back MAYBE.
+	 *
+	 * Reads of it neither resolve to a proof nor report an absence, and `epsilon` is never missing
+	 * from a CLOSED shape.
 	 */
 	public function aConditionalOnlyBuilderIsFollowed(): void
 	{
@@ -253,7 +253,7 @@ final class RegisteringMethodOnTracked
 			OUTPUT);
 	}
 
-	// A build method that only delegates is followed into the helper it calls.
+	/** A build method that only delegates is followed into the helper it calls. */
 	public function aDelegatingBuilderIsNotFollowed(): void
 	{
 		$form = new RegisteringMethodForm();

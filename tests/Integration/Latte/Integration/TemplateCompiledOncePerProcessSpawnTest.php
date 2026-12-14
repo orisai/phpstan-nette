@@ -18,8 +18,10 @@ use function range;
 use function sort;
 use function strpos;
 
-// A template's dependency edges name its neighbours (includers, include targets, layouts) by classes the reflection
-// answers from the neighbour's file without compiling it, so a process compiles only the templates it analyses.
+/**
+ * A process compiles only the templates it analyses: dependency edges name neighbours by classes reflected without
+ * compiling them.
+ */
 final class TemplateCompiledOncePerProcessSpawnTest extends BaseTestCase
 {
 

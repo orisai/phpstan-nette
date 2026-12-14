@@ -17,8 +17,10 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function sprintf;
 use function var_export;
 
-// The set a choice control accepts on the installed nette/forms: from 3.3.2 exactly the values ChoiceControl::setValue()
-// does not throw for, below it the declared @param of setValue() (which Nette did not check).
+/**
+ * The set a choice control accepts on the installed nette/forms: from 3.3.2 the values setValue() does not throw for,
+ * below it the declared parameter type of setValue().
+ */
 final class ChoiceSetValueParityTest extends PHPStanTestCase
 {
 

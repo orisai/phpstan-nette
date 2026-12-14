@@ -10,9 +10,10 @@ use function file_get_contents;
 use function implode;
 use function unserialize;
 
-// Templates created at a call site (TemplateFactory::createTemplate() with a constant class, `new X($latte)`): the
-// template class is a contract the creating code fulfils, so a property no assignment on the way from the creation to a
-// render of that object fills, nor the template factory for that creation, is reported at the render call.
+/**
+ * A template created at a call site: a property nothing fills between creation and render is reported at the render
+ * call.
+ */
 final class TemplatePropertiesAtSiteSpawnTest extends BaseTestCase
 {
 

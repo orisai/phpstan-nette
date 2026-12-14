@@ -5,10 +5,10 @@ namespace Tests\OriPhpstan\Nette\Integration\Component\Adds;
 use Tests\OriPhpstan\Nette\Integration\Latte\Invalidation\LatteInvalidationMatrixCase;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
-// A read of a component no first-party code adds is certain; an add appearing in a file the reading file never read (a new
-// file or an edit of one the index keeps), or a subclass declaring the factory, makes it possible on a warm run as on a
-// cold one, and going away makes it certain again; so does a written class becoming a component. The reading file is not
-// analysed again: its pending read is restored from the result cache and judged at the end of the run.
+/**
+ * A read of a component no first-party code adds is certain; an add or factory appearing elsewhere makes it possible on
+ * a warm run as on a cold one, without re-analysing the reading file.
+ */
 final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -18,7 +18,7 @@ final class ComponentAddsInvalidationTest extends LatteInvalidationMatrixCase
 	private const POSSIBLY = 'ScratchAddPresenter.php:8 :: orisai.nette.component.possiblyNoSuchComponent :: '
 		. "Component 'outside' may not exist on ScratchAddPresenter.";
 
-	// PHPStan's own report of a closed project on the harness's control.
+	/** PHPStan's own report of a closed project on the harness's control. */
 	private const UNUSED_TYPE = 'ScratchControl.php:6 :: return.unusedType :: Method ScratchControl::formatTemplateClass() never'
 		. ' returns null so it can be removed from the return type.';
 
@@ -160,9 +160,9 @@ PHP);
 		);
 	}
 
-	// In a project a constructor's parameter is what its calls pass: a grid forwarding its `$parent` to a vendor grid
-	// adds itself only to the containers the calls name, and the value of a long call chain or of several assignments is
-	// typed to the end, so a vendor event array, a string handed to a vendor setter and a flash message are no reasons.
+	/**
+	 * In a project a constructor's parameter is what its calls pass, typed to the end of call chains and assignments.
+	 */
 	public function testAConstructorParameterOpensOnlyTheContainersItsCallsPass(): void
 	{
 		$this->setParameter('projectType', 'closed');
@@ -196,9 +196,10 @@ PHP);
 		);
 	}
 
-	// In a project a method nothing calls adds nothing (ruling R2 of 2026-11-26): a call of it appearing in another file
-	// makes the read possible on a warm run as on a cold one, without the reading file or the method's file analysed
-	// again, and its removal makes the read certain again.
+	/**
+	 * A call of a method nothing called, appearing in another file, makes the read possible warm as cold without
+	 * re-analysing the reading file; its removal makes it certain again.
+	 */
 	public function testACallOfAMethodNothingCalledOpensTheReadAndItsRemovalClosesIt(): void
 	{
 		$this->setParameter('projectType', 'closed');

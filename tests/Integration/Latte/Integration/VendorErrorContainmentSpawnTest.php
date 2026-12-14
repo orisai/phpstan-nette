@@ -9,11 +9,10 @@ use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
 use const PHP_BINARY;
 
-// ResultCacheManager's ExportedNodeFetcher parses each analysed file through LatteRoutingParser
-// BEFORE FileAnalyser's own collectErrors() handler is installed, on every cold/invalidated result
-// cache - LattePhpstanConfig::create() mints a fresh tmpDir (and therefore a fresh result cache) by
-// default, so every spawn here is that cold path, the empirically-leaking one.
 /**
+ * A Latte error while the result cache fetches exported nodes, before PHPStan's error handler is installed, stays
+ * contained, on a cold cache.
+ *
  * @group latte2
  */
 final class VendorErrorContainmentSpawnTest extends BaseTestCase

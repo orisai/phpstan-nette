@@ -21,15 +21,10 @@ use function str_replace;
 use function strpos;
 use const PHP_BINARY;
 
-// Task 1 (DiscoveryRecords::mayReachALayout()) stops emitting a layout record for a class that
-// provably renders no view. That gate only matters if the dropped record then reaches the
-// previously-linked layout template on a WARM run - otherwise the layout keeps analysing under a
-// stale link forever. This mirrors
-// DiscoveryStoreInvalidationTest's spawn/store harness (its own header comment explains the two-hop
-// mechanism in full) with LatteDiscoveryDiagnosticsIntegrationTest's mapping-loader trick standing in
-// for the missing container, which is what makes formatLayoutTemplateFiles() produce a layout
-// candidate at all.
 /**
+ * A class that stops rendering any view drops its layout record, and a warm run re-analyses the layout template the
+ * record linked.
+ *
  * @group latte2
  */
 final class DiscoveryLayoutLinkInvalidationTest extends BaseTestCase
@@ -140,9 +135,8 @@ PHP);
 				'run 3 must be the settled fixpoint: ' . $run3['diagnostics'],
 			);
 
-			// The presenter now renders no view: no discovery opaques, no open view set, and the
-			// one view candidate that WAS chosen no longer exists - DiscoveryRecords::forClass()'s
-			// mayReachALayout() gate must therefore stop appending the layout record.
+			// The presenter renders no view: no discovery opaques, no open view set, and the one view candidate that was
+			// chosen does not exist - the mayReachALayout() gate of DiscoveryRecords::forClass() must stop appending the layout record.
 			FileSystem::delete($srcDir . '/templates/SpawnLayout/default.latte');
 
 			// Run 4: the pre-analysis build re-derives the presenter's facts ahead of this run's own

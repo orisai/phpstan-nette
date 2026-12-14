@@ -17,8 +17,9 @@ use PHPStan\Reflection\ReflectionProvider;
 use function assert;
 use function getcwd;
 
-// The form shapes of a test traced over its own fixture directories as first-party code, with a shape store of its
-// own.
+/**
+ * The form shapes of a test traced over its own fixture directories as first-party code, with a shape store of its own.
+ */
 final class TracedShapesForTests
 {
 

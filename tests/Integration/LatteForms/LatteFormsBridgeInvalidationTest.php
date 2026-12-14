@@ -9,17 +9,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use function dirname;
 
-// Matrix group E - the CROSS-EXTENSION rows. Every other group moves a fact inside one extension;
-// here the fact starts in a form builder analysed by the Forms extension and has to reach a .latte
-// file the Latte extension owns, through the discovery store's link. The bridge adds no invalidation
-// machinery of its own, which is exactly why these rows exist: "the aggregate stage inherits it" is
-// an assumption until a cold-vs-warm scenario says otherwise, and the body-level edit below is the
-// one that was silently stale in all three extensions before the 2026-07-27 invalidation work.
-//
-// The corpus is deliberately minimal and deliberately CLOSED: the builder adds its controls and
-// returns through a local variable, and nothing anywhere reaches into the component from outside its
-// builder - the conditions the bridge's certainty gate needs before it will call any name absent. A corpus failing any of them would answer "unresolved" to every question and could never
-// tell a stale verdict from a fresh one.
+/**
+ * Matrix group E, the cross-extension rows: a fact of a form builder reaches a .latte file through the discovery
+ * store's link on a warm run, over a minimal closed corpus.
+ */
 final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -37,11 +30,10 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 
 	private const NAME_FIELD_ONLY = "\t\t\$form->addText('name');\n";
 
-	// Scenario 25 - THE ROW. A control is removed from a form builder's METHOD BODY: the signature
-	// line, the return type and every exported node of ScratchBridgeControl stay byte-identical, so
-	// PHPStan's own exported-node propagation reaches no dependent. The finding still has to appear on
-	// a WARM run, on a file whose own bytes never moved - and then disappear again when the control
-	// comes back.
+	/**
+	 * Scenario 25: a control removed from a builder's method body, exported nodes unchanged, reaches the template on a
+	 * warm run and back.
+	 */
 	public function testControlRemovedFromAFormBuilderBodyReachesTheTemplateWarm(): void
 	{
 		$this->assertScenario(
@@ -65,9 +57,7 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 26 - the same edit two files away and one class up: the builder lives on a base class
-	// the renderer only inherits, so the template's verdict depends on a body RenderFactsAssembler and the
-	// Forms index reach only after resolving through a file the edit never touches.
+	/** Scenario 26: the same edit in a builder on a base class the renderer only inherits. */
 	public function testControlRemovedFromAnInheritedBuilderBodyReachesTheTemplateWarm(): void
 	{
 		$this->assertScenario(
@@ -88,11 +78,10 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 27 - the FORM-scope identifier's own row. Renaming the component's builder is what
-	// takes `{form simpleGrid}` from "resolved, provably not a form" to "not resolvable at all", and
-	// the bridge answers those two states differently on purpose: the first reports, the second is
-	// silent (an unresolvable component is a question the analyser could not answer, never a missing
-	// component). Both transitions have to happen warm, in both directions.
+	/**
+	 * Scenario 27: renaming the builder takes `{form simpleGrid}` from provably no form (reported) to unresolvable
+	 * (silent) and back, warm.
+	 */
 	public function testRenamingAFormComponentMovesTheUnknownFormFindingWarm(): void
 	{
 		$this->assertScenario(
@@ -118,9 +107,10 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 28 - the other side of the join: the TEMPLATE's own macro is edited while every PHP
-	// file stays byte-identical. The reference set is per-template and content-addressed, so this row
-	// pins that the cache key really is the template's content and not its path.
+	/**
+	 * Scenario 28: an edit of the template's own macro with every PHP file unchanged; the reference set is keyed by the
+	 * template's content.
+	 */
 	public function testTemplateMacroEditUpdatesItsOwnFindingsWarm(): void
 	{
 		$this->assertScenario(
@@ -144,11 +134,7 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 29 - the INVERSE CONTROL. A comment-only edit to the form's own file must not
-	// re-analyse the template: the edited file itself always reanalyses (PHPStan gates that on the
-	// content hash), so 1 is the floor and anything above it is the bridge having bought its
-	// cross-extension freshness by invalidating coarsely. Without this row every scenario above
-	// would still pass under a whole-cache salt, which is the cheapest wrong way to make them pass.
+	/** Scenario 29: a comment-only edit of the form's file re-analyses that file alone, not the template. */
 	public function testCommentOnlyEditToTheFormFileReanalysesNothingButThatFile(): void
 	{
 		$this->assertScenario(
@@ -170,12 +156,10 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 30 - the DISCOVERY-LINK row. This edit re-points a renderer's setFile() in a class
-	// carrying no form at all, while the template's own bytes never move and its finding still has to
-	// follow the changed template->renderer link. The records of both templates move, so both are
-	// re-analysed on the same warm run through their tracked neighbourhood value; the cache stays
-	// RESTORED and nothing else is re-analysed but the edited class and the store files the build
-	// rewrote (the store sits inside the analysed paths here).
+	/**
+	 * Scenario 30: re-pointing a renderer's setFile() in a class without a form re-analyses both templates on a warm
+	 * run, the cache restored.
+	 */
 	public function testRepointingARendererLinkReachesTheTemplateWarmWithTheCacheRestored(): void
 	{
 		$this->assertScenario(
@@ -219,10 +203,7 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 31 - THE GRANULARITY ROW of scenario 25's edit. The template reads the builder's shape
-	// through the bridge's typing, which tracks the builder's file, so exactly the edited builder and
-	// the one template reading its form are re-analysed on the first warm run - nothing is discarded
-	// wholesale and no unrelated file is touched.
+	/** Scenario 31: scenario 25's edit re-analyses exactly the builder and the one template reading its form. */
 	public function testControlRemovedFromABuilderBodyReanalysesOnlyTheBuilderAndItsTemplate(): void
 	{
 		$this->assertScenario(
@@ -248,11 +229,10 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 32 - an outside add in ANOTHER file. The form is open only for what first-party code outside its builder
-	// adds (a constructor elsewhere adds `late`), so whether `ghost` exists is a judgement of the adds of every file at the
-	// end of the run, not of the template's own analysis: a file appearing with an add of `ghost` to any object of the
-	// form's class makes it possibly missing, its removal certainly, on the next warm run with only that file analysed
-	// again.
+	/**
+	 * Scenario 32: an add of `ghost` in another file makes the template read possibly missing, its removal certainly,
+	 * with only that file analysed again.
+	 */
 	public function testAnOutsideAddInAnotherFileReachesTheTemplateWarm(): void
 	{
 		$this->assertScenario(
@@ -360,7 +340,6 @@ final class LatteFormsBridgeInvalidationTest extends LatteInvalidationMatrixCase
 		return $this->templateSourceFor('email') . "{form simpleGrid}\n{/form}\n";
 	}
 
-	// A Form subclass declaring no constructor of its own.
 	private function formClassSource(): string
 	{
 		return <<<'PHP'
@@ -459,8 +438,10 @@ final class $className
 PHP;
 	}
 
-	// A renderer that carries a template link and nothing else: no form the Forms extension could
-	// track, so scenario 30's edit reaches the template through the discovery records alone.
+	/**
+	 * A renderer carrying a template link and nothing else, so scenario 30's edit reaches the template through the
+	 * discovery records alone.
+	 */
 	private function plainRendererSource(string $className, string $template): string
 	{
 		return <<<PHP

@@ -5,13 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Invalidation;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function array_merge;
 
-/**
- * Group A - whole files appearing, disappearing and moving. PHPStan carries these on its own
- * channels (the new-file and deleted-file branches of ResultCacheManager::restore()), so these rows
- * are expected to have been green before the fix as well; they are in the matrix to show the hole
- * is specific to BODY-level facts rather than to cross-file Forms facts in general, and to catch a
- * fix that traded one of those channels away.
- */
+/** Group A: whole files appearing, disappearing and moving, which PHPStan carries on its own channels. */
 final class FileLevelInvalidationTest extends FormsInvalidationMatrixCase
 {
 

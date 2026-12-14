@@ -20,9 +20,10 @@ use function dirname;
 use function file_get_contents;
 use function strrpos;
 
-// What bounds a trace: a record joined with the paths going on from it keeps each written value once (a branch changing
-// the control on one side used to double its written values), a vendor data grid building its inner form in loops and
-// branches is traced without growth, and a trace entering more bodies than its budget ends open for the budget.
+/**
+ * What bounds a trace: a joined record keeps each written value once, a vendor grid's loops and branches do not grow
+ * it, and a trace over its body budget ends open.
+ */
 final class TraceBoundsTest extends PHPStanTestCase
 {
 

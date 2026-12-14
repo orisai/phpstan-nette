@@ -15,8 +15,10 @@ use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterFactory;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Trace\Support\ProjectInstalledVersions;
 
-// The adapter, engine reader and harvester the installed Latte gets in production, over
-// throwaway collaborators (no analysis cache, no discovery store).
+/**
+ * The adapter, engine reader and harvester the installed Latte gets in production, over throwaway collaborators (no
+ * analysis cache, no discovery store).
+ */
 final class TestAdapter
 {
 
@@ -25,8 +27,10 @@ final class TestAdapter
 		return new LatteVersionAdapterFactory(NetteInstalledVersions::get());
 	}
 
-	// A factory answering for a Latte line that need not be the installed one, for the services
-	// that only ask it which line's semantics to model.
+	/**
+	 * A factory answering for a Latte line that need not be the installed one, for the services that only ask it which
+	 * line's semantics to model.
+	 */
 	public static function factoryFor(string $latteVersion): LatteVersionAdapterFactory
 	{
 		return new LatteVersionAdapterFactory(ProjectInstalledVersions::fromRawData([[

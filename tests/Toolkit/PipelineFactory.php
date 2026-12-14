@@ -21,19 +21,10 @@ use function assert;
 final class PipelineFactory
 {
 
-	// $projectRoot null: an empty-paths LatteUniverse, matching every pre-existing caller that
-	// never threads a $relativePath into process()/dump() either - outgoingSites() for any path
-	// is always [] then, so EdgeAnchorInjector/DeclarationInjector's own capture consumption are a
-	// guaranteed no-op and those callers' golden output stays untouched. $store defaults to one
-	// backed by a store directory that never exists, so callers not exercising narrowing keep getting a
-	// guaranteed no-op overlay, byte-identical to before capture-overlay support existed. Callers exercising edge anchors
-	// or capture consumption pass their fixture tree's root (and, if narrowing, a seeded store).
-	// $narrowingEnabled defaults true: every pre-existing caller of this factory was written
-	// against narrowing-live behaviour (pre-flag); callers pinning the opt-in flag itself pass
-	// false explicitly. $providerScanEnabled defaults true for the identical reason: every
-	// pre-existing caller was written against AnalysisPipeline's own unconditional-scan behaviour
-	// (pre-flag) - production wiring is the only caller that pins it to orisai.nette.latte.discovery.enabled
-	// explicitly (see Latte/wiring.neon's latteAnalysisPipeline service).
+	/**
+	 * An AnalysisPipeline over the test container's parser; without a project root an empty universe and without a
+	 * store one that never exists, so anchors and the overlay do nothing.
+	 */
 	public static function create(
 		?string $projectRoot = null,
 		?SiteScopeStore $store = null,
@@ -67,12 +58,10 @@ final class PipelineFactory
 		);
 	}
 
-	// Not the container's shared `latteContextResolver` (wired off the whole-project %paths%,
-	// unaware of a router test's ad hoc project root): a lightweight resolver scoped to the
-	// caller's own project root, mirroring the production wiring's collaborator graph
-	// (LatteUniverse -> TemplateEdgeIndex -> ContextResolver) without a cache. $store defaults to
-	// one backed by a store directory that never exists, so callers not exercising narrowing keep
-	// getting a guaranteed no-op overlay, byte-identical to before capture-overlay support existed.
+	/**
+	 * A context resolver scoped to the caller's project root, uncached, with the production collaborator graph; the
+	 * store defaults to one that never exists.
+	 */
 	public static function createContextResolver(
 		string $projectRoot,
 		?SiteScopeStore $store = null,
@@ -91,10 +80,10 @@ final class PipelineFactory
 		);
 	}
 
-	// Not the container's shared `latteIncludeContractChecker`, for the same reason as
-	// createContextResolver() above; $contextResolver must be the SAME instance the caller used to
-	// resolve $relativePath's contexts, so cutCycleEdges() reflects this call's cuts. $store follows
-	// the same absent-by-default degradation as createContextResolver() above.
+	/**
+	 * An include contract checker over the caller's context resolver, which must be the instance that resolved the
+	 * contexts, so cutCycleEdges() reflects its cuts.
+	 */
 	public static function createIncludeContractChecker(
 		string $projectRoot,
 		ContextResolver $contextResolver,
@@ -116,8 +105,7 @@ final class PipelineFactory
 		);
 	}
 
-	// Not the container's shared `latteDeclarationConsistencyChecker`, for the same reason as
-	// createContextResolver() above; scoped to the caller's own project root, uncached.
+	/** A declaration consistency checker scoped to the caller's project root, uncached. */
 	public static function createDeclarationConsistencyChecker(
 		string $projectRoot,
 		bool $allowNarrowingOverride = false
@@ -132,30 +120,25 @@ final class PipelineFactory
 		);
 	}
 
-	// Store-less by default, exactly like createSiteScopeStore()'s never-existing directory: with
-	// the discovery store off the checker is fully dormant, so every pre-existing caller of this
-	// factory keeps byte-identical output. The container is never touched in that state (both lazy
-	// services are fetched behind the same flag), which is why the plain test container is enough.
-	// Not the container's shared `latteTemplateEdgeIndex`, for the same reason as
-	// createContextResolver() above; scoped to the caller's own project root, uncached.
+	/**
+	 * A template edge index scoped to the caller's project root, uncached, without a store by default, so the plain
+	 * test container serves it.
+	 */
 	public static function createTemplateEdgeIndex(string $projectRoot): TemplateEdgeIndex
 	{
 		return new TemplateEdgeIndex(new LatteUniverse([$projectRoot], $projectRoot), TestAdapter::accessor());
 	}
 
-	// Not the container's shared `latteSiteScopeStore`, for the same reason as
-	// createContextResolver() above; a fresh instance backed by a store directory that never exists by
-	// default, matching every other collaborator's absent-store degradation in this class.
+	/** A fresh site scope store, by default backed by a directory that never exists. */
 	public static function createSiteScopeStore(string $projectRoot): SiteScopeStore
 	{
 		return new SiteScopeStore($projectRoot . '/__absent_sitescope_store__');
 	}
 
-	// PHPStanTestCase::getContainer()'s generic (project-config-free) container already registers every
-	// #[AutowiredService] PhpParser\NodeVisitor - including ParentStmtTypesVisitor - in the
-	// PhpParser\NodeVisitor extensions collection: that comes from vendor's own core config.neon
-	// (extensionInterfaces), not from this project's wiring, so the generic
-	// container is a faithful stand-in for production's real one here.
+	/**
+	 * A rich attribute decorator over the test container's PhpParser\NodeVisitor extensions, which the core config
+	 * registers as production does.
+	 */
 	public static function createRichAttributeDecorator(): RichAttributeDecorator
 	{
 		return new RichAttributeDecorator(PHPStanTestCase::getContainer());

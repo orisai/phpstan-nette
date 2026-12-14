@@ -5,9 +5,10 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function implode;
 
-// A function a renderer calls and a script rendering on its own: an edit of the function's body, an assignment moved
-// across the render inside it, an edit and a line shift in the script and the script deleted each re-analyse
-// exactly the files whose facts changed, and a cold run agrees with the warm one.
+/**
+ * Edits of a function a renderer calls and of a script rendering on its own re-analyse exactly the files whose facts
+ * changed.
+ */
 final class ScriptUnitInvalidationTest extends LatteInvalidationMatrixCase
 {
 

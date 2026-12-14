@@ -12,10 +12,10 @@ use function explode;
 use function is_file;
 use function sort;
 
-// The component tree's answers are kept across runs: a run with the stores kept traces no tree, an edit of a file an
-// answer read (a factory's body, a parent class, the class itself) or a new class an answer found absent traces again
-// only the answers that depend on it, and every
-// run reports what a run with every store deleted reports.
+/**
+ * The component tree's answers are kept across runs: an edit traces again only the answers depending on it, and every
+ * run reports what a run without stores reports.
+ */
 final class ComponentTreeStoreSpawnTest extends BaseTestCase
 {
 

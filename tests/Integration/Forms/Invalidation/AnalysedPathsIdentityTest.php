@@ -11,11 +11,10 @@ use function glob;
 use function sort;
 use const GLOB_ONLYDIR;
 
-// The shape store persists under content-only keys, but AnalysedPaths::isAnalysed() - which
-// ContainerModel's vendor-method gates, the registrar convention check and the index containment
-// gate branch on - reads the declared paths, a config value no content hash reflects. The store's
-// version directory therefore carries the normalised paths: a universe change over a byte-identical
-// corpus rotates it, a mere respelling of the same universe does not.
+/**
+ * The shape store's version directory carries the normalised analysed paths: a universe change over a byte-identical
+ * corpus rotates it, a respelling of the same universe does not.
+ */
 final class AnalysedPathsIdentityTest extends BaseTestCase
 {
 

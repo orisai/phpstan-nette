@@ -9,9 +9,10 @@ use function preg_replace;
 use function sort;
 use function str_replace;
 
-// An unpacked or key argument calling a method is typed by the method's declared return where the receiver is one
-// class: a sealed shape provides its keys certainly, an optional key possibly, a general array or a return depending on
-// the arguments proves nothing and opens the set.
+/**
+ * An unpacked or key include argument calling a method is typed by the declared return where the receiver is one class;
+ * a general array or an argument-dependent return opens the set.
+ */
 final class CalledIncludeArgumentsSpawnTest extends BaseTestCase
 {
 

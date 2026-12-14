@@ -10,9 +10,10 @@ use function dirname;
 use function preg_match_all;
 use const PHP_BINARY;
 
-// The words a model says what is uncertain with (ModelVocabulary): maybe() is a condition both arms of which run (a
-// `while (maybe())` loop zero or more times), anyName() a name no analysis knows, unread() a hand-over to code the
-// analysis does not read; a model of a first-party method is first-party code, so what it adds for certain is certain.
+/**
+ * The words a model says what is uncertain with (ModelVocabulary): maybe(), anyName() and unread(); what a model of a
+ * first-party method adds for certain is certain.
+ */
 final class ModelVocabularyTest extends BaseTestCase
 {
 

@@ -7,10 +7,10 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function dirname;
 
-// Latte 3.1's Feature::Dedent (structural indentation removed from paired tag content) and
-// Feature::MigrationWarnings (attribute printers given a trailing flag) harvested from the project's engine: the
-// template still analyses with its findings on its own lines.
 /**
+ * A template analyses with its findings on its own lines under the harvested Feature::Dedent and
+ * Feature::MigrationWarnings.
+ *
  * @group latte31
  */
 final class HarvestedFeaturesSpawnTest extends BaseTestCase

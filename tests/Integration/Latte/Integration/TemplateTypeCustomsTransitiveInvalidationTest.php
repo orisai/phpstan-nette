@@ -16,16 +16,9 @@ use function str_replace;
 use function uniqid;
 use const PHP_BINARY;
 
-// TemplateTypeCustomsInvalidationTest only proves the SAME-FILE case (a
-// file that both declares {templateType C} and consumes it directly). This test proves the
-// TRANSITIVE-includer case one hop further out: file A {include}s file B, and B (not A) declares
-// {templateType C} - A never reflects C directly, it only reads C-derived var types THROUGH B's
-// own exported facts (ContextResolver/IncludeContractChecker). Before EdgeFingerprint's
-// $templateTypeVars fold, B's own fingerprint never changed when C changed (only B's real compiled
-// signature did, which the same-file test already proved DOES get recomputed
-// correctly on B itself) - but a fingerprint-value-only comparison is what propagates to B's own
-// dependents, so A could still see B's STALE (pre-edit) declared-var facts on a warm run.
 /**
+ * A change of the {templateType} class declared by an included template re-analyses its includer on a warm run.
+ *
  * @group latte2
  */
 final class TemplateTypeCustomsTransitiveInvalidationTest extends BaseTestCase

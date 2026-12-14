@@ -11,10 +11,10 @@ use function sort;
 use function str_replace;
 use const PHP_VERSION_ID;
 
-// Filters PHP code registers on a template or its engine before rendering it are known to the
-// templates its renderers render, and to everything those include, extend or use as a layout, typed
-// with the registered callable's own signature. A template no registering renderer reaches still
-// reports the name unknown.
+/**
+ * Filters PHP code registers before rendering are known, typed by the callable, in the templates its renderers render
+ * and everything they reach.
+ */
 final class RenderTimeFiltersSpawnTest extends BaseTestCase
 {
 
@@ -430,9 +430,7 @@ PHP);
 		);
 	}
 
-	// A template two renderers reach checks a filter or function against every callable they register for it: one
-	// method both reach through a shared trait is one callable, reported as before under the first of its classes by
-	// name; different callables each check the call, an error naming the renderer registering that callable.
+	/** A template two renderers reach checks a filter or function against every callable they register for it. */
 	public function testACallableRegisteredDifferentlyByTwoRenderersChecksEveryOne(): void
 	{
 		$createTemplateParameters = (new ReflectionMethod(

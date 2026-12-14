@@ -8,9 +8,9 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function strlen;
 use function substr;
 
-// {php} prints its code verbatim: a malformed one is the template's compile error, and the rest of
-// the run keeps its findings.
 /**
+ * A malformed {php} is the template's compile error, and the rest of the run keeps its findings.
+ *
  * @group latte3
  */
 final class RawPhpSyntaxSpawnTest extends BaseTestCase

@@ -8,9 +8,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use function dirname;
 
-// What the engine's filter loaders answer for a template's filter names is part of the harvest
-// salt: the loader file sits outside the analysed set, so only the salt can carry a loader that
-// starts or stops answering a name into both caches, on every Latte line.
+/**
+ * A filter loader outside the analysed set starting or stopping to answer a name reaches both caches through the
+ * harvest salt, on every Latte line.
+ */
 final class LoaderFilterInvalidationTest extends BaseTestCase
 {
 

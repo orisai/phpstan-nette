@@ -7,8 +7,10 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 
-// A filter or function registered as an anonymous closure has no declaration to type it by: on every
-// Latte line it is known, untyped and never argument-checked, while an unregistered name stays unknown.
+/**
+ * A filter or function registered as an anonymous closure is known, untyped and never argument-checked on every Latte
+ * line; an unregistered name stays unknown.
+ */
 final class ClosureCustomsSpawnTest extends BaseTestCase
 {
 

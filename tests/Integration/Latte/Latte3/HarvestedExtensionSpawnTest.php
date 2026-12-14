@@ -9,10 +9,10 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Latte3\Fixtures\FixtureExtension;
 use function dirname;
 
-// A Latte 3 engine loader's extension end to end: its tag compiles natively, its filter and
-// functions are checked against their real signatures, and a Template-aware function keeps the
-// template the runtime passes it.
 /**
+ * A Latte 3 engine loader's extension: its tag compiles natively, its filter and functions check against their
+ * signatures.
+ *
  * @group latte3
  */
 final class HarvestedExtensionSpawnTest extends BaseTestCase

@@ -10,10 +10,10 @@ use function dirname;
 use function explode;
 use function preg_match;
 
-// A parent reading a property holding a form that only its subclasses declare. A closed project joins the subclasses'
-// properties: an edit of the subclass adding the field re-analyses the parent and the subclass, a sibling not declaring
-// the property appearing re-analyses the parent and the sibling (the parent's hierarchy value). An open project reads
-// the abstract parent strictly, as what a subclass elsewhere may hold: either edit re-analyses the edited file alone.
+/**
+ * A parent reading a form property only its subclasses declare: a closed project joins the subclasses' properties, an
+ * open one reads the abstract parent strictly.
+ */
 final class ChildPropertyInvalidationTest extends BaseTestCase
 {
 

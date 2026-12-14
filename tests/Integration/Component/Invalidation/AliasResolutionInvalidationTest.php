@@ -10,12 +10,10 @@ use function dirname;
 use function explode;
 use function preg_match;
 
-// The class-keyed lookups resolve a name through a literal class_alias() of the scanned code (Finality::canonicalName());
-// each records the resolution of the name it was asked (Finality::aliasDependency()). A file adding the alias of a
-// declaration that never runs re-analyses the files resolving either name: the reader, the original's file (its adds
-// facts resolve the name it declares; a dead declaration declares none) and the alias file; the reads of the old name
-// become the original's, through an array access and getComponent() alike; deleting the alias file moves them back; an edit of an unrelated file re-analyses that file
-// alone.
+/**
+ * A literal class_alias() of the scanned code: adding or deleting the alias file re-analyses the files resolving either
+ * name and moves the reads; an unrelated edit re-analyses that file alone.
+ */
 final class AliasResolutionInvalidationTest extends BaseTestCase
 {
 

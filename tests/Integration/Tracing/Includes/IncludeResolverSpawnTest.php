@@ -17,10 +17,10 @@ use function substr;
 use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 
-// An include exposes to the domains only the locals its IncludeResolver answer names (FixtureIncludeResolver: those
-// its targets spell), `this` standing for `$this`; an unanswered include exposes every local and `$this`, as without a
-// resolver. Every domain reading the exposure follows it: a script's and a method's local form, a component factory's
-// form, the component tree of a constructor, a template's variables and a component's attachment.
+/**
+ * An include exposes to every domain only the locals its IncludeResolver answer names; an unanswered include exposes
+ * every local and `$this`.
+ */
 final class IncludeResolverSpawnTest extends BaseTestCase
 {
 

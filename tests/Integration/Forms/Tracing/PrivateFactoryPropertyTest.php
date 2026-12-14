@@ -17,9 +17,10 @@ use function array_keys;
 use function assert;
 use function dirname;
 
-// `$this->formFactory->createForm()` in a body of an abstract base declaring the factory service as a private property,
-// run for a final subclass: the property is the base's whichever class runs the body, so the form is the one the
-// factory creates and holds every name the base and the subclass's hook add, never an open form of unknown origin.
+/**
+ * A factory service in a private property of an abstract base, run for a final subclass: the form is the factory's,
+ * with every name the base and the subclass's hook add.
+ */
 final class PrivateFactoryPropertyTest extends PHPStanTestCase
 {
 

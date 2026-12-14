@@ -25,16 +25,10 @@ use function substr;
 use function unserialize;
 use const PHP_BINARY;
 
-// THE SELF-SUFFICIENCY INVARIANT: a run against an EMPTY discovery store must find exactly what a
-// run against a warm one finds. Every store consumer that decides a template's scope is parse-time,
-// so while the store was written at the aggregate stage the store a run READ was the previous run's
-// - run 1 knew no template->renderer link and reported every factory-provided variable as undefined,
-// and only run 2 agreed with reality. Committing the store to git is what used to hide that.
-//
-// The corpus is FactoryProvidedVarsIntegrationTest's: the factory-provided scope is the store
-// consumer whose verdict a missing link actually moves, and $undefinedVar rides along so that
-// "identical" can never be satisfied by a run that reported nothing at all.
 /**
+ * A run against an empty discovery store finds exactly what a run against a warm one finds, on the corpus of
+ * FactoryProvidedVarsIntegrationTest.
+ *
  * @group latte2
  */
 final class DiscoveryStoreSelfSufficiencyTest extends BaseTestCase
@@ -82,16 +76,11 @@ final class DiscoveryStoreSelfSufficiencyTest extends BaseTestCase
 		});
 	}
 
-	// The placement's whole safety story. A meta extension's RETURNED HASH drives a TOTAL
-	// result-cache wipe when it moves, so the build has to be a side effect of that phase and never a
-	// term in its value. Run 1 derives the whole index from nothing, which is the largest change the
-	// build can possibly make; every later run's hash must still be that run's, byte for byte.
-	//
-	// Run 2 does legitimately reanalyse files - the store files run 1 created did not exist when its
-	// analysed set was assembled, so this is the first run that sees them at all, and PHPStan's own
-	// scannedFiles bookkeeping moves once for it. What must NOT move is metaExtensions.
+	/** The index build never moves the result cache meta hash, from the first run on. */
 	public function testTheBuildNeverMovesTheMetaHashAndTheCacheIsRestored(): void
 	{
+		// A moved meta hash wipes the whole result cache. Run 2 still re-analyses the store files run 1 created; only
+		// metaExtensions must stay.
 		$this->withCorpus(function (string $projectRoot, string $srcDir, string $storeDir): void {
 			$tmpDir = dirname($srcDir) . '/pstmp';
 
@@ -123,9 +112,7 @@ final class DiscoveryStoreSelfSufficiencyTest extends BaseTestCase
 		});
 	}
 
-	// The opt-out has to reach the build, not just the store's readers: a consumer that turned the
-	// discovery store off has no business paying for a Latte index build, and a build behind no flag
-	// would walk its whole configured universe on every run for an index nothing reads.
+	/** With the discovery store off, no Latte index build runs. */
 	public function testTheDisabledFlagSuppressesTheBuildEntirely(): void
 	{
 		$this->withCorpus(function (string $projectRoot, string $srcDir, string $storeDir): void {
@@ -138,8 +125,7 @@ final class DiscoveryStoreSelfSufficiencyTest extends BaseTestCase
 		});
 	}
 
-	// Straight out of the result cache file the run just wrote - the returned hash itself, not a
-	// diagnostic that paraphrases it.
+	/** The meta hash as the run wrote it into its result cache file. */
 	private function metaHash(string $tmpDir): string
 	{
 		$meta = self::resultCacheMeta($tmpDir . '/resultCache.php');
@@ -191,10 +177,10 @@ final class DiscoveryStoreSelfSufficiencyTest extends BaseTestCase
 		}
 	}
 
-	// PHPStan up to 2.2.12 wrote a PHP array file; later releases write length-prefixed serialized
-	// frames behind a `<?php return;` guard line, where the meta section is a plain `meta <length>` frame.
-
 	/**
+	 * Reads the meta section of a result cache file, a PHP array file up to PHPStan 2.2.12 and length-prefixed
+	 * serialized frames after.
+	 *
 	 * @return array<mixed>
 	 */
 	private static function resultCacheMeta(string $file): array
@@ -267,16 +253,15 @@ final class DiscoveryStoreSelfSufficiencyTest extends BaseTestCase
 		];
 	}
 
-	// file, line, message AND identifier - strictly finer than a file/identifier pair, which this
-	// corpus would collapse: five distinct factory variables and $undefinedVar all report under
-	// variable.undefined on the one template file, so a pair-keyed set is identical whether the link
-	// was read or not.
-
 	/**
+	 * The findings of a run as file, line, message and identifier.
+	 *
 	 * @return list<string>
 	 */
 	private function findings(string $raw, string $projectRoot): array
 	{
+		// Keep the line and message: every finding of this corpus reports variable.undefined on one template file, so
+		// file and identifier alone are identical whether the link was read or not.
 		$findings = [];
 		foreach (explode("\n", str_replace($projectRoot . '/', '', $raw)) as $line) {
 			if (preg_match('~^(.+?:\d+):(.*) \[identifier=([^\]]+)\]$~', $line, $matches) !== 1) {

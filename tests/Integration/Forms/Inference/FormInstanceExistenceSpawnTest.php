@@ -13,10 +13,10 @@ use function dirname;
 use function str_replace;
 use function strpos;
 
-// A read of a form child whose instance the analysis knows (`$this['form']['x']`, a handler a factory registers) and
-// whose shape lacks the name is judged at the end of the run by what first-party code may add to that instance
-// (rulings R1–R3 of 2026-11-26): an `add*()` call, an element write or a hand-over reaching it is a reason, one made to
-// another presenter's form or in a method nothing calls is not. A run of the reading file alone stays possible.
+/**
+ * A read of a form child of a known instance, missing from its shape, is judged at the end of the run by what
+ * first-party code may add to that instance.
+ */
 final class FormInstanceExistenceSpawnTest extends BaseTestCase
 {
 
@@ -214,8 +214,10 @@ PHP);
 		);
 	}
 
-	// A handler reading a name its form lacks before handing the form to a helper: the helper's parameter is still the
-	// form the handler was registered on, so its read of a name the form lacks is certain too.
+	/**
+	 * The helper's parameter is still the form the handler was registered on, so its read of a name the form lacks is
+	 * certain too.
+	 */
 	public function testAHandlersFailedReadDoesNotHideTheHelpersRead(): void
 	{
 		$this->project->write('src/HelperControl.php', <<<'PHP'
@@ -261,8 +263,7 @@ PHP);
 		);
 	}
 
-	// A method a DI configuration may call is called (refinement of R2, 2026-11-26): without a container loader every
-	// identifier a first-party `.neon` file spells counts.
+	/** Without a container loader every identifier a first-party `.neon` file spells counts as a called method. */
 	public function testAMethodANeonFileNamesIsCalled(): void
 	{
 		$this->project->write(
@@ -285,8 +286,7 @@ PHP);
 		);
 	}
 
-	// With a container loader, the methods the compiled containers call are called: a service's method only its setup
-	// calls adds to the form it reaches.
+	/** With a container loader a service's method only its setup calls adds to the form it reaches. */
 	public function testAMethodTheCompiledContainerCallsIsCalled(): void
 	{
 		$this->project->write('src/WiredPresenter.php', <<<'PHP'
@@ -371,7 +371,7 @@ PHP);
 		);
 	}
 
-	// `{input x}` in `{form form}` of a renderer is judged by what may be added to that renderer's form.
+	/** `{input x}` in `{form form}` of a renderer is judged by what may be added to that renderer's form. */
 	public function testATemplateReadIsJudgedByWhatMayReachTheRenderersForm(): void
 	{
 		$this->project->write(
@@ -394,9 +394,10 @@ PHP);
 		);
 	}
 
-	// A form handed to an untyped parameter of another class's method showing no component, which adds to it: the call
-	// giving the parameter the form makes its add a reason (owner, 2026-12-06), for a read in PHP and in a template; a
-	// name nothing adds stays certain.
+	/**
+	 * The call giving another class's untyped parameter the form makes that method's add a reason, in PHP and in a
+	 * template; a name nothing adds stays certain.
+	 */
 	public function testAFormFilledThroughAnUntypedParameterOfAnotherClass(): void
 	{
 		$presenter = static fn (string $statement): string => <<<PHP

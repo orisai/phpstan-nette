@@ -7,9 +7,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 
-// The files the template-property judge reads outside the render paths may declare anonymous classes, whose nodes from
-// PHPStan's rich parser carry no namespaced name: a test file in a library (projectType open, test code counts) and a
-// first-party file in a project.
+/**
+ * Files the template-property judge reads outside the render paths may declare anonymous classes, in a library's tests
+ * and in a project.
+ */
 final class TemplatePropertiesAnonymousClassSpawnTest extends BaseTestCase
 {
 

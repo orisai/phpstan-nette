@@ -6,15 +6,8 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function array_merge;
 
 /**
- * Groups D and E - the half of the matrix that stops the fix from being bought with a blanket
- * invalidation. Every row here asserts, BEFORE any error-set comparison, that the result cache was
- * genuinely RESTORED and that the edit stayed granular; a dependency on raw file content, or on the
- * whole analysed tree, satisfies every cold == warm assertion in the other three classes and fails
- * here. Without this class the matrix would accept the forbidden fix.
- *
- * The one config row is the exception that carries no bound: a parameter change is SUPPOSED to
- * discard the cache (PHPStan's own projectConfig meta), so bounding it would assert the opposite of
- * the contract.
+ * Groups D and E: every row asserts the result cache was restored and the edit stayed granular before comparing errors;
+ * the config row is unbounded, a parameter change discards the cache.
  */
 final class InvalidationControlsTest extends FormsInvalidationMatrixCase
 {
@@ -57,9 +50,7 @@ final class InvalidationControlsTest extends FormsInvalidationMatrixCase
 
 	/**
 	 * Doc comments are IN a shape source's digest - `@form-*` annotations and PHPDoc types are shape
-	 * inputs - so this row pins the one normalisation that keeps them affordable: their internal
-	 * whitespace is collapsed before hashing. The bound is 2 rather than 1 because a changed PHPDoc IS an exported
-	 * node change, so PHPStan itself queues the one file that depends on this one.
+	 * inputs - with their whitespace collapsed; the bound is 2, as a changed PHPDoc moves an exported node.
 	 */
 	public function testDocCommentReindentInAFormBearingFile(): void
 	{
@@ -85,11 +76,7 @@ final class InvalidationControlsTest extends FormsInvalidationMatrixCase
 		);
 	}
 
-	/**
-	 * The only control with POSITIVE detection power: step 1 demands a brand-new finding in the
-	 * edited file IN THE SAME RUN that reanalyses at most one file. A control that only asserts
-	 * absence would stay green against an analysis that had stopped working altogether.
-	 */
+	/** Step 1 demands a new finding in the edited file in the same run that re-analyses at most one file. */
 	public function testUnrelatedFileBodyEditStaysGranular(): void
 	{
 		$this->assertScenario('e4-unrelated-body', [
@@ -115,8 +102,10 @@ final class InvalidationControlsTest extends FormsInvalidationMatrixCase
 		]);
 	}
 
-	// Switching the extension off takes the five dumps away; the setRequired() consumer keeps the class
-	// the component tree gives it, which needs no Forms.
+	/**
+	 * Switching the extension off takes the five dumps away; the setRequired() consumer keeps the class the component
+	 * tree gives it.
+	 */
 	public function testFormsParameterChangeReachesTheConsumers(): void
 	{
 		$this->assertScenario('d1-parameter', [

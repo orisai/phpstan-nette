@@ -4,12 +4,10 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Invalidation;
 
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
-// Group G - a fact the walk asks the scope to type. A name written as `Names::DIRECT`, a static
-// call's declared return or a flag argument is read off declarations in a file no shape source
-// names, and a constructed form class may not exist yet. The consumer reads the shape one hop past
-// the builder, so only a dependency recorded by the walk re-analyses it - and the shape store
-// entry serving it must go stale too, or a warm run keeps the old answer even without a result
-// cache.
+/**
+ * Group G: facts the walk asks the scope to type, read off declarations in other files; the recorded dependency
+ * re-analyses the consumer and makes the stored shape stale.
+ */
 final class ScopeTypedFactInvalidationTest extends FormsInvalidationMatrixCase
 {
 
@@ -73,7 +71,7 @@ final class ScopeTypedFactInvalidationTest extends FormsInvalidationMatrixCase
 		);
 	}
 
-	// The constant's initialiser reads a second file: recording only the declaring file would miss it.
+	/** The constant's initialiser reads a second file, whose edit must reach the consumer too. */
 	public function testConstantInitialiserReadingAnotherFile(): void
 	{
 		$this->assertScenario(

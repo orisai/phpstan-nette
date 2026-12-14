@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Vocabulary\Fixtures\Vocabular
 
 use Nette\Forms\Form;
 
-// The bodies the model replaces: each would add what its name says for certain.
+/** The bodies the model replaces: each would add what its name says for certain. */
 final class VocabularyFields
 {
 

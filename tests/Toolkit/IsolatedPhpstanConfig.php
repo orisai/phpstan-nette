@@ -74,10 +74,7 @@ final class IsolatedPhpstanConfig
 	}
 
 	/**
-	 * Folds a flat `dotted.path => value` map into nested `parameters:` entries - every key sharing a
-	 * dotted prefix (e.g. `orisai.nette.forms.enabled`, `orisai.nette.forms.defaultContainerClass`) lands
-	 * in one nested block, mirroring the extension's own namespaced parameter schema. A key with no
-	 * dot stays a plain top-level entry.
+	 * Folds a flat `dotted.path => value` map into nested `parameters:` entries; a key with no dot stays top-level.
 	 *
 	 * @param array<string, bool|int|string|list<string>|array<string, string>> $parameters
 	 * @return array<string, mixed>

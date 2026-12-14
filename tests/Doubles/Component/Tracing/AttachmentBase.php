@@ -9,7 +9,7 @@ use Nette\Forms\Controls\TextInput;
 abstract class AttachmentBase extends Control
 {
 
-	// An open project reads the helper as written: a subclass overriding it is not assumed.
+	/** An open project reads the helper as written: a subclass overriding it is not assumed. */
 	public function overridableHelperLeavesItDetached(): void
 	{
 		$input = new TextInput();
@@ -17,7 +17,7 @@ abstract class AttachmentBase extends Control
 		$input->getForm();
 	}
 
-	// The implementation of an abstract hook is not read here.
+	/** The implementation of an abstract hook is not read here. */
 	public function abstractHookLeavesItPossiblyDetached(): void
 	{
 		$input = new TextInput();

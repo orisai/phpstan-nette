@@ -20,9 +20,8 @@ use const FILE_APPEND;
 use const LOCK_EX;
 
 /**
- * What the process analysing a file had computed when the file's analysis began: a worker's first line is what it
- * started with (inherited from the main process it forked from, or nothing when spawned), its later lines what its
- * own analysis of the files before computed.
+ * What the process analysing a file had computed when the file's analysis began: inherited or nothing on a worker's
+ * first line, its own earlier analyses later.
  *
  * @implements Rule<FileNode>
  */

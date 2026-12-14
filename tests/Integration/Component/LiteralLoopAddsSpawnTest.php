@@ -9,10 +9,10 @@ use function dirname;
 use function str_replace;
 use function strpos;
 
-// A foreach over an array literal of a few items whose body leaves early nowhere and writes neither loop variable runs
-// once per item (owner-approved 2026-11-26): what it adds under the item's key or value is added for certain, in the
-// component tree and in the traced form shapes. A loop that may stop early, or over more items, adds each name on some
-// paths only.
+/**
+ * A foreach over a short array literal that never leaves early adds each item's name for certain, in the tree and the
+ * traced form shapes; any other loop adds on some paths only.
+ */
 final class LiteralLoopAddsSpawnTest extends BaseTestCase
 {
 

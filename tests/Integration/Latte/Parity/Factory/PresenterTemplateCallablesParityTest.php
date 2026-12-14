@@ -24,8 +24,9 @@ use function assert;
 use function get_object_vars;
 use function in_array;
 
-// The functions and filters nette/application registers on a presenter's template engine, run on the installed
-// release, and the analysis knowing each of them.
+/**
+ * The functions and filters nette/application registers on a presenter's template engine, each known to the analysis.
+ */
 final class PresenterTemplateCallablesParityTest extends BaseTestCase
 {
 
@@ -54,8 +55,7 @@ final class PresenterTemplateCallablesParityTest extends BaseTestCase
 		self::assertNotContains('absoluteUrl', $this->filterNames($this->detachedControlEngine()));
 	}
 
-	// What Latte3EngineReader mirrors: up to nette/application 3.2 TemplateFactory adds UIExtension to an engine
-	// LatteFactory created without one, from 3.3 it leaves that to the DI extension's LatteFactory setup.
+	/** Up to nette/application 3.2 TemplateFactory adds UIExtension to a bare engine, from 3.3 it does not. */
 	public function testTemplateFactoryAddsTheUiExtensionToABareEngineUpToApplication32(): void
 	{
 		InstalledVersionsGuard::requireLatteMajor(3);

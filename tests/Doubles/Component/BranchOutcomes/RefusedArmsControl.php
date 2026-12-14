@@ -4,7 +4,7 @@ namespace Tests\OriPhpstan\Nette\Doubles\Component\BranchOutcomes;
 
 use Nette\Application\UI\Control;
 
-// The child is held for certain: an arm entered on its absence is entered by no path.
+/** The child is held for certain: an arm entered on its absence is entered by no path. */
 final class RefusedArmsControl extends Control
 {
 

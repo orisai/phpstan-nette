@@ -7,10 +7,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function dirname;
 use function is_file;
 
-// Filters, functions and Latte 2 macros configured on the engine the engine loader returns. The
-// loader and the classes it registers sit outside the analysed paths, so only the harvest salt
-// carries their edits: an edit of the engine re-analyses every template, an edit of a callable's
-// declaring file only the templates calling it.
+/**
+ * Engine-loader customs outside the analysed paths: an engine edit re-analyses every template, a callable's file edit
+ * only the templates calling it.
+ */
 final class EngineInvalidationTest extends LatteInvalidationMatrixCase
 {
 

@@ -23,16 +23,10 @@ use function strpos;
 use const PHP_BINARY;
 use const SORT_STRING;
 
-// Convergence: plain repeated `phpstan analyse`
-// runs, warm result cache kept throughout (the whole point of the slice-file design - no
-// clearing), converge within depth+1 runs. This depth-3 chain (A -> B -> C, narrowing at each
-// hop: A's own {if $x !== null} guard narrows the edge it captures for B; B forwards $x on
-// unguarded, so its own capture and - independently, via the SAME ambient-context-propagation
-// EdgeScope/ContextResolver already use - the already-overlaid context it hands to C, both
-// narrow together) does NOT need a hand-derived expectation: the test itself repeats plain warm
-// runs and stops at the first pair of byte-identical slice-directory snapshots - convergence
-// defined operationally, as the fixpoint of the store itself.
 /**
+ * Repeated warm runs on a depth-3 include chain converge within depth+1 runs, the fixpoint being two identical slice
+ * directory snapshots.
+ *
  * @group latte2
  */
 final class NarrowingConvergenceTest extends BaseTestCase
@@ -40,7 +34,7 @@ final class NarrowingConvergenceTest extends BaseTestCase
 
 	private const REAL_CONFIG_PATH = __DIR__ . '/Fixtures/integration.neon';
 
-	// D=2 edges (A->B, B->C); the bound is depth+1 counting the initial file, i.e. 3 nodes -> 4.
+	/** Two edges (A->B, B->C): the bound is depth+1 counting the initial file, 3 nodes -> 4. */
 	private const MAX_RUNS = 4;
 
 	public function testDepthThreeChainConvergesWithinDepthPlusOneWarmRunsWithShrinkingReanalysis(): void
@@ -153,11 +147,10 @@ final class NarrowingConvergenceTest extends BaseTestCase
 		}
 	}
 
-	// Narrowing that depends on what the previous hop captured travels one include per run: A -> B -> C -> D, each hop
-	// handing on an argument computed from the variable its includer captured for it. The store is written from the
-	// captures of a run that parsed every template with the store as it found it, so B captures `$e->getMessage()` with
-	// the narrowed $e only on the run after A's capture was written, C on the run after that. Three edges, three runs
-	// changing the store, the fourth writing nothing (the bound the writer's tip states, LatteSiteScopeWriterRuleTest).
+	/**
+	 * Narrowing that depends on the previous hop's capture travels one include per run: three edges change the store on
+	 * three runs, the fourth writes nothing.
+	 */
 	public function testAnArgumentChainSettlesOneIncludePerRun(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -202,12 +195,10 @@ final class NarrowingConvergenceTest extends BaseTestCase
 		}
 	}
 
-	// A depth-3 chain (2 edges), narrowing $x: Exception|null down to non-null Exception across
-	// both hops. A declares $x and narrows it locally before its own {include}; B does NOT
-	// declare $x (ambient/provided, forwarded on unguarded) and includes C the same way; C does
-	// not declare $x either, so its only source of a non-null type is the two-hop capture chain -
-	// {$x->getMessage()} is a genuine error (Cannot call method on Exception|null) until both
-	// hops have contributed.
+	/**
+	 * A depth-3 chain narrowing $x from Exception|null to Exception over both hops; C reports the method call until
+	 * both hops contributed.
+	 */
 	private function writeChainFixture(string $srcDir): void
 	{
 		FileSystem::write(
@@ -232,10 +223,7 @@ final class NarrowingConvergenceTest extends BaseTestCase
 		return $snapshot;
 	}
 
-	// -vv's own diagnostic line ("Result cache restored. N files will be reanalysed.") is the
-	// authoritative source for this count (same mechanism ResultCacheInvalidationTest's payoff
-	// test reads); a cold run (no cache yet) never prints it, hence callers only probe this from
-	// the second run onward.
+	/** The re-analysed file count of a warm run's -vv diagnostic line; a cold run prints none. */
 	private function reanalysisCount(string $diagnostics): int
 	{
 		if (preg_match('/(\d+) files will be reanalysed/', $diagnostics, $m) !== 1) {

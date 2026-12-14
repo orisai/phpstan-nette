@@ -10,12 +10,10 @@ use function str_replace;
 use function strpos;
 use const PHP_VERSION_ID;
 
-// What may add a child to an object of a class, in a project: an add or a hand-over counts only where the receiver or
-// the handed value may be of the class by its type, typed to the end of a call chain and through several assignments
-// (Chained, Assigned, a static property and a list of numbers included); a nette/* method adds nothing (Flashed); a constructor's parameter is what its calls pass (Passed,
-// not Unpassed); a value of a declared type that may be the class (Handed) counts, an untyped one of a class that is no
-// component handed to unread code does not (ReasonUser::untyped(), ruling of 2026-11-24); a child read is no presenter
-// (ReasonUser::child(), ruling of 2026-11-25).
+/**
+ * What may add a child to an object of a class in a project: an add or a hand-over counts only where the receiver or
+ * the handed value may be of the class by its type.
+ */
 final class ComponentAddsReasonsSpawnTest extends BaseTestCase
 {
 
@@ -208,10 +206,6 @@ PHP);
 		);
 	}
 
-	// A fluent call on a child keeps the child mark only where the method returns `$this` on every return (ruling
-	// 2026-11-26), so handing its result to unread code is no reason for a presenter, a nullsafe call included; a method
-	// declared to return the same wide type but returning a clone is a reason. Both tiers: the whole project typed, and
-	// a run of the reading file alone judging the holder from its syntax.
 	public function testAFluentCallOnAChildKeepsTheMarkOnlyWhereItReturnsThis(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['FluentHolder' => ['hand']]);
@@ -316,9 +310,10 @@ PHP;
 		}
 	}
 
-	// A known subclass overriding the fluent method not to return `$this` breaks the mark for a call on the base type
-	// (ruling 2026-11-26), one returning `$this` keeps it; without the subclass the assumption stands (the test above).
-	// Both tiers.
+	/**
+	 * A known subclass overriding the fluent method not to return `$this` breaks the mark for a call on the base type;
+	 * one returning `$this` keeps it. Both tiers.
+	 */
 	public function testAKnownOverrideNotReturningThisBreaksTheFluentMark(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['FluentHolder' => ['hand']]);
@@ -407,10 +402,10 @@ PHP;
 		}
 	}
 
-	// A call of a value hands only its arguments, each judged by its own type whatever the callable's declared signature:
-	// a form container and a form control are classes no presenter can be, and the parent of a form control is a form
-	// container (ruling 2026-11-26), while the parent of a form is the `IContainer` `getParent()` declares, which a
-	// presenter can be. Both tiers.
+	/**
+	 * A call of a value hands only its arguments, each judged by its own type whatever the callable's declared
+	 * signature. Both tiers.
+	 */
 	public function testACallOfACallableHandsItsArgumentsByTheirTypes(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['CallbackHolder' => ['hand']]);
@@ -475,9 +470,10 @@ PHP;
 		}
 	}
 
-	// The parent of a form control, of a child of a form container and of a form container that cannot be a form is a
-	// form container (ruling 2026-11-26), as is what lookup() of a form container class finds; the parent of a form, of
-	// a container that may be a form and of a value only typed as the Control interface may be a presenter. Both tiers.
+	/**
+	 * The parent of a form control, of a child of a form container and of a container that cannot be a form is a form
+	 * container; the parent of a form may be a presenter. Both tiers.
+	 */
 	public function testTheParentOfAFormPartIsAFormPart(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['ParentHolder' => ['hand']]);
@@ -581,8 +577,10 @@ PHP;
 		}
 	}
 
-	// A child of a form container is a form part, never an application component that is no form part (ruling
-	// 2026-11-26): handing one to unread code is no reason for a control, while a child of a control is. Both tiers.
+	/**
+	 * Handing a child of a form container to unread code is no reason for a control, while a child of a control is.
+	 * Both tiers.
+	 */
 	public function testAChildOfAFormIsAFormPart(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['PartHolder' => ['hand']]);
@@ -648,9 +646,10 @@ PHP;
 		}
 	}
 
-	// A static call on an expression naming a class runs the method of the classes PHPStan types the expression as, an
-	// object or a class string (ruling 2026-11-26): a first-party static method doing nothing with the presenter it is
-	// handed gives no reason; any other string may name any class. The syntax keeps the call as one it cannot type.
+	/**
+	 * A static call on an expression naming a class runs the method of the classes PHPStan types it as; the syntactic
+	 * tier keeps the call as one it cannot type.
+	 */
 	public function testAStaticCallOnAVariableClassRunsThatClassesMethod(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['StaticHolder' => ['hand']]);
@@ -728,10 +727,10 @@ PHP;
 		}
 	}
 
-	// A call of a method the receiver's type does not declare (`$this['form'][$key]->setItems($items)` on the `IComponent`
-	// a computed name reads) runs the methods of that name the classes and traits outside first-party code may give a
-	// receiver of the type: nette/* adds nothing, a first-party method is read, a parameter that takes no object takes
-	// nothing, and a vendor method that may take the value hands it on. Both tiers.
+	/**
+	 * A call of a method the receiver's type does not declare runs the methods of that name the classes outside
+	 * first-party code may give the receiver. Both tiers.
+	 */
 	public function testACallOfAMethodTheReceiversTypeDoesNotDeclareRunsItsImplementations(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['SelectPresenter' => ['handleCity']]);
@@ -823,10 +822,10 @@ PHP;
 		}
 	}
 
-	// func_get_args() holds a function-like's parameters and, beyond them, what its callers pass, which counts as an
-	// untyped parameter does: only where the body shows component evidence (ruling of 2026-11-25). A grid's condition
-	// callback forwarding its arguments to another callable unpacked is then no reason; a value unpacked from anything
-	// else stays unknown. Both tiers.
+	/**
+	 * func_get_args() counts as untyped parameters, evidence only where the body shows a component: forwarding them to
+	 * a callable unpacked is no reason. Both tiers.
+	 */
 	public function testTheArgumentsOfAFunctionLikeAreItsUntypedParameters(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['ForwardingGridControl' => ['prepare']]);
@@ -907,9 +906,10 @@ PHP;
 		}
 	}
 
-	// A variable depending on itself through element reads and iterations (`$values = $values['filter']`) is any number
-	// of them applied to its other origins (ruling 2026-11-26), so the values of a form stay data however deep; one
-	// depending on itself through a call (`$x = $x->getParent()`) stays unknown, a reason in a component class. Both tiers.
+	/**
+	 * A variable depending on itself through element reads stays data however deep; through a call it stays unknown, a
+	 * reason in a component class. Both tiers.
+	 */
 	public function testASelfDependentValueTakesItsOtherOrigins(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['LoopHolder' => ['hand']]);

@@ -12,11 +12,9 @@ use function dirname;
 use function glob;
 use const PHP_BINARY;
 
-// Pins the structural isolation default LattePhpstanConfig::create() now provides: a caller that
-// never thinks about orisai.nette.latte.narrowing.storePath at all (no extraParameters entry) must still be
-// impossible to point at the default phpstan-latte-store/ store - the exact
-// pollution bug 4 call sites had to be individually patched for before this default existed.
 /**
+ * LattePhpstanConfig::create() without a narrowing store path entry never points at the default store directory.
+ *
  * @group latte2
  */
 final class LattePhpstanConfigTest extends BaseTestCase

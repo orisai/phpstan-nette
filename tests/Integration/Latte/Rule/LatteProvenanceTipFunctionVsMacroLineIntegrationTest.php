@@ -10,11 +10,9 @@ use Tests\OriPhpstan\Nette\Integration\Latte\Rule\Fixtures\FunctionVsMacroLineFi
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
-// Pinned together at the rule level through the
-// real pipeline: {foreach $xs as $x}{clamp($x, 0, 10)}{if true}{/if}{/foreach} - one source line
-// carrying two macro tags (foreach, if) AND a harvested-function call (clamp, real global
-// FunctionTable entry, compiles through FilterRewriter's $this->global->fn->clamp(...) shape).
 /**
+ * One source line with two macro tags and a harvested-function call, through the real pipeline.
+ *
  * @extends RuleTestCase<LatteProvenanceTipRule<Node>>
  *
  * @group latte2
@@ -45,13 +43,10 @@ final class LatteProvenanceTipFunctionVsMacroLineIntegrationTest extends RuleTes
 		return [__DIR__ . '/../../../Unit/Latte/Rule/phpstan-test-provenance-tip-filter.neon'];
 	}
 
-	// The function-caused error (on FilterRewriter's rewritten clamp() call, tagged
-	// FUNCTION_NO_TIP_ATTRIBUTE) never gets a tip, however macro-bearing its own line is -
-	// "Functions: no tip" is unconditional. The macro-caused error (on the plain `true`
-	// ConstFetch inside {if true}, never touched by FilterRewriter) still gets the line-map tip
-	// listing BOTH macro tags on that shared line, over-attributing cosmetically to {foreach} too
-	// - the accepted direction, since the line map cannot pair an error to the specific
-	// macro that caused it.
+	/**
+	 * The function-caused error never gets a tip; a macro-caused error on the same line gets the line-map tip listing
+	 * both tags.
+	 */
 	public function testFunctionNeverTippedButAnUnrelatedNodeOnTheSameMacroLineStillIs(): void
 	{
 		$this->analyse(

@@ -43,8 +43,10 @@ final class LifecycleOrderParityTest extends LifecycleParityTestCase
 		);
 	}
 
-	// What Lifecycle::fired() mirrors: onStartup before startup(), onRender after beforeRender(), onShutdown before
-	// shutdown().
+	/**
+	 * onStartup before startup(), onRender after beforeRender(), onShutdown before shutdown(), as Lifecycle::fired()
+	 * mirrors.
+	 */
 	public function testPresenterEventsFireAtTheirPoints(): void
 	{
 		$presenter = $this->createPresenter();

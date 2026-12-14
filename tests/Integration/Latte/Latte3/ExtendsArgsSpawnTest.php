@@ -9,9 +9,9 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 use function sort;
 
-// Latte 3.1's `{extends file, args}` passes the args to the parent (`$this->parentArgs + $params`):
-// the include contract of the parent is checked against them like an {include}'s own args.
 /**
+ * The args of Latte 3.1's `{extends file, args}` are checked against the parent's include contract.
+ *
  * @group latte31
  */
 final class ExtendsArgsSpawnTest extends BaseTestCase

@@ -12,14 +12,10 @@ use function dirname;
 use function str_replace;
 use const PHP_BINARY;
 
-// Real-app-style spawn (production wiring): proves Latte's NATIVE per-template customs mechanism
-// (Engine::processParams()) end to end, against the committed
-// Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\FixtureTemplateTypeCustoms fixture (a plain
-// {templateType} class, no engine-loader/harvest source involved - this channel is independent of
-// this global harvest). The scoping pin (a deliberate divergence from the runtime's
-// shared-engine leak): a template DECLARING the {templateType} sees its filter/function; an
-// unrelated template using the identical name never does, even in the SAME spawn/analysed set.
 /**
+ * Latte's per-template customs from a {templateType} class in a spawned run: only a template declaring it sees its
+ * filter or function.
+ *
  * @group latte2
  */
 final class TemplateTypeCustomsIntegrationTest extends BaseTestCase
@@ -62,11 +58,9 @@ final class TemplateTypeCustomsIntegrationTest extends BaseTestCase
 		self::assertStringNotContainsString('not found', $output);
 	}
 
-	// The scoping pin, in one spawn: TWO templates in the SAME analysed set, only one of them
-	// declaring {templateType FixtureTemplateTypeCustoms} - the OTHER, calling the identical filter
-	// name, must still report orisai.nette.latte.unknownFilter. Cross-template leakage here would mean the
-	// per-template overlay escaped its declaring compiled class - exactly the boundary this
-	// scoping pin requires to hold.
+	/**
+	 * In one analysed set, a template not declaring the {templateType} still reports the identical filter name unknown.
+	 */
 	public function testUnrelatedTemplateInTheSameAnalysedSetStillReportsUnknownFilter(): void
 	{
 		$output = $this->spawnPair(
@@ -90,13 +84,10 @@ final class TemplateTypeCustomsIntegrationTest extends BaseTestCase
 		self::assertStringNotContainsString('declaring.latte', $output);
 	}
 
-	// docStaticFilter (ProcessParamsQualificationFixture) is a public
-	// STATIC method tagged @filter - qualification is already parity-probed
-	// (ProcessParamsQualificationParityTest) and the dispatch NODE SHAPE is unit-tested for the
-	// instance case (FilterRewriterTest, using docFilter), but neither proves PHPStan itself raises
-	// no diagnostic for calling a static method through `->` on a generic-templated receiver
-	// (Helpers::templateTypeInstance($class)->docStaticFilter(...)) at real strict level 8 - only a
-	// full spawn does.
+	/**
+	 * A static per-template filter dispatched through `->` on the generic template instance raises no diagnostic at
+	 * strict level 8.
+	 */
 	public function testStaticPerTemplateFilterDispatchesCleanlyThroughARealSpawn(): void
 	{
 		$output = $this->spawnSingle(

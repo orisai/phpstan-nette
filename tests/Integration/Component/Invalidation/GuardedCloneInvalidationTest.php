@@ -7,16 +7,16 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 
-// A clone of `$this` inside a presence check is proven from the class's factory in another file (a trait) and judged at
-// the end of the run by every add under the name: an edit of the trait's factory re-analyses the clone, an add in any
-// other analysed file re-analyses only that file, with PHPStan reusing the errors of collected-data rules or not, and
-// the warm run reports what a cold run reports.
+/**
+ * A clone of `$this` inside a presence check, proven from a trait's factory and judged at the end of the run by every
+ * add under the name, warm as cold.
+ */
 final class GuardedCloneInvalidationTest extends BaseTestCase
 {
 
 	private const CONFIG = __DIR__ . '/../Fixtures/invalidation.neon';
 
-	// A factory returning no component throws (Container::createComponent()), so the check always holds.
+	/** A factory returning no component throws (Container::createComponent()), so the check always holds. */
 	private const CHECK = "GuardedHolding.php:9 :: orisai.nette.component.constantExistenceCheck :: Component 'form' in"
 		. " isset() always exists on GuardedHolding.\n";
 

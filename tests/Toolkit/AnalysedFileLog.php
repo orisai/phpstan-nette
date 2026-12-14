@@ -9,7 +9,7 @@ use function is_file;
 use function sort;
 use function str_replace;
 
-// Which files a spawned analysis really analysed: PHPStan's own -vv output gives the count only.
+/** Which files a spawned analysis really analysed: PHPStan's own -vv output gives the count only. */
 final class AnalysedFileLog
 {
 

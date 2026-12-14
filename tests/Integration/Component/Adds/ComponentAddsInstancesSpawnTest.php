@@ -10,12 +10,10 @@ use function str_replace;
 use function strpos;
 use function ucfirst;
 
-// Outside adds by instance (rulings R1–R3 of 2026-11-26), in a project: a read of a child of a child created by a
-// factory is judged by what may be added to that child; an add the analysis sees made to another instance of the class
-// (another presenter's factory, a helper handed another child) is no reason for it, a method nothing calls adds nothing,
-// and a hand-over of the child to code the analysis does not read keeps only that child's reads possible. A read on
-// `$this` of the class may run on any of its instances and keeps every add. Both tiers: a run of the reading file alone
-// judges the other files from their syntax and stays possible.
+/**
+ * Outside adds by instance in a project: a read of a child is judged by what may be added to that instance; adds to
+ * other instances and methods nothing calls are no reason. Both tiers.
+ */
 final class ComponentAddsInstancesSpawnTest extends BaseTestCase
 {
 

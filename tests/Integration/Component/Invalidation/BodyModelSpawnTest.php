@@ -10,11 +10,10 @@ use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 use function var_export;
 
-// A model registered as a tagged service replaces the body of the method it models: the trace runs the model with the
-// standing of the body it replaces (a first-party method's: what it leaves out is certainly missing, owner's ruling of
-// 2026-11-27), the add index reads the model and not the replaced body, an edit of the model reaches a run with the
-// stores kept as a run with every store deleted reports it, and orisai.trace.traceModelledBodies traces the
-// body in full again.
+/**
+ * A model registered as a tagged service replaces the body it models in the trace and the add index;
+ * orisai.trace.traceModelledBodies traces the body in full again.
+ */
 final class BodyModelSpawnTest extends BaseTestCase
 {
 

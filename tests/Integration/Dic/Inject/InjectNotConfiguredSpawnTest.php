@@ -14,17 +14,17 @@ use function sort;
 use function str_replace;
 use function touch;
 
-// Inject members follow what the compiled containers do (docs/internals/dic.md#inject-members-the-container-does-not-set):
-// a member no service of its class gets is reported, certain where every object the containers create misses it and
-// possible where some do or where first-party code creates the object with `new`; PHPStan's own uninitialised-property
-// check and the dead-code detector see such a member as not injected. A presenter, a class a first-party callInjects()
-// reaches, an abstract class nothing creates and a class without a container loader stay injected. A neon edit flips
-// the findings on a warm run as on a cold one.
+/**
+ * An inject member no service of its class gets is reported, certain or possible by what the containers and first-party
+ * `new` create; a neon edit flips the findings warm as cold.
+ */
 final class InjectNotConfiguredSpawnTest extends BaseTestCase
 {
 
-	// The container calls Maker::make() for the makerMade service; the DI usage provider does not mark a service method
-	// a factory calls yet (follow-ups.md, DI).
+	/**
+	 * The container calls Maker::make() for the makerMade service; the DI usage provider does not mark a service method
+	 * a factory calls.
+	 */
 	private const DEAD = [
 		'Abstracted.php:11 :: shipmonk.deadMethod :: Unused Abstracted::injectAbstracted',
 		'Consumer.php:6 :: shipmonk.deadMethod :: Unused Consumer::consume',
@@ -54,7 +54,9 @@ final class InjectNotConfiguredSpawnTest extends BaseTestCase
 			. ' injected, but some services of Partial may not be configured to inject.',
 	];
 
-	// phpstan/phpstan-nette, installed here, initialises an `@inject` property itself, or-ed with the library's answer.
+	/**
+	 * phpstan/phpstan-nette, installed here, initialises an `inject` property itself, or-ed with the library's answer.
+	 */
 	private const PLAIN = [
 		'Plain.php:11 :: orisai.nette.dic.injectNotConfigured :: Method Plain::injectPlain() is marked to be injected,'
 			. ' but no service of Plain is configured to inject.',
@@ -74,7 +76,9 @@ final class InjectNotConfiguredSpawnTest extends BaseTestCase
 			. ' injected, but Unseen is created where nothing may inject it.',
 	];
 
-	// Without a loader the dead-code detector keeps its own answer for inject methods: those of DicUsageProvider, none.
+	/**
+	 * Without a loader the dead-code detector keeps its own answer for inject methods: those of DicUsageProvider, none.
+	 */
 	private const NO_LOADER = [
 		'Abstracted.php:11 :: shipmonk.deadMethod :: Unused Abstracted::injectAbstracted',
 		'Consumer.php:6 :: shipmonk.deadMethod :: Unused Consumer::consume',
@@ -113,7 +117,9 @@ final class InjectNotConfiguredSpawnTest extends BaseTestCase
 		}
 	}
 
-	// A container that does not list every service under each of its types in its wiring is read through reflection.
+	/**
+	 * A container that does not list every service under each of its types in its wiring is read through reflection.
+	 */
 	public function testARestrictedTypeExportGivesTheSameAnswers(): void
 	{
 		$scenario = $this->newScenario('inject-restricted-export', true);
@@ -139,8 +145,7 @@ final class InjectNotConfiguredSpawnTest extends BaseTestCase
 		}
 	}
 
-	// An object created in test code is no sign that something creates it without injecting in a project, whose tests are
-	// probes; in a library it is (ruling of 2026-11-26).
+	/** An object created in test code is a sign of creation without injecting in a library, not in a project. */
 	public function testTestCodeCreatingAnObjectCountsInALibraryOnly(): void
 	{
 		$probed = [

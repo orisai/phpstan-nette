@@ -7,10 +7,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 
-// An add through an untyped parameter whose method shows no component is what the calls proved to give the parameter a
-// component give it, judged at the end of the run from the collected arguments: a call added in another file makes the
-// read possible re-analysing only that file, removing it makes the read certain again, with PHPStan reusing the errors
-// of collected-data rules or not, and a warm run reports what a cold run reports.
+/**
+ * An add through an untyped parameter is judged at the end of the run from the collected arguments: a call added or
+ * removed in another file re-analyses only that file, warm as cold.
+ */
 final class ComponentAddsCallSiteInvalidationTest extends BaseTestCase
 {
 

@@ -10,16 +10,16 @@ use function sort;
 use function str_replace;
 use function strpos;
 
-// In a closed project a template a method receives in a parameter is what its callers pass (MethodCallIndex): a caller
-// added, edited to assign the variable and deleted each settles a warm run on what a cold one reports, re-analysing the
-// caller, the method's class where the calls of its name change, and the template; a line shift in a caller re-analyses
-// the caller only, as a call is known by its place among the calls of the name in its method.
+/**
+ * In a closed project, a caller passing a template added, edited and deleted settles a warm run; a caller's line shift
+ * re-analyses the caller only.
+ */
 final class TemplateParameterInvalidationTest extends LatteInvalidationMatrixCase
 {
 
 	private const UNDEFINED = 'shower.latte:1 :: variable.undefined :: Undefined variable: $z';
 
-	// The corpus's own finding in a closed project, which no subclass may override.
+	/** The corpus's own finding in a closed project. */
 	private const CORPUS = 'ScratchControl.php:6 :: return.unusedType :: Method ScratchControl::formatTemplateClass() never returns null so it can be removed from the return type.';
 
 	public function testACallerAddedEditedAndDeleted(): void
@@ -99,10 +99,10 @@ PHP);
 		);
 	}
 
-	// nette/application 3.1 declares the template property `Template|DefaultTemplate|stdClass`, which a caller passing it
-	// to a `Template` parameter is told.
-
 	/**
+	 * nette/application 3.1 declares the template property `Template|DefaultTemplate|stdClass`, which a caller passing
+	 * it to a `Template` parameter is told.
+	 *
 	 * @param list<string> $callers
 	 * @param list<string> $findings
 	 * @return list<string>

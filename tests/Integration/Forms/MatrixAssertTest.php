@@ -15,10 +15,8 @@ use function implode;
 use const PHP_BINARY;
 
 /**
- * Drives the migrated Matrix fixtures through a real PHPStan analysis: each assertComponent()
- * / assertFormValues() call renders the resolved shape via the production ContainerModel and a
- * mismatch is reported as an error. A green run means every fixture shape matches its asserted
- * literal, exercised through the real extension wiring rather than the analyzer in isolation.
+ * Every assertComponent() and assertFormValues() of the Matrix fixtures checked in a real PHPStan analysis with the
+ * extension wiring.
  */
 final class MatrixAssertTest extends BaseTestCase
 {

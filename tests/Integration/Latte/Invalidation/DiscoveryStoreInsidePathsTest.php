@@ -4,9 +4,10 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
 
-// The discovery build rewrites its store inside ResultCacheManager::restore(), after PHPStan took the stat of the
-// analysed files. Since PHPStan 2.3.6 a store inside %paths% is therefore saved as changed during the analysis, and the
-// next run re-analyses its rewritten files and the template referencing them once more - without changing a finding.
+/**
+ * A discovery store inside %paths%, rewritten during restore, makes the next run re-analyse its rewritten files and
+ * their template once more without changing a finding.
+ */
 final class DiscoveryStoreInsidePathsTest extends LatteInvalidationMatrixCase
 {
 

@@ -11,11 +11,10 @@ use function str_replace;
 use function strpos;
 use const PHP_VERSION_ID;
 
-// An untyped parameter is a possible container only where its method shows component evidence, and a parameter
-// declared `mixed` (by PHPDoc or natively) is data (rulings of 2026-11-25): attachImplicit() creates a component, so its
-// add counts; attachSelf() hands `$this` only, which is no evidence; handleRemove() calls nothing of a component type.
-// A declared component return is evidence unless every return gives `$this`, a scalar or null (ruling 2026-11-26):
-// attachFluent() and attachNone() show none, attachFound() returns a component from elsewhere.
+/**
+ * An untyped parameter is a possible container only where its method shows component evidence; a parameter declared
+ * `mixed` is data.
+ */
 final class ComponentAddsUntypedSpawnTest extends BaseTestCase
 {
 
@@ -211,9 +210,10 @@ PHP);
 		self::assertSame($expected, $this->findings([$this->project->path('src/UntypedPresenter.php')]));
 	}
 
-	// A dynamic call is no evidence (ruling 2026-11-26): a closure handing its untyped parameter to a captured callable
-	// shows no component through the call; a Control parameter beside it does. Both tiers: the whole project typed, and
-	// a run of the reading file alone judging the other from its syntax.
+	/**
+	 * A closure handing its untyped parameter to a captured callable shows no component through the call; a Control
+	 * parameter beside it does. Both tiers.
+	 */
 	public function testADynamicCallIsNoEvidence(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['Filters' => ['filter']]);
@@ -276,8 +276,10 @@ PHP;
 		}
 	}
 
-	// An untyped property is data unless its writes show a component (ruling of 2026-12-06): an add through `$this->data`
-	// counts once a write gives the property a component, in both tiers, and the run after that edit sees it.
+	/**
+	 * An add through `$this->data` counts once a write gives the property a component, in both tiers and on the run
+	 * after that edit.
+	 */
 	public function testAnUntypedPropertyIsDataUnlessItsWritesShowAComponent(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['PropertyAttacher' => ['attachData', 'attachHolder', 'keep']]);
@@ -357,8 +359,10 @@ PHP;
 		}
 	}
 
-	// An element of an array of components is a component (2026-12-06): an add through it counts in both tiers, while
-	// an element write of the array itself adds nothing.
+	/**
+	 * An add through an element of an array of components counts in both tiers; an element write of the array itself
+	 * adds nothing.
+	 */
 	public function testAnElementOfACollectionOfComponentsIsAComponent(): void
 	{
 		$this->project->writeCalls(
@@ -476,11 +480,10 @@ PHP);
 		self::assertSame($expected, $this->findings([$this->project->path('src/CollectionPresenter.php')]));
 	}
 
-	// An untyped parameter whose method shows no component evidence is what the calls proved to give it a component
-	// give it (owner, 2026-12-06): a method, a function, a static method, an override and an interface's implementation
-	// reached through the type a call resolves the method to, a setter writing an untyped property, and an element of
-	// a parameter given a collection of components, one hop and in both tiers. A parameter declared `mixed`, one no call
-	// gives a component and one given only its caller's untyped parameter (two hops) are not followed.
+	/**
+	 * An untyped parameter without component evidence is what the calls give it, one hop through methods, functions,
+	 * overrides, setters and collections; two hops are not followed.
+	 */
 	public function testAnUntypedParameterIsWhatTheCallsGiveIt(): void
 	{
 		$this->project->writeCalls('src/calls.php', ['FedHelper' => ['attachNoCall']]);

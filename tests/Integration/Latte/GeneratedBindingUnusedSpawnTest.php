@@ -9,9 +9,10 @@ use function basename;
 use function in_array;
 use function sort;
 
-// PHPStan's unused-variable rule (bleedingEdge featureToggles.unusedVariable) sees only what the template's own
-// source writes: the bindings Latte generates around {foreach}, {form}, {formContainer} and dynamic snippets
-// are pruned when nothing reads them, a variable the template writes and never reads is still reported.
+/**
+ * The unused-variable rule sees only what the template's source writes: generated bindings nothing reads are pruned, an
+ * unread variable the template writes is reported.
+ */
 final class GeneratedBindingUnusedSpawnTest extends BaseTestCase
 {
 

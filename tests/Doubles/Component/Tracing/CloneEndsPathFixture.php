@@ -8,7 +8,7 @@ use Nette\Application\UI\Form;
 final class CloneEndsPathFixture extends Control
 {
 
-	// The clone of a control holding a form throws, so the access after it never runs.
+	/** The clone of a control holding a form throws, so the access after it never runs. */
 	public function aProvenCloneEndsThePath(): void
 	{
 		$control = new self();
@@ -17,7 +17,7 @@ final class CloneEndsPathFixture extends Control
 		$control->getPresenter();
 	}
 
-	// The form is attached on some paths only: the clone may complete.
+	/** The form is attached on some paths only: the clone may complete. */
 	public function aPossibleCloneKeepsThePath(bool $fetch): void
 	{
 		$control = new self();

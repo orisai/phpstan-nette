@@ -6,7 +6,7 @@ use Nette\Application\UI\Control;
 use Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Vendor\TracedVendorGrid;
 use function assert;
 
-// A control registering many columns, each with a closure, on a vendor data grid that builds its inner form itself.
+/** A control registering many columns, each with a closure, on a vendor data grid that builds its inner form itself. */
 final class TracedGridControl extends Control
 {
 

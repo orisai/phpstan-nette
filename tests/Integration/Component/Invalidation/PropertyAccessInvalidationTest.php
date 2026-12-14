@@ -10,11 +10,10 @@ use function dirname;
 use function explode;
 use function preg_match;
 
-// A protected property holding a form stays closed in a closed project where no counted subclass accesses it
-// (Finality::accessorsOf(), tracked under the writes key). An edit of the subclass body starting to access it
-// re-analyses the class reading the property and the subclass, the read becoming possible; taking the access back
-// moves it back; an edit of an unrelated file re-analyses that file alone. An open project reads the concrete class
-// strictly: the subclass edit re-analyses the subclass alone.
+/**
+ * A protected form property stays closed in a closed project where no counted subclass accesses it; a subclass starting
+ * to access it re-analyses the reader.
+ */
 final class PropertyAccessInvalidationTest extends BaseTestCase
 {
 

@@ -4,23 +4,15 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
-// Matrix group A - FILE-level events: a class file or a template file appears, disappears, or the
-// class-to-file mapping is rearranged under the analysis. These reach the discovery store's own
-// channels (a new/removed file is an exported-node event; a record change moves the store file's
-// RECORDS_HASH class constant), so they are expected to work both before and after the aggregate
-// move - and their job in the matrix is to prove the move did not cost them.
-//
-// Supersedes DiscoveryPerFileConsumerInvalidationTest's single ADDED-RENDERER case, which is
-// scenario 1 here; that test kept its own two store LAYOUTS (store inside vs outside the analysed
-// paths), which this matrix does not vary, so it stays where it is rather than being folded away.
 /**
+ * Matrix group A: a class or template file appears, disappears, or the class-to-file mapping is rearranged.
+ *
  * @group latte2
  */
 final class FileLevelInvalidationTest extends LatteInvalidationMatrixCase
 {
 
-	// Scenario 1 - a class file ADDED. Nothing PHPStan sees about shared.latte changed: same bytes,
-	// same {templateType}, and the new renderer was never a dependency of it.
+	/** Scenario 1: a class file added; shared.latte and its dependencies unchanged. */
 	public function testClassFileAdded(): void
 	{
 		$this->assertScenario(
@@ -37,8 +29,7 @@ final class FileLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 2 - a class file REMOVED: the finding has to disappear from a template whose own
-	// bytes never moved.
+	/** Scenario 2: a class file removed; the finding disappears from an unchanged template. */
 	public function testClassFileRemoved(): void
 	{
 		$this->assertScenario(
@@ -56,8 +47,7 @@ final class FileLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 3 - a file RENAMED (an add and a remove in the same run), the class it declares
-	// untouched. The finding must survive the move rather than flicker off and on.
+	/** Scenario 3: a file renamed, its class untouched; the finding stays. */
 	public function testClassFileRenamed(): void
 	{
 		$this->assertScenario(
@@ -76,8 +66,7 @@ final class FileLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 4 - a class MOVED between two files that both already exist, so neither file is added
-	// or removed and the class-to-file mapping is the only thing that changed.
+	/** Scenario 4: a class moved between two existing files, only the class-to-file mapping changing. */
 	public function testClassMovedBetweenExistingFiles(): void
 	{
 		$this->assertScenario(
@@ -100,9 +89,7 @@ final class FileLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 5 - a template FILE added. Its renderer already existed and is not touched: the
-	// setFile target simply starts existing, which is what turns it into a store record and gives
-	// the renderer's verdict a template to be compared against for the first time.
+	/** Scenario 5: a template file added as the setFile target of an untouched renderer. */
 	public function testTemplateFileAdded(): void
 	{
 		$this->assertScenario(
@@ -120,7 +107,7 @@ final class FileLevelInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 6 - a template FILE removed.
+	/** Scenario 6: a template file removed. */
 	public function testTemplateFileRemoved(): void
 	{
 		$this->assertScenario(

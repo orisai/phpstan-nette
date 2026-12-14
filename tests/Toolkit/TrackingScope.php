@@ -7,8 +7,7 @@ use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\NodeCallbackInvoker;
 use PHPStan\Analyser\Scope;
 
-// What PHPStan really hands rules and extensions since 2.3, as one interface a test double can be
-// built from: a bare Scope stub fails the moment the code under test declares a dependency.
+/** What PHPStan hands rules and extensions from 2.3, as one interface a test double can be built from. */
 interface TrackingScope extends Scope, NodeCallbackInvoker, CollectedDataEmitter, DependencyTracker
 {
 

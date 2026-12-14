@@ -19,21 +19,10 @@ use function sort;
 use function str_replace;
 use const PHP_BINARY;
 
-// The PER-FILE half of the discovery consumers - orisai.nette.latte.templateTypeMismatch is evaluated against
-// EVERY renderer the store links to a template, so a SECOND renderer added later changes a verdict
-// the template's own bytes never reflect. Nothing PHPStan sees about the template changed: its
-// content hash is the same, its {templateType} is the same, the store's template-file SET is the
-// same (every analysed template already owns a store file), and the new renderer was never a
-// dependency of it. The only thing that moved is the per-template store file's own RECORDS_HASH.
-//
-// Two regimes, both pinned here because they invalidate through completely different channels:
-// with the store directory INSIDE the analysed paths that byte change is an ordinary exported-node
-// change PHPStan propagates to the self-referencing template; OUTSIDE it, PHPStan tracks nothing at
-// all and only LatteResultCacheMeta's whole-store content salt closes the window. Before that salt
-// existed the outside layout settled at "0 files will be reanalysed" with the mismatch never
-// reported, while a cold run at the same state reported it - the cold != warm this test exists to
-// keep closed.
 /**
+ * A second renderer linked to a template changes its templateTypeMismatch verdict on a warm run, with the store
+ * directory inside and outside the analysed paths.
+ *
  * @group latte2
  */
 final class DiscoveryPerFileConsumerInvalidationTest extends BaseTestCase
@@ -154,8 +143,7 @@ PHP);
 		FileSystem::write($srcDir . '/shared.latte', "{templateType ScratchBaseTemplate}\n<p>shared</p>\n");
 	}
 
-	// The writer links on one run and the linked template consumes those links on the next, so the
-	// subject is always the FIXPOINT, never any single run's output.
+	/** Runs until the fixpoint: the writer links on one run and the linked template consumes the links on the next. */
 	private function settle(string $projectRoot, string $srcDir, string $tmpDir, string $storeDir): string
 	{
 		$errors = '';

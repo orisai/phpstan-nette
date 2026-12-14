@@ -12,9 +12,10 @@ use const JSON_THROW_ON_ERROR;
 use const JSON_UNESCAPED_SLASHES;
 use const JSON_UNESCAPED_UNICODE;
 
-// The whole ExtractedFacts surface as one JSON document, in a fixed key order and in the adapter's
-// own array/list order: what the Latte 2 adapter produced for a fixture is what every other line
-// must produce for it.
+/**
+ * The whole ExtractedFacts surface as one JSON document, in a fixed key order and the adapter's own list order, equal
+ * for every Latte line.
+ */
 final class FactsJson
 {
 

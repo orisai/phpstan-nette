@@ -12,8 +12,10 @@ use Tests\OriPhpstan\Nette\Toolkit\Latte3\UiLatteFactory;
 use Tests\OriPhpstan\Nette\Toolkit\PresenterFactory;
 use Tests\OriPhpstan\Nette\Toolkit\TemplateFactories;
 
-// nette/application 3.3: sendTemplate() runs completeTemplate() with the template it sends, so an override completes it.
 /**
+ * nette/application 3.3: sendTemplate() runs completeTemplate() with the template it sends, so an override completes
+ * it.
+ *
  * @group latte3
  */
 final class CompleteTemplateParityTest extends BaseTestCase

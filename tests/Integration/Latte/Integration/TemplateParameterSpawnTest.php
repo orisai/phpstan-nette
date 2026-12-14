@@ -13,13 +13,7 @@ use function str_replace;
 use function substr;
 use const PHP_VERSION_ID;
 
-// A template a method receives in a parameter is what its callers pass. In a closed project, and for a private method
-// in any, a method whose every call is written in the analysed files and made by a way into a renderer's code passing a
-// template object the trace follows renders those objects only: a variable every caller assigns is defined, one some
-// assign possibly undefined naming one that does not, one none assigns undefined. A method no call reaches
-// renders nothing. The method stays open where a call is not written as one (a callable), passes what the trace does not
-// follow, is made by a method its callers pass the template to (two hops), the parameter is written, variadic or by
-// reference, the object comes through a constructor, and for a public method in an open project.
+/** A template a method receives in a parameter is what its callers pass where every call is written, otherwise open. */
 final class TemplateParameterSpawnTest extends BaseTestCase
 {
 
@@ -589,10 +583,10 @@ PHP;
 			. $code . "\n";
 	}
 
-	// Per template, each finding as the variable and how it is reported: undefined, possibly undefined with the
-	// renderers its tip names, or open: possibly undefined as the variables of the template are not known completely.
-
 	/**
+	 * Per template, each finding as the variable and how it is reported: undefined, possibly undefined with its
+	 * renderers, or open.
+	 *
 	 * @return array<string, list<string>>
 	 */
 	private function analyse(string $projectType): array

@@ -23,13 +23,10 @@ use function str_replace;
 use function strpos;
 use const PHP_BINARY;
 
-// The discovery cascade: a body-only edit to a PHP file in a renderer's read set changes no
-// exported node PHPStan itself can see, so no native dependency edge ever reanalyzes the linked
-// template. The pre-analysis build re-derives every indexed class through the facts envelope, and
-// the moved records reach exactly the templates owning them on the SAME warm run through their
-// tracked neighbourhood value, and the renderer through its tracked render facts - granular by
-// construction, never a whole-cache invalidation and never a template the edit does not reach.
 /**
+ * A body-only edit of a file in a renderer's read set re-analyses on the same warm run exactly the templates owning the
+ * moved records and the renderer.
+ *
  * @group latte2
  */
 final class DiscoveryStoreInvalidationTest extends BaseTestCase

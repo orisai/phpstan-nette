@@ -74,10 +74,9 @@ final class ScratchProject
 		}
 	}
 
-	// A script calling the methods of the classes, so that a project's analysis sees each called (a method nothing
-	// calls adds nothing, Instances).
-
 	/**
+	 * A script calling the methods of the classes, so that a project's analysis sees each called.
+	 *
 	 * @param array<string, list<string>> $calls
 	 */
 	public function writeCalls(string $relative, array $calls): void
@@ -200,7 +199,7 @@ final class ScratchProject
 		rmdir($this->root);
 	}
 
-	// The whole tip of a message the last analysis reported, the generated-code provenance included.
+	/** The whole tip of a message the last analysis reported, the generated-code provenance included. */
 	public function tipOf(string $file, int $line, string $message): ?string
 	{
 		return $this->tips[$file . "\0" . $line . "\0" . $message] ?? null;

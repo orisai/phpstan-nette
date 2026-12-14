@@ -11,9 +11,10 @@ use function array_values;
 use function str_replace;
 use function strpos;
 
-// A read the adds of every file decide is judged at the end of the run: a line ignore and a baseline entry ignore it, a
-// warm run reports what a cold one does, a run of the reading file alone judges the other files from their syntax, and a
-// value of a service PHPStan types as no container opens nothing (TypedAddsCollector).
+/**
+ * A read the adds of every file decide is judged at the end of the run: line and baseline ignores apply, warm equals
+ * cold, and a single-file run judges the others from their syntax.
+ */
 final class ComponentAddsJudgementSpawnTest extends BaseTestCase
 {
 

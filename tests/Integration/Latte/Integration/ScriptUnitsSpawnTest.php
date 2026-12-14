@@ -9,9 +9,10 @@ use function in_array;
 use function sort;
 use function str_replace;
 
-// Functions and the top level of a script are traced units like methods: a first-party function a body calls is
-// entered with its arguments bound, so what it does to a template object passed to it lands on the caller's object,
-// and a file's top-level statements render as a way of their own, named by the file.
+/**
+ * Functions and a script's top level are traced units: a called first-party function acts on the caller's template
+ * object, top-level statements render as a way of their own.
+ */
 final class ScriptUnitsSpawnTest extends BaseTestCase
 {
 

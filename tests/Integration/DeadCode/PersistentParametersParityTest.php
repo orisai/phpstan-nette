@@ -11,8 +11,10 @@ use function array_keys;
 use function sort;
 use const PHP_VERSION_ID;
 
-// FrameworkUsageProvider reads a persistent parameter as the installed nette/application does
-// (ComponentReflection::getPersistentParams()), on every supported line.
+/**
+ * FrameworkUsageProvider reads a persistent parameter as the installed nette/application does
+ * (ComponentReflection::getPersistentParams()).
+ */
 final class PersistentParametersParityTest extends PHPStanTestCase
 {
 

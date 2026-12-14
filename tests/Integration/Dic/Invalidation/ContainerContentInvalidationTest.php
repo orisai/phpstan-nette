@@ -6,10 +6,8 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function array_merge;
 
 /**
- * The rows that pin CONTENT sensitivity: each changes what a container SAYS while leaving its path and
- * the file set as they were. They are also the two ends of the consumer range - a parameter retype
- * states its answer through the type extensions, a removed setup call through the dead-code channel
- * alone - and each re-analyses exactly the files whose tracked question got a different answer.
+ * Edits that change what a container says while its path and the file set stay: each re-analyses exactly the files
+ * whose question got another answer.
  */
 final class ContainerContentInvalidationTest extends DicInvalidationMatrixCase
 {
@@ -47,8 +45,10 @@ final class ContainerContentInvalidationTest extends DicInvalidationMatrixCase
 		]);
 	}
 
-	// A service nothing in the corpus asks about: the container really is rebuilt with other bytes,
-	// and only the class it now constructs - whose dead-code answer moved - is re-analysed.
+	/**
+	 * A service nothing in the corpus asks about: the container is rebuilt, and only the class it now constructs is
+	 * re-analysed.
+	 */
 	public function testServiceAddedToEveryContainer(): void
 	{
 		$this->assertScenario('content-service-added', [

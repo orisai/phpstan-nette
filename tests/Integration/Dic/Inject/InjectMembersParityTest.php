@@ -8,9 +8,10 @@ use Tests\OriPhpstan\Nette\Integration\Dic\Inject\Fixtures\InjectProbeChild;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use const PHP_VERSION_ID;
 
-// What nette/di's InjectExtension does to a service created with inject enabled, on the installed nette/di: the public
-// inject methods run after the constructor, and the public properties marked with @inject (and #[Inject] on PHP 8)
-// are filled - the members the library declares to PHPStan as initialising.
+/**
+ * What nette/di's InjectExtension does on the installed line: the public inject methods run after the constructor and
+ * the marked public properties are filled.
+ */
 final class InjectMembersParityTest extends BaseTestCase
 {
 

@@ -6,11 +6,10 @@ use Tests\OriPhpstan\Nette\Integration\Latte\Invalidation\LatteInvalidationMatri
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function ucfirst;
 
-// A template rendered by several classes reads their children per renderer in a closed project: the type joins what each
-// renderer's factory gives, a name some renderers lack is possibly missing, one none has certainly missing, and a factory
-// added to one renderer in its own file reaches the template on a warm run as on a cold one. In an open project the
-// renderers extending the abstract class rendering the template are its subclasses: the template reads as the class
-// declares (design-rulings.md, "We follow calls to prove them"), a name it does not define possibly missing.
+/**
+ * A template rendered by several classes reads their children per renderer in a closed project, warm as cold; in an
+ * open project as the abstract rendering class declares.
+ */
 final class TemplateComponentReadsTest extends LatteInvalidationMatrixCase
 {
 
@@ -21,7 +20,7 @@ final class TemplateComponentReadsTest extends LatteInvalidationMatrixCase
 	private const NOPE_POSSIBLY = 'orisai.nette.component.possiblyNoSuchComponent :: '
 		. "Component 'nope' may not exist on ScratchBaseWidget.";
 
-	// PHPStan's own report of a closed project on the harness's control.
+	/** PHPStan's own report of a closed project on the harness's control. */
 	private const UNUSED_TYPE = 'ScratchControl.php:6 :: return.unusedType :: Method ScratchControl::formatTemplateClass() never'
 		. ' returns null so it can be removed from the return type.';
 
@@ -59,9 +58,10 @@ final class TemplateComponentReadsTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// The subclasses' factories do not reach the abstract renderer's template in an open project: the template reads
-	// what ScratchBaseWidget defines, before and after a subclass adds a factory; a renderer no longer extending it is a
-	// renderer of its own, joined.
+	/**
+	 * The template reads what ScratchBaseWidget defines before and after a subclass adds a factory; a renderer
+	 * extending it no more is a renderer of its own, joined.
+	 */
 	public function testAnOpenProjectReadsTheTemplateOfAnAbstractRendererAsTheRendererDeclares(): void
 	{
 		$expected = [
@@ -106,8 +106,10 @@ final class TemplateComponentReadsTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// `$presenter` is the renderer where it is a presenter: a template every presenter renders reads the children of each.
-	// A read inside {try} is guarded where it may succeed and reported where it never can.
+	/**
+	 * A template every presenter renders reads the children of each; a read inside {try} is guarded where it may
+	 * succeed and reported where it never can.
+	 */
 	public function testAPresenterReadOfASharedTemplateIsJudgedPerPresenter(): void
 	{
 		$this->setParameter('projectType', 'closed');
@@ -127,8 +129,7 @@ final class TemplateComponentReadsTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// In an open project the presenters' template reads as the abstract presenter rendering it defines: `nope` may be
-	// declared by a subclass elsewhere, so the read inside {try} is guarded.
+	/** `nope` may be declared by a subclass elsewhere, so the read inside {try} is guarded. */
 	public function testAnOpenProjectReadsThePresentersTemplateAsTheAbstractPresenterDeclares(): void
 	{
 		$this->assertScenario(

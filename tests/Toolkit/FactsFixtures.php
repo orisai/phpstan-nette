@@ -9,10 +9,10 @@ use function strlen;
 use function substr;
 use const GLOB_BRACE;
 
-// The templates whose extracted facts are pinned as JSON under tests/Unit/Latte/Fixtures/__facts__:
-// the compile-snapshot fixtures, the include-graph fixture trees, the LatteForms fixtures and the
-// version-parity fixtures, each with the project-relative path both adapters resolve include
-// targets against.
+/**
+ * The templates whose extracted facts are pinned as JSON, each with the project-relative path both adapters resolve
+ * include targets against.
+ */
 final class FactsFixtures
 {
 

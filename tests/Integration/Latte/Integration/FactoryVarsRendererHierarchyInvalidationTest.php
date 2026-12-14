@@ -21,16 +21,10 @@ use function strpos;
 use const PHP_BINARY;
 use const SORT_STRING;
 
-// Task 5 (FactoryProvidedVars::intersect()) widens two disagreeing renderer types to their deepest
-// common class (CommonClassAncestor::of()) instead of collapsing to mixed - the first consumer whose
-// merged type depends on a renderer's INHERITANCE rather than only its name. emitDiscoveryRefs()
-// already refs every record's renderer class and an `extends` change is an exported-node change, so
-// the edit should propagate on a warm run - but that is an inference about PHPStan's own machinery,
-// and this project's ledger records "cross-file state cached per-file" as its most recurrent bug
-// class. This mirrors DiscoveryLayoutLinkInvalidationTest's spawn/store harness (its own header
-// comment explains the two-hop mechanism in full), reusing the same mapping-loader trick that stands
-// in for the missing container.
 /**
+ * Two disagreeing renderer types widen to their deepest common class, and an `extends` edit of a renderer reaches the
+ * template on a warm run.
+ *
  * @group latte2
  */
 final class FactoryVarsRendererHierarchyInvalidationTest extends BaseTestCase

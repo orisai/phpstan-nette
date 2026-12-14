@@ -9,10 +9,10 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\FixtureLoaderFilters;
 
-// A filter the engine's filter loader answers is checked against the callable it answers with, on
-// every Latte line; a name the loader declines stays unknown. Loaders are asked with the name as
-// written (formatDyn is a camelCase map lookup). Latte 2 files an answer under the lowercase name,
-// so dYn after dyn works there at runtime (the lowercase fallback); Latte 3 is case-sensitive.
+/**
+ * A filter the engine's filter loader answers is checked against the answered callable; a declined name stays unknown,
+ * case-insensitive on Latte 2 only.
+ */
 final class OnDemandFilterSpawnTest extends BaseTestCase
 {
 

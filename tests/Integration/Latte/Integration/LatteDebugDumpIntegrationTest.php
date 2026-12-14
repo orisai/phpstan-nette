@@ -20,13 +20,9 @@ use function str_replace;
 use function usort;
 use const PHP_BINARY;
 
-// Real subprocess spawns (mirrors NarrowingFlagTest), fixtures written to scratch under the project root -
-// never tests/Integration/Latte/Integration/Fixtures/, which IntegrationSnapshotTest diffs against
-// a committed snapshot; a dump call left there would corrupt that snapshot rather than exercise
-// this test. --error-format=json (not raw): dumpLatteVarOrigin's message is multi-line, and raw's
-// per-physical-line rendering would fight IntegrationSnapshotTest-style line-based normalization -
-// json preserves the embedded "\n" as one string, so the exact text can be asserted directly.
 /**
+ * The debug dump functions in spawned runs, asserted on the JSON output.
+ *
  * @group latte2
  */
 final class LatteDebugDumpIntegrationTest extends BaseTestCase
@@ -61,12 +57,9 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 		}
 	}
 
-	// Bare {do dumpLatteIncluders()} is the documented usage
-	// syntax - the form a user actually types. The compiled Latte class carries no `namespace`
-	// statement, so that bare call resolves to the plain unqualified name at the AST level, never
-	// the OriPhpstan\Nette\Latte\Testing\... FQN every other test in this file uses. End-to-end through
-	// the real compiler/pipeline, not just the rule in isolation (see LatteDebugDumpRuleTest's own
-	// unit-level pin of the same requirement).
+	/**
+	 * The unqualified {do dumpLatteIncluders()} a user types reaches the rule through the real compiler and pipeline.
+	 */
 	public function testDumpIncludersFiresForTheBareUnqualifiedFormAUserActuallyTypes(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -111,10 +104,10 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 		}
 	}
 
-	// The two-call-site union case: includer-a/includer-b each declare $x as a
-	// different class and pass it into the SAME target - target.latte's main() gets cloned once per
-	// context (DeclarationInjector::cloneMainPerContext), so the dump call fires twice, one error
-	// per context, each carrying the SAME union summary line.
+	/**
+	 * Two includers passing $x of different classes into one target: one error per context clone, each with the same
+	 * union summary.
+	 */
 	public function testDumpVarOriginReportsOneErrorPerContextPlusAUnionSummary(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -161,10 +154,10 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 		}
 	}
 
-	// End-to-end proof of the bare+FQN dump through the real compiler/pipeline AND the wiring.neon
-	// service graph (latteRenderFactsAssembler/lattePhpFactsCache reaching the rule): the ::class constant
-	// argument must survive Latte compilation as a resolvable ClassConstFetch, and the walk's
-	// site/literal paths must come out project-relative.
+	/**
+	 * dumpLatteRenderFacts through the real compiler and service graph: the ::class argument resolves and the paths are
+	 * project-relative.
+	 */
 	public function testDumpRenderFactsListsFactsByDomainForAFixtureClass(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -205,10 +198,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 		}
 	}
 
-	// End-to-end proof of dumpLattePairing through the real wiring.neon service graph
-	// (latteRenderFactsAssembler/lattePhpFactsCache/lattePairingJudge/reflectionProvider reaching the
-	// rule): the verdict - primary, candidates, merged conflict naming both channels - renders
-	// exactly as the in-process pins say.
+	/** dumpLattePairing through the real service graph renders the verdict as the in-process tests do. */
 	public function testDumpPairingRendersTheVerdictForAFixtureClass(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -253,10 +243,9 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 		}
 	}
 
-	// End-to-end proof of dumpLatteDiscovery through the real wiring.neon service graph
-	// (latteDiscoveryResolver reaching the walk behind the rule, presenter names reverse-mapped
-	// through the container-loader seam): views, per-view candidates and the layout walk come out
-	// project-relative, exactly as the in-process pins say.
+	/**
+	 * dumpLatteDiscovery through the real service graph renders views, candidates and the layout walk project-relative.
+	 */
 	public function testDumpDiscoveryRendersTheViewCandidatesForAFixturePresenter(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -312,10 +301,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 		}
 	}
 
-	// A leftover dump call in the
-	// analysed corpus is nonIgnorable, so it can never be silenced by a baseline entry - proven
-	// here by asserting the spawn's exit code is non-zero (a real `make phpstan` gate failure)
-	// rather than only inspecting the JSON payload the other tests in this file assert on.
+	/** A leftover dump call is non-ignorable: the spawn exits non-zero. */
 	public function testLeftoverDumpCallFailsTheAnalysisNonIgnorably(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);

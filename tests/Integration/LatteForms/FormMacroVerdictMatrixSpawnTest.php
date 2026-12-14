@@ -19,12 +19,10 @@ use function strlen;
 use function strpos;
 use function substr;
 
-// Every form macro naming what the form of its renderers lacks, in `{form}` and `<form n:name>`, for the renderers a
-// project has: a final and a non-final control, a presenter, a form a factory class builds, a bare
-// Nette\Application\UI\Form, a form the trace proves empty and abstract controls rendering the template for their
-// concrete subclasses. An abstract renderer's form is open for a subclass the analysis does not scan in an open project,
-// and what an abstract factory declares (no shape to identify a component by); in a closed one it is the join of its
-// concrete subclasses' forms, open where one of them gives no form (AbstractMixed).
+/**
+ * Every form macro naming what the form of its renderers lacks, in `{form}` and `<form n:name>`, for every kind of
+ * renderer, abstract ones in a closed and an open project.
+ */
 final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 {
 
@@ -88,7 +86,7 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		],
 	];
 
-	// The names of the macros, per line, that the form of the matrix lacks.
+	/** The names of the macros, per line, that the form of the matrix lacks. */
 	private const MISSING = [
 		[3, self::ABSENT, 'missing'],
 		[4, self::ABSENT, 'missing'],
@@ -105,7 +103,6 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		[17, self::CONTROL_AS_CONTAINER, 'name'],
 	];
 
-	// The names the form of the matrix holds.
 	private const HELD = [
 		[2, self::ABSENT, 'name'],
 		[8, self::ABSENT, 'box'],

@@ -19,10 +19,10 @@ use function range;
 use function sort;
 use function strpos;
 
-// The pre-analysis build computes the facts of its units ahead in workers: forked where the process can fork, spawned
-// (SpawnedRunner) where it cannot, whether the configuration or the command line names the analysed paths. Each unit is
-// computed once, in a worker, and the main process reads what they stored; a warm run and a project too small to be
-// worth a worker compute nothing ahead.
+/**
+ * The pre-analysis build computes each unit once in a forked or spawned worker; a warm run and a small project compute
+ * nothing ahead.
+ */
 final class PreAnalysisSpawnTest extends BaseTestCase
 {
 

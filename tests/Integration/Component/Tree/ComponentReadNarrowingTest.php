@@ -23,9 +23,10 @@ use function substr;
 use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
-// Every read of a literal child of a container in the fixtures, typed with the component tree and without it: the tree
-// only narrows what the rest of the analysis gives, so every difference is listed here and each is a narrowing, or the
-// null of a non-throwing read decided by the tree's presence.
+/**
+ * Every read of a literal child in the fixtures, typed with the component tree and without it: each listed difference
+ * is a narrowing or a presence-decided null.
+ */
 final class ComponentReadNarrowingTest extends BaseTestCase
 {
 
@@ -75,15 +76,15 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Doubles/Component/Existence/LocalNamePresenter.php:40:906-920' => 'mixed~null -> Nette\\Application\\UI\\Control',
 		// A non-throwing read is null where the tree's presence may miss the child (a capitalised name no factory answers),
 		// not null where it holds it on every path.
-		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:195:6844-6883' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
+		'Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:195:6666-6705' => '~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild|null',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:18:367-383' => 'Nette\\ComponentModel\\IComponent -> ~Integration\\Component\\Tree\\Fixtures\\TreeLeaf',
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:59:1250-1262' => 'Nette\\Application\\UI\\Component -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild',
-		'Unit/Component/ClosedProjectExistence/HelperControl.php:18:350-363' => 'mixed~null -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',
-		'Unit/Component/ClosedProjectExistence/HelperControl.php:25:484-497' => 'Nette\\ComponentModel\\IComponent -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',
+		'Unit/Component/ClosedProjectExistence/HelperControl.php:18:354-367' => 'mixed~null -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',
+		'Unit/Component/ClosedProjectExistence/HelperControl.php:25:488-501' => 'Nette\\ComponentModel\\IComponent -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',
 		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:53:1346-1384' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf|null',
 		// A handler's parameter read as the path of the object it was registered on.
-		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:61:1387-1401' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderOtherLeaf',
-		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:66:1568-1585' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderLeaf',
+		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:61:1204-1218' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderOtherLeaf',
+		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:66:1385-1402' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderLeaf',
 		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderNonFinal.php:40:931-945' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderNonFinalLeaf',
 		// A factory declaring a form beside another class, its body returning the form alone.
 		'Unit/Forms/Component/Fixtures/DumpType/MFactoryDeclaredUnionRead.php:115:2195-2207' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',
@@ -98,8 +99,8 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/TwoHopResolvesThroughDeclaredClasses.php:83:1564-1598' => 'Nette\\ComponentModel\\IComponent -> HiddenField',
 		'Unit/Forms/Component/Fixtures/DumpTypePhp84/FactoryDeclaredNativeUnion.php:18:480-491' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',
 		// A factory declaring a nullable return adds the child on some paths only.
-		'Unit/Forms/Component/FormCloneVendorTest.php:280:9373-9410' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
-		'Unit/Forms/Component/FormCloneVendorTest.php:285:9555-9585' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
+		'Unit/Forms/Component/FormCloneVendorTest.php:280:8686-8723' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
+		'Unit/Forms/Component/FormCloneVendorTest.php:285:8868-8898' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form|null',
 		// A factory declaring a form beside another class, its body returning the form alone (the subclass's override is
 		// read strictly in the suite's open project).
 		'Unit/Forms/Inference/Fixtures/ClosedCheckedNames/ClosedOverrideUnion.php:14:323-335' => 'Nette\\Application\\UI\\Form{}|TextInput -> Nette\\Application\\UI\\Form{}',

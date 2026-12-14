@@ -12,11 +12,7 @@ use function dirname;
 use function implode;
 use function str_replace;
 
-// ResultCacheManager::restore() values every tracked key in the coordinator before %bootstrapFiles%
-// run, the workers value them after. The container here creates its template factory with a
-// request class only the bootstrap autoloader loads, as an application's container does with its
-// own classes, so a value read off the live factory differs between the two unless the reader runs
-// the bootstrap files first - and then every warm run re-analyses every template and every renderer.
+/** A template factory whose request class only the bootstrap autoloader loads: a warm run re-analyses nothing. */
 final class BootstrapDependentWarmRunTest extends BaseTestCase
 {
 

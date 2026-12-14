@@ -11,9 +11,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PresenterFactory;
 
-// #[Requires] as the installed nette/application enforces it: `actions` fails every other action, of the class
-// before startup and of a method before it runs; `methods` depends on the request. nette/application 3.1 has no
-// AccessPolicy and ignores the attribute.
+/** #[Requires] as the installed nette/application enforces it; nette/application 3.1 ignores the attribute. */
 final class RequiresParityTest extends BaseTestCase
 {
 

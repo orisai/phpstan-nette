@@ -6,10 +6,8 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function array_merge;
 
 /**
- * Group C - the edits that leave every exported node byte-identical. This is where the hole lived:
- * PHPStan's result cache re-queues a changed file's dependents only when its exported nodes move,
- * and every field a Forms consumer reads is added inside a method body. Each file that read a shape
- * depends on the files the shape was read from, so the delegate row pins the exact set re-analysed.
+ * Group C: edits that leave every exported node byte-identical; each file that read a shape depends on the files the
+ * shape was read from.
  */
 final class BodyLevelInvalidationTest extends FormsInvalidationMatrixCase
 {
@@ -34,9 +32,8 @@ final class BodyLevelInvalidationTest extends FormsInvalidationMatrixCase
 	}
 
 	/**
-	 * The production reproduction in miniature, and the only scenario that runs its own revert:
-	 * step 0 pins the stale NEGATIVE (a warm run that keeps a shape whose field is gone, and with
-	 * it swallows a real noSuchComponent), step 1 pins the stale POSITIVE in the other direction.
+	 * A field removed from a form subclass constructor and put back: step 0 pins the stale negative, step 1 the stale
+	 * positive.
 	 */
 	public function testFieldRemovedFromAFormSubclassConstructorBodyAndPutBack(): void
 	{
@@ -86,12 +83,14 @@ final class BodyLevelInvalidationTest extends FormsInvalidationMatrixCase
 		]);
 	}
 
-	// The condition reads $_SERVER so PHPStan cannot decide it: a decidable one would either fold
-	// the branch away (no edit at all) or add a notIdentical.alwaysTrue line that has nothing to do
-	// with invalidation. The trace holds an undecided add as possibly present: the field is optional in the values,
-	// and its consumer's literal read of it is possibly missing.
+	/**
+	 * An add wrapped in an undecided condition is possibly present: optional in the values, its literal read possibly
+	 * missing.
+	 */
 	public function testStatementWrappedInAConditional(): void
 	{
+		// The condition reads $_SERVER so PHPStan cannot decide it: a decidable one would fold the branch away or add
+		// an alwaysTrue finding.
 		$this->assertScenario('c4-conditional', [
 			[
 				'mutate' => fn (InvalidationScenario $scenario) => $scenario->write(
@@ -155,9 +154,8 @@ final class BodyLevelInvalidationTest extends FormsInvalidationMatrixCase
 	}
 
 	/**
-	 * The delegate hop: the edited body is ScratchFormFactory::create(), which the consumer never
-	 * names. Its answer has to travel factory -> ScratchChildControl::createComponentFactoryMade()
-	 * -> the consumer's $this['factoryMade'] read, i.e. two files.
+	 * The delegate hop: ScratchFormFactory::create(), which the consumer never names, reaches it through
+	 * createComponentFactoryMade() two files away.
 	 */
 	public function testBodyEditInADelegateFactoryTwoFilesFromTheConsumer(): void
 	{

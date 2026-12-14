@@ -18,7 +18,7 @@ final class UnattachedParentAccessTracingFixture extends AttachmentBase
 	/** @var list<IComponent> */
 	private array $kept = [];
 
-	// A1: the component attaches itself in a method of its own, in another file.
+	/** A1: the component attaches itself in a method of its own, in another file. */
 	public function aMethodOfTheComponentAttachesIt(): void
 	{
 		$control = new AttachingControl();
@@ -26,7 +26,7 @@ final class UnattachedParentAccessTracingFixture extends AttachmentBase
 		$control->getPresenter();
 	}
 
-	// A method of the component that does not attach leaves it detached.
+	/** A method of the component that does not attach leaves it detached. */
 	public function aMethodOfTheComponentThatDoesNotAttach(): void
 	{
 		$control = new AttachingControl();
@@ -34,7 +34,7 @@ final class UnattachedParentAccessTracingFixture extends AttachmentBase
 		$control->getPresenter();
 	}
 
-	// A4: the condition attached it; the path skipping the arm keeps it attached.
+	/** A4: the condition attached it; the path skipping the arm keeps it attached. */
 	public function aConditionThatAttachesIsJoined(): void
 	{
 		$input = new TextInput();

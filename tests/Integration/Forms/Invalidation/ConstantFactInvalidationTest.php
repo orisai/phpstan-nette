@@ -6,16 +6,8 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function array_merge;
 
 /**
- * Group F - the fact reached through a class CONSTANT. A constant's own exported node does move
- * when its value is edited, so PHPStan re-queues the file that fetches it; what it does not do is
- * carry that on to the fetching file's dependents, because the fetching file's exported nodes are
- * byte-identical. The consumer of the resulting shape lives one hop past that stop, so this is the
- * same silent stale-cache defect group C pins, entered through a declaration-level edit instead of
- * a body-level one.
- *
- * Both rows matter for a different reason: LiteralNameResolver reads a component NAME out of a
- * constant, ChoiceItemKeyResolver reads a choice control's item KEYS out of one, and only the
- * second form occurs in this repo's own app/ today (addSelect(..., Phone::PREFIXES) and 18 more).
+ * Group F: a fact reached through a class constant, a component name and a choice control's item keys, read one hop
+ * past the file fetching it.
  */
 final class ConstantFactInvalidationTest extends FormsInvalidationMatrixCase
 {
@@ -112,7 +104,7 @@ final class ConstantFactInvalidationTest extends FormsInvalidationMatrixCase
 		return $this->valuesDump(self::CONST_DUMP_LINE, $shape, 'ScratchConstControl.php');
 	}
 
-	// No marker construct anywhere in the file - a class constant IS the whole shape input.
+	/** No marker construct anywhere in the file: a class constant is the whole shape input. */
 	private function fieldNamesSource(string $name = "'constField'", string $items = "['a' => 'A', 'b' => 'B']"): string
 	{
 		return <<<PHP
@@ -130,7 +122,7 @@ final class ScratchFieldNames
 PHP;
 	}
 
-	// The NAME hop: a form subclass constructor whose field name is a constant in a third file.
+	/** The name hop: a form subclass constructor whose field name is a constant in a third file. */
 	private function constFormSource(): string
 	{
 		return <<<'PHP'
@@ -151,9 +143,8 @@ PHP;
 	}
 
 	/**
-	 * The ITEMS hop, in an inherited factory rather than the consumer's own: a factory declared in
-	 * the file that reads the shape would be re-queued by PHPStan's own dependency edge on the
-	 * constant, and the row would pass without the consumer's own dependency on the constant's file.
+	 * The items hop in an inherited factory: one in the reading file would be re-queued by PHPStan's own edge on the
+	 * constant.
 	 */
 	private function constParentControlSource(): string
 	{

@@ -60,7 +60,7 @@ final class ExistencePresenter extends Presenter
 		}
 	}
 
-	// A container the body creates starts empty and closed: a read that certainly throws ends the path.
+	/** A container the body creates starts empty and closed: a read that certainly throws ends the path. */
 	public function actionLocalMissing(): void
 	{
 		$local = new Control();

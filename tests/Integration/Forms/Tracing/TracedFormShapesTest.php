@@ -14,9 +14,10 @@ use function assert;
 use function dirname;
 use function realpath;
 
-// The forms domain on the tracing core: a form's shape from the modelled calls of its builder, also one built by a
-// static factory, a trait method or a generated factory, a replicator's chained adds and its row, and the form a
-// handler method is given.
+/**
+ * The forms domain on the tracing core: a form's shape from the modelled calls of its builder, of whatever kind, a
+ * replicator's adds and row, and a handler's form.
+ */
 final class TracedFormShapesTest extends PHPStanTestCase
 {
 
@@ -45,7 +46,7 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		);
 	}
 
-	// Each call of a helper creates its own control: a modifier through one call reaches no other's.
+	/** Each call of a helper creates its own control: a modifier through one call reaches no other's. */
 	public function testTheControlsOfEachCallOfAHelperAreTheirOwn(): void
 	{
 		$answer = self::shapes()->shapeOf(TracedOwner::class, 'helper');
@@ -116,7 +117,10 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		self::assertNull($shapes->handlerParam(TracedOwner::class, 'createComponentStatic', 0)->getShape());
 	}
 
-	// A handler appended to a form that may be an object the trace does not know is given a form whose fields may be any.
+	/**
+	 * A handler appended to a form that may be an object the trace does not know is given a form whose fields may be
+	 * any.
+	 */
 	public function testAHandlerAppendedToAnUnknownObjectIsOpen(): void
 	{
 		$shapes = self::shapes();
@@ -137,8 +141,10 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		);
 	}
 
-	// An add method tagged `@form-replicator` is what its tag says; one tagged `@form-adds` adds the tag's class under
-	// the tag's parameter, with the modifiers its body calls, one tag or several.
+	/**
+	 * An add method tagged `form-replicator` is what its tag says; one tagged `form-adds` adds the tag's class under
+	 * its parameter, with the modifiers its body calls.
+	 */
 	public function testATaggedAddMethodIsItsTag(): void
 	{
 		$answer = self::shapes()->shapeOf(TracedOwner::class, 'tagged');
@@ -158,7 +164,10 @@ final class TracedFormShapesTest extends PHPStanTestCase
 		self::assertSame('Nette\Forms\Controls\SelectBox', $answer->getShape()->getSlots()['two']->getControlClass());
 	}
 
-	// A form whose origin the trace cannot establish (a value code outside the trace returns) is open, never closed empty.
+	/**
+	 * A form whose origin the trace cannot establish (a value code outside the trace returns) is open, never closed
+	 * empty.
+	 */
 	public function testAFormOfUnknownOriginIsOpen(): void
 	{
 		$answer = self::shapes()->shapeOf(TracedOwner::class, 'opaque');

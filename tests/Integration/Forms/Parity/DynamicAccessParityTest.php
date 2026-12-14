@@ -11,11 +11,10 @@ use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityDynamicAccess
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use const PHP_VERSION_ID;
 
-// A read by a computed name on the installed nette/forms and nette/component-model: `$c[$name]`, `offsetGet($name)`,
-// `getComponent($name)` and `getComponent($name, false)` give whichever component is held — also one another package
-// added, of a type the builder never adds — and throw (null without $throw) for a name nothing holds; a value read by a
-// computed name is whatever the values hold, a warning and null for a name they lack, an Error for a typed property a
-// mapping left uninitialized. The analysis types such reads as the component model's IComponent and as mixed.
+/**
+ * Reads of components and values by a computed name on the installed nette/forms and nette/component-model, which the
+ * analysis types as IComponent and mixed.
+ */
 final class DynamicAccessParityTest extends BaseTestCase
 {
 

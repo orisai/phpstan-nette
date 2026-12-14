@@ -15,9 +15,10 @@ use function strpos;
 use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 
-// Every read of a container child in the Forms fixtures FormShapeUnknownAccessRule reports as certainly missing at the
-// read is PHPStan's error type, and no other read is (ReadTypeAgreementRule): one decision gives both, so PHPStan reports
-// nothing on what follows such a read, and an error type never hides an error no finding names.
+/**
+ * Every read FormShapeUnknownAccessRule reports as certainly missing is PHPStan's error type, and no other read is
+ * (ReadTypeAgreementRule).
+ */
 final class ReadTypeAgreementSpawnTest extends BaseTestCase
 {
 

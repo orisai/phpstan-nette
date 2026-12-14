@@ -8,11 +8,10 @@ use Latte\Loaders\StringLoader;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use const PHP_VERSION_ID;
 
-// Runtime pins of what ArgTyper reads off an include's arguments, on every Latte line: the arguments compile to one PHP
-// array, so an unpacked array provides its string keys, a later item overrides an earlier one in both directions, a
-// key expression names the variable by its value (a literal array, an assignment and a ternary of them evaluated as
-// written), and a block parameter takes an unpacked key by name, a position
-// winning over the name.
+/**
+ * What ArgTyper reads off an include's arguments, at runtime on every Latte line: unpacked keys, overrides, key
+ * expressions and block parameters.
+ */
 final class UnpackedArgumentsParityTest extends BaseTestCase
 {
 

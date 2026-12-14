@@ -7,8 +7,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function dirname;
 use function sort;
 
-// A template outside the analysed paths is no file PHPStan tracks: what its readers read of it is a value of theirs, so
-// editing it, creating it or deleting it re-analyses exactly the templates reading its header, and nothing else.
+/**
+ * Editing, creating or deleting a template outside the analysed paths re-analyses exactly the templates reading its
+ * header.
+ */
 final class OutsideHeaderInvalidationTest extends LatteInvalidationMatrixCase
 {
 

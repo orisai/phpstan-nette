@@ -12,8 +12,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\NameScope\SiblingOpt
 use Tests\OriPhpstan\Nette\Unit\Latte\Declarations\Fixtures\NameScope\Traits\TraitOnly;
 use function sort;
 
-// A {templateType} class writes its docblock types against its own namespace and imports; the
-// compiled template is a global-namespace class, so every such type must reach it qualified.
+/** Docblock types of a {templateType} class reach the global-namespace compiled template qualified. */
 final class TemplateTypeNameScopeSpawnTest extends BaseTestCase
 {
 

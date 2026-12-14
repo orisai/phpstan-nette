@@ -43,10 +43,7 @@ final class IntegrationSnapshotTest extends BaseTestCase
 		self::assertSame(FileSystem::read(self::EXPECTED_FILE), $actual);
 	}
 
-	// Two independent cold spawns (separate tmpDir/result-cache each, via LattePhpstanConfig::create)
-	// must agree with each other, not just with the committed snapshot - guards the map
-	// LatteTemplateSourceLocator builds from %paths% (Nette\Utils\Finder + sort) against any
-	// ordering-sensitive drift.
+	/** Two independent cold spawns agree with each other, not only with the committed snapshot. */
 	public function testIntegrationSnapshotIsDeterministic(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -57,10 +54,7 @@ final class IntegrationSnapshotTest extends BaseTestCase
 		);
 	}
 
-	// Directory-shaped paths is the real-world configuration shape (a project's own `paths` entry
-	// points at a directory, not an enumerated file list): a single spawn analyses every fixture
-	// together, exercising LatteTemplateSourceLocator instead of the single-file
-	// OptimizedSingleFileSourceLocator reflection shortcut a single named fixture would take.
+	/** Analyses the fixtures directory in one spawn, through LatteTemplateSourceLocator. */
 	private function analyseFixturesDirectory(string $projectRoot): string
 	{
 		// Fixtures/integration.neon turns narrowing on; LattePhpstanConfig::create() defaults

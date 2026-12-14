@@ -9,8 +9,10 @@ use function dirname;
 use function str_replace;
 use function strpos;
 
-// A layout the views several presenters share extend is analysed once per view, each a context of its own, and its read
-// of a child some renderers lack is reported once.
+/**
+ * A layout several presenters' views extend is analysed once per view, and its read of a child some renderers lack is
+ * reported once.
+ */
 final class TemplateComponentContextsSpawnTest extends BaseTestCase
 {
 

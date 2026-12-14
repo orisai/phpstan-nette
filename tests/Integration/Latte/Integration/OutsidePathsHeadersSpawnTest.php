@@ -8,9 +8,10 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function sort;
 use function str_replace;
 
-// A template outside the analysed paths that an analysed one includes, extends, imports or embeds is read for its
-// header - its parameters, its varTypes, its blocks and their parameters -, never analysed itself; one PHPStan's
-// excludePaths leave out of scanning is not read at all, and one excluded from analysing only stays an include target. A package's template is one outside the paths.
+/**
+ * A template outside the analysed paths that an analysed one reaches is read for its header only; one excluded from
+ * scanning is not read.
+ */
 final class OutsidePathsHeadersSpawnTest extends BaseTestCase
 {
 

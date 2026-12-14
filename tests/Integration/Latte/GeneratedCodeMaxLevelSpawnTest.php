@@ -9,8 +9,9 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 use function sort;
 
-// At level max every `mixed` is reported, so a generated statement or a lost type surfaces as a finding the template's
-// author did not write. Only the template's own looseness may be reported, once and on its own line.
+/**
+ * At level max only the template's own looseness is reported, once and on its own line; generated code adds no finding.
+ */
 final class GeneratedCodeMaxLevelSpawnTest extends BaseTestCase
 {
 

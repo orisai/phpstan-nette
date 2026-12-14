@@ -29,11 +29,9 @@ use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function assert;
 use function is_string;
 
-// When nette/di injects, on the installed lines, and what the compiled container shows of it, as InjectionSites reads
-// it: `inject: true` on a service, the decorator's `inject: true` for a type and `inject: true` on a generated factory
-// inject the object created; a service without it, a generated factory without it and createInstance() do not;
-// callInjects() does. nette/application's extension tags every presenter it registers for injection, and its presenter
-// factory injects a presenter without a service on 3.1 and 3.2 (3.3 throws).
+/**
+ * When nette/di injects on the installed lines and what the compiled container shows of it, as InjectionSites reads it.
+ */
 final class InjectionRuntimeParityTest extends BaseTestCase
 {
 

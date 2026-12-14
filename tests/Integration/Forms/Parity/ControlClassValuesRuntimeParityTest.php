@@ -31,11 +31,10 @@ use function is_array;
 use function sprintf;
 use function var_export;
 
-// What ControlClassValues says a nette/forms control class may hold, run on the installed line: every value a control
-// of the class holds - fresh, written in each scalar type, submitted, filtered, cast by a rule while validating - is of
-// the class's type; a control whose isFilled() is true holds none of the class's empty values; and a required control
-// is empty in onSuccess where the submitting button's validation scope leaves it out or it is disabled, so isRequired()
-// narrows nothing.
+/**
+ * What ControlClassValues says a nette/forms control class may hold, checked against what its controls hold on the
+ * installed line.
+ */
 final class ControlClassValuesRuntimeParityTest extends PHPStanTestCase
 {
 

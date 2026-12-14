@@ -11,14 +11,10 @@ use function implode;
 use function str_replace;
 use const PHP_VERSION_ID;
 
-// A consumer as it runs: the project analysed as PHP 7.4 on a PHP 7.4 runtime (the installed vendor of a PHP 8 runtime
-// needs PHP 8 itself), its vendor holding PHP 8 code, a class whose parent the
-// installed packages do not have and an internal class, a template handed to each, and a bootstrap autoloader that
-// loads whatever is asked for at runtime, a mailer whose template is rendered outside the trace, and a presenter
-// building a template per action and handing it to a response whose send() renders it, and a grid whose vendor columns
-// keep it. Nothing crashes, the findings are the traced ones - what the mailer assigns behind a throwing guard stays
-// certain, what an action assigns on the template it builds is certain in that template's file and nowhere else, what
-// a column does to its grid's template is seen -, and a warm run over the unchanged tree analyses nothing.
+/**
+ * A consumer's project as it runs, PHP 7.4 analysis on a PHP 7.4 runtime over a vendor holding PHP 8 code: a warm run
+ * re-analyses nothing.
+ */
 final class VendorFollowingWarmRunTest extends BaseTestCase
 {
 
@@ -37,7 +33,7 @@ final class VendorFollowingWarmRunTest extends BaseTestCase
 		'preview.latte:2 :: variable.undefined :: Undefined variable: $download',
 	];
 
-	// On a PHP 7.4 runtime PHPStan itself does not reflect the PHP 8 class: the call is one the trace cannot resolve.
+	/** On a PHP 7.4 runtime PHPStan does not reflect the PHP 8 class: the call is one the trace cannot resolve. */
 	private const EXPECTED_ON_PHP7 = [
 		'ScratchUsage.php:6 :: shipmonk.deadMethod :: Unused ScratchUsage::make',
 		'ScratchVendorControl.php:11 :: class.notFound :: Call to method fill() on an unknown class Php8Filler.',

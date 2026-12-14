@@ -7,8 +7,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 
-// The class of a child is read from the bodies its factory calls in other files: an edit of such a body re-analyses
-// the reader and changes its type, a comment does not, and the warm run reports what a cold run reports.
+/**
+ * The class of a child is read from the bodies its factory calls in other files: an edit of such a body re-analyses the
+ * reader, a comment does not.
+ */
 final class ComponentTreeInvalidationTest extends BaseTestCase
 {
 

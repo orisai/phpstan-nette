@@ -16,24 +16,8 @@ use function str_replace;
 use function touch;
 
 /**
- * The DIC half of the cold-vs-warm invalidation matrix. Every scenario runs the same shape - seed and
- * settle, then for each step: mutate, settle again, and compare the settled WARM error set against a
- * COLD one taken at the byte-identical tree - over the same corpus, so the only variable is the EDIT.
- *
- * The DIC extension's cross-file state is not a body-level fact the way Forms' and Latte's are: every
- * answer comes from the COMPILED Nette DI container reached through %dic.containerLoader%, and each
- * file depends on the answers it asked for (ContainerValueExtension). So the corpus is built around
- * the container's INPUTS rather than around file hops: a scenario-owned loader, one neon config per
- * profile, and a consumer whose every probe states the whole answer -
- *
- *  - getService('foo')->gone()  : the RESOLVED SERVICE CLASS (ServiceReturnTypeExtension)
- *  - getService('absent')       : orisai.nette.dic.serviceNotFound, carrying the PROFILE NAME LIST
- *  - getByType() / findByTag()  : orisai.nette.dic.typeNotFound / orisai.nette.dic.tagNotFound, same list
- *  - hasService('foo')          : orisai.nette.dic.hasServiceAlwaysTrue, same list
- *  - parameters['absentParam']  : the whole PARAMETER SHAPE (ParametersPropertyTypeExtension)
- *
- * so a scenario cannot quietly stop discriminating. The trait- and parent-declared probes put two of
- * those consumers in a file the container never names.
+ * The DIC half of the cold-vs-warm invalidation matrix: a loader, one neon config per profile and a consumer whose
+ * every probe states the whole answer of the compiled container.
  */
 abstract class DicInvalidationMatrixCase extends BaseTestCase
 {
@@ -212,9 +196,8 @@ PHP);
 	}
 
 	/**
-	 * The corpus's own container loader: the file %dic.containerLoader% points at. Its `profile name
-	 * => config suffix` map is the seam the profile-identity rows move, because two profiles can share
-	 * one compiled container file.
+	 * The corpus's own container loader; its profile-name-to-config map is what the profile-identity rows move, as two
+	 * profiles can share one compiled container.
 	 */
 	protected function writeLoader(InvalidationScenario $scenario, string $profileMap): void
 	{
@@ -291,9 +274,8 @@ PHP;
 	}
 
 	/**
-	 * Nette's DependencyChecker compares whole-second filemtime() values with !==, so a config
-	 * rewritten inside the same second as the previous compile is invisible to autoRebuild and the
-	 * step would score a pass whose maximum possible result was a pass.
+	 * Writes a config with an mtime past the previous one's second: Nette's DependencyChecker compares whole seconds,
+	 * so a rewrite within one would not rebuild.
 	 */
 	private static function writeTouched(string $path, string $contents): void
 	{
@@ -339,14 +321,8 @@ NEON;
 	}
 
 	/**
-	 * The seeded corpus's settled error set, parameterised by the two things the matrix moves: the
-	 * profile name list every rule message prints, and the parameter shape.
-	 *
-	 * The shipmonk.deadMethod half is stated rather than ignored: it is the only channel that can see
-	 * DicUsageProvider, whose answer for a container-constructed class is not a pure function of the
-	 * container files. Two of the corpus's methods are alive purely through it - SetupService::configure
-	 * (called directly on the constructed class) and ParentService::inherited (called on a DESCENDANT
-	 * the container constructs) - so their absence from this list is the assertion.
+	 * The seeded corpus's settled error set; SetupService::configure and ParentService::inherited are alive only
+	 * through DicUsageProvider, so their absence is asserted.
 	 *
 	 * @return list<string>
 	 */
@@ -496,10 +472,8 @@ PHP;
 	}
 
 	/**
-	 * Helper is CONSTRUCTED by the container (as an inline argument of helperHolder) but is not a
-	 * service, so it is absent from the compiled $wiring - which is what makes its hierarchy the one
-	 * cross-file fact a container-file digest provably cannot see. An `extends` edit on a registered
-	 * service moves the container bytes, because $wiring carries every ancestor of every service.
+	 * A class the container constructs as an inline argument without it being a service, so its hierarchy is absent
+	 * from the compiled $wiring.
 	 */
 	protected function helperBase(): string
 	{
@@ -531,8 +505,10 @@ class Helper extends HelperBase
 PHP;
 	}
 
-	// The same constructed class, detached from the ancestor that declared the constructor the
-	// container calls. `new Helper` either way, so not one container byte moves.
+	/**
+	 * The same constructed class, detached from the ancestor declaring the constructor the container calls; no
+	 * container byte moves.
+	 */
 	protected function detachedHelper(): string
 	{
 		return <<<'PHP'
@@ -593,7 +569,7 @@ final class Unrelated
 PHP;
 	}
 
-	// The trait hop: a DIC consumer whose call site lives in a file the container never names.
+	/** The trait hop: a DIC consumer whose call site lives in a file the container never names. */
 	protected function consumerTrait(): string
 	{
 		return <<<'PHP'
@@ -612,7 +588,6 @@ trait ConsumerTrait
 PHP;
 	}
 
-	// The parent-class hop.
 	protected function baseConsumer(): string
 	{
 		return <<<'PHP'
@@ -631,10 +606,9 @@ abstract class BaseConsumer
 PHP;
 	}
 
-	// probe() sits FIRST on purpose: every line number is asserted, so no row that adds a member to
-	// this class may be able to shift them.
 	protected function consumer(): string
 	{
+		// probe() stays first: every line number is asserted, so a row adding a member must not shift them.
 		return <<<'PHP'
 <?php declare(strict_types = 1);
 

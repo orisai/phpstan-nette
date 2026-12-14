@@ -20,12 +20,10 @@ use function str_replace;
 use const PHP_BINARY;
 use const SORT_STRING;
 
-// Store degradation direction: missing/stale/unparseable
-// slice => today's declared-wide behavior for that variable, never an error, never a crash. Both
-// scenarios below reuse ResultCacheInvalidationTest's narrow-includer/narrow-target fixture pair
-// (an {if $x !== null} guard around an {include} into an undeclared-var target) so "empty-store
-// behavior" has a known, already-pinned baseline: the wide nullability error.
 /**
+ * A missing, stale or unparseable slice degrades to the declared wide type for that variable, never an error or a
+ * crash.
+ *
  * @group latte2
  */
 final class NarrowingDegradationTest extends BaseTestCase
@@ -33,16 +31,10 @@ final class NarrowingDegradationTest extends BaseTestCase
 
 	private const REAL_CONFIG_PATH = __DIR__ . '/Fixtures/integration.neon';
 
-	// A slice file whose PHP is genuinely unparseable (ParseError, not just a wrong shape) sits
-	// INSIDE the analysed paths (slices must live where PHPStan's
-	// restore() can observe their hash), so PHPStan's OWN top-level parser reports the broken PHP
-	// as a plain syntax-error diagnostic for that one file - a normal finding, never a crash and
-	// never an internal error. SiteScopeStoreTest::testUnparseableSliceFileDegradesToNoEntriesWithoutThrowing
-	// pins the NARROWING-SPECIFIC half of this contract at the class level (loadOne()'s own tight
-	// Throwable catch around `include`, isolated from PHPStan's own project-wide parse-severity
-	// short-circuiting, which this spawn-level test pins instead): that a broken slice can never
-	// crash the whole process end-to-end, exactly as a real checkout with a corrupted/merge-
-	// conflicted slice file would behave.
+	/**
+	 * An unparseable slice file inside the analysed paths is a plain syntax error finding for that file, never a crash
+	 * or an internal error.
+	 */
 	public function testCorruptedSliceFileNeverCrashesTheProcessEndToEnd(): void
 	{
 		[$projectRoot, $scratch, $srcDir, $relSrc, $storeDir] = $this->buildFixture();
@@ -75,9 +67,10 @@ final class NarrowingDegradationTest extends BaseTestCase
 		}
 	}
 
-	// A slice entry that is structurally well-formed but STALE (its recorded sha no longer
-	// matches the includer's current content) - SiteScopeStore::get()'s own sha comparison must
-	// reject it, degrading that one entry to the declared-wide type.
+	/**
+	 * A well-formed slice entry whose recorded sha does not match the includer's content is rejected, degrading to the
+	 * declared wide type.
+	 */
 	public function testStaleSliceEntryDegradesToEmptyStoreBehaviorWithoutCrashing(): void
 	{
 		[$projectRoot, $scratch, $srcDir, $relSrc, $storeDir] = $this->buildFixture();

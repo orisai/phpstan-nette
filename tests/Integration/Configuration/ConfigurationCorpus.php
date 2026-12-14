@@ -13,7 +13,7 @@ final class ConfigurationCorpus
 
 	public const PATHS = ['src'];
 
-	// Required setup: phpstan-nette's own component, getValues() and service locator typing otherwise pre-empts the extension's.
+	/** Turns off phpstan-nette's own component, getValues() and service locator typing, which otherwise pre-empts the extension's. */
 	public const PHPSTAN_NETTE_SWITCHES = [
 		'netteComponentModelDynamicReturnType' => false,
 		'netteFormContainerValuesDynamicReturnType' => false,

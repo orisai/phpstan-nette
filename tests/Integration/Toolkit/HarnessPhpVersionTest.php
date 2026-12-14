@@ -8,8 +8,10 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function dirname;
 use function is_array;
 
-// PHPStan resolves an unset phpVersion to the running PHP, which is what every profile run needs:
-// the fixtures and vendor signatures are those of the interpreter the suite runs on.
+/**
+ * PHPStan resolves an unset phpVersion to the running PHP, so the fixtures and vendor signatures are those of the
+ * interpreter the suite runs on.
+ */
 final class HarnessPhpVersionTest extends BaseTestCase
 {
 

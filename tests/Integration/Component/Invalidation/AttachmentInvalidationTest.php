@@ -7,8 +7,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 
-// The attachment of a component is traced into the methods of other files: an edit of such a body alone re-analyses
-// the caller, and the warm run reports what a cold run reports.
+/**
+ * The attachment of a component is traced into the methods of other files: an edit of such a body alone re-analyses the
+ * caller, warm as cold.
+ */
 final class AttachmentInvalidationTest extends BaseTestCase
 {
 

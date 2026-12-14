@@ -6,10 +6,10 @@ use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function str_replace;
 
-// Whether a registration reaches a template depends on the paths rendering it: a view change in another action
-// (which leaves the action's own template rendered by no path),
-// a registration moved across the render call, a terminator in front of the registration and a line shift each
-// settle a warm run on what a cold one reports, re-analysing the renderer and the templates it renders.
+/**
+ * A view change, a registration moved across the render, a terminator and a line shift each settle a warm run on what a
+ * cold one reports.
+ */
 final class RenderTimePathInvalidationTest extends LatteInvalidationMatrixCase
 {
 

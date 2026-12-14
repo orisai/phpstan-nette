@@ -14,22 +14,10 @@ use function array_key_exists;
 use function dirname;
 use function implode;
 
-// The Latte half of the cold-vs-warm invalidation matrix. Every scenario in every subclass runs the
-// same shape - seed and settle, then for each step: mutate, settle again, and compare the settled
-// WARM error set against a COLD one taken at the byte-identical tree - over the same corpus, so the
-// only variable is the EDIT. That is what makes the matrix a matrix: a scenario passing tells you
-// the edit class it names propagates, not merely that some analysis agreed with itself.
-//
-// The corpus pairs its template through the CONVENTION channel (a `return X::class;` inside
-// formatTemplateClass(), RenderFactsAssembler::CONVENTION_HOOK_METHODS) rather than through a class
-// docblock, precisely because the convention hook is a pure METHOD BODY fact: an edit to it leaves
-// every signature byte-identical, which is the class of edit PHPStan's own result cache does not
-// propagate to dependents (ResultCacheManager branch (E) needs exportedNodesChanged() !== null).
-// A docblock-paired corpus would move an exported node on every edit and could never tell a holed
-// consumer from a safe one.
-//
-// Every scenario states the FULL error set it must settle on. A matrix whose scenarios only assert
-// "cold == warm" is worthless: an analysis that reports nothing at all agrees with itself perfectly.
+/**
+ * The Latte half of the cold-versus-warm invalidation matrix: after each edit the settled warm errors equal a cold
+ * run's on the same tree.
+ */
 abstract class LatteInvalidationMatrixCase extends BaseTestCase
 {
 
@@ -187,7 +175,7 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 		);
 	}
 
-	// Outside the analysed paths, as the default under %tmpDir% is.
+	/** Outside the analysed paths, as the default under %tmpDir% is. */
 	protected function discoveryStorePath(string $sourceDir): string
 	{
 		return dirname($sourceDir) . '/discovery';
@@ -213,14 +201,14 @@ abstract class LatteInvalidationMatrixCase extends BaseTestCase
 		return ($templateTypeClass === null ? '' : '{templateType ' . $templateTypeClass . "}\n") . $body;
 	}
 
-	// Two unrelated siblings of the same vendor base by default: neither is a subtype of the other,
-	// so the widening allowance in checkTemplateTypeMismatch() can never absorb a swap between them.
 	protected function templateSource(
 		string $className,
 		string $parent = '\Nette\Bridges\ApplicationLatte\Template',
 		string $members = ''
 	): string
 	{
+		// Two unrelated siblings of one vendor base by default, so the widening allowance of
+		// checkTemplateTypeMismatch() never absorbs a swap between them.
 		return <<<PHP
 <?php declare(strict_types = 1);
 
@@ -232,9 +220,6 @@ $members
 PHP;
 	}
 
-	// formatTemplateClass() rather than getTemplateClass(): both are convention hooks to
-	// RenderFactsAssembler, but only this one OVERRIDES a vendor method, which is what keeps
-	// shipmonk.deadMethod out of every expected error set in the matrix.
 	protected function controlSource(
 		string $className,
 		?string $pairedTemplate,
@@ -242,6 +227,8 @@ PHP;
 		string $parent = '\Nette\Application\UI\Control'
 	): string
 	{
+		// formatTemplateClass(), not getTemplateClass(): it overrides a vendor method, which keeps shipmonk.deadMethod
+		// out of every expected error set.
 		$hook = $pairedTemplate === null
 			? ''
 			: <<<PHP
@@ -277,17 +264,11 @@ PHP;
 		return $errors === [] ? '(no errors)' : implode("\n", $errors);
 	}
 
-	// {templateType X} resolution goes through class_exists(), i.e. the RUNTIME autoloader, so a
-	// scratch corpus is invisible to it without this - and an unresolvable {templateType} degrades
-	// the corpus into one where the template carries no class dependency edge at all, which is
-	// exactly the edge the signature-level control scenarios have to exercise. Glob-based so a
-	// scenario that ADDS or REMOVES a class file needs no second edit here. Lazy rather than an
-	// eager require sweep: a corpus whose classes extend each other has no load order a directory
-	// listing can produce, while an autoloader resolves each parent on demand. The glob fallback is
-	// for the one scenario that deliberately breaks the name-to-file mapping (a class MOVED into a
-	// file named after another class).
+	/** Autoloads the scratch corpus lazily, by glob. */
 	private function writeCorpusAutoloader(InvalidationScenario $scenario): void
 	{
+		// {templateType} resolves through class_exists(), so without this the template has no class dependency edge;
+		// lazy because classes extending each other have no directory load order.
 		$autoloader = dirname(__DIR__, 4) . '/tests/autoload.php';
 
 		FileSystem::write(

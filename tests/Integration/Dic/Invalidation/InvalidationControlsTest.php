@@ -5,13 +5,8 @@ namespace Tests\OriPhpstan\Nette\Integration\Dic\Invalidation;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
 /**
- * The half of the matrix that stops freshness from being bought with a blanket invalidation. Every
- * row asserts, BEFORE any error-set comparison, that the result cache was genuinely RESTORED and that
- * the edit stayed granular; a dependency on the neon SOURCES or on the container files' bytes
- * satisfies every cold == warm assertion in the other classes and fails here.
- *
- * The neon-comment row is the sharpest of them: the config really did change and Nette really did
- * rebuild the container (autoRebuild is forced on for static analysis), but no answer moved.
+ * Every row asserts the result cache was restored and the edit stayed granular, before comparing errors; a neon-comment
+ * edit rebuilds the container and moves no answer.
  */
 final class InvalidationControlsTest extends DicInvalidationMatrixCase
 {
@@ -58,8 +53,10 @@ final class InvalidationControlsTest extends DicInvalidationMatrixCase
 		]);
 	}
 
-	// nette/di 3.2 suffixes every rebuilt container class with random bytes, so there the comment
-	// does change the container file - and still no question any file asked gets another answer.
+	/**
+	 * nette/di 3.2 suffixes a rebuilt container class with random bytes, so the comment changes the container file
+	 * there, and still no answer moves.
+	 */
 	public function testCommentOnlyEditInANeonConfig(): void
 	{
 		$this->assertScenario('control-neon-comment', [

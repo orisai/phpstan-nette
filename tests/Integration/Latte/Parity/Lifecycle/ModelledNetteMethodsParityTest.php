@@ -137,7 +137,7 @@ final class ModelledNetteMethodsParityTest extends LifecycleParityTestCase
 		}
 	}
 
-	// detectedCsrf() redirects to the current link, or fails the request when there is none to make.
+	/** detectedCsrf() redirects to the current link, or fails the request when there is none to make. */
 	public function testDetectedCsrfRedirectsAndRendersNothing(): void
 	{
 		self::assertTrue((new NetteModel())->models(new ReflectionMethod(Presenter::class, 'detectedCsrf')));
@@ -156,8 +156,7 @@ final class ModelledNetteMethodsParityTest extends LifecycleParityTestCase
 		self::assertFalse($this->renderMethodDispatched($presenter, 'renderProbe'));
 	}
 
-	// canonicalize() redirects a request whose URL is not the canonical one, lastModified() of a request without a condition lets it
-	// run on: each of these may end the request or not, and the model takes both.
+	/** canonicalize() and lastModified() may end the request or not, and the model takes both. */
 	public function testCallsThatMayRespondDoOrDoNot(): void
 	{
 		$factory = new PresenterFactory();
@@ -213,8 +212,10 @@ final class ModelledNetteMethodsParityTest extends LifecycleParityTestCase
 		self::assertNotSame($other->getTemplate(), $response->getSource());
 	}
 
-	// The trace takes `sendResponse(new TextResponse($template))` as the render of the template, and the response's
-	// constructor as keeping nothing else of it.
+	/**
+	 * The trace takes `sendResponse(new TextResponse($template))` as the render of the template, and the constructor as
+	 * keeping nothing else of it.
+	 */
 	public function testATextResponseRendersTheTemplateItIsGivenWhenSent(): void
 	{
 		$file = TempDirectory::path('text-response', '.latte');

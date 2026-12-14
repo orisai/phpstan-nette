@@ -19,37 +19,19 @@ use function substr;
 use function trim;
 use const PHP_BINARY;
 
-// The reusable cold-vs-warm harness. One scenario owns one scratch corpus, one PHPStan tmpDir (so
-// one result cache) and one spawned analysis per run; a test seeds files, settles the analysis to
-// its fixpoint, mutates the corpus, settles again and compares the settled WARM error set against a
-// COLD one taken at the byte-identical tree.
-//
-// Three properties this class exists to guarantee, each of which a hand-rolled scenario has already
-// got wrong once in this repo:
-//  1. paths are always a DIRECTORY, never a file list - PHPStan disables the result cache outright
-//     ("Result cache not used because only files were passed as analysed paths") when it is handed
-//     files, which silently removes every bit of detection power a cache test has;
-//  2. the subject is always the FIXPOINT, never a single run - store-writing rules legitimately
-//     take a second run to converge, and comparing one warm run against cold would fail on that
-//     documented window instead of on staleness;
-//  3. cold is taken by deleting the result cache alone, with the corpus untouched, so any
-//     difference is a cached verdict served past its inputs and nothing else;
-//  4. the compared set carries PHPStan's not-file-specific `errors` too (unmatched ignore patterns,
-//     a crashed worker, internal errors) and a run that signals failure without decodable errors
-//     throws - a report the analysis never really produced must not read as "(no errors)" and pass
-//     every step whose expectation is the empty set.
-//
-// Extension-agnostic on purpose: the only extension-specific thing is the config, supplied as a
-// factory so Forms and DIC can reuse the harness with their own isolated-config builders.
+/**
+ * The cold-vs-warm invalidation harness: a scratch corpus, a tmpDir and a spawned analysis per run, comparing the
+ * settled warm error set with a cold one at the same tree.
+ */
 final class InvalidationScenario
 {
 
 	private const NOT_FILE_SPECIFIC = '(not file-specific)';
 
-	// Symfony's 60s default is a corpus-size limit wearing a test failure's clothes: Latte's scenarios
-	// spawn in ~2s, but this project's own cold analysis takes ~100s and the harness is meant for
-	// Forms and DIC corpora too, where the default would abort the spawn for a reason that has
-	// nothing to do with what the scenario measures. Still finite, so a genuinely hung child fails.
+	/**
+	 * Far above a project's cold analysis, which Symfony's 60 s default would abort; still finite, so a hung child
+	 * fails.
+	 */
 	private const SPAWN_TIMEOUT_SECONDS = 900;
 
 	/** @var callable(list<string>, string): string */
@@ -99,9 +81,10 @@ final class InvalidationScenario
 		);
 	}
 
-	// A forked worker inherits what the coordinator memoised before the fork, so a value restore()
-	// computes there cannot differ from the workers' own. A spawned worker - PHPStan's only kind
-	// without pcntl, e.g. in many Docker images - computes everything afresh.
+	/**
+	 * Spawned workers, PHPStan's only kind without pcntl, compute everything afresh; forked ones inherit what the
+	 * coordinator memoised.
+	 */
 	public function spawnWorkers(): self
 	{
 		// Scripts the run's shared OPcache file cache holds were compiled with pcntl_fork defined; a process
@@ -111,7 +94,7 @@ final class InvalidationScenario
 		return $this;
 	}
 
-	// The analysed paths on the command line, relative to the working directory, besides the config's.
+	/** The analysed paths on the command line, relative to the working directory, besides the config's. */
 	public function pathsOnTheCommandLine(): self
 	{
 		$this->commandLinePaths = true;
@@ -119,8 +102,10 @@ final class InvalidationScenario
 		return $this;
 	}
 
-	// PHPStan analyses in its main process only in debug mode, which also lists every analysed file on
-	// stdout ahead of the report.
+	/**
+	 * PHPStan analyses in its main process only in debug mode, which also lists every analysed file on stdout ahead of
+	 * the report.
+	 */
 	public function singleProcess(): self
 	{
 		$this->analyseArguments = ['--debug'];
@@ -143,8 +128,9 @@ final class InvalidationScenario
 		return $this->sourceDir;
 	}
 
-	// The path a project-root-relative consumer (a store bootstrap, an expected message) has to
-	// speak in, which the per-run uniqid otherwise makes unguessable from the outside.
+	/**
+	 * The path a project-root-relative consumer has to speak in, which the per-run uniqid otherwise makes unguessable.
+	 */
 	public function projectRelative(string $relPath): string
 	{
 		return str_replace($this->projectRoot . '/', '', $this->sourceDir . '/' . $relPath);
@@ -176,9 +162,10 @@ final class InvalidationScenario
 		return $this->spawn();
 	}
 
-	// Runs until the analysis reports it has nothing left to reanalyse. A store-writing extension
-	// links on one run and its consumers read those links on the next, so only the fixpoint is a
-	// state both a warm and a cold run can be asked about.
+	/**
+	 * Runs until nothing is left to re-analyse: a store-writing extension links on one run and its consumers read the
+	 * links on the next.
+	 */
 	public function settle(int $maxRuns = 6): AnalysisRun
 	{
 		$run = null;
@@ -195,8 +182,9 @@ final class InvalidationScenario
 		);
 	}
 
-	// The corpus is deliberately NOT touched: only the cache file goes, so the run recomputes from
-	// the exact tree the warm run just judged.
+	/**
+	 * Deletes the result cache alone, the corpus untouched, so the run recomputes from the tree the warm run judged.
+	 */
 	public function cold(): AnalysisRun
 	{
 		FileSystem::delete($this->tmpDir . '/resultCache.php');
@@ -204,7 +192,7 @@ final class InvalidationScenario
 		return $this->spawn();
 	}
 
-	// Every cache goes, the result cache and the extensions' stores in the tmpDir alike.
+	/** Every cache goes, the result cache and the extensions' stores in the tmpDir alike. */
 	public function pristine(): AnalysisRun
 	{
 		FileSystem::delete($this->tmpDir);
@@ -229,6 +217,7 @@ final class InvalidationScenario
 	private function spawn(): AnalysisRun
 	{
 		$configFactory = $this->configFactory;
+		// The analysed path is the source directory: PHPStan disables the result cache when given only files.
 		$log = new AnalysedFileLog($configFactory([$this->sourceDir], $this->tmpDir), $this->tmpDir);
 		$configPath = $log->getConfigPath();
 
@@ -329,8 +318,7 @@ final class InvalidationScenario
 		return $lines;
 	}
 
-	// Scratch paths carry a per-run uniqid, so a raw message would never compare equal across two
-	// scenarios - and, more importantly, would make an assertion failure unreadable.
+	/** Scratch paths carry a per-run uniqid, so messages compare equal across scenarios only with it removed. */
 	private function relativize(string $value): string
 	{
 		$relative = str_replace($this->sourceDir . '/', '', $value);

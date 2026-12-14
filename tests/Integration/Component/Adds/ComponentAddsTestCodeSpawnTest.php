@@ -9,9 +9,10 @@ use function dirname;
 use function str_replace;
 use function strpos;
 
-// The adds of test code count where component.adds.fromTests says so, by default in a library and not in a project
-// (ruling of 2026-11-25), in a run of every file (the typed tier) and in a run of the reading file only (the syntactic
-// index), and a warm run answers as the cold one.
+/**
+ * The adds of test code count where component.adds.fromTests says so (by default in a library, not in a project), in
+ * both tiers, warm as cold.
+ */
 final class ComponentAddsTestCodeSpawnTest extends BaseTestCase
 {
 

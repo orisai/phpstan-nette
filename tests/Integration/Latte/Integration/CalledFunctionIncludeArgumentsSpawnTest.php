@@ -8,9 +8,10 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function sort;
 use function str_replace;
 
-// An unpacked or key argument calling a PHP function on literals and the includer's variables, or adding arrays, is
-// typed as PHPStan types it with the variables' types: a sealed shape provides its keys certainly, an optional key
-// possibly, a general array opens the set; a function of the project, or one reading the calling scope, proves nothing.
+/**
+ * An unpacked or key include argument calling a PHP function or adding arrays is typed as PHPStan types it; a project
+ * function, or one reading the calling scope, proves nothing.
+ */
 final class CalledFunctionIncludeArgumentsSpawnTest extends BaseTestCase
 {
 

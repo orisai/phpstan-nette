@@ -12,9 +12,10 @@ use function strlen;
 use function strpos;
 use function substr;
 
-// A loop adding under the keys of an array known item by item (a local array literal, a class constant) adds each key
-// on some paths and nothing else, so the form stays closed: a macro naming a key is silent, one naming anything else
-// does not exist. A loop over an array the analysis does not know opens the form for dynamic_name.
+/**
+ * A loop over a known array adds each key on some paths and nothing else, so the form stays closed; a loop over an
+ * unknown array opens it.
+ */
 final class FormMacroLoopNamesSpawnTest extends BaseTestCase
 {
 

@@ -23,13 +23,10 @@ use function substr;
 use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
-// Every read of a literal child path of `$this` in the fixtures of the suite: the type the analysis gives it against the
-// class the component tree answers, read in one analysis of the fixtures by ComponentTreeParityRule. The type is the
-// tree's wherever the tree knows a class, so a difference is a read whose type does not come from the tree: an absence
-// the Forms shape proves, or the fallback to the Forms shape where the tree knows no class, which no fixture reaches.
-// A read both leave unknown, or answer alike, is no difference. None is narrower than the tree: the listed reads have a
-// class the tree does not answer (a child the method assigns itself, a field the Forms trace types), or another class
-// a tag declares. Analysed in either project type, a closed project reading an abstract class as its concrete subclasses.
+/**
+ * Every read of a literal child path of `$this` in the fixtures: the type the analysis gives against the class the
+ * component tree answers; each listed difference does not come from the tree.
+ */
 final class ComponentTreeParityTest extends BaseTestCase
 {
 

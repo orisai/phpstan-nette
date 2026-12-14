@@ -8,11 +8,10 @@ use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function implode;
 use function sort;
 
-// Matrix group G - include ARGUMENTS read further down than the template they are passed to. An
-// argument travels through every include hop below its includer, and the includer's own contract
-// check reads the narrowing captures it wrote itself, so each template depends on the content of
-// every transitive includer and on its own slice - none of which its exported edge fingerprint or
-// its component's topology digest reflects.
+/**
+ * Matrix group G: include arguments read below the template they are passed to, each template depending on every
+ * transitive includer and its own slice.
+ */
 final class IncludeArgumentInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -45,7 +44,7 @@ final class IncludeArgumentInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// The writer stores a's captures after the run that analysed a; the run after that must see them.
+	/** The run after the one that analysed a sees the captures the writer stored for a. */
 	public function testTheIncluderReadsItsOwnNarrowingSlice(): void
 	{
 		$storePath = TempDirectory::inProject('latte-inval-own-slice');

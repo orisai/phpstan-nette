@@ -5,9 +5,10 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 use Tests\OriPhpstan\Nette\Integration\Latte\Invalidation\Fixtures\SettingFileReturnTypeExtension;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
-// A template value is typed by PHPStan's scope over the assigning body: an edit of a file only PHPStan's dependencies
-// of that body name, and of a file only an extension declares through DependencyTracker, re-type the value and
-// re-analyse the template, while an edit of a file the body does not depend on re-analyses nothing but that file.
+/**
+ * Edits of files the assigning body depends on, through PHPStan or an extension's DependencyTracker, re-type the value
+ * and re-analyse the template.
+ */
 final class ScopeTypedValueInvalidationTest extends LatteInvalidationMatrixCase
 {
 

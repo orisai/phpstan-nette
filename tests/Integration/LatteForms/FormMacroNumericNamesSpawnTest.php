@@ -12,8 +12,7 @@ use function strlen;
 use function strpos;
 use function substr;
 
-// A field named by a decimal string is an int key of every map holding names, and Nette reads an int name as its
-// decimal string: a macro naming it by the int or the string finds it, one naming another number does not.
+/** A field named by a decimal string is found by a macro naming it by the int or the string; another number is not. */
 final class FormMacroNumericNamesSpawnTest extends BaseTestCase
 {
 

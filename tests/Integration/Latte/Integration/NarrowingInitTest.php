@@ -19,11 +19,9 @@ use const PATHINFO_FILENAME;
 use const PHP_BINARY;
 use const SORT_STRING;
 
-// An absent store directory needs no init step: the first plain run creates it with one slice
-// per template of the universe LatteUniverse derives from the resolved %paths% - every analysed
-// includer gets a slice (SiteScopeStore::replaceForIncluders()), empty or not, because
-// LatteAnalyzedFileMarkerCollector marks each analysed .latte file.
 /**
+ * The first plain run creates an absent store directory with one slice per analysed template of the universe.
+ *
  * @group latte2
  */
 final class NarrowingInitTest extends BaseTestCase

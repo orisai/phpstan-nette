@@ -20,19 +20,10 @@ use function str_replace;
 use const PHP_BINARY;
 use const PHP_VERSION_ID;
 
-// PHPStan's own result cache only propagates a changed file's edges to its dependents when
-// ResultCacheManager::exportedNodesChanged() sees a SIGNATURE-level difference (a method's own
-// param/return phpDoc, a class's shape) - a body-only edit (e.g. which args an {include} call
-// passes) never trips it, with or without our edges. The first two scenarios below therefore edit
-// a {varType} TYPE - which surfaces in the generated method's own phpDoc - rather than an include
-// site's argument list, so the edit is guaranteed to trip that gate and isolate what our edges
-// specifically fix: whether the DEPENDENT file (never itself re-hashed) gets reanalysed at all.
-// The third scenario is the gap those two can't reach: an include-site ARGUMENT edit is body-only
-// in the includer's own generated class (no param/return phpDoc changes), so exportedNodesChanged()
-// alone never trips for it - closed by DependencyEdgeEmitter::emitFingerprint()'s exported
-// LATTE_EDGE_FINGERPRINT class constant, whose VALUE (not just presence) changes with the argument
-// list, which IS a signature-level difference ExportedClassConstantNode::equals() catches.
 /**
+ * Include edges re-analyse the dependent template on a warm run after a {varType} type edit, and after a body-only
+ * include argument edit.
+ *
  * @group latte2
  */
 final class ResultCacheInvalidationTest extends BaseTestCase
@@ -157,19 +148,10 @@ final class ResultCacheInvalidationTest extends BaseTestCase
 		}
 	}
 
-	// Slice-file store design: a store-only change can never propagate through a SINGLE shared
-	// store file, because PHPStan's own
-	// ResultCacheManager::restore() only ever recomputes a file's exported nodes once that file's
-	// RAW CONTENT HASH has already changed for another reason - a write to a separate store file
-	// never touches the includer's own `.latte` bytes. The fix: the store is a directory of
-	// per-includer slice FILES, and the TARGET (not the includer) references its includer's slice
-	// class (LatteRoutingParser::emitSliceRefs()). A capture write now edits the SLICE FILE's own
-	// bytes directly, which IS a real content change restore() observes on that file - propagating
-	// to exactly the target(s) that reference it, on a plain warm run, with zero cache clearing.
-	// Empirically verified with `vendor/bin/phpstan -vv` on this exact fixture: with every fixture
-	// includer's slice pre-seeded (so no BRAND NEW file appears between runs to confound the
-	// signal), run 2 reanalyses exactly 3 files (the changed slice, its one dependent target and the
-	// includer, whose own include checks read the captures it wrote).
+	/**
+	 * A capture written into an includer's slice file re-analyses on a plain warm run exactly the targets referencing
+	 * that slice.
+	 */
 	public function testSliceFileContentChangePropagatesToItsTargetOnAPlainWarmRun(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
@@ -273,11 +255,10 @@ final class ResultCacheInvalidationTest extends BaseTestCase
 		return $dir;
 	}
 
-	// Reused across all three spawns of a scenario with the SAME $tmpDir: LattePhpstanConfig's
-	// resultCachePath defaults under tmpDir, so only a shared tmpDir makes spawn 2 a warm/cached
-	// run of spawn 1's analysis.
 	private function spawn(string $projectRoot, string $srcDir, string $tmpDir): string
 	{
+		// All spawns of a scenario share $tmpDir: the result cache lives under it, so only a shared one makes the next
+		// spawn a warm run.
 		// integration.neon turns narrowing on; LattePhpstanConfig::create() defaults
 		// orisai.nette.latte.narrowing.storePath to scratch under $tmpDir, so this spawn never touches the default
 		// phpstan-latte-store/.
@@ -305,12 +286,9 @@ final class ResultCacheInvalidationTest extends BaseTestCase
 		return $this->normalize($process->getOutput(), $projectRoot);
 	}
 
-	// -vv (unlike the plain spawn() helper above) is required to surface PHPStan's own
-	// "N files will be reanalysed" diagnostic on stderr; it also appends a " [identifier=...]"
-	// suffix to --error-format=raw's stdout lines, stripped here so the returned output stays
-	// comparable across all three -vv runs of a scenario, and to plain spawn()'s convention.
-
 	/**
+	 * A -vv spawn, which prints the re-analysed file count, its raw output stripped of the identifier suffix -vv adds.
+	 *
 	 * @return array{output: string, diagnostics: string}
 	 */
 	private function spawnWithStore(string $projectRoot, string $srcDir, string $tmpDir, string $storeDir): array

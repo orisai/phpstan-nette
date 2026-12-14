@@ -10,9 +10,7 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function sort;
 use function str_replace;
 
-// A name nobody provably defines on every path is reported, with an identifier of its own when some
-// path may define it: a variable an include needs that only some contexts pass, a block of a template
-// whose extenders are not all known, a provider one of the template's renderers never gives it.
+/** A name not defined on every path is reported, with an identifier of its own where some path may define it. */
 final class PossiblyUndefinedNamesSpawnTest extends BaseTestCase
 {
 

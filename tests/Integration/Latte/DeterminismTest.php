@@ -75,10 +75,7 @@ final class DeterminismTest extends BaseTestCase
 		self::assertSame($dumpB1, $dumpB2, 'processing another template first must not change output');
 	}
 
-	// DeterministicCacheMacro exists precisely because a vendor macro CAN embed nondeterminism
-	// (Random::generate()) - this probes the harvested gettext macro set (h4kuna\Gettext\Macros\
-	// Gettext, installed natively by LatteCompiler as of the harvested-macros task) the same way,
-	// rather than assuming pure string manipulation never emits anything ambient.
+	/** The harvested gettext macro set compiles a template to the same code every time. */
 	public function testHarvestedGettextMacroCompilationIsDeterministic(): void
 	{
 		$engineLoaderFile = dirname(__DIR__, 2) . '/Unit/Latte/Customs/Fixtures/engine-loader-gettext.php';
@@ -99,10 +96,7 @@ final class DeterminismTest extends BaseTestCase
 		self::assertEquals($first->getDiagnostics(), $second->getDiagnostics());
 	}
 
-	// No cache involved (PipelineFactory::createTemplateEdgeIndex never wires a
-	// LatteAnalysisCache) - two independent instances must fold the same on-disk corpus into the
-	// same maps every time, since the manifest (and therefore the cache key production instances
-	// key their fold by) is computed from the very same content hashes.
+	/** Two fresh edge index instances without a cache fold the same corpus into the same maps. */
 	public function testEdgeIndexFoldIsPureAcrossFreshInstances(): void
 	{
 		$indexA = $this->freshTreeEdgeIndex();
@@ -119,9 +113,7 @@ final class DeterminismTest extends BaseTestCase
 		}
 	}
 
-	// Untainted nodes are memoized permanently (see ContextResolver::resolveContextsTracked's own
-	// comment), so resolving unrelated includers first must not perturb partial.latte's own
-	// contexts once resolved fresh.
+	/** Resolving unrelated includers first does not change the contexts of partial.latte. */
 	public function testContextResolverIsOrderIndependentForPartial(): void
 	{
 		$direct = $this->freshTreeContextResolver()->contextsFor('partial.latte');
@@ -150,26 +142,11 @@ final class DeterminismTest extends BaseTestCase
 		);
 	}
 
-	// Amended determinism contract: "cold == warm, always" (the old, pre-narrowing
-	// claim) is replaced by "same sources + same store => byte-identical results, cold or warm" -
-	// the store is now genuine external state a plain in-process dump can't exercise, so these
-	// four tests spawn a real phpstan process (mirrors ResultCacheInvalidationTest's own
-	// technique) with a FIXED, pre-populated slice directory that never changes across any of
-	// these runs. "Cold" = a fresh, empty tmpDir (no result cache to restore from) every time;
-	// "warm" = the SAME tmpDir reused for a second spawn. Both the empty-store and the
-	// populated-store variant are proven independently: internally deterministic (two fresh cold
-	// spawns of the SAME store agree) AND cold==warm (a cold spawn agrees with a warm repeat).
-
-	// Two SEPARATE store directories, both bootstrapped empty and never shared: the writer runs
-	// unconditionally whenever narrowing is enabled, creating the store directory (it is NOT
-	// itself a stable fixpoint for this fixture - A's own {if $x !== null} guard is a genuine
-	// capturable anchor, so a single real analysis run already writes a non-empty entry). Sharing
-	// one store directory across both spawns would let the first spawn's own write contaminate
-	// what the second spawn reads, which is exactly the cross-run contamination this test must
-	// NOT exercise - each spawn's diagnostics are a pure function of what it loads AT START, so
-	// two independently-empty starting states prove the same thing a single shared one could not.
+	/** Two cold spawns, each on its own empty store directory, report the same. */
 	public function testEmptyStoreIsInternallyDeterministicAcrossTwoFreshColdSpawns(): void
 	{
+		// The store directories must stay separate: the first spawn writes a non-empty entry, which a shared directory
+		// would hand to the second.
 		[$projectRoot, $scratch, $srcDir, $relSrc] = $this->buildStoreParametrizedFixture();
 
 		try {
@@ -192,11 +169,10 @@ final class DeterminismTest extends BaseTestCase
 		}
 	}
 
-	// Narrowing-off runs keep the ORIGINAL cold==warm contract untouched: with the opt-in flag
-	// off, the store is never read OR written, so it is unconditionally stable across a cold and
-	// a warm run of the exact same sources - the pre-narrowing-plan guarantee, verified explicitly rather than merely
-	// assumed. A pre-populated store directory is passed deliberately (not an absent one) to
-	// prove disabled truly never reads it, matching NarrowingFlagTest's own contract.
+	/**
+	 * With narrowing off the store is never read or written, so a cold and a warm run agree even with a populated store
+	 * passed.
+	 */
 	public function testNarrowingDisabledProducesTheSameWideResultColdOrWarmEvenWithAPopulatedStore(): void
 	{
 		[$projectRoot, $scratch, $srcDir, $relSrc, $storeDir] = $this->buildStoreParametrizedFixture();
@@ -279,12 +255,7 @@ final class DeterminismTest extends BaseTestCase
 		return [$projectRoot, $scratch, $srcDir, $relSrc, $storeDir];
 	}
 
-	// Rather than hand-deriving TemplateContext::canonicalHash() to construct a store entry key
-	// by hand, this runs the REAL two-spawn capturing sequence (mirrors
-	// ResultCacheInvalidationTest's own payoff test - a fresh capture
-	// only takes effect on the FOLLOWING run, one-run lag) so the store ends up in a genuinely-converged,
-	// already-committed state. This test is about the determinism of CONSUMING a fixed store, not
-	// about the capturing mechanism itself (NarrowingConvergenceTest's job).
+	/** Converges a store by the real two-spawn capturing sequence, a capture taking effect on the following run. */
 	private function seedPopulatedStore(
 		string $projectRoot,
 		string $scratch,

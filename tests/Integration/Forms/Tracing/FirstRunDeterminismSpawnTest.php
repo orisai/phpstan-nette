@@ -10,10 +10,10 @@ use function dirname;
 use function explode;
 use function preg_grep;
 
-// A template pairing the form asks for it before the class's own file is analysed, and the form's trace types the
-// closure registered on onSuccess by a scope pass whose `$form->getValues()` asks for the same form again: that ask is
-// cut short. On a first run, with no stored scope pass, the cut answer was kept for the rest of the process, so the
-// write of an int into the hidden field read nothing back; a cold run, reading the stored pass, reported it.
+/**
+ * A form asked for by a template before its class's file is analysed: the cut answer of the re-entrant scope pass is
+ * not kept, so a first run reports what a cold run does.
+ */
 final class FirstRunDeterminismSpawnTest extends BaseTestCase
 {
 

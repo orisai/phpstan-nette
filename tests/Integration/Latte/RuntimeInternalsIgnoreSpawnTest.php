@@ -11,8 +11,7 @@ use function basename;
 use function in_array;
 use function strpos;
 
-// config/latte.neon ignores the runtime internals generated template code calls: with reportUnmatchedIgnoredErrors on
-// (PHPStan's default) a project on either line never sees an unmatched-ignore error for them.
+/** The runtime internals generated code calls are ignored without an unmatched-ignore error on either Latte line. */
 final class RuntimeInternalsIgnoreSpawnTest extends BaseTestCase
 {
 
@@ -45,11 +44,10 @@ final class RuntimeInternalsIgnoreSpawnTest extends BaseTestCase
 		self::assertSame([], $this->runtimeInternalFindings([]));
 	}
 
-	// With every ignore entry overridden away the same corpus reports none of the internals either: Latte 2's
-	// prepare() read the private Template::$blocks only through UIRuntime::initialize(), which the analysed code drops,
-	// and Latte 3 needs no entry - shipmonk counts its Blocks/Source/ContentType constants as overrides of the vendor
-	// Template's, and 3.1's $parentArgs is declared there. The entries every line shares (dead LatteTpl_* methods,
-	// LATTE_EDGE_FINGERPRINT) are left out of the pin.
+	/**
+	 * Without the ignore entries the corpus reports none of the internals either, the entries every line shares left
+	 * out.
+	 */
 	public function testTheInstalledLinesInternalsAreNotReportedWithoutTheIgnoreEntries(): void
 	{
 		$findings = [];

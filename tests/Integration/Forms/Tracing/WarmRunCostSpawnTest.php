@@ -39,37 +39,25 @@ use function substr;
 use function unserialize;
 use const PREG_OFFSET_CAPTURE;
 
-// A warm run computes nothing and a cold run with the stores kept computes no stored answer (design rulings, "Caching"),
-// also for a project whose answers are computed with questions cut: two controls reading each other's form (a cycle),
-// rendering templates typed by it, with a handler handing the form to a helper; a handler reading a name its
-// form lacks before handing it to a helper reading another one (both certain, typed as PHPStan's error type); a builder whose onSuccess closure reads
-// the form's values (the re-entry guard of the closure's form) and fires an event of the control another closure is
-// appended to; a template rendering that form; a form built with a replicator, mutated by another class's method, whose
-// template reaches its rows by dynamic names and its controls by values and names a control only the outside adds may
-// give the form (`{input ghost}`), typed by a template class and rendered standalone too; a read of a child only an add
-// through an untyped parameter may give, judged from the collected arguments of the call giving it. Each run is counted in its
-// main process: on a warm run every value comes from a store - no template is compiled or scanned for its form macros,
-// no first-party add is judged - and two warm runs in a row re-analyse no file. A cold run judges the adds once: the
-// judgement is a result of PHPStan's reused collected-data rule, which a run without the result cache does not have. The rules PHPStan runs on every run (RerunValueExtension) reflect only the classes they pair: the form classes
-// for LatteFormsRule, the renderers and their template class for LatteTemplateGraphRule, with their ancestors; PHPStan
-// parses the file of each of them for the values it keeps of the rule, and nothing else. All of it holds for a project
-// and for a library (projectType closed and open), where the template property judge also reads test code, and for the
-// component trace a clone of a control reads (ClonedChildren, AttachmentTrace::formsClonedAt()). The clone of a value of a
-// final class is judged from the collected removals (TypedCloneJudgementRule), which reflects nothing, so it is neither
-// among the rules tracking classes nor counted; its collector runs on re-analysed files only.
+/**
+ * A warm run computes nothing and a cold run with the stores kept computes no stored answer, over a corpus answered
+ * with questions cut, in a closed and an open project.
+ */
 final class WarmRunCostSpawnTest extends BaseTestCase
 {
 
 	private const CONFIG = __DIR__ . '/computation-count.neon';
 
-	// What every run computes from the stored answers: the form a `{form}` of each template pairs (LatteFormsRule, a
-	// CollectedDataNode rule, runs on every run).
+	/**
+	 * What every run computes from the stored answers: the form a `{form}` of each template pairs (LatteFormsRule, a
+	 * CollectedDataNode rule).
+	 */
 	private const EVERY_RUN = ['memo pairing' => 3];
 
-	// What a run without the result cache computes beyond that: the outside adds of `{input ghost}`
-	// (ComponentAddsJudgementRule) and those of HelperFormControl's form for the handler's and the helper's read, each
-	// pended on the instance (the project's outside add to another class's `form`), and FedPresenter's read of a child
-	// only an add through an untyped parameter FedRunner's call gives the presenter may add.
+	/**
+	 * What a run without the result cache computes beyond that: the outside adds the collected-data judgements reuse
+	 * otherwise.
+	 */
 	private const COLD_RUN = ['adds collect' => 4];
 
 	private const RENDERERS = [
@@ -401,9 +389,10 @@ final class WarmRunCostSpawnTest extends BaseTestCase
 		return $classes;
 	}
 
-	// Test code the template property judge reads in a library (projectType open) and skips in a project: it renders
-	// BannerControl, reads a property of its template class and declares an anonymous class, whose name the rich parse
-	// leaves uninitialized in a process that did not analyse the file.
+	/**
+	 * Test code the template property judge reads in a library and skips in a project, declaring an anonymous class the
+	 * rich parse leaves uninitialized elsewhere.
+	 */
 	private static function bannerTest(): string
 	{
 		return <<<'PHP'
@@ -433,7 +422,7 @@ final class BannerControlTest
 PHP;
 	}
 
-	// The template class is read at runtime, as {templateType}'s is.
+	/** The template class is read at runtime, as {templateType}'s is. */
 	private static function cloneBase(): string
 	{
 		return <<<'PHP'
@@ -455,8 +444,10 @@ abstract class CloneBaseControl extends Control
 PHP;
 	}
 
-	// A clone in the constructor after the form of the factory in another file was created: certain through the component
-	// trace, whose read of the factory's file is a dependency of the clone's file.
+	/**
+	 * A clone in the constructor after the form of a factory in another file was created: certain through the component
+	 * trace.
+	 */
 	private static function cloneControl(): string
 	{
 		return <<<'PHP'
@@ -490,8 +481,10 @@ final class CloneHoldingControl extends CloneBaseControl
 PHP;
 	}
 
-	// A clone in the constructor after the form of a child's factory in other files was created: certain through the
-	// component trace reading under the child.
+	/**
+	 * A clone in the constructor after the form of a child's factory in other files was created: certain through the
+	 * component trace.
+	 */
 	private static function cloneNested(): string
 	{
 		return <<<'PHP'
@@ -519,7 +512,7 @@ final class CloneNestedControl extends Control
 PHP;
 	}
 
-	// A guard reading the child runs the factory in another file: certain through the component trace.
+	/** A guard reading the child runs the factory in another file: certain through the component trace. */
 	private static function cloneGuarded(): string
 	{
 		return <<<'PHP'
@@ -561,7 +554,7 @@ final class CloneConstructingControl extends Control
 PHP;
 	}
 
-	// A clone of an object whose constructor in another file attached a form: certain through the component trace.
+	/** A clone of an object whose constructor in another file attached a form: certain through the component trace. */
 	private static function cloneConstructed(): string
 	{
 		return <<<'PHP'
@@ -584,10 +577,10 @@ final class CloneConstructedControl extends Control
 PHP;
 	}
 
-	// A monitor() callback of the form of a factory in another file clones the ancestor it receives: certain from the
-	// form's type.
-	// A clone of a parameter typed as a final class whose constructor in another file attaches a form: certain through
-	// the construction of the class.
+	/**
+	 * Clones certain from the form's type (a monitor() callback cloning its ancestor) and from a final class's
+	 * construction in another file.
+	 */
 	private static function cloneTyped(): string
 	{
 		return <<<'PHP'
@@ -626,8 +619,10 @@ final class CloneMonitoredControl extends CloneBaseControl
 PHP;
 	}
 
-	// An add through an untyped parameter of a method showing no component, which FedRunner's call gives the presenter:
-	// judged at the end of the run from the collected arguments.
+	/**
+	 * An add through an untyped parameter FedRunner's call gives the presenter: judged at the end of the run from the
+	 * collected arguments.
+	 */
 	private static function fedPresenter(): string
 	{
 		return <<<'PHP'
@@ -704,9 +699,10 @@ spl_autoload_register(static function (string $class): void {
 PHP;
 	}
 
-	// A handler reading a name its form lacks, then handing the form to a helper reading another one: both certain, each
-	// read typed as PHPStan's error type. Named `form` (HelperFormControl), RowsPresenter's add to a `form` of another
-	// class pends both on the instance, the same tier: certain at the end of the run, PHPStan's follow-up beside.
+	/**
+	 * A handler reading a name its form lacks, then handing the form to a helper reading another: both certain, each
+	 * typed as PHPStan's error type.
+	 */
 	private static function helper(string $class = 'HelperControl', string $factory = 'Entry'): string
 	{
 		return str_replace(['HelperControl', 'createComponentEntry'], [$class, 'createComponent' . $factory], <<<'PHP'
@@ -1036,8 +1032,7 @@ final class RowsRunner
 PHP;
 	}
 
-
-	// A template property no render assigns, reported at the render call (TemplatePropertyJudge).
+	/** A template property no render assigns, reported at the render call (TemplatePropertyJudge). */
 	private static function banner(): string
 	{
 		return <<<'PHP'
@@ -1077,7 +1072,7 @@ final class BannerTemplate extends BannerBaseTemplate
 PHP;
 	}
 
-	// A property of a base template class, judged for the concrete class extending it.
+	/** A property of a base template class, judged for the concrete class extending it. */
 	private static function bannerBaseTemplate(): string
 	{
 		return <<<'PHP'
@@ -1095,7 +1090,7 @@ abstract class BannerBaseTemplate extends Template
 PHP;
 	}
 
-	// A template created at a site through the template factory, rendered without one of its properties.
+	/** A template created at a site through the template factory, rendered without one of its properties. */
 	private static function bell(): string
 	{
 		return <<<'PHP'

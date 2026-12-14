@@ -11,12 +11,10 @@ use function explode;
 use function preg_match;
 use function str_replace;
 
-// In a closed project a clone of `$this` inside a presence check is proven from the class's factory and from each
-// scanned subclass's override (design-rulings.md, "The outcome a branch is entered on"): an edit of an override to give
-// no form re-analyses the clone and the override's file, a new subclass overriding the factory re-analyses the clone and
-// the new file, its deletion the clone alone, an unrelated edit that file alone; the warm run reports what a cold run
-// reports. A generated double of the class, counted, keeps the clone possible (its stub factory gives no form) and
-// re-analyses the clone; not counted, it re-analyses its own file alone.
+/**
+ * In a closed project a guarded clone of `$this` is proven from the factory and each scanned subclass's override:
+ * edits, new and deleted overrides re-analyse the clone, warm as cold.
+ */
 final class GuardedCloneOverrideInvalidationTest extends BaseTestCase
 {
 

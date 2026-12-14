@@ -29,8 +29,10 @@ use function implode;
 use function strrpos;
 use function substr;
 
-// The component tree traced per class (TracedComponentChildren): what a read of a child path gives after the
-// constructor, from the constructor's own adds and removals and the factory the lazy read runs.
+/**
+ * The component tree traced per class (TracedComponentChildren): what a read of a child path gives after the
+ * constructor's adds and removals and the lazy read's factory.
+ */
 final class ComponentTreeTraceTest extends PHPStanTestCase
 {
 

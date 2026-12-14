@@ -5,25 +5,16 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
-// Matrix group D - the INVERSE CONTROLS. Every other group asks "did the finding move"; this one
-// asks "did anything else move that should not have". Without it the matrix is worthless: making
-// the whole result cache invalidate on any edit would turn every other scenario green while
-// destroying the warm-cache granularity this project spent its budget on.
-//
-// The levers are `maxReanalysed` - the FIRST post-edit warm run's own "N files will be reanalysed"
-// count, read off PHPStan's verbosity output - and `reanalysed`, the exact set that run analysed. A coarse fix shows up here two ways and only here: a
-// whole-cache salt makes the run report "Result cache not used because the metadata do not match"
-// (no count at all, caught by the isCacheRestored() assertion), and a coarse dependency edge makes
-// the count jump to the corpus size.
 /**
+ * Matrix group D: the inverse controls, an edit re-analysing no more than it must, by the re-analysed count and set of
+ * the first warm run.
+ *
  * @group latte2
  */
 final class InvalidationControlsTest extends LatteInvalidationMatrixCase
 {
 
-	// Scenario 19 - a COMMENT-only edit. The edited file itself always reanalyses (PHPStan gates
-	// that on the content hash), so 1 is the floor, not the fix's doing; anything above it would be
-	// this bridge propagating an edit with no semantic content.
+	/** Scenario 19: a comment-only edit re-analyses the edited file only, the floor of 1. */
 	public function testCommentOnlyEditReanalysesNothingButTheEditedFile(): void
 	{
 		$this->assertScenario(
@@ -41,7 +32,7 @@ final class InvalidationControlsTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 20 - a WHITESPACE-only edit.
+	/** Scenario 20: a whitespace-only edit. */
 	public function testWhitespaceOnlyEditReanalysesNothingButTheEditedFile(): void
 	{
 		$this->assertScenario(
@@ -59,11 +50,10 @@ final class InvalidationControlsTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 21 - the sharpest control in the matrix. An UNRELATED renderer's body edit flips ITS
-	// OWN template's verdict, so the analysis must report a brand-new finding on unrelated.latte -
-	// while leaving shared.latte both unanalysed and silent. The renderer's resolved template class
-	// moved, and unrelated.latte's factory-provided scope is read off it, so exactly the renderer and
-	// its own template are re-analysed. Granularity and cross-file correctness in the same run.
+	/**
+	 * Scenario 21: an unrelated renderer's body edit reports a new finding on its own template and re-analyses only the
+	 * renderer and that template.
+	 */
 	public function testUnrelatedRendererBodyEditReachesOnlyItsOwnTemplate(): void
 	{
 		$this->assertScenario(
@@ -95,9 +85,7 @@ final class InvalidationControlsTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 24 (added by this task) - a TEMPLATE's own body edit, with its {templateType} and
-	// every include site untouched. The template is the file the aggregate stage now reports FOR, so
-	// an implementation that re-derives per-template state coarsely would show up here.
+	/** Scenario 24: a template's own body edit, its {templateType} and include sites untouched. */
 	public function testTemplateBodyOnlyEditReanalysesNothingButTheTemplate(): void
 	{
 		$this->assertScenario(
@@ -115,11 +103,10 @@ final class InvalidationControlsTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	// Scenario 22 - a Latte NEON PARAMETER change. PHPStan hashes the project config into the result
-	// cache metadata, so this one legitimately discards the whole cache - the assertion is that the
-	// new value actually reaches the consumer, which is also the only coverage
-	// orisai.nette.latte.templateTypeRequired has anywhere: the flag is off in this repo's own phpstan.neon, so
-	// the identifier is inert there and the probe could not tell holed from immune for it.
+	/**
+	 * Scenario 22: a Latte parameter change discards the whole cache and the new templateTypeRequired value reaches the
+	 * consumer.
+	 */
 	public function testLatteParameterChangeReachesTheConsumer(): void
 	{
 		$this->assertScenario(

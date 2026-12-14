@@ -10,11 +10,10 @@ use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
 use function dirname;
 use function sort;
 
-// The Latte 3 compile joins LatteAnalysisCache under the harvest salt: an edit to a first-party
-// extension's file or to any PHP file under its directory (its node classes) - same classes, same
-// tag names - must recompile the template it drives, while an edit outside that tree and a
-// re-analysis of an unchanged project reuse the cached compile.
 /**
+ * An edit of a first-party extension's file or a PHP file under its directory recompiles the template it drives; other
+ * edits reuse the cached compile.
+ *
  * @group latte3
  */
 final class HarvestInvalidationTest extends BaseTestCase

@@ -33,9 +33,8 @@ use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
 /**
- * Every form read of the Forms fixtures - a literal child of a form container, its values, a method's form parameter -
- * and every finding, analysed on the traced shapes: no certain or possible finding of a missing component claims a name
- * the read's own function added to the same variable in a statement that certainly ran before it.
+ * No missing-component finding on the traced shapes claims a name the read's own function added to the same variable in
+ * a statement that certainly ran before.
  */
 final class FormReadNarrowingTest extends BaseTestCase
 {
@@ -70,10 +69,10 @@ final class FormReadNarrowingTest extends BaseTestCase
 		}
 	}
 
-	// An independent guard against a traced answer that downgrades what the read's own code proves: an add of the name
-	// (an `add*('name'` call or a write `['name'] =`) on the variable the read is on, in a statement of the body of the
-	// function holding the read, before the statement holding it, with no unset(), removeComponent() or assignment of
-	// the variable in between (an assignment binds it to another object, which never got the name).
+	/**
+	 * Whether the read's own function adds the name to the variable in an earlier statement, with no unset, removal or
+	 * reassignment of the variable in between.
+	 */
 	private static function addedEarlierInTheFunction(string $file, int $line, string $name): bool
 	{
 		$source = FileSystem::read($file);
@@ -133,9 +132,10 @@ final class FormReadNarrowingTest extends BaseTestCase
 		return $added;
 	}
 
-	// The template form reads through the Latte bridge (FormPairing), each form built outside its factory, in its steady
-	// state (the second run over the same discovery store): a form a trait, a helper, a static factory, a generated
-	// factory and a dynamic builder build.
+	/**
+	 * The template form reads through the Latte bridge of forms built outside their factory, in the steady state of a
+	 * second run over the same discovery store.
+	 */
 	public function testTheTemplateReadsOfFormsBuiltOutsideTheirFactory(): void
 	{
 		if (VendorDirectory::name() !== 'vendor') {

@@ -6,8 +6,10 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 
-// A template value assigned a child is typed by PHPStan's scope inside the Latte trace, so the read is typed by the
-// component tree from within that trace: the class the factory's callee builds, not the factory's declared Control.
+/**
+ * A child assigned to a template value is typed by the component tree within the Latte trace: the class the factory's
+ * callee builds, not the declared Control.
+ */
 final class ComponentReadInTemplateSpawnTest extends BaseTestCase
 {
 

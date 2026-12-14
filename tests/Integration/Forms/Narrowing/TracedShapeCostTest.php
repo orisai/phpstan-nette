@@ -13,16 +13,14 @@ use function preg_match_all;
 use const PHP_BINARY;
 use const PREG_SET_ORDER;
 
-// Every form read asks the trace once per process for each read path - a form built in its factory (a conditional
-// field, a container, read in handlers and a render method), the one built by a static factory, the one of a control
-// whose constructor its abstract parent declares for its own builder's answer, never the parent's join of its
-// subclasses, and the form a property holds once for its three reads. A second analysis with the stores kept, the
-// result cache gone, asks the same once each and computes no answer: it reads every one from the shape store.
+/**
+ * Every form read asks the trace once per process for each read path, and a second analysis with the stores kept
+ * computes no answer.
+ */
 final class TracedShapeCostTest extends BaseTestCase
 {
 
-	// The read paths asking the trace; a reader keeps no answer of its own (the trace's memo replays what an answer
-	// consulted into the asking frame), so a path asks once per read and the trace computes each answer once.
+	/** The read paths asking the trace: each asks once per read and the trace computes each answer once. */
 	private const ASKED = [
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostHolder::$form',
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostOwnerOne::form',
@@ -34,9 +32,10 @@ final class TracedShapeCostTest extends BaseTestCase
 		'Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\Cost\CostPresenter::search',
 	];
 
-	// The reads of locals PHPStan types as a forms container (every one asks the trace for the body's answer at the read)
-	// and the bodies traced for them: each body once, and none on a second analysis, which reads the bodies' answers from
-	// the shape store.
+	/**
+	 * The reads of locals PHPStan types as a forms container and the bodies traced for them: each body once, none on a
+	 * second analysis.
+	 */
 	private const LOCAL = [87, 7];
 
 	private const LOCAL_AGAIN = [87, 0];
@@ -59,8 +58,10 @@ final class TracedShapeCostTest extends BaseTestCase
 		}
 	}
 
-	// Forms whose traces read each other are answered with each other cut whoever asked first, so their answers are
-	// stored with the files of every member of the cycle: a second analysis computes nothing.
+	/**
+	 * Forms whose traces read each other are stored with the files of every member of the cycle: a second analysis
+	 * computes nothing.
+	 */
 	public function testTheAnswersOfACycleAreStored(): void
 	{
 		$isolated = IsolatedPhpstanConfig::create(__DIR__ . '/cost-cycle.neon');

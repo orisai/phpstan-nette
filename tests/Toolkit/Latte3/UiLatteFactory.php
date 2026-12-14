@@ -7,8 +7,10 @@ use Nette\Application\UI\Control;
 use Nette\Bridges\ApplicationLatte\LatteFactory;
 use Nette\Bridges\ApplicationLatte\UIExtension;
 
-// What nette/application's LatteExtension wires: since 3.3 TemplateFactory no longer adds the
-// UI extension itself, so a Latte 3 engine handed to it must already carry one.
+/**
+ * What nette/application's LatteExtension wires: from 3.3 TemplateFactory does not add the UI extension itself, so a
+ * Latte 3 engine handed to it must carry one.
+ */
 final class UiLatteFactory implements LatteFactory
 {
 

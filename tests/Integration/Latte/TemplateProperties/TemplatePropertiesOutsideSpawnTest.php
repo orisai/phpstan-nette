@@ -13,11 +13,10 @@ use function sort;
 use function unserialize;
 use function version_compare;
 
-// What files outside the render paths do to a template class (TemplatePropertyJudge): test code and files only reading
-// its properties are no reason to leave it to PHPStan, a write elsewhere makes a finding possible only when it may
-// write onto an object of the class, a control's $presenter is assigned where every creation of the control is a
-// component factory of an attached parent and not assigned at a render of a `new` one no path attached, and a value the template factory assigns against the property's type is
-// skipped since nette/application 3.2.7 and a TypeError before.
+/**
+ * What files outside the render paths do to a template class's properties: reads, writes, a control's $presenter,
+ * factory-assigned values.
+ */
 final class TemplatePropertiesOutsideSpawnTest extends BaseTestCase
 {
 

@@ -9,10 +9,9 @@ use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function basename;
 use function dirname;
 
-// A harvested engine with Feature::ScopedLoopVariables wraps every loop in a backup/restore shell;
-// the analysis sees the plain loop, so neither {foreach} form reports anything but the body's own
-// findings.
 /**
+ * Under Feature::ScopedLoopVariables neither {foreach} form reports anything but the body's own findings.
+ *
  * @group latte31
  */
 final class ScopedForeachSpawnTest extends BaseTestCase

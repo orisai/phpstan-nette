@@ -12,13 +12,10 @@ use function dirname;
 use function str_replace;
 use const PHP_BINARY;
 
-// Real-app-style spawn (production wiring, not PipelineFactory): proves the harvested-filter/
-// function consumption end to end - a fixture engine-loader registers a typed filter and function
-// (Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\FixtureTypedCustoms), and the spawned analysis run
-// must resolve them to the REAL signature (a wrong-arg-type call reports the underlying method's
-// own argument.type error, not orisai.nette.latte.unknownFilter/a bare "function not found") while an unrelated,
-// genuinely unregistered name keeps reporting exactly what it reports today.
 /**
+ * A filter and a function an engine-loader registers resolve to their real signatures in a spawned run; an unregistered
+ * name reports as before.
+ *
  * @group latte2
  */
 final class HarvestedCustomsIntegrationTest extends BaseTestCase

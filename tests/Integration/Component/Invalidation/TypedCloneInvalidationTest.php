@@ -7,12 +7,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 
-// The clone of a value typed as a final class whose constructor attaches a form is proven from the class and its
-// ancestors in other files: an edit of an ancestor adding a removal, or of the class dropping `final`, re-analyses the
-// clone, and the warm run reports what a cold run reports. A removal in any other analysed file is judged at the end of
-// the run from the collected data: adding one makes the finding possible re-analysing only the edited file, removing
-// it makes it certain again, with PHPStan reusing the errors of collected-data rules or not; so does a call giving a
-// component to an untyped parameter a removal acts on.
+/**
+ * The clone of a value typed as a final class attaching a form, proven from the class and its ancestors in other files
+ * and judged at the end of the run by the removals elsewhere.
+ */
 final class TypedCloneInvalidationTest extends BaseTestCase
 {
 

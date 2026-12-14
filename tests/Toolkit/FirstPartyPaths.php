@@ -2,8 +2,10 @@
 
 namespace Tests\OriPhpstan\Nette\Toolkit;
 
-// The first-party code of a spawn whose analysed paths are not its first-party code: the core takes it from %paths%,
-// a test overrides that service.
+/**
+ * The first-party code of a spawn whose analysed paths are not its first-party code: the core takes it from %paths%, a
+ * test overrides that service.
+ */
 final class FirstPartyPaths
 {
 

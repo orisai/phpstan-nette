@@ -7,9 +7,9 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 
-// Latte 3.1 prints an attribute whole and accepts arrays (and objects for data-*) in the list,
-// style, data, json and aria formatters: the analysis must not turn those into an echo of an array.
 /**
+ * Arrays and objects in Latte 3.1's attribute formatters are not analysed as an echo of an array.
+ *
  * @group latte31
  */
 final class ArrayAttributeSpawnTest extends BaseTestCase

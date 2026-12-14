@@ -8,15 +8,10 @@ use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 use function implode;
 
-// A template paired with a typed template class has every public property of the class as a variable with the
-// property's type, as {templateType} gives it, the template factory's ($presenter, $control) included, whether or not
-// the render path assigns it: the class is a contract the template trusts, and whether it is fulfilled is the template
-// properties' finding at the render call (a control rendered outside a presenter: $presenter). A property assigned in
-// render() before $this->template->render($file), before setFile() and render(), and one no path assigns, on a control
-// a presenter creates and on one rendered standalone; a variable that is no property and nothing assigns stays undefined. The class is read through PHPStan's
-// reflection, so one PHP cannot load during the analysis is read too, with the set of variables a render has (static,
-// trait and inherited properties, no @property tag) and the types PHPStan resolves (a class-local alias, a PHPDoc-only
-// type); an unknown {templateType} class stays reported.
+/**
+ * A template paired with a typed template class has every public property of the class as a variable of its type,
+ * whether or not the render assigns it.
+ */
 final class TemplateClassVariablesSpawnTest extends BaseTestCase
 {
 

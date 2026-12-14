@@ -8,9 +8,7 @@ use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use function rtrim;
 
-// Runtime pins of the include scope EdgeScope::resolve() models, on every Latte line: a file include
-// gets its explicit args UNION the includer's render params (not its {var} locals), a layout the
-// child's finished scope, an embed its explicit args only.
+/** The include scope EdgeScope::resolve() models, at runtime on every Latte line: file include, layout and embed. */
 final class IncludeSemanticsParityTest extends BaseTestCase
 {
 

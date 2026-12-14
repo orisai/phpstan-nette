@@ -8,11 +8,10 @@ use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use function dirname;
 use function implode;
 
-// A presenter's template class is the one Presenter::formatTemplateClass() gives the action in effect where the template
-// is created - `<Base><Action>Template` where it exists, else `<Base>Template` - and the view plays no part
-// (TemplatePropertyJudge::actionClasses()): each action's template properties are judged against its own class where
-// the action is the entry action wherever the template is created; a changeAction() or a template touched before
-// Presenter::run() sets the action leaves the per-action classes to PHPStan, as before.
+/**
+ * A presenter's template properties are judged against the template class of the action in effect where the template is
+ * created.
+ */
 final class TemplatePropertiesPerActionSpawnTest extends BaseTestCase
 {
 
