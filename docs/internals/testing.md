@@ -242,6 +242,9 @@ Wall-clock assertions get close to their budget under coverage at `-p$(nproc)` o
   child of it.
 - `make tests` points the temp directory of every process of the run (`sys_temp_dir`, `TMPDIR`) into the directory
   of the run, removed when the run ends, and fails when anything but PHPStan's own directories is left there.
+- A failed run keeps its complete output as plain text in `var/tests/failed/<UTC time>-<pid>.log`, named by its last
+  line; read the failure there instead of running the tests again. The ten newest logs are kept, a passing run leaves
+  none.
 - PHPStan keys a test container by its `tmpDir` and the whole environment. The run therefore passes
   `--no-test-tokens` to paratest (its tokens differ per worker and run), and one run per checkout at a time gets the
   fixed directory `var/tests/run`, whose compiled containers are kept in `var/tests/containers` (emptied past 1000

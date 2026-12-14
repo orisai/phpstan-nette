@@ -215,6 +215,14 @@ jobs:
           command: "make tests"
           cache-path: "var/tools/PHPUnit"
 
+      - name: "Upload the output of a failed run"
+        if: "failure()"
+        uses: "actions/upload-artifact@v7"
+        with:
+          name: "Failed run - ${{ github.job }} ${{ strategy.job-index }}"
+          path: "var/tests/failed"
+          if-no-files-found: "ignore"
+
       - name: "Upload logs"
         uses: "actions/upload-artifact@v7"
         with:
@@ -288,6 +296,14 @@ jobs:
           command: "make tests PROFILE=${{ matrix.profile }}"
           cache-path: "var/tools/PHPUnit"
 
+      - name: "Upload the output of a failed run"
+        if: "failure()"
+        uses: "actions/upload-artifact@v7"
+        with:
+          name: "Failed run - ${{ github.job }} ${{ strategy.job-index }}"
+          path: "var/tests/failed"
+          if-no-files-found: "ignore"
+
       - name: "Upload logs"
         uses: "actions/upload-artifact@v7"
         with:
@@ -341,6 +357,14 @@ jobs:
 
       - name: "PHPUnit"
         run: "make tests PROFILE=${{ matrix.profile }} ARGS=tests/Corpus"
+
+      - name: "Upload the output of a failed run"
+        if: "failure()"
+        uses: "actions/upload-artifact@v7"
+        with:
+          name: "Failed run - ${{ github.job }} ${{ strategy.job-index }}"
+          path: "var/tests/failed"
+          if-no-files-found: "ignore"
 
   status-check:
     name: "Status check - ${{ github.workflow }}"

@@ -88,8 +88,9 @@ tests: ## Run all tests
 	mkdir -p var/tools/PHPUnit var/tests
 	$(PROFILE_ENV) $(PRE_PHP) tools/tests/run.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" env $(PRE_PHP) $(PHPUNIT_COMMAND) --no-test-tokens $(ARGS)
 
-tests-tooling: ## Run the shell tests of the tooling in tools/ (make gates)
+tests-tooling: ## Run the tests of the tooling in tools/: make gates and the test runner
 	tools/gates/tests.sh
+	php tools/tests/tests.php
 
 shellcheck: ## Check the shell scripts in tools/
 	shellcheck --severity=warning tools/gates/*.sh
