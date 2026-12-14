@@ -319,15 +319,17 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
 
 - **A template parameter beyond one hop** (ruling of 2026-12-13, [latte.md](latte.md#a-template-parameter)): a chain
   of methods passing the template keeps it open, as is a parameter handed on by a constructor or `new`
-  (`new Helper($template)`), a variadic template parameter (whose context is an orphan, every variable undefined, as
+  (`new Helper($template)`), a variadic template parameter (whose context is an orphan, as
   the trace runs no variadic item — pre-existing, `TemplateParameterSpawnTest`), and a call by the receiver's type rather
   than the name. Closing it means recording per context the whole chain of call sites and requiring, for each method
   of it, that its call sites be covered by contexts with that method as their outermost entry.
 - **A method no call reaches** ([latte.md](latte.md#a-method-no-call-reaches)): a receiver read without a scope (a local,
   a call's result, a PHPDoc type, a parameter passed on) is any object, so it keeps every same-named method alive; a
   collector would type it. A template outside the analysed paths is not read for calls. A script's functions stay ways
-  in, as functions are not indexed. A template only a dead method renders reports every variable undefined beside the
-  orphan finding.
+  in, as functions are not indexed.
+- **An orphan in a directory holding a convention candidate keeps its findings** ([latte.md](latte.md)): the per-file
+  verdict counts every template of such a directory as possibly rendered by the convention. Narrowing it to the names
+  the convention may build would quiet those orphans too.
 - **The template factory's `$presenter` of an attached control** (ruling of 2026-12-13): possibly undefined
   (3.2+) or null (3.1) in every control's template, also where `TemplatePropertyJudge::attachment()` proves every object
   of the control attached. Closing it means persisting the judge's attachment answer per control (it is computed in the

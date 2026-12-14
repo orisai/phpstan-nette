@@ -54,6 +54,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
 use ReflectionMethod;
+use function array_keys;
 use function array_values;
 use function assert;
 use function count;
@@ -121,6 +122,9 @@ final class RenderContextTracer
 
 	/** @var list<string> */
 	private array $callerFiles = [];
+
+	/** @var array<string, list<string>> */
+	private array $uncalledRenders = [];
 
 	private SmartObjectEvents $events;
 
@@ -247,6 +251,7 @@ final class RenderContextTracer
 		$this->lifecycleStates = [];
 		$this->bodies = [];
 		$this->lifecycleSites = [];
+		$this->uncalledRenders = [];
 		$free = Composer::freeClass($this->reflectionProvider);
 		$effects = $this->effects();
 		$overrides = new HierarchyOverrides($this->finality, $this->boundary);
@@ -360,6 +365,7 @@ final class RenderContextTracer
 		$this->bodies = [];
 		$this->lifecycleSites = [];
 		$this->callerFiles = [];
+		$this->uncalledRenders = [];
 		$native = $class->getNativeReflection();
 		$methods = $native->getMethods();
 		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
@@ -438,6 +444,7 @@ final class RenderContextTracer
 		$anywhere = null;
 		$failed = [];
 		$entries = [];
+		$uncalled = [];
 
 		if ($presenter) {
 			$final = Lifecycle::presenter(
@@ -455,6 +462,8 @@ final class RenderContextTracer
 			$anywhere = [];
 			foreach ($this->publicMethods($methods, $class) as $method) {
 				if (!$this->mayRun($method, $class)) {
+					$uncalled[] = $method;
+
 					continue;
 				}
 
@@ -491,6 +500,8 @@ final class RenderContextTracer
 		$runs = [];
 		foreach ($this->unreachedMethods($methods, $composer->getEntered(), $createTemplate, $class) as $method) {
 			if (!$this->mayRun($method, $class)) {
+				$uncalled[] = $method;
+
 				continue;
 			}
 
@@ -613,11 +624,96 @@ final class RenderContextTracer
 		$this->endContexts = $this->endContexts($class, $presenter, $anywhere, $relativize);
 
 		$facts = $this->facts($contexts, $external, $relativize, $presenter, $effects, $class, $replaced);
+		$this->uncalledRenders = $this->uncalledRenders($class, $uncalled, $initial, $createTemplate, $relativize);
 		foreach ($this->callerFiles as $file) {
 			$readSet[] = $file;
 		}
 
 		return $facts;
+	}
+
+	/**
+	 * The templates the methods no call that may run enters would render, each with those methods, from a trace of its
+	 * own, so the trace of the class does not see them run.
+	 *
+	 * @param list<ReflectionMethod> $methods
+	 * @param PhpClosure(string): string $relativize
+	 * @return array<string, list<string>>
+	 */
+	private function uncalledRenders(
+		ClassReflection $class,
+		array $methods,
+		PathState $initial,
+		?ReflectionMethod $createTemplate,
+		PhpClosure $relativize
+	): array
+	{
+		if ($methods === []) {
+			return [];
+		}
+
+		$overrides = new HierarchyOverrides($this->finality, $this->boundary);
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			new LatteTraceHooks(
+				$this->effects(),
+				$this->nette,
+				$createTemplate,
+				$this->events,
+				new ComponentTreeModel($this->reflectionProvider, $overrides),
+				$overrides,
+			),
+			$class,
+		);
+		$renders = [];
+		foreach ($methods as $method) {
+			$label = $method->getDeclaringClass()->getName() . '::' . $method->getName() . '()';
+			$returned = [];
+			$failed = [];
+			$states = Lifecycle::external(
+				$composer,
+				$initial->withVar(NetteModel::VAR_SENT, null),
+				$method,
+				$returned,
+				Lifecycle::PHASE_EXTERNAL,
+				$failed,
+			);
+			foreach (self::observations($states) as $observation) {
+				$file = $observation->getFile();
+				$alternatives = $file !== null && TemplateFiles::isAlternatives($file);
+				$files = $alternatives ? [] : [$file];
+				foreach ($alternatives ? TemplateFiles::decode($file) : [] as $alternative) {
+					$files[] = $alternative['kind'] === TemplatePathResolver::LITERAL ? $alternative['path'] : null;
+				}
+
+				foreach ($files as $path) {
+					if ($path !== null && $path !== '') {
+						$renders[$relativize($path)][$label] = true;
+					}
+				}
+			}
+		}
+
+		$uncalled = [];
+		foreach ($renders as $path => $labels) {
+			$labels = array_keys($labels);
+			sort($labels, SORT_STRING);
+			$uncalled[$path] = $labels;
+		}
+
+		return $uncalled;
+	}
+
+	/**
+	 * @return array<string, list<string>> the templates the methods of the last traced class no call that may run
+	 *                                     enters would render, project-relative, with those methods
+	 */
+	public function getUncalledRenders(): array
+	{
+		return $this->uncalledRenders;
 	}
 
 	/**

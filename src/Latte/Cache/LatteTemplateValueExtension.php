@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\HarvestProblemReporter;
+use OriPhpstan\Nette\Latte\Includes\OrphanTemplates;
 use OriPhpstan\Trace\Support\PhpstanRuntimeStubs;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use function implode;
@@ -30,6 +31,8 @@ final class LatteTemplateValueExtension implements ResultCacheValueExtension
 
 	private const OUTSIDE_PREFIX = "outside\0";
 
+	private const ORPHAN_PREFIX = "orphan\0";
+
 	private ConfigurationGuard $guard;
 
 	private TemplateNeighbourhood $neighbourhood;
@@ -40,14 +43,18 @@ final class LatteTemplateValueExtension implements ResultCacheValueExtension
 
 	private ?HarvestProblemReporter $harvestProblemReporter;
 
+	private ?OrphanTemplates $orphans;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		TemplateNeighbourhood $neighbourhood,
 		?CustomsHarvester $harvester = null,
 		?TemplateFactoryDefaultResolver $templateFactoryDefault = null,
-		?HarvestProblemReporter $harvestProblemReporter = null
+		?HarvestProblemReporter $harvestProblemReporter = null,
+		?OrphanTemplates $orphans = null
 	)
 	{
+		$this->orphans = $orphans;
 		$this->harvestProblemReporter = $harvestProblemReporter;
 		$this->guard = $guard;
 		$this->neighbourhood = $neighbourhood;
@@ -68,6 +75,11 @@ final class LatteTemplateValueExtension implements ResultCacheValueExtension
 	public static function outsideKey(string $relativePath): string
 	{
 		return self::OUTSIDE_PREFIX . $relativePath;
+	}
+
+	public static function orphanKey(string $relativePath): string
+	{
+		return self::ORPHAN_PREFIX . $relativePath;
 	}
 
 	public function getValue(string $key): string
@@ -98,6 +110,12 @@ final class LatteTemplateValueExtension implements ResultCacheValueExtension
 
 		if (strncmp($key, self::OUTSIDE_PREFIX, strlen(self::OUTSIDE_PREFIX)) === 0) {
 			return $this->neighbourhood->outsideDigest(substr($key, strlen(self::OUTSIDE_PREFIX)));
+		}
+
+		if (strncmp($key, self::ORPHAN_PREFIX, strlen(self::ORPHAN_PREFIX)) === 0) {
+			return $this->orphans !== null && $this->orphans->isCertain(substr($key, strlen(self::ORPHAN_PREFIX)))
+				? 'orphan'
+				: 'rendered';
 		}
 
 		if (strncmp($key, self::HARVEST_HOST_PREFIX, strlen(self::HARVEST_HOST_PREFIX)) === 0) {

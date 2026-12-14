@@ -560,11 +560,11 @@ PHP;
 			],
 			'unread' => [self::possibly('$a', 'UnreadControl::render()', 'Unread::showUnread()'), '$z open'],
 			// The trace runs no item of the variadic parameter, so nothing reaches the template (an orphan).
-			'variadic' => ['$a undefined', '$z undefined', 'orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.'],
+			'variadic' => ['orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.'],
 		];
 		// A method no call that may run enters renders nothing: Nobody::showNobody() has no call, CreatedCaller::run(), the
 		// only caller of Created::showCreated(), has none either.
-		$orphan = ['$a undefined', '$z undefined', 'orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.'];
+		$orphan = ['orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.'];
 		$closed = [
 			'created' => $orphan,
 			'hop' => [self::possibly('$a', 'HopOne::render()', 'HopTwo::render()'), '$z undefined'],

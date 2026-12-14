@@ -72,6 +72,8 @@ final class IncludeTopologyInvalidationTest extends LatteInvalidationMatrixCase
 
 	private function seedTopology(InvalidationScenario $scenario): void
 	{
+		$scenario->write('IncControl.php', $this->controlSource('IncControl', null, 'inc/a.latte'));
+		$scenario->write('IncOtherControl.php', $this->controlSource('IncOtherControl', null, 'inc/d.latte'));
 		$scenario->write('inc/a.latte', "{include 'b.latte', x => 1}\n");
 		$scenario->write('inc/b.latte', "{\$x}\n");
 		$scenario->write('inc/c.latte', "{\$y}\n");
@@ -88,16 +90,11 @@ final class IncludeTopologyInvalidationTest extends LatteInvalidationMatrixCase
 	 */
 	private function topologyErrors(bool $cUnreached): array
 	{
-		// No renderer links the inc/ templates, so each of them is also an orphan, and nothing reads
-		// the constant: both are stable across every step and keep the corpus free of anything else.
+		// Nothing reads the constant: stable across every step, it keeps the corpus free of anything else.
 		$errors = ['Unrelated.php:6 :: shipmonk.deadConstant :: Unused Unrelated::VALUE'];
-		foreach (['a', 'b', 'c', 'd', 'e'] as $template) {
-			$errors[] = 'inc/' . $template . '.latte:1 :: orisai.nette.latte.orphanTemplate :: '
-				. 'No analysable render, include or layout path reaches this template file.';
-		}
-
 		if ($cUnreached) {
-			$errors[] = 'inc/c.latte:1 :: variable.undefined :: Undefined variable: $y';
+			$errors[] = 'inc/c.latte:1 :: orisai.nette.latte.orphanTemplate :: '
+				. 'No analysable render, include or layout path reaches this template file.';
 		}
 
 		sort($errors);

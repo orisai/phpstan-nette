@@ -39,6 +39,8 @@ final class ContextResolver
 
 	private ?RendererVariables $rendererVariables;
 
+	private ?OrphanTemplates $orphans;
+
 	private MentionedVariables $mentioned;
 
 	private bool $includeIsolation;
@@ -64,9 +66,11 @@ final class ContextResolver
 		CapturedOverlay $capturedOverlay,
 		bool $includeIsolation = false,
 		?FactoryProvidedVars $factoryProvidedVars = null,
-		?RendererVariables $rendererVariables = null
+		?RendererVariables $rendererVariables = null,
+		?OrphanTemplates $orphans = null
 	)
 	{
+		$this->orphans = $orphans;
 		$this->index = $index;
 		$this->universe = $universe;
 		$this->argTyper = new ArgTyper($index->getAdapterAccessor(), $index->getTemplateClassProperties());
@@ -175,7 +179,9 @@ final class ContextResolver
 
 		$contexts = [];
 		$tainted = false;
-		foreach ($this->index->incomingEdges($rel) as $edge) {
+		// The includers of a template nothing live renders are not rendered either: nothing reaches it.
+		$edges = $this->orphans !== null && $this->orphans->isCertain($rel) ? [] : $this->index->incomingEdges($rel);
+		foreach ($edges as $edge) {
 			$includerRel = $edge['includer'];
 			$site = $edge['site'];
 

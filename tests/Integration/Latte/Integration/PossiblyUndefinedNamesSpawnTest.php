@@ -80,12 +80,30 @@ final class OwnControl extends Nette\Application\UI\Control
 
 PHP);
 		$this->project->write('src/widget.latte', "{control child}\n");
+		$this->project->write('src/ViewsControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ViewsControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->getTemplate()->setFile(__DIR__ . '/a.latte');
+	}
+
+	public function renderOther(): void
+	{
+		$this->getTemplate()->setFile(__DIR__ . '/b.latte');
+	}
+
+}
+
+PHP);
 
 		self::assertSame(
 			[
 				"mid.latte:1 orisai.nette.latte.includePossiblyMissingVariable Include target 'src/part.latte' requires"
 					. ' variable $title (string) that might not be provided. | Only 1 of the 2 contexts reaching this include provide it, and it has no default.',
-				'orphan.latte:1 orisai.nette.latte.possiblyUnknownBlock Block \'nowhere\' might not exist. | It is not reachable from \'src/orphan.latte\', and no include, layout or renderer reaches the template, so the template rendering it is unknown.',
 				'widget.latte:1 orisai.nette.latte.providerPossiblyUnavailable {control} needs the uiControl provider, which might be undefined here. | It is only available when createTemplate() receives a control, but renderer StandaloneControl creates this template standalone (no control argument), so this macro may fatal at runtime.',
 			],
 			$this->analyse(),

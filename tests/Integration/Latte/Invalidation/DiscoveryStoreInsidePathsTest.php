@@ -24,7 +24,7 @@ final class DiscoveryStoreInsidePathsTest extends LatteInvalidationMatrixCase
 			$template = $scenario->projectRelative('shared.latte');
 			$storeFile = 'discovery/' . DiscoveryClassName::forPath($template) . '.php';
 			self::assertSame(
-				[$storeFile, 'discovery/class-index.php', 'shared.latte'],
+				[$storeFile, 'discovery/class-index.php', 'discovery/rendered-roots.php', 'shared.latte'],
 				$warm->getAnalysedFiles(),
 				$warm->getDiagnostics(),
 			);

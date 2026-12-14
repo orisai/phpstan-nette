@@ -28,7 +28,7 @@ final class EngineInvalidationTest extends LatteInvalidationMatrixCase
 						"\$engine->addFilter('fmt', static fn (string \$v): string => \$v);\n"
 						. "\$engine->addFunction('money', ['ScratchEngineHelpers', 'money']);\n",
 					),
-					'expect' => [self::orphan(), self::staticArgumentError(2, 'money')],
+					'expect' => [self::staticArgumentError(2, 'money')],
 					'reanalysed' => ['eng/a.latte', 'shared.latte'],
 				],
 				[
@@ -37,13 +37,12 @@ final class EngineInvalidationTest extends LatteInvalidationMatrixCase
 						"\$engine->addFilter('fmt', static fn (string \$v): string => \$v);\n"
 						. "\$engine->addFunction('money', static fn (string \$v): string => \$v);\n",
 					),
-					'expect' => [self::orphan()],
+					'expect' => [],
 					'reanalysed' => ['eng/a.latte', 'shared.latte'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => self::writeEngineLoader($scenario, ''),
 					'expect' => [
-						self::orphan(),
 						"eng/a.latte:1 :: orisai.nette.latte.unknownFilter :: Unknown Latte filter 'fmt'.",
 						'eng/a.latte:2 :: function.notFound :: Function money not found.',
 					],
@@ -54,15 +53,15 @@ final class EngineInvalidationTest extends LatteInvalidationMatrixCase
 						$scenario,
 						self::StaticCallables,
 					),
-					'expect' => self::seedErrors(),
+					'expect' => self::seedErrors(false),
 					'reanalysed' => ['eng/a.latte', 'shared.latte'],
 				],
 			],
-			static fn (InvalidationScenario $scenario) => $scenario->write(
-				'eng/a.latte',
-				"{='x'|fmt}\n{=money('y')}\n",
-			),
-			self::seedErrors(),
+			function (InvalidationScenario $scenario): void {
+				$scenario->write('EngControl.php', $this->controlSource('EngControl', null, 'eng/a.latte'));
+				$scenario->write('eng/a.latte', "{='x'|fmt}\n{=money('y')}\n");
+			},
+			self::seedErrors(false),
 		);
 	}
 
@@ -188,9 +187,11 @@ final class EngineInvalidationTest extends LatteInvalidationMatrixCase
 	/**
 	 * @return list<string>
 	 */
-	private static function seedErrors(): array
+	private static function seedErrors(bool $orphan = true): array
 	{
-		return [self::staticArgumentError(1, 'fmt'), self::orphan(), self::staticArgumentError(2, 'money')];
+		return $orphan
+			? [self::staticArgumentError(1, 'fmt'), self::orphan(), self::staticArgumentError(2, 'money')]
+			: [self::staticArgumentError(1, 'fmt'), self::staticArgumentError(2, 'money')];
 	}
 
 	private static function staticArgumentError(int $line, string $method): string

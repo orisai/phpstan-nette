@@ -123,6 +123,9 @@ final class TemplateTypeChecker
 	/** @var array<string, string>|null */
 	private ?array $firstLinkedTemplates = null;
 
+	/** @var array<string, list<string>>|null */
+	private ?array $uncalledRenders = null;
+
 	/** @var list<array{class: string, name: string}> */
 	private array $conventionNameSites = [];
 
@@ -186,6 +189,7 @@ final class TemplateTypeChecker
 		$this->conventionNameSites = $conventionNameSites;
 		$this->liveTemplates = null;
 		$this->firstLinkedTemplates = null;
+		$this->uncalledRenders = null;
 
 		// Collected data arrives in whatever order the workers finished in - the one input layer no
 		// canonicalization upstream of here flattens, so the output order is established here.
@@ -475,9 +479,57 @@ final class TemplateTypeChecker
 				self::ORPHAN_IDENTIFIER,
 				'No analysable render, include or layout path reaches this template file.',
 				1,
-				$this->unreachableIncludersTip($projectRelativePath),
+				$this->orphanTip($projectRelativePath),
 			),
 		];
+	}
+
+	private function orphanTip(string $projectRelativePath): ?string
+	{
+		$tips = [];
+		$methods = $this->uncalledRenders()[$projectRelativePath] ?? [];
+		if ($methods !== []) {
+			$tips[] = sprintf(
+				'It is rendered only by %s, which no call that may run enters.',
+				implode(', ', $methods),
+			);
+		}
+
+		$includers = $this->unreachableIncludersTip($projectRelativePath);
+		if ($includers !== null) {
+			$tips[] = $includers;
+		}
+
+		return $tips === [] ? null : implode(' ', $tips);
+	}
+
+	/**
+	 * @return array<string, list<string>> the methods no call that may run enters by the template they would render
+	 */
+	private function uncalledRenders(): array
+	{
+		if ($this->uncalledRenders !== null) {
+			return $this->uncalledRenders;
+		}
+
+		$renders = [];
+		foreach ($this->store->linkedClasses() as $className) {
+			$discovery = $this->recordSource()->factsFor($className)->getDiscovery();
+			foreach ($discovery === null ? [] : $discovery->getUncalledRenders() as $template => $methods) {
+				foreach ($methods as $method) {
+					$renders[$template][$method] = true;
+				}
+			}
+		}
+
+		$sorted = [];
+		foreach ($renders as $template => $methods) {
+			$methods = array_keys($methods);
+			sort($methods, SORT_STRING);
+			$sorted[$template] = $methods;
+		}
+
+		return $this->uncalledRenders = $sorted;
 	}
 
 	// Every non-discovery incoming edge of an orphan comes from a template that is itself orphaned:

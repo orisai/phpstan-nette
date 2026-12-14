@@ -19,6 +19,8 @@ use function substr;
 final class UncalledEntrySpawnTest extends BaseTestCase
 {
 
+	private const ORPHAN = 'orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.';
+
 	private const UNRELATED_IDENTIFIERS = [
 		'shipmonk.deadMethod',
 		'shipmonk.deadProperty.neverRead',
@@ -343,15 +345,7 @@ PHP;
 		$this->project->write('src/joined-typed.latte', "{\$a}{\$z}\n");
 		$this->project->write('src/joined-mixed.latte', "{\$a}{\$z}\n");
 
-		$orphan = [
-			'$a undefined',
-			'$z undefined',
-			'orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.',
-		];
-		$caller = [
-			'$templated undefined',
-			'orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.',
-		];
+		$caller = [self::ORPHAN];
 		$open = [
 			'caller' => $caller,
 			'joined-mixed' => [self::possibly(
@@ -374,8 +368,8 @@ PHP;
 		];
 		$closed = [
 			'joined-typed' => ['$z undefined'],
-			'showNever' => $orphan,
-			'showUnrelated' => $orphan,
+			'showNever' => [self::orphan('Never::showNever()')],
+			'showUnrelated' => [self::orphan('Unrelated::showUnrelated()')],
 		] + $open;
 		ksort($closed);
 
@@ -408,11 +402,7 @@ PHP;
 			'showApiParent' => ['$z undefined'],
 		];
 		$closed = [
-			'showApiOther' => [
-				'$a undefined',
-				'$z undefined',
-				'orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.',
-			],
+			'showApiOther' => [self::orphan('ApiOther::showApiOther()')],
 		] + $open;
 		ksort($closed);
 
@@ -480,7 +470,11 @@ PHP;
 			}
 
 			$file = str_replace([$this->project->path('src') . '/', '.latte'], '', $message['file']);
-			$findings[$file][] = self::summary((string) $message['identifier'], $message['message']);
+			$summary = self::summary((string) $message['identifier'], $message['message']);
+			$tip = $message['identifier'] === 'orisai.nette.latte.orphanTemplate'
+				? $this->project->tipOf($message['file'], $message['line'], $message['message'])
+				: null;
+			$findings[$file][] = $tip === null ? $summary : $summary . ' | ' . $tip;
 		}
 
 		ksort($findings);
@@ -490,6 +484,11 @@ PHP;
 		}
 
 		return $findings;
+	}
+
+	private static function orphan(string $uncalled): string
+	{
+		return self::ORPHAN . ' | It is rendered only by ' . $uncalled . ', which no call that may run enters.';
 	}
 
 	private static function possibly(string $variable, string $assigning, string $notAssigning): string

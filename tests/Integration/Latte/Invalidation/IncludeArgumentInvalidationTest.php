@@ -26,28 +26,22 @@ final class IncludeArgumentInvalidationTest extends LatteInvalidationMatrixCase
 						'inc/a.latte',
 						"{include 'b.latte', x => 'str'}\n",
 					),
-					'expect' => $this->withOrphans(
-						['a', 'b', 'c'],
-						['inc/c.latte:1 :: binaryOp.invalid :: Binary operation "+" between string and 1 results in an error.'],
-					),
+					'expect' => ['inc/c.latte:1 :: binaryOp.invalid :: Binary operation "+" between string and 1 results in an error.'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
 						'inc/a.latte',
 						"{include 'b.latte', y => 'str'}\n",
 					),
-					'expect' => $this->withOrphans(
-						['a', 'b', 'c'],
-						['inc/c.latte:1 :: variable.undefined :: Undefined variable: $x'],
-					),
+					'expect' => ['inc/c.latte:1 :: variable.undefined :: Undefined variable: $x'],
 				],
 			],
-			static function (InvalidationScenario $scenario): void {
+			function (InvalidationScenario $scenario): void {
+				$scenario->write('IncControl.php', $this->controlSource('IncControl', null, 'inc/a.latte'));
 				$scenario->write('inc/a.latte', "{include 'b.latte', x => 1}\n");
 				$scenario->write('inc/b.latte', "{include 'c.latte'}\n");
 				$scenario->write('inc/c.latte', "{\$x + 1}\n");
 			},
-			$this->withOrphans(['a', 'b', 'c']),
 		);
 	}
 

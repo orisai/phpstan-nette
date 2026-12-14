@@ -643,7 +643,6 @@ PHP);
 				'pdf/agreement-sk-2.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $signature might not be defined. | ' . $conditionally,
 				'pdf/contract-cs.latte:1 property.nonObject Cannot access property $x on string.',
 				'pdf/unrelated.latte:1 orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.',
-				'pdf/unrelated.latte:1 variable.undefined Undefined variable: $title',
 			],
 			$this->analyse(),
 		);

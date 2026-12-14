@@ -7,8 +7,8 @@ use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use function sort;
 
 // Edits on the Latte side only: a template's own declarations, and the include, extends, embed,
-// import and block edges between templates. No renderer reaches the decl/ templates, so each of
-// them is an orphan; the orphan findings are stable across every step.
+// import and block edges between templates. A scenario whose findings depend on how a template is
+// rendered gives its top template a renderer; every other template is an orphan.
 final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 {
 
@@ -37,7 +37,7 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 						"{\$s}\n",
 					),
 					'expect' => self::orphans(['includer', 'target']),
-					'reanalysed' => ['decl/target.latte'],
+					'reanalysed' => ['decl/includer.latte', 'decl/target.latte'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
@@ -66,7 +66,7 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 						'decl/local.latte',
 						"{var \$x = 'a'}\n{=strlen(\$x)}\n",
 					),
-					'expect' => self::orphans(['local', 'vartype'], [self::strlenError('vartype')]),
+					'expect' => self::orphans(['local'], [self::strlenError('vartype')]),
 					'reanalysed' => ['decl/local.latte'],
 				],
 				[
@@ -74,7 +74,7 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 						'decl/vartype.latte',
 						"{varType string \$z}\n{=strlen(\$z)}\n",
 					),
-					'expect' => self::orphans(['local', 'vartype']),
+					'expect' => self::orphans(['local']),
 					'reanalysed' => ['decl/vartype.latte'],
 				],
 				[
@@ -83,17 +83,18 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 						"{=strlen(\$z)}\n",
 					),
 					'expect' => self::orphans(
-						['local', 'vartype'],
+						['local'],
 						['decl/vartype.latte:1 :: variable.undefined :: Undefined variable: $z'],
 					),
 					'reanalysed' => ['decl/vartype.latte'],
 				],
 			],
-			static function (InvalidationScenario $scenario): void {
+			function (InvalidationScenario $scenario): void {
+				$scenario->write('VarControl.php', $this->controlSource('VarControl', null, 'decl/vartype.latte'));
 				$scenario->write('decl/local.latte', "{var \$x = 1}\n{=strlen(\$x)}\n");
 				$scenario->write('decl/vartype.latte', "{varType int \$z}\n{=strlen(\$z)}\n");
 			},
-			self::orphans(['local', 'vartype'], [self::strlenError('local'), self::strlenError('vartype')]),
+			self::orphans(['local'], [self::strlenError('local'), self::strlenError('vartype')]),
 		);
 	}
 
@@ -169,11 +170,11 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 						$scenario->write('blk/defs.latte', "{define box}<b>box</b>{/define}\n");
 						$scenario->write('blk/user.latte', "{include box}\n{include 'part.latte'}\n");
 					},
-					'expect' => self::blockErrors(1),
+					'expect' => self::blockErrors(1, ['defs']),
 					'reanalysed' => ['blk/defs.latte', 'blk/part.latte', 'blk/user.latte'],
 				],
 			],
-			static fn (InvalidationScenario $scenario) => self::seedBlocks($scenario),
+			fn (InvalidationScenario $scenario) => $this->seedBlocks($scenario),
 			self::blockErrors(null),
 		);
 	}
@@ -185,12 +186,10 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 			[
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete('blk/part.latte'),
-					'expect' => static fn (InvalidationScenario $scenario): array => self::orphans(
-						['defs', 'user'],
-						["blk/user.latte:3 :: orisai.nette.latte.unknownInclude :: Include target '"
-							. $scenario->projectRelative('blk/part.latte') . "' does not exist."],
-						'blk',
-					),
+					'expect' => static fn (InvalidationScenario $scenario): array => [
+						"blk/user.latte:3 :: orisai.nette.latte.unknownInclude :: Include target '"
+							. $scenario->projectRelative('blk/part.latte') . "' does not exist.",
+					],
 					'reanalysed' => ['blk/defs.latte', 'blk/user.latte'],
 				],
 				[
@@ -202,7 +201,7 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 					'reanalysed' => ['blk/defs.latte', 'blk/part.latte', 'blk/user.latte'],
 				],
 			],
-			static fn (InvalidationScenario $scenario) => self::seedBlocks($scenario),
+			fn (InvalidationScenario $scenario) => $this->seedBlocks($scenario),
 			self::blockErrors(null),
 		);
 	}
@@ -217,22 +216,17 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 						'decl/includer.latte',
 						"{include 'second.latte', s => 1}\n",
 					),
-					'expect' => self::orphans(
-						['includer', 'target', 'second'],
-						['decl/target.latte:1 :: variable.undefined :: Undefined variable: $s'],
-					),
+					'expect' => self::orphans(['target']),
 					'reanalysed' => ['decl/includer.latte', 'decl/second.latte', 'decl/target.latte'],
 				],
 			],
-			static function (InvalidationScenario $scenario): void {
+			function (InvalidationScenario $scenario): void {
+				$scenario->write('Includer.php', $this->controlSource('Includer', null, 'decl/includer.latte'));
 				$scenario->write('decl/includer.latte', "{include 'target.latte', s => 1}\n");
 				$scenario->write('decl/target.latte', "{\$s}\n");
 				$scenario->write('decl/second.latte', "{\$s}\n");
 			},
-			self::orphans(
-				['includer', 'target', 'second'],
-				['decl/second.latte:1 :: variable.undefined :: Undefined variable: $s'],
-			),
+			self::orphans(['second']),
 		);
 	}
 
@@ -263,7 +257,8 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 					'reanalysed' => ['ext/child.latte', 'ext/one.latte', 'ext/two.latte'],
 				],
 			],
-			static function (InvalidationScenario $scenario): void {
+			function (InvalidationScenario $scenario): void {
+				$scenario->write('ChildControl.php', $this->controlSource('ChildControl', null, 'ext/child.latte'));
 				$scenario->write('ext/child.latte', "{extends 'one.latte'}\n{block content}{\$title}{/block}\n");
 				$scenario->write('ext/one.latte', "{parameters string \$title}\n{include content}\n");
 				$scenario->write('ext/two.latte', "{parameters int \$count}\n{include content}\n");
@@ -309,26 +304,25 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
-	private static function seedBlocks(InvalidationScenario $scenario): void
+	private function seedBlocks(InvalidationScenario $scenario): void
 	{
+		$scenario->write('UserControl.php', $this->controlSource('UserControl', null, 'blk/user.latte'));
 		$scenario->write('blk/user.latte', "{import 'defs.latte'}\n{include box}\n{include 'part.latte'}\n");
 		$scenario->write('blk/defs.latte', "{define box}<b>box</b>{/define}\n");
 		$scenario->write('blk/part.latte', "<i>part</i>\n");
 	}
 
 	/**
+	 * @param list<string> $orphans
 	 * @return Closure(InvalidationScenario): list<string>
 	 */
-	private static function blockErrors(?int $unknownBoxLine): Closure
+	private static function blockErrors(?int $unknownBoxLine, array $orphans = []): Closure
 	{
 		return static fn (InvalidationScenario $scenario): array => self::orphans(
-			['defs', 'part', 'user'],
+			$orphans,
 			$unknownBoxLine === null ? [] : [
-				"blk/user.latte:$unknownBoxLine :: orisai.nette.latte.possiblyUnknownBlock :: Block 'box' might not exist. | It"
-				. " is not reachable from '" . $scenario->projectRelative(
-					'blk/user.latte',
-				) . "', and no include, layout or"
-				. ' renderer reaches the template, so the template rendering it is unknown.',
+				"blk/user.latte:$unknownBoxLine :: orisai.nette.latte.unknownBlock :: Block 'box' is not reachable from '"
+					. $scenario->projectRelative('blk/user.latte') . "'.",
 			],
 			'blk',
 		);
@@ -343,7 +337,7 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 		$requires = $layout === 'one' ? '$title (string)' : '$count (int)';
 
 		return self::orphans(
-			['child', 'one', 'two'],
+			[$unreached],
 			[
 				"ext/child.latte:1 :: orisai.nette.latte.includeMissingVariable :: Include target '"
 					. $scenario->projectRelative(
@@ -351,11 +345,6 @@ final class DeclarationInvalidationTest extends LatteInvalidationMatrixCase
 					) . "' requires variable $requires that is not provided"
 					. ' and has no default.',
 				'ext/child.latte:2 :: variable.undefined :: Undefined variable: $title',
-				"ext/$unreached.latte:2 :: orisai.nette.latte.possiblyUnknownBlock :: Block 'content' might not exist. | It is"
-					. " not reachable from '" . $scenario->projectRelative(
-						"ext/$unreached.latte",
-					) . "', and no include, layout"
-					. ' or renderer reaches the template, so the template rendering it is unknown.',
 			],
 			'ext',
 		);

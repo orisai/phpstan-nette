@@ -2174,8 +2174,17 @@ All of them need `orisai.nette.latte.enabled`; the four Latte-side ones addition
   reaches this template file.` Computed as a reachability fixpoint over the whole template graph:
   live roots are templates a PHP renderer renders, liveness propagates through
   include/import/extends/layout edges, and anything in app scope not reached is reported, with a
-  tip naming its unreachable includers when it has any. **Advisory only — see the limitations
-  below for why it is never auto-fixable.**
+  tip naming the uncalled methods rendering it (`RenderContextTracer::uncalledRenders()`, stored per renderer in
+  `DiscoveryFact`) and its unreachable includers when it has any. **Advisory only — see the limitations
+  below for why it is never auto-fixable.** A template certainly an orphan (`OrphanTemplates::isCertain()`) keeps
+  only what holds however it is rendered: its includers give it no context (`ContextResolver`), and
+  `OrphanTemplateIgnoreExtension` drops the findings an unknown renderer decides (undefined and possibly undefined
+  variables, filters, functions, tags, blocks and providers; the variables only where no `{templateType}` or
+  `{parameters}` declares the variable set). The verdict is per file, so it is decided from an over-approximation of
+  the aggregate's roots that the coordinator writes to the store (`rendered-roots.php`: every candidate file of a
+  renderer, and every template of a directory holding a convention candidate named after its class); a template
+  certain by it is an orphan for the aggregate too, and one in such a directory keeps its findings. A template tracks
+  its verdict (`LatteTemplateValueExtension::orphanKey()`), so a render added or removed re-analyses it.
 
 ### `dumpLatteDiscovery()` — discovery dump
 

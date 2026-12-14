@@ -325,6 +325,25 @@ services:
 		class: OriPhpstan\Nette\Latte\Rule\PathVariableIgnoreExtension
 		tags: [phpstan.ignoreErrorExtension]
 
+	-
+		class: OriPhpstan\Nette\Latte\Rule\OrphanTemplateIgnoreExtension
+		arguments:
+			orphans: @latteOrphanTemplates
+			universe: @latteUniverse
+			index: @latteTemplateEdgeIndex
+		tags: [phpstan.ignoreErrorExtension]
+
+	latteOrphanTemplates:
+		class: OriPhpstan\Nette\Latte\Includes\OrphanTemplates
+		arguments:
+			store: @latteDiscoveryStore
+			index: @latteTemplateEdgeIndex
+			universe: @latteUniverse
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
+			enabled: @orisai.nette.configuration::get(latte.enabled)
+			discoveryStoreEnabled: @orisai.nette.configuration::get(latte.discovery.enabled)
+		autowired: false
+
 	latteDiagnosticRule:
 		class: OriPhpstan\Nette\Latte\Rule\LatteDiagnosticRule
 		arguments:
@@ -778,6 +797,7 @@ services:
 			harvester: @latteCustomsHarvester
 			templateFactoryDefault: @latteTemplateFactoryDefaultResolver
 			harvestProblemReporter: @latteHarvestProblemReporter
+			orphans: @latteOrphanTemplates
 		tags:
 			- phpstan.resultCacheValueExtension
 
@@ -873,6 +893,7 @@ services:
 			includeIsolation: @orisai.nette.configuration::get(latte.includeIsolation)
 			factoryProvidedVars: @latteFactoryProvidedVars
 			rendererVariables: @latteRendererVariables
+			orphans: @latteOrphanTemplates
 		autowired: false
 
 	# typeStringResolver is deliberately not listed: PHPStan\PhpDoc\TypeStringResolver is a core

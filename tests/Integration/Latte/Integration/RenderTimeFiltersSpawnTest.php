@@ -340,6 +340,20 @@ PHP);
 		);
 		$this->project->write('src/price.latte', "{=money('y')}\n");
 		$this->project->write('src/other.latte', "{=money(1)}\n");
+		$this->project->write('src/PlainControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PlainControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->getTemplate()->setFile(__DIR__ . '/other.latte');
+	}
+
+}
+
+PHP);
 
 		self::assertSame(
 			[

@@ -6,8 +6,11 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Compile\DiscoveryClassName;
 use OriPhpstan\Nette\Latte\Compile\TemplateClassName;
 use Throwable;
+use function array_fill_keys;
 use function array_key_exists;
 use function array_keys;
+use function array_unique;
+use function array_values;
 use function glob;
 use function implode;
 use function is_array;
@@ -32,6 +35,8 @@ final class DiscoveryStore
 
 	private const INDEX_FILE_NAME = 'class-index.php';
 
+	private const ROOTS_FILE_NAME = 'rendered-roots.php';
+
 	private const NO_RECORDS_SALT = 'norecords';
 
 	private string $storeDirPath;
@@ -48,6 +53,9 @@ final class DiscoveryStore
 
 	/** @var array<string, string>|null */
 	private ?array $loadedRecordSalts = null;
+
+	/** @var array<string, true>|false|null */
+	private $loadedRoots = null;
 
 	public function __construct(string $storeDirPath)
 	{
@@ -113,6 +121,21 @@ final class DiscoveryStore
 		return $this->loadedIndex;
 	}
 
+	/**
+	 * @return array<string, true>|null the templates a renderer may render without a record, project-relative: an
+	 *                                  existing candidate of a renderer, and every template of a directory a convention
+	 *                                  candidate's name may be changed in; null for a store written without them
+	 */
+	public function renderedRoots(): ?array
+	{
+		if ($this->loadedRoots === null) {
+			$roots = self::loadList($this->storeDirPath . '/' . self::ROOTS_FILE_NAME);
+			$this->loadedRoots = $roots === null ? false : array_fill_keys($roots, true);
+		}
+
+		return $this->loadedRoots === false ? null : $this->loadedRoots;
+	}
+
 	// Ref-emission gate (SiteScopeStore::hasSlice() precedent): a template references its own
 	// discovery class only when the store file already exists on disk - referencing a class whose
 	// file does not exist would be a class.notFound error, never acceptable.
@@ -146,8 +169,14 @@ final class DiscoveryStore
 	 * @param array<string, list<DiscoveryRecord>> $recordsByTemplate
 	 * @param list<string> $linkedClasses
 	 * @param list<string> $materializeTemplateRels
+	 * @param list<string> $renderedRoots
 	 */
-	public function replaceWith(array $recordsByTemplate, array $linkedClasses, array $materializeTemplateRels): bool
+	public function replaceWith(
+		array $recordsByTemplate,
+		array $linkedClasses,
+		array $materializeTemplateRels,
+		array $renderedRoots = []
+	): bool
 	{
 		$merged = [];
 		foreach ($recordsByTemplate as $relPath => $records) {
@@ -198,9 +227,14 @@ final class DiscoveryStore
 			$changed = true;
 		}
 
+		$roots = array_values(array_unique($renderedRoots));
+		sort($roots, SORT_STRING);
+		self::writeListIfChanged($this->storeDirPath . '/' . self::ROOTS_FILE_NAME, $roots);
+
 		$this->loadedEntries = $entries;
 		$this->loadedIndex = $index;
 		$this->loadedRecordSalts = null;
+		$this->loadedRoots = array_fill_keys($roots, true);
 
 		return $changed;
 	}
@@ -278,6 +312,17 @@ final class DiscoveryStore
 		self::writeContents($file, $contents);
 
 		return true;
+	}
+
+	/**
+	 * @param list<string> $list
+	 */
+	private static function writeListIfChanged(string $file, array $list): void
+	{
+		$contents = self::indexFileContents($list);
+		if (!is_file($file) || FileSystem::read($file) !== $contents) {
+			self::writeContents($file, $contents);
+		}
 	}
 
 	private static function writeContents(string $file, string $contents): void
@@ -471,6 +516,37 @@ final class DiscoveryStore
 		}
 
 		return $record['view'] === null || is_string($record['view']);
+	}
+
+	/**
+	 * @return list<string>|null null for a file that does not exist or does not hold a list
+	 */
+	private static function loadList(string $file): ?array
+	{
+		if (!is_file($file)) {
+			return null;
+		}
+
+		try {
+			$data = include $file;
+		} catch (Throwable $e) {
+			return null;
+		}
+
+		if (!is_array($data)) {
+			return null;
+		}
+
+		$list = [];
+		foreach ($data as $item) {
+			if (!is_string($item)) {
+				return null;
+			}
+
+			$list[] = $item;
+		}
+
+		return $list;
 	}
 
 	/**

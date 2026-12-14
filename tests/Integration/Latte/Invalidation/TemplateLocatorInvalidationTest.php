@@ -53,7 +53,6 @@ final class TemplateLocatorInvalidationTest extends LatteInvalidationMatrixCase
 						$missing($scenario),
 						'mail/hello.latte:1 :: orisai.nette.latte.orphanTemplate :: No analysable render, include or layout path'
 							. ' reaches this template file.',
-						'mail/hello.latte:1 :: variable.undefined :: Undefined variable: $name',
 					],
 					'reanalysed' => ['Notifier.php', 'mail/hello.latte'],
 				],

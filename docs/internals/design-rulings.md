@@ -2693,6 +2693,12 @@ rule ([outside adds by instance](#outside-adds-by-instance)); Latte's details ar
 - **A call counts where its body may run**: a method only dead methods call is dead too, as is a cycle nothing else
   calls.
 - **A method no call may enter contributes nothing**, so a template only it renders is an orphan.
+- **An orphan reports only what holds however it is rendered**: the orphan finding, naming the uncalled methods
+  rendering it, and what its own source or declarations decide (syntax, unknown tags, includes and classes, the types
+  of a `{templateType}` or `{parameters}`). What a renderer decides (its variables, filters, functions, providers and
+  blocks), and what its includers pass it, is not reported: the template has no renderer, so one finding says so
+  instead of one per variable. Suppressing needs proof, so only a template the per-file verdict proves orphan is
+  quiet; a template of a directory holding a convention candidate keeps its findings.
 - **The method itself is not reported**: dead code is dead-code-detector's.
 - **Receivers are read without a scope and without PHPDoc**: an unread receiver is any object, which only keeps more
   methods alive.

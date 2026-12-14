@@ -11,7 +11,7 @@ use const SORT_STRING;
 
 /**
  * @phpstan-type ProbeShape array{path: string, kind: self::PROBE_*, result: bool|string}
- * @phpstan-type DiscoveryShape array{viewCandidates: array<array-key, list<CandidateShape>>, layoutCandidates: list<CandidateShape>, opaques: list<array{reason: string, line: int|null}>, existenceSet: list<ProbeShape>, missing: list<array{path: string, file: string, line: int, reason: string}>}
+ * @phpstan-type DiscoveryShape array{viewCandidates: array<array-key, list<CandidateShape>>, layoutCandidates: list<CandidateShape>, opaques: list<array{reason: string, line: int|null}>, existenceSet: list<ProbeShape>, missing: list<array{path: string, file: string, line: int, reason: string}>, uncalledRenders: array<string, list<string>>}
  * @phpstan-import-type CandidateShape from CandidatePath
  */
 final class DiscoveryFact
@@ -46,22 +46,30 @@ final class DiscoveryFact
 	/** @var list<array{path: string, file: string, line: int, reason: string}> */
 	private array $missing;
 
+	/** @var array<string, list<string>> */
+	private array $uncalledRenders;
+
 	/**
 	 * @param array<array-key, list<CandidatePath>> $viewCandidates
 	 * @param list<CandidatePath> $layoutCandidates
 	 * @param list<array{reason: string, line: int|null}> $opaques
 	 * @param list<ProbeShape> $existenceSet
 	 * @param list<array{path: string, file: string, line: int, reason: string}> $missing
+	 * @param array<string, list<string>> $uncalledRenders the templates the methods no call that may run enters render,
+	 *                                                     project-relative, with those methods
 	 */
 	public function __construct(
 		array $viewCandidates,
 		array $layoutCandidates,
 		array $opaques,
 		array $existenceSet,
-		array $missing = []
+		array $missing = [],
+		array $uncalledRenders = []
 	)
 	{
 		$this->missing = $missing;
+		ksort($uncalledRenders, SORT_STRING);
+		$this->uncalledRenders = $uncalledRenders;
 		ksort($viewCandidates, SORT_STRING);
 		$this->viewCandidates = $viewCandidates;
 		$this->layoutCandidates = $layoutCandidates;
@@ -101,6 +109,7 @@ final class DiscoveryFact
 			$data['opaques'],
 			$data['existenceSet'],
 			$data['missing'],
+			$data['uncalledRenders'],
 		);
 	}
 
@@ -136,6 +145,22 @@ final class DiscoveryFact
 			$this->opaques,
 			array_values($existence),
 			$this->missing,
+			$this->uncalledRenders,
+		);
+	}
+
+	/**
+	 * @param array<string, list<string>> $uncalledRenders
+	 */
+	public function withUncalledRenders(array $uncalledRenders): self
+	{
+		return new self(
+			$this->viewCandidates,
+			$this->layoutCandidates,
+			$this->opaques,
+			$this->existenceSet,
+			$this->missing,
+			$uncalledRenders,
 		);
 	}
 
@@ -163,7 +188,14 @@ final class DiscoveryFact
 			$viewCandidates[$view] = $list;
 		}
 
-		return new self($viewCandidates, $this->layoutCandidates, $this->opaques, $this->existenceSet, $this->missing);
+		return new self(
+			$viewCandidates,
+			$this->layoutCandidates,
+			$this->opaques,
+			$this->existenceSet,
+			$this->missing,
+			$this->uncalledRenders,
+		);
 	}
 
 	/**
@@ -216,7 +248,17 @@ final class DiscoveryFact
 			array_merge($this->opaques, $opaques),
 			array_values($existence),
 			array_merge($this->missing, $missing),
+			$this->uncalledRenders,
 		);
+	}
+
+	/**
+	 * @return array<string, list<string>> the templates the methods no call that may run enters render, project-relative,
+	 *                                     with those methods
+	 */
+	public function getUncalledRenders(): array
+	{
+		return $this->uncalledRenders;
 	}
 
 	/**
@@ -249,6 +291,7 @@ final class DiscoveryFact
 			'opaques' => $this->opaques,
 			'missing' => $this->missing,
 			'existenceSet' => $this->existenceSet,
+			'uncalledRenders' => $this->uncalledRenders,
 		];
 	}
 

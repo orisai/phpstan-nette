@@ -190,45 +190,69 @@ final class PhpRenderFacts
 	 */
 	public static function fromArray(array $data): self
 	{
+		// Read before any branch: a scope merge rebuilds $data, past the size PHPStan keeps the shape precise for.
+		[
+			'assignments' => $assignmentsData,
+			'setFileTargets' => $setFileTargetsData,
+			'renderSites' => $renderSitesData,
+			'templateClass' => $templateClassData,
+			'templateClassCandidates' => $templateClassCandidatesData,
+			'views' => $viewsData,
+			'mutations' => $mutationsData,
+			'filters' => $filtersData,
+			'functions' => $functionsData,
+			'readSet' => $readSetData,
+			'hasOpenViewSet' => $hasOpenViewSetData,
+			'discovery' => $discoveryData,
+			'createTemplateControl' => $createTemplateControlData,
+			'openFilterSites' => $openFilterSitesData,
+			'openFunctionSites' => $openFunctionSitesData,
+			'renderContexts' => $renderContextsData,
+			'renderTargetOpeners' => $renderTargetOpenersData,
+			'endContexts' => $endContextsData,
+			'lifecycleTraced' => $lifecycleTracedData,
+			'unsentSetups' => $unsentSetupsData,
+		] = $data;
+
 		$assignments = [];
-		foreach ($data['assignments'] as $var => $fact) {
+		foreach ($assignmentsData as $var => $fact) {
 			$assignments[$var] = AssignmentFact::fromArray($fact);
 		}
 
 		$setFileTargets = array_map(
 			static fn (array $fact): SetFileFact => SetFileFact::fromArray($fact),
-			$data['setFileTargets'],
+			$setFileTargetsData,
 		);
 
 		$renderSites = array_map(
 			static fn (array $fact): RenderSiteFact => RenderSiteFact::fromArray($fact),
-			$data['renderSites'],
+			$renderSitesData,
 		);
 
-		$templateClass = $data['templateClass'] === null ? null : TemplateClassFact::fromArray($data['templateClass']);
+		$templateClass = $templateClassData === null ? null : TemplateClassFact::fromArray($templateClassData);
 
 		$templateClassCandidates = array_map(
 			static fn (array $fact): TemplateClassFact => TemplateClassFact::fromArray($fact),
-			$data['templateClassCandidates'],
+			$templateClassCandidatesData,
 		);
 
 		$views = [];
-		foreach ($data['views'] as $name => $fact) {
+		foreach ($viewsData as $name => $fact) {
 			$views[$name] = ViewFact::fromArray($fact);
 		}
 
 		$mutations = array_map(
 			static fn (array $fact): MutationFact => MutationFact::fromArray($fact),
-			$data['mutations'],
+			$mutationsData,
 		);
 
 		$filters = [];
-		foreach ($data['filters'] as $fact) {
+		foreach ($filtersData as $fact) {
 			$filters[$fact['name']] = CallableFact::fromArray($fact);
 		}
 
 		$functions = [];
-		foreach ($data['functions'] as $fact) {
+		foreach ($functionsData as $fact) {
 			$functions[$fact['name']] = CallableFact::fromArray($fact);
 		}
 
@@ -237,28 +261,28 @@ final class PhpRenderFacts
 			$setFileTargets,
 			$templateClass,
 			$renderSites,
-			$data['readSet'],
+			$readSetData,
 			$templateClassCandidates,
 			$views,
 			$mutations,
-			$data['hasOpenViewSet'],
-			$data['discovery'] === null ? null : DiscoveryFact::fromArray($data['discovery']),
-			$data['createTemplateControl'],
+			$hasOpenViewSetData,
+			$discoveryData === null ? null : DiscoveryFact::fromArray($discoveryData),
+			$createTemplateControlData,
 			$filters,
-			$data['openFilterSites'],
+			$openFilterSitesData,
 			$functions,
-			$data['openFunctionSites'],
+			$openFunctionSitesData,
 			array_map(
 				static fn (array $context): RenderContextFact => RenderContextFact::fromArray($context),
-				$data['renderContexts'],
+				$renderContextsData,
 			),
-			$data['renderTargetOpeners'],
+			$renderTargetOpenersData,
 			array_map(
 				static fn (array $context): RenderContextFact => RenderContextFact::fromArray($context),
-				$data['endContexts'],
+				$endContextsData,
 			),
-			$data['lifecycleTraced'],
-			$data['unsentSetups'],
+			$lifecycleTracedData,
+			$unsentSetupsData,
 		);
 	}
 

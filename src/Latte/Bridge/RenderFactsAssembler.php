@@ -356,7 +356,8 @@ final class RenderFactsAssembler
 			},
 		);
 
-		$discovery = $this->withLocated($this->withRenderTargets($discovery, $presenter));
+		$discovery = $this->withLocated($this->withRenderTargets($discovery, $presenter))
+			->withUncalledRenders($this->tracer->getUncalledRenders());
 
 		$classWide = $this->tracer->getClassWide();
 

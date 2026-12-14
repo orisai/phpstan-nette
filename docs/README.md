@@ -280,7 +280,7 @@ default `open` your tests count as usage: what they add to a component is a reas
 `new Probed()` in a test makes an inject method or property of `Probed` `possiblyInjectNotConfigured`. A public method
 of a library may be called by a package depending on it, so it counts as a way to render even when nothing calls it. In
 a project it renders only where a call may reach it, counted as shipmonk/dead-code-detector counts calls. A template
-only an uncalled method renders is reported as an orphan. Mark a method another package calls `@api` (on the method,
+only an uncalled method renders is reported as an orphan, naming the method. Mark a method another package calls `@api` (on the method,
 its class or the interface declaring it), as for dead-code-detector: it stays a way to render.
 
 In a closed project a class no class of your paths extends, and a method no subclass overrides, count as `final`
@@ -2108,7 +2108,7 @@ PHPDoc of anonymous classes from a later full run.
 | Template variable or `setFile()` only on paths that redirect or send JSON or a payload (PHP side) | `orisai.nette.latte.unsentTemplateSetup` | at the write |
 | The same where a response may be the template (`sendResponse()` of a response the trace does not see render the template) (PHP side) | `orisai.nette.latte.possiblyUnsentTemplateSetup` | at the write |
 | Linked template without `{templateType}`                                 | `orisai.nette.latte.templateTypeRequired`        | needs discovery, `latte.templateTypeRequired`      |
-| Template no render, include or layout reaches                            | `orisai.nette.latte.orphanTemplate`              | needs discovery; advisory                          |
+| Template no render, include or layout reaches (its findings that depend on how it is rendered are not reported) | `orisai.nette.latte.orphanTemplate` | needs discovery; advisory |
 | `{control}`, `{link}`, `{snippet}`, … where no control renders the template | `orisai.nette.latte.providerUnavailable`       | needs discovery                                    |
 | `{control}`, `{link}`, `{snippet}`, … where one renderer gives no control, or no renderer of the template is known | `orisai.nette.latte.providerPossiblyUnavailable` | needs discovery                                  |
 | Debugging function output                                                | `orisai.nette.latte.debugDump`                   | [debugging](#latte-debugging)                      |

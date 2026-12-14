@@ -66,7 +66,6 @@ final class ScriptUnitInvalidationTest extends LatteInvalidationMatrixCase
 					'expect' => [
 						'mail.latte:1 :: orisai.nette.latte.orphanTemplate :: No analysable render, include or layout path'
 							. ' reaches this template file.',
-						'mail.latte:1 :: variable.undefined :: Undefined variable: $name',
 						self::COUNT_UNDEFINED . ' | ScratchControl::render() assigns it only after rendering the template.',
 					],
 					'reanalysed' => ['mail.latte'],

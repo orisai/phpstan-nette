@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 use Nette\Utils\Finder;
 use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyJudge;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Includes\OrphanTemplates;
 use OriPhpstan\Trace\Support\FirstPartyFileReader;
 use OriPhpstan\Trace\Support\ForkedRunner;
 use OriPhpstan\Trace\Support\SpawnedJob;
@@ -130,6 +131,7 @@ final class PreAnalysisIndexBuilder
 		$recordsByTemplate = [];
 		$linkedClasses = [];
 		$renderers = [];
+		$discovered = [];
 		$files = $this->phpFiles();
 		$classNames = $this->universe($files);
 		$scriptFiles = $this->scriptFiles($files);
@@ -155,6 +157,7 @@ final class PreAnalysisIndexBuilder
 			}
 
 			$linkedClasses[] = $className;
+			$discovered[$className] = $facts;
 			foreach (DiscoveryRecords::forClass($className, $facts) as $relPath => $records) {
 				foreach ($records as $record) {
 					$recordsByTemplate[$relPath][] = $record;
@@ -173,6 +176,7 @@ final class PreAnalysisIndexBuilder
 			}
 
 			$linkedClasses[] = $name;
+			$discovered[$name] = $facts;
 			foreach (DiscoveryRecords::forClass($name, $facts) as $relPath => $records) {
 				foreach ($records as $record) {
 					$recordsByTemplate[$relPath][] = $record;
@@ -181,7 +185,17 @@ final class PreAnalysisIndexBuilder
 		}
 
 		// Single-writer invariant: this runs once, coordinator-side, before any worker exists.
-		$this->store->replaceWith($recordsByTemplate, $linkedClasses, $this->templateRels());
+		$templates = [];
+		foreach ($this->universe->files() as $file) {
+			$templates[] = $this->universe->relativePath($file);
+		}
+
+		$this->store->replaceWith(
+			$recordsByTemplate,
+			$linkedClasses,
+			$this->templateRels(),
+			OrphanTemplates::renderedRoots($discovered, $templates),
+		);
 		if ($this->templateProperties !== null) {
 			$this->templateProperties->build($renderers, $files);
 		}

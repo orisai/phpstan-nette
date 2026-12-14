@@ -11,8 +11,6 @@ use function sort;
 final class CalledArgumentInvalidationTest extends LatteInvalidationMatrixCase
 {
 
-	private const UNDEFINED = 'inc/c.latte:1 :: variable.undefined :: Undefined variable: $y';
-
 	public function testADeclaredReturnEditReachesTheIncludedTemplate(): void
 	{
 		$this->setParameter('phpVersion', 80100);
@@ -25,11 +23,8 @@ final class CalledArgumentInvalidationTest extends LatteInvalidationMatrixCase
 						self::argsClass('array{x: string}'),
 					),
 					'expect' => self::withOrphans(
-						['a', 'b', 'c'],
-						[
-							'inc/b.latte:1 :: binaryOp.invalid :: Binary operation "+" between string and 1 results in an error.',
-							self::UNDEFINED,
-						],
+						['c'],
+						['inc/b.latte:1 :: binaryOp.invalid :: Binary operation "+" between string and 1 results in an error.'],
 					),
 					'reanalysed' => ['ScratchArgs.php', 'inc/a.latte', 'inc/b.latte'],
 				],
@@ -38,17 +33,18 @@ final class CalledArgumentInvalidationTest extends LatteInvalidationMatrixCase
 						'ScratchArgs.php',
 						self::argsClass('array{x: int}'),
 					),
-					'expect' => self::withOrphans(['a', 'b', 'c'], [self::UNDEFINED]),
+					'expect' => self::withOrphans(['c']),
 					'reanalysed' => ['ScratchArgs.php', 'inc/a.latte', 'inc/b.latte'],
 				],
 			],
-			static function (InvalidationScenario $scenario): void {
+			function (InvalidationScenario $scenario): void {
+				$scenario->write('IncControl.php', $this->controlSource('IncControl', null, 'inc/a.latte'));
 				$scenario->write('ScratchArgs.php', self::argsClass('array{x: int}'));
 				$scenario->write('inc/a.latte', "{include 'b.latte', ...ScratchArgs::args()}\n");
 				$scenario->write('inc/b.latte', "{\$x + 1}\n");
 				$scenario->write('inc/c.latte', "{\$y}\n");
 			},
-			self::withOrphans(['a', 'b', 'c'], [self::UNDEFINED]),
+			self::withOrphans(['c']),
 		);
 	}
 
@@ -76,7 +72,7 @@ PHP;
 	 * @param list<string> $errors
 	 * @return list<string>
 	 */
-	private static function withOrphans(array $templates, array $errors): array
+	private static function withOrphans(array $templates, array $errors = []): array
 	{
 		foreach ($templates as $template) {
 			$errors[] = 'inc/' . $template . '.latte:1 :: orisai.nette.latte.orphanTemplate :: '

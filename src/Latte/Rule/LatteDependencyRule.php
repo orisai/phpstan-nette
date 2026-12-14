@@ -73,6 +73,10 @@ final class LatteDependencyRule implements Rule
 			LatteTemplateValueExtension::class,
 			LatteTemplateValueExtension::harvestHostKey($relativePath),
 		);
+		$scope->trackValueDependency(
+			LatteTemplateValueExtension::class,
+			LatteTemplateValueExtension::orphanKey($relativePath),
+		);
 
 		// A template outside the analysed paths is no file PHPStan tracks: its content is a value of its readers.
 		foreach ($this->neighbourhood->outsideReads($relativePath) as $outside) {

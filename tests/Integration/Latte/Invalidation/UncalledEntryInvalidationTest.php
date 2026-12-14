@@ -23,11 +23,7 @@ final class UncalledEntryInvalidationTest extends LatteInvalidationMatrixCase
 
 	private const OTHER = 'ScratchOther.php:6 :: shipmonk.deadMethod :: Unused ScratchOther::show';
 
-	private const ORPHAN = [
-		'shown.latte:1 :: orisai.nette.latte.orphanTemplate :: No analysable render, include or layout path reaches this template file.',
-		'shown.latte:1 :: variable.undefined :: Undefined variable: $a',
-		self::UNDEFINED,
-	];
+	private const ORPHAN = 'shown.latte:1 :: orisai.nette.latte.orphanTemplate :: No analysable render, include or layout path reaches this template file.';
 
 	public function testACallAddedMovedAndDeleted(): void
 	{
@@ -56,7 +52,7 @@ final class UncalledEntryInvalidationTest extends LatteInvalidationMatrixCase
 						'scratch-caller.php',
 						self::caller('ScratchOther $shown'),
 					),
-					'expect' => self::expect([...self::ORPHAN, self::SHOWN]),
+					'expect' => self::expect([self::ORPHAN, self::SHOWN]),
 					'reanalysed' => ['ScratchShown.php', 'scratch-caller.php', 'shown.latte'],
 				],
 				[
@@ -72,7 +68,7 @@ final class UncalledEntryInvalidationTest extends LatteInvalidationMatrixCase
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->delete('scratch-caller.php'),
-					'expect' => self::expect([...self::ORPHAN, self::SHOWN, self::OTHER]),
+					'expect' => self::expect([self::ORPHAN, self::SHOWN, self::OTHER]),
 					'reanalysed' => ['ScratchShown.php', 'shown.latte'],
 				],
 			],
@@ -116,7 +112,7 @@ final class ScratchOther
 PHP);
 				$scenario->write('shown.latte', "{\$a}{\$z}\n");
 			},
-			self::expect([...self::ORPHAN, self::SHOWN, self::OTHER]),
+			self::expect([self::ORPHAN, self::SHOWN, self::OTHER]),
 		);
 	}
 
