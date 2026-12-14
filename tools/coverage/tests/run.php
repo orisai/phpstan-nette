@@ -162,6 +162,11 @@ $test('code marked untestable is no executable line; a mark without a reason fai
 	$contains('src/Ignored.php:39 marks code untestable without a reason', $failures[0]);
 });
 
+$test('two blocks in one file ignore only their own lines', static function () use ($fixtures, $same): void {
+	$result = Gaps::forFiles($fixtures, ['src/TwoBlocks.php'], []);
+	$same([16, 21, 32], $result['files']['src/TwoBlocks.php']['lines']);
+});
+
 $test('the clover report counts the lines the check counts', static function () use ($fixtures, $scratch, $same): void {
 	$executed = ['src/Ignored.php' => [10 => true, 14 => true]];
 	$files = Gaps::forFiles($fixtures, ['src/Ignored.php'], $executed)['files'];

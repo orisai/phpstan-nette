@@ -9,12 +9,15 @@ use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Case_;
 use PhpParser\Node\Stmt\Catch_;
+use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\Else_;
 use PhpParser\Node\Stmt\Finally_;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Namespace_;
+use PhpParser\Node\Stmt\Trait_;
+use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitorAbstract;
 use PhpParser\ParserFactory;
@@ -40,7 +43,9 @@ final class Gaps
 	{
 		$path = $root . '/' . $file;
 		$code = (string) file_get_contents($path);
-		$analyser = new ParsingFileAnalyser(true, false);
+		// The analyser's own reading of the marks is off: it takes the line forms only without a reason, and a
+		// `// @codeCoverageIgnoreEnd` after an unrecognised Start makes it ignore everything up to the next End.
+		$analyser = new ParsingFileAnalyser(false, false);
 		$branches = $analyser->executableLinesIn($path);
 		[$ignored, $unexplained] = self::ignored($code);
 		foreach ([...$analyser->ignoredLinesFor($path), ...$ignored] as $line) {
@@ -165,7 +170,7 @@ final class Gaps
 	/**
 	 * The lines the annotations of untestable code mark: `// @codeCoverageIgnore <reason>` after the code of a line,
 	 * `// @codeCoverageIgnoreStart <reason>` to `// @codeCoverageIgnoreEnd`, and `@codeCoverageIgnore <reason>` in the
-	 * doc comment of a function, method or class, which php-code-coverage's analyser reads.
+	 * doc comment of a function, method, class or trait, which ignores all of it as php-code-coverage does.
 	 *
 	 * @return array{list<int>, list<int>} the lines marked, the lines of annotations without a reason
 	 */
@@ -206,6 +211,25 @@ final class Gaps
 				}
 
 				$start = null;
+			}
+		}
+
+		$parser = (new ParserFactory())->createForHostVersion();
+		$nodes = $parser->parse($code);
+		if ($nodes === null) {
+			throw new RuntimeException('Unparsable code.');
+		}
+
+		$declarations = (new NodeFinder())->find($nodes, static fn (Node $node): bool => ($node instanceof Class_ && !$node->isAnonymous())
+			|| $node instanceof Trait_
+			|| $node instanceof ClassMethod
+			|| $node instanceof Function_);
+		foreach ($declarations as $declaration) {
+			$doc = $declaration->getDocComment();
+			if ($doc !== null && strpos($doc->getText(), '@codeCoverageIgnore') !== false) {
+				foreach (range($declaration->getStartLine(), $declaration->getEndLine()) as $ignoredLine) {
+					$ignored[] = $ignoredLine;
+				}
 			}
 		}
 
