@@ -13,7 +13,7 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Reports every `@form-adds` occurrence the reader refused, on any function-like, so a tag is either honoured by the
+ * Reports every `@orisai-nette-form-adds` occurrence the reader refused, on any function-like, so a tag is either honoured by the
  * model or reported here, never both and never neither.
  *
  * @implements Rule<FunctionLike>

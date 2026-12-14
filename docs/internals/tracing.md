@@ -282,8 +282,8 @@ method and covers subclasses that do not override the method, and those that do 
   nette/forms line by `NetteFormsBodyModelTest`. `SubmitButton::setValidationScope()` is not modelled: the scope it keeps
   is what the validated values of a handler read, and nette/forms 3.1 throws on a name where 3.2 reads it, so one model
   fits no line.
-- `TraceHooks::replaces()`: the forms domain answers a first-party add method with one `@form-adds` or a
-  `@form-replicator` (on the method, or on the replicator class it declares it returns:
+- `TraceHooks::replaces()`: the forms domain answers a first-party add method with one `@orisai-nette-form-adds` or a
+  `@orisai-nette-form-replicator` (on the method, or on the replicator class it declares it returns:
   `ControlAnnotationValueTypeReader::replicatorMetaForMethod()`) for which the catalog's container factory exists
   (`CatalogContainerFactories`), so the call creates the declared class under the name argument and, for a replicator,
   keeps the row factory of the tag's argument (`FormsTraceHooks::keepRowFactory()`). Pinned by
@@ -306,8 +306,8 @@ the body holding the call again with its own neutral domain and stores nothing. 
 `NetteTracing\ComponentTree\ComponentTreeTraceLabeller`, which see only the call and the method the trace resolved it
 to, never a domain's state. The domains' traces run nothing for a dump call (the core's analysis-only functions), so a
 file with dumps gives every other rule the same findings (`TraceDumpNeutralityTest`). A vendor call reads "vendor, not
-read by the dump" and a domain's label, not what the forms trace did (its `boundaryCall()` models, the `@form-*` tags,
-its open reasons).
+read by the dump" and a domain's label, not what the forms trace did (its `boundaryCall()` models, the
+`@orisai-nette-form-*` tags, its open reasons).
 
 ## Branch outcomes and statement order
 

@@ -155,7 +155,7 @@ a private method, its template has what its callers assign: a variable one calle
 not be defined, naming the latter. Tag a method that renders or passes on the template its callers give it:
 
 ```php
-/** @orisai-latte-generic-render $t */
+/** @orisai-nette-latte-generic-render $t */
 public function show(Template $t): void
 ```
 
@@ -353,7 +353,7 @@ Call the functions bare in a template, all reporting `orisai.nette.latte.debugDu
 | Tag on the engine of some paths only, or of the configured engine missing on an engine of its own | `orisai.nette.latte.possiblyUnknownMacro` | discovery |
 | Variable assigned in PHP on some paths only, by a dynamic name, or a factory variable that may be unset | `orisai.nette.latte.possiblyUndefinedVariable` | names a path lacking it; discovery |
 | Variable a caller of a generic render does not assign | `orisai.nette.latte.callerUndefinedVariable`, `orisai.nette.latte.callerPossiblyUndefinedVariable` | at the call; [generic renders](#generic-renders) |
-| Malformed `@orisai-latte-generic-render` | `orisai.nette.latte.genericRender` | |
+| Malformed `@orisai-nette-latte-generic-render` | `orisai.nette.latte.genericRender` | |
 | Typed template property not assigned on any / on some render paths (PHP) | `orisai.nette.latte.templatePropertyUninitialized`, `orisai.nette.latte.templatePropertyPossiblyUninitialized` | `checkUninitializedProperties`; discovery |
 | Typed template property rejecting a factory variable before nette/application 3.2.7 (PHP) | `orisai.nette.latte.templatePropertyFactoryTypeError` | |
 | Template object the analysis cannot follow (PHP) | `orisai.nette.latte.templatePropertiesNotFollowed` | a note |

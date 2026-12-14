@@ -184,7 +184,7 @@ final class ContainerRegistrationDetector
 	}
 
 	/**
-	 * The one registration a single form-adds tag could summarise: exactly one, not conditional, named by one of the
+	 * The one registration a single orisai-nette-form-adds tag could summarise: exactly one, not conditional, named by one of the
 	 * method's own parameters.
 	 *
 	 * @param list<DetectedRegistration> $registrations

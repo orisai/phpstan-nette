@@ -8,13 +8,13 @@ use Nette\Forms\Controls\BaseControl;
 use function PHPStan\dumpType;
 
 /**
- * @form-read-type 'a'|'b'|'c'
- * @form-write-type 'a'|'b'|'c'
+ * @orisai-nette-form-read-type 'a'|'b'|'c'
+ * @orisai-nette-form-write-type 'a'|'b'|'c'
  */
 final class EndToEndRating extends BaseControl
 {
 
-	/** @form-modifier nullable */
+	/** @orisai-nette-form-modifier nullable */
 	public function asNullable(): self
 	{
 		return $this;

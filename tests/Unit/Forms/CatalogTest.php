@@ -209,7 +209,7 @@ final class CatalogTest extends TypeInferenceTestCase
 
 		self::assertSame(CsrfProtection::class, $r['addProtection']->getControlClass());
 
-		// A plain Button stays in getValues(), typed string|null via its @form-read-type catalog entry.
+		// A plain Button stays in getValues(), typed string|null via its @orisai-nette-form-read-type catalog entry.
 		self::assertSame(ControlValueResolution::KIND_VALUE, $r['addButton']->getKind());
 		self::assertSame('string|null', $this->precise($r['addButton']->getValueType()));
 

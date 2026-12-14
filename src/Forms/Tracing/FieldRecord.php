@@ -463,7 +463,7 @@ final class FieldRecord
 	}
 
 	/**
-	 * The class a `@form-adds` tag declares for the child: it replaces the created class and the vendor factory's.
+	 * The class an `@orisai-nette-form-adds` tag declares for the child: it replaces the created class and the vendor factory's.
 	 */
 	public function withTaggedClass(string $class): self
 	{
@@ -480,7 +480,7 @@ final class FieldRecord
 	}
 
 	/**
-	 * Another method called on the control unconditionally (a modifier a catalog declares, `@form-modifier`, or one
+	 * Another method called on the control unconditionally (a modifier a catalog declares, `@orisai-nette-form-modifier`, or one
 	 * reading its type by an argument).
 	 *
 	 * @param string|null $argument the literal string of its first argument, null for none or an unknown one

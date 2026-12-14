@@ -1244,7 +1244,7 @@ final class RenderContextTracer
 
 	/**
 	 * A template object the method received in a parameter is what its callers pass, in any project: for a method whose
-	 * `@orisai-latte-generic-render` names the parameter, or one called by such methods, through those methods.
+	 * `@orisai-nette-latte-generic-render` names the parameter, or one called by such methods, through those methods.
 	 *
 	 * @return list<string>|null
 	 */

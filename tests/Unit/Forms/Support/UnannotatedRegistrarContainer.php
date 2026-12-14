@@ -45,7 +45,7 @@ final class UnannotatedRegistrarContainer extends Container
 	/**
 	 * Declared, so the tag resolves the name properly and this is never asked about.
 	 *
-	 * @form-adds $name
+	 * @orisai-nette-form-adds $name
 	 */
 	public function addDeclaredLabelled(string $label, string $name): TextInput
 	{

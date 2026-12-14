@@ -81,35 +81,35 @@ $values[$name];                    // mixed, also on an ArrayHash
 | `getValues()` in a rule callback | `orisai.nette.forms.getValuesDuringValidation` | throws; use `getUntrustedValues()` |
 | `getValues()` in `onError`, or in a handler also registered there | `orisai.nette.forms.getValuesInvalidForm`, `orisai.nette.forms.possiblyGetValuesInvalidForm` | warns on an invalid form; `onValidate` is the possible variant |
 | `createComponent*()` returning `Nette\Forms\Form` instead of a UI form | `orisai.nette.forms.createComponentNonUiForm` | signals and submission are lost |
-| Generic `add*` helper without `@form-adds` | `orisai.nette.forms.unannotatedRegistrar` | `forms.reportUnannotatedRegistrars` |
-| `@form-adds` outside a `Nette\Forms\Container` subclass | `orisai.nette.forms.outsideContainer` | |
-| `@form-adds` that does not parse | `orisai.nette.forms.malformed` | |
-| `@form-adds` naming no parameter / a parameter twice | `orisai.nette.forms.unknownParameter`, `orisai.nette.forms.duplicateParameter` | |
-| `@form-adds` class that does not exist / is no component | `orisai.nette.forms.unknownControlClass`, `orisai.nette.forms.invalidControlClass` | write it fully qualified |
-| `@form-adds` without a class and a usable return type / contradicting it | `orisai.nette.forms.missingControlClass`, `orisai.nette.forms.returnTypeContradiction` | |
+| Generic `add*` helper without `@orisai-nette-form-adds` | `orisai.nette.forms.unannotatedRegistrar` | `forms.reportUnannotatedRegistrars` |
+| `@orisai-nette-form-adds` outside a `Nette\Forms\Container` subclass | `orisai.nette.forms.outsideContainer` | |
+| `@orisai-nette-form-adds` that does not parse | `orisai.nette.forms.malformed` | |
+| `@orisai-nette-form-adds` naming no parameter / a parameter twice | `orisai.nette.forms.unknownParameter`, `orisai.nette.forms.duplicateParameter` | |
+| `@orisai-nette-form-adds` class that does not exist / is no component | `orisai.nette.forms.unknownControlClass`, `orisai.nette.forms.invalidControlClass` | write it fully qualified |
+| `@orisai-nette-form-adds` without a class and a usable return type / contradicting it | `orisai.nette.forms.missingControlClass`, `orisai.nette.forms.returnTypeContradiction` | |
 | Debugging output | `orisai.nette.forms.componentShapeDump`, `orisai.nette.forms.componentShapeAssert`, `orisai.nette.forms.formValuesDump`, `orisai.nette.forms.formValuesAssert` | [debugging](#debugging) |
 
 ## Annotations
 
-Where code alone is not enough, add a `@form-*` tag to your control, container or helper; for a class you do not own,
-to a [stub](https://phpstan.org/user-guide/stub-files) of it or a [catalog](#catalogs). Class names in tags are fully
-qualified (`use` statements do not apply).
+Where code alone is not enough, add an `@orisai-nette-form-*` tag to your control, container or helper; for a class you
+do not own, to a [stub](https://phpstan.org/user-guide/stub-files) of it or a [catalog](#catalogs). Class names in tags
+are fully qualified (`use` statements do not apply).
 
 | Tag | On | Means |
 |---|---|---|
-| `@form-read-type <type>`, `@form-write-type <type>` | control class | the value it reads, the value `setValue()` accepts |
-| `@form-modifier nullable\|required` | control method | makes the value nullable or required, like `setNullable()` |
-| `@form-read-by-arg <key>=<type>; *=<type>` | control method | the argument selects the read type; a key may be a class constant, `*` the fallback |
-| `@form-rule-cast <rule> <readType> <writeSpec>` | catalog method | the cast a validation rule applies, as `Form::Integer` makes an `int` |
-| `@form-choice single\|multi <keyType>`, `@form-choice-open <extraType>` | control class | a choice control; `setItems()` narrows to the keys, `-open` adds a type for free input |
-| `@form-replicator <factoryArgument> [ContainerClass]` | container class, `add*` method | a replicator; the 0-based position of the row factory in the `add*` method; the method's body is not followed |
-| `@form-disabler` | container method | disables every control: they are omitted from `getValues()` |
-| `@form-adds $name [ControlClass]` | method of a `Nette\Forms\Container` subclass | a generic `add*` helper registering a component under the parameter; repeatable; without a class the return type |
-| `@form-wizard [stepPrefix]` | wizard class | `createStep1()`, … are steps; `getValues()` is keyed by step number |
-| `@form-write-spec <spec>` | built-in catalog | the accepted-value spec of a Nette factory method; use `@form-write-type` for your own control |
+| `@orisai-nette-form-read-type <type>`, `@orisai-nette-form-write-type <type>` | control class | the value it reads, the value `setValue()` accepts |
+| `@orisai-nette-form-modifier nullable\|required` | control method | makes the value nullable or required, like `setNullable()` |
+| `@orisai-nette-form-read-by-arg <key>=<type>; *=<type>` | control method | the argument selects the read type; a key may be a class constant, `*` the fallback |
+| `@orisai-nette-form-rule-cast <rule> <readType> <writeSpec>` | catalog method | the cast a validation rule applies, as `Form::Integer` makes an `int` |
+| `@orisai-nette-form-choice single\|multi <keyType>`, `@orisai-nette-form-choice-open <extraType>` | control class | a choice control; `setItems()` narrows to the keys, `-open` adds a type for free input |
+| `@orisai-nette-form-replicator <factoryArgument> [ContainerClass]` | container class, `add*` method | a replicator; the 0-based position of the row factory in the `add*` method; the method's body is not followed |
+| `@orisai-nette-form-disabler` | container method | disables every control: they are omitted from `getValues()` |
+| `@orisai-nette-form-adds $name [ControlClass]` | method of a `Nette\Forms\Container` subclass | a generic `add*` helper registering a component under the parameter; repeatable; without a class the return type |
+| `@orisai-nette-form-wizard [stepPrefix]` | wizard class | `createStep1()`, … are steps; `getValues()` is keyed by step number |
+| `@orisai-nette-form-write-spec <spec>` | built-in catalog | the accepted-value spec of a Nette factory method; use `@orisai-nette-form-write-type` for your own control |
 
 ```php
-/** @form-adds $name */
+/** @orisai-nette-form-adds $name */
 public function addPhone(string $name): TextInput
 {
 	return $this->addText($name)->addRule(Form::Pattern, null, '\+?[0-9 ]+');
@@ -138,10 +138,10 @@ parameters:
 interface FormsCatalog
 {
 
-	/** @form-replicator 1 Vendor\Forms\Multiplier */
+	/** @orisai-nette-form-replicator 1 Vendor\Forms\Multiplier */
 	public function addMultiplier(): void;
 
-	/** @form-read-by-arg Vendor\Forms\DateInput::FormatObject=DateTimeImmutable; *=string */
+	/** @orisai-nette-form-read-by-arg Vendor\Forms\DateInput::FormatObject=DateTimeImmutable; *=string */
 	public function setValueFormat(): void;
 
 }
@@ -149,8 +149,9 @@ interface FormsCatalog
 
 - The built-in catalogs of nette/forms and kdyby/forms-replicator load first; declaring a method they declare,
   extending one included, is a configuration error.
-- `@form-read-type` and `@form-write-spec` entries apply only to methods `Nette\Forms\Container` declares; use catalogs
-  for `@form-rule-cast`, `@form-read-by-arg` and `@form-replicator`, and put `@form-read-type` on the control class.
+- `@orisai-nette-form-read-type` and `@orisai-nette-form-write-spec` entries apply only to methods
+  `Nette\Forms\Container` declares; use catalogs for `@orisai-nette-form-rule-cast`, `@orisai-nette-form-read-by-arg`
+  and `@orisai-nette-form-replicator`, and put `@orisai-nette-form-read-type` on the control class.
 
 ## Debugging
 

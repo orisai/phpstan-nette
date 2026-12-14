@@ -41,38 +41,38 @@ final class ControlAnnotationValueTypeReader
 
 	public const MODIFIER_REQUIRED = 'required';
 
-	private const TAG = '/@form-read-type\s+(\S+)/';
+	private const TAG = '/@orisai-nette-form-read-type\s+(\S+)/';
 
-	private const WRITE_TAG = '/@form-write-type\s+(\S+)/';
+	private const WRITE_TAG = '/@orisai-nette-form-write-type\s+(\S+)/';
 
-	private const WRITE_SPEC_TAG = '/@form-write-spec\s+(\S+)/';
+	private const WRITE_SPEC_TAG = '/@orisai-nette-form-write-spec\s+(\S+)/';
 
-	private const MODIFIER_TAG = '/@form-modifier\s+(\S+)/';
+	private const MODIFIER_TAG = '/@orisai-nette-form-modifier\s+(\S+)/';
 
-	private const READ_BY_ARG_TAG = '/@form-read-by-arg\s+(.+)/';
+	private const READ_BY_ARG_TAG = '/@orisai-nette-form-read-by-arg\s+(.+)/';
 
 	private const READ_BY_ARG_DEFAULT = '*';
 
-	private const RULE_CAST_TAG = '/@form-rule-cast\s+(\S+)\s+(\S+)\s+(\S+)/';
+	private const RULE_CAST_TAG = '/@orisai-nette-form-rule-cast\s+(\S+)\s+(\S+)\s+(\S+)/';
 
-	private const CHOICE_TAG = '/@form-choice\s+(single|multi)\s+(\S+)/';
+	private const CHOICE_TAG = '/@orisai-nette-form-choice\s+(single|multi)\s+(\S+)/';
 
-	private const CHOICE_OPEN_TAG = '/@form-choice-open\s+(\S+)/';
+	private const CHOICE_OPEN_TAG = '/@orisai-nette-form-choice-open\s+(\S+)/';
 
-	private const REPLICATOR_TAG = '/@form-replicator\s+(\d+)(?:[^\S\n]+([\\\\\w]+))?/';
+	private const REPLICATOR_TAG = '/@orisai-nette-form-replicator\s+(\d+)(?:[^\S\n]+([\\\\\w]+))?/';
 
-	private const DISABLER_TAG = '/@form-disabler\b/';
+	private const DISABLER_TAG = '/@orisai-nette-form-disabler\b/';
 
-	private const WIZARD_TAG = '/@form-wizard(?:[^\S\n]+(\w+))?/';
+	private const WIZARD_TAG = '/@orisai-nette-form-wizard(?:[^\S\n]+(\w+))?/';
 
 	private const WIZARD_DEFAULT_STEP_PREFIX = 'createStep';
 
-	public const ADDS_TAG_NAME = '@form-adds';
+	public const ADDS_TAG_NAME = '@orisai-nette-form-adds';
 
 	/**
 	 * One adds-tag occurrence opening a docblock line, capturing the whole tail for ADDS_OPERANDS to parse or reject.
 	 */
-	private const ADDS_TAG = '~^[^\S\n]*(?:/\*\*+|\*)?[^\S\n]*@form-adds(?![\w-])([^\n]*)~m';
+	private const ADDS_TAG = '~^[^\S\n]*(?:/\*\*+|\*)?[^\S\n]*@orisai-nette-form-adds(?![\w-])([^\n]*)~m';
 
 	private const ADDS_OPERANDS = '/^\$(\w+)(?:[^\S\n]+([\\\\\w]+))?$/';
 
@@ -311,7 +311,7 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The replicator an add method declares it creates with its own `@form-replicator` tag (the class the tag names, or
+	 * The replicator an add method declares it creates with its own `@orisai-nette-form-replicator` tag (the class the tag names, or
 	 * the class it declares it returns).
 	 */
 	public function replicatorMetaForMethod(MethodReflection $method): ?ReplicatorMeta
@@ -347,7 +347,7 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The replicator behind an instantiated container type: the class or an ancestor carries `@form-replicator`, or it
+	 * The replicator behind an instantiated container type: the class or an ancestor carries `@orisai-nette-form-replicator`, or it
 	 * descends from a container class declared by a catalog add method.
 	 */
 	public function replicatorMetaForContainerType(Type $controlType): ?ReplicatorMeta
@@ -431,7 +431,7 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * Whether the method is a `@form-disabler`, which disables (and so omits from getValues()) every descendant of the
+	 * Whether the method is an `@orisai-nette-form-disabler`, which disables (and so omits from getValues()) every descendant of the
 	 * container it is called on.
 	 */
 	public function isFormDisabler(string $className, string $methodName): bool
@@ -576,7 +576,7 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The whole `@form-adds` contract of one method in one pass, so an occurrence is never both used and reported.
+	 * The whole `@orisai-nette-form-adds` contract of one method in one pass, so an occurrence is never both used and reported.
 	 *
 	 * @return array{specs: list<FormAddsSpec>, violations: list<FormAddsViolation>} what the model may use, and what
 	 *     the rule must report

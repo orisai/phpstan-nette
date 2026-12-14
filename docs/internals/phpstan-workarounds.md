@@ -678,7 +678,7 @@ Behaviour the code relies on without working around it.
   children); the other levels keep what users read (`FormReplicatorTypeTest`).
 - shipmonk's `ReflectionBasedMemberUsageProvider::getUsages()` is public, so a subclass names its helpers differently.
 - A docblock tag regex is anchored to the start of a docblock line; otherwise the extension's own prose docblocks
-  match it (the `@form-*` tags are prone to it).
+  match it (the `@orisai-nette-form-*` tags are prone to it).
 - `Type::isDecimalIntegerString()` is used yes-only (`ShapePath::isRowKeyType()`). Offset existence is never answered
   `No`: core would report it a second time beside `FormShapeUnknownAccessRule`.
 - A clone expression has no throw-type extension point: `ExprHandler\CloneHandler` passes on only the throw points of
@@ -710,7 +710,7 @@ type walk joins this list with its bound:
   `__recursive<…>`, `LatteEdgeScopeCollectorTest`).
 
 `RecursiveTypesSpawnTest` passes a recursive alias through `setDefaults()`, `setDefaultValue()`, `{varType}` and
-`@form-read-type`, warm equal to cold.
+`@orisai-nette-form-read-type`, warm equal to cold.
 
 ## Seen, not worked around in code
 

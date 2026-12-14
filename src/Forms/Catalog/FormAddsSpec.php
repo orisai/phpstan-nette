@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Catalog;
 
 /**
- * One valid `@form-adds $param [ControlClass]` occurrence: the parameter carrying the component name, its position in
+ * One valid `@orisai-nette-form-adds $param [ControlClass]` occurrence: the parameter carrying the component name, its position in
  * the annotated method's own signature, and the control class the call registers.
  */
 final class FormAddsSpec

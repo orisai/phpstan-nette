@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Support;
 use Nette\Forms\Container;
 
 /**
- * @form-replicator 1
+ * @orisai-nette-form-replicator 1
  */
 final class AnnotatedReplicatorContainer extends Container
 {

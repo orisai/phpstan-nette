@@ -6,7 +6,7 @@ parameters:
 				defaultContainerClass: Nette\Forms\Container
 				reportUnannotatedRegistrars: true
 				catalogs: []
-	# Loaded even with orisai.nette.forms.enabled off: stubFiles cannot be conditional, and it only adds @form-* tags and
+	# Loaded even with orisai.nette.forms.enabled off: stubFiles cannot be conditional, and it only adds @orisai-nette-form-* tags and
 	# marks the writes of a control's value impure, which PHPStan's own memory of getValue() needs anyway.
 	stubFiles:
 		- ../stubs/forms-control-value-types.stub

@@ -393,7 +393,7 @@ final class RenderContextFact
 	}
 
 	/**
-	 * For a method rendering what its callers pass (`@orisai-latte-generic-render`), or called by such methods only,
+	 * For a method rendering what its callers pass (`@orisai-nette-latte-generic-render`), or called by such methods only,
 	 * the sites of the calls of it that may run, through those methods.
 	 *
 	 * @return list<string>|null

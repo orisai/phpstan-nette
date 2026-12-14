@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Catalog;
 
 /**
- * A reason one `@form-adds` occurrence was rejected and dropped by the reader, for the rule to report.
+ * A reason one `@orisai-nette-form-adds` occurrence was rejected and dropped by the reader, for the rule to report.
  */
 final class FormAddsViolation
 {

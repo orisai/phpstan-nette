@@ -20,7 +20,7 @@ final class SpecificFactoryBuiltForm extends Form
 	}
 
 	/**
-	 * @form-adds $name
+	 * @orisai-nette-form-adds $name
 	 */
 	public function addOnlyOne(string $name): TextInput
 	{

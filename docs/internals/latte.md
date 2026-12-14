@@ -1761,7 +1761,7 @@ the cost is one index pass over the project's files and one set lookup per conte
 
 ### Generic renders
 
-`@orisai-latte-generic-render $t` on a method says it renders, or passes on, what its callers pass in `$t`
+`@orisai-nette-latte-generic-render $t` on a method says it renders, or passes on, what its callers pass in `$t`
 ([principles.md](principles.md#generic-renders)). `GenericRenders` reads the tags with PHPStan's PHPDoc parser (a
 `GenericTagValueNode` per tag, several per docblock); `GenericRenderAnnotationRule` reports a tag naming no parameter,
 a parameter not of a `Template` type, or one the body neither renders (`render()`, `renderToString()` on it) nor passes
@@ -2136,8 +2136,8 @@ and stays correct with them:
   (`isObject()->no()`) before giving up on a compound type, so an accessory array or a recursive array alias is no
   possible container (`ClassProfilesAtomsTest`).
 - **Smoke.** `RecursiveTypesSpawnTest::testARecursiveAliasThroughEveryEntryPointEnds` passes a global recursive alias
-  through a form's defaults (`setDefaults()`, `setDefaultValue()`), a `{varType}` and a `@form-read-type` tag; on 2.4.0
-  it resolves everywhere, no recursion marker, no internal error, warm equal to cold.
+  through a form's defaults (`setDefaults()`, `setDefaultValue()`), a `{varType}` and an `@orisai-nette-form-read-type`
+  tag; on 2.4.0 it resolves everywhere, no recursion marker, no internal error, warm equal to cold.
 
 ## Bootstrap files and the parse-time lookup
 

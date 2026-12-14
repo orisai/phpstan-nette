@@ -10,7 +10,7 @@ final class FormAddsInvalid extends RawForm
 {
 
 	/**
-	 * @form-adds name
+	 * @orisai-nette-form-adds name
 	 */
 	public function addMalformed(string $name): TextInput
 	{
@@ -18,7 +18,7 @@ final class FormAddsInvalid extends RawForm
 	}
 
 	/**
-	 * @form-adds $missing
+	 * @orisai-nette-form-adds $missing
 	 */
 	public function addUnknownParameter(string $name): TextInput
 	{
@@ -26,8 +26,8 @@ final class FormAddsInvalid extends RawForm
 	}
 
 	/**
-	 * @form-adds $name
-	 * @form-adds $name
+	 * @orisai-nette-form-adds $name
+	 * @orisai-nette-form-adds $name
 	 */
 	public function addDuplicateParameter(string $name): TextInput
 	{
@@ -37,7 +37,7 @@ final class FormAddsInvalid extends RawForm
 	/**
 	 * A short class name is not resolved against this file's use statements.
 	 *
-	 * @form-adds $name TextInput
+	 * @orisai-nette-form-adds $name TextInput
 	 */
 	public function addUnqualifiedClass(string $name): void
 	{
@@ -45,7 +45,7 @@ final class FormAddsInvalid extends RawForm
 	}
 
 	/**
-	 * @form-adds $name DateTimeImmutable
+	 * @orisai-nette-form-adds $name DateTimeImmutable
 	 */
 	public function addNonComponentClass(string $name): void
 	{
@@ -53,7 +53,7 @@ final class FormAddsInvalid extends RawForm
 	}
 
 	/**
-	 * @form-adds $name Nette\Forms\Controls\TextInput
+	 * @orisai-nette-form-adds $name Nette\Forms\Controls\TextInput
 	 */
 	public function addContradictingReturnType(string $name): SelectBox
 	{
@@ -61,7 +61,7 @@ final class FormAddsInvalid extends RawForm
 	}
 
 	/**
-	 * @form-adds $name
+	 * @orisai-nette-form-adds $name
 	 */
 	public function addNoClassAnywhere(string $name): void
 	{
@@ -74,7 +74,7 @@ final class FormAddsNotAContainer
 {
 
 	/**
-	 * @form-adds $name Nette\Forms\Controls\TextInput
+	 * @orisai-nette-form-adds $name Nette\Forms\Controls\TextInput
 	 */
 	public function addThing(string $name): void
 	{
@@ -83,7 +83,7 @@ final class FormAddsNotAContainer
 }
 
 /**
- * @form-adds $name Nette\Forms\Controls\TextInput
+ * @orisai-nette-form-adds $name Nette\Forms\Controls\TextInput
  */
 function formAddsFreeFunction(string $name): void
 {

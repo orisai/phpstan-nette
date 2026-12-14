@@ -101,8 +101,9 @@ by an interface or a trait), or of a name the class does not declare, is answere
   scanned subclasses add nothing.
 - closed: the join of the concrete subclasses' forms (`TracedFormShapes::computeAbstract()`; a subclass giving no form
   is an open branch of it), joined with every class the component tree proves beside it and related to none of its
-  classes (`ReadNarrowing::widened()`): `Form{}|TextInput`. A class only the forms answer names (a `@form-adds`
-  class) is kept. A missing field is certain only where every concrete subclass gives a form lacking it.
+  classes (`ReadNarrowing::widened()`): `Form{}|TextInput`. A class only the forms answer names (a
+  `@orisai-nette-form-adds` class) is kept. A missing field is certain only where every concrete subclass gives a form
+  lacking it.
 - Fixtures `DumpTypeSubclass{Open,Closed}/MAbstractFactoryRead.php` and `MAbstractFactoryFields.php` (all forms, a
   mixed family, an interface, a trait, no concrete subclass, a subclass's own form class, a name only a subclass
   declares); `ComponentTreeParityTest` runs both project types with no parity exception for them.
@@ -230,7 +231,7 @@ existence or absence.
 - **A row segment is a definite existence claim** (Yes to PHPStan's offset-existence question), because the replicator
   creates an absent row rather than failing: true for Kdyby, whose `createComponent()` builds a container for any name
   not registered, and assumed for every other class reached through `addDynamic()`, `addMultiplier()` or a
-  `@form-replicator` tag.
+  `@orisai-nette-form-replicator` tag.
 - **An empty segment** (`'a-'`, `'-a'`, `'a--b'`, `'-'`) can never name a component, since `addComponent()` applies the
   same `NameRegexp`: `shapeInvalidComponentName`, the one path diagnostic that needs no closed shape. Without the
   shared walk the template channel resolved such a path to `Container::createComponent()`'s own type (an unmatched
@@ -500,8 +501,8 @@ any name on read.
   `ScopedSubmitter`);
 - `setDefaults()`/`setValues()` on a container: a literal array key by key, each value typed as a `setValue()`
   argument, nested arrays into containers; anything else writes an unknown value to every control below;
-- a `@form-disabler` method (every control below disabled), and any other call with its literal first argument (the
-  catalog's `@form-modifier` and read-by-argument methods);
+- an `@orisai-nette-form-disabler` method (every control below disabled), and any other call with its literal first
+  argument (the catalog's `@orisai-nette-form-modifier` and read-by-argument methods);
 - a switch argument (`setRequired`, `setNullable`, `setDisabled`, `setOmitted`, `checkDefaultValue`) PHPStan types
   `true` or `false` in first-party code switches by it; anything else that is no literal is unknown.
 
@@ -572,10 +573,10 @@ each optional. Any other loop adds each name on some paths (`LiteralLoopAddsSpaw
 
 **Container factories.** `NetteTracing\ComponentTree\ContainerFactories` is the tree's extension point for methods
 outside the component model that add a child of a known class: `Forms\Tracing\CatalogContainerFactories` answers a
-vendor method whose only `@form-adds` names a class, a catalog replicator factory (Kdyby's `addDynamic()`, also as an
-extension method, offered through the core's `TraceHooks::undeclaredCall()`), and an undeclared `add*()` whose
-`@method` returns one component class. A row factory (a closure handed to a catalog replicator method) is kept by its
-parent and name and run with a row as its first parameter (`Composer::invokeClosure()`).
+vendor method whose only `@orisai-nette-form-adds` names a class, a catalog replicator factory (Kdyby's `addDynamic()`,
+also as an extension method, offered through the core's `TraceHooks::undeclaredCall()`), and an undeclared `add*()`
+whose `@method` returns one component class. A row factory (a closure handed to a catalog replicator method) is kept by
+its parent and name and run with a row as its first parameter (`Composer::invokeClosure()`).
 
 **Kdyby's replicator code changes rows only** (`FormsTraceHooks::inKdybyReplicator()`, pinned against kdyby/forms-
 replicator 2.0 and 3.0 by `KdybyReplicatorModelTest`): what Kdyby's frames, and the vendor frames they call, hand to
@@ -812,18 +813,19 @@ component tree reads both. So:
 ## Whether a call registers a component
 
 The trace runs a first-party method's body, so whatever its name, a first-party method registers what its body
-registers (`FormAdds.php`: an untagged `attachThing('ghost')` adds `ghost`). A **`@form-adds` tag on a first-party
-method names the class, the body runs**: the child the body adds under a tagged parameter's value is of the tag's class
-where the body's class is not already it or a subclass, and keeps the modifiers the body calls (`@form-adds $name` over
-`return $this->addText($name)->setNullable();` is `string|null`, as at runtime; `FormsTraceHooks::taggedClass()`,
-`FieldRecord::withTaggedClass()`). What else the body adds is added too (`TracedTaggedForm::addNote()`'s `sneaky`), and
-a body adding nothing under the tagged parameter adds nothing. A vendor method's tag is a model of the body.
+registers (`FormAdds.php`: an untagged `attachThing('ghost')` adds `ghost`). A **`@orisai-nette-form-adds` tag on a
+first-party method names the class, the body runs**: the child the body adds under a tagged parameter's value is of the
+tag's class where the body's class is not already it or a subclass, and keeps the modifiers the body calls
+(`@orisai-nette-form-adds $name` over `return $this->addText($name)->setNullable();` is `string|null`, as at runtime;
+`FormsTraceHooks::taggedClass()`, `FieldRecord::withTaggedClass()`). What else the body adds is added too
+(`TracedTaggedForm::addNote()`'s `sneaky`), and a body adding nothing under the tagged parameter adds nothing. A vendor
+method's tag is a model of the body.
 
 A method the trace does not enter (declared outside the analysed paths) is resolved by
 `NetteEffectiveControlValueTypeResolver`, in this order:
 
 1. the catalog (`FormValueTypeCatalog`) and replicator metadata, by method name or the returned class;
-2. a `@form-adds` tag, under the parameter it names;
+2. an `@orisai-nette-form-adds` tag, under the parameter it names;
 3. the declared return type, when it names an `IComponent`: the method registered one;
 4. the body, when the declared return says the method returns no component (`void`, `null`, a scalar, a non-component
    object), read by `Graph\ContainerRegistrationDetector` (`$this[$name] = …`, `$this->addComponent(…, $name)`, an
@@ -837,19 +839,19 @@ A method the trace does not enter (declared outside the analysed paths) is resol
 | cannot be read | opens the same way |
 
 The body only ever disproves the argument-0 convention, never says which parameter names the component; that is
-`@form-adds`. An undetected registration in a package therefore still closes, a cost accepted rather than degrading
-every third-party call. `Graph\RegisteringMethodName` is the `add*` surface that registers (every `add*` but `addError`,
-`addRule`, `addCondition`, `addConditionOn`, `addFilter`, `addGroup`, plus `offsetSet`): an unknown `add*` counts, since
-treating it as something else drops a component the reader can see.
+`@orisai-nette-form-adds`. An undetected registration in a package therefore still closes, a cost accepted rather than
+degrading every third-party call. `Graph\RegisteringMethodName` is the `add*` surface that registers (every `add*` but
+`addError`, `addRule`, `addCondition`, `addConditionOn`, `addFilter`, `addGroup`, plus `offsetSet`): an unknown `add*`
+counts, since treating it as something else drops a component the reader can see.
 
 **The analysed-path line** is drawn from the config's declared `paths` with realpath containment
 (`Forms\Component\AnalysedPaths::isAnalysed()`), never from a `vendor/` spelling or PHPStan's CLI-narrowed file list,
 so a single-file or IDE run draws it where a whole-project run does.
 
 - **Inside the analysed paths** a container method registering exactly one component under a parameter without
-  `@form-adds` is `orisai.nette.forms.unannotatedRegistrar` (`UnannotatedRegistrarRule`, through the same detector):
-  the shape is right, but the registration disappears without a diagnostic the day the class moves into a package.
-  Only annotatable methods are reported (several components, a name the declaration fixes, or a conditional
+  `@orisai-nette-form-adds` is `orisai.nette.forms.unannotatedRegistrar` (`UnannotatedRegistrarRule`, through the same
+  detector): the shape is right, but the registration disappears without a diagnostic the day the class moves into a
+  package. Only annotatable methods are reported (several components, a name the declaration fixes, or a conditional
   registration are not); finality and visibility are not consulted; a trait's method is reported against the trait.
   Switched off by `orisai.nette.forms.reportUnannotatedRegistrars: false`.
 - **Outside them the tag is the only channel**: the convention is one component named by argument 0, and where the
@@ -857,11 +859,11 @@ so a single-file or IDE run draws it where a whole-project run does.
 
 **A helper with no declared return type** is read off its returns scope-free (a `new X()`, a local bound to one, a
 typed parameter, `$this`, another method's declared return), and the answer is then treated as a declared return (a
-`@form-replicator` container makes it a replicator, an annotated control brings its `@form-read-type`). PHPStan infers
-nothing from a body, so the reflected return is `mixed`. A method naming any class in its return type, precisely or
-widened to a base control, is not read this way: widening is a deliberate statement. Returns that disagree, a last
-statement that is no return, an unreadable return, or a stripped body leave the slot present, `mixed`, one
-`partiallyUnknown`.
+`@orisai-nette-form-replicator` container makes it a replicator, an annotated control brings its
+`@orisai-nette-form-read-type`). PHPStan infers nothing from a body, so the reflected return is `mixed`. A method naming
+any class in its return type, precisely or widened to a base control, is not read this way: widening is a deliberate
+statement. Returns that disagree, a last statement that is no return, an unreadable return, or a stripped body leave the
+slot present, `mixed`, one `partiallyUnknown`.
 
 **A rule aimed at "a method registering a component" requires the method to return an `IComponent`**
 (`ComponentNameRegistrationRule`: an `add*` with a `$name` parameter returning what it registered, plus
@@ -874,17 +876,23 @@ exist next to the registration error.
 
 The user-facing tags are documented in the user guide; this is how they are kept true.
 
+**Every tag of this package is prefixed `orisai-nette-`** (`@orisai-nette-form-<name>`,
+`@orisai-nette-latte-generic-render`), like its configuration keys, and has exactly one spelling: PHPStan reports a
+`@phpstan-*` tag outside its own list as unknown, and the package's own prefix collides neither with a future standard
+tag nor with another package's.
+
 **Where the vendor facts live.** Nothing is a hardcoded name switch:
 
 - the control class behind each factory is `Nette\Forms\Container::<method>()`'s declared return type, read live;
-- the read type, and for `addInteger()`/`addFloat()` the write spec, come from `@form-read-type` / `@form-write-spec`
-  tags on `Forms\Catalog\Stub\FormValueTypeCatalog`, a declaration-only interface mirroring Nette's factory names.
+- the read type, and for `addInteger()`/`addFloat()` the write spec, come from `@orisai-nette-form-read-type` /
+  `@orisai-nette-form-write-spec` tags on `Forms\Catalog\Stub\FormValueTypeCatalog`, a declaration-only interface
+  mirroring Nette's factory names.
 
 The value half is method-keyed because one class reads different things per factory (`addText()`, `addPassword()`,
 `addEmail()`, `addInteger()`, `addFloat()` all build a `TextInput`; `addUpload()` and `addMultiUpload()` an
 `UploadControl`). A catalog entry is also what makes a vendor method a value factory, as against `addContainer()`,
-`addSubmit()` and `addButton()`. `@form-write-spec` exists only for that catalog: `addInteger()` builds a `TextInput`,
-which alone would be typed `text`; user controls use `@form-write-type`.
+`addSubmit()` and `addButton()`. `@orisai-nette-form-write-spec` exists only for that catalog: `addInteger()` builds a
+`TextInput`, which alone would be typed `text`; user controls use `@orisai-nette-form-write-type`.
 
 **Why the vendor factories are not a `Nette\Forms\Container` stub** (measured):
 
@@ -911,10 +919,11 @@ reported: that is a feature request, and the control degrades meanwhile.
 
 **Stubs** (`stubs/forms-control-value-types.stub`):
 
-- `ChoiceControl` and `MultiChoiceControl` are redeclared only to carry `@form-read-type`/`@form-choice`; the stub
-  restates their vendor `@property` tags (`$items`, `$selectedItem(s)`, and nette/forms 3.2's
-  `bool|array<bool> $disabled`, accurate on 3.1 too), typed `array<int|string, mixed>` where Nette writes `array` so the
-  property itself does not trip `missingType.iterableValue`;
+- `ChoiceControl` and `MultiChoiceControl` are redeclared only to carry
+  `@orisai-nette-form-read-type`/`@orisai-nette-form-choice`; the stub restates their vendor `@property` tags (`$items`,
+  `$selectedItem(s)`, and nette/forms 3.2's `bool|array<bool> $disabled`, accurate on 3.1 too), typed
+  `array<int|string, mixed>` where Nette writes `array` so the property itself does not trip
+  `missingType.iterableValue`;
 - `SubmitButton` and `BaseControl` are not redeclared: a stub would drop their vendor `@property` tags, which differ per
   line;
 - the `setValue()` of every class declaring one is restated with its PHPDoc and `@phpstan-impure`, so PHPStan forgets
@@ -923,13 +932,13 @@ reported: that is a feature request, and the control degrades meanwhile.
 - `Nette\Forms\Container` is never stubbed (phpstan-nette owns it).
 
 **Tags read by the trace.** A tag's class is written fully qualified (a docblock tag is not resolved against `use`).
-`@form-adds` is valid only on a method declared on a `Nette\Forms\Container` subclass; an invalid occurrence is reported
-once and never used (`FormAddsAnnotationRule`, on the declaration, so an inherited tag is reported where written and an
-uncalled helper is validated too). The tag is taken as a declaration, like a return type: nothing checks it against
-the body. On a trait, omitting the class makes the tag read the declared return, which PHPStan attributes to the using
-class, so `addContainer($name): FormContainer` in the using class `FormContainer` looks fluent and is
-`missingControlClass`: a trait's tag spells the class. A chained modifier after a repeated-tag call applies to the
-returned control only.
+`@orisai-nette-form-adds` is valid only on a method declared on a `Nette\Forms\Container` subclass; an invalid
+occurrence is reported once and never used (`FormAddsAnnotationRule`, on the declaration, so an inherited tag is
+reported where written and an uncalled helper is validated too). The tag is taken as a declaration, like a return type:
+nothing checks it against the body. On a trait, omitting the class makes the tag read the declared return, which PHPStan
+attributes to the using class, so `addContainer($name): FormContainer` in the using class `FormContainer` looks fluent
+and is `missingControlClass`: a trait's tag spells the class. A chained modifier after a repeated-tag call applies to
+the returned control only.
 
 **User catalogs** (`orisai.nette.forms.catalogs`) are classes the reader reads like the vendor catalog; their identity
 rotates the store ([The shape store](#the-shape-store)).
@@ -1059,7 +1068,7 @@ With `setRequired()` a closed single choice drops `null` and a closed multi choi
   backing values, keeping the `null` and `''` an empty optional control skips the rule with; a multi choice narrows its
   items. An int-backed enum also admits a numeric string (`Validator::validateEnum()` reads a string through
   `FILTER_VALIDATE_INT`).
-- `@form-rule-cast` on `FormRuleTypeCatalog` teaches a rule its cast.
+- `@orisai-nette-form-rule-cast` on `FormRuleTypeCatalog` teaches a rule its cast.
 - A control named as a condition's target (`addConditionOn($has, …)`) is only read: it keeps its slot typed, and a
   helper returning a pulled-out control used there leaves the form closed.
 
@@ -1154,7 +1163,7 @@ out of the validation scope of a button that may have submitted, an open shape).
 - `addContainer('a')` as a whole statement drops the reference: nothing can add to it, so it stays closed and empty and
   `$form['a']['nope']` is reported.
 
-**Replicators** (Kdyby's `addDynamic`, contributte's `addMultiplier`, a `@form-replicator` class, `FormReplicatorCatalog`).
+**Replicators** (Kdyby's `addDynamic`, contributte's `addMultiplier`, an `@orisai-nette-form-replicator` class, `FormReplicatorCatalog`).
 
 - **A name the replicator's own children lack is a row.** Kdyby's `createComponent()` creates a row for every name
   Nette's name pattern accepts, attached or not, decimal or not, before or after `createDefault()` (the factory is a
@@ -1199,9 +1208,9 @@ out of the validation scope of a button that may have submitted, an open shape).
   control exists as a component: reaching it is not reading its value.
 - A test double's `addDynamic()` override names the replicator subclass it declares.
 
-**Wizards** (`@form-wizard`, `WizardMeta`, `WizardGetValuesDynamicReturnTypeExtension`): `getValues()` is keyed by step
-number, each optional; the steps come from the class's own `createStep<N>()` methods (or the tag's prefix), so a wizard
-needs no add-site handling and is projected wherever reached.
+**Wizards** (`@orisai-nette-form-wizard`, `WizardMeta`, `WizardGetValuesDynamicReturnTypeExtension`): `getValues()` is
+keyed by step number, each optional; the steps come from the class's own `createStep<N>()` methods (or the tag's
+prefix), so a wizard needs no add-site handling and is projected wherever reached.
 
 **Non-form subcomponents** of a form are known children of their declared type with an unknown value.
 
@@ -1563,8 +1572,8 @@ keep a shape whose input is gone and swallow real errors.
 Every consumer reading a shape therefore runs inside `DependencyRecorder::track()` (through
 `FormShapeCache::trackDependencies()`, `ContainerModel::trackDependencies()` or
 `ControlAnnotationValueTypeReader::trackDependencies()`): the type extensions, the dump/assert describers, the
-mapped-type, `@form-adds` and registrar rules, and the bridge's form-macro typing. Everything recorded into the frame
-becomes a value dependency of the analysed file (`FormsValueExtension`):
+mapped-type, `@orisai-nette-form-adds` and registrar rules, and the bridge's form-macro typing. Everything recorded into
+the frame becomes a value dependency of the analysed file (`FormsValueExtension`):
 
 - a **file** the computation parsed or reflected (`RecordingParser`, `ShapeDependencyCollector`,
   `ChoiceItemKeyResolver`, the catalog reader, the class trackers), keyed `FormsValueExtension::sourceKey()` and valued

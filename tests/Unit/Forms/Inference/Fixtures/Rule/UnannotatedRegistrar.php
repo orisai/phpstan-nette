@@ -11,7 +11,7 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\RawForm;
  * The nag discriminator, both arms.
  *
  * Everything above the divider is a generic adder — one component, named by one of the method's own
- * parameters, reached unconditionally — which is exactly what a single @form-adds tag can describe,
+ * parameters, reached unconditionally — which is exactly what a single @orisai-nette-form-adds tag can describe,
  * so the rule asks for one. Everything below it is a build method by the same test: several
  * components, a name the declaration already fixes, a registration some path skips, or no
  * registration on `$this` at all. Extraction into a package loses information there too, but no tag
@@ -56,7 +56,7 @@ final class UnannotatedRegistrar extends RawForm
 	// ---- silent from here on ----
 
 	/**
-	 * @form-adds $name
+	 * @orisai-nette-form-adds $name
 	 */
 	public function addDeclared(string $name): TextInput
 	{

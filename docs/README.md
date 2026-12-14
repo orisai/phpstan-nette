@@ -188,10 +188,10 @@ parameters:
 					fromTests: null
 ```
 
-- `forms.enabled` – form shapes, their typing and every Forms rule (the stub adding `@form-read-type` to Nette's
-  controls stays loaded)
+- `forms.enabled` – form shapes, their typing and every Forms rule (the stub adding `@orisai-nette-form-read-type` to
+  Nette's controls stays loaded)
 - `forms.defaultContainerClass` – the class of a nested container whose `add*` method does not tell it
-- `forms.reportUnannotatedRegistrars` – asks for `@form-adds` on a generic `add*` helper
+- `forms.reportUnannotatedRegistrars` – asks for `@orisai-nette-form-adds` on a generic `add*` helper
   ([annotations](forms.md#annotations))
 - `forms.catalogs` – interfaces describing third-party controls and methods ([catalogs](forms.md#catalogs))
 - `component.enabled` – component attachment and the component tree: non-nullable `getPresenter()`/`getForm()` and

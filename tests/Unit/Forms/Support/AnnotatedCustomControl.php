@@ -5,25 +5,25 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Support;
 use Nette\Forms\Controls\BaseControl;
 
 /**
- * @form-read-type 'a'|'b'|'c'
- * @form-write-type 'a'|'b'|'c'
+ * @orisai-nette-form-read-type 'a'|'b'|'c'
+ * @orisai-nette-form-write-type 'a'|'b'|'c'
  */
 final class AnnotatedCustomControl extends BaseControl
 {
 
-	/** @form-modifier nullable */
+	/** @orisai-nette-form-modifier nullable */
 	public function asNullable(): self
 	{
 		return $this;
 	}
 
-	/** @form-modifier required */
+	/** @orisai-nette-form-modifier required */
 	public function asRequired(): self
 	{
 		return $this;
 	}
 
-	/** @form-modifier bogus */
+	/** @orisai-nette-form-modifier bogus */
 	public function unknownEffect(): self
 	{
 		return $this;

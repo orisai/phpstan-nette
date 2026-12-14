@@ -49,7 +49,7 @@ final class InvalidationControlsTest extends FormsInvalidationMatrixCase
 	}
 
 	/**
-	 * Doc comments are IN a shape source's digest - `@form-*` annotations and PHPDoc types are shape
+	 * Doc comments are IN a shape source's digest - `@orisai-nette-form-*` annotations and PHPDoc types are shape
 	 * inputs - with their whitespace collapsed; the bound is 2, as a changed PHPDoc moves an exported node.
 	 */
 	public function testDocCommentReindentInAFormBearingFile(): void

@@ -84,7 +84,7 @@ final class NetteEffectiveControlValueTypeResolver
 			return new ControlValueResolution(ControlValueResolution::KIND_UNKNOWN_TYPE, null, []);
 		}
 
-		// A `@form-adds` class beats every reading below; only the first occurrence answers, further ones are separate
+		// An `@orisai-nette-form-adds` class beats every reading below; only the first occurrence answers, further ones are separate
 		// registrations resolved by the summary factory.
 		$specs = $trustReceiverReflection ? $this->addsSpecs($methodName, $receiverType, $scope) : [];
 		if (isset($specs[0]) && $specs[0]->getControlClass() !== null) {
@@ -176,7 +176,7 @@ final class NetteEffectiveControlValueTypeResolver
 	}
 
 	/**
-	 * The valid `@form-adds` occurrences of the method the receiver dispatches to, so an override's own tag wins.
+	 * The valid `@orisai-nette-form-adds` occurrences of the method the receiver dispatches to, so an override's own tag wins.
 	 *
 	 * @return list<FormAddsSpec> in docblock order
 	 */

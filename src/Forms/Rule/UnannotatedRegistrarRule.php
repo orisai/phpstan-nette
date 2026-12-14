@@ -18,7 +18,7 @@ use PHPStan\Type\ObjectType;
 
 /**
  * Reports a container method in the analysed paths registering exactly one component under one of its own parameters
- * without a `@form-adds` tag, which the walk loses once the class leaves the analysed paths.
+ * without an `@orisai-nette-form-adds` tag, which the walk loses once the class leaves the analysed paths.
  *
  * @implements Rule<ClassMethod>
  */

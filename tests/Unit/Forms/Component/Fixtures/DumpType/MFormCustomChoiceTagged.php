@@ -8,9 +8,9 @@ use Nette\Forms\Controls\BaseControl;
 use function PHPStan\dumpType;
 
 /**
- * @form-read-type int|string|null
- * @form-choice single int
- * @form-choice-open string
+ * @orisai-nette-form-read-type int|string|null
+ * @orisai-nette-form-choice single int
+ * @orisai-nette-form-choice-open string
  */
 final class TaggedOpenRating extends BaseControl
 {
@@ -18,8 +18,8 @@ final class TaggedOpenRating extends BaseControl
 }
 
 /**
- * @form-read-type string|null
- * @form-choice single string
+ * @orisai-nette-form-read-type string|null
+ * @orisai-nette-form-choice single string
  */
 final class TaggedClosedString extends BaseControl
 {
@@ -27,9 +27,9 @@ final class TaggedClosedString extends BaseControl
 }
 
 /**
- * @form-read-type list<int|string>
- * @form-choice multi int
- * @form-choice-open string
+ * @orisai-nette-form-read-type list<int|string>
+ * @orisai-nette-form-choice multi int
+ * @orisai-nette-form-choice-open string
  */
 final class TaggedOpenTags extends BaseControl
 {

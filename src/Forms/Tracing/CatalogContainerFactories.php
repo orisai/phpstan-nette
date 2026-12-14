@@ -17,7 +17,7 @@ use function strtolower;
 
 /**
  * The factories of form containers the Forms catalog declares, for a body the trace does not follow (a vendor
- * `@form-adds` method naming a class, a catalog replicator factory, an `add*()` `@method` returning a component class).
+ * `@orisai-nette-form-adds` method naming a class, a catalog replicator factory, an `add*()` `@method` returning a component class).
  */
 final class CatalogContainerFactories implements ContainerFactories
 {

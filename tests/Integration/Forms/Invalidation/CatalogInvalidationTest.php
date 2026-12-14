@@ -54,7 +54,7 @@ final class CatalogInvalidationTest extends FormsInvalidationMatrixCase
 interface ScratchRuleCatalog
 {
 
-	/** @form-rule-cast scratchRule $cast */
+	/** @orisai-nette-form-rule-cast scratchRule $cast */
 	public function scratchRule(): void;
 
 }

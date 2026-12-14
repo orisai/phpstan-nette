@@ -51,7 +51,7 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:139:captured-viaCapture' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:141:arrayCallable-viaHandler' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:144:onControl-viaButton' => 'TextInput ->  maybe',
-		// A child a `@form-adds` tag names the class of: the Forms trace takes the tag's class, the tree the class the
+		// A child an `@orisai-nette-form-adds` tag names the class of: the Forms trace takes the tag's class, the tree the class the
 		// tagged body creates.
 		'Unit/Forms/Component/Fixtures/DumpType/MFormAddsTagKeepsBodyModifiers.php:90:form-note' => 'TextArea -> TextInput happens',
 		'Unit/Forms/Component/Fixtures/DumpType/MFormAddsTagKeepsBodyModifiers.php:91:form-two' => 'SelectBox -> TextInput happens',

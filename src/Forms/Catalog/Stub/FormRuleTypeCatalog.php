@@ -5,10 +5,10 @@ namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 interface FormRuleTypeCatalog
 {
 
-	/** @form-rule-cast :integer int integer */
+	/** @orisai-nette-form-rule-cast :integer int integer */
 	public function integer(): void;
 
-	/** @form-rule-cast :float float float */
+	/** @orisai-nette-form-rule-cast :float float float */
 	public function float(): void;
 
 }

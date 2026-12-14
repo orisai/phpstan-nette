@@ -198,8 +198,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a form built outside them keeps its declared types
 - Forms: `$control->getValue()` of a control no shape knows typed by its class, and narrowed by `isFilled()`; a write of
   a control's value forgets what PHPStan remembered of it
-- Forms: `@form-adds` and the other annotations for your own controls and `add*` helpers, checked by their own rules
-  (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`)
+- Forms: `@orisai-nette-form-adds` and the other annotations for your own controls and `add*` helpers, checked by their
+  own rules (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`); every tag
+  of the package is prefixed `orisai-nette-`, like its configuration keys
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
 - Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
 - Tracing: the tracing core is the package orisai/phpstan-trace (`OriPhpstan\Trace\`), which this one requires; without
@@ -394,9 +395,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   assigns and another does not possibly undefined, naming the latter; one no caller assigns undefined) where every call
   that may enter it is a direct one the analysis follows (a same-named call on a receiver of an unrelated class, or in
   a method nothing reachable calls, is none), through any number of methods whose
-  `@orisai-latte-generic-render $parameter` says they render or pass on what their callers pass; in an open project
-  such a method's template keeps its findings and each call passing it a template reports at the call the variables
-  the template reads that it does not assign (`orisai.nette.latte.callerUndefinedVariable`,
+  `@orisai-nette-latte-generic-render $parameter` says they render or pass on what their callers pass; in an open
+  project such a method's template keeps its findings and each call passing it a template reports at the call the
+  variables the template reads that it does not assign (`orisai.nette.latte.callerUndefinedVariable`,
   `orisai.nette.latte.callerPossiblyUndefinedVariable`), and a tag naming no template parameter the method renders or
   passes on is `orisai.nette.latte.genericRender`; a class taking a template parameter is analysed wherever it is
   declared (before, only in a file creating a template or a Latte engine); in a closed project, and for a private
@@ -469,7 +470,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   in full to compare; a model
   stands in for the body it replaces (a model of your method is your code, the replaced body no longer counts) and
   states what is uncertain with `maybe()`, `anyName()` and `unread()` of `OriPhpstan\Trace\Model`; an add
-  method tagged `@form-adds` or `@form-replicator` (or returning a tagged replicator class) is read as its tag says
+  method tagged `@orisai-nette-form-adds` or `@orisai-nette-form-replicator` (or returning a tagged replicator class) is
+  read as its tag says
 - Tracing: the build before the analysis computes the Latte facts of a first run in forked workers
   (`orisai.trace.buildWorkers`, as many as PHPStan's parallel analysis by default), and where PHP cannot fork, in
   subprocesses booting the main process's container, the paths of its command line included
@@ -544,12 +546,13 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Forms: the Latte pairing reads the traced form of a component whether it is open or closed; the trace answers an
   open form where a factory returns a value of unknown origin, reads Kdyby's `setFactory()`, a string written to a
   nullable text control back non-empty and the declared class of an object of unknown origin a write adds; a
-  first-party method tagged `@form-adds` is traced through its body, the child added under a tagged parameter taking
-  the tag's class and the body's modifiers; the trace answers a component that is no form with its class (open), a
-  path through one with that class's answer, and omits `Form::addProtection()`'s token from the values; a shape lists
-  the names only code outside the builder adds by a hand-over or an element write (`FormShape::getOutsideNames()`)
+  first-party method tagged `@orisai-nette-form-adds` is traced through its body, the child added under a tagged
+  parameter taking the tag's class and the body's modifiers; the trace answers a component that is no form with its
+  class (open), a path through one with that class's answer, and omits `Form::addProtection()`'s token from the values;
+  a shape lists the names only code outside the builder adds by a hand-over or an element write
+  (`FormShape::getOutsideNames()`)
 - Tracing: `TraceHooks::replaces()` answers a first-party method in place of its body (the forms domain for a
-  method returning a `@form-replicator` only); a model's frame keeps the
+  method returning an `@orisai-nette-form-replicator` only); a model's frame keeps the
   standing of the body it replaces (`Frame::getStandingFile()`); the add index reads a first-party class's model
   instead of the bodies it replaces (`Component\Adds\ReplacedBodies`)
 - Components: the workers send which methods of their classes only a visible call can enter, the method names each

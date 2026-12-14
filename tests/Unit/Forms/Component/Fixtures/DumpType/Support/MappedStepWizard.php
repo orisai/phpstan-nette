@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\Support;
 use Nette\Application\UI\Form;
 
 /**
- * @form-wizard
+ * @orisai-nette-form-wizard
  */
 final class MappedStepWizard extends Wizard
 {

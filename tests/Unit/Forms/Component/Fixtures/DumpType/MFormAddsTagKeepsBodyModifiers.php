@@ -12,7 +12,7 @@ final class MFormAddsTagKeepsBodyModifiersForm extends Form
 {
 
 	/**
-	 * @form-adds $name
+	 * @orisai-nette-form-adds $name
 	 */
 	public function addNullableText(string $name, string $label): TextInput
 	{
@@ -20,7 +20,7 @@ final class MFormAddsTagKeepsBodyModifiersForm extends Form
 	}
 
 	/**
-	 * @form-adds $name Nette\Forms\Controls\TextArea
+	 * @orisai-nette-form-adds $name Nette\Forms\Controls\TextArea
 	 */
 	public function addNote(string $name): void
 	{
@@ -28,8 +28,8 @@ final class MFormAddsTagKeepsBodyModifiersForm extends Form
 	}
 
 	/**
-	 * @form-adds $first Nette\Forms\Controls\TextInput
-	 * @form-adds $second Nette\Forms\Controls\SelectBox
+	 * @orisai-nette-form-adds $first Nette\Forms\Controls\TextInput
+	 * @orisai-nette-form-adds $second Nette\Forms\Controls\SelectBox
 	 */
 	public function addPair(string $first, string $second): void
 	{

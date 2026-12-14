@@ -9,8 +9,8 @@ use Nette\Utils\ArrayHash;
 use function PHPStan\dumpType;
 
 /**
- * @form-read-type string
- * @form-write-type string
+ * @orisai-nette-form-read-type string
+ * @orisai-nette-form-write-type string
  */
 final class ModeControl extends BaseControl
 {
@@ -19,7 +19,7 @@ final class ModeControl extends BaseControl
 
 	public const ModeJson = 'json';
 
-	/** @form-read-by-arg Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\ModeControl::ModeInt=int; Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\ModeControl::ModeJson=array<string, mixed>; *=string */
+	/** @orisai-nette-form-read-by-arg Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\ModeControl::ModeInt=int; Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\ModeControl::ModeJson=array<string, mixed>; *=string */
 	public function withMode(string $mode): self
 	{
 		return $this;

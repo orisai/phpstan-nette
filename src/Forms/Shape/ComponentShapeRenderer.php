@@ -56,7 +56,7 @@ final class ComponentShapeRenderer
 	}
 
 	/**
-	 * A @form-wizard component: a block of step members, each its step number mapped to the
+	 * An @orisai-nette-form-wizard component: a block of step members, each its step number mapped to the
 	 * step form's shape (a step that could not be shaped is *mixed*).
 	 *
 	 * @param array<int, FormShape|null> $steps

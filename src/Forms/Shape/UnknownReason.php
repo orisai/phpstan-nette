@@ -36,7 +36,7 @@ final class UnknownReason
 	public const REBIND_UNPROVEN = 'rebind_unproven';
 
 	/**
-	 * A vendor registering method without a `@form-adds` tag whose body refutes the naming convention (one component,
+	 * A vendor registering method without an `@orisai-nette-form-adds` tag whose body refutes the naming convention (one component,
 	 * named by the call's first argument).
 	 */
 	public const UNANNOTATED_REGISTRAR = 'unannotated_registrar';

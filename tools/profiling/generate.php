@@ -72,7 +72,7 @@ trait SharedMethods
 	 * @param callable(AppContainer): void $factory
 	 * @param int<0, max> $createDefault
 	 *
-	 * @form-adds $name Gen\Forms\AppReplicator
+	 * @orisai-nette-form-adds $name Gen\Forms\AppReplicator
 	 */
 	public function addDynamic(string $name, callable $factory, int $createDefault = 0, bool $forceDefault = false): AppReplicator
 	{
@@ -86,7 +86,7 @@ trait SharedMethods
 	/**
 	 * @param string|\Stringable|null $caption
 	 *
-	 * @form-adds $name
+	 * @orisai-nette-form-adds $name
 	 */
 	public function addSubmit(string $name, $caption = null, ?\Closure $onSubmit = null): AppSubmitButton
 	{
@@ -99,7 +99,7 @@ trait SharedMethods
 	}
 
 	/**
-	 * @form-disabler
+	 * @orisai-nette-form-disabler
 	 */
 	public function setDisabled(): void
 	{

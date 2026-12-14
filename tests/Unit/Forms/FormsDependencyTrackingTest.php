@@ -169,13 +169,13 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 
 		FileSystem::write(
 			$file,
-			"<?php\n/**\n * @form-adds \$name\n */\nfunction a(\$form) { \$form->addText('x'); }\n",
+			"<?php\n/**\n * @orisai-nette-form-adds \$name\n */\nfunction a(\$form) { \$form->addText('x'); }\n",
 		);
 		$original = $this->extension()->getValue($key);
 
 		FileSystem::write(
 			$file,
-			"<?php\n\t/**\n\t * @form-adds \$name\n\t */\n// a comment\nfunction a(\$form)\n{\n\t\$form->addText('x'); /* another */\n}\n",
+			"<?php\n\t/**\n\t * @orisai-nette-form-adds \$name\n\t */\n// a comment\nfunction a(\$form)\n{\n\t\$form->addText('x'); /* another */\n}\n",
 		);
 		self::assertSame(
 			$original,
@@ -185,13 +185,13 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 
 		FileSystem::write(
 			$file,
-			"<?php\n/**\n * @form-adds \$name\n */\nfunction a(\$form) { \$form->addText('y'); }\n",
+			"<?php\n/**\n * @orisai-nette-form-adds \$name\n */\nfunction a(\$form) { \$form->addText('y'); }\n",
 		);
 		self::assertNotSame($original, $this->extension()->getValue($key));
 
 		FileSystem::write(
 			$file,
-			"<?php\n/**\n * @form-adds \$label\n */\nfunction a(\$form) { \$form->addText('x'); }\n",
+			"<?php\n/**\n * @orisai-nette-form-adds \$label\n */\nfunction a(\$form) { \$form->addText('x'); }\n",
 		);
 		self::assertNotSame($original, $this->extension()->getValue($key), 'a doc comment tag is shape content');
 

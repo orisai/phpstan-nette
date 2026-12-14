@@ -5450,7 +5450,7 @@
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\CatalogContainerFactories::concrete#a9fea54099",
 			"class": "missing-test",
-			"reason": "CatalogContainerFactories::concrete(): a container method tagged `@form-replicator 0 \\Missing\\Cls` (or the tag on a method returning no component class), so the declared container class is null/unknown",
+			"reason": "CatalogContainerFactories::concrete(): a container method tagged `@orisai-nette-form-replicator 0 \\Missing\\Cls` (or the tag on a method returning no component class), so the declared container class is null/unknown",
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Forms/Tracing/CatalogContainerFactories.php:97-97"
@@ -5590,7 +5590,7 @@
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\FormsTraceHooks::boundString#43305f2e89",
 			"class": "missing-test",
-			"reason": "boundString(): a `@form-adds` method traced where its name parameter has no bound argument (the tagged method itself as the trace entry)",
+			"reason": "boundString(): an `@orisai-nette-form-adds` method traced where its name parameter has no bound argument (the tagged method itself as the trace entry)",
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Forms/Tracing/FormsTraceHooks.php:369-369"
@@ -5745,7 +5745,7 @@
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\FormsTraceHooks::taggedChild#476c7ff45e",
 			"class": "missing-test",
-			"reason": "taggedChild(): a `@form-adds $name Cls` method whose name parameter is not bound to a literal (called with a variable/expression, or traced as the entry)",
+			"reason": "taggedChild(): an `@orisai-nette-form-adds $name Cls` method whose name parameter is not bound to a literal (called with a variable/expression, or traced as the entry)",
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Forms/Tracing/FormsTraceHooks.php:344-344"
@@ -5753,7 +5753,7 @@
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\FormsTraceHooks::taggedChild#b4be39c89f",
 			"class": "missing-test",
-			"reason": "taggedChild(): a `@form-adds` body that adds an instance of the tagged class itself (`$this[$name] = new TaggedControl()`), so the held child is already that class",
+			"reason": "taggedChild(): an `@orisai-nette-form-adds` body that adds an instance of the tagged class itself (`$this[$name] = new TaggedControl()`), so the held child is already that class",
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Forms/Tracing/FormsTraceHooks.php:351-351"

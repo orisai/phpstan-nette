@@ -13,7 +13,7 @@ final class FormAddsForm extends RawForm
 {
 
 	/**
-	 * @form-adds $name
+	 * @orisai-nette-form-adds $name
 	 */
 	public function addThing(string $name): TextInput
 	{
@@ -23,7 +23,7 @@ final class FormAddsForm extends RawForm
 	/**
 	 * The name is NOT argument 0. Without the tag the walk reads the label as the component name.
 	 *
-	 * @form-adds $name
+	 * @orisai-nette-form-adds $name
 	 */
 	public function addLabelled(string $label, string $name): TextInput
 	{
@@ -33,7 +33,7 @@ final class FormAddsForm extends RawForm
 	/**
 	 * The method does not return the control, so the class can only come from the tag.
 	 *
-	 * @form-adds $name Nette\Forms\Controls\TextArea
+	 * @orisai-nette-form-adds $name Nette\Forms\Controls\TextArea
 	 */
 	public function addAttached(string $name): void
 	{
@@ -44,7 +44,7 @@ final class FormAddsForm extends RawForm
 	 * The tag names exactly what the return type already names. Spelling the class out is a
 	 * redundancy, not a second meaning, so this must resolve identically to addThing().
 	 *
-	 * @form-adds $name Nette\Forms\Controls\TextInput
+	 * @orisai-nette-form-adds $name Nette\Forms\Controls\TextInput
 	 */
 	public function addRedundantlyClassed(string $name): TextInput
 	{
@@ -52,9 +52,9 @@ final class FormAddsForm extends RawForm
 	}
 
 	/**
-	 * A docblock that merely NAMES the tag does not carry it. This method mentions @form-adds in the
+	 * A docblock that merely NAMES the tag does not carry it. This method mentions @orisai-nette-form-adds in the
 	 * middle of a sentence, and the next line opens with a quoted one:
-	 * `@form-adds` is read only where it opens a line as a tag, not where prose discusses it.
+	 * `@orisai-nette-form-adds` is read only where it opens a line as a tag, not where prose discusses it.
 	 *
 	 * Without that anchoring the extension's own source — which documents the tag at length — reports
 	 * itself, which is exactly what happened before this fixture existed.
@@ -68,7 +68,7 @@ final class FormAddsForm extends RawForm
 	 * Presence is still decided by the add* NAME, which this method does not have, so a perfectly
 	 * valid tag registers nothing here: the tag supplies the class axis only.
 	 *
-	 * @form-adds $name Nette\Forms\Controls\TextInput
+	 * @orisai-nette-form-adds $name Nette\Forms\Controls\TextInput
 	 */
 	public function attachThing(string $name): void
 	{
@@ -78,8 +78,8 @@ final class FormAddsForm extends RawForm
 	/**
 	 * One call, two components, under distinct name parameters.
 	 *
-	 * @form-adds $first Nette\Forms\Controls\TextInput
-	 * @form-adds $second Nette\Forms\Controls\SelectBox
+	 * @orisai-nette-form-adds $first Nette\Forms\Controls\TextInput
+	 * @orisai-nette-form-adds $second Nette\Forms\Controls\SelectBox
 	 */
 	public function addPair(string $first, string $second): void
 	{

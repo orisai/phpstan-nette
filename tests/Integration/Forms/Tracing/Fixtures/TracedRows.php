@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Tracing\Fixtures;
 use Nette\Forms\Container;
 
 /**
- * @form-replicator 1
+ * @orisai-nette-form-replicator 1
  */
 final class TracedRows extends Container
 {

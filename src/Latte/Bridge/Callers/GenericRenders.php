@@ -12,13 +12,13 @@ use function preg_match;
 use function stripos;
 
 /**
- * The parameters a method's `@orisai-latte-generic-render $parameter` tags name: the template objects it renders or
+ * The parameters a method's `@orisai-nette-latte-generic-render $parameter` tags name: the template objects it renders or
  * passes on as its callers pass them.
  */
 final class GenericRenders
 {
 
-	public const TAG = '@orisai-latte-generic-render';
+	public const TAG = '@orisai-nette-latte-generic-render';
 
 	private Lexer $lexer;
 

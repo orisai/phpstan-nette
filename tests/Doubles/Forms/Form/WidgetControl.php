@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Doubles\Forms\Form;
 use Nette\Forms\Controls\BaseControl;
 
 /**
- * @form-read-type int
+ * @orisai-nette-form-read-type int
  */
 final class WidgetControl extends BaseControl
 {

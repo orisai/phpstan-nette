@@ -595,7 +595,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	}
 
 	/**
-	 * A first-party add method tagged `@form-adds` (one name) or `@form-replicator` (on itself or the class it returns) is
+	 * A first-party add method tagged `@orisai-nette-form-adds` (one name) or `@orisai-nette-form-replicator` (on itself or the class it returns) is
 	 * what its tag says: the catalog's container factory answers it, not its body.
 	 */
 	public function replaces(ReflectionMethod $target, ClassReflection $receiver, Frame $frame): bool
@@ -1134,7 +1134,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	}
 
 	/**
-	 * A child added under the value of a parameter a `@form-adds $name Class` tag names, in the tagged body or a body it
+	 * A child added under the value of a parameter an `@orisai-nette-form-adds $name Class` tag names, in the tagged body or a body it
 	 * hands the parameter to, is of the tag's class; the body still decides its modifiers.
 	 *
 	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
@@ -1593,7 +1593,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	}
 
 	/**
-	 * A whole-container disabler (`@form-disabler`) disables every control below the container.
+	 * A whole-container disabler (`@orisai-nette-form-disabler`) disables every control below the container.
 	 */
 	private static function disabled(
 		FormsTraceState $domain,

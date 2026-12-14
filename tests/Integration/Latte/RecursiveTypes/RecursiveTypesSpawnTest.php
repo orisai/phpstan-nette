@@ -101,7 +101,7 @@ PHP);
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 
 /**
- * @form-read-type Tree
+ * @orisai-nette-form-read-type Tree
  */
 final class TreeInput extends Nette\Forms\Controls\BaseControl
 {

@@ -17,7 +17,7 @@ use function ucfirst;
 use const PHP_VERSION_ID;
 
 /**
- * A method whose `orisai-latte-generic-render` annotation names a template parameter renders what its callers pass;
+ * A method whose `orisai-nette-latte-generic-render` annotation names a template parameter renders what its callers pass;
  * chains of such methods join into the outermost callers.
  */
 final class GenericRenderSpawnTest extends BaseTestCase
@@ -32,7 +32,7 @@ final class GenericRenderSpawnTest extends BaseTestCase
 		'property.onlyWritten',
 	];
 
-	private const GENERIC = '/** @orisai-latte-generic-render $t */';
+	private const GENERIC = '/** @orisai-nette-latte-generic-render $t */';
 
 	private ScratchProject $project;
 
@@ -125,8 +125,8 @@ final class Annotated
 {
 
 	/**
-	 * @orisai-latte-generic-render $t
-	 * @orisai-latte-generic-render $u
+	 * @orisai-nette-latte-generic-render $t
+	 * @orisai-nette-latte-generic-render $u
 	 */
 	public function both(Template $t, ?Template $u): void
 	{
@@ -135,27 +135,27 @@ final class Annotated
 		(new Other())->take($u);
 	}
 
-	/** @orisai-latte-generic-render */
+	/** @orisai-nette-latte-generic-render */
 	public function nameless(Template $t): void
 	{
 		$t->setFile(__DIR__ . '/both.latte');
 		$t->render();
 	}
 
-	/** @orisai-latte-generic-render $missing */
+	/** @orisai-nette-latte-generic-render $missing */
 	public function missing(Template $t): void
 	{
 		$t->setFile(__DIR__ . '/both.latte');
 		$t->render();
 	}
 
-	/** @orisai-latte-generic-render $text */
+	/** @orisai-nette-latte-generic-render $text */
 	public function notTemplate(string $text): void
 	{
 		echo $text;
 	}
 
-	/** @orisai-latte-generic-render $t */
+	/** @orisai-nette-latte-generic-render $t */
 	public function unused(Template $t): void
 	{
 		$t->a = 1;
@@ -174,7 +174,7 @@ final class Other
 PHP);
 		$expected = [
 			'Annotated.php' => [
-				'21 orisai.nette.latte.genericRender @orisai-latte-generic-render of Annotated::nameless() names no'
+				'21 orisai.nette.latte.genericRender @orisai-nette-latte-generic-render of Annotated::nameless() names no'
 					. ' parameter.',
 				self::invalid(28, 'Annotated::missing()', '$missing, which it does not declare.'),
 				self::invalid(35, 'Annotated::notTemplate()', '$text of type string, which is not a Latte template.'),
@@ -186,7 +186,7 @@ PHP);
 final class Promoted
 {
 
-	/** @orisai-latte-generic-render $t */
+	/** @orisai-nette-latte-generic-render $t */
 	public function __construct(private Template $t)
 	{
 	}
@@ -477,7 +477,7 @@ PHP;
 
 	private static function invalid(int $line, string $method, string $rest): string
 	{
-		return $line . ' orisai.nette.latte.genericRender @orisai-latte-generic-render of ' . $method . ' names ' . $rest;
+		return $line . ' orisai.nette.latte.genericRender @orisai-nette-latte-generic-render of ' . $method . ' names ' . $rest;
 	}
 
 	private static function summary(string $identifier, string $message): string

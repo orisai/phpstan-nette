@@ -63,12 +63,12 @@ binds. Read the topic docs listed in [README.md](README.md) first; these notes o
 ## Forms\Catalog
 
 - The bar for a registered component class is `Nette\ComponentModel\IComponent`, what `Container::addComponent()`
-  accepts at runtime; a narrower bar would reject annotations (container, replicator, custom `@form-read-type` classes)
-  the model resolves well. (`ComponentClassName`)
-- The `@form-adds` pattern is anchored to the start of a docblock line (past `/**` or the leading `*`): the rule runs
-  over every function of the analysed tree, and an unanchored pattern reads a prose mention of the tag as a declaration.
-  It is read in two stages (the whole tail of the line, then `ADDS_OPERANDS`) because one combined pattern cannot tell a
-  malformed occurrence, which must be reported, from an absent one. (`ControlAnnotationValueTypeReader`)
+  accepts at runtime; a narrower bar would reject annotations (container, replicator, custom
+  `@orisai-nette-form-read-type` classes) the model resolves well. (`ComponentClassName`)
+- The `@orisai-nette-form-adds` pattern is anchored to the start of a docblock line (past `/**` or the leading `*`): the
+  rule runs over every function of the analysed tree, and an unanchored pattern reads a prose mention of the tag as a
+  declaration. It is read in two stages (the whole tail of the line, then `ADDS_OPERANDS`) because one combined pattern
+  cannot tell a malformed occurrence, which must be reported, from an absent one. (`ControlAnnotationValueTypeReader`)
 - `VendorCatalogFreshness` reads declarations with the tokeniser, not a parser: a docblock, a name and a return type are
   all it needs, and it runs without bootstrapping PHPStan. (`VendorCatalogFreshness`)
 

@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Doubles\Forms\Catalog;
 interface ColorCatalog
 {
 
-	/** @form-read-type non-empty-string|null */
+	/** @orisai-nette-form-read-type non-empty-string|null */
 	public function addRgbColor(): void;
 
 }

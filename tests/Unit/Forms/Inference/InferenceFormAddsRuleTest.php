@@ -31,50 +31,50 @@ final class InferenceFormAddsRuleTest extends InferenceRuleTest
 			[__DIR__ . '/Fixtures/Rule/FormAddsInvalid.php'],
 			[
 				[
-					'Malformed @form-adds tag on ' . $class . '::addMalformed(); '
-						. 'the grammar is @form-adds $parameterName [FullyQualifiedControlClass].',
+					'Malformed @orisai-nette-form-adds tag on ' . $class . '::addMalformed(); '
+						. 'the grammar is @orisai-nette-form-adds $parameterName [FullyQualifiedControlClass].',
 					15,
 				],
 				[
-					'@form-adds names $missing, which is not a parameter of '
+					'@orisai-nette-form-adds names $missing, which is not a parameter of '
 						. $class . '::addUnknownParameter().',
 					23,
 				],
 				[
-					'@form-adds names $name more than once on ' . $class . '::addDuplicateParameter(); '
+					'@orisai-nette-form-adds names $name more than once on ' . $class . '::addDuplicateParameter(); '
 						. 'each occurrence must name a distinct parameter.',
 					32,
 				],
 				[
-					'@form-adds on ' . $class . '::addUnqualifiedClass() names control class TextInput, '
+					'@orisai-nette-form-adds on ' . $class . '::addUnqualifiedClass() names control class TextInput, '
 						. 'which does not exist; write it as a fully qualified name.',
 					42,
 				],
 				[
-					'@form-adds on ' . $class . '::addNonComponentClass() names control class DateTimeImmutable, '
+					'@orisai-nette-form-adds on ' . $class . '::addNonComponentClass() names control class DateTimeImmutable, '
 						. 'which is not a Nette\ComponentModel\IComponent and cannot be modelled as a form component.',
 					50,
 				],
 				[
-					'@form-adds on ' . $class . '::addContradictingReturnType() names control class '
+					'@orisai-nette-form-adds on ' . $class . '::addContradictingReturnType() names control class '
 						. 'Nette\Forms\Controls\TextInput, which is not a subtype of the declared return type '
 						. 'Nette\Forms\Controls\SelectBox.',
 					58,
 				],
 				[
-					'@form-adds on ' . $class . '::addNoClassAnywhere() names no control class and the declared '
+					'@orisai-nette-form-adds on ' . $class . '::addNoClassAnywhere() names no control class and the declared '
 						. 'return type names none either.',
 					66,
 					'The tag has no class to register.',
 				],
 				[
-					'@form-adds is only valid on a method declared on a Nette\Forms\Container subclass, and '
+					'@orisai-nette-form-adds is only valid on a method declared on a Nette\Forms\Container subclass, and '
 						. 'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormAddsNotAContainer::addThing() '
 						. 'is not declared on one.',
 					79,
 				],
 				[
-					'@form-adds is only valid on a method declared on a Nette\Forms\Container subclass, '
+					'@orisai-nette-form-adds is only valid on a method declared on a Nette\Forms\Container subclass, '
 						. 'and this is not a method of one.',
 					88,
 				],

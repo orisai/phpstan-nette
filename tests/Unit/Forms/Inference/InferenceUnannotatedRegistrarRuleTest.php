@@ -79,7 +79,7 @@ final class InferenceUnannotatedRegistrarRuleTest extends InferenceRuleTest
 	private function expectedMessage(string $origin, string $parameter): string
 	{
 		return $origin . ' registers one component under $' . $parameter
-			. ' and does not declare it with @form-adds $' . $parameter
+			. ' and does not declare it with @orisai-nette-form-adds $' . $parameter
 			. '; the registration is then visible only while this class stays inside the analysed paths.';
 	}
 

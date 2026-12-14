@@ -24,7 +24,7 @@ use function sprintf;
 use function strtolower;
 
 /**
- * Checks that an `@orisai-latte-generic-render` names a parameter of a Latte template type the method renders or
+ * Checks that an `@orisai-nette-latte-generic-render` names a parameter of a Latte template type the method renders or
  * passes on.
  *
  * @implements Rule<InClassMethodNode>

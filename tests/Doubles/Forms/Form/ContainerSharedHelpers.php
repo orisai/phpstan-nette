@@ -74,7 +74,7 @@ trait ContainerSharedHelpers
 	}
 
 	/**
-	 * @form-disabler
+	 * @orisai-nette-form-disabler
 	 */
 	public function setDisabled(): void
 	{

@@ -148,7 +148,7 @@ final class RowsForm extends \Nette\Application\UI\Form
 {
 
 	/**
-	 * @form-adds $name
+	 * @orisai-nette-form-adds $name
 	 * @param callable(\Nette\Forms\Container): void $factory
 	 */
 	public function addDynamic(string $name, callable $factory): \Kdyby\Replicator\Container

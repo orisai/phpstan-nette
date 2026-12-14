@@ -1083,7 +1083,7 @@ $this->getComponent('list', false); // SortedList (a factory child is never null
   narrow nothing). In a closed project it is the union of what the concrete subclasses' factories give, the forms
   keeping their shapes: the forms join with every class the tree proves beside it related to none of its classes
   (`ReadNarrowing::widened()`), e.g. `Form{}|TextInput`. A class the Forms answer names that the tree does not (a
-  `@form-adds` tag's class) is kept. The Forms side is in [forms.md](forms.md).
+  `@orisai-nette-form-adds` tag's class) is kept. The Forms side is in [forms.md](forms.md).
 
 The tree also names the object a handler is appended to: `$this['grid']->onReload[] = [$this, 'refresh']` in a
 presenter is an append to the class the tree answers for the presenter's `grid`, so the grid's own trace runs

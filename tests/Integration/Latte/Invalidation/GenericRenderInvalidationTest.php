@@ -101,7 +101,7 @@ final class GenericRenderInvalidationTest extends LatteInvalidationMatrixCase
 
 	private static function show(bool $generic): string
 	{
-		$doc = $generic ? '/** @orisai-latte-generic-render $t */' : '';
+		$doc = $generic ? '/** @orisai-nette-latte-generic-render $t */' : '';
 
 		return <<<PHP
 <?php declare(strict_types = 1);

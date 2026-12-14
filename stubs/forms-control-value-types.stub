@@ -21,21 +21,21 @@ abstract class TextBase
 }
 
 /**
- * @form-read-type string
+ * @orisai-nette-form-read-type string
  */
 class TextInput
 {
 }
 
 /**
- * @form-read-type string
+ * @orisai-nette-form-read-type string
  */
 class TextArea
 {
 }
 
 /**
- * @form-read-type bool
+ * @orisai-nette-form-read-type bool
  */
 class Checkbox
 {
@@ -51,7 +51,7 @@ class Checkbox
 }
 
 /**
- * @form-read-type string|null
+ * @orisai-nette-form-read-type string|null
  */
 class HiddenField
 {
@@ -67,8 +67,8 @@ class HiddenField
 }
 
 /**
- * @form-read-type int|string|null
- * @form-choice single int|string
+ * @orisai-nette-form-read-type int|string|null
+ * @orisai-nette-form-choice single int|string
  * @property array<int|string, mixed> $items
  * @property-read mixed $selectedItem
  * @property bool|array<bool> $disabled
@@ -78,8 +78,8 @@ abstract class ChoiceControl
 }
 
 /**
- * @form-read-type list<int|string>
- * @form-choice multi int|string
+ * @orisai-nette-form-read-type list<int|string>
+ * @orisai-nette-form-choice multi int|string
  * @property array<int|string, mixed> $items
  * @property-read array<int|string, mixed> $selectedItems
  * @property bool|array<bool> $disabled
@@ -98,7 +98,7 @@ abstract class MultiChoiceControl
 }
 
 /**
- * @form-read-type Nette\Http\FileUpload|null
+ * @orisai-nette-form-read-type Nette\Http\FileUpload|null
  */
 class UploadControl
 {
@@ -114,7 +114,7 @@ class UploadControl
 }
 
 /**
- * @form-read-type DateTimeImmutable|null
+ * @orisai-nette-form-read-type DateTimeImmutable|null
  */
 class DateTimeControl
 {
@@ -129,7 +129,7 @@ class DateTimeControl
 }
 
 /**
- * @form-read-type string
+ * @orisai-nette-form-read-type string
  */
 class ColorPicker
 {
@@ -148,7 +148,7 @@ class ColorPicker
  * (rendered as the value attribute, a string), every other button is null. SubmitButton /
  * ImageButton set omitted on themselves and never reach this catalog entry.
  *
- * @form-read-type string|null
+ * @orisai-nette-form-read-type string|null
  */
 class Button
 {

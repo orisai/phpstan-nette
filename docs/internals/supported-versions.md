@@ -317,9 +317,9 @@ What a version does that the library follows, by package. A fact names the test 
   require-dev floor of nikic/php-parser is 5.10.0.
 - 2.4 types recursive types and self-referencing aliases (phpstan-src#7257), generic aliases and `@phpstan-type` above
   functions and methods: a global recursive alias passes through `setDefaults()`, `setDefaultValue()`, `{varType}` and
-  `@form-read-type` and resolves (`array{title: string, children: list<Tree>}` in a form's shape), warm equal to cold
-  (`RecursiveTypesSpawnTest`). A class-local recursive alias reaches a template by its name, which the read-back guard
-  turns into `mixed` ([latte.md](latte.md)). Every type walk of `src/` terminates on such a type
+  `@orisai-nette-form-read-type` and resolves (`array{title: string, children: list<Tree>}` in a form's shape), warm
+  equal to cold (`RecursiveTypesSpawnTest`). A class-local recursive alias reaches a template by its name, which the
+  read-back guard turns into `mixed` ([latte.md](latte.md)). Every type walk of `src/` terminates on such a type
   ([phpstan-workarounds.md](phpstan-workarounds.md#type-traversals-and-recursive-types)).
 - 2.4's new `Type` methods are inherited by the library's own types, which extend `ObjectType` or `ObjectShapeType`.
 - 2.4's `TypeCombinator::union()` keeps, of two answers each the other's supertype, the other one: where phpstan-nette's

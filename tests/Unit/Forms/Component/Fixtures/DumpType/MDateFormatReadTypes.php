@@ -9,7 +9,7 @@ use Nette\Utils\ArrayHash;
 use function PHPStan\dumpType;
 
 /**
- * setFormat() maps its argument to the field's read type via the @form-read-by-arg
+ * setFormat() maps its argument to the field's read type via the @orisai-nette-form-read-by-arg
  * metadata on FormModifierCatalog. A bare getValues() keeps the implicit null; inside
  * onSuccess the form is valid, so required fields drop it (int, non-empty-string).
  */

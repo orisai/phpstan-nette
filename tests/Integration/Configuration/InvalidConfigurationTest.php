@@ -200,7 +200,7 @@ final class InvalidConfigurationTest extends BaseTestCase
 		$this->project->write(
 			'src/DuplicateCatalog.php',
 			"<?php declare(strict_types = 1);\n\ninterface DuplicateCatalog\n{\n\n"
-				. "\t/** @form-read-type int */\n\tpublic function ADDTEXT(): void;\n\n}\n",
+				. "\t/** @orisai-nette-form-read-type int */\n\tpublic function ADDTEXT(): void;\n\n}\n",
 		);
 
 		$this->assertRejected(

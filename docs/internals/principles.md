@@ -458,7 +458,8 @@ the scanned subclasses declaring the factory: evidence in the tip only, not in t
   ```
 - **User sees**: `$form['terms']` and `$values->terms` certain in the handler and in `{input terms}`; on the invite
   control the field is missing.
-- **Needed**: as C1; a `@form-adds`-style tag on the hook saying what every override adds would make it a contract.
+- **Needed**: as C1; an `@orisai-nette-form-adds`-style tag on the hook saying what every override adds would make it a
+  contract.
 - Sites: `TracedFormShapes::compute()`, `computeFactoryMethod()` (strict join of scanned subclasses only),
   `MAbstractHookOverrideFollowed`.
 
@@ -633,7 +634,7 @@ what this leaves unchecked.
 For contrast: in an open project a public or protected method may be handed any template by outside code, so its
 template parameter is open whatever the scanned callers assign; only a private method, and every method of a closed
 project, is the join over its call sites ([template parameters](#template-parameters)). A method tagged
-`@orisai-latte-generic-render` is checked at each visible call instead ([generic renders](#generic-renders)).
+`@orisai-nette-latte-generic-render` is checked at each visible call instead ([generic renders](#generic-renders)).
 
 ### L9. An uncalled method is a way in of its own (compliant)
 
@@ -722,8 +723,8 @@ where the class creates a template would make the answer depend on file layout.
 
 ## Generic renders
 
-- **`@orisai-latte-generic-render $t` says a method renders, or passes on, what its callers pass in `$t`.** Its call
-  sites then stand for the call site inside it, recursively; an untagged relay is a boundary (the one-hop bound).
+- **`@orisai-nette-latte-generic-render $t` says a method renders, or passes on, what its callers pass in `$t`.** Its
+  call sites then stand for the call site inside it, recursively; an untagged relay is a boundary (the one-hop bound).
 - **A generic render in an open project is checked at each visible caller**: the template keeps its own findings, as
   outside callers are unseen, and each call passing a followed template reports at the call what the template reads that
   the call does not assign; nothing only callers assign becomes certain in the template.
