@@ -280,7 +280,8 @@ default `open` your tests count as usage: what they add to a component is a reas
 `new Probed()` in a test makes an inject method or property of `Probed` `possiblyInjectNotConfigured`. A public method
 of a library may be called by a package depending on it, so it counts as a way to render even when nothing calls it. In
 a project it renders only where a call may reach it, counted as shipmonk/dead-code-detector counts calls. A template
-only an uncalled method renders is reported as an orphan.
+only an uncalled method renders is reported as an orphan. Mark a method another package calls `@api` (on the method,
+its class or the interface declaring it), as for dead-code-detector: it stays a way to render.
 
 In a closed project a class no class of your paths extends, and a method no subclass overrides, count as `final`
 (test doubles count as subclasses, see `countTestDoubles`): a helper `$this->build($form)` of a non-final control is

@@ -94,15 +94,19 @@ final class PossibleCallers
 	}
 
 	/**
-	 * Whether only the written calls may reach the method, not the framework, a test runner or vendor code.
+	 * Whether only the written calls may reach the method, not the framework, a test runner, vendor code or the users of
+	 * an `@api`.
+	 *
+	 * @param list<string> $files the first-party files the answer reads, appended
 	 */
-	public function isCalledOnlyAsWritten(ReflectionMethod $method, ClassReflection $class): bool
+	public function isCalledOnlyAsWritten(ReflectionMethod $method, ClassReflection $class, array &$files): bool
 	{
 		$name = $method->getName();
 		$declaring = $method->getDeclaringClass();
 		$file = $declaring->getFileName();
 		if (
 			strncmp($name, '__', 2) === 0
+			|| $this->isApi($name, $this->reflectionProvider->getClass($declaring->getName()), $files)
 			|| ($file !== false && $this->testCode !== null && $this->testCode->isTest($file))
 			|| (
 				preg_match('~^(?:get|is|set)[A-Z0-9_]~', $name) === 1
@@ -135,6 +139,48 @@ final class PossibleCallers
 	}
 
 	/**
+	 * Whether the method or the class declaring it is `@api`, or an ancestor or interface declaring the method itself is
+	 * or declares it so, inside the first-party paths, as shipmonk/dead-code-detector reads `@api`.
+	 *
+	 * @param list<string> $files
+	 */
+	private function isApi(string $name, ClassReflection $declaring, array &$files): bool
+	{
+		$candidates = [$declaring, ...array_values($declaring->getInterfaces()), ...$declaring->getParents()];
+		foreach ($candidates as $candidate) {
+			$file = $candidate->getFileName();
+			$native = $candidate->getNativeReflection();
+			$declarer = $native->hasMethod($name) ? $native->getMethod($name)->getDeclaringClass()->getName() : null;
+			if (
+				$file === null
+				|| !$this->boundary->isFirstParty($file)
+				|| $declarer === null
+				|| strtolower($declarer) !== strtolower($candidate->getName())
+			) {
+				continue;
+			}
+
+			$files[] = $file;
+			if (
+				self::mentionsApi($native->getDocComment())
+				|| self::mentionsApi($native->getMethod($name)->getDocComment())
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param string|false $docComment
+	 */
+	private static function mentionsApi($docComment): bool
+	{
+		return $docComment !== false && strpos($docComment, '@api') !== false;
+	}
+
+	/**
 	 * @return array{bool, list<string>, list<array{string, string}>} whether a way in reaches the body, the files and
 	 *                                                                 the dependencies read
 	 */
@@ -149,7 +195,7 @@ final class PossibleCallers
 		$queue = [$body];
 		$seen = [$body => true];
 		while ($queue !== []) {
-			$method = $this->entryOf(array_shift($queue));
+			$method = $this->entryOf(array_shift($queue), $files);
 			if ($method === null) {
 				return $this->bodies[$body] = [true, $files, $dependencies];
 			}
@@ -173,8 +219,10 @@ final class PossibleCallers
 
 	/**
 	 * The method of a body that runs only where a call enters it, null for a way in.
+	 *
+	 * @param list<string> $files
 	 */
-	private function entryOf(string $body): ?ReflectionMethod
+	private function entryOf(string $body, array &$files): ?ReflectionMethod
 	{
 		if (strpos($body, '::') === false) {
 			return null;
@@ -194,7 +242,7 @@ final class PossibleCallers
 		$method = $native->getMethod($name);
 		if (
 			strtolower($method->getDeclaringClass()->getName()) !== strtolower($class->getName())
-			|| !$this->isCalledOnlyAsWritten($method, $class)
+			|| !$this->isCalledOnlyAsWritten($method, $class, $files)
 			|| (!$method->isPrivate() && !$this->isClosedProject())
 		) {
 			return null;

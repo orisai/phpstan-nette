@@ -124,6 +124,198 @@ final class JoinedControl extends Control
 }
 PHP;
 
+	private const API = <<<'PHP'
+/**
+ * @api
+ */
+final class ApiClass
+{
+
+	private Nette\Application\UI\TemplateFactory $templateFactory;
+
+	public function __construct(Nette\Application\UI\TemplateFactory $templateFactory)
+	{
+		$this->templateFactory = $templateFactory;
+	}
+
+	public function showApiClass(): void
+	{
+		$t = $this->templateFactory->createTemplate();
+		$t->a = 1;
+		$t->setFile(__DIR__ . '/showApiClass.latte');
+		$t->render();
+	}
+
+}
+
+final class ApiMethod
+{
+
+	private Nette\Application\UI\TemplateFactory $templateFactory;
+
+	public function __construct(Nette\Application\UI\TemplateFactory $templateFactory)
+	{
+		$this->templateFactory = $templateFactory;
+	}
+
+	/**
+	 * @api
+	 */
+	public function showApiMethod(): void
+	{
+		$t = $this->templateFactory->createTemplate();
+		$t->a = 1;
+		$t->setFile(__DIR__ . '/showApiMethod.latte');
+		$t->render();
+	}
+
+}
+
+interface ApiShows
+{
+
+	/**
+	 * @api
+	 */
+	public function showApiInterface(): void;
+
+}
+
+final class ApiInterface implements ApiShows
+{
+
+	private Nette\Application\UI\TemplateFactory $templateFactory;
+
+	public function __construct(Nette\Application\UI\TemplateFactory $templateFactory)
+	{
+		$this->templateFactory = $templateFactory;
+	}
+
+	public function showApiInterface(): void
+	{
+		$t = $this->templateFactory->createTemplate();
+		$t->a = 1;
+		$t->setFile(__DIR__ . '/showApiInterface.latte');
+		$t->render();
+	}
+
+}
+
+/**
+ * @api
+ */
+interface ApiShowsAll
+{
+
+	public function showApiInterfaceClass(): void;
+
+}
+
+final class ApiInterfaceClass implements ApiShowsAll
+{
+
+	private Nette\Application\UI\TemplateFactory $templateFactory;
+
+	public function __construct(Nette\Application\UI\TemplateFactory $templateFactory)
+	{
+		$this->templateFactory = $templateFactory;
+	}
+
+	public function showApiInterfaceClass(): void
+	{
+		$t = $this->templateFactory->createTemplate();
+		$t->a = 1;
+		$t->setFile(__DIR__ . '/showApiInterfaceClass.latte');
+		$t->render();
+	}
+
+}
+
+abstract class ApiParentBase
+{
+
+	/**
+	 * @api
+	 */
+	public function showApiParent(): void
+	{
+	}
+
+}
+
+final class ApiParent extends ApiParentBase
+{
+
+	private Nette\Application\UI\TemplateFactory $templateFactory;
+
+	public function __construct(Nette\Application\UI\TemplateFactory $templateFactory)
+	{
+		$this->templateFactory = $templateFactory;
+	}
+
+	public function showApiParent(): void
+	{
+		$t = $this->templateFactory->createTemplate();
+		$t->a = 1;
+		$t->setFile(__DIR__ . '/showApiParent.latte');
+		$t->render();
+	}
+
+}
+
+final class ApiOther
+{
+
+	private Nette\Application\UI\TemplateFactory $templateFactory;
+
+	public function __construct(Nette\Application\UI\TemplateFactory $templateFactory)
+	{
+		$this->templateFactory = $templateFactory;
+	}
+
+	/**
+	 * @api
+	 */
+	public function other(): void
+	{
+	}
+
+	public function showApiOther(): void
+	{
+		$t = $this->templateFactory->createTemplate();
+		$t->a = 1;
+		$t->setFile(__DIR__ . '/showApiOther.latte');
+		$t->render();
+	}
+
+}
+
+final class ApiTemplate
+{
+
+	/**
+	 * @api
+	 */
+	public function showApiTemplate(Template $t): void
+	{
+		$t->setFile(__DIR__ . '/api-template.latte');
+		$t->render();
+	}
+
+}
+
+final class ApiTemplateControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->a = 1;
+		(new ApiTemplate())->showApiTemplate($this->template);
+	}
+
+}
+PHP;
+
 	private ScratchProject $project;
 
 	protected function setUp(): void
@@ -184,6 +376,43 @@ PHP;
 			'joined-typed' => ['$z undefined'],
 			'showNever' => $orphan,
 			'showUnrelated' => $orphan,
+		] + $open;
+		ksort($closed);
+
+		self::assertSame(['closed' => $closed, 'open' => $open], [
+			'closed' => $this->analyse('closed'),
+			'open' => $this->analyse('open'),
+		]);
+	}
+
+	public function testAnApiMethodIsAWayInInBothProjectTypes(): void
+	{
+		$this->project->write('src/Api.php', self::file(self::API));
+		foreach (['showApiClass', 'showApiMethod', 'showApiInterface', 'showApiInterfaceClass', 'showApiParent', 'showApiOther'] as $method) {
+			$this->project->write('src/' . $method . '.latte', "{\$a}{\$z}\n");
+		}
+
+		$this->project->write('src/api-template.latte', "{\$a}{\$z}\n");
+
+		$open = [
+			'api-template' => [self::possibly(
+				'$a',
+				'ApiTemplateControl::render()',
+				'ApiTemplate::showApiTemplate()',
+			), '$z open'],
+			'showApiClass' => ['$z undefined'],
+			'showApiInterface' => ['$z undefined'],
+			'showApiInterfaceClass' => ['$z undefined'],
+			'showApiMethod' => ['$z undefined'],
+			'showApiOther' => ['$z undefined'],
+			'showApiParent' => ['$z undefined'],
+		];
+		$closed = [
+			'showApiOther' => [
+				'$a undefined',
+				'$z undefined',
+				'orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.',
+			],
 		] + $open;
 		ksort($closed);
 

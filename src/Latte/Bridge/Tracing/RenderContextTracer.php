@@ -1129,7 +1129,7 @@ final class RenderContextTracer
 		assert($this->possibleCallers !== null);
 		if (
 			(!$method->isPrivate() && !$this->possibleCallers->isClosedProject())
-			|| !$this->possibleCallers->isCalledOnlyAsWritten($method, $class)
+			|| !$this->possibleCallers->isCalledOnlyAsWritten($method, $class, $this->callerFiles)
 		) {
 			return null;
 		}
@@ -1144,7 +1144,7 @@ final class RenderContextTracer
 	{
 		if (
 			$this->possibleCallers === null
-			|| !$this->possibleCallers->isCalledOnlyAsWritten($method, $class)
+			|| !$this->possibleCallers->isCalledOnlyAsWritten($method, $class, $this->callerFiles)
 			|| (!$method->isPrivate() && !$this->possibleCallers->isClosedProject())
 		) {
 			return true;

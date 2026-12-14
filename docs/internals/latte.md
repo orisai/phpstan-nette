@@ -2863,7 +2863,10 @@ In a closed project, and for a private method in any, a method the Latte domain 
 call may enter it ([design-rulings.md](design-rulings.md#an-uncalled-method-renders-only-where-a-call-may-enter-it)).
 
 - `RenderContextTracer::mayRun()` skips such a method in `publicMethods()` and `unreachedMethods()`.
-- `PossibleCallers::isCalledOnlyAsWritten()` excludes the methods the framework calls.
+- `PossibleCallers::isCalledOnlyAsWritten()` excludes the methods the framework calls and `@api` ones
+  (`PossibleCallers::isApi()`): the method's doc comment or its class's containing `@api`, or those of a first-party
+  ancestor or interface declaring the method itself, as dead-code-detector's `ApiPhpDocUsageProvider` reads them (raw
+  doc comments, no PHPDoc inheritance); the files read join the facts' read set.
 - `MethodCallIndex` (format 2) stores per file each call's site, lowercase name (`*` for a built name) and the classes
   its receiver may be.
 - A receiver is known for `$this` in a method of a named class, an unwritten parameter, a natively typed own property,

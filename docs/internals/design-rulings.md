@@ -2677,6 +2677,9 @@ rule ([outside adds by instance](#outside-adds-by-instance)); Latte's details ar
 
 - **Entries**: a public method of a renderer that is neither a presenter nor a control, and a method of a presenter or a
   control no lifecycle path enters.
+- **`@api` is a way in**: a method `@api` marks — on itself, on its class, or on an ancestor or interface declaring the
+  method itself, inside the analysed paths — may be called from outside in a closed project too, as
+  dead-code-detector reads `@api`: it stays an entry, and a template parameter of it stays open.
 - **Not entries, the framework calls them**: magic methods, lifecycle and factory names, methods with an attribute,
   methods a vendor ancestor or interface declares, test code, magic accessors of a class with `__get()`/`__set()`, and
   methods a DI configuration names.
