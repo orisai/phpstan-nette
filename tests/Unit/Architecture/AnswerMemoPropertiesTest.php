@@ -202,6 +202,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			'Latte/Bridge/Tracing/RenderContextTracer.php' => array_fill_keys(
 				[
 					'callerFiles',
+					'uncalledRenders',
 					'renderTargetOpeners',
 					'openedFiles',
 					'renderTargets',
