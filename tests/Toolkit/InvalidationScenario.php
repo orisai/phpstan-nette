@@ -106,7 +106,9 @@ final class InvalidationScenario
 	// without pcntl, e.g. in many Docker images - computes everything afresh.
 	public function spawnWorkers(): self
 	{
-		$this->phpArguments = ['-d', 'disable_functions=pcntl_fork'];
+		// Scripts the run's shared OPcache file cache holds were compiled with pcntl_fork defined; a process
+		// without it crashes on them.
+		$this->phpArguments = ['-d', 'disable_functions=pcntl_fork', '-d', 'opcache.enable_cli=0'];
 
 		return $this;
 	}

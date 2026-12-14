@@ -85,6 +85,21 @@ a test whose name claims the shape is closed.
 - At level 8 with bleeding edge, an `object{count: int}` PHPDoc shape is read-only (`assign.propertyReadOnly`); use
   `stdClass` for a mutable holder in tests.
 
+## Test runs
+
+Most of a run's time is the start of the spawned PHPStan processes: loading the phar, compiling the container, reading
+the result cache. `make tests` cuts it with an ini that `tools/tests/ini.php` writes into a directory of the run
+(`var/tests/run-*`, removed when the run ends), passed through `PHP_INI_SCAN_DIR` to every process of the run:
+
+- an OPcache file cache shared by all of them (`opcache.file_cache_only`, timestamps validated, so a scratch file a
+  test rewrites is compiled again), which PHPStan's restart leaves alone;
+- where PHPStan ships one for the running PHP, its turbo extension and `phpstan.restarted=1`: PHPStan then neither
+  restarts nor sets up an OPcache of its own per process. PHP 7.4 has no turbo extension, so the `php74` and `lowest`
+  profiles run without it.
+
+A process started with `pcntl_fork` disabled (`InvalidationScenario::spawnWorkers()`) must stay out of the file cache:
+scripts compiled where the function exists crash it. `make coverage-clover` has an ini of its own and uses neither.
+
 ## Coverage
 
 Most integration tests spawn `phpstan analyse`, and PHPUnit alone sees only its own processes: 78 % of the lines of

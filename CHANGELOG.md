@@ -467,6 +467,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Internal
 
+- Tests: `make tests` runs every process with an OPcache file cache shared across the run and, where PHPStan ships it,
+  the turbo extension loaded by ini instead of PHPStan's restart (`tools/tests/ini.php`)
 - Forms: `DependencyRecorder::track()` hands a dependency to PHPStan once per context of its `ValueDependencyCollector`
   and side of the walk (inside it, or outside it for the scope's file), as a repeat records nothing new, decoding each
   key once per process; `record()` and the other writers write the innermost frame only, which `endFrame()` merges
