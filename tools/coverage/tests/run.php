@@ -10,8 +10,9 @@ require $root . '/' . ($argv[1] ?? 'vendor') . '/autoload.php';
 require dirname(__DIR__) . '/Gaps.php';
 
 $fixtures = __DIR__ . '/fixtures';
-$scratch = $root . '/var/coverage/tool-tests';
-@mkdir($scratch, 0777, true);
+$tempDirectory = json_decode((string) file_get_contents(dirname(__DIR__) . '/config.json'), true)['tempDirectory'];
+$scratch = $tempDirectory::path('coverage-tool');
+mkdir($scratch, 0777, true);
 $failed = 0;
 $passed = 0;
 $test = static function (string $name, callable $body) use (&$failed, &$passed): void {

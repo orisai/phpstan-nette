@@ -98,9 +98,9 @@ shellcheck: ## Check the shell scripts in tools/
 
 coverage: ## Run all tests with pcov, the PHPStan processes they spawn included, into var/coverage/executed-<id>.json: make coverage [PROFILE=…] [COVERAGE_ID=…]
 	rm -rf $(COVERAGE_DIR)/ini $(COVERAGE_DIR)/parts
-	mkdir -p $(COVERAGE_DIR)/ini $(COVERAGE_DIR)/parts var/tools/PHPUnit
-	$(PRE_PHP) tools/coverage/ini.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" $(COVERAGE_DIR)/ini/coverage.ini
-	$(PROFILE_ENV) PHP_INI_SCAN_DIR=":$(CURDIR)/$(COVERAGE_DIR)/ini" COVERAGE_PARTS_DIR="$(CURDIR)/$(COVERAGE_DIR)/parts" $(PRE_PHP) $(PHPUNIT_COMMAND) $(ARGS)
+	mkdir -p $(COVERAGE_DIR)/ini $(COVERAGE_DIR)/parts var/tools/PHPUnit var/tests
+	$(PRE_PHP) tools/coverage/ini.php $(COVERAGE_DIR)/ini/coverage.ini
+	$(PROFILE_ENV) COVERAGE_INI_DIR="$(CURDIR)/$(COVERAGE_DIR)/ini" COVERAGE_PARTS_DIR="$(CURDIR)/$(COVERAGE_DIR)/parts" $(PRE_PHP) tools/tests/run.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" env $(PRE_PHP) $(PHPUNIT_COMMAND) --no-test-tokens $(ARGS)
 	$(PRE_PHP) tools/coverage/collect.php $(COVERAGE_DIR)/parts $(COVERAGE_ID) $(COVERAGE_DIR)/executed-$(COVERAGE_ID).json
 	rm -rf $(COVERAGE_DIR)/parts
 

@@ -98,7 +98,8 @@ passed through `PHP_INI_SCAN_DIR` to every process of the run:
   profiles run without it.
 
 A process started with `pcntl_fork` disabled (`InvalidationScenario::spawnWorkers()`) must stay out of the file cache:
-scripts compiled where the function exists crash it. `make coverage-clover` has an ini of its own and uses neither.
+scripts compiled where the function exists crash it. `make coverage` runs through the same script without the file
+cache ([coverage-gaps.md](coverage-gaps.md)).
 
 ## Temporary files
 
@@ -124,9 +125,8 @@ PHPUnit's.
 `make coverage-report` writes the clover.xml CI uploads to Coveralls.
 The check, the classes of a gap and what a failure means: [coverage-gaps.md](coverage-gaps.md).
 
-- `phpstan.restarted=1` in the ini stops PHPStan's restart, which would turn pcov off. It is an internal marker of
-  PHPStan, not an option; if an upgrade drops it, the collection fails on PHPStan processes without data. The restart
-  also loads the turbo extension that gives PHPStan its forked workers; the ini loads it instead.
+- `phpstan.restarted=1` stops PHPStan's restart, which would turn pcov off. It is an internal marker of PHPStan, not an
+  option; if an upgrade drops it, the collection fails on PHPStan processes without data.
 - `var/coverage/parts` is removed at the start of every run.
 - `make coverage ARGS=tests/Integration/Latte/Latte3/ArrayAttributeSpawnTest.php` checks the mechanism: the test runs
   no rule in its own process, so only its PHPStan processes (the main one and its forked worker) cover

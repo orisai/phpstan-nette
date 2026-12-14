@@ -91,8 +91,10 @@ if ($lock !== false && flock($lock, LOCK_EX | LOCK_NB)) {
 }
 
 $lines = ['sys_temp_dir="' . $run . '/tmp"'];
+$coverageIni = (string) getenv('COVERAGE_INI_DIR');
 
-if (extension_loaded('Zend OPcache')) {
+// OPcache's optimizer drops and moves the lines pcov records, so a coverage run compiles every script without it.
+if ($coverageIni === '' && extension_loaded('Zend OPcache')) {
 	// Every PHP process of the run shares the compiled scripts; the timestamp checks keep the scratch files a test
 	// rewrites from being served stale.
 	$lines[] = 'opcache.enable=1';
@@ -110,10 +112,13 @@ if (extension_loaded('Zend OPcache')) {
 
 require 'phar://' . $phar . '/src/Turbo/TurboExtensionSelector.php';
 
-// PHPStan's restart would load the extension in a process of its own and set up OPcache without the shared cache.
+// PHPStan's restart would start it again without the run's ini, in a process of its own.
 $turbo = TurboExtensionSelector::findExtension($phar);
 if ($turbo !== null) {
 	$lines[] = 'extension="' . $turbo . '"';
+}
+
+if ($turbo !== null || $coverageIni !== '') {
 	$lines[] = 'phpstan.restarted=1';
 }
 
@@ -123,7 +128,7 @@ file_put_contents($run . '/ini/tests.ini', implode("\n", $lines) . "\n");
 $containersBefore = $containers === null ? [] : (glob($containers . '/*.php') ?: []);
 
 $env = getenv();
-$env['PHP_INI_SCAN_DIR'] = ':' . $run . '/ini';
+$env['PHP_INI_SCAN_DIR'] = ':' . $run . '/ini' . ($coverageIni !== '' ? ':' . $coverageIni : '');
 $env['TMPDIR'] = $run . '/tmp';
 $process = proc_open($command, [STDIN, STDOUT, STDERR], $pipes, null, $env);
 $status = $process === false ? 1 : proc_close($process);

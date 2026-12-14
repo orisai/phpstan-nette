@@ -65,15 +65,23 @@ CI fails on uncovered code that is new and not justified there.
 
 - Version-gated code runs only on its profile, so CI merges the coverage of every profile listed in
   `tools/coverage/config.json` before calling anything uncovered.
-- Each test job uploads its `executed-<id>.json`; the job `Coverage gaps` checks their merge.
+- The listed profiles are the fewest whose merge executes every line all profiles execute; the other test jobs run
+  `make tests`.
+- A profile goes back on the list when it alone executes a line, which a merge of every profile shows.
+- Each coverage job uploads its `executed-<id>.json`; the job `Coverage gaps` checks their merge.
 - Locally only the primary profile runs, and `covered-on` entries stand for the other profiles.
 - With the primary profile alone, the check reports stale entries only of methods with no uncovered line left.
 
 ## How it records
 
 - `tools/coverage/ini.php` writes an ini that enables pcov for `src/` and the orisai PHPStan packages in vendor
-  directories, prepends `tools/coverage/prepend.php`, stops PHPStan's restart and loads PHPStan's turbo extension.
-- The tests run with `PHP_INI_SCAN_DIR` pointing at that ini, which every child process inherits.
+  directories and prepends `tools/coverage/prepend.php`.
+- `make coverage` runs the tests through `tools/tests/run.php` as `make tests` does, with `COVERAGE_INI_DIR` naming
+  that ini's directory: the run adds it to `PHP_INI_SCAN_DIR`, which every child process inherits.
+- A coverage run stops PHPStan's restart even without the turbo extension, as the restarted process would not record.
+- A coverage run shares no OPcache file cache: OPcache's optimizer drops and moves the lines pcov records.
+- The PHPStan test containers of coverage runs are kept like those of `make tests`, under keys of their own, as the
+  environment differs.
 - `prepend.php` records in every process where `COVERAGE_PARTS_DIR` names a directory: PHPUnit's workers, spawned
   PHPStan processes, their workers, the core's `SpawnedRunner` subprocesses and fixture scripts.
 - Each process writes one part, `<pid>-<random>.part`, from a shutdown function registered before any other code runs.
