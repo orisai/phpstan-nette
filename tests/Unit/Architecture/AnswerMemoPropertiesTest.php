@@ -153,7 +153,8 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'bodies' => self::ANSWERS,
 			],
 			'Latte/Bridge/AbsentClassLog.php' => ['frames' => self::READ_LOG],
-			'Latte/Bridge/Callers/MethodCallIndex.php' => array_fill_keys(['files', 'sites'], self::INPUT_ONLY),
+			'Latte/Bridge/Callers/MethodCallIndex.php' => array_fill_keys(['files', 'values'], self::INPUT_ONLY),
+			'Latte/Bridge/Callers/PossibleCallers.php' => ['bodies' => self::INPUT_ONLY],
 			'Latte/Bridge/LifecycleSiteFacts.php' => array_fill_keys(
 				['layouts', 'setFiles', 'mutations', 'views', 'entries', 'formulaViews', 'unsentSetups'],
 				self::PER_TRACE,
@@ -200,6 +201,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			),
 			'Latte/Bridge/Tracing/RenderContextTracer.php' => array_fill_keys(
 				[
+					'callerFiles',
 					'renderTargetOpeners',
 					'openedFiles',
 					'renderTargets',

@@ -278,8 +278,11 @@ Whether your code is a project or a library is PHPStan's own `projectType`: `ope
 `closed` a project. **An application sets `projectType: closed`** – once, for PHPStan and for this extension. With the
 default `open` your tests count as usage: what they add to a component is a reason a child may exist, and a
 `new Probed()` in a test makes an inject method or property of `Probed` `possiblyInjectNotConfigured`. A public method
-of a library may be called by a package depending on it, so it counts as a way to render even when nothing calls it; a
-project gets the same treatment for now.
+of a library may be called by a package depending on it, so it counts as a way to render even when nothing calls it. In
+a project it renders only where a call may reach it, counted as shipmonk/dead-code-detector counts calls (a call on
+`mixed`, `object`, an interface the class implements or the class itself counts, one on an unrelated final class does
+not): a template only an uncalled method renders is reported as an orphan, the method itself is left to
+dead-code-detector.
 
 In a closed project a class no class of your paths extends, and a method no subclass overrides, count as `final`
 (test doubles count as subclasses, see `countTestDoubles`): a helper `$this->build($form)` of a non-final control is

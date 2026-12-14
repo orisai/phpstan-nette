@@ -24,6 +24,7 @@ use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
@@ -123,7 +124,8 @@ final class RenderFactsAssembler
 		array $eventHandlerSources = [],
 		?ValueDependencyLog $valueDependencies = null,
 		?Finality $finality = null,
-		?MethodCallIndex $callIndex = null
+		?MethodCallIndex $callIndex = null,
+		?TestCode $testCode = null
 	)
 	{
 		$this->locators = new TemplateLocators($templateLocators);
@@ -155,6 +157,7 @@ final class RenderFactsAssembler
 			$valueDependencies,
 			$finality,
 			$callIndex,
+			$testCode,
 		);
 		$this->templateClasses = new TemplateClassCandidates(
 			$this->recognizer,

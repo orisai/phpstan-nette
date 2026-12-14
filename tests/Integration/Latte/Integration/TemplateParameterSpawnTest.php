@@ -16,10 +16,11 @@ use const PHP_VERSION_ID;
 // A template a method receives in a parameter is what its callers pass. In a closed project, and for a private method
 // in any, a method whose every call is written in the analysed files and made by a way into a renderer's code passing a
 // template object the trace follows renders those objects only: a variable every caller assigns is defined, one some
-// assign possibly undefined naming one that does not, one none assigns undefined. A method no call reaches renders
-// nothing. The method stays open where a call is not written as one (a callable), passes what the trace does not
-// follow, is made by a method its callers pass the template to (two hops), the parameter is written, variadic or by
-// reference, the object comes through a constructor, and for a public method in an open project.
+// assign possibly undefined naming one that does not, one none assigns undefined. A method no call that may run reaches
+// renders nothing: in a closed project its template is an orphan. The method stays open where a call is not written as
+// one (a callable), passes what the trace does not follow, is made by a method its callers pass the template to (two
+// hops), the parameter is written, variadic or by reference, the object comes through a constructor, and for a public
+// method in an open project.
 final class TemplateParameterSpawnTest extends BaseTestCase
 {
 
@@ -562,9 +563,13 @@ PHP;
 			// The trace runs no item of the variadic parameter, so nothing reaches the template (an orphan).
 			'variadic' => ['$a undefined', '$z undefined', 'orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.'],
 		];
+		// A method no call that may run enters renders nothing: Nobody::showNobody() has no call, CreatedCaller::run(), the
+		// only caller of Created::showCreated(), has none either.
+		$orphan = ['$a undefined', '$z undefined', 'orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.'];
 		$closed = [
-			'created' => ['$z undefined'],
+			'created' => $orphan,
 			'hop' => [self::possibly('$a', 'HopOne::render()', 'HopTwo::render()'), '$z undefined'],
+			'nobody' => $orphan,
 			'nullable' => ['$z undefined'],
 			'static' => ['$z undefined'],
 		] + $open;

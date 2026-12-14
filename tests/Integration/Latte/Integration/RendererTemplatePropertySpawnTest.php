@@ -19,7 +19,8 @@ use const PHP_VERSION_ID;
 // and assigns every variable of is defined at the render, as it is where a render method does it; a template stored
 // into the property is the renderer's template, what was registered on it included. A variable some constructor paths
 // assign, or one only a method not every entry calls assigns, stays possibly undefined; a template property the domain
-// does not name is the core's field, open as stored where the trace does not follow it.
+// does not name is the core's field, open as stored where the trace does not follow it. The project is closed, so a
+// function calls the classes' outside callers: a public method no call reaches renders nothing there.
 final class RendererTemplatePropertySpawnTest extends BaseTestCase
 {
 
@@ -213,6 +214,38 @@ final class Runner
 }
 
 PHP);
+		$this->project->write('src/main.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+function main(
+	Runner $runner,
+	Unconditional $unconditional,
+	PlainUnconditional $plainUnconditional,
+	Conditional $conditional,
+	ConstructedSometimes $constructedSometimes,
+	Prepared $prepared,
+	PlainPrepared $plainPrepared,
+	Local $local,
+	Own $own,
+	EngineHolder $engine,
+	Filled $filled
+): void
+{
+	$runner->run(
+		$unconditional,
+		$plainUnconditional,
+		$conditional,
+		$constructedSometimes,
+		$prepared,
+		$plainPrepared,
+		$local,
+		$own,
+		$engine,
+		$filled,
+	);
+}
+
+PHP);
 
 		self::assertSame(
 			[
@@ -398,6 +431,21 @@ final class PlainRunner
 		$recreated->render();
 	}
 
+}
+
+PHP);
+		$this->project->write('src/main.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+function main(
+	PlainRunner $runner,
+	PlainEntries $entries,
+	PlainReplaced $replaced,
+	PlainRecreated $recreated,
+	Nette\Application\UI\TemplateFactory $factory
+): void
+{
+	$runner->run($entries, $replaced, $recreated, $factory);
 }
 
 PHP);
@@ -598,6 +646,22 @@ PHP,
 					. ' completely.'
 				: $file . '.latte:1 variable.undefined Undefined variable: $b';
 		}
+
+		$this->project->write('src/main.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+function main(
+	MethodParam $methodParam,
+	ParamTemplate $paramTemplate,
+	Nette\Application\UI\TemplateFactory $factory,
+	Nette\Application\UI\Template $template
+): void
+{
+	$methodParam->show($factory);
+	$paramTemplate->show($template);
+}
+
+PHP);
 
 		sort($expected);
 		$findings = [];

@@ -322,9 +322,14 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
   (`new Helper($template)`), a variadic template parameter (whose context is an orphan, every variable undefined, as
   the trace runs no variadic item — pre-existing, `TemplateParameterSpawnTest`), and a call by the receiver's type rather
   than the name. Closing it means recording per context the whole chain of call sites and requiring, for each method
-  of it, that its call sites be covered by contexts with that method as their outermost entry. The ruling of
-  2026-11-17 (an uncalled public method counts only in a library) is not applied in Latte: an entry with no call site
-  stays, so a closed application's uncalled template method keeps its own context.
+  of it, that its call sites be covered by contexts with that method as their outermost entry.
+- **A method no call reaches, what is left** (ruling of 2026-12-14, [latte.md](latte.md#a-method-no-call-reaches)):
+  receivers are read without a scope, so a call on a local, a call's result, a PHPDoc-typed parameter or property, or
+  a parameter passed as an argument is a call on any object and keeps every same-named method alive (dead-code-detector
+  types them with the scope; a collector would, at the cost of moving the answer after the analysis). A template
+  outside the analysed paths is not read for its calls. A script's functions stay ways in whether or not anything calls
+  them (functions are not indexed). A template only a dead method renders is an orphan with every variable undefined,
+  as any orphan; reporting only the orphan finding there would need the orphan's variables left unjudged.
 - **The template factory's `$presenter` of an attached control** (ruling of 2026-12-13): possibly undefined
   (3.2+) or null (3.1) in every control's template, also where `TemplatePropertyJudge::attachment()` proves every object
   of the control attached. Closing it means persisting the judge's attachment answer per control (it is computed in the

@@ -3,14 +3,13 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use Closure as PhpClosure;
-use Nette\Application\UI\Component as UiComponent;
 use Nette\Application\UI\Control as UiControl;
 use Nette\Application\UI\Presenter as UiPresenter;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\AssignmentFact;
 use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex;
-use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallsValueExtension;
+use OriPhpstan\Nette\Latte\Bridge\Callers\PossibleCallers;
 use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderSiteFact;
@@ -34,6 +33,7 @@ use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Ir\CallSite;
 use OriPhpstan\Trace\Summary\MethodSummaries;
+use OriPhpstan\Trace\Support\TestCode;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -53,9 +53,9 @@ use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
-use ReflectionClass;
 use ReflectionMethod;
 use function array_values;
+use function assert;
 use function count;
 use function explode;
 use function in_array;
@@ -70,11 +70,9 @@ use function sort;
 use function spl_object_id;
 use function sprintf;
 use function strlen;
-use function strncmp;
 use function strtolower;
 use function substr;
 use function usort;
-use const PHP_VERSION_ID;
 use const SORT_STRING;
 
 // The renders of a renderer, path by path: the presenter or control lifecycle composed over the method
@@ -118,6 +116,11 @@ final class RenderContextTracer
 	private ?Finality $finality;
 
 	private ?MethodCallIndex $callIndex;
+
+	private ?PossibleCallers $possibleCallers;
+
+	/** @var list<string> */
+	private array $callerFiles = [];
 
 	private SmartObjectEvents $events;
 
@@ -170,10 +173,14 @@ final class RenderContextTracer
 		array $eventHandlerSources = [],
 		?ValueDependencyLog $valueDependencies = null,
 		?Finality $finality = null,
-		?MethodCallIndex $callIndex = null
+		?MethodCallIndex $callIndex = null,
+		?TestCode $testCode = null
 	)
 	{
 		$this->callIndex = $callIndex;
+		$this->possibleCallers = $callIndex === null
+			? null
+			: new PossibleCallers($callIndex, $reflectionProvider, $finality, $boundary, $testCode);
 		$this->finality = $finality;
 		$this->valueDependencies = $valueDependencies;
 		$this->valueTyper = $valueTyper;
@@ -352,6 +359,7 @@ final class RenderContextTracer
 		$this->lifecycleStates = [];
 		$this->bodies = [];
 		$this->lifecycleSites = [];
+		$this->callerFiles = [];
 		$native = $class->getNativeReflection();
 		$methods = $native->getMethods();
 		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
@@ -446,6 +454,10 @@ final class RenderContextTracer
 			$final = [];
 			$anywhere = [];
 			foreach ($this->publicMethods($methods, $class) as $method) {
+				if (!$this->mayRun($method, $class)) {
+					continue;
+				}
+
 				$returned = [];
 				foreach (Lifecycle::external(
 					$composer,
@@ -478,6 +490,10 @@ final class RenderContextTracer
 		$this->bodiesEntered += $composer->getBodiesEntered();
 		$runs = [];
 		foreach ($this->unreachedMethods($methods, $composer->getEntered(), $createTemplate, $class) as $method) {
+			if (!$this->mayRun($method, $class)) {
+				continue;
+			}
+
 			$returned = [];
 			$runFailed = [];
 			$runs[] = [
@@ -596,7 +612,12 @@ final class RenderContextTracer
 		$this->classWide = $this->classWide($anywhere, $creation, $hooks);
 		$this->endContexts = $this->endContexts($class, $presenter, $anywhere, $relativize);
 
-		return $this->facts($contexts, $external, $relativize, $presenter, $effects, $class, $replaced);
+		$facts = $this->facts($contexts, $external, $relativize, $presenter, $effects, $class, $replaced);
+		foreach ($this->callerFiles as $file) {
+			$readSet[] = $file;
+		}
+
+		return $facts;
 	}
 
 	/**
@@ -1105,66 +1126,46 @@ final class RenderContextTracer
 		}
 
 		$method = $native->getMethod($parameter[1]);
+		assert($this->possibleCallers !== null);
 		if (
-			(!$method->isPrivate() && ($this->finality === null || !$this->finality->isClosedProject()))
-			|| !$this->isCalledOnlyAsWritten($method, $class)
+			(!$method->isPrivate() && !$this->possibleCallers->isClosedProject())
+			|| !$this->possibleCallers->isCalledOnlyAsWritten($method, $class)
 		) {
 			return null;
 		}
 
-		if ($this->valueDependencies !== null) {
-			$this->valueDependencies->recordCurrent(
-				[[MethodCallsValueExtension::class, strtolower($method->getName())]],
-			);
-		}
-
-		return $this->callIndex->sitesOf($method->getName());
+		return $this->callSitesOf($method);
 	}
 
-	// No caller but the written calls may reach the method: not a magic method, a framework's convention name, one
-	// carrying attributes, nor one a vendor class or interface declares, which vendor code may call.
-	private function isCalledOnlyAsWritten(ReflectionMethod $method, ClassReflection $class): bool
+	// Whether a way into the class's code may run a method no lifecycle path enters: one the framework calls, one outside
+	// code may call (public or protected in an open project), one a call the analysed files hold may enter. A method no
+	// call may enter (PossibleCallers) contributes nothing (the rulings of 2026-11-17 and 2026-12-14).
+	private function mayRun(ReflectionMethod $method, ClassReflection $class): bool
 	{
-		$name = $method->getName();
 		if (
-			strncmp($name, '__', 2) === 0
-			|| (PHP_VERSION_ID >= 80000 && $method->getAttributes() !== [])
-			|| (
-				$class->is(UiComponent::class)
-				&& (
-					Lifecycle::presenterPhaseOf($name) !== Lifecycle::PHASE_EXTERNAL
-					|| preg_match('~^createComponent[A-Z0-9]~', $name) === 1
-				)
-			)
+			$this->possibleCallers === null
+			|| !$this->possibleCallers->isCalledOnlyAsWritten($method, $class)
+			|| (!$method->isPrivate() && !$this->possibleCallers->isClosedProject())
 		) {
-			return false;
+			return true;
 		}
 
-		$declaring = $method->getDeclaringClass();
-		foreach ([...$this->ancestors($declaring), ...$declaring->getInterfaces()] as $ancestor) {
-			$file = $ancestor->getFileName();
-			if ($ancestor->hasMethod($name) && ($file === false || !$this->boundary->isFirstParty($file))) {
-				return false;
-			}
-		}
-
-		return true;
+		return $this->callSitesOf($method) !== [];
 	}
 
 	/**
-	 * @param ReflectionClass<object> $class
-	 * @return list<ReflectionClass<object>>
+	 * @return list<string>|null
 	 */
-	private function ancestors(ReflectionClass $class): array
+	private function callSitesOf(ReflectionMethod $method): ?array
 	{
-		$ancestors = [];
-		$parent = $class->getParentClass();
-		while ($parent !== false) {
-			$ancestors[] = $parent;
-			$parent = $parent->getParentClass();
+		assert($this->possibleCallers !== null);
+		$dependencies = [];
+		$sites = $this->possibleCallers->sitesOf($method, $this->callerFiles, $dependencies);
+		if ($this->valueDependencies !== null) {
+			$this->valueDependencies->recordCurrent($dependencies);
 		}
 
-		return $ancestors;
+		return $sites;
 	}
 
 	/**

@@ -377,6 +377,16 @@ template, so what its template parameter holds is open, whatever the scanned cal
 and every method in a closed project, is the join over its call sites ([latte.md](latte.md#a-template-parameter)). This
 is the compliant stopping point: nothing is assumed of callers the analysis does not see.
 
+### L9. An uncalled method is a way in of its own (compliant)
+
+Listed for contrast. In an open project a public or protected method of a renderer the framework does not call is a
+way in of its own whether or not the scanned code calls it, since outside code may ([latte.md](latte.md#a-method-no-call-reaches),
+ruling of 2026-12-14); only a private one, and every one in a closed project, renders only where a call may enter it.
+This is the compliant stopping point. What the private method's answer assumes (in every project type): no call from
+outside the analysed paths, no vendor code calling it by a name it builds, no PHPDoc type lying where the index reads
+none (it reads native types only), and a call by a name assembled at runtime only through a concatenation or an
+interpolation in a callable array.
+
 ## DI
 
 ### D1. The containers the loader builds are all the configuration there is (*assumes*)

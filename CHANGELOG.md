@@ -390,8 +390,14 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   has its variables open instead of being an orphan with every variable undefined; a template a method receives in a
   parameter is, in a closed project or for a private method, what the calls of the method pass (a variable one caller
   assigns and another does not possibly undefined, naming the latter; one no caller assigns undefined) where every call
-  of its name is a direct one the analysis follows, and a class taking a template parameter is analysed wherever it is
-  declared (before, only in a file creating a template or a Latte engine)
+  that may enter it is a direct one the analysis follows (a same-named call on a receiver of an unrelated class, or in
+  a method nothing reachable calls, is none), and a class taking a template parameter is analysed wherever it is
+  declared (before, only in a file creating a template or a Latte engine); in a closed project, and for a private
+  method in any, a method the framework does not call that the Latte domain ran on its own (a public method of a class
+  without a lifecycle, a method of a presenter or a control no lifecycle path calls) renders only where a call may
+  enter it, counted as shipmonk/dead-code-detector counts calls (on the class, a subclass, an ancestor or interface it
+  implements, an object of no known class, by a built name, a string, a template; not on an unrelated class, and not
+  from a method nothing reachable calls), so a template only such a method renders is an orphan
 - Latte: a typed template class is a contract: its properties, the template factory's (`$presenter`, `$control`,
   `$user`, …) included, are variables of the templates their class is paired with, typed as `{templateType}` types
   them, whether or not a render assigns them (read, like a `{templateType}` class, through PHPStan's reflection: a

@@ -421,6 +421,7 @@ services:
 			valueDependencies: @latteValueDependencyLog
 			finality: @orisai.trace.finality
 			callIndex: @latteMethodCallIndex
+			testCode: @orisai.trace.testCode
 		autowired: false
 
 	# Template values typed by a per-body PHPStan scope pass, kept per body under the configuration's salt
