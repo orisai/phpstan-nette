@@ -363,7 +363,7 @@ final class ComponentAddIndex implements AddFacts
 	{
 		$hash = @sha1_file($file);
 		if (!is_string($hash)) {
-			return null;
+			return null; // @codeCoverageIgnore a listed file deleted or unreadable before it is hashed
 		}
 
 		$stored = $this->stored()[$file] ?? null;

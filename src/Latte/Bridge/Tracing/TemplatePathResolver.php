@@ -474,7 +474,7 @@ final class TemplatePathResolver
 			PREG_SPLIT_DELIM_CAPTURE,
 		);
 		if ($pieces === false) {
-			return [null];
+			return [null]; // @codeCoverageIgnore a PCRE runtime error
 		}
 
 		$result = [''];

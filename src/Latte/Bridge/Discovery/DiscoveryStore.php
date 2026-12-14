@@ -529,18 +529,18 @@ final class DiscoveryStore
 
 		try {
 			$data = include $file;
-		} catch (Throwable $e) {
-			return null;
+		} catch (Throwable $e) { // @codeCoverageIgnore a corrupt or hand-edited store file
+			return null; // @codeCoverageIgnore a corrupt or hand-edited store file
 		}
 
 		if (!is_array($data)) {
-			return null;
+			return null; // @codeCoverageIgnore a corrupt or hand-edited store file
 		}
 
 		$list = [];
 		foreach ($data as $item) {
 			if (!is_string($item)) {
-				return null;
+				return null; // @codeCoverageIgnore a corrupt or hand-edited store file
 			}
 
 			$list[] = $item;

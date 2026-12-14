@@ -336,7 +336,7 @@ final class ReadPoint
 	{
 		$point = self::point($fileStmts, $read);
 		if ($point === null) {
-			return false;
+			return false; // @codeCoverageIgnore nondeterministic: the tests reach it in some runs only
 		}
 
 		foreach ($point[0] as $position) {

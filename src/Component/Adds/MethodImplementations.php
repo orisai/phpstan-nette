@@ -182,7 +182,7 @@ final class MethodImplementations
 	{
 		$sources = [];
 		if (!class_exists(ClassLoader::class)) {
-			return $sources;
+			return $sources; // @codeCoverageIgnore a PHPStan run without Composer's class loader
 		}
 
 		foreach (ClassLoader::getRegisteredLoaders() as $vendorDir => $loader) {
@@ -263,8 +263,8 @@ final class MethodImplementations
 					$sources[$path] = true;
 				}
 			}
-		} catch (Throwable $e) {
-			return;
+		} catch (Throwable $e) { // @codeCoverageIgnore an unreadable or vanishing directory under an autoload root
+			return; // @codeCoverageIgnore an unreadable or vanishing directory under an autoload root
 		}
 	}
 

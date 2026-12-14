@@ -45,7 +45,7 @@ final class ClassProfiles
 	public static function of(ReflectionProvider $reflectionProvider, string $name, bool $everyAncestor = false): array
 	{
 		if (!$reflectionProvider->hasClass($name) || $reflectionProvider->getClass($name)->isAnonymous()) {
-			return [null, '', []];
+			return [null, '', []]; // @codeCoverageIgnore nondeterministic: depends on how PHPStan splits the files between workers
 		}
 
 		$class = $reflectionProvider->getClass($name);

@@ -120,7 +120,7 @@ final class ResolvedAppendStore
 	private function fresh(array $stored): ?ResolvedAppend
 	{
 		if (!is_array($stored['resolved'] ?? null) || !is_array($stored['hashes'] ?? null)) {
-			return null;
+			return null; // @codeCoverageIgnore a corrupted or foreign cache entry
 		}
 
 		foreach ($stored['hashes'] as $file => $hash) {

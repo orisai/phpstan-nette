@@ -409,8 +409,8 @@ final class TypedAddsCollector implements Collector
 	{
 		try {
 			return $this->parser->parseFile($file);
-		} catch (ParserErrorsException $e) {
-			return [];
+		} catch (ParserErrorsException $e) { // @codeCoverageIgnore a trait file changed or unparsable after its reflection was read
+			return []; // @codeCoverageIgnore a trait file changed or unparsable after its reflection was read
 		}
 	}
 

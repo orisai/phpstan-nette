@@ -61,7 +61,7 @@ final class GenericCallerVariableRule implements Rule
 		foreach ($lacking as [$site, $caller, $method, $template, $name, $reason]) {
 			$location = $this->index->locationOf($site);
 			if ($location === null) {
-				continue;
+				continue; // @codeCoverageIgnore a site only stale result-cached collected data holds
 			}
 
 			[$file, $position] = $location;

@@ -1230,7 +1230,7 @@ final class RenderContextTracer
 		}
 
 		$method = $native->getMethod($parameter[1]);
-		assert($this->possibleCallers !== null);
+		assert($this->possibleCallers !== null); // @codeCoverageIgnore assertions are off in the spawned PHPStan
 		if (
 			(!$method->isPrivate() && !$this->possibleCallers->isClosedProject())
 			|| !$this->possibleCallers->isCalledOnlyAsWritten($method, $class, $this->callerFiles)
@@ -1319,7 +1319,7 @@ final class RenderContextTracer
 		}
 
 		$method = $native->getMethod($name);
-		assert($this->possibleCallers !== null);
+		assert($this->possibleCallers !== null); // @codeCoverageIgnore assertions are off in the spawned PHPStan
 		if (
 			array_filter(
 				$this->genericRenders->tagsOf($method->getDocComment()),
@@ -1362,7 +1362,7 @@ final class RenderContextTracer
 	 */
 	private function callSitesOf(ReflectionMethod $method): ?array
 	{
-		assert($this->possibleCallers !== null);
+		assert($this->possibleCallers !== null); // @codeCoverageIgnore assertions are off in the spawned PHPStan
 		$dependencies = [];
 		$sites = $this->possibleCallers->sitesOf($method, $this->callerFiles, $dependencies);
 		if ($this->valueDependencies !== null) {

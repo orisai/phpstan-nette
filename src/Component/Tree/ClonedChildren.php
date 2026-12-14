@@ -726,7 +726,7 @@ final class ClonedChildren
 	private function depend(array $files, Scope $scope): void
 	{
 		if (!$scope instanceof DependencyTracker) {
-			return;
+			return; // @codeCoverageIgnore a Scope implementation other than PHPStan's
 		}
 
 		foreach (array_unique($files) as $file) {

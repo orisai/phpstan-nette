@@ -187,7 +187,7 @@ final class ChildAnswer
 	public function track(Scope $scope): void
 	{
 		if (!$scope instanceof DependencyTracker) {
-			return;
+			return; // @codeCoverageIgnore a Scope implementation other than PHPStan's
 		}
 
 		foreach ($this->readFiles as $file) {

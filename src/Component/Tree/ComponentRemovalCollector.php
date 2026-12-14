@@ -527,7 +527,7 @@ final class ComponentRemovalCollector implements Collector
 	private function trackBodies(ComponentAdds $local, Scope $scope): void
 	{
 		if (!$scope instanceof DependencyTracker) {
-			return;
+			return; // @codeCoverageIgnore a Scope implementation other than PHPStan's
 		}
 
 		foreach ($local->bodiesRead() as $bodyFile) {

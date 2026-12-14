@@ -280,8 +280,8 @@ final class ScopeValueTyper implements ExpressionTypes
 	{
 		try {
 			return $this->typeStringResolver->resolve($description);
-		} catch (Throwable $e) {
-			return new MixedType();
+		} catch (Throwable $e) { // @codeCoverageIgnore PHPStan's type parser failing on a description it wrote
+			return new MixedType(); // @codeCoverageIgnore PHPStan's type parser failing on a description it wrote
 		}
 	}
 
@@ -300,8 +300,8 @@ final class ScopeValueTyper implements ExpressionTypes
 	{
 		try {
 			$ast = $this->parser->parseFile($file);
-		} catch (Throwable $e) {
-			return [null, false];
+		} catch (Throwable $e) { // @codeCoverageIgnore a file the core already parsed failing to parse
+			return [null, false]; // @codeCoverageIgnore a file the core already parsed failing to parse
 		}
 
 		[$kind, $classLike, $top] = self::locate($ast, $start, $end);
@@ -356,7 +356,7 @@ final class ScopeValueTyper implements ExpressionTypes
 
 		$source = file_get_contents($file);
 		if ($source === false) {
-			return [null, false];
+			return [null, false]; // @codeCoverageIgnore an IO failure after the file was parsed
 		}
 
 		$bodyText = $top === null
@@ -397,10 +397,10 @@ final class ScopeValueTyper implements ExpressionTypes
 		$this->questions->computing('scope pass');
 		try {
 			[$computed, $stage] = $this->compute($file, $ast, $classLike, $top, $usingClass, $topStart);
-		} catch (Throwable $e) {
-			$this->questions->leave();
+		} catch (Throwable $e) { // @codeCoverageIgnore only a configured bootstrap file failing throws here
+			$this->questions->leave(); // @codeCoverageIgnore only a configured bootstrap file failing throws here
 
-			throw $e;
+			throw $e; // @codeCoverageIgnore only a configured bootstrap file failing throws here
 		}
 
 		[$settled, $consulted] = $this->questions->leave();
@@ -601,7 +601,7 @@ final class ScopeValueTyper implements ExpressionTypes
 			$start = $node->getAttribute('startFilePos');
 			$end = $node->getAttribute('endFilePos');
 			if (!is_int($start) || !is_int($end)) {
-				return;
+				return; // @codeCoverageIgnore a synthetic node of PHPStan without file positions
 			}
 
 			$key = get_class($node) . '@' . $start . '-' . $end;

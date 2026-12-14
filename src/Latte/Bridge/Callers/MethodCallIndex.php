@@ -184,7 +184,7 @@ final class MethodCallIndex
 			}
 		}
 
-		return null;
+		return null; // @codeCoverageIgnore a site only stale result-cached collected data holds
 	}
 
 	/**
@@ -292,7 +292,7 @@ final class MethodCallIndex
 
 		$code = @file_get_contents($file);
 		if (!is_string($code)) {
-			return $this->files[$file] = ['calls' => [], 'names' => [], 'any' => false];
+			return $this->files[$file] = ['calls' => [], 'names' => [], 'any' => false]; // @codeCoverageIgnore a listed file deleted or unreadable mid-run
 		}
 
 		$key = self::CACHE_KEY . sha1($file);

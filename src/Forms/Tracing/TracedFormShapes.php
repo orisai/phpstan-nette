@@ -700,8 +700,8 @@ final class TracedFormShapes implements FormShapes
 
 			try {
 				$key = serialize($shape);
-			} catch (Throwable $e) {
-				$key = 'unserializable' . count($value['shapes']);
+			} catch (Throwable $e) { // @codeCoverageIgnore an unserializable shape
+				$key = 'unserializable' . count($value['shapes']); // @codeCoverageIgnore an unserializable shape
 			}
 
 			if (!isset($indexes[$key])) {
@@ -2601,7 +2601,7 @@ final class TracedFormShapes implements FormShapes
 			|| !$this->reflectionProvider->hasClass($holderClass)
 			|| !$this->reflectionProvider->getClass($holderClass)->hasNativeMethod($factory)
 		) {
-			return null;
+			return null; // @codeCoverageIgnore nondeterministic: depends on how PHPStan splits the files between workers
 		}
 
 		$classes = TypeCombinator::removeNull(

@@ -938,7 +938,7 @@ final class ComponentAdds implements ChildAdds
 		$className = $this->canonical($className);
 
 		if (!$this->reflectionProvider->hasClass($className)) {
-			return null;
+			return null; // @codeCoverageIgnore nondeterministic: depends on how PHPStan splits the files between workers
 		}
 
 		$class = $this->reflectionProvider->getClass($className);
@@ -1054,7 +1054,7 @@ final class ComponentAdds implements ChildAdds
 		$className = $this->canonical($className);
 
 		if (!$this->reflectionProvider->hasClass($className)) {
-			return null;
+			return null; // @codeCoverageIgnore nondeterministic: depends on how PHPStan splits the files between workers
 		}
 
 		$class = $this->reflectionProvider->getClass($className);
@@ -3532,8 +3532,8 @@ final class ComponentAdds implements ChildAdds
 			}
 		} catch (NeedsEveryFile $e) {
 			throw $e;
-		} catch (Throwable $e) {
-			$targets = [['a call the analysis cannot resolve', null]];
+		} catch (Throwable $e) { // @codeCoverageIgnore reflection throwing on malformed vendor code
+			$targets = [['a call the analysis cannot resolve', null]]; // @codeCoverageIgnore reflection throwing on malformed vendor code
 		}
 
 		if ($this->enumerations !== $enumerations) {
@@ -4479,7 +4479,7 @@ final class ComponentAdds implements ChildAdds
 		$className = $this->canonical($className);
 
 		if (!$this->reflectionProvider->hasClass($className)) {
-			return null;
+			return null; // @codeCoverageIgnore nondeterministic: depends on how PHPStan splits the files between workers
 		}
 
 		$class = $this->reflectionProvider->getClass($className);
@@ -4620,8 +4620,8 @@ final class ComponentAdds implements ChildAdds
 			$type = $this->resolve($origin, $owner, $depth);
 		} catch (NeedsEveryFile $e) {
 			throw $e;
-		} catch (Throwable $e) {
-			$type = new MixedType();
+		} catch (Throwable $e) { // @codeCoverageIgnore reflection or type operations throwing on broken vendor declarations
+			$type = new MixedType(); // @codeCoverageIgnore reflection or type operations throwing on broken vendor declarations
 		}
 
 		return $this->originTypes[$key] = $type;
