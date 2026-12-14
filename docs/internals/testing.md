@@ -294,7 +294,7 @@ splits files between workers) is marked where it is, with the reason in a few wo
   instead of pcov.
 - `make coverage-check` runs `make coverage` on every profile of `tools/coverage/config.json` and then the check;
   `COVERAGE_RUN=0` checks the last runs without running the tests again. Each profile needs `make profile` and pcov
-  for its PHP; `default-8.3` runs the primary `vendor/` on PHP 8.3.
+  for its PHP; the profile `default-8.3` is the primary dependencies resolved on PHP 8.3.
 - `make coverage-gaps [COVERAGE_RUNS="<executed.json> ..."] [BASE=<rev>] [COVERAGE_SUMMARY=<file>]` runs the check
   alone; the summary appends the result as Markdown.
 - `make coverage-report [DEPENDENTS=<executed.json>,...]` prints the coverage per namespace and writes

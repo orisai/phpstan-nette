@@ -17,7 +17,7 @@ if ($mode !== null && $mode !== '--flags' && $mode !== '--stdout') {
 }
 
 $profileFile = $root . '/tools/profiles/' . $name . '.json';
-if (preg_match('~^[a-z0-9-]+$~', $name) !== 1 || !is_file($profileFile)) {
+if (preg_match('~^[a-z0-9.-]+$~', $name) !== 1 || !is_file($profileFile)) {
 	$fail(sprintf('Unknown profile "%s".', $name));
 }
 

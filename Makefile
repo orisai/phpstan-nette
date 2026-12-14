@@ -46,7 +46,7 @@ update-php: ## Update PHP dependencies to the newest set composer.json allows
 update-trace: ## Update orisai/phpstan-trace to the commit Packagist serves for 1.x-dev, in vendor and in each installed profile
 	make update-php ARGS="orisai/phpstan-trace"
 	for profile in $(basename $(notdir $(wildcard tools/profiles/*.json))); do \
-		case $$profile in php74|lowest) php=php7.4;; php-next) php=php8.5;; *) php=php8.4;; esac; \
+		case $$profile in php74|lowest) php=php7.4;; php-next) php=php8.5;; default-8.3) php=php8.3;; *) php=php8.4;; esac; \
 		if [ -d "vendor-$$profile" ]; then make profile PROFILE=$$profile PRE_PHP="$$php" ARGS="orisai/phpstan-trace" || exit 1; fi; \
 	done
 
@@ -108,7 +108,7 @@ coverage-check: ## Run make coverage on every profile of tools/coverage/config.j
 	test "$(COVERAGE_RUN)" = 0 || for profile in $(COVERAGE_PROFILES); do \
 		case $$profile in \
 			default) make coverage || exit 1;; \
-			default-*) make coverage COVERAGE_ID=$$profile PRE_PHP="$(PRE_PHP) php$${profile#default-}" || exit 1;; \
+			default-*) make coverage PROFILE=$$profile PRE_PHP="$(PRE_PHP) php$${profile#default-}" || exit 1;; \
 			php74) make coverage PROFILE=$$profile PRE_PHP="$(PRE_PHP) php7.4" || exit 1;; \
 			*) make coverage PROFILE=$$profile || exit 1;; \
 		esac; \
