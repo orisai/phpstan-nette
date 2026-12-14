@@ -2,44 +2,76 @@ Maintainer documentation; the user-facing guide is ../README.md.
 
 # Invalidation
 
-How to keep a warm run equal to a cold one ([design rulings](design-rulings.md#caching)). The mechanisms each area uses
-are in [result-cache dependency tracking](README.md#result-cache-dependency-tracking) and the
-[edit and invalidation matrix](README.md#edit-and-invalidation-matrix); this page is the doctrine behind them.
+How a warm run stays equal to a cold one ([principles](principles.md#caching)): where each cross-file input is
+recorded, the persisted stores and their keys, and the tests pinning every kind of edit.
 
-## The defect class
-
-The recurring bug of these extensions is cross-file state consumed during per-file analysis, where a change, an
-addition or a removal in another file does not invalidate the consumer. Latte hit it three times before it was audited
-systematically (the template factory default, the discovery configuration salt, orphan aggregation), and the
-extraction of the library found two more configuration-dependent cached facts (the discovery fact suppression and the
-`firstPartyPaths` of `PhpFactsCache`).
+The recurring defect of these extensions is cross-file state consumed during per-file analysis, where a change, an
+addition or a removal in another file does not invalidate the consumer (the template factory default, a discovery
+configuration salt, orphan aggregation, configuration-dependent cached facts).
 
 ## Where an input goes
 
 - A **per-file** input — what one analysed file read from another — is a dependency edge of that file: a file
   dependency, or a `trackValueDependency()` key a `ResultCacheValueExtension` values. Edges must be complete and
   direct: PHPStan computes the dependent set once at the start of a run, so a dependency of a dependency does not
-  cascade within the run ([engine behaviour](phpstan-engine.md#result-cache)).
+  cascade within the run ([engine behaviour](phpstan-workarounds.md#result-cache-behaviour)).
 - An **analysis-wide** input (an option, a vendor version, a harvest salt) is a value key every consumer tracks, as
   the `harvest` and `templateFactory` values of `LatteTemplateValueExtension` are. No input discards the whole result
-  cache any more; config parameters are part of PHPStan's own result-cache metadata.
+  cache; config parameters are part of PHPStan's own result-cache metadata.
 - A **whole-project** property computed per file is the smell. The fix is usually the aggregate stage: a
   `Rule<CollectedDataNode>`, which `AnalyserResultFinalizer` runs after the result cache is restored and saved, as
-  shipmonk's `DeadCodeRule` and `LatteTemplateGraphRule` do. Such a rule must track `RerunValueExtension`
+  shipmonk's `DeadCodeRule` and `LatteTemplateGraphRule` do. Such a rule tracks `RerunValueExtension`
   ([workarounds](phpstan-workarounds.md#collecteddatanode-rules-must-never-be-reused)).
-- A **persisted fact** (the Forms shape store, `PhpFactsCache`, the Latte analysis cache) carries in its key or
-  envelope every option it depends on and a salt over every file the code computing it can load. A fact computed
-  with PHPStan's scope (the template value types of `ScopeValueTyper`) also carries `PhpstanConfigSalt`, the files
-  PHPStan's dependency resolution records for the pass and the values extensions declared through
-  `DependencyTracker` (`ValueDependencyLog`, re-asked through `ValueDependencyCollector::getExtension()`):
-  `ScopeTypedValueInvalidationTest`.
-  `CodeVersionSaltReachTest` derives the areas each code-version salt (`LatteCodeVersion`, `FormsCodeVersion`,
-  `LatteFormsCodeVersion`) can reach from the class references in `src/` and fails on one the salt leaves out; a new
-  `*CodeVersion` class must join it. A collaborator the DI configuration hands in is reached by no class reference:
-  its identity joins the store's key itself (the scope typer of the forms trace, `ScopeValueTyper::codeVersion()` and `PhpstanConfigSalt`; the
-  harvested engine of the template facts, `LatteVersionAdapter::factsSalt()`).
+- A **persisted fact** carries in its key or envelope every option it depends on and a salt over every file the code
+  computing it can load ([persisted stores](#persisted-stores)).
 
-The persisted stores and their keys (2026-11-29):
+## Result-cache dependency tracking
+
+Each consumer declares what the analysed file read besides its own code through PHPStan's `DependencyTracker` (the
+scope rules, collectors and type extensions receive), and a `ResultCacheValueExtension` (tag
+`phpstan.resultCacheValueExtension`) values each key, so that only the files whose recorded value moved are analysed
+again:
+
+| Input | Granularity | Value extension / key |
+|---|---|---|
+| DI: what a lookup reads off the compiled containers | per registry query and its arguments | `ContainerValueExtension`, valued by the answer |
+| DI dead code: the classes the containers construct | per class | `DicUsageValueExtension`, the called method names |
+| Forms: the files a shape read | per shape source | `FormsValueExtension` `source`: the normalised token digest of every file (`DependencyRecorder::track()`) |
+| Forms: contributor sets of external component mutations and of an abstract owner's subclasses | per key | `FormsValueExtension` `contributors`: `RegistrationIndex::fingerprint()` |
+| Forms: the catalog classes | per shape source | the catalog class files, recorded by `ControlAnnotationValueTypeReader` |
+| Latte: edge topology, the discovery store's template set and content | per connected component | `LatteTemplateValueExtension` `neighbourhood`: `TemplateNeighbourhood::digest()`, folding every member's records, discovery edges and auto-layout ancestors |
+| Latte: harvest salt | every template | `LatteTemplateValueExtension` `harvest` |
+| Latte: template factory default and wiring | every template | `LatteTemplateValueExtension` `templateFactory` |
+| Latte: the template hosting the harvest problems | per template | `LatteTemplateValueExtension` `harvestHost` |
+| Latte: PHP-side render facts | per class | `LatteRenderFactsValueExtension`, `PhpRenderFacts::getCanonicalHash()`; templates track the facts without sites, render-time filters included |
+| Latte: narrowing slices outside `%paths%` | per template | file dependencies on the template's own slice and the slices of every transitive includer (`LatteDependencyRule`) |
+| Latte: include arguments past the first hop | per template | file dependencies on every transitive includer (`LatteDependencyRule`) |
+
+The pre-analysis runs in meta extensions with a constant hash
+([workarounds](phpstan-workarounds.md#the-pre-analysis-seam-is-a-deprecated-meta-extension)), so it never discards
+the cache. Every `Rule<CollectedDataNode>` of the library (`LatteTemplateGraphRule`, `LatteFormsRule`,
+`LatteSiteScopeWriterRule`) reads stores, indexes or files besides its collected data, and the writer writes the
+narrowing store; each tracks `RerunValueExtension`, so `reuseCollectedDataRuleErrors` never replays their errors or
+skips the writer.
+
+Value extensions are asked for their values in the main process before bootstrap files run and in the workers while a
+file is analysed; both must answer alike, or the file is analysed on every run. A value read off a service a container
+loader creates is the trap, so the readers of the loaders and the Forms configuration check of the catalog classes run
+`%bootstrapFiles%` first ([workarounds](phpstan-workarounds.md#value-extensions-run-before-bootstrapfiles)). Forked
+workers inherit what the main process memoised and hide such a disagreement, so a spawn test of it spawns its workers
+(`InvalidationScenario::spawnWorkers()`; `singleProcess()` runs PHPStan's debug mode, its only in-process analysis, for
+the other side of such a comparison). Spawn tests record which files a warm run analysed (`AnalysedFileLog`,
+`AnalysisRun::getAnalysedFiles()`, the `reanalysed` step key of the invalidation matrices).
+
+A persisted answer is only as fresh as what it records. Besides the files it read, two kinds of input reflect in no
+file content and are recorded explicitly: a class an answer found **missing** (the Forms shape store keeps it as a
+dependency `DependencyRecorder::recordAbsentClass()` re-checks and hands PHPStan as `trackClassDependency()`, the
+`PhpFactsCache` envelope keeps the names `AbsentClassLog` collected from the render walk), and what an expression the
+scope types means in other files (`ExpressionDependencies`, [forms.md](forms.md)). Deleting `resultCache.php` alone
+does not show a stale persisted answer, so an invalidation test states the settled error set and does not rely on
+cold == warm.
+
+## Persisted stores
 
 | Store | Key or envelope | Validated against |
 | --- | --- | --- |
@@ -50,10 +82,34 @@ The persisted stores and their keys (2026-11-29):
 | `ChildAnswerStore`, `ResolvedAppendStore` (PHPStan's cache) | format, `ComponentTracingCodeVersion`, `PhpstanConfigSalt` | file hashes, classes found absent |
 | `ComponentAddIndex`, `TypedAddsCollector`, `EventAppendIndex` (PHPStan's cache) | format, `ComponentTracingCodeVersion`, PHP version and PHP's by-reference functions, body models | file content |
 | `CallInjectsIndex` (PHPStan's cache) | format, code of `Dic/Inject`, PHP version | file content |
-| `TokenFactsStore` (`%tmpDir%/orisai-trace/token-facts`) | format, running PHP version, code of `Support` | file content |
+| `TokenFactsStore` (`%tmpDir%/orisai-trace/token-facts`, tracing core) | format, running PHP version, code of the core's `Support` | file content |
+
+- A fact computed with PHPStan's scope (the template value types of `ScopeValueTyper`) also carries
+  `PhpstanConfigSalt`, the files PHPStan's dependency resolution records for the pass and the values extensions
+  declared through `DependencyTracker` (`ValueDependencyLog`, re-asked through `ValueDependencyCollector::getExtension()`):
+  `ScopeTypedValueInvalidationTest`.
+- `CodeVersionSaltReachTest` derives the areas each code-version salt (`LatteCodeVersion`, `FormsCodeVersion`,
+  `LatteFormsCodeVersion`) can reach from the class references in `src/` and fails on one the salt leaves out; a new
+  `*CodeVersion` class joins it. A collaborator the DI configuration hands in is reached by no class reference: its
+  identity joins the store's key itself (the scope typer of the forms trace, `ScopeValueTyper::codeVersion()` and
+  `PhpstanConfigSalt`; the harvested engine of the template facts, `LatteVersionAdapter::factsSalt()`).
+- A loaded PHP extension changes a stored answer only through a reflection, and PHPStan reflects an internal symbol
+  from phpstorm-stubs where they have it and from the running PHP otherwise. So `PhpstanConfigSalt` holds the running
+  PHP version, the stub extension versions (`ExtensionVersionProvider::getCacheKey()`) and the internal symbols the
+  running PHP defines, the stubs lack and the analysed paths' files mention (by token, case-insensitively, a
+  namespaced one by its last segment; `RuntimeOnlySymbols`, the scoped `PhpStormStubsMap`), never the list of loaded
+  extensions (`PhpstanConfigSaltTest`).
+- Vendor files are not scanned for such symbols: a vendor body naming an unstubbed extension symbol is a limitation
+  the user guide documents, not a salt input.
+- Token facts are kept per file path under the content hash they were read from, never under (size, mtime), so a
+  content change keeping both is seen (`TokenFactsStoreTest::testAContentChangeKeepingSizeAndMtimeIsSeen`). One file
+  per PHP version and digest of the core's `Support` (token ids differ between versions), written atomically by any
+  process that tokenised something, merged over what is on disk, dropping the paths that do not exist; the files of
+  another digest of the same PHP version are deleted. A lost update between two workers only costs a later
+  tokenisation.
 
 The discovery store and the narrowing store are outputs a run writes, not memos: the discovery store is rebuilt from
-`PhpFactsCache`'s facts, the narrowing store converges to its fixpoint ([latte.md](latte.md#one-run-capture-lag-and-convergence)).
+`PhpFactsCache`'s facts, the narrowing store converges to its fixpoint ([latte.md](latte.md)).
 
 ## Scenario template
 
@@ -61,14 +117,71 @@ For every cross-file input, add, change and **remove** a definition in file X, t
 file Y is analysed again on a warm run and reports what a cold run reports. Removal is the least tested direction: a
 vanishing entry often leaves a stale artifact behind instead of changing a hash.
 
-- Probe in a scratch project (`ScratchProject` in the tests). A probe on a consumer's tree runs in a copy whose vendor
-  directory is hardlinked, never symlinked.
+- Probe in a scratch project (`ScratchProject` in the tests). A probe on a real project's tree runs in a copy whose
+  vendor directory is hardlinked, never symlinked.
 - Compare the full `file :: identifier` error sets, not exit codes, and state which files the warm run analysed
   (`AnalysisRun::getAnalysedFiles()`).
-- Deleting `resultCache.php` alone does not show a stale persisted answer, so a test states the settled error set.
+- State the settled error set; a deleted `resultCache.php` does not show a stale persisted answer.
 
-The Forms, DI and Latte inputs are covered by the invalidation matrices (`FormsInvalidationMatrixCase`,
-`DicInvalidationMatrixCase`, `LatteInvalidationMatrixCase`). The component attachment rule reads the bodies of other
-files through the tracing core and records each first-party file it read as a file dependency; nothing of it is
-persisted. `AttachmentInvalidationTest` edits a callee's body in another file and checks that the caller alone is
-re-analysed and reports what a cold run reports; the remaining directions are in [follow-ups](follow-ups.md).
+The component attachment rule reads the bodies of other files through the tracing core and records each first-party
+file it read as a file dependency; nothing of it is persisted. `AttachmentInvalidationTest` edits a callee's body in
+another file and checks that the caller alone is re-analysed and reports what a cold run reports.
+
+## Edit and invalidation matrix
+
+Every row is a kind of input a finding depends on, every column an edit of it; a cell names the test pinning that a
+warm run after the edit settles on the stated findings and on what a cold run reports (the matrix harnesses
+`LatteInvalidationMatrixCase`, `FormsInvalidationMatrixCase`, `DicInvalidationMatrixCase`, most steps also stating the
+re-analysed files). Latte tests are in `tests/Integration/Latte/Invalidation/` unless prefixed, Forms tests in
+`tests/Integration/Forms/Invalidation/` (`Forms/`), DI tests in `tests/Integration/Dic/Invalidation/` (`Dic/`),
+`Integration/` is `tests/Integration/Latte/Integration/`. *latte2*: the test runs on the Latte 2 profiles only.
+
+| Kind | Side | Added | Removed | Changed |
+|---|---|---|---|---|
+| `{templateType}` | latte | – | `DeclarationInvalidationTest::testTemplateTypeChangedRemovedAndRestored` | same; `SignatureLevelInvalidationTest::testTemplateTypeDeclarationMovedToAnotherLine` (latte2) |
+| `{varType}`, `{var}` | latte | `Integration/ResultCacheInvalidationTest` (latte2, no cold run) | `DeclarationInvalidationTest::testVarAndVarTypeEditedRemovedInTheTemplate` | same |
+| `{parameters}` of an include target | latte | `DeclarationInvalidationTest::testIncludeTargetParametersRetypedRemovedAndRestored` | same | same |
+| `{default}` | latte | spawn-pinned on its own line (`Integration/RendererVariablesSpawnTest::testDefaultReportsOnItsOwnLine`); edits ride the `{var}` row | | |
+| `{ifset #block}` guard of an include | latte | spawn-pinned (`Integration/RendererVariablesSpawnTest::testABlockExistenceCheckGuardsTheInclude`); the guard is the template's own compiled code, so an edit is the file's own reanalysis | same | same |
+| bare-engine render, a call's arguments for render parameters | php | spawn-pinned (`::testATemplateRenderedThroughABareEngineGetsNoFactoryVariables`, `::testRenderParametersBoundFromTheCallsOfAMethod`); both ride the renderer's facts (`RenderContextFact::isEngine()`, the bound parameters read in the renderer's own files), the `RendererEditInvalidationTest` rows | same | same |
+| template class property | php | `SignatureLevelInvalidationTest::testPropertyRemovedAndAddedBack` (latte2) | same | `::testDocblockTypeAnnotationChanged` (latte2) |
+| template class pairing (`formatTemplateClass()`) | php | `SignatureLevelInvalidationTest::testMethodAdded` (latte2) | `::testMethodRemoved` (latte2) | `BodyLevelInvalidationTest` (latte2), `AbsentClassInvalidationTest` |
+| renderer assignment `$template->x = …` | php | `RendererEditInvalidationTest::testRenderFilePathChangedAndAnAssignmentAdded` (re-analyses the renderer's templates) | – | moved across the render: `RendererVariablesInvalidationTest::testAssignmentMovedAcrossTheRenderCall`; line shift above it: `::testTypeEditedInAnotherFileAndALineShiftAboveTheAssignment` |
+| type of an assigned expression | php (other file) | – | – | return type edited in the declaring file, a local's flow changed in the assigning method: `RendererVariablesInvalidationTest::testTypeEditedInAnotherFileAndALineShiftAboveTheAssignment` |
+| `render($file, $params)` arguments | php | spawn-pinned only (`Integration/RendererVariablesSpawnTest`); edits ride the renderer-assignment row | | |
+| template matching a path pattern | latte | `RendererVariablesInvalidationTest::testTemplateMatchingAPathPatternCreatedAndDeleted` (bounded: the store-file over-invalidation of a created template) | same | – |
+| render-time filter | php | `RenderTimeFilterInvalidationTest::testRegistrationAddedAndRemoved` | same | `::testClosureSignatureEditedInTheRegisteringFile`, `::testStaticMethodSignatureEditedInItsDeclaringFile`; line shift: `::testLineShiftAboveADynamicRegistrationKeepsTheMessage` |
+| render-time filter on some paths only | php | view change in another action (the action's own template then rendered by no path): `RenderTimePathInvalidationTest::testViewChangeInAnotherActionReachesTheTemplate` | same | terminator in front of the registration, line shift: `::testTerminatorInFrontOfARegistrationAndALineShift`; moved across the render: `::testRegistrationMovedAcrossTheRenderCall` |
+| render-time function | php | `RendererEditInvalidationTest::testRenderTimeFunctionAddedRetypedAndRemoved` | same | same |
+| engine filter, function | php (loader) | `EngineInvalidationTest::testEngineFilterAndFunctionRetypedRemovedAndRestored` | same | same; declaring file: `EngineInvalidationTest::testDeclaringFileOfAnEngineFilterEditedReanalysesOnlyItsTemplates` |
+| filter loader answer | php (loader) | `LoaderFilterInvalidationTest::testLoaderThatStartsAnsweringClearsTheFinding` | `::testLoaderThatStopsAnsweringReportsTheFilter` | – |
+| Latte 2 macro set | php (loader) | `EngineInvalidationTest::testLatte2MacroRemovedFromTheEngineMacroSetAndAddedBack` (latte2) | same | – |
+| Latte 3 extension | php (loader) | – | – | `Latte3/HarvestInvalidationTest` (tag factory, node file, edit outside the extension) |
+| `setFile()` path | php | `BodyLevelInvalidationTest::testStatementAddedInsideAMethodBody` (latte2) | `::testStatementRemovedFromAMethodBody` (latte2) | `::testStaticConventionReturnEditedInATrait` (latte2), `LatteForms/LatteFormsBridgeInvalidationTest::testRepointingARendererLinkReachesTheTemplateWarmWithTheCacheRestored` |
+| `render($file)` path | php | – | – | `RendererEditInvalidationTest::testRenderFilePathChangedAndAnAssignmentAdded` |
+| convention template file (presenter view) | latte | `RendererEditInvalidationTest::testRenderMethodAddedItsTemplateCreatedRenamedAndTheMethodRemoved` | same (renamed) | – |
+| auto-layout | latte | `RendererEditInvalidationTest::testAutoLayoutCreatedItsBlocksEditedAndDeleted` | same; `Integration/DiscoveryLayoutLinkInvalidationTest` (latte2, view deleted) | same (blocks) |
+| trait registering a filter | php | – | – | `RenderTimeFilterInvalidationTest::testPrivateMethodSignatureEditedInTheTraitDeclaringIt` |
+| trait supplying the pairing | php | `RendererEditInvalidationTest::testTraitSupplyingTheConventionHookAddedAndRemoved` | same | `BodyLevelInvalidationTest::testBodyEditInATraitTheRendererUsesReachesTheTemplate` (latte2) |
+| `{include}` edge | latte | `IncludeTopologyInvalidationTest::testANewIncludeOfAnUneditedTemplateReanalysesItsComponentOnly` | same | retargeted: `DeclarationInvalidationTest::testIncludeRetargetedToAnotherTemplate`; arguments: `IncludeArgumentInvalidationTest` |
+| `{extends}`/`{layout}` edge | latte | – | – | `DeclarationInvalidationTest::testExtendsRetargetedAndBack` |
+| `{embed}` | latte | – | – | arguments and target declaration: `DeclarationInvalidationTest::testEmbedArgumentAndEmbeddedDeclarationChanged` |
+| `{import}`, block | latte | – | import dropped, block removed: `DeclarationInvalidationTest::testImportedBlockRenamedRestoredRemovedAndImportDropped` | block renamed: same |
+| included file | latte | `DeclarationInvalidationTest::testIncludedFileDeletedAndCreatedAgain` | same | – |
+| PHP file | php | `FileLevelInvalidationTest::testClassFileAdded` (latte2), `Forms/FileLevelInvalidationTest::testFormBearingFileAdded` | `::testClassFileRemoved` (latte2), `Forms/…::testFormBearingFileRemoved` | renamed: `::testClassFileRenamed` (latte2), `Forms/…::testFormBearingFileRenamed`; class moved: `::testClassMovedBetweenExistingFiles` (latte2) |
+| `.latte` file | latte | `FileLevelInvalidationTest::testTemplateFileAdded` (latte2), `RendererEditInvalidationTest::testRenderMethodAddedItsTemplateCreatedRenamedAndTheMethodRemoved` | `::testTemplateFileRemoved` (latte2) | renamed: `RendererEditInvalidationTest::testRenderMethodAddedItsTemplateCreatedRenamedAndTheMethodRemoved` |
+| component factory `createComponent*()` | php | `Forms/SignatureLevelInvalidationTest::testFactoryMethodAdded` | `::testFactoryMethodRemoved` | return type: `::testFactoryReturnTypeRetypedRemovedAndMovedToTheDocblock`; renamed: `LatteForms/LatteFormsBridgeInvalidationTest::testRenamingAFormComponentMovesTheUnknownFormFindingWarm` |
+| form field in the factory / base class | php | `Forms/BodyLevelInvalidationTest::testFieldAddedToAFormSubclassConstructorBody` | `::testFieldRemovedFromAFormSubclassConstructorBodyAndPutBack`, `LatteForms/…::testControlRemovedFromAnInheritedBuilderBodyReachesTheTemplateWarm` | `::testFieldRetypedInAFormSubclassConstructorBody`, `::testBodyEditTwoClassesUpTheHierarchy` |
+| form field in a subclass override hook | php | – | – | `Forms/HookOverrideInvalidationTest::testBodyEditInTheOverrideOfAnAbstractHook` |
+| form field from an external mutating class | php | – | `Forms/ExternalMutationInvalidationTest::testBodyEditInTheClassMutatingTheForm` | same |
+| presenter render/action method | php | `RendererEditInvalidationTest::testRenderMethodAddedItsTemplateCreatedRenamedAndTheMethodRemoved` | same | – |
+| renderer class hierarchy (parent swapped) | php | – | – | `RendererEditInvalidationTest::testPresenterParentSwappedAndBack`; `BodyLevelInvalidationTest::testBodyEditInAParentClass` (latte2) |
+| `{link}`/`{control}` target | php | not covered: no finding checks a link or component name in templates (forms: the bridge's `unknownForm`, above) | | |
+| extension option (neon) | neon | – | – | `InvalidationControlsTest::testLatteParameterChangeReachesTheConsumer` (latte2), `Forms/InvalidationControlsTest::testFormsParameterChangeReachesTheConsumers`, `FirstPartyPathsInvalidationTest` (latte2, no cold run) |
+| DI container content | neon (DI) | `Dic/ContainerContentInvalidationTest::testServiceAddedToEveryContainer` | `::testSetupCallRemovedFromEveryContainer` | `::testParameterRetypedInEveryContainer`; profiles: `Dic/ProfileIdentityInvalidationTest` |
+| Latte, library version | vendor | not covered by a spawn (the vendor set is fixed per run): `LatteAnalysisCacheTest::testCombineChangesWhenAnyTrackedPackageVersionInputChanges`, `ExtensionSourceSaltTest::testInstalledPackageIsSaltedByItsVersion` | | |
+
+Known over-invalidation, pinned as bounds: creating a `.latte` file re-analyses the other templates whose discovery
+store files are rewritten (`DeclarationInvalidationTest::testIncludedFileDeletedAndCreatedAgain`,
+`RendererEditInvalidationTest::testAutoLayoutCreatedItsBlocksEditedAndDeleted`), and creating or deleting an
+auto-layout re-analyses every presenter class of the hierarchy.

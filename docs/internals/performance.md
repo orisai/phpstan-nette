@@ -2,7 +2,8 @@ Maintainer documentation; the user-facing guide is ../README.md.
 
 # Performance and debugging
 
-How to measure and profile the extensions without fooling yourself, and how to debug a crash.
+How to measure and profile the extensions without fooling yourself, what the measurements showed, and how to debug a
+crash. Numbers are of one machine and one state of the code; re-measure before relying on a share.
 
 ## Benchmarks
 
@@ -32,10 +33,9 @@ The analysis cases load the extensions `phpstan/extension-installer` registers, 
 an analysis of another project (`tests/Benchmark/Warmup`, `tools/tally/analysis/warmup.neon`) in a container of its
 own loads and compiles the code every analysis goes through, so no memo of the corpus is warm, and everything the
 extension and PHPStan persisted in the case's scratch directory is removed except the compiled container: the counted
-analysis is cold. The parse sharing has no case of its own, a parse count is not a Tally metric:
-`OneParsePerFileTest` keeps one parse per file, and a second parse shows up in the instructions of the analysis cases.
-The warm half of a `phpstan analyse` spawn is not counted either; its correctness, that a warm run reports what the
-cold one did, is `ColdWarmSpawnAgreementTest`.
+analysis is cold. A parse count is not a Tally metric: `OneParsePerFileTest` keeps one parse per file, and a second
+parse shows up in the instructions of the analysis cases. The warm half of a `phpstan analyse` spawn is not counted;
+its correctness, that a warm run reports what the cold one did, is `ColdWarmSpawnAgreementTest`.
 
 ### Running and comparing locally
 
@@ -55,11 +55,9 @@ make bench-compare BASE=var/tally/before HEAD=var/tally/after
 ```
 
 `make bench` fails only when a case is slower than a committed expectation or is not measured; without expectations
-every case is new and passes. Run `make bench` at low load anyway: the counts do not care, but the suite takes every
-CPU.
-
-On this machine (PHP 8.4, 32 CPUs) the whole suite took 8.5 minutes wall-clock, 37 CPU minutes; each case runs
-natively first and then under the simulation, about 50 times slower. One run's counts (local, not expectations):
+every case is new and passes. Run it at low load anyway: the counts do not care, but the suite takes every CPU. On a
+32-CPU machine with PHP 8.4 the suite takes about 8.5 minutes wall-clock, 37 CPU minutes; each case runs natively first
+and then under the simulation, about 50 times slower. One run's counts there (local, not expectations):
 
 | Case | Instructions | Cycles | Memory |
 |---|---:|---:|---:|
@@ -83,8 +81,7 @@ cycles but at least 2,000, ±5 % memory) fails the job; a faster or a new case p
 accepted.
 
 Expectations are `#[ExpectedFor]` attributes on the benchmark methods, written by `tally accept`. They come from CI
-only, never from a laptop. Until the first ones are committed every case is new. To commit them (and later, to accept
-a deliberate change):
+only, never from a laptop. To commit them, or to accept a deliberate change:
 
 1. Push the branch and let the `Benchmarks` workflow finish.
 2. Download its `tally-results` artifact, e.g. `gh run download <run id> -n tally-results -D var/tally/ci`.
@@ -98,24 +95,31 @@ accept command.
 
 ## Measuring wall-clock time
 
-The benchmarks above decide whether a change costs work. Wall-clock time on a whole real project is still measured
-occasionally, for what instruction counts cannot show (I/O, memory pressure, the parallel workers): at low load only,
-the before and after runs interleaved (A, B, A, B), never back to back in blocks.
-
+The benchmarks decide whether a change costs work. Wall-clock time on a whole project is measured for what
+instruction counts cannot show (I/O, memory pressure, the parallel workers): at low load only, the before and after
+runs interleaved (A, B, A, B), never back to back in blocks.
 
 - Measure cold. A warm result cache skips the code under test, so a warm ratio is trivially 1. Before every timed
   pass clear PHPStan's result cache (`clear-result-cache -c <config>`, failing loudly when it fails), and with Forms
   involved also `%tmpDir%/form-shape-cache`. Take the median of three.
 - Prove the spawn is real: a wall time well above 0.4 s and output that differs between the compared runs. A config
-  including phpstan-nette twice ("included multiple times") exits in about 0.35 s without analysing anything.
+  including the extension twice ("included multiple times") exits in about 0.35 s without analysing anything.
 - Absolute cold numbers swing with host load (one baseline measured 173, 221 and 231 s on different days). Trust only
-  back-to-back A/B runs on the same machine.
+  interleaved A/B runs on the same machine. A load column that includes the previous run's own processes compares
+  only within a pair.
 - The first cold run after any edit under an area `FormsCodeVersion::SALTED_PACKAGES` lists is slower,
-  deterministically: `FormsCodeVersion` rotates the shape store and thousands of entries are recomputed (about
-  25 s and 4854 entries against a steady 325 on a large application). Take the second run, or clear the shape store on
-  both sides.
+  deterministically: `FormsCodeVersion` rotates the shape store and every entry is recomputed (about 25 s and 4854
+  entries against a steady 325 on a large application). Take the second run, or clear the shape store on both sides.
 - A single-file run reports phantom errors a whole-project run does not (another analysed set, another store). Use
   single files for timing only, never as a correctness gate.
+- The turbo extension's path is read from `phpstan.turboExtensionPath`; a measurement passing it under another ini
+  name runs without it, which shifts every number.
+- `--debug` never uses the result cache, so a warm run is measurable only without it, and with `--debug` a run with
+  stores kept and a warm run are the same run.
+
+The benchmark application used below is generated by `tools/profiling/generate.php` with
+`120 200 60 120 2000` (120 presenters, 200 form controls, 60 grids, 120 scripts, 2,000 model classes: about 2,800 PHP
+files and 620 templates); its analysis reports 666 findings. [Its profile](#cold-and-warm-profile) gives the method.
 
 ## Counting parses
 
@@ -124,9 +128,9 @@ Count real parses by replacing `currentPhpVersionRichParser!` and `php8Parser!` 
 `cachedRichParser` wraps the same service, so its misses are counted too and a hit is not. `OneParsePerFileTest` keeps
 the result: one parse per file and parser in one process across PHPStan, Forms and the tracing core.
 
-The shared rich parse ([tracing](tracing.md#parses)), measured cold with `--debug` (one process), PHP 8.4 with OPcache,
-load average below 1.1, A (before) and B (after) interleaved, 7 runs each, median and range; findings byte-identical in
-every run, cold equal to warm:
+The shared rich parse ([tracing](tracing.md)), measured cold with `--debug` (one process), PHP 8.4 with OPcache, A
+(separate parses) and B (shared) interleaved, 7 runs each, median and range; findings byte-identical, cold equal to
+warm:
 
 | corpus | rich parses of a corpus file, A → B (max) | wall ms A | wall ms B | peak MB A | peak MB B |
 |---|---|---:|---:|---:|---:|
@@ -134,123 +138,127 @@ every run, cold equal to warm:
 | L: Latte `App` + `Fleet`, 255 files | 2.00 → 1.00 (3 → 1) | 3185 (3035–3243) | 2999 (2853–3328) | 142 | 134 |
 | LF: `LatteForms`, 94 files | 2.82 → 1.00 (15 → 1) | 2637 (2503–2749) | 2619 (2392–2784) | 146 | 142 |
 
-Outside the corpus, Forms' rich parses of vendor files fell from 70 to 13 on F (one per file). On a corpus larger than
-PHPStan's AST cache (`src` + `tests/Unit/Forms`, 986 files, single run) rich parses fell from 4812 to 2010 and wall time
-from 39.6 s to 33.4 s, peak memory 730 → 738 MB; the remaining second parses are PHPStan's own (reflection and analysis
-after its cache evicted the file), and the shared parse's own limit did not change them or the peak (64, 256, 1024 files
-or unbounded all measured the same), which is why it keeps PHPStan's limits rather than a larger one.
+On a corpus larger than PHPStan's AST cache (`src` + `tests/Unit/Forms`, 986 files) the shared parse takes rich parses
+from 4812 to 2010 and wall time from 39.6 s to 33.4 s at the same peak memory; the remaining second parses are
+PHPStan's own (reflection and analysis after its cache evicted the file). The shared parse's own limit changes neither
+them nor the peak (64, 256, 1024 files or unbounded measure the same), so it keeps PHPStan's limits.
 
-## Work repeated per worker
+## Work done once per run
 
-PHPStan 2.4 forks its workers from the main process (`ForkParallelChecker`: the phar's turbo extension, JIT off) and
-spawns them otherwise (PHP 7.4, JIT on, no `pcntl_fork`; tests force it with `InvalidationScenario::spawnWorkers()`).
-What the main process computes before the workers start is inherited by a forked worker for free; a spawned one reads
-it from a store keyed by its inputs. The pre-analysis seam is a `ResultCacheMetaExtension`, which
-`ResultCacheManager::restore()` calls once in the main process on every run.
+PHPStan forks its workers from the main process (`ForkParallelChecker`: the phar's turbo extension, JIT off) and spawns
+them otherwise (PHP 7.4, JIT on, no `pcntl_fork`; tests force it with `InvalidationScenario::spawnWorkers()`). What
+the main process computes before the workers start is inherited by a forked worker for free; a spawned one reads it
+from a store keyed by its inputs. The pre-analysis seam is a `ResultCacheMetaExtension`, which
+`ResultCacheManager::restore()` calls once in the main process on every run
+([phpstan-workarounds.md](phpstan-workarounds.md#the-pre-analysis-seam-is-a-deprecated-meta-extension)).
 
-Counted by a scratch harness that is not committed: a counter per process (main, worker, a tracing fork) inserted at
-the entry of each computation, and `NodeFinder` replaced by a subclass counting searches and visited nodes per call
-site, on the benchmark application, first run, 8 workers. The tests pin the result by counts, never by time
-(`OpenQuestions::computing()` read through `ComputationCountRule` in the main process and `ComputationLogRule` per
-worker): `DicPreAnalysisSpawnTest`, `RegistrationIndexSpawnTest`, `FunctionNodesTest`.
+Every computation shared by the workers therefore runs in the main process's pre-analysis, once, and the tests pin it
+by counts, never by time (`OpenQuestions::computing()` read through `ComputationCountRule` in the main process and
+`ComputationLogRule` per worker): `DicPreAnalysisSpawnTest`, `RegistrationIndexSpawnTest`, `FunctionNodesTest`. On the
+benchmark application, first run, 8 workers:
 
-| computation | forked before | forked after | spawned after |
+| computation | main process | forked workers | spawned workers |
 |---|---|---|---|
-| DI dead-code usages, container read | 1 per worker | main 1 | main 1, workers read the cache |
-| DI inject sites + `callInjects()` scan | 1 per worker | main 1 | main 1; sites read from the cache, the `callInjects()` scan still 1 per worker |
-| container metadata load (`MultiContainerRegistry`) | main 1 + 8 tracing forks | main 1 | main 1 + 1 per worker |
-| Forms registration index fold | 1 worker, every worker hashes the universe | main 1 | main 1, every worker hashes the universe and reads the fold |
-| Forms registration facts, walked nodes in main | 12.8 M (`NodeFinder`) | 1.65 M + 1.12 M (`FunctionNodes`) | same |
+| DI dead-code usages, container read | 1 | inherit | read the cache |
+| DI inject sites + `callInjects()` scan | 1 | inherit | sites from the cache, the `callInjects()` scan 1 each |
+| container metadata load (`MultiContainerRegistry`) | 1 | inherit | 1 each |
+| Forms registration index fold | 1 | inherit | hash the universe, read the fold |
+| Forms registration facts | one walk per function body and one per file (`FunctionNodes`), 2.8 M nodes | inherit | inherit |
 
-The walk counts: `ClosureScope::innerNodeIds()` 2.43 M nodes in 118 k calls, `FileFactIndex` two file walks of 1.57 M
-each and the recognizer's walks of each method body (about 1.12 M per walk, ten walks) became one walk per function
-body and one per file. User CPU of the whole run did not move measurably on the benchmark (first run 288.0 / 288.9 s
-before, 289.8 / 287.5 s after; cold 172.6 / 167.7 before, 170.2 / 168.5 after; A, B, A, B at load 5–7): its compiled
-container is small and the walks ran in the main process's pre-analysis, which overlaps nothing.
+The registration facts walk 2.8 M nodes where separate `NodeFinder` searches per call site walked 12.8 M. User CPU of
+the whole run does not move measurably with it: the benchmark's compiled container is small and the walks run in the
+pre-analysis, which overlaps nothing.
 
 ### Template compiles
 
-A compiled template named each neighbour (includer, include target, layout ancestor) by its `LatteTpl_*` class, and
-`RestrictedClassConstantUsageRule` reflects the class of every `::class` it sees, which compiled the neighbour in that
-process too: 972 compiles for 644 templates on the benchmark (forked; 352 of them through reflection, one worker 345
-for the layout every page extends), every one deterministic, so the duplicates were pure cost. The neighbour is now
-named by a `LatteEdge_*` class the source locator declares, empty, in the neighbour's file, which is all the dependency
-needs: 644 compiles, none through reflection, in both worker modes; the result cache's dependencies between templates
-are the same 720 edges. `TemplateCompiledOncePerProcessSpawnTest` pins it: no process compiles more templates than it
-analysed. User CPU, A (before) and B (after) interleaved, two runs each, 8 processes, load 1.5–6.8, findings identical:
+A compiled template names each neighbour (includer, include target, layout ancestor) by a `LatteEdge_*` class the
+source locator declares, empty, in the neighbour's file, never by the neighbour's `LatteTpl_*` class:
+`RestrictedClassConstantUsageRule` reflects the class of every `::class` it sees, and reflecting a `LatteTpl_*` class
+compiles that template in the process. With `LatteTpl_*` names the benchmark compiled 972 templates for 644 (one
+worker 345 times the layout every page extends); with `LatteEdge_*` it compiles 644, none through reflection, in both
+worker modes, with the same 720 dependency edges between templates. `TemplateCompiledOncePerProcessSpawnTest` pins it:
+no process compiles more templates than it analysed. It saves 1–5 % of the user CPU of a cold run and about 45 MB of
+its peak memory, forked and spawned alike.
 
-| run | forked A | forked B | spawned A | spawned B |
-|---|---|---|---|---|
-| first | 218.6 / 219.8 s | 218.0 / 217.8 s | 277.5 / 273.8 s | 271.0 / 277.1 s |
-| cold | 128.7 / 126.5 s | 127.0 / 123.9 s | 148.6 / 154.0 s | 141.1 / 145.7 s |
-
-Peak memory of a cold run fell from 700 / 692 to 656 / 657 MB forked and 709 / 711 to 662 / 668 MB spawned. Spawned here
-means PHPStan's workers without the turbo extension's fork while the tracing core still forks; without `pcntl_fork`
-at all the pre-analysis ran in the main process alone (3181 render facts with 30,984 parses instead of 1,099 in the
-main process and 4,799 in its forks), 113 s wall and 611 s user on the same benchmark with the counting harness; it
-now spawns its workers ([Pre-analysis without forks](#pre-analysis-without-forks)). These numbers, the spawned columns
-included, ran without the turbo extension: the benchmark passed its path under an ini name PHPStan 2.4.0 does not read
-(fixed in the benchmark, `phpstan.turboExtensionPath`).
-
-### What a worker still repeats
+### What a spawned worker repeats
 
 Spawned workers repeat what forked ones inherit, each from a store keyed by its inputs (the registration fold, the
 inject sites, the edge index): the `callInjects()` scan, the container metadata load, the template file list, the
 universe hashes that key the stores, and the edge index's hydration. On the benchmark that is 0.56 s of user CPU over
 8 spawned workers (registration universe hash 0.21 s, `callInjects()` 0.15 s, template file list 0.07 s, container
-0.03 s, the edge index's manifest, hydration and discovery edges 0.06 s) against 270 s for the run (without the turbo
-extension, as above), so they are kept: a
-snapshot the main process writes and spawned workers read would save the hashing only. Forked workers each still build
-the edge index once, read from the store one of them folds (0.6 s, the others wait on its lock).
+0.03 s, the edge index 0.06 s) against 270 s for the run, so they are kept: a snapshot the main process writes and
+spawned workers read would save the hashing only. Forked workers each build the edge index once, read from the store
+one of them folds (0.6 s, the others wait on its lock).
 
 ### Dependency recording
 
-`DependencyRecorder` turns what a Forms answer read into the file's result-cache dependencies. On the benchmark
-(forked, first run) the workers call `track()` 2.03 M times, 31 % with nothing recorded and 2.0 keys on average, almost
-all at frame depth 0, and `record()` 3.65 M times into 1.56 frames on average. Measured with `hrtime()` around each call
-(the counters inflate it): 6.3 s in `track()` beside the computation and 3.4 s in `record()`, together at most 4.5 % of the
-run's user CPU. Most of a file's `track()` calls hand its `DependencyTracker` the same few keys again (2.03 M calls on
-4.3 k files).
-
-PHPStan records a value dependency for the analysed file and, outside its walk, for the scope's file as well
-(`ValueDependencyCollector::record()`), and the collector's context changes whenever that target does. `track()` now
+`DependencyRecorder` turns what a Forms answer read into the file's result-cache dependencies. PHPStan records a value
+dependency for the analysed file and, outside its walk, for the scope's file as well
+(`ValueDependencyCollector::record()`), and the collector's context changes whenever that target does. So `track()`
 hands a key over once per context and side of the walk, as a repeat records nothing new, and decodes each key once per
-process; `record()` writes the innermost frame only, which `endFrame()` merges into the frame around it. On the same
-run the tracker is handed 156,749 keys instead of 4.12 M; the time in the recorder, A (before) and B (after)
-interleaved, two runs each, summed over the 8 workers, load 4–10: `track()` 4.9 / 5.1 s to 3.2 / 1.5 s, `record()`
-1.84 / 2.03 s to 0.38 / 0.07 s. The run's user CPU moves by more than that between two runs of the same code (235–316 s
-for A), so it is not a measure of the change. The result cache of a single-process run (`--debug`) has the same
-dependency graph (4,311 files, 16,793 edges) and the same value dependencies (22,167 values, 127,872 analysis and 6
-declaration edges) before and after; two runs of the same code differ only in how two phpstorm stub paths are spelled
-(through `SourceStubber/../../`), whichever reads them first. `FormsDependencyTrackingTest` pins that a key handed over
-again records nothing that a fresh recorder would not.
+process; `record()` writes the innermost frame only, which `endFrame()` merges into the frame around it.
+`FormsDependencyTrackingTest` pins that a key handed over again records nothing that a fresh recorder would not.
+
+On the benchmark (forked, first run) the workers call `track()` about 2 M times on 4.3 k files; the tracker is handed
+157 k keys where one per call would be 4.1 M, and the recorder's time falls from about 7 s to under 4 s summed over 8
+workers. The result cache of a single-process run keeps the same dependency graph (4,311 files, 16,793 edges) and the
+same value dependencies either way; two runs of the same code differ only in how two phpstorm stub paths are spelled
+(through `SourceStubber/../../`), whichever reads them first.
+
+### Parallel pre-analysis build
+
+The Latte discovery build (`PreAnalysisIndexBuilder`) computes ahead in workers: forked where PHP can fork
+(`orisai.trace.buildWorkers`, `ForkedRunner`), spawned otherwise ([below](#pre-analysis-without-forks)).
+`computeAhead()` runs before the read-ahead (units: the render-side classes and scripts of every file,
+`nonRenderingFactsFor()`) and between the read-ahead and the walks (`factsFor()`). A unit is pending when
+`PhpFactsCache::cached()` has no facts for it; below 16 pending units per worker (`UNITS_PER_WORKER`) nothing forks, so
+a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
+
+- Read-ahead workers fork before the `FirstPartyFileReader`s run, which the main process runs meanwhile in serial order
+  (`RegistrationIndex` primes the prefix of its universe, so it cannot be split per file); walk workers fork after the
+  read-ahead and inherit the primed index.
+- The serial build then runs unchanged and reads every unit from the memo or the store; a unit a dead worker left
+  uncomputed, or one with an empty read set (never stored), is computed there. Only the main process writes the store
+  (`replaceWith()`).
+- Workers inherit no per-unit state that changes a result beyond what the serial build carries between units (the
+  walk's summaries, reflection, the probe memo): a unit's facts are a function of the files they read, checked by the
+  cold-run invariant and the differential test.
+- The runner: workers take the next job of a shared queue, results go through files, a failed worker's jobs run again
+  in the main process, OPcache is off in every worker, a worker ends with SIGKILL to itself (no shutdown functions, no
+  destructors), and every worker is reaped.
+
+Measured on `tools/profiling/generate.php 120 200 60 120 2000`, 8 processes: the first-run build falls from
+14.8–21.5 s to 7.4–9.4 s wall, main-process CPU from 14.0–20.4 s to 5.9–7.4 s, peak from 1,229 to 961 MB; cold and
+warm runs and findings are unchanged. Forking halves the first-run build without changing results.
 
 ### Pre-analysis without forks
 
-The Latte build spawns its workers where it cannot fork (latte.md, `Trace\Support\SpawnedRunner`), with paths in the
-configuration or on the command line alike. Counted on the benchmark (a scratch copy), first run, 8 processes,
-`pcntl_fork` disabled, the turbo extension on: the read-ahead's 2,709 units go to 8 subprocesses (338–339 each), the
-walks' 472 to 8 more (59 each); every unit is computed once, in a subprocess, none of them again in the main process,
-none fails. A subprocess's boot, its start until its first job, costs 0.52 s of CPU (0.46–0.58 s, 28 subprocesses of
-the run, phpstan-spaghetti's included, booting the container the main process compiled); a unit found without a walk
-3.0–3.1 ms in the main process and 3.8–4.0 ms in a subprocess, a walked unit 10.8 ms and 23–25 ms, as each subprocess
-warms its own reflection (the main process's costs measured by running the same jobs in it, two runs each, load
-3.6–6.0). Without the class hierarchy's snapshot in their environment each walk subprocess built the hierarchy
-again (3,681 files tokenised); `SpawnedRunner` names it before spawning.
+Without `pcntl`/`posix`, or with `pcntl_fork` disabled, the same two steps run `PreAnalysisFactsJob`
+(`latteDiscoveryPreAnalysisFactsJob`) in subprocesses (`Trace\Support\SpawnedRunner`): PHPStan's main script with the
+`diagnose` command and this command line's configuration, level and autoload file, the PHP binary and settings
+PHPStan's own workers get, and the environment the main process built its container in. Each subprocess boots that
+container (rebuilding it where the command line names paths, generates a baseline or is in editor mode, refusing
+another), and the core's `SpawnedJobs` diagnose extension runs its share: every n-th pending unit. Facts reach the main
+process through `PhpFactsCache`'s store, jobs and read-ahead answers through files named by a digest of the share; a
+failed subprocess leaves its units to the main process. The class hierarchy's snapshot is named on the command line,
+or each walk subprocess builds the hierarchy again (3,681 files tokenised on the benchmark). `PreAnalysisSpawnTest`
+pins both modes, with paths in the configuration and on the command line: every unit a worker takes is computed once,
+there, findings the same; a warm run and a project below the thresholds spawn nothing. The build's subprocesses
+compute the facts of every render-side class and script, also those no template pairs. A parallel build's stores equal
+the serial build's byte for byte except the recorded value dependencies, where a parallel entry may record more, never
+fewer ([value dependencies depend on the process's history](phpstan-workarounds.md#result-cache-behaviour)).
 
-The thresholds stay 128 units found without a walk and 32 walked ones per subprocess. Its boot is worth 173 units
-found without a walk and 48 walked ones computed in the main process; counting what a unit costs more in a subprocess
-(a subprocess pays its boot plus that, the main process saves the unit), 254 and never for the walks, which cost more
-than twice as much in a subprocess. On the benchmark the thresholds only cap the workers at 8, so the walks' 64 per
-subprocess (with phpstan-spaghetti's 256 facts and 16 pages) was measured against 32, B1 (the thresholds kept) and C
-interleaved, two runs each, load 4.7–6.6: 39.9 / 40.2 s wall and 234.6 / 236.2 s user for B1, 40.0 / 42.6 s and
-243.8 / 259.5 s for C, so no wall time is won and CPU is lost.
+The thresholds are 128 units found without a walk and 32 walked ones per subprocess (`PreAnalysisIndexBuilder`'s
+`nonRenderingUnitsPerSpawnedWorker`, `walkedUnitsPerSpawnedWorker`). Measured on the benchmark,
+`pcntl_fork` disabled, the turbo extension on, 8 processes: a subprocess's boot costs 0.52 s of CPU; a unit found
+without a walk 3.0–3.1 ms in the main process and 3.8–4.0 ms in a subprocess, a walked unit 10.8 ms and 23–25 ms, as
+each subprocess warms its own reflection. The boot is worth 173 units found without a walk and 48 walked ones computed
+in the main process; counting what a unit costs more in a subprocess, 254 and never for the walks. On the benchmark the
+thresholds only cap the workers at 8; 64 walked units per subprocess instead of 32 win no wall time and lose CPU.
+The read-ahead's 2,709 units go to 8 subprocesses, the walks' 472 to 8 more; every unit is computed once, none fails.
 
-The benchmark, `pcntl_fork` disabled and forked, A (phpstan-nette `b3923b94`, phpstan-trace `c4d3373`,
-phpstan-spaghetti `8ad28dc`: the Latte build serial without forks), B0 (`5ea92daa`, `14e7933`, `cbe4031`: the builds
-spawn their workers, each subprocess compiling its own container) and B1 (B0 with the subprocesses booting the main
-process's container, also for paths on the command line), interleaved A, B0, B1, two runs each, findings identical in
-every run (666), load 3.3–11.1 (32 cores; most of it the previous run's processes):
+Serial build in the main process (A), spawned subprocesses each compiling their own container (B0) and subprocesses
+booting the main process's container (B1), interleaved, two runs each, findings identical (666):
 
 | pcntl | run | | A | B0 | B1 |
 |---|---|---|---|---|---|
@@ -259,33 +267,25 @@ every run (666), load 3.3–11.1 (32 cores; most of it the previous run's proces
 | | | peak | 3,390 / 3,389 MB | 938 / 942 MB | 935 / 943 MB |
 | | cold | wall | 22.0 / 23.0 s | 22.9 / 22.6 s | 22.4 / 22.1 s |
 | | | user | 146.9 / 153.5 s | 150.0 / 151.5 s | 145.3 / 144.3 s |
-| | | peak | 726 / 729 MB | 732 / 729 MB | 724 / 719 MB |
 | forked | first | wall | 39.2 / 37.1 s | 36.4 / 36.2 s | 37.3 / 35.6 s |
 | | | user | 227.6 / 223.3 s | 212.8 / 215.9 s | 218.6 / 212.2 s |
-| | | peak | 1,072 / 1,073 MB | 1,077 / 1,153 MB | 1,073 / 1,069 MB |
 | | cold | wall | 18.9 / 18.7 s | 18.2 / 18.0 s | 18.3 / 18.2 s |
-| | | user | 126.7 / 125.9 s | 121.7 / 120.5 s | 122.6 / 122.1 s |
-| | | peak | 667 / 657 MB | 658 / 657 MB | 662 / 658 MB |
 
-The first run's wall time falls by the builds' share and its peak by the syntax trees the main process no longer
-holds; a cold run reads the stores and spawns nothing. B1's first run spends 13–17 s of user CPU less than B0's, the
-container each of B0's 28 subprocesses compiled (0.43 s of CPU each; their environment named the share, and PHPStan
-folds the environment into the container's key). The numbers measured here before 2026-12-13 (A 82.4 s wall and
-433.7 s user without forks, a boot of 1.0–1.1 s, a unit 8.2 ms, a walked unit 32 ms) ran without the turbo extension:
-the benchmark passed its path under an ini name PHPStan 2.4.0 does not read.
+The first run's wall time falls by the build's share and its peak by the syntax trees the main process does not hold;
+a cold run reads the stores and spawns nothing. B1 spends 13–17 s of user CPU less than B0: the container each of 28
+subprocesses compiled (0.43 s each), as PHPStan folds the environment into the container's key.
 
-What is left of the gap to forks (B1, first run: 4.2 s wall, 20.6 s user in a spawned and a forked run interleaved at
-load 2.9–4.4) is mostly PHPStan's own workers. Counted by a scratch harness (a counting php-parser `Parser` behind
-PHPStan's parser services, a rule on `FileNode`, `getrusage()` per process), each of the 8 spawned workers spends 0.72 s
-of CPU before its first file against 0.01 s in a forked one, parses 1,205–1,240 files against 1,003–1,006 and spends
-21.7–22.8 s of user CPU against 19.5–21.2 s: 17.6 s of the run's 20.6 s. The main process parses 4,609 files either
-way (12,222 when the builds run in it); by difference, the builds' subprocesses cost about 2 s more than their forks.
-The upstream side of it is in [PHPStan's spawned workers](#phpstans-spawned-workers).
+What is left of the gap to forks (first run: 4.2 s wall, 20.6 s user between a spawned and a forked run) is mostly
+PHPStan's own workers: each of the 8 spawned workers spends 0.72 s of CPU before its first file against 0.01 s in a
+forked one, parses 1,205–1,240 files against 1,003–1,006 and spends 21.7–22.8 s of user CPU against 19.5–21.2 s, 17.6 s
+of the 20.6 s. The main process parses 4,609 files either way (12,222 when the build runs in it); the build's
+subprocesses cost about 2 s more than its forks. Counted with a counting php-parser `Parser` behind PHPStan's parser
+services, a rule on `FileNode` and `getrusage()` per process.
 
 ### PHPStan's spawned workers
 
-Read in PHPStan 2.4.0's source (the phar). A forked worker (`ParallelAnalyser` with `ForkParallelChecker`) inherits
-the main process's booted container, everything it parsed and reflected before forking, and the directory symbol maps
+Read in PHPStan 2.4's source. A forked worker (`ParallelAnalyser` with `ForkParallelChecker`) inherits the main
+process's booted container, everything it parsed and reflected before forking, and the directory symbol maps
 `PreForkDirectorySymbolScanner` builds just before the fork. A spawned worker runs the `worker` command:
 `CommandHelper::begin()` boots the container again (its compiled class is cached in `tmpDir`, reused while the static
 parameters, the environment among them, are equal), runs the bootstrap files and, without the turbo extension's arena,
@@ -299,122 +299,230 @@ constants per file (`OptimizedDirectorySourceLocator`, `OptimizedSingleFileSourc
 process's memory (`cache.nodesByStringCountMax`, `cache.nodesByStringSourceBytesMax`); PHPStan's own reflection
 (`ClassReflection`, resolved PHPDoc types, method and property reflections) and the container are in memory only.
 
-The turbo extension replaces about 360 classes with native ones (types, the analyser's handlers, parser visitors, the LRU),
-which makes every process faster, and adds `ArenaCache`, a shared memory arena the main process creates for a run with
-more than one worker (unless `PHPSTAN_ARENA=0`) and spawned workers attach to (`--arena`). It shares the analysed file
-list (the worker skips the walk), the signature map's rows and every `Cache` entry, so a worker skips reading and
+The turbo extension replaces about 360 classes with native ones (types, the analyser's handlers, parser visitors, the
+LRU), which makes every process faster, and adds `ArenaCache`, a shared memory arena the main process creates for a run
+with more than one worker (unless `PHPSTAN_ARENA=0`) and spawned workers attach to (`--arena`). It shares the analysed
+file list (the worker skips the walk), the signature map's rows and every `Cache` entry, so a worker skips reading and
 unserializing the cache files; its values are data-only trees (scalars, arrays, at most plain value objects), so
 syntax trees and reflection objects stay per worker.
 
-Speculation, not verified: sharing the parses would take a syntax tree format a spawned worker reads faster than it
-parses (a serialized php-parser tree, keyed by the file's contents, the parser and its visitors; whether reading it
-beats parsing is not measured); sharing PHPStan's reflection would take an exportable form of it, which its objects
-(services, closures, lazy state) do not have. Either could be added behind the existing keys without changing
-results, as `Cache` entries are; the cost is the format's upkeep and its staleness checks.
+Not verified: sharing the parses would take a syntax tree format a spawned worker reads faster than it parses (a
+serialized php-parser tree, keyed by the file's contents, the parser and its visitors); sharing PHPStan's reflection
+would take an exportable form of it, which its objects (services, closures, lazy state) do not have. Either could be
+added behind the existing keys without changing results, as `Cache` entries are; the cost is the format's upkeep and
+its staleness checks.
 
-## The render facts without the class-wide walk
+## Render facts without a class-wide walk
 
-The render facts were taken from the trace in three steps, each measured on the fixture corpora (`App`, `Fleet`,
-`LatteForms`): a fresh `RenderFactsAssembler` (formerly `PhpRenderWalk`) computing every class's facts, 7 passes per
-process, PHP 8.4, assertions off, the version before and after interleaved, three processes each, median per pass.
-Moving the signal wiring to a per-body pass: 1149, 1176, 1231 ms before and 1237, 1206, 1235 ms after (the pass cost
-72 ms per pass reading every vendor ancestor's methods, 23 ms after reading the first-party ones only). Removing the
-class-wide walk for the template class: 1107, 1104, 1064 ms before and 1083, 1086, 1094 ms after. An earlier step,
-when the walk still visited every body beside the trace, measured cold wall time of whole analyses:
-
-| corpus | wall ms A | wall ms B |
-|---|---:|---:|
-| F: Forms `DumpType` | 5047 (4821–5334) | 4930 (4477–5409) |
-| L: Latte `App` + `Fleet` | 3078 (3031–3234) | 3152 (3093–3452) |
-| LF: `LatteForms` | 2681 (2531–2725) | 2593 (2566–2739) |
+The render facts come from the trace alone: the signal wiring is a per-body pass reading first-party ancestors only
+(23 ms per pass on the fixture corpora where reading every vendor ancestor's methods costs 72 ms), and no class-wide
+walk of the template class runs beside the trace. Measured on the fixture corpora (`App`, `Fleet`, `LatteForms`) with
+a fresh `RenderFactsAssembler` computing every class's facts, 7 passes per process, PHP 8.4, assertions off, the
+variants interleaved, three processes each: neither step changes the time beyond the spread (1064–1237 ms per pass),
+nor do whole cold analyses of the F, L and LF corpora (within 4 % either way).
 
 ## Template values typed by the scope
 
-Measured when template values moved from `AssignedValueTyper` to `ScopeValueTyper` (PHP 8.4 with OPcache, no turbo,
-load average below 1.1, 2026-11-19): `phpstan analyse --debug` over the analysis-bench corpora (`tools/tally/analysis`),
-the commit before (A) and after (B) interleaved A, B three times, each a cold run in a fresh `tmpDir` and a run after
-`clear-result-cache` that keeps the Latte analysis cache (facts and the kept body types); findings byte-identical
-between A and B and between both runs of each:
+`ScopeValueTyper` ([phpstan-workarounds.md](phpstan-workarounds.md#template-values-typed-by-a-per-body-scope)) costs
+about as much as the scope-free typing on the analysis-bench corpora (`tools/tally/analysis`), which assign few values
+per body: `phpstan analyse --debug`, PHP 8.4 with OPcache, no turbo, interleaved, each a cold run in a fresh `tmpDir`
+and a run after `clear-result-cache` keeping the Latte analysis cache, findings byte-identical:
 
-| corpus | cold ms A | cold ms B | facts kept ms A | facts kept ms B |
+| corpus | cold ms, scope-free | cold ms, scope | facts kept ms, scope-free | facts kept ms, scope |
 |---|---:|---:|---:|---:|
 | L: Latte `App` + `Fleet` | 4610 (4227–4962) | 4662 (4577–4821) | 2501 (2440–2532) | 2472 (2460–2622) |
 | LF: `LatteForms` | 2936 (2842–2957) | 3080 (2941–3165) | 1556 (1517–1726) | 1535 (1505–1659) |
 
-The corpora assign few values per body. On the reference application (measured before the change, [the
-workaround's entry](phpstan-workarounds.md#template-values-typed-by-a-per-body-scope)) the 265 bodies holding a
-template value cost 11–13 s cold and 7–9 s warm in one process without turbo, 5 s and 2.5 s with it, about 25 ms per
-method, six whole legacy scripts 5 s of it; a large application pays that once, on the first run, and afterwards
-only for the bodies whose source, own file outside other bodies, dependencies or declared values changed. A kept
-entry costs a hash of each file it depends on (about 23 per body there) and one read of each declared value per run.
-PHP 7.4 runs it too, without the turbo extension (the `php74` profile).
+On a large real-world application the 265 bodies holding a template value cost 11–13 s cold and 7–9 s warm in one
+process without turbo, 5 s and 2.5 s with it, about 25 ms per method, six whole legacy scripts 5 s of it. A project
+pays that once, on the first run, and afterwards only for the bodies whose source, own file outside other bodies,
+dependencies or declared values changed. A kept entry costs a hash of each file it depends on (about 23 per body
+there) and one read of each declared value per run. PHP 7.4 runs it too, without the turbo extension (the `php74`
+profile).
 
-## Expression type resolvers on a cold run
+## The forms trace
 
-PHPStan 2.4 asks every `ExpressionTypeResolverExtension` about every expression, about 2.1 million times per extension
-in one cold run of the generated benchmark application (`120 200 60 120 2000`, one process, `--debug`). Four early
-exits, measured on 2026-12-07 with PHP 8.4, OPcache and the turbo extension, phpstan-trace b88c01a and
-phpstan-spaghetti 0b86098, the commit before (A, 51925ca6) and after them (B, b80abcda). Counts come from one process (a
-counter per call, the same in every run), times from `tools/bench.sh` of the benchmark (8 processes, A and B
-interleaved, started at a load average below 4):
+The trace's answers are kept in the shape store, so a warm run, an ordinary cold run (result cache deleted, store
+kept) and the main process's end-of-run `LatteFormsRule` read them instead of tracing. `TracedShapeCostTest` counts it
+on every test run: each read path asks the trace once per process, and a second analysis with the stores kept and the
+result cache gone computes no answer.
 
-| commit | counter | A | B |
+Generated application A: 150 presenters and 150 grid controls, 450 templates paired with their forms through
+`{form}`/`{input}`, forms from generated factories, traits, static factories and parent helpers, conditional fields
+read guarded in handlers; 16 processes, variants interleaved three times. Without stored traced answers, with them as
+a separate layer, and with the store answering (the switch on, and off):
+
+| | not stored | separate layer | stored | stored, off |
+|---|---|---|---|---|
+| ordinary cold run | 3.36–3.42 s | 5.03–5.33 s | 3.32–3.42 s | 3.39–3.43 s |
+| warm run | 1.87–1.95 s | 3.37–3.44 s | 1.88–2.00 s | 1.87–1.97 s |
+| traces, ordinary cold (main / workers) | — | 750 / 1340 | 0 / 0 | — |
+| traces, warm (main) | — | 750 | 0 | — |
+| main-process peak, warm | 140 MB | 230 MB | 144 MB | 140 MB |
+
+The store is asked 300 times in the main process and 600 in the workers on an ordinary cold run, 300 on a warm one;
+450 of the 750 component answers the pairing asks are closed and ask nothing. A cold run with an empty store traces
+each answer once (the main process before the fork, for the values `ScopeValueTyper` types, then the workers read what
+it wrote): 10.1–10.9 s. With the store answering, the traced engine costs nothing measurable on warm and ordinary cold
+runs.
+
+Generated application B: 300 presenters, 300 controls with a form and 300 form controls under an abstract base with a
+constructor, 3,000 model classes of 25 methods, 16 processes. As built, with `SubclassUniverse` reflecting every
+class and other reads taking the abstract class's answer, and as built again: warm 5.67–5.88 s, 6.18–6.34 s, 5.65–5.86 s
+(main-process peak 950 MB, 1.12 GB, 970 MB); with 900 small model classes ordinary cold 4.76–4.82 s, 5.70–5.81 s,
+4.81–4.87 s, empty store 9.1–9.3 s, 12.6–12.7 s, 11.6–11.8 s (the abstract class's join traces its 300 subclasses in
+the one worker reading it). So `SubclassUniverse` reflects only classes that may derive from the abstract class
+(`DeclaredHierarchy::mayDerive()`), and no read but the abstract class's own takes its answer ([forms.md](forms.md)).
+
+Two bounds of the forms rules, measured with the test named:
+
+- `InferenceDynamicFormSnapshotTest` on nette/forms 3.1 runs 6 s with the guard rule of [forms.md](forms.md) and 62 s
+  when a guard re-entered through a question is cut instead.
+- A builder of 200 controls each read by `addConditionOn($form['x'], …)` analyses in 15.5 s without and 4.5 s with
+  `FieldValues::remembering()` (load 28; `FieldValuesMemoTest`).
+
+## Expression type resolvers
+
+PHPStan asks every `ExpressionTypeResolverExtension` about every expression, about 2.1 million times per extension in
+one cold run of the benchmark application. A resolver therefore exits on the cheapest test first, and a lookup it
+repeats per expression is kept per class and method of the current file:
+
+| early exit | counter | without | with |
 |---|---|---:|---:|
 | `HandlerSenders::compute()` checks that the variable is a parameter before it reads the class node | `classNode()` calls | 569 | 499 |
 | `ContainerModel::ownerAndEnclosing()` keeps its answer per class and method of the current file | `ownerClassNode()`, `enclosingMethod()` calls | 1,346,181, 1,345,771 | 53,360, 52,950 |
 | `FormAccessExpressionTypeResolver` and `FormReadJudge` judge only `getComponent()` and `offsetGet()` among method calls | `certainlyMissing()`, `judge()` calls; `DependencyRecorder::capture()` | 223,534, 357,651; 2,216,094 | 16,625, 150,742; 2,009,185 |
 | `FormReadJudge` looks for an existence guard only on a receiver it has a shape for | `FormReadJudge::guarded()`, `ExistenceGuard::guarded()` calls | 14,025, 17,641 | 9,997, 13,613 |
 
-| kind | run | wall s A | user s A | wall s B | user s B | load A | load B |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| first | 1 | 41.80 | 256.16 | 38.37 | 233.61 | 3.60 | 7.81 |
-| first | 2 | 38.66 | 236.65 | 38.09 | 233.28 | 7.91 | 7.59 |
-| first | 3 | 40.31 | 241.44 | 37.97 | 231.42 | 6.76 | 7.99 |
-| cold | 1 | 23.63 | 159.30 | 22.55 | 152.72 | 8.38 | 13.18 |
-| cold | 2 | 20.81 | 141.50 | 19.85 | 133.91 | 14.19 | 13.96 |
-| cold | 3 | 19.17 | 129.90 | 18.36 | 124.73 | 13.01 | 10.97 |
-| warm | 1 | 2.14 | 1.97 | 2.17 | 1.89 | 10.46 | 9.71 |
-| warm | 2 | 2.15 | 1.87 | 2.13 | 1.86 | 9.71 | 9.01 |
-| warm | 3 | 2.17 | 1.90 | 2.19 | 1.92 | 9.01 | 9.01 |
+Counts come from one process (a counter per call, the same in every run); times from the benchmark's own runner, 8
+processes, interleaved, three pairs per kind: the early exits save 1–9 % of user time in every first and cold pair
+(first runs about 245 → 233 s, cold 144 → 137 s on average), warm runs (≈2.1 s wall) are equal. The findings and the
+result cache's value dependencies are identical, except that the last exit drops two scripts' redundant dependency on
+their own Forms source key (the guard search on a non-form receiver recorded it; a file's own change
+re-analyses it anyway).
 
-The load column includes the previous run's own 8 processes and the machine is shared, so only the pairs compare: B
-used 1–9 % less user time in every first and cold pair, warm runs are equal. The 666 findings are the benchmark's
-expected ones in every run, and the findings of single-process first and cold runs are byte-identical between A and B.
-So are the result cache's value dependencies with the first three commits; with the fourth, `scripts/bootstrap.php` and
-`scripts/includes/router.php` no longer depend on their own Forms source key (one first and one cold run each side,
-filled in one process, so the store's history is the same): an existence guard is no longer looked for on a receiver
-that is no form container, and that search was what recorded the file (bisected: the first three commits leave the
-dependencies identical). A self-dependency is redundant, the file's own change re-analyses it.
-
-The rest of the cold profile (one process, ≈129 s of samples, after the four commits): PHPStan alone 65 %, Latte's
-template files and compilation 9.5 % and 4.1 % (the template files' share is mostly PHPStan parsing PHP files under
+The cold profile of the benchmark (one process, ≈129 s of samples): PHPStan alone 65 %, Latte's template files and
+compilation 9.5 % and 4.1 % (the template files' share is mostly PHPStan parsing PHP files under
 `LatteRoutingParser::parseFile()`, 5.3 of its 5.9 s inclusive), the Forms model 5.7 %, the two rule decorators 3.2 %
 of their own, Latte's component reads 2.7 %, the component tree's and the Forms' expression resolvers 2.5 % and 2.4 %,
-attachment 1.4 %, phpstan-spaghetti 1.0 %, the adds 0.9 %, DI 0.7 %. The finalizer is 0.7 s cold, of which the collected-data
-rules' class values are 0.5 s and the Latte rules' own processing 0.2 s; on a warm run (≈1.7 s of samples) it is 0.4 s
-of which the class values computed by PHPStan's `ClassResultCacheValueExtension` are 0.3 s.
+attachment 1.4 %, phpstan-spaghetti 1.0 %, the adds 0.9 %, DI 0.7 %. The finalizer is 0.7 s cold, of which the
+collected-data rules' class values are 0.5 s and the Latte rules' own processing 0.2 s; on a warm run (≈1.7 s of
+samples) it is 0.4 s, of which the class values computed by PHPStan's `ClassResultCacheValueExtension` are 0.3 s.
 
 ### PHPStan 2.4 against 2.3
 
-The libraries' last commits that still install on PHPStan 2.3 (phpstan-trace 0a37355, phpstan-nette a0a5412b,
-phpstan-spaghetti 04d25a3) over the same application on 2.4.0 (A) and 2.3.6 (B), and PHPStan alone over it (the same
-configuration without the libraries), cold, user seconds, A and B interleaved at a load average below 4:
+PHPStan 2.4.0 costs about 18 s more cold user time than 2.3.6 on the benchmark with the libraries (8 processes,
+125 against 107 s) and 16 s without them (77 against 62 s); about 2–4 s of the difference, within the spread of the
+runs, is library code being slower on 2.4, the rest is PHPStan's own. One cause is visible in its sources: 2.3.6
+shadows the whole `TypeCombinator` with the turbo extension (`#[ShadowedByTurboExtension]`), 2.4.0 only its cache, and
+`TypeCombinator::union()` runs in PHP (13.6 s inclusive of a sampled single-process run). Sampled profiles do not
+compare across the two versions: the sampler's cost grows with the userland frames, and 2.3.6 runs the PHPDoc parser in
+PHP where 2.4.0 does not.
 
-| run | trio, 8 processes A | B | trio, 1 process A | B | PHPStan alone, 8 processes A | B | PHPStan alone, 1 process A | B |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 125.75 | 107.97 | 149.63 | 130.69 | 76.52 | 61.20 | 99.73 | 77.69 |
-| 2 | 124.20 | 104.73 | 157.56 | 128.99 | 77.81 | 61.62 | 95.14 | 76.75 |
-| 3 | 123.21 | 107.33 | | | 77.79 | 61.95 | | |
+## Cold and warm profile
 
-2.4.0 costs 17.7 s more user time with the libraries and 15.8 s more without them on 8 processes (23.8 s and 20.2 s
-in one process): about 2–4 s of the difference, within the spread of the runs, is the same library code being slower
-on 2.4, the rest is PHPStan's own. One cause is visible in its sources: 2.3.6 shadows the whole `TypeCombinator` with
-the turbo extension (`#[ShadowedByTurboExtension]`), 2.4.0 only its cache, and `TypeCombinator::union()` runs in PHP
-(13.6 s inclusive of a sampled single-process run). Sampled profiles do not compare across the two versions: the
-sampler's cost grows with the userland frames, and 2.3.6 runs the PHPDoc parser in PHP where 2.4.0 does not, so the
-sampled 2.3.6 run came out slower (122.8 s against 109.2 s user). The cost of what only the current code does on 2.4,
-the expression type resolvers PHPStan asks about every expression (5–7 % of a cold run above), has no 2.3 counterpart
-to compare with.
+A profile of the benchmark application attributing every run to the library's domains. How to repeat it:
+[`tools/profiling/`](../../tools/profiling/README.md) (`generate.php`, `run.sh`, `sampler.php`,
+`instrumentation-lean.patch`), on a snapshot of the library, PHP 8.4 with the settings PHPStan's restart applies
+(OPcache, turbo extension, `PHPSTAN_RESTART=manual`) and `zend.assertions=-1`, the load stated; conclusions rest on
+ratios within one profile and on counters.
+
+### Method
+
+- **The application** (`generate.php`, `120 200 60 120 2000`): 120 presenters, each with five factories (a grid from a
+  generated factory with an `onReload` closure, two form controls from generated factories, a local search form built
+  through a helper, a menu), signal handlers, actions, renders and typed template values, a layout and templates with
+  `{form}`, `{input}`, `{control}` and snippets; 200 form controls over five abstract base builders (a hook with a
+  method handler; two hooks with a closure handler; a container with `onValidate`; `setDefaults` with an `onError`
+  closure; a replicator with a row closure and `onClick`); 20 helpers; `AppForm`, `AppContainer` and `AppReplicator`
+  with a first-party trait overriding `addContainer`, `addEmail`, `addDynamic`, `addSubmit` and `setDisabled`; 60 grids
+  with an event, a signal and a filter form; 120 scripts, two thirds building a form; 2,000 model classes with 25
+  methods each; a compiled nette/di container (mapping, `inject: true` presenters, generated factories, Latte DI).
+  `phpVersion` is 80400: with 70400 PHPStan cannot reflect nette 3.3 (`Nette\Forms\Container` becomes unknown).
+- **The sampler** (`sampler.php`, loaded as `--autoload-file`) carries all attributions: a forked child sends SIGPROF
+  every 2 ms and the handler takes `debug_backtrace()`, recording the innermost and outermost domain marker class, the
+  innermost library frame, the leaf outside the library, the body running and the kind of file analysed. Its overhead
+  is negligible (164 s against 171 s plain). Limits: the two Latte rule decorators are transparent unless they are the
+  leaf; samples taken while a `.latte` file is analysed are counted but not unwound (unwinding there crashed PHP 8.4 in
+  the engine); interrupt skid inflates tiny per-expression extensions (`RendererReadTypeResolver` 3.7 s sampled, under
+  10 ms in SPX), so domain totals are robust and single leaf functions at a PHPStan → library boundary are not.
+- **Counters** (`instrumentation-lean.patch`, `TPC=1`): traces per domain and subject, body entries and entering paths,
+  memo keys, summary builds, store hits and misses per question kind.
+- **Region timing** (`instrument.php`) adds 43 % overhead: counts only. **SPX** inflates call-dense code (the forms
+  trace is 22 % inclusive under SPX and 13 % under the sampler on the same application): a cross-check on a small
+  application only.
+
+| run | wall | CPU |
+|---|---:|---:|
+| first, empty stores, `--debug` | 171 s | 169 s |
+| stores kept, result cache deleted, `--debug` | 104 s | 102 s |
+| first, 8 processes | 47.3 s | 226 s |
+| cold, steady state, 8 processes | 19.5 s | 119 s |
+| warm, 8 processes | 4.3 s | 3.9 s |
+
+All runs produce identical findings.
+
+### Attribution
+
+By domain, sampled (the innermost marker on the stack):
+
+| domain | first run | cold run | runs in |
+|---|---:|---:|---|
+| PHPStan itself (no library frame) | 47 % (the model files 40 points) | 59 % | workers |
+| template files (compile, PHPStan on compiled code, library rules there) | 10 % | 9.9 s | workers |
+| forms trace | 7.5 % | 1.9 s (one-run lag) | workers |
+| Latte, PHP side | 4.6 % (5.2 s of it PHPStan's own parse through `LatteRoutingParser`) | 4.5 s | both |
+| forms extension layer | 4.4 % | 2.6 s | workers |
+| rule decorators | 3.6 % (SPX ≈2 %) | 4.6 % | workers |
+| outside adds | 3.5 % | 0.9 s | workers, judgement in the main process |
+| Latte render-path trace | 3.1 % | 0 | main process (pre-analysis build) |
+| component tree | 2.1 % | 3.3 % | every process |
+| component extension layer | 2.6 s | 1.1 s | workers |
+| DI | 1.4 s | 1.2 s | both |
+
+- All traces together are about 11 % of a first run (forms trace 15 s, component tree 4 s, Latte render path 2 s) and
+  5 % of a cold run; there the component tree is the trace that recurs, as each worker rebuilds the answers it needs.
+- A warm run (4.3 s wall) runs no trace. About 1.6 s is library code in the main process: `SourceTokenDigest::of`
+  0.4 s, `FileClassScanner` 0.2 s, `LatteRoutingParser` 0.2 s, store reads and unserialisation; the rest is PHPStan's
+  result-cache restore.
+- Inside the tracing core (22 s of a first run): composing and walking 38 %, hooks 19 % (tree 2.5 s, forms 1.3 s,
+  Latte 0.3 s), dispatch (`CallResolver`, `DeclaredClasses`) 10 %, value typing inside traces 9 %, building summaries
+  5 %, joins 4 %, stores and dependencies 3 %. Leaves outside the library: reflection 3.1 s, php-parser 1.8 s (files
+  parsed again after eviction from the shared parse). Serialising and storing answers about 1.6 s; `PhpFactsCache`
+  validation about 0.9 s per run.
+- Vendor bodies take 43 % of the sampled trace time and 65 % of the entries; kdyby/forms-replicator's
+  `attached → loadHttpData → createDefault → createOne → getContainers` chain is the largest, nette/forms control
+  constructors and `setValidationScope()` next. A tested model of such a body replaces its trace
+  ([body models](tracing.md)).
+
+### Counters
+
+First run, one process:
+
+| | tree | forms | Latte | all |
+|---|---:|---:|---:|---:|
+| traces / distinct subject classes | 763 / 201 | 1,306 / 385 | 389 / 389 | 2,500 / 393 |
+| body entries / distinct bodies | 21,583 / 1,013 | 59,916 / 1,501 | 8,516 / 2,429 | 90,057 / 2,653 |
+| memo hit rate: (body, entry class) / + bound parameters / exact state / exact state without path variables | 72 / 67 / 11 / 41 % | 86 / 70 / 19 / 46 % | 45 / 45 / 3 / 26 % | 85 / – / 16 / 43 % |
+| per single entering path: without / with path variables | 55 / 8 % | 60 / 17 % | 26 / 3 % | |
+| sampled time per 1,000 entries | 0.18 s | 0.25 s | 0.27 s | |
+
+- A presenter is traced five times by the tree (once per child path), four times by forms and once by Latte; `AppForm`
+  83 times by the tree and 82 by forms. 721 first-party bodies are entered by all three domains, 517 more by forms and
+  Latte; the 51 bodies forms and the tree share (the vendor bodies) take 66,772 entries.
+- Path variables (lifecycle and request state, thrown class) are what split otherwise equal states:
+  `Lifecycle::presenter()` runs the constructor, inject, `startup()`, every signal arm and `shutdown()` once per action.
+  Joins themselves are only 4 %.
+- The only reuse below an answer is `TracedFormShapes::$traces`, `DeclarationMemo` and the summaries; helper bodies run
+  once per calling form. Summaries (4,083 in one process) are keyed by node identity, so a re-parsed file is summarised
+  again, at a small total cost.
+- On an empty store 200 of 283 local and script answers are computed while a re-entering question is cut short, so
+  they are not stored: the second run stores them and the third reads them all (a one-run lag, not a recurring cost).
+- 0.73 traces per analysed file, about 4.8 per file holding a component.
+
+The generated application is within 2× of a large real-world application in every store size, but forms- and
+factory-heavier (1.6–2.8×), so its forms and trace shares probably overstate such an application's by up to 1.5×; the
+real application's answers reach about 5× more vendor files, so its vendor share inside traces is probably higher.
 
 ## Profiling with php-spx
 
@@ -423,7 +531,8 @@ to compare with.
 - Rank the extension's functions by inclusive time. The hot leaf is usually `NodeTraverser::traverseNode`; its driver
   has a large inclusive and a tiny exclusive time.
 - The recurring cost is a whole-file `NodeFinder::findInstanceOf()` traversal per expression. The fix is a per-file
-  memo with a safe key; `spl_object_id()` keys are safe only while the nodes are kept alive.
+  memo with a safe key; `spl_object_id()` keys are safe only while the nodes are kept alive
+  ([object-identity.md](object-identity.md)).
 - When extracting such a helper, a replace-all of the expression also rewrites the helper's own body into infinite
   self-recursion.
 
@@ -437,4 +546,4 @@ to compare with.
    while the stack is deep, and `debug_backtrace()` costs heap, not stack.
 
 The caps of `RecursionCtx` on the walk, `classHop` and vendor method shaping exist because cyclic vendor chains
-segfaulted without them ([Forms traps](forms.md#maintainer-traps)).
+segfault without them ([forms.md](forms.md)).

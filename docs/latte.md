@@ -93,7 +93,7 @@ those include, import, embed or use as a layout. It is found in `action*()`, `re
   some renderers of a shared template): `orisai.nette.latte.possiblyUnknownFilter`,
   `orisai.nette.latte.possiblyUnknownFunction`, naming a path lacking it. Only after the render:
   `orisai.nette.latte.unknownFilter`, naming the method.
-- A condition on the presenter's own action or view (`$this->getAction() === 'list'`) is decided per path. A redirect,
+- A condition on the presenter's own action or view (`$this->getAction() === 'list'`) is evaluated per path. A redirect,
   a forward, `error()`, `terminate()`, `sendResponse()`, `throw` and the methods of PHPStan's
   `earlyTerminatingMethodCalls` end a path. Conditions in the template are not related to the paths.
 - A dynamic name (`addFilter($name, …)`) or a filter loader on the template's engine can be any name: an otherwise
