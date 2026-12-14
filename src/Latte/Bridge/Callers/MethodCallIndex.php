@@ -75,12 +75,12 @@ use function usort;
  *
  * @phpstan-type Receivers list<array{string, bool}>|null
  * @phpstan-type ClassContext array{name: string, final: bool, parent: string|null, properties: array<string, list<array{string, bool}>|null>}
- * @phpstan-type Facts array{calls: list<array{int, string, string|null, Receivers}>, names: list<string>, any: bool}
+ * @phpstan-type Facts array{calls: list<array{int, string, string|null, Receivers, bool}>, names: list<string>, any: bool}
  */
 final class MethodCallIndex
 {
 
-	public const FORMAT_VERSION = 2;
+	public const FORMAT_VERSION = 3;
 
 	public const DYNAMIC = '*';
 
@@ -106,8 +106,10 @@ final class MethodCallIndex
 	/** @var array<string, Facts> */
 	private array $files = [];
 
-	/** @var array<string, list<array{string|null, Receivers}>>|null */
+	/** @var array<string, list<array{string|null, Receivers, string, int, bool}>>|null */
 	private ?array $byName = null;
+
+	private ?ReceiverTypes $receiverTypes;
 
 	/** @var array<string, true>|null */
 	private ?array $named = null;
@@ -127,9 +129,11 @@ final class MethodCallIndex
 		Cache $cache,
 		ConfiguredCalls $configured,
 		?PhpVersion $phpVersion = null,
-		?string $codeVersion = null
+		?string $codeVersion = null,
+		?ReceiverTypes $receiverTypes = null
 	)
 	{
+		$this->receiverTypes = $receiverTypes;
 		$this->paths = $paths;
 		$this->fileFinder = $fileFinder;
 		$this->parser = $parser;
@@ -145,13 +149,23 @@ final class MethodCallIndex
 	}
 
 	/**
+	 * @param list<string> $files the first-party files the receivers are typed from, appended
 	 * @return list<array{string|null, Receivers}> the site (null outside a named body) and the receivers of each call
 	 */
-	public function callsOf(string $name): array
+	public function callsOf(string $name, array &$files = []): array
 	{
 		$this->load();
 
-		return $this->byName[strtolower($name)] ?? [];
+		$calls = [];
+		foreach ($this->byName[strtolower($name)] ?? [] as [$site, $receivers, $file, $position, $typed]) {
+			if ($receivers === null && $typed && $this->receiverTypes !== null) {
+				$receivers = $this->receiverTypes->of($file, $position, $files);
+			}
+
+			$calls[] = [$site, $receivers];
+		}
+
+		return $calls;
 	}
 
 	/**
@@ -232,8 +246,8 @@ final class MethodCallIndex
 		sort($files);
 		foreach ($files as $file) {
 			$facts = $this->factsOf($file);
-			foreach ($facts['calls'] as [, $name, $site, $receivers]) {
-				$byName[$name][] = [$site, $receivers];
+			foreach ($facts['calls'] as [$position, $name, $site, $receivers, $typed]) {
+				$byName[$name][] = [$site, $receivers, $file, $position, $typed];
 			}
 
 			foreach ($facts['names'] as $name) {
@@ -425,13 +439,14 @@ final class MethodCallIndex
 				$name,
 				$name === self::DYNAMIC ? null : $sites[$position] ?? null,
 				array_key_exists($position, $receivers) ? $receivers[$position] : null,
+				!$call instanceof StaticCall || $call->class instanceof Expr,
 			];
 		}
 
 		foreach ($finder->findInstanceOf($ast, Array_::class) as $array) {
 			$callable = self::builtCallable($array);
 			if ($callable !== null) {
-				$calls[] = [$array->getEndFilePos(), self::DYNAMIC, null, self::receiversOfCallable($callable)];
+				$calls[] = [$array->getEndFilePos(), self::DYNAMIC, null, self::receiversOfCallable($callable), false];
 			}
 		}
 

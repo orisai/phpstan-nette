@@ -323,9 +323,8 @@ tree landed for presenters and controls (`ComponentExistenceRule`, the outside a
   the trace runs no variadic item — pre-existing, `TemplateParameterSpawnTest`), and a call by the receiver's type rather
   than the name. Closing it means recording per context the whole chain of call sites and requiring, for each method
   of it, that its call sites be covered by contexts with that method as their outermost entry.
-- **A method no call reaches** ([latte.md](latte.md#a-method-no-call-reaches)): a receiver read without a scope (a local,
-  a call's result, a PHPDoc type, a parameter passed on) is any object, so it keeps every same-named method alive; a
-  collector would type it. A template outside the analysed paths is not read for calls. A script's functions stay ways
+- **A method no call reaches** ([latte.md](latte.md#a-method-no-call-reaches)): a receiver at a script's top level is
+  any object, so it keeps every same-named method alive. A template outside the analysed paths is not read for calls. A script's functions stay ways
   in, as functions are not indexed.
 - **An orphan in a directory holding a convention candidate keeps its findings** ([latte.md](latte.md)): the per-file
   verdict counts every template of such a directory as possibly rendered by the convention. Narrowing it to the names

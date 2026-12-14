@@ -155,6 +155,9 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			'Latte/Bridge/AbsentClassLog.php' => ['frames' => self::READ_LOG],
 			'Latte/Bridge/Callers/MethodCallIndex.php' => array_fill_keys(['files', 'values'], self::INPUT_ONLY),
 			'Latte/Bridge/Callers/PossibleCallers.php' => ['bodies' => self::INPUT_ONLY],
+			'Latte/Bridge/Callers/ReceiverTypes.php' => [
+				'files' => 'scope-typed receivers, kept only with no question cut beneath them (ResolvedAppendStore\'s rule)',
+			],
 			'Latte/Bridge/LifecycleSiteFacts.php' => array_fill_keys(
 				['layouts', 'setFiles', 'mutations', 'views', 'entries', 'formulaViews', 'unsentSetups'],
 				self::PER_TRACE,

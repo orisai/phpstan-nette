@@ -465,6 +465,19 @@ services:
 			fileFinder: @fileFinderAnalyse
 			parser: @orisai.trace.sharedRichParser
 			configured: @orisai.nette.configuredCalls
+			receiverTypes: @latteReceiverTypes
+		autowired: false
+
+	# The receivers the code alone does not type, by a scope pass over the body holding the call.
+	latteReceiverTypes:
+		class: OriPhpstan\Nette\Latte\Bridge\Callers\ReceiverTypes
+		arguments:
+			typer: @latteScopeValueTyper
+			parser: @orisai.trace.sharedRichParser
+			firstPartyPaths: @orisai.trace.projectPaths::firstParty()
+			fileHashes: @orisai.trace.fileHashes
+			configSalt: @orisai.trace.phpstanConfigSalt
+			questions: @orisai.trace.openQuestions
 		autowired: false
 
 	-

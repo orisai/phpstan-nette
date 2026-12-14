@@ -2700,8 +2700,10 @@ rule ([outside adds by instance](#outside-adds-by-instance)); Latte's details ar
   instead of one per variable. Suppressing needs proof, so only a template the per-file verdict proves orphan is
   quiet; a template of a directory holding a convention candidate keeps its findings.
 - **The method itself is not reported**: dead code is dead-code-detector's.
-- **Receivers are read without a scope and without PHPDoc**: an unread receiver is any object, which only keeps more
-  methods alive.
+- **A receiver is typed as PHPStan types it, PHPDoc included**: an object of an unrelated class is no call, of the class,
+  an ancestor or an interface one; a type an object of no known class may be (`mixed`, `object`, an unbound template
+  type, a union holding one) is any object, which only keeps more methods alive. A template type counts as its bound,
+  as every object it stands for is of it.
 
 ## The tracing core's public API, 2026-11-29
 

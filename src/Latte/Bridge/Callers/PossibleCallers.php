@@ -266,20 +266,20 @@ final class PossibleCallers
 		$dependencies[] = [MethodCallsValueExtension::class, strtolower($name)];
 		$declaring = $this->reflectionProvider->getClass($method->getDeclaringClass()->getName());
 		$reflection = $this->reflectionProvider->getClass(ReflectionClass::class);
-		foreach ($this->index->callsOf(self::REFLECTED_METHODS) as [, $receivers]) {
+		foreach ($this->index->callsOf(self::REFLECTED_METHODS, $files) as [, $receivers]) {
 			if ($this->mayReceive($receivers, $reflection, 'getMethods', $files, $dependencies)) {
 				return null;
 			}
 		}
 
-		foreach ($this->index->callsOf(MethodCallIndex::DYNAMIC) as [, $receivers]) {
+		foreach ($this->index->callsOf(MethodCallIndex::DYNAMIC, $files) as [, $receivers]) {
 			if ($this->mayReceive($receivers, $declaring, null, $files, $dependencies)) {
 				return null;
 			}
 		}
 
 		$sites = [];
-		foreach ($this->index->callsOf($name) as [$site, $receivers]) {
+		foreach ($this->index->callsOf($name, $files) as [$site, $receivers]) {
 			if (!$this->mayReceive($receivers, $declaring, $name, $files, $dependencies)) {
 				continue;
 			}

@@ -19,6 +19,18 @@ use function substr;
 final class UncalledEntrySpawnTest extends BaseTestCase
 {
 
+	private const LIVE = <<<'PHP'
+final class LiveControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->getTemplate()->setFile(__DIR__ . '/live.latte');
+	}
+
+}
+PHP;
+
 	private const ORPHAN = 'orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.';
 
 	private const UNRELATED_IDENTIFIERS = [
@@ -410,6 +422,123 @@ PHP;
 			'closed' => $this->analyse('closed'),
 			'open' => $this->analyse('open'),
 		]);
+	}
+
+	// A receiver PHPStan types from PHPDoc: an unrelated class is no call, the class, an ancestor or an interface is one,
+	// and a type the receiver may hold an object of no known class in is a possible call.
+	public function testAPhpDocReceiverTypeCounts(): void
+	{
+		$cases = [
+			'ParamUnrelated' => "/** @param Lookalike \$x */\nfunction callParamUnrelated(object \$x): void\n{\n\t\$x->showParamUnrelated();\n}",
+			'ParamOwn' => "/** @param ParamOwn \$x */\nfunction callParamOwn(object \$x): void\n{\n\t\$x->showParamOwn();\n}",
+			'VarUnrelated' => "function callVarUnrelated(): void\n{\n\t/** @var Lookalike \$x */\n\t\$x = make();\n\t\$x->showVarUnrelated();\n}",
+			'VarInterface' => "function callVarInterface(): void\n{\n\t/** @var ShowsVar \$x */\n\t\$x = make();\n\t\$x->showVarInterface();\n}",
+			'ReturnUnrelated' => "function callReturnUnrelated(Factory \$f): void\n{\n\t\$f->lookalike()->showReturnUnrelated();\n}",
+			'ReturnAncestor' => "function callReturnAncestor(Factory \$f): void\n{\n\t\$f->base()->showReturnAncestor();\n}",
+			'PropertyUnrelated' => "function callPropertyUnrelated(Factory \$f): void\n{\n\t\$f->look->showPropertyUnrelated();\n}",
+			'Mixed' => "/** @param mixed \$x */\nfunction callMixed(\$x): void\n{\n\t\$x->showMixed();\n}",
+			'Template' => "/**\n * @template T\n * @param T \$x\n */\nfunction callTemplate(\$x): void\n{\n\t\$x->showTemplate();\n}",
+			'UnionUnknown' => "/** @param Lookalike|object \$x */\nfunction callUnionUnknown(object \$x): void\n{\n\t\$x->showUnionUnknown();\n}",
+		];
+		$code = self::file(<<<'PHP'
+final class Lookalike
+{
+
+	public function showParamUnrelated(): void
+	{
+	}
+
+	public function showVarUnrelated(): void
+	{
+	}
+
+	public function showReturnUnrelated(): void
+	{
+	}
+
+	public function showPropertyUnrelated(): void
+	{
+	}
+
+	public function showUnionUnknown(): void
+	{
+	}
+
+}
+
+interface ShowsVar
+{
+
+	public function showVarInterface(): void;
+
+}
+
+abstract class AncestorBase
+{
+
+	abstract public function showReturnAncestor(): void;
+
+}
+
+/**
+ * @property Lookalike $look
+ */
+final class Factory
+{
+
+	/** @return Lookalike */
+	public function lookalike(): object
+	{
+		return new Lookalike();
+	}
+
+	/** @return AncestorBase */
+	public function base(): object
+	{
+		throw new LogicException();
+	}
+
+	public function __get(string $name): object
+	{
+		return new Lookalike();
+	}
+
+}
+
+function make(): object
+{
+	return new Lookalike();
+}
+
+PHP);
+		foreach ($cases as $case => $caller) {
+			$parent = ['VarInterface' => ' implements ShowsVar', 'ReturnAncestor' => ' extends AncestorBase'][$case] ?? '';
+			$declaration = "final class $case";
+			$renderer = str_replace("$declaration\n", "$declaration$parent\n", self::renderer($case, 'show' . $case));
+			$code .= "\n" . $renderer . "\n\n" . $caller . "\n";
+			$this->project->write('src/show' . $case . '.latte', "{\$a}{\$z}\n");
+		}
+
+		$this->project->write('src/PhpDoc.php', $code);
+		$this->project->write('src/Live.php', self::file(self::LIVE));
+		$this->project->write('src/live.latte', "<p></p>\n");
+
+		$called = ['$z undefined'];
+		self::assertSame(
+			[
+				'showMixed' => $called,
+				'showParamOwn' => $called,
+				'showParamUnrelated' => [self::orphan('ParamUnrelated::showParamUnrelated()')],
+				'showPropertyUnrelated' => [self::orphan('PropertyUnrelated::showPropertyUnrelated()')],
+				'showReturnAncestor' => $called,
+				'showReturnUnrelated' => [self::orphan('ReturnUnrelated::showReturnUnrelated()')],
+				'showTemplate' => $called,
+				'showUnionUnknown' => $called,
+				'showVarInterface' => $called,
+				'showVarUnrelated' => [self::orphan('VarUnrelated::showVarUnrelated()')],
+			],
+			$this->analyse('closed'),
+		);
 	}
 
 	private static function renderer(string $class, string $method): string

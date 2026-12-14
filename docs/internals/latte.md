@@ -2876,10 +2876,18 @@ call may enter it ([design-rulings.md](design-rulings.md#an-uncalled-method-rend
   (`PossibleCallers::isApi()`): the method's doc comment or its class's containing `@api`, or those of a first-party
   ancestor or interface declaring the method itself, as dead-code-detector's `ApiPhpDocUsageProvider` reads them (raw
   doc comments, no PHPDoc inheritance); the files read join the facts' read set.
-- `MethodCallIndex` (format 2) stores per file each call's site, lowercase name (`*` for a built name) and the classes
+- `MethodCallIndex` (format 3) stores per file each call's site, lowercase name (`*` for a built name) and the classes
   its receiver may be.
-- A receiver is known for `$this` in a method of a named class, an unwritten parameter, a natively typed own property,
-  `new X`, `X::m()`, `self::`, `static::` and `parent::`; any other receiver is null, any object.
+- A receiver is known from the code for `$this` in a method of a named class, an unwritten parameter, a natively typed
+  own property, `new X`, `X::m()`, `self::`, `static::` and `parent::`.
+- Any other receiver of a call in a method or function is typed when its name is asked (`ReceiverTypes`): a variable as
+  PHPStan's scope types it (`ScopeValueTyper`, so `@var` and `@param` count), a call's result and a property by the
+  reflection of the classes their object may be (`@return`, `@property`). An object of classes only gives them; a type
+  with no object member no call; `mixed`, `object`, an unbound template type or a union with such a member stays null,
+  any object; a bound template type counts as its bound. The entry is cached per file with the hashes of the
+  first-party files the pass and the reflection read, which join the facts' read set, and it is not stored with a
+  question cut beneath it. The value of the method name hashes the typed receivers, so changing only a PHPDoc type
+  re-analyses the renderer and the template.
 - A closure reads only its own parameters, as it may be rebound.
 - The index also records names written without a call: strings, code inside strings, first-class callables.
 - A template's source is scanned for `->name(`, `::name(` and quoted names inside tags and n:attributes, as it spells
@@ -2890,10 +2898,12 @@ call may enter it ([design-rulings.md](design-rulings.md#an-uncalled-method-rend
 - The facts record the method name's `MethodCallsValueExtension` dependency, every name the search read, the first-party
   files of the receivers' classes and ancestors, and `Finality::dependency()` for an interface receiver.
 - `UncalledEntryInvalidationTest` pins the re-analysed files: 3 for a call added, 1 for a line shift in the caller, 3
-  for a receiver changed to an unrelated final class, 3 for one changed to `object`, 2 for the caller deleted.
+  for a receiver changed to an unrelated final class, 3 for one changed to `object`, 2 for the caller deleted, and 3
+  for a `@param` type changed, 1 for a line shift under it.
 - A warm run reads the index's cached facts through the value extension and reflects nothing.
 - `UncalledEntrySpawnTest` pins each kind of call in both project types.
-- Not read: PHPDoc receiver types, templates outside the analysed paths, and vendor code building a first-party name.
+- Not read: receivers outside a method or a function (a script's top level), templates outside the analysed paths, and
+  vendor code building a first-party name.
 
 ## Template properties
 

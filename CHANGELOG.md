@@ -398,8 +398,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   method in any, a method the framework does not call that the Latte domain ran on its own (a public method of a class
   without a lifecycle, a method of a presenter or a control no lifecycle path calls) renders only where a call may
   enter it, counted as shipmonk/dead-code-detector counts calls (on the class, a subclass, an ancestor or interface it
-  implements, an object of no known class, by a built name, a string, a template; not on an unrelated class, and not
-  from a method nothing reachable calls; a method `@api` marks, on itself, its class or an ancestor or interface
+  implements, an object of no known class, by a built name, a string, a template; not on an unrelated class, the
+  receiver typed as PHPStan types it, `@var`, `@param`, `@return` and `@property` included, and not from a method
+  nothing reachable calls; a method `@api` marks, on itself, its class or an ancestor or interface
   declaring it, stays a way in), so a template only such a method renders is an orphan
 - Latte: a typed template class is a contract: its properties, the template factory's (`$presenter`, `$control`,
   `$user`, …) included, are variables of the templates their class is paired with, typed as `{templateType}` types

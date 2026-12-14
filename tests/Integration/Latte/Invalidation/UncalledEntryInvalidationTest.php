@@ -72,48 +72,90 @@ final class UncalledEntryInvalidationTest extends LatteInvalidationMatrixCase
 					'reanalysed' => ['ScratchShown.php', 'shown.latte'],
 				],
 			],
+			static fn (InvalidationScenario $scenario) => self::seedRenderers($scenario),
+			self::expect([self::ORPHAN, self::SHOWN, self::OTHER]),
+		);
+	}
+
+	public function testAPhpDocReceiverTypeEditedAndALineShifted(): void
+	{
+		$this->setParameter('projectType', 'closed');
+		$this->assertScenario(
+			'uncalled-entry-phpdoc',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'scratch-caller.php',
+						self::documentedCaller('ScratchShown'),
+					),
+					'expect' => self::expect([self::UNDEFINED, self::OTHER]),
+					'reanalysed' => ['ScratchShown.php', 'scratch-caller.php', 'shown.latte'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'scratch-caller.php',
+						str_replace("{\n", "{\n\n\n", self::documentedCaller('ScratchShown')),
+					),
+					'expect' => self::expect([self::UNDEFINED, self::OTHER]),
+					'reanalysed' => ['scratch-caller.php'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'scratch-caller.php',
+						self::documentedCaller('ScratchOther'),
+					),
+					'expect' => self::expect([self::ORPHAN, self::SHOWN]),
+					'reanalysed' => ['ScratchShown.php', 'scratch-caller.php', 'shown.latte'],
+				],
+			],
 			static function (InvalidationScenario $scenario): void {
-				$scenario->write('ScratchShown.php', <<<'PHP'
+				self::seedRenderers($scenario);
+				$scenario->write('scratch-caller.php', self::documentedCaller('ScratchOther'));
+			},
+			self::expect([self::ORPHAN, self::SHOWN]),
+		);
+	}
+
+	private static function seedRenderers(InvalidationScenario $scenario): void
+	{
+			$scenario->write('ScratchShown.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
 final class ScratchShown
 {
 
-	private Nette\Application\UI\TemplateFactory $templateFactory;
+private Nette\Application\UI\TemplateFactory $templateFactory;
 
-	public function __construct(Nette\Application\UI\TemplateFactory $templateFactory)
-	{
-		$this->templateFactory = $templateFactory;
-	}
+public function __construct(Nette\Application\UI\TemplateFactory $templateFactory)
+{
+	$this->templateFactory = $templateFactory;
+}
 
-	public function show(): void
-	{
-		$t = $this->templateFactory->createTemplate();
-		$t->a = 1;
-		$t->setFile(__DIR__ . '/shown.latte');
-		$t->render();
-	}
+public function show(): void
+{
+	$t = $this->templateFactory->createTemplate();
+	$t->a = 1;
+	$t->setFile(__DIR__ . '/shown.latte');
+	$t->render();
+}
 
 }
 
 PHP);
-				$scenario->write('ScratchOther.php', <<<'PHP'
+			$scenario->write('ScratchOther.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
 final class ScratchOther
 {
 
-	public function show(): void
-	{
-	}
+public function show(): void
+{
+}
 
 }
 
 PHP);
-				$scenario->write('shown.latte', "{\$a}{\$z}\n");
-			},
-			self::expect([self::ORPHAN, self::SHOWN, self::OTHER]),
-		);
+			$scenario->write('shown.latte', "{\$a}{\$z}\n");
 	}
 
 	/**
@@ -134,6 +176,20 @@ PHP);
 <?php declare(strict_types = 1);
 
 function scratchCall($parameter): void
+{
+	\$shown->show();
+}
+
+PHP;
+	}
+
+	private static function documentedCaller(string $type): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+/** @param $type \$shown */
+function scratchCall(object \$shown): void
 {
 	\$shown->show();
 }

@@ -239,6 +239,9 @@ parameters:
 			path: ../src/Latte/Bridge/Callers/MethodCallIndex.php
 		-
 			identifier: phpstanApi.method
+			path: ../src/Latte/Bridge/Callers/ReceiverTypes.php
+		-
+			identifier: phpstanApi.method
 			path: ../src/Component/Adds/TypedAddsCollector.php
 		-
 			identifier: phpstanApi.method
@@ -309,12 +312,6 @@ parameters:
 			identifier: shipmonk.deadMethod
 			path: ../src/Latte/Locator/LocatorCall.php
 			reportUnmatched: false
-
-		# The forms shape store takes the scope typer's code version from the DI configuration (config/forms.neon).
-		-
-			message: '#ScopeValueTyper::codeVersion$#'
-			identifier: shipmonk.deadMethod
-			path: ../src/Latte/Bridge/Tracing/ScopeValueTyper.php
 
 		# Catalogs are read by reflection only, never called.
 		-
