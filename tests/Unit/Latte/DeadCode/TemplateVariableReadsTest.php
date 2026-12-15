@@ -29,6 +29,7 @@ function latteMain($param, $ʟ_args) {
 	} catch (Exception $caught) {
 	}
 	$counter .= 'x';
+	$holder->field = 1;
 	echo $read, $this->x, $ʟ_tmp, $$dynamic, ${'literal'};
 	extract($ʟ_args);
 	get_defined_vars();
@@ -40,7 +41,7 @@ PHP;
 		$names = TemplateVariableReads::of((new ParserFactory())->createForHostVersion()->parse($code) ?? []);
 		sort($names);
 
-		self::assertSame(['captured', 'checked', 'counter', 'dynamic', 'items', 'read', 'value'], $names);
+		self::assertSame(['captured', 'checked', 'counter', 'dynamic', 'holder', 'items', 'read', 'value'], $names);
 	}
 
 }

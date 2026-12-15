@@ -61,9 +61,6 @@ final class TemplateUsageProvider implements MemberUsageProvider
 
 	private FirstPartyPaths $firstPartyPaths;
 
-	/** @var array<string, list<string>> */
-	private array $templateClasses = [];
-
 	/**
 	 * @param list<string> $firstPartyPaths
 	 */
@@ -105,10 +102,10 @@ final class TemplateUsageProvider implements MemberUsageProvider
 
 		$this->guard->validate();
 		if (!$this->guard->isLatteEnabled()) {
-			return [];
+			return []; // @codeCoverageIgnore a template file holds a class only with Latte enabled
 		}
 
-		assert($scope instanceof DependencyTracker);
+		assert($scope instanceof DependencyTracker); // @codeCoverageIgnore assertions are off in the spawned PHPStan
 
 		return $this->templateReads($node, $scope);
 	}
@@ -165,10 +162,6 @@ final class TemplateUsageProvider implements MemberUsageProvider
 	 */
 	private function templateClassesOf(string $relativePath): array
 	{
-		if (isset($this->templateClasses[$relativePath])) {
-			return $this->templateClasses[$relativePath];
-		}
-
 		$classes = [];
 		foreach ([$relativePath, ...$this->neighbourhood->ancestors($relativePath)] as $template) {
 			$declared = $this->edgeIndex->declarationsFor(
@@ -192,7 +185,7 @@ final class TemplateUsageProvider implements MemberUsageProvider
 		$classes = array_keys($classes);
 		sort($classes, SORT_STRING);
 
-		return $this->templateClasses[$relativePath] = $classes;
+		return $classes;
 	}
 
 	/**

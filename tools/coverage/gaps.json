@@ -8432,41 +8432,6 @@
 			"at": "src/Latte/Customs/TemplateTypeCustoms.php:183-184"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\DeadCode\\TemplateUsageProvider::factoryWrites#569d717dd5",
-			"class": "unclassified",
-			"at": "src/Latte/DeadCode/TemplateUsageProvider.php:217-217"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\DeadCode\\TemplateUsageProvider::getUsages#18d90e7824",
-			"class": "unclassified",
-			"at": "src/Latte/DeadCode/TemplateUsageProvider.php:108-111"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\DeadCode\\TemplateUsageProvider::parameterWrites#01312f1804",
-			"class": "unclassified",
-			"at": "src/Latte/DeadCode/TemplateUsageProvider.php:239-239"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\DeadCode\\TemplateUsageProvider::parameterWrites#01312f1804~2",
-			"class": "unclassified",
-			"at": "src/Latte/DeadCode/TemplateUsageProvider.php:255-255"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\DeadCode\\TemplateUsageProvider::templateClassesOf#3897e60be5",
-			"class": "unclassified",
-			"at": "src/Latte/DeadCode/TemplateUsageProvider.php:169-169"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\DeadCode\\TemplateUsageProvider::templateReads#b6e54dd02f",
-			"class": "unclassified",
-			"at": "src/Latte/DeadCode/TemplateUsageProvider.php:145-145"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\DeadCode\\TemplateVariableReads::write#81c6cc0109",
-			"class": "unclassified",
-			"at": "src/Latte/DeadCode/TemplateVariableReads.php:86-86"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Declarations\\ClassNameScope::boundTemplateTypes#8150e97e50",
 			"class": "unclassified",
 			"at": "src/Latte/Declarations/ClassNameScope.php:159-159"

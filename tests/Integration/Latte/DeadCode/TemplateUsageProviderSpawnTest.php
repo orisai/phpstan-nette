@@ -193,6 +193,62 @@ final class OrphanTemplate extends Nette\Bridges\ApplicationLatte\Template
 
 PHP);
 		$this->project->write('src/orphan.latte', "{templateType OrphanTemplate}\n{\$seen}\n");
+		$this->writeInherited();
+	}
+
+	/** A factory variable declared by a parent of two template classes, and render calls of no template. */
+	private function writeInherited(): void
+	{
+		$this->project->write('src/LayoutTemplate.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+abstract class LayoutTemplate extends Nette\Bridges\ApplicationLatte\Template
+{
+
+	public string $basePath = '';
+
+}
+
+PHP);
+		$this->project->write('src/PageTemplate.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PageTemplate extends LayoutTemplate
+{
+
+}
+
+PHP);
+		$this->project->write('src/OtherPageTemplate.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class OtherPageTemplate extends LayoutTemplate
+{
+
+}
+
+PHP);
+		$this->project->write('src/page.latte', "{templateType PageTemplate}\n{\$basePath}\n");
+		$this->project->write('src/other-page.latte', "{templateType OtherPageTemplate}\n{include 'page.latte'}\n");
+		$this->project->write('src/Renderer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Renderer
+{
+
+	public function render(): void
+	{
+	}
+
+	public function renderBy(Nette\Bridges\ApplicationLatte\Template $template, string $method): void
+	{
+		$template->$method();
+		$this->render();
+	}
+
+}
+
+PHP);
 	}
 
 	private function writeListed(): void
