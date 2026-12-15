@@ -38,6 +38,19 @@ final class DeclarationScannerTest extends BaseTestCase
 		self::assertSame([['flag', 'bool', 2]], $declarations->getTypedDefaults());
 	}
 
+	/** A union, nullable or namespaced type keeps every token, as Latte 3 reads it. */
+	public function testTypedVarAndDefaultKeepTheirWholeType(): void
+	{
+		$source = "{var int|string \$a = 1, ?int \$b = null}\n{var \\Foo\\Bar \$c = null}\n{default int|null \$d = null}\n";
+		$declarations = (new DeclarationScanner())->scan($source);
+
+		self::assertSame(
+			[['a', 'int|string', 1], ['b', '?int', 1], ['c', '\\Foo\\Bar', 2]],
+			$declarations->getTypedVars(),
+		);
+		self::assertSame([['d', 'int|null', 3]], $declarations->getTypedDefaults());
+	}
+
 	public function testScansParameters(): void
 	{
 		$source = "{parameters int \$a, string \$b = 'x', \$c}\n";

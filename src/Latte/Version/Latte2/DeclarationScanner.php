@@ -626,7 +626,6 @@ final class DeclarationScanner
 				$expectingName = false;
 			} elseif ($expectingName && !$hasType && $tokens->isCurrent(MacroTokens::T_SYMBOL, '?', 'null', '\\')) {
 				$type = $tokens->currentValue();
-				$tokens->nextToken();
 				while (($piece = $tokens->nextValue(MacroTokens::T_SYMBOL, '\\', '|', '[', ']', 'null')) !== null) {
 					$type .= $piece;
 				}
