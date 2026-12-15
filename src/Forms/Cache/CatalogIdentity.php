@@ -20,8 +20,6 @@ final class CatalogIdentity
 
 	private ?BootstrapFilesLoader $bootstrapFilesLoader;
 
-	private ?string $identity = null;
-
 	/**
 	 * @param list<string> $catalogs
 	 */
@@ -38,12 +36,8 @@ final class CatalogIdentity
 
 	public function get(): string
 	{
-		if ($this->identity !== null) {
-			return $this->identity;
-		}
-
 		if ($this->catalogs === []) {
-			return $this->identity = '';
+			return '';
 		}
 
 		// The main process may open the store before PHPStan runs %bootstrapFiles%; a store directory named
@@ -62,7 +56,7 @@ final class CatalogIdentity
 			$parts[] = $catalog . '=' . ($file !== null && is_file($file) ? (string) sha1_file($file) : '');
 		}
 
-		return $this->identity = sha1(implode('|', $parts));
+		return sha1(implode('|', $parts));
 	}
 
 }

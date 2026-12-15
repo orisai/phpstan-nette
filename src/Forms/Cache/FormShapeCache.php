@@ -4,7 +4,6 @@ namespace OriPhpstan\Nette\Forms\Cache;
 
 use Nette\Forms\Container as NetteContainer;
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Support\BoundedMap;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use PHPStan\Analyser\DependencyTracker;
@@ -53,8 +52,6 @@ final class FormShapeCache
 
 	private DependencyRecorder $recorder;
 
-	private ?ShapeDependencyCollector $shapeDependencies;
-
 	private string $defaultContainerClass;
 
 	private BoundedMap $rememberCache;
@@ -67,7 +64,6 @@ final class FormShapeCache
 	public function __construct(
 		string $baseDirectory,
 		?DependencyRecorder $recorder = null,
-		?ShapeDependencyCollector $shapeDependencies = null,
 		?string $codeVersion = null,
 		?string $defaultContainerClass = null,
 		?CatalogIdentity $catalogIdentity = null,
@@ -81,7 +77,6 @@ final class FormShapeCache
 	)
 	{
 		$this->recorder = $recorder ?? new DependencyRecorder();
-		$this->shapeDependencies = $shapeDependencies;
 		$this->defaultContainerClass = $defaultContainerClass ?? NetteContainer::class;
 		$this->baseDirectory = $baseDirectory;
 		// A traced shape depends on what the trace counts as first party and on which calls end a request.
@@ -149,13 +144,6 @@ final class FormShapeCache
 	public function trackDependencies(DependencyTracker $tracker, callable $compute)
 	{
 		return $this->recorder->track($tracker, $compute);
-	}
-
-	public function recordShapeDependencies(FormShape $shape): void
-	{
-		if ($this->shapeDependencies !== null) {
-			$this->shapeDependencies->record($shape);
-		}
 	}
 
 	/**
@@ -298,9 +286,6 @@ final class FormShapeCache
 
 		try {
 			$value = $compute();
-			if ($value instanceof FormShape) {
-				$this->recordShapeDependencies($value);
-			}
 
 			return [$value, $this->recorder->endFrame()];
 		} catch (Throwable $e) {
@@ -425,7 +410,7 @@ final class FormShapeCache
 
 		$matches = glob($baseDirectory . '/v*', GLOB_ONLYDIR);
 		if ($matches === false) {
-			return;
+			return; // @codeCoverageIgnore glob() fails only on a filesystem error
 		}
 
 		foreach ($matches as $directory) {

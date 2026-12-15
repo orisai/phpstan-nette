@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms;
 
+use Closure;
+use LogicException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Cache\FormsCodeVersion;
@@ -21,9 +23,11 @@ use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function chmod;
+use function dirname;
 use function glob;
 use function is_dir;
 use function serialize;
+use function sha1;
 use function unserialize;
 use const GLOB_ONLYDIR;
 
@@ -216,12 +220,11 @@ final class FormShapeCacheTest extends BaseTestCase
 
 	public function testDifferentDefaultContainerClassRotatesVersionDirectory(): void
 	{
-		$a = new FormShapeCache($this->dir, null, null, null, 'Nette\\Forms\\Container');
+		$a = new FormShapeCache($this->dir, null, null, 'Nette\\Forms\\Container');
 		$a->remember('h', 'n', static fn (): FormShape => FormShape::empty('A'));
 
 		$b = new FormShapeCache(
 			$this->dir,
-			null,
 			null,
 			null,
 			'Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer',
@@ -239,10 +242,10 @@ final class FormShapeCacheTest extends BaseTestCase
 
 	public function testSameDefaultContainerClassSharesVersionDirectory(): void
 	{
-		$a = new FormShapeCache($this->dir, null, null, null, 'Nette\\Forms\\Container');
+		$a = new FormShapeCache($this->dir, null, null, 'Nette\\Forms\\Container');
 		$a->remember('h', 'n', static fn (): FormShape => FormShape::empty('A'));
 
-		$b = new FormShapeCache($this->dir, null, null, null, 'Nette\\Forms\\Container');
+		$b = new FormShapeCache($this->dir, null, null, 'Nette\\Forms\\Container');
 		$b->remember('h', 'n', static fn (): FormShape => FormShape::empty('B'));
 
 		$dirs = glob($this->dir . '/v*', GLOB_ONLYDIR);
@@ -301,12 +304,11 @@ final class FormShapeCacheTest extends BaseTestCase
 
 	public function testAnalysedPathsRotateTheVersionDirectory(): void
 	{
-		$narrow = new FormShapeCache($this->dir, null, null, null, null, null, [$this->dir . '/src']);
+		$narrow = new FormShapeCache($this->dir, null, null, null, null, [$this->dir . '/src']);
 		$narrow->remember('h', 'n', static fn (): FormShape => FormShape::empty('A'));
 
 		$widened = new FormShapeCache(
 			$this->dir,
-			null,
 			null,
 			null,
 			null,
@@ -319,6 +321,140 @@ final class FormShapeCacheTest extends BaseTestCase
 		self::assertNotFalse($dirs);
 		self::assertCount(2, $dirs);
 		self::assertNotSame($narrow->codeVersion(), $widened->codeVersion());
+	}
+
+	public function testAFailedComputationClosesItsFrameAndStoresNothing(): void
+	{
+		$cache = new FormShapeCache($this->dir);
+
+		try {
+			$cache->remember('h', 'n', static function (): FormShape {
+				throw new LogicException('failed');
+			});
+		} catch (LogicException $e) {
+			$failure = $e->getMessage();
+		}
+
+		self::assertSame('failed', $failure);
+
+		self::assertFalse($cache->recorder()->hasActiveFrame());
+		self::assertSame(
+			'A',
+			$cache->remember('h', 'n', static fn (): FormShape => FormShape::empty('A'))->getClassName(),
+		);
+	}
+
+	public function testAValueThatCannotBeSerializedIsComputedAgainByTheNextProcess(): void
+	{
+		$computed = 0;
+		$compute = static function () use (&$computed): Closure {
+			$computed++;
+
+			return static fn (): int => 1;
+		};
+
+		(new FormShapeCache($this->dir))->remember('h', 'n', $compute);
+		(new FormShapeCache($this->dir))->remember('h', 'n', $compute);
+
+		self::assertSame(2, $computed);
+	}
+
+	public function testACorruptOrUnreadableEntryIsComputedAgain(): void
+	{
+		(new FormShapeCache($this->dir))->remember('h', 'n', static fn (): FormShape => FormShape::empty('A'));
+		$entry = $this->entryFile(sha1('h|n'));
+
+		FileSystem::write($entry, serialize('corrupt'));
+		self::assertSame(
+			'B',
+			(new FormShapeCache($this->dir))->remember('h', 'n', static fn (): FormShape => FormShape::empty('B'))
+				->getClassName(),
+		);
+
+		chmod($entry, 0000);
+		try {
+			self::assertSame(
+				'C',
+				(new FormShapeCache($this->dir))->remember('h', 'n', static fn (): FormShape => FormShape::empty('C'))
+					->getClassName(),
+			);
+		} finally {
+			chmod($entry, 0644);
+		}
+	}
+
+	public function testAnEntryWhosePathIsTakenIsNotStored(): void
+	{
+		(new FormShapeCache($this->dir))->remember('h', 'n', static fn (): FormShape => FormShape::empty('A'));
+		$taken = $this->entryFile(sha1('h|taken'));
+		FileSystem::createDir($taken);
+
+		$computed = 0;
+		$compute = static function () use (&$computed): FormShape {
+			$computed++;
+
+			return FormShape::empty('A');
+		};
+		(new FormShapeCache($this->dir))->remember('h', 'taken', $compute);
+		(new FormShapeCache($this->dir))->remember('h', 'taken', $compute);
+
+		self::assertSame(2, $computed);
+		self::assertSame([], glob(dirname($taken) . '/*.tmp'));
+	}
+
+	public function testACorruptRegistrationIndexEntryIsFoldedAgain(): void
+	{
+		$index = ['h' => [], 'p' => [], 'm' => []];
+		(new FormShapeCache($this->dir))->rememberRegistrationIndex('manifest', static fn (): array => $index);
+		FileSystem::write($this->entryFile(sha1('regidx|manifest')), serialize(['h' => []]));
+
+		$folded = 0;
+		(new FormShapeCache($this->dir))->rememberRegistrationIndex(
+			'manifest',
+			static function () use (&$folded, $index): array {
+				$folded++;
+
+				return $index;
+			},
+		);
+
+		self::assertSame(1, $folded);
+	}
+
+	public function testAStoreThatCannotBeWrittenStillFoldsTheRegistrationIndex(): void
+	{
+		$index = ['h' => [], 'p' => [], 'm' => []];
+		FileSystem::createDir($this->dir);
+		chmod($this->dir, 0555);
+		try {
+			self::assertSame(
+				$index,
+				(new FormShapeCache($this->dir))->rememberRegistrationIndex('manifest', static fn (): array => $index),
+			);
+		} finally {
+			chmod($this->dir, 0755);
+		}
+
+		(new FormShapeCache($this->dir))->remember('h', 'n', static fn (): FormShape => FormShape::empty('A'));
+		$directory = dirname($this->entryFile(sha1('h|n')));
+		chmod($directory, 0555);
+		try {
+			self::assertSame(
+				$index,
+				(new FormShapeCache($this->dir))->rememberRegistrationIndex('manifest', static fn (): array => $index),
+			);
+		} finally {
+			chmod($directory, 0755);
+		}
+	}
+
+	private function entryFile(string $key): string
+	{
+		$directories = glob($this->dir . '/v*', GLOB_ONLYDIR);
+		self::assertNotFalse($directories);
+		self::assertCount(1, $directories);
+
+		return $directories[0] . '/' . $key . '.ser';
 	}
 
 }

@@ -77,7 +77,7 @@ final class ExpressionDependencies
 	 * @param Node|array<Node> $nodes
 	 * @param array<string, true> $visited
 	 */
-	private function walk($nodes, ?ClassReflection $lexicalClass, array &$visited): void
+	private function walk($nodes, ClassReflection $lexicalClass, array &$visited): void
 	{
 		$found = (new NodeFinder())->find(
 			$nodes,
@@ -91,16 +91,18 @@ final class ExpressionDependencies
 
 		foreach ($found as $node) {
 			if ($node instanceof FuncCall) {
+				// @codeCoverageIgnoreStart only PHP 8.5 allows a callable in a constant expression
 				if ($node->name instanceof Name) {
 					$this->function($node->name);
 				}
 
 				continue;
+				// @codeCoverageIgnoreEnd
 			}
 
 			/** @var ClassConstFetch|StaticCall|StaticPropertyFetch|New_|Instanceof_ $node */
 			if (!$node->class instanceof Name) {
-				continue;
+				continue; // @codeCoverageIgnore a constant expression names its classes
 			}
 
 			$class = $this->resolveClass($node->class, $lexicalClass);
@@ -115,14 +117,10 @@ final class ExpressionDependencies
 		}
 	}
 
-	private function resolveClass(Name $name, ?ClassReflection $lexicalClass): ?ClassReflection
+	private function resolveClass(Name $name, ClassReflection $lexicalClass): ?ClassReflection
 	{
 		$lowered = $name->toLowerString();
 		if ($lowered === 'self' || $lowered === 'static' || $lowered === 'parent') {
-			if ($lexicalClass === null) {
-				return null;
-			}
-
 			$this->recordHierarchy($lexicalClass);
 
 			return $lowered === 'parent' ? $lexicalClass->getParentClass() : $lexicalClass;
@@ -148,6 +146,9 @@ final class ExpressionDependencies
 		$this->walk($constant->getValueExpr(), $declaringClass, $visited);
 	}
 
+	/**
+	 * @codeCoverageIgnore only PHP 8.5 allows a callable in a constant expression
+	 */
 	private function function(Name $name): void
 	{
 		if (!$this->reflectionProvider->hasFunction($name, null)) {

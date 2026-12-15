@@ -78,7 +78,6 @@ final class FormShapeCacheIdentityTest extends PHPStanTestCase
 			null,
 			null,
 			null,
-			null,
 			[],
 			[],
 			[],

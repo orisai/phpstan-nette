@@ -31,12 +31,6 @@ services:
 			reflectionProvider: @reflectionProvider
 			values: @PHPStan\Analyser\ValueDependencyCollector
 
-	formShapeDependencyCollector:
-		class: OriPhpstan\Nette\Forms\Cache\ShapeDependencyCollector
-		arguments:
-			reflectionProvider: @reflectionProvider
-			recorder: @formShapeDependencyRecorder
-
 	formShapeRecordingParser:
 		class: OriPhpstan\Nette\Forms\Cache\RecordingParser
 		arguments:
@@ -62,7 +56,6 @@ services:
 		arguments:
 			baseDirectory: %tmpDir%/form-shape-cache
 			recorder: @formShapeDependencyRecorder
-			shapeDependencies: @formShapeDependencyCollector
 			defaultContainerClass: @orisai.nette.configuration::get(forms.defaultContainerClass)
 			catalogIdentity: @formCatalogIdentity
 			# The config's declared paths, as every consumer below: they decide which files count as

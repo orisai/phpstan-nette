@@ -166,4 +166,73 @@ final class ChoiceItemKeyResolverTest extends PHPStanTestCase
 		self::assertArrayHasKey($file, $deps);
 	}
 
+	public function testUnpackedOrNonLiteralItemsWiden(): void
+	{
+		self::assertNull($this->resolver()->resolveKeyUnion($this->parseExpr('[...$items]'), true, null));
+		self::assertNull($this->resolver()->resolveKeyUnion($this->parseExpr('[\'x\', $item]'), false, null));
+		self::assertNull($this->resolver()->resolveKeyUnion($this->parseExpr('[$key => \'x\']'), true, null));
+	}
+
+	public function testClassConstOfNonLiteralValuesWidens(): void
+	{
+		$expr = $this->parseExpr('\\' . ChoiceConstHolder::class . '::FLOAT_VALUES');
+		self::assertNull($this->resolver()->resolveKeyUnion($expr, false, null));
+	}
+
+	public function testConstOfMissingClassWidensAndRecordsTheAbsentClass(): void
+	{
+		$recorder = new DependencyRecorder();
+		$recorder->beginFrame();
+
+		$resolver = new ChoiceItemKeyResolver(self::createReflectionProvider(), $recorder);
+		self::assertNull($resolver->resolveKeyUnion($this->parseExpr('\\App\\MissingChoices::ITEMS'), true, null));
+
+		self::assertSame(
+			[DependencyRecorder::absentClassDependencyKey('App\\MissingChoices') => ''],
+			$recorder->endFrame(),
+		);
+	}
+
+	public function testConstReadOutsideAFrameRecordsNothing(): void
+	{
+		$recorder = new DependencyRecorder();
+		$resolver = new ChoiceItemKeyResolver(self::createReflectionProvider(), $recorder);
+		$expr = $this->parseExpr('\\' . ChoiceConstHolder::class . '::STRING_KEYS');
+
+		self::assertSame("'draft'|'live'", $this->describe($resolver->resolveKeyUnion($expr, true, null)));
+		self::assertFalse($recorder->hasActiveFrame());
+	}
+
+	public function testConstReferencingAnotherConstTwiceResolvesAndRecordsItOnce(): void
+	{
+		$recorder = new DependencyRecorder();
+		$recorder->beginFrame();
+
+		$resolver = new ChoiceItemKeyResolver(self::createReflectionProvider(), $recorder);
+		$expr = $this->parseExpr('\\' . ChoiceConstHolder::class . '::SHARED_TWICE');
+
+		self::assertSame("'shared'|'shared2'", $this->describe($resolver->resolveKeyUnion($expr, true, null)));
+		self::assertCount(1, $recorder->endFrame());
+	}
+
+	public function testConstReferencingAMissingClassRecordsTheAbsentClass(): void
+	{
+		$recorder = new DependencyRecorder();
+		$recorder->beginFrame();
+
+		$resolver = new ChoiceItemKeyResolver(self::createReflectionProvider(), $recorder);
+		$resolver->resolveKeyUnion(
+			$this->parseExpr('\\' . ChoiceConstHolder::class . '::VIA_MISSING_CLASS'),
+			true,
+			null,
+		);
+
+		self::assertArrayHasKey(
+			DependencyRecorder::absentClassDependencyKey(
+				'Tests\\OriPhpstan\\Nette\\Unit\\Forms\\Support\\MissingConstHolder',
+			),
+			$recorder->endFrame(),
+		);
+	}
+
 }

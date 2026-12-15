@@ -1575,8 +1575,8 @@ Every consumer reading a shape therefore runs inside `DependencyRecorder::track(
 mapped-type, `@orisai-nette-form-adds` and registrar rules, and the bridge's form-macro typing. Everything recorded into
 the frame becomes a value dependency of the analysed file (`FormsValueExtension`):
 
-- a **file** the computation parsed or reflected (`RecordingParser`, `ShapeDependencyCollector`,
-  `ChoiceItemKeyResolver`, the catalog reader, the class trackers), keyed `FormsValueExtension::sourceKey()` and valued
+- a **file** the computation parsed or reflected (`RecordingParser`, `ChoiceItemKeyResolver`,
+  the catalog reader, the class trackers), keyed `FormsValueExtension::sourceKey()` and valued
   by a digest of its token stream with whitespace and `//`/`#`/`/* */` comments dropped and doc-comment whitespace
   collapsed (a PHP 8 attribute PHP 7.4 lexes as a `#` comment stays in), so a reformat or a comment in a builder
   re-analyses only the builder;
@@ -1589,9 +1589,8 @@ The records are the store's, so a reader depends on exactly what the store would
 keep that complete across files:
 
 - every in-process memo serving a shape to more than one file replays what its first computation read: store entries
-  do, `FormPairing` and `NetteEffectiveControlValueTypeResolver` (registrar body) capture with
-  `DependencyRecorder::capture()` and replay on every hit, `ContainerModel` and `ComponentAccessTypeResolver` replay the
-  traced answer's dependencies on every hit. Memos keyed by the analysed file need not, since a later hit is the same
+  do, `FormPairing` captures with `DependencyRecorder::capture()` and replays on every hit, `ContainerModel` and
+  `ComponentAccessTypeResolver` replay the traced answer's dependencies on every hit. Memos keyed by the analysed file need not, since a later hit is the same
   file. Every read using an entry, in-memory hits included, replays; writes and existence checks do not;
 - a cached class or AST lookup records its file on every read, not only on a miss (`CalleeShapeResolver::fileClasses()`).
 

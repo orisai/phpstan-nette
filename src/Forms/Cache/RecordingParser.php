@@ -36,6 +36,8 @@ final class RecordingParser implements Parser
 
 	/**
 	 * @return array<Stmt>
+	 *
+	 * @codeCoverageIgnore Parser contract; its users parse files only
 	 */
 	public function parseString(string $sourceCode): array
 	{

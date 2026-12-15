@@ -13,4 +13,12 @@ final class ChoiceConstHolder
 
 	public const NOT_AN_ARRAY = 'scalar';
 
+	public const FLOAT_VALUES = [1.5];
+
+	public const SHARED = 'shared';
+
+	public const SHARED_TWICE = [self::SHARED => 'a', self::SHARED . '2' => 'b'];
+
+	public const VIA_MISSING_CLASS = [MissingConstHolder::KEY => 'a'];
+
 }

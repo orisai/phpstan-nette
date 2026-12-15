@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms;
 
+use LogicException;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\FingerprintValidator;
@@ -249,6 +250,42 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 		}
 
 		return $this->dir;
+	}
+
+	public function testReadsOutsideAFrameAndOfAMissingFileRecordNothing(): void
+	{
+		$recorder = new DependencyRecorder();
+		$recorder->recordAbsentClass('App\\Missing');
+		$recorder->recordFingerprint('key', 'fingerprint');
+		$recorder->record(__FILE__);
+
+		[, $dependencies] = $recorder->capture(static function () use ($recorder): void {
+			$recorder->record(__DIR__ . '/missing-file.php');
+			$recorder->recordAbsentClass('App\\Missing');
+		});
+
+		self::assertSame([DependencyRecorder::absentClassDependencyKey('App\\Missing') => ''], $dependencies);
+	}
+
+	public function testAFailedCaptureClosesItsFrame(): void
+	{
+		$recorder = new DependencyRecorder();
+
+		try {
+			$recorder->capture(static function (): void {
+				throw new LogicException('failed');
+			});
+			self::fail('the failure must propagate');
+		} catch (LogicException $e) {
+			self::assertSame('failed', $e->getMessage());
+		}
+
+		self::assertFalse($recorder->hasActiveFrame());
+	}
+
+	public function testAKeyOfNoKnownKindIsValuedUnknown(): void
+	{
+		self::assertSame('unknown', $this->extension()->getValue('stale-key'));
 	}
 
 }
