@@ -205,7 +205,8 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 				self::assertNotNull($method->stmts);
 				self::assertCount(2, $method->stmts);
 				self::assertSame($statement, $method->stmts[0]);
-				self::assertSame([$method->stmts[1]->expr ?? null], $this->edgeScopeCalls([$class]));
+				self::assertInstanceOf(Node\Stmt\Expression::class, $method->stmts[1]);
+				self::assertSame([$method->stmts[1]->expr], $this->edgeScopeCalls([$class]));
 			},
 		);
 	}
@@ -732,7 +733,7 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 
 	/**
 	 * @param array<Node\Stmt> $stmts
-	 * @return list<Node>
+	 * @return array<Node>
 	 */
 	private function edgeScopeCalls(array $stmts): array
 	{

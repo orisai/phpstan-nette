@@ -31,6 +31,7 @@ use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\EliminatorRun;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\FilterHelpers;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\ProcessParamsQualificationFixture;
 use function str_repeat;
 
@@ -118,6 +119,8 @@ final class FilterRewriterTest extends BaseTestCase
 	}
 
 	/**
+	 * @param CallableFact::OPEN_* $reason
+	 *
 	 * @dataProvider provideOpenReasons
 	 */
 	public function testUnknownFilterIsPossiblyUnknownWhenARendererLeavesTheFiltersOpen(
@@ -148,7 +151,7 @@ final class FilterRewriterTest extends BaseTestCase
 	}
 
 	/**
-	 * @return iterable<string, array{string, string}>
+	 * @return iterable<string, array{CallableFact::OPEN_*, string}>
 	 */
 	public function provideOpenReasons(): iterable
 	{
@@ -222,8 +225,8 @@ final class FilterRewriterTest extends BaseTestCase
 			[],
 			null,
 			['shorten' => [
-				[[self::class, 'fixtureFilterMethod', false, false, null], ['ArticleControl']],
-				[[self::class, 'fixtureFilterMethod', false, true, $stub], ['CommentControl']],
+				[[FilterHelpers::class, 'format', false, false, null], ['ArticleControl']],
+				[[FilterHelpers::class, 'email', false, true, $stub], ['CommentControl']],
 			]],
 		);
 		$expression = self::parseExpression('($this->filters->shorten)(...);', 4);
@@ -254,11 +257,6 @@ final class FilterRewriterTest extends BaseTestCase
 		self::assertNotSame($stub, $stubbed->value->name);
 		self::assertSame(4, $stubbed->value->name->getStartLine());
 		self::assertInstanceOf(VariadicPlaceholder::class, $stubbed->value->args[0]);
-	}
-
-	public static function fixtureFilterMethod(string $value): string
-	{
-		return $value;
 	}
 
 	/**
