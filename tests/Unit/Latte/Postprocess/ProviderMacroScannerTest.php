@@ -3,8 +3,16 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Postprocess;
 
 use OriPhpstan\Nette\Latte\Postprocess\ProviderMacroScanner;
+use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner;
 use OriPhpstan\Nette\Latte\Version\Latte2\LatteCompiler;
+use PhpParser\Node\Arg;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\Expression;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
@@ -133,6 +141,32 @@ final class ProviderMacroScannerTest extends BaseTestCase
 		$sites = $this->sitesFor("{control foo}\n{form myForm}{/form}\n", false);
 
 		self::assertSame([], $sites);
+	}
+
+	public function testMethodCallOfADynamicNameIsNoSite(): void
+	{
+		$call = new MethodCall(new Variable('control'), new Variable('method'));
+
+		self::assertSame([], (new ProviderMacroScanner())->scanRaw([new Expression($call)]));
+	}
+
+	/** A rebuilt form call carries no line of its own; its retained argument does, else the line stays unknown. */
+	public function testRebuiltFormCallTakesTheLineOfItsArgument(): void
+	{
+		$withArgument = new StaticCall(new FullyQualified(Helpers::class), 'form', [
+			new Arg(new String_('myForm', ['startLine' => 7])),
+		]);
+		$withoutArgument = new StaticCall(new FullyQualified(Helpers::class), 'form');
+
+		self::assertSame(
+			[7, -1],
+			array_column(
+				(new ProviderMacroScanner())->scanForms(
+					[new Expression($withArgument), new Expression($withoutArgument)],
+				),
+				'line',
+			),
+		);
 	}
 
 	/**

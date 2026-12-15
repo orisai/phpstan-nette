@@ -8720,16 +8720,6 @@
 			"at": "src/Latte/Postprocess/Eliminator/UiMacroEliminator.php:219-219"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ProviderMacroScanner::classifyMethodCall#46c3a02521",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/ProviderMacroScanner.php:93-93"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ProviderMacroScanner::lineOf#17c94aa035",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/ProviderMacroScanner.php:136-138"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Reflection\\LatteTemplateSourceLocator::locateIdentifiersByType#c5fe05ac67",
 			"class": "missing-test",
 			"reason": "LatteTemplateSourceLocatorTest: an enabled locator over a universe of one template, the repository built from the PHPStan container (OptimizedSingleFileSourceLocator is final), locateIdentifiersByType(class) returns the one compiled template class, [] for a function identifier and when disabled",
