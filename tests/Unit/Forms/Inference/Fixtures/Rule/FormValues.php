@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 
+use stdClass;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function OriPhpstan\Nette\Forms\Testing\assertFormValues;
 use function OriPhpstan\Nette\Forms\Testing\dumpFormValues;
@@ -40,4 +41,12 @@ final class FormValues
 		assertFormValues($form, 'Nette\Utils\ArrayHash{act: string|null}');
 	}
 
+	public function mapped(string $dynamic): void
+	{
+		$form = new AppForm();
+		$form->addText('name');
+		$form->setMappedType(stdClass::class);
+		assertFormValues($form, 'Nette\Utils\ArrayHash{}');
+		assertFormValues($form, $dynamic);
+	}
 }

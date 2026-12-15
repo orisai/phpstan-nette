@@ -3271,11 +3271,6 @@
 			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:786-786"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ComponentShapeAssertRule::buildErrors#11ef77f353",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ComponentShapeAssertRule.php:39-39"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ControlExistence::established#5509db324b",
 			"class": "missing-test",
 			"reason": "A FormValueReadRule fixture reading a maybe-present field of a container through the values array, `$values['address']['city']`, under a guard of the control.",
@@ -3339,16 +3334,6 @@
 			"effort": "M",
 			"priority": 2,
 			"at": "src/Forms/Rule/FormReadJudge.php:474-474"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesAssertRule::buildErrors#2c4a4d9ae3",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValuesAssertRule.php:39-39"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesDescriber::describeUntracked#2b9ae76963",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValuesDescriber.php:50-50"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\GuardedClonePendingJudgement::judge#4d1942497a",

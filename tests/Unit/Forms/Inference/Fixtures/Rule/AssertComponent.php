@@ -26,4 +26,9 @@ final class AssertComponent
 		assertComponent($form, 'Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{}');
 	}
 
+	public function dynamic(string $dynamic): void
+	{
+		$form = new AppForm();
+		assertComponent($form, $dynamic);
+	}
 }

@@ -37,7 +37,17 @@ final class InferenceFormValuesAssertRuleTest extends InferenceRuleTest
 					actual:
 					Nette\Utils\ArrayHash{name: string}
 					OUTPUT,
-					33,
+					34,
+				],
+				[
+					<<<'OUTPUT'
+					Form values do not match assertFormValues() expectation.
+					expected:
+					Nette\Utils\ArrayHash{}
+					actual:
+					stdClass
+					OUTPUT,
+					49,
 				],
 			],
 		);
