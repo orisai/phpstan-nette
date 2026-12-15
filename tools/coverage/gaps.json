@@ -3316,11 +3316,6 @@
 			"at": "src/Forms/Inference/VisibleAdds.php:68-69"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\BaseDumpAssertRule::processNode#6ffe1703f9",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/BaseDumpAssertRule.php:49-49"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ChoicePartKeyRule::fieldName#8a0c8bfc60",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/ChoicePartKeyRule.php:123-123"
@@ -3515,11 +3510,6 @@
 			"at": "src/Forms/Rule/FormValuesMappedTypeRule.php:171-171"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesMappedTypeRule::processNodeUntracked#7dbe302a4e",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValuesMappedTypeRule.php:112-112"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesMappedTypeRule::singleCustomClass#37cae28aa2",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/FormValuesMappedTypeRule.php:557-557"
@@ -3533,56 +3523,6 @@
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesMappedTypeRule::validatePropertyMapping#9544932ea0",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/FormValuesMappedTypeRule.php:358-365"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormWriteAccessRule::chainedAdd#9a008aa650",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormWriteAccessRule.php:349-349"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormWriteAccessRule::checkShape#82bee9b1e9",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormWriteAccessRule.php:519-529"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormWriteAccessRule::expectedShape#e7e300ed1a",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormWriteAccessRule.php:486-486"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormWriteAccessRule::processNodeUntracked#e53333a5f0",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormWriteAccessRule.php:137-137"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormWriteAccessRule::processSetValues#563da8327d",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormWriteAccessRule.php:360-360"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormWriteAccessRule::publicProperties#5437392678",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormWriteAccessRule.php:440-440"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormWriteAccessRule::publicProperties#e52830ea51",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormWriteAccessRule.php:417-417"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormWriteAccessRule::writeErrors#290571a27d",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormWriteAccessRule.php:263-263"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormWriteAccessRule::writeErrors#8e9342e362",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormWriteAccessRule.php:306-306"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormWriteAccessRule::writeErrors#cc2276e102",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormWriteAccessRule.php:239-239"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\GuardedClonePendingJudgement::judge#4d1942497a",

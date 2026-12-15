@@ -8,6 +8,8 @@ use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\WriteEdgesDto;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\WriteEdgesOtherDto;
 use function sprintf;
 
 /**
@@ -240,6 +242,37 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 				["Form field 'name' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type does not allow.", 28, self::READ_BACK_TIP],
 			],
 		);
+	}
+
+	public function testWritesTheAnalysisCannotCheckKeyByKey(): void
+	{
+		$unknown = static fn (string $given): string => sprintf(
+			'setValues() writes values of unknown structure (%s) into the form.',
+			$given,
+		);
+		$tip = static fn (string $expected): string => sprintf(
+			'The form takes %s, each key given explicitly. Write an array whose keys and value types the analysis knows.',
+			$expected,
+		);
+		$text = 'array{%s?: bool|float|int|string|Stringable|null}';
+		$this->analyse([__DIR__ . '/Fixtures/Rule/WriteEdges.php'], [
+			[$unknown('array<string, string>'), 34, $tip(sprintf($text, 'city'))],
+			[$unknown('array<string, string>'), 42, $tip(sprintf($text, 'a'))],
+			[
+				$unknown(WriteEdgesDto::class . '|' . WriteEdgesOtherDto::class),
+				52,
+				$tip(sprintf($text, 'a')),
+			],
+			[
+				"Form field 'a' (Nette\\Forms\\Controls\\TextInput) reads int back as written, which its read type may not allow.",
+				67,
+				self::READ_BACK_TIP,
+			],
+			[
+				"Form field 'b' (Nette\\Forms\\Controls\\TextInput) accepts scalar|Stringable|null, stdClass given, which it may not accept.",
+				67,
+			],
+		]);
 	}
 
 }

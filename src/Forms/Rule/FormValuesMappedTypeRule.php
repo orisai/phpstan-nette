@@ -109,7 +109,7 @@ final class FormValuesMappedTypeRule implements Rule
 		}
 
 		if ($node->isPartialFunctionApplication()) {
-			return [];
+			return []; // @codeCoverageIgnore PHPStan dispatches no partial application to a call rule
 		}
 
 		$args = $node->getArgs();

@@ -134,7 +134,7 @@ final class FormWriteAccessRule implements Rule
 		}
 
 		if ($node->isPartialFunctionApplication()) {
-			return [];
+			return []; // @codeCoverageIgnore PHPStan dispatches no partial application to a call rule
 		}
 
 		$method = $node->name->toString();
@@ -260,7 +260,7 @@ final class FormWriteAccessRule implements Rule
 				: $written;
 			foreach (TypeCombinator::removeNull($values)->getConstantScalarValues() as $value) {
 				if (!is_string($value) && !is_int($value) && !is_bool($value) && !is_float($value)) {
-					continue;
+					continue; // @codeCoverageIgnore removeNull() leaves only string, int, float and bool constants
 				}
 
 				$key = (new ConstantStringType((string) $value))->toArrayKey();
