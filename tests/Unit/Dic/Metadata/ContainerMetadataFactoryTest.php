@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Dic\Metadata;
 
+use LogicException;
 use Nette\DI\Container;
 use OriPhpstan\Nette\Dic\Metadata\ContainerMetadataFactory;
 use ReflectionProperty;
@@ -11,6 +12,8 @@ use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\FooService;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\ImportedService;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\NotAutowiredService;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\FixtureContainerFactory;
+use Tests\OriPhpstan\Nette\Unit\Dic\Metadata\Fixtures\UndecodableNameContainer;
+use Tests\OriPhpstan\Nette\Unit\Dic\Metadata\Fixtures\WiredOnlyContainer;
 use function property_exists;
 
 final class ContainerMetadataFactoryTest extends BaseTestCase
@@ -81,6 +84,21 @@ final class ContainerMetadataFactoryTest extends BaseTestCase
 			property_exists(Container::class, 'types') ? null : ImportedService::class,
 			$meta->getServiceTypeName('imported'),
 		);
+	}
+
+	public function testAnUntypedServiceTakesTheMostSpecificClassItsWiringLists(): void
+	{
+		$meta = (new ContainerMetadataFactory())->fromContainer('wired', new WiredOnlyContainer());
+
+		self::assertSame(ChildService::class, $meta->getServiceTypeName('made'));
+	}
+
+	public function testAServiceMethodNoNameEncodesToIsRefused(): void
+	{
+		$this->expectException(LogicException::class);
+		$this->expectExceptionMessage('Cannot reconstruct service name from method');
+
+		(new ContainerMetadataFactory())->fromContainer('undecodable', new UndecodableNameContainer());
 	}
 
 	/**

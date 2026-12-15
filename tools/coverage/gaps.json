@@ -2874,51 +2874,6 @@
 			"at": "src/Dic/Inject/InjectInstantiationCollector.php:64-64"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ConfiguredMethodNames::digest#7868375c6c",
-			"class": "unclassified",
-			"at": "src/Dic/Metadata/ConfiguredMethodNames.php:66-67"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ConfiguredMethodNames::neonFiles#11ec2a089c",
-			"class": "unclassified",
-			"at": "src/Dic/Metadata/ConfiguredMethodNames.php:129-129"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ConfiguredMethodNames::neonFiles#49f4f11a00",
-			"class": "unclassified",
-			"at": "src/Dic/Metadata/ConfiguredMethodNames.php:121-125"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ConfiguredMethodNames::read#3263b7bfe8",
-			"class": "unclassified",
-			"at": "src/Dic/Metadata/ConfiguredMethodNames.php:93-94"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ContainerMetadataFactory::fromContainer#c22a49e6c6",
-			"class": "unclassified",
-			"at": "src/Dic/Metadata/ContainerMetadataFactory.php:71-71"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ContainerMetadataFactory::fromContainer#ea34b1b1c4",
-			"class": "unclassified",
-			"at": "src/Dic/Metadata/ContainerMetadataFactory.php:52-54"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ContainerMetadataFactory::resolveWiredType#d048ffeffe",
-			"class": "unclassified",
-			"at": "src/Dic/Metadata/ContainerMetadataFactory.php:108-108"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\MultiContainerRegistry::opened#033a24df2f",
-			"class": "unclassified",
-			"at": "src/Dic/Metadata/MultiContainerRegistry.php:467-467"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ParameterTypeWidener::widen#da19bc67c3",
-			"class": "unclassified",
-			"at": "src/Dic/Metadata/ParameterTypeWidener.php:62-66"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Dic\\Type\\GetServiceTypeReturnTypeExtension::getTypeFromMethodCall#70d50d48ca",
 			"class": "missing-test",
 			"reason": "A DicTypeInferenceTest fixture on nette/di 3.1 (php74 profile) with fixture-container-loader-restricted.php: getServiceType('imported') of the unexported imported service keeps the native string type.",

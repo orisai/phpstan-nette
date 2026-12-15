@@ -1,0 +1,65 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Dic\Metadata;
+
+use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Dic\DeadCode\ContainerUsageExtractor;
+use OriPhpstan\Nette\Dic\Metadata\ConfiguredMethodNames;
+use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
+use function array_keys;
+use function strncmp;
+
+/**
+ * Without a container loader, or with one that fails, the identifiers of the `.neon` files under the paths: a `.neon`
+ * file named itself or found under a directory, never another file or a path that does not exist.
+ */
+final class ConfiguredMethodNamesTest extends BaseTestCase
+{
+
+	private string $dir;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$this->dir = TempDirectory::path('orisai-configured-method-names');
+		FileSystem::write($this->dir . '/named.neon', "services:\n\t- Foo::create()::setUp(%a%)\n");
+		FileSystem::write($this->dir . '/named.php', '<?php notNeon();');
+		FileSystem::write($this->dir . '/found/deeper/found.neon', 'decorator: [setup: [- inject()]]');
+		FileSystem::write($this->dir . '/found/other.txt', 'notNeon');
+	}
+
+	protected function tearDown(): void
+	{
+		FileSystem::delete($this->dir);
+		parent::tearDown();
+	}
+
+	public function testWithoutALoaderTheNeonIdentifiers(): void
+	{
+		$names = $this->names(new MultiContainerRegistry(null));
+
+		self::assertSame(['a', 'create', 'decorator', 'foo', 'inject', 'services', 'setup'], array_keys($names->methodNames()));
+		self::assertSame(0, strncmp($names->digest(), 'neon:', 5));
+	}
+
+	public function testAFailingLoaderFallsBackToTheNeonIdentifiers(): void
+	{
+		$names = $this->names(new MultiContainerRegistry($this->dir . '/missing-loader.php'));
+
+		self::assertSame(['a', 'create', 'decorator', 'foo', 'inject', 'services', 'setup'], array_keys($names->methodNames()));
+		self::assertSame(0, strncmp($names->digest(), 'neon:', 5));
+	}
+
+	private function names(MultiContainerRegistry $registry): ConfiguredMethodNames
+	{
+		return new ConfiguredMethodNames(
+			$registry,
+			new ContainerUsageExtractor(),
+			[$this->dir . '/named.neon', $this->dir . '/named.php', $this->dir . '/missing'],
+			[$this->dir . '/found'],
+		);
+	}
+
+}

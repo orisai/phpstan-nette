@@ -4,7 +4,9 @@ namespace Tests\OriPhpstan\Nette\Unit\Dic\Metadata;
 
 use OriPhpstan\Nette\Dic\Metadata\ParameterTypeWidener;
 use PHPStan\Type\VerbosityLevel;
+use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use const STDIN;
 
 final class ParameterTypeWidenerTest extends BaseTestCase
 {
@@ -23,6 +25,8 @@ final class ParameterTypeWidenerTest extends BaseTestCase
 		yield [[1, 2], 'list<int>'];
 		yield [[1, 'a'], 'list<int|string>'];
 		yield [['k' => 'v', 'n' => 1], 'array{k: string, n: int}'];
+		yield [new stdClass(), 'stdClass'];
+		yield [STDIN, 'mixed'];
 	}
 
 	/**

@@ -68,7 +68,7 @@ final class ContainerMetadataFactory
 		$file = $reflection->getFileName();
 
 		if ($file === false) {
-			throw new LogicException(sprintf('Container class %s has no file.', get_class($container)));
+			throw new LogicException(sprintf('Container class %s has no file.', get_class($container))); // @codeCoverageIgnore a Container subclass is a user class, which has a file
 		}
 
 		return new ContainerMetadata(
