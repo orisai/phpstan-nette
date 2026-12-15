@@ -51,10 +51,6 @@ final class FormValuesParamTypeResolver implements ExpressionTypeResolverExtensi
 
 	private function getTypeUntracked(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled) {
-			return null;
-		}
-
 		if (!$expr instanceof Variable || !is_string($expr->name)) {
 			return null;
 		}
@@ -68,7 +64,7 @@ final class FormValuesParamTypeResolver implements ExpressionTypeResolverExtensi
 
 		$param = $this->findClosureParam($expr, $scope);
 		if ($param === null) {
-			return null;
+			return null; // @codeCoverageIgnore resolveEventCallbackFormShape() found the closure first
 		}
 
 		$paramTypeName = $this->paramTypeName($param);
@@ -112,12 +108,12 @@ final class FormValuesParamTypeResolver implements ExpressionTypeResolverExtensi
 	private function findClosureParam(Variable $node, Scope $scope): ?Param
 	{
 		if (!$scope->isInClass() || $scope->getFunctionName() === null) {
-			return null;
+			return null; // @codeCoverageIgnore resolveEventCallbackFormShape() found the closure first
 		}
 
 		$pair = $this->model->ownerAndEnclosing($scope);
 		if ($pair === null) {
-			return null;
+			return null; // @codeCoverageIgnore resolveEventCallbackFormShape() found the closure first
 		}
 
 		[, $enclosing] = $pair;
@@ -135,7 +131,7 @@ final class FormValuesParamTypeResolver implements ExpressionTypeResolverExtensi
 			}
 		}
 
-		return null;
+		return null; // @codeCoverageIgnore resolveEventCallbackFormShape() found the closure first
 	}
 
 	private function paramTypeName(Param $param): ?string

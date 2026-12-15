@@ -46,10 +46,6 @@ final class FormControlGetValueTypeResolver implements ExpressionTypeResolverExt
 
 	private function getTypeUntracked(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled) {
-			return null;
-		}
-
 		if (
 			!$expr instanceof MethodCall
 			|| !$expr->name instanceof Identifier

@@ -43,10 +43,6 @@ final class HandlerParamFormTypeResolver implements ExpressionTypeResolverExtens
 
 	private function getTypeUntracked(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled) {
-			return null;
-		}
-
 		if (!$expr instanceof Variable || !is_string($expr->name) || $expr->name === 'this') {
 			return null;
 		}

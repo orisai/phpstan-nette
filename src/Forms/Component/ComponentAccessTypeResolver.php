@@ -47,22 +47,23 @@ final class ComponentAccessTypeResolver implements ExpressionTypeResolverExtensi
 
 	public function getType(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled || !$expr instanceof ArrayDimFetch || $expr->dim === null) {
+		if (!$this->enabled || !$expr instanceof ArrayDimFetch) {
 			return null;
 		}
 
-		return $this->cache->trackDependencies($scope, fn (): ?Type => $this->getTypeUntracked($expr, $scope));
+		$dim = $expr->dim;
+		if ($dim === null) {
+			return null;
+		}
+
+		return $this->cache->trackDependencies($scope, fn (): ?Type => $this->getTypeUntracked($expr, $dim, $scope));
 	}
 
-	private function getTypeUntracked(ArrayDimFetch $expr, Scope $scope): ?Type
+	private function getTypeUntracked(ArrayDimFetch $expr, Expr $dim, Scope $scope): ?Type
 	{
-		if ($expr->dim === null) {
-			return null;
-		}
-
 		$this->guard->validate();
 
-		$names = ComponentPath::offsetNames($scope->getType($expr->dim));
+		$names = ComponentPath::offsetNames($scope->getType($dim));
 		if (count($names) !== 1) {
 			return null;
 		}

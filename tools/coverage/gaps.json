@@ -3292,27 +3292,34 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentAccessTypeResolver::getTypeUntracked#62e6c41cfc",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a component read typed as the bare IComponent on an object other than `$this`, inside a named class (`$other['x']` of an ArrayAccess component-model container)",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Component/ComponentAccessTypeResolver.php:60-60"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentAccessTypeResolver::getTypeUntracked#62e6c41cfc~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ComponentAccessTypeResolver.php:99-99"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentAccessTypeResolver::lookupChild#087f107d68",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "`$this['box']['c-x']` where the path walk through a factory-made forms container ends before a leaf",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Component/ComponentAccessTypeResolver.php:146-146"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentAccessTypeResolver::lookupChild#5dd1a2acea",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "`$this['box']['c']` where `c` is a forms container a factory-made component-model container holds, read as the bare IComponent",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/ComponentAccessTypeResolver.php:153-153"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentAccessTypeResolver::shape#6a14600438",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "`$this['a b']` on a class whose offsetGet() answers only IComponent, so the invalid segment reaches shape()",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Component/ComponentAccessTypeResolver.php:128-128"
 		},
 		{
@@ -3407,63 +3414,16 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormControlGetValueTypeResolver::getTypeUntracked#dc8c4f3f15",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a getValue() read whose control resolution asks the type of the same read again (re-entrance guard)",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Component/FormControlGetValueTypeResolver.php:50-50"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormControlGetValueTypeResolver::getTypeUntracked#dc8c4f3f15~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/FormControlGetValueTypeResolver.php:68-68"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormValidatedTypeSpecifyingExtension::specifyTypesUntracked#d18ddf0780",
 			"class": "unclassified",
 			"at": "src/Forms/Component/FormValidatedTypeSpecifyingExtension.php:116-116"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormValuesParamTypeResolver::findClosureParam#22ff284af0",
-			"class": "unclassified",
-			"at": "src/Forms/Component/FormValuesParamTypeResolver.php:115-115"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormValuesParamTypeResolver::findClosureParam#22ff284af0~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/FormValuesParamTypeResolver.php:120-120"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormValuesParamTypeResolver::findClosureParam#22ff284af0~3",
-			"class": "unclassified",
-			"at": "src/Forms/Component/FormValuesParamTypeResolver.php:138-138"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormValuesParamTypeResolver::getTypeUntracked#0e1c5e2821",
-			"class": "unclassified",
-			"at": "src/Forms/Component/FormValuesParamTypeResolver.php:55-55"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormValuesParamTypeResolver::getTypeUntracked#0e1c5e2821~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/FormValuesParamTypeResolver.php:59-59"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormValuesParamTypeResolver::getTypeUntracked#0e1c5e2821~3",
-			"class": "unclassified",
-			"at": "src/Forms/Component/FormValuesParamTypeResolver.php:71-71"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormValuesParamTypeResolver::getTypeUntracked#4760b490a1",
-			"class": "unclassified",
-			"at": "src/Forms/Component/FormValuesParamTypeResolver.php:101-101"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormValuesParamTypeResolver::paramTypeName#12190da2c1",
-			"class": "unclassified",
-			"at": "src/Forms/Component/FormValuesParamTypeResolver.php:148-148"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\HandlerParamFormTypeResolver::getTypeUntracked#e857cc41ac",
-			"class": "unclassified",
-			"at": "src/Forms/Component/HandlerParamFormTypeResolver.php:47-47"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ReplicatorMethodReturnTypeExtension::getTypeFromMethodCallUntracked#e73fea8f74",
