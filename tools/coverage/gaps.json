@@ -225,22 +225,6 @@
 			"at": "src/Component/Adds/ComponentAddExtractor.php:1918-1923"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAddExtractor::origins#6dc50514a5",
-			"class": "missing-test",
-			"reason": "A receiver followed through more than 6 variable assignments (`$b = $a; $c = $b; ... $h['n'] = ...`).",
-			"effort": "S",
-			"priority": 1,
-			"at": "src/Component/Adds/ComponentAddExtractor.php:1816-1816"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAddExtractor::origins#6dc50514a5~2",
-			"class": "missing-test",
-			"reason": "A variable variable as receiver (`$$name['x'] = new Control();` / `$$name->addComponent(...)`).",
-			"effort": "S",
-			"priority": 1,
-			"at": "src/Component/Adds/ComponentAddExtractor.php:1821-1821"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAddExtractor::parameterOf#7a8a53c991",
 			"class": "missing-test",
 			"reason": "A closure that uses a variable it does not capture (`function () { $h['a']->setParent(null); }`, or a property write from a non-captured variable) reaching parameterOf().",
@@ -1432,14 +1416,6 @@
 			"at": "src/Component/Adds/Instances.php:212-212"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Adds\\Instances::isCalled#3088368503",
-			"class": "missing-test",
-			"reason": "a marker with unknown receiver classes (classes null) or whose receiver class is a descendant (class in markerAncestors), e.g. a first-class callable `$x->method(...)` on an untyped/subclass receiver, makes the method called; unit test via Instances constructor with markers",
-			"effort": "S",
-			"priority": 1,
-			"at": "src/Component/Adds/Instances.php:288-290"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\Instances::isCalled#e4e79f48ac",
 			"class": "missing-test",
 			"reason": "a marker whose receiver classes include an ancestor of the method's class (e.g. `[$parentTyped, 'method']` callable on a parent type) makes it called; unit test with markers [key,'m',[ancestor],[]]",
@@ -1502,14 +1478,6 @@
 			"effort": "M",
 			"priority": 2,
 			"at": "src/Component/ComponentExistenceRule.php:295-295"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Shape\\ComponentPath::argumentNames#e69aa20293",
-			"class": "missing-test",
-			"reason": "A component access call without arguments (`$form->getComponent()`) in a ComponentModelAccessDynamicReturnTypeExtension fixture: resolveFromStore() and factoriesReturn() call argumentNames() without checking the arguments.",
-			"effort": "S",
-			"priority": 2,
-			"at": "src/Component/Shape/ComponentPath.php:69-69"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Shape\\ComponentPath::offsetNames#8814e9e835",
@@ -1599,14 +1567,6 @@
 			"at": "src/Component/Tracing/AttachmentTraceHooks.php:401-401"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Tracing\\AttachmentTraceHooks::clonesChildrenOfAll#082b430f6a~2",
-			"class": "missing-test",
-			"reason": "clone of `$this` in a traced class that overrides __clone() (or of an allocation of such a class) holding a form child",
-			"effort": "S",
-			"priority": 1,
-			"at": "src/Component/Tracing/AttachmentTraceHooks.php:412-412"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Tracing\\AttachmentTraceHooks::exactOf#8cb0b8a9a9",
 			"class": "missing-test",
 			"reason": "a variable-variable expression reaching exactOf(), e.g. `$x = $$name; $x->getForm();` or `$$name->getForm()`",
@@ -1629,22 +1589,6 @@
 			"effort": "M",
 			"priority": 1,
 			"at": "src/Component/Tracing/AttachmentTraceHooks.php:780-780"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Tracing\\AttachmentTraceHooks::formsOfChild#41dfd56232",
-			"class": "missing-test",
-			"reason": "a Nette\\Forms\\Container subclass overriding __clone() held as a child of $this before `clone $this`",
-			"effort": "S",
-			"priority": 1,
-			"at": "src/Component/Tracing/AttachmentTraceHooks.php:513-513"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Tracing\\AttachmentTraceHooks::handsOver#95ef4b6a17",
-			"class": "missing-test",
-			"reason": "a dynamic-class call or instantiation handed a followed object, e.g. `new $class($component)` or `$class::create($component)`",
-			"effort": "S",
-			"priority": 1,
-			"at": "src/Component/Tracing/AttachmentTraceHooks.php:1764-1764"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Tracing\\AttachmentTraceHooks::isOfClass#f8a30122c7",
@@ -2151,14 +2095,6 @@
 			"at": "src/Component/Tracing/StatementMentions.php:518-522"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Tracing\\StatementMentions::assignment#709d03a370",
-			"class": "missing-test",
-			"reason": "a conditional assignment, e.g. `$x && ($c = new C);` or `$a ?? ($b = new C);`",
-			"effort": "S",
-			"priority": 1,
-			"at": "src/Component/Tracing/StatementMentions.php:494-494"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Tracing\\StatementMentions::of#5e620afd95",
 			"class": "missing-test",
 			"reason": "a traced body with `static $x = ...;`, `global $g;` or another leaf statement such as `break 2;` (dependents' suites already execute 4 lines)",
@@ -2221,14 +2157,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Component/Tracing/StatementMentions.php:285-285"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Tracing\\StatementMentions::walk#652afb266f~3",
-			"class": "missing-test",
-			"reason": "`$class::$prop` (dynamic static property fetch) in a traced body",
-			"effort": "S",
-			"priority": 1,
-			"at": "src/Component/Tracing/StatementMentions.php:413-413"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Tracing\\StatementMentions::walk#8864cb6ba2",
@@ -2389,14 +2317,6 @@
 			"effort": "M",
 			"priority": 3,
 			"at": "src/Component/Tree/ClonedChildren.php:296-306"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Tree\\ComponentArgumentCollector::positionOf#2841b54c67",
-			"class": "missing-test",
-			"reason": "a named argument carrying a component, e.g. `$this->remove(component: $c)`",
-			"effort": "S",
-			"priority": 1,
-			"at": "src/Component/Tree/ComponentArgumentCollector.php:235-241"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Tree\\ComponentRemovalCollector::first#5ef0cae179",
@@ -2754,14 +2674,6 @@
 			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:160-160"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::handlerFunction#e6c01908cd",
-			"class": "missing-test",
-			"reason": "a [$this, m] click handler whose m a built-in parent class declares, so reflection has no file: needs a traced form factory on a class extending a built-in class, which a component factory of a Control cannot be",
-			"effort": "M",
-			"priority": 3,
-			"at": "src/Forms/Analyzer/HandlerEnds.php:107-151"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::classOfExpr#7dfaee5551",
 			"class": "unclassified",
 			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:122-126"
@@ -2883,22 +2795,6 @@
 			"effort": "S",
 			"priority": 3,
 			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:388-388"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::dynamicRead#f76371de24",
-			"class": "missing-test",
-			"reason": "an argumentless getComponent() call on a container the dynamic read answers (`$container->getComponent()` reaching dynamicRead())",
-			"effort": "S",
-			"priority": 3,
-			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:364-364"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::factoriesReturn#c004e61cd1",
-			"class": "missing-test",
-			"reason": "getComponent($name) with a non-constant name on a class with createComponent<Name>() factories",
-			"effort": "S",
-			"priority": 2,
-			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:461-461"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::replicatorComponents#b7cb785531",
@@ -3163,14 +3059,6 @@
 			"effort": "S",
 			"priority": 3,
 			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:703-703"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::getValuesType#083e8fa6ee~2",
-			"class": "missing-test",
-			"reason": "InferenceTypeInferenceTest: a read whose own resolution asks the scope for the type of the same node again (the trace typing the receiver through the read, as heldType()'s guard is reached), answered by the other resolvers instead of recursing; needs the user code that re-enters for this method.",
-			"effort": "M",
-			"priority": 3,
-			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:708-708"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::offsetType#8d4540e649",
@@ -3442,14 +3330,6 @@
 			"at": "src/Forms/Tracing/FiredHandlerArguments.php:79-79"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\FormShapeProjection::endsRequest#4dc2e5cc33",
-			"class": "missing-test",
-			"reason": "FormShapeProjection::endsRequest(): a scoped button whose onClick handler redirects on some paths only (ofHandlerOf() = MAYBE)",
-			"effort": "S",
-			"priority": 1,
-			"at": "src/Forms/Tracing/FormShapeProjection.php:294-294"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\FormShapeProjection::kdybyRows#59cb1811fd",
 			"class": "missing-test",
 			"reason": "kdybyRows(): a Kdyby replicator child with an empty held set (unknown row at ComponentTree::MAX_DEPTH, childId() null); the Kdyby class half is always installed (require-dev on every profile)",
@@ -3528,22 +3408,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Forms/Tracing/FormsTraceHooks.php:1253-1253"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\FormsTraceHooks::probed#be0403d88c",
-			"class": "missing-test",
-			"reason": "probed(): the probed method called with fewer arguments than the probed index or on a receiver other than `$this`",
-			"effort": "S",
-			"priority": 2,
-			"at": "src/Forms/Tracing/FormsTraceHooks.php:1649-1649"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\FormsTraceHooks::probed#d6fd735a92",
-			"class": "missing-test",
-			"reason": "probed(): the probed private method called with an unpacked or named argument (`$this->render(...$args)`, `$this->render(form: $f)`)",
-			"effort": "S",
-			"priority": 2,
-			"at": "src/Forms/Tracing/FormsTraceHooks.php:1644-1644"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\FormsTraceHooks::readsHeld#92972471dc",
@@ -4335,6 +4199,14 @@
 			"effort": "M",
 			"priority": 2,
 			"at": "src/LatteForms/FormMacroTypeResolver.php:300-315"
+		},
+		{
+			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroTypeResolver::offsetType#3bf72cb135",
+			"class": "missing-test",
+			"reason": "FormMacroTypeResolverTest: a template offset $form[$x] whose dim or receiver type resolution asks the scope for the same node again; the re-entry answers null instead of recursing. Needs the template code that re-enters.",
+			"effort": "M",
+			"priority": 3,
+			"at": "src/LatteForms/FormMacroTypeResolver.php:283-283"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroTypeResolver::offsetType#b0594b4a1d",
@@ -5129,14 +5001,6 @@
 			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:1162-1162"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::functionParameterType#62fd3b28f5~2",
-			"class": "missing-test",
-			"reason": "functionParameterType(): a function frame whose node parameter the reflected function lacks (duplicate conditional declarations)",
-			"effort": "M",
-			"priority": 2,
-			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:1177-1177"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::functionReturnType#d9a4040afe",
 			"class": "missing-test",
 			"reason": "functionReturnType(): a local assigned `undefined_fn()` typed by the trace",
@@ -5623,13 +5487,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:1150-1150"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::methodNode#535911aacc~4",
-			"class": "missing-test",
-			"reason": "methodNode(): a Latte extension added by addExtension(new X), whose class file the trace's parser rejects while reflection reads it (as ForeignParserTest's rejecting parser), has no node - its tags, filters and functions must open as unreadable",
-			"priority": 1,
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:1155-1155"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::nested#6cc9ce79a7",
@@ -6120,6 +5977,22 @@
 			"at": "src/Latte/Includes/ArgTyper.php:349-349"
 		},
 		{
+			"key": "OriPhpstan\\Nette\\Latte\\Includes\\FactoryProvidedVars::nullable#60bbf6ed47",
+			"class": "missing-test",
+			"reason": "FactoryProvidedVarsTest: a template factory writing an untyped template property on some paths only with a value typed mixed, null or ?T; typesFor() keeps that type and adds no null.",
+			"effort": "S",
+			"priority": 3,
+			"at": "src/Latte/Includes/FactoryProvidedVars.php:965-965"
+		},
+		{
+			"key": "OriPhpstan\\Nette\\Latte\\Includes\\FactoryProvidedVars::nullable#8723b9107e",
+			"class": "missing-test",
+			"reason": "FactoryProvidedVarsTest: the same with a union value already holding null or mixed (int|null); typesFor() joins null through the type union instead of a bare |.",
+			"effort": "S",
+			"priority": 3,
+			"at": "src/Latte/Includes/FactoryProvidedVars.php:969-969"
+		},
+		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\OrphanTemplates::certain#f47102219e",
 			"class": "missing-test",
 			"reason": "A template with an undefined variable in a project with `latte.discovery.enabled: false` (or a template outside the first-party paths), so the ignore extension asks isCertain() and gets false.",
@@ -6384,14 +6257,6 @@
 			"at": "src/Latte/Postprocess/Eliminator/BlockDispatchEliminator.php:550-550"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\CaptureEliminator::isCaptureFinally#0c6a2fdfd9",
-			"class": "missing-test",
-			"reason": "unit EliminatorRun case: noop ob_start + try/finally whose finally is a lone non-assignment (e.g. the n:ifcontent `if` shell fed to CaptureEliminator alone) is not a capture",
-			"effort": "S",
-			"priority": 2,
-			"at": "src/Latte/Postprocess/Eliminator/CaptureEliminator.php:266-266"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\CaptureEliminator::isFilterInfoAssign#8598e478cf",
 			"class": "missing-test",
 			"reason": "unit EliminatorRun case: capture shell followed by `echo 1;` or nothing (no $ʟ_fi assignment) keeps the $ʟ_tmp = capturedString() form",
@@ -6502,14 +6367,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Latte/Postprocess/Eliminator/ControlFlowEliminator.php:300-300"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\ControlFlowEliminator::ifCaptureVarName#17b9c1a172~3",
-			"class": "missing-test",
-			"reason": "unit EliminatorRun case: capture-form {if} near miss with finally `$ʟ_if0 = ob_get_contents();` stays",
-			"effort": "S",
-			"priority": 2,
-			"at": "src/Latte/Postprocess/Eliminator/ControlFlowEliminator.php:304-304"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\ControlFlowEliminator::isIfEchoingVar#e13ad67117",

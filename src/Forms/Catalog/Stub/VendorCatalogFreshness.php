@@ -488,9 +488,9 @@ final class VendorCatalogFreshness
 			}
 		}
 
-		return [$name, trim(
-			$returnType,
-		), $count]; // @codeCoverageIgnore a parsable file ends every method with a body or a semicolon
+		// @codeCoverageIgnoreStart a parsable file ends every method with a body or a semicolon
+		return [$name, trim($returnType), $count];
+		// @codeCoverageIgnoreEnd
 	}
 
 }

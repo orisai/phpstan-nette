@@ -614,6 +614,11 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
+	public function testAComponentPassedByAnUnknownParameterNameIsNoClone(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneUnknownNamedArgument.php'], []);
+	}
+
 	public function testACloneWithOfAFormThrows(): void
 	{
 		if (PHP_VERSION_ID < 80_500) {

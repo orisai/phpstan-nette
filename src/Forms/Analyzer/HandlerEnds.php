@@ -129,7 +129,7 @@ final class HandlerEnds
 		$declaring = $owner->getNativeMethod($method)->getDeclaringClass();
 		$file = $declaring->getFileName();
 		if ($file === null) {
-			return null;
+			return null; // @codeCoverageIgnore reflection names a file for every class, a stub for a built-in one
 		}
 
 		$this->recorder->record($file);
