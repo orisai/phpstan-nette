@@ -106,6 +106,110 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 		);
 	}
 
+	/**
+	 * @dataProvider provideSitesWithoutAnchor
+	 */
+	public function testSiteWithoutAStaticExistingFileTargetProducesNoAnchor(string $includer): void
+	{
+		$this->withProject(
+			[
+				'includer.latte' => "{varType string \$user}\n" . $includer,
+				'x.latte' => "{\$user}\n",
+			],
+			function (string $projectRoot): void {
+				$stmts = $this->processIncluder($projectRoot, 'includer.latte');
+
+				self::assertCount(
+					1,
+					PipelineFactory::createTemplateEdgeIndex($projectRoot)->outgoingSites('includer.latte'),
+				);
+				self::assertSame([], $this->edgeScopeCalls($stmts));
+			},
+		);
+	}
+
+	/**
+	 * @return iterable<string, array{string}>
+	 */
+	public function provideSitesWithoutAnchor(): iterable
+	{
+		yield 'dynamic file' => ["{include \$user}\n"];
+		yield 'missing file' => ["{include 'missing.latte'}\n"];
+		yield 'includeblock' => ["{includeblock 'x.latte'}\n"];
+	}
+
+	public function testNamedArgumentThePhpParserCannotReadIsLeftOutOfTheAnchor(): void
+	{
+		$this->withProject(
+			[
+				'includer.latte' => "{varType string \$user}\n{include 'x.latte', name => \$user ? 'a', id => 1}\n",
+				'x.latte' => "{\$name}{\$id}\n",
+			],
+			function (string $projectRoot): void {
+				$call = $this->findEdgeScopeCall($this->processIncluder($projectRoot, 'includer.latte'), 'x.latte');
+
+				self::assertNotNull($call);
+				self::assertSame(['id'], $this->argKeys($call));
+			},
+		);
+	}
+
+	public function testBlockArgumentThePhpParserCannotReadProducesNoAnchor(): void
+	{
+		$this->withProject(
+			[
+				'includer.latte' => "{varType string \$user}\n{define wrap, \$inner}{\$inner}{/define}\n"
+					. "{include #wrap, \$user ? 'a'}\n",
+			],
+			function (string $projectRoot): void {
+				self::assertSame([], $this->edgeScopeCalls($this->processIncluder($projectRoot, 'includer.latte')));
+			},
+		);
+	}
+
+	public function testArgumentsProvidingAnyNameLeaveTheManifestEmpty(): void
+	{
+		$this->withProject(
+			[
+				'includer.latte' => "{varType string \$user}\n{varType array<string, int> \$args}\n"
+					. "{include 'x.latte', ...\$args, id => 1}\n",
+				'x.latte' => "{\$user}{\$id}\n",
+			],
+			function (string $projectRoot): void {
+				$call = $this->findEdgeScopeCall($this->processIncluder($projectRoot, 'includer.latte'), 'x.latte');
+
+				self::assertNotNull($call);
+				self::assertSame([], $call->getAttribute('latte.edgeManifest'));
+			},
+		);
+	}
+
+	public function testLayoutAnchorOfAMainWithoutReturnIsItsLastStatement(): void
+	{
+		$this->withProject(
+			[
+				'child.latte' => "{varType string \$title}\n{layout 'my-layout.latte'}\n",
+				'my-layout.latte' => "{\$title}\n",
+			],
+			function (string $projectRoot): void {
+				$injector = $this->edgeAnchorInjectorFor($projectRoot);
+				$statement = new Node\Stmt\Nop(['startLine' => 1]);
+				$class = new Class_('LatteTpl_no_return_test', [
+					'stmts' => [new ClassMethod('latteMain', ['stmts' => [$statement]])],
+				]);
+
+				$injector->inject([$class], 'child.latte', $this->resolveContexts($projectRoot, 'child.latte'));
+
+				$method = $this->findMethod([$class], 'latteMain');
+				self::assertNotNull($method);
+				self::assertNotNull($method->stmts);
+				self::assertCount(2, $method->stmts);
+				self::assertSame($statement, $method->stmts[0]);
+				self::assertSame([$method->stmts[1]->expr ?? null], $this->edgeScopeCalls([$class]));
+			},
+		);
+	}
+
 	public function testFullyDeclaredTargetWithNoArgsProducesNoAnchor(): void
 	{
 		$this->withProject(
@@ -624,6 +728,17 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 		$first = $calls[0] ?? null;
 
 		return $first instanceof StaticCall ? $first : null;
+	}
+
+	/**
+	 * @param array<Node\Stmt> $stmts
+	 * @return list<Node>
+	 */
+	private function edgeScopeCalls(array $stmts): array
+	{
+		return (new NodeFinder())->find($stmts, static fn (Node $node): bool => $node instanceof StaticCall
+				&& $node->name instanceof Node\Identifier
+				&& $node->name->toString() === 'edgeScope');
 	}
 
 	/**

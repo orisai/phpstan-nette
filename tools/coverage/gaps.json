@@ -7895,51 +7895,6 @@
 			"at": "src/Latte/Postprocess/CallableTargetResolution.php:99-104"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::absoluteFor#b976258051",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:612-612"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildAnchor#5f89220915",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:240-240"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildAnchor#5f89220915~2",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:244-244"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildArgItems#f2923e88c4",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:449-449"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildBlockArgItems#9420f0001c",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:401-401"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::buildManifest#969c8e6986",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:425-425"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::inject#5373d97345",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:105-105"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::insertAtEnd#08fe71d14e",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:605-606"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\EdgeAnchorInjector::parseExpr#e356a0b72d",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/EdgeAnchorInjector.php:465-466"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\AttrShellEliminator::isIfContentCondition#b57eacf7c2",
 			"class": "missing-test",
 			"reason": "unit EliminatorRun case: ifcontent shell with finally `if ($cond) {ob_end_clean();} else {echo ob_get_clean();}` (cond not Coalesce on ArrayDimFetch) stays",

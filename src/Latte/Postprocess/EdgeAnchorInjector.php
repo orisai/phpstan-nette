@@ -102,7 +102,7 @@ final class EdgeAnchorInjector
 
 		$class = MainMethodFinder::findClass($stmts);
 		if ($class === null) {
-			return;
+			return; // @codeCoverageIgnore a compiled template declares a class
 		}
 
 		if ($contexts !== []) {
@@ -609,7 +609,7 @@ final class EdgeAnchorInjector
 	private function absoluteFor(?string $relativePath): string
 	{
 		if ($relativePath === null) {
-			return '';
+			return ''; // @codeCoverageIgnore a site whose target exists has a resolved path
 		}
 
 		return rtrim($this->universe->projectRoot(), '/') . '/' . $relativePath;
