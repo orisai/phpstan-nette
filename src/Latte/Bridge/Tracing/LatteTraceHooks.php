@@ -1000,7 +1000,9 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 			$this->valueDependencies[$value[0] . "\0" . $value[1]] = $value;
 		}
 
-		return $this->events->handlers($receiver, $call->name->toString());
+		return $this->events->readsEveryHandler($receiver, $call->name->toString())
+			? $this->events->handlers($receiver, $call->name->toString())
+			: null;
 	}
 
 	public function skipsCall(ReflectionMethod $target, Frame $frame): bool

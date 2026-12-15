@@ -67,6 +67,7 @@ final class CrossClassEventHandlers implements EventHandlerSource
 	{
 		$handlers = [];
 		$files = [];
+		$complete = true;
 		foreach ($this->index->appendsOf($event) as $append) {
 			$resolved = $this->resolved($append);
 			if (!$resolved->mayBe($class->getName(), $this->supertypesOf($class->getName()))) {
@@ -80,12 +81,14 @@ final class CrossClassEventHandlers implements EventHandlerSource
 			}
 
 			$handler = $this->handler($append);
-			if ($handler !== null) {
+			if ($handler === null) {
+				$complete = false;
+			} else {
 				$handlers[] = $handler;
 			}
 		}
 
-		return new AppendedHandlers($handlers, $files);
+		return new AppendedHandlers($handlers, $files, $complete);
 	}
 
 	public function handlersValue(string $className, string $event): string
@@ -176,7 +179,7 @@ final class CrossClassEventHandlers implements EventHandlerSource
 				&& CallableCreation::creates($node),
 		);
 		if (!$handler instanceof Expr) {
-			return null; // @codeCoverageIgnore the handler position is a callable creation in this method
+			return null;
 		}
 
 		$appending = $this->reflectionProvider->getClass($append->getClass());

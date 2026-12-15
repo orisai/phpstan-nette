@@ -712,7 +712,8 @@ not ask the call index whether the appending method may run.
   is not the firing class's), `[$this, 'm']` and a first-class callable run the method on that object, a static method
   (`[self::class, 'm']`) as itself; the fired arguments bind the handler's parameters. A handler the trace saw appended in
   a frame it follows keeps that frame's captures (`Composer::appendedHandlers()` does not let a source's handler shadow
-  it). The appending file and the files the classes were read from join the facts' read set.
+  it). The appending file and the files the classes were read from join the facts' read set. A handler not found again
+  (`AppendedHandlers::isComplete()` false) makes the fire no event: the call is unread and opens what it may do.
 - **The value.** The facts of a class firing an event also depend on the whole set of appends that may reach it: every
   `EventHandlerSource` answers `handlersValue()` by class name (the facts are validated in the main process before
   anything reflects the class) — here a digest of every append of the event whose object may be of the class (file,

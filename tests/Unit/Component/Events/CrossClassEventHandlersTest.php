@@ -20,6 +20,7 @@ use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\AppendsGrid;
 use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\AppendsPresenter;
+use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\QuietGrid;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLine\OneLineGrid;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\AppendedHandlerPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\EventfulWidget;
@@ -93,6 +94,27 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		);
 	}
 
+	public function testAHandlerTheSourceCannotReadOpensWhatTheEventMayDo(): void
+	{
+		$cache = new Cache(new MovedHandlersCacheStorage());
+		self::index(null, $cache)->appendsOf('onQuiet');
+		$context = self::assembler(null, self::index(null, $cache))->factsFor(
+			QuietGrid::class,
+		)->toArray()['renderContexts'][0];
+
+		$method = QuietGrid::class . '::handleQuiet()';
+		self::assertSame(['title' => ['always' => true, 'type' => "'Quiet'", 'reason' => null]], $context['variables']);
+		self::assertSame(
+			[
+				['type' => 'filter', 'reason' => 'renderer in unread call', 'method' => $method],
+				['type' => 'function', 'reason' => 'renderer in unread call', 'method' => $method],
+				['type' => 'tag', 'reason' => 'renderer in unread call', 'method' => $method],
+				['type' => 'variable', 'reason' => 'renderer in unread call', 'method' => $method],
+			],
+			$context['openings'],
+		);
+	}
+
 	public function testTheAppendsAreKeptAsPlainFactsPerFile(): void
 	{
 		$facts = [];
@@ -156,7 +178,7 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		);
 	}
 
-	private static function index(?string $root = null): EventAppendIndex
+	private static function index(?string $root = null, ?Cache $cache = null): EventAppendIndex
 	{
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 		assert($parser instanceof Parser);
@@ -167,11 +189,11 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 			[$root ?? __DIR__ . '/Fixtures'],
 			$fileFinder,
 			$parser,
-			self::getContainer()->getByType(Cache::class),
+			$cache ?? self::getContainer()->getByType(Cache::class),
 		);
 	}
 
-	private static function assembler(?string $root = null): RenderFactsAssembler
+	private static function assembler(?string $root = null, ?EventAppendIndex $index = null): RenderFactsAssembler
 	{
 		$root = realpath($root ?? __DIR__ . '/Fixtures');
 		self::assertNotFalse($root);
@@ -191,7 +213,7 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 			[],
 			[],
 			null,
-			[self::source($root, $summaries)],
+			[self::source($root, $summaries, null, null, $index)],
 		);
 	}
 
@@ -199,7 +221,8 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		?string $root = null,
 		?MethodSummaries $summaries = null,
 		?ComponentChildren $children = null,
-		?Cache $cache = null
+		?Cache $cache = null,
+		?EventAppendIndex $index = null
 	): CrossClassEventHandlers
 	{
 		$root = realpath($root ?? __DIR__ . '/Fixtures');
@@ -210,7 +233,7 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		$provider = self::createReflectionProvider();
 
 		return new CrossClassEventHandlers(
-			self::index($root),
+			$index ?? self::index($root),
 			$children ?? new TracedComponentChildren($provider, $summaries, [$root]),
 			$summaries,
 			$provider,

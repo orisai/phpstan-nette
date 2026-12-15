@@ -245,7 +245,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				['earlyTerminating', 'earlyTerminatingByMethod'],
 				self::INPUT_ONLY,
 			),
-			'NetteTracing/SmartObjectEvents.php' => array_fill_keys(['handlers', 'files', 'values'], self::PER_TRACE),
+			'NetteTracing/SmartObjectEvents.php' => array_fill_keys(['handlers', 'files', 'complete', 'values'], self::PER_TRACE),
 		];
 	}
 

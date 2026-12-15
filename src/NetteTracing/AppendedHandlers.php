@@ -14,14 +14,23 @@ final class AppendedHandlers
 	/** @var list<string> */
 	private array $files;
 
+	private bool $complete;
+
 	/**
 	 * @param list<array{0: Expr, 1: Frame, 2?: array<string, array<string, true>>}> $handlers
 	 * @param list<string> $files
+	 * @param bool $complete whether every handler appended was read
 	 */
-	public function __construct(array $handlers = [], array $files = [])
+	public function __construct(array $handlers = [], array $files = [], bool $complete = true)
 	{
 		$this->handlers = $handlers;
 		$this->files = $files;
+		$this->complete = $complete;
+	}
+
+	public function isComplete(): bool
+	{
+		return $this->complete;
 	}
 
 	/**

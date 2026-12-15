@@ -42,6 +42,9 @@ final class SmartObjectEvents
 	/** @var array<string, list<string>> */
 	private array $files = [];
 
+	/** @var array<string, bool> */
+	private array $complete = [];
+
 	/** @var array<string, string> */
 	private array $values = [];
 
@@ -160,8 +163,10 @@ final class SmartObjectEvents
 		}
 
 		$files = [];
+		$complete = true;
 		foreach ($this->sources as $source) {
 			$appended = $source->appendedHandlers($class, $name);
+			$complete = $complete && $appended->isComplete();
 			foreach ($appended->getHandlers() as $handler) {
 				$found[] = $handler;
 			}
@@ -172,6 +177,7 @@ final class SmartObjectEvents
 		}
 
 		$this->files[$key] = $files;
+		$this->complete[$key] = $complete;
 
 		return $this->handlers[$key] = $found;
 	}
@@ -186,6 +192,16 @@ final class SmartObjectEvents
 		$this->handlers($class, $name);
 
 		return $this->files[$class->getName() . '::' . $name] ?? [];
+	}
+
+	/**
+	 * Whether the sources read every handler other classes append to the event.
+	 */
+	public function readsEveryHandler(ClassReflection $class, string $name): bool
+	{
+		$this->handlers($class, $name);
+
+		return $this->complete[$class->getName() . '::' . $name] ?? true;
 	}
 
 	/**
