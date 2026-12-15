@@ -1147,7 +1147,8 @@ final class ComponentAdds implements ChildAdds
 		$instance = [$className, substr($name, 0, $at)];
 		$reasons = [];
 		foreach ($instanceClasses as $instanceClass) {
-			foreach ($this->answer($instanceClass, substr($name, $at + 1), $instance, $created)[0] as $reason) {
+			$answer = $this->answer($this->canonical($instanceClass), substr($name, $at + 1), $instance, $created);
+			foreach ($answer[0] as $reason) {
 				if (!in_array($reason, $reasons, true)) {
 					$reasons[] = $reason;
 				}

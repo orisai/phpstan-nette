@@ -67,11 +67,11 @@ final class ChildExistence
 	 */
 	public function profile(string $className, Scope $scope): void
 	{
+		$className = $this->canonical($className, $scope);
 		if (!$scope instanceof CollectedDataEmitter || !$this->sites->firstPending($scope->getFile(), $className)) {
 			return;
 		}
 
-		$this->canonical($className, $scope);
 		$profile = ($this->profiles[$className] ??= [$this->adds->pendingProfile($className)])[0];
 		if ($profile !== null) {
 			$scope->emitCollectedData(PendingClassCollector::class, [$className, $profile]);
