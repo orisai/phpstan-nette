@@ -259,6 +259,41 @@ final class PreAnalysisIndexBuilderTest extends PHPStanTestCase
 	}
 
 	/**
+	 * A name declared twice is left to reflection: the renderer it finds is indexed, a name it cannot find is skipped.
+	 */
+	public function testANameDeclaredTwiceIsAnsweredByReflection(): void
+	{
+		$dir = $this->scratchDir();
+
+		try {
+			$storeDir = $dir . '/store';
+			$junkDir = $dir . '/junk';
+			FileSystem::write(
+				$junkDir . '/DiscoveryStoreLinkedControl.php',
+				"<?php declare(strict_types = 1);\n\nnamespace Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App;\n\n"
+				. "final class DiscoveryStoreLinkedControl\n{\n\n}\n",
+			);
+			foreach (['First', 'Second'] as $name) {
+				FileSystem::write(
+					$junkDir . '/' . $name . '.php',
+					"<?php declare(strict_types = 1);\n\nnamespace NoSuchNamespace;\n\nfinal class Twice\n{\n\n}\n",
+				);
+			}
+
+			$this->builder($storeDir, $dir, [
+				$this->fixtureFile('DiscoveryStoreLinkedControl.php'),
+				$junkDir,
+			])->build();
+
+			$fresh = new DiscoveryStore($storeDir);
+			self::assertSame([DiscoveryStoreLinkedControl::class], $fresh->linkedClasses());
+			self::assertSame([self::LINKED_TEMPLATE_REL], $fresh->allLinkedTemplates());
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
+	/**
 	 * Every template under the analysed paths minus the excluded ones gets a store file; an analysed template including
 	 * an excluded one does not revive it.
 	 */

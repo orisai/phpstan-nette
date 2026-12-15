@@ -5412,16 +5412,6 @@
 			"at": "src/LatteForms/ResolvedForm.php:76-76"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\CallableFact::renderedBy#1315a8f98a",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/CallableFact.php:245-246"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\CallableFact::toArray#c808ae75df",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/CallableFact.php:353-353"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Callers\\MethodCallIndex::builtCallable#7b1b78d382",
 			"class": "missing-test",
 			"reason": "Same fixture as extract(): a two-item callable array without keys whose second item is a concatenation or an interpolated string.",
@@ -5630,11 +5620,6 @@
 			"at": "src/Latte/Bridge/Callers/ReceiverTypes.php:247-247"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryRefResolver::recordSource#23c52eb586",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Discovery/DiscoveryRefResolver.php:102-104"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryResolver::conventionPathsFor#1712aa6ee4",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/Discovery/DiscoveryResolver.php:746-751"
@@ -5715,41 +5700,6 @@
 			"at": "src/Latte/Bridge/Discovery/DiscoveryResolver.php:358-358"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryStore::canonicalRecords#7a57080d50",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Discovery/DiscoveryStore.php:393-393"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryStore::isValidRecord#728e5f7c64",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Discovery/DiscoveryStore.php:495-495"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryStore::isValidRecord#728e5f7c64~2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Discovery/DiscoveryStore.php:499-499"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\DiscoveryStore::loadOne#94bc712d2c",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Discovery/DiscoveryStore.php:464-465"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\FormulaVocabulary::offeredViews#3f1442c8e2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Discovery/FormulaVocabulary.php:128-128"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\PreAnalysisIndexBuilder::isRenderSideClass#164af2ce4c",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Discovery/PreAnalysisIndexBuilder.php:464-468"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Discovery\\TemplateDirectoryListing::names#8b0cdf3906",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Discovery/TemplateDirectoryListing.php:39-39"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::of#6f3261de71",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/FilterClosureStub.php:65-65"
@@ -5810,54 +5760,12 @@
 			"at": "src/Latte/Bridge/FilterClosureStub.php:280-280"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\LifecycleSiteFacts::fileSite#c3efce86dd",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/LifecycleSiteFacts.php:422-422"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\LifecycleSiteFacts::of#8dafe9c56c",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A control whose render() calls setView() on the presenter it is attached to through a call the trace follows into Presenter code, expected no view mutation and no views for the control; LifecycleSiteFactsTest (a typed local $presenter = $this->getPresenter() does not reach it)",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Latte/Bridge/LifecycleSiteFacts.php:185-185"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\LifecycleSiteFacts::of#abd5ffe8a6",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/LifecycleSiteFacts.php:203-203"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\LifecycleSiteFacts::rendersSite#ebe6dc200d",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/LifecycleSiteFacts.php:672-672"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\LifecycleSiteFacts::sentViews#fc9c852208",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/LifecycleSiteFacts.php:350-350"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Pairing\\PairingJudge::intraChannelConflicts#796280a6d5",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Pairing/PairingJudge.php:161-161"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Pairing\\PairingJudge::intraChannelConflicts#796280a6d5~2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Pairing/PairingJudge.php:168-168"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Pairing\\PairingJudge::resolvePrimary#5fb19bdb8f",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Pairing/PairingJudge.php:210-210"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\PhpRenderFacts::sortMutationsByLifecycle#6ae7b5da16",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/PhpRenderFacts.php:545-545"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderContextFact::creationsFromArray#50ff6d1e8b",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/RenderContextFact.php:230-230"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderFactsAssembler::conventionReturnPath#37674817d4",
@@ -5948,26 +5856,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateClassCandidates::recordConventionReturn#aef38d456d",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/TemplateClassCandidates.php:329-329"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateFactoryDefaultResolver::bridgeFactoryOf#e809dac0d5",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateFactoryDefaultResolver.php:217-218"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateFactoryDefaultResolver::containers#b9c20465f4",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateFactoryDefaultResolver.php:147-148"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateFactoryDefaultResolver::readProperty#22c4dc9e25",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateFactoryDefaultResolver.php:247-247"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateFactoryDefaultResolver::sourcesOf#10107fbf26",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateFactoryDefaultResolver.php:204-204"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\AttachmentFlow::closure#35f8f3abe8",
@@ -6365,16 +6253,6 @@
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyRule.php:144-150"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyStore::replace#82f605a927",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyStore.php:80-80"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyStore::replace#b6813c77df",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyStore.php:86-86"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::argumentParameter#9f73dc175e",
 			"class": "missing-test",
 			"reason": "argumentParameter(): a local passed into the variadic by-reference tail of a callee (`f(&...$out)`) beyond its declared positions",
@@ -6624,12 +6502,18 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::withElements#14415c7b60",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A receiver read off a local built by element writes onto null ($list = null; $list[] = $this->template; $list[0]->title = ...), expected the assignment traced onto the own template; RenderContextTracerTest",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:620-622"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::withElements#1ac665d9c6",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A receiver read off a local built by element writes onto an empty array ($list = []; $list[] = $this->template; $list[0]->title = ...), expected the assignment traced onto the own template; RenderContextTracerTest",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:629-633"
 		},
 		{

@@ -244,7 +244,7 @@ final class TemplateFactoryDefaultResolver
 	{
 		// A property a vendor upgrade renames or drops reads as not wired, the conservative answer.
 		if (!property_exists(BridgeTemplateFactory::class, $name)) {
-			return null;
+			return null; // @codeCoverageIgnore every supported nette/application declares the three properties
 		}
 
 		$property = new ReflectionProperty(BridgeTemplateFactory::class, $name);

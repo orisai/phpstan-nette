@@ -102,6 +102,28 @@ final class PhpRenderFactsTest extends BaseTestCase
 		self::assertSame(['/a.php', '/b.php'], $facts->getReadSet());
 	}
 
+	public function testMutationsOfOneLineAreOrderedByKind(): void
+	{
+		$setView = new MutationFact(
+			MutationFact::KIND_SET_VIEW,
+			MutationFact::PHASE_ACTION,
+			MutationFact::EFFECTIVE_YES,
+			7,
+			'a',
+		);
+		$setFile = new MutationFact(
+			MutationFact::KIND_SET_FILE,
+			MutationFact::PHASE_ACTION,
+			MutationFact::EFFECTIVE_YES,
+			7,
+			'a',
+		);
+
+		$facts = new PhpRenderFacts([], [], null, [], [], [], [], [$setView, $setFile]);
+
+		self::assertSame([$setFile, $setView], $facts->getMutations());
+	}
+
 	public function testEmptyReturnsEmptyFacts(): void
 	{
 		$facts = PhpRenderFacts::empty();

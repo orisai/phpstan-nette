@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing;
 
+use LogicException;
 use Nette\Application\UI\Template as UiTemplate;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Shape\Certainty;
@@ -177,6 +178,39 @@ final class PairingJudgeTest extends PHPStanTestCase
 
 		self::assertSame(self::VanishedTemplateClass, $verdict->getPrimaryClass());
 		self::assertSame(TemplateClassFact::CHANNEL_NEW, $verdict->getPrimaryChannel());
+	}
+
+	public function testOneClassTwiceOrAnUnresolvableClassInOneChannelIsNoConflict(): void
+	{
+		$base = new TemplateClassFact(
+			PairingBaseTemplateReplica::class,
+			TemplateClassFact::CHANNEL_NEW,
+			Certainty::HAPPENS,
+			[12],
+		);
+		$again = new TemplateClassFact(
+			PairingBaseTemplateReplica::class,
+			TemplateClassFact::CHANNEL_NEW,
+			Certainty::MAYBE,
+			[14],
+		);
+		$vanished = new TemplateClassFact(
+			self::VanishedTemplateClass,
+			TemplateClassFact::CHANNEL_NEW,
+			Certainty::HAPPENS,
+			[16],
+		);
+		$verdict = $this->judgeFacts(new PhpRenderFacts([], [], $base, [], [], [$base, $again, $vanished]));
+
+		self::assertSame([], $verdict->getConflicts());
+		self::assertCount(1, $verdict->getOpaques());
+		self::assertSame(PairingBaseTemplateReplica::class, $verdict->getPrimaryClass());
+	}
+
+	public function testFactsWithoutATemplateClassCannotBePaired(): void
+	{
+		$this->expectException(LogicException::class);
+		$this->judgeFacts(new PhpRenderFacts([], [], null, [], []));
 	}
 
 	public function testPerSiteSecondaryDifferingFromThePrimaryIsNeverAConflict(): void

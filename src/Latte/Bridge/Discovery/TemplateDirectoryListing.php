@@ -36,7 +36,7 @@ final class TemplateDirectoryListing
 
 		$entries = scandir($directory);
 		if ($entries === false) {
-			return [];
+			return []; // @codeCoverageIgnore an IO failure reading an existing directory
 		}
 
 		$suffixLength = strlen(self::SUFFIX);

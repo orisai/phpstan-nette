@@ -419,7 +419,7 @@ final class LifecycleSiteFacts
 	{
 		$target = $site['target'];
 		if ($target === null) {
-			return;
+			return; // @codeCoverageIgnore the trace sites every file and render site with its target
 		}
 
 		$createdFileRendered = self::rendersCreatedFile($states);

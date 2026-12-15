@@ -3,66 +3,33 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge;
 
 use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
-use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use PHPStan\Analyser\ValueDependencyCollector;
-use PHPStan\DependencyInjection\ExtensionsCollection;
-use PHPStan\File\FileHelper;
-use PHPUnit\Framework\TestCase;
-use RuntimeException;
-use function get_class;
-use function getcwd;
+use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureFailingValueExtension;
 
-final class ValueDependencyLogTest extends TestCase
+final class ValueDependencyLogTest extends PHPStanTestCase
 {
 
 	public function testRecordedValuesMalformedOrOfAFailingExtensionAreNotCurrent(): void
 	{
-		$failing = new class implements ResultCacheValueExtension {
-
-			public function getValue(string $key): string
-			{
-				throw new RuntimeException('The value cannot be read.');
-			}
-
-			public function keyToResultCache(string $key): string
-			{
-				return $key;
-			}
-
-			public function keyFromResultCache(string $storedKey): string
-			{
-				return $storedKey;
-			}
-
-		};
-
-		$log = new ValueDependencyLog(new ValueDependencyCollector(
-			new class ($failing) implements ExtensionsCollection {
-
-				private ResultCacheValueExtension $extension;
-
-				public function __construct(ResultCacheValueExtension $extension)
-				{
-					$this->extension = $extension;
-				}
-
-				public function getAll(): array
-				{
-					return [$this->extension];
-				}
-
-			},
-			new FileHelper((string) getcwd()),
-		));
+		$log = new ValueDependencyLog(self::getContainer()->getByType(ValueDependencyCollector::class));
 
 		self::assertFalse($log->isCurrent('values'));
-		self::assertFalse($log->isCurrent([[get_class($failing), 'key']]));
-		self::assertFalse($log->isCurrent([[get_class($failing), 'key', 'value']]));
+		self::assertFalse($log->isCurrent([[FixtureFailingValueExtension::class, 'key']]));
+		self::assertFalse($log->isCurrent([[FixtureFailingValueExtension::class, 'key', 'value']]));
 		self::assertTrue($log->isCurrent([]));
 
 		$log->begin();
-		$log->recordCurrent([[get_class($failing), 'key']]);
-		self::assertSame([[get_class($failing), 'key', '']], $log->end());
+		$log->recordCurrent([[FixtureFailingValueExtension::class, 'key']]);
+		self::assertSame([[FixtureFailingValueExtension::class, 'key', '']], $log->end());
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	public static function getAdditionalConfigFiles(): array
+	{
+		return [__DIR__ . '/valueDependencyLog.neon'];
 	}
 
 }

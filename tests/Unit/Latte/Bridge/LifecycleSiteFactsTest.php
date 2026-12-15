@@ -1,0 +1,113 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge;
+
+use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
+use OriPhpstan\Nette\Latte\Bridge\MutationFact;
+use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
+use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Trace\Summary\MethodSummaries;
+use PHPStan\Parser\Parser;
+use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Lifecycle\LifecycleDynamicTwoPhaseViewPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Lifecycle\LifecycleLateSameViewPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Lifecycle\LifecycleOtherRenderFirstControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Lifecycle\LifecyclePresenterViewControl;
+use function array_keys;
+use function array_map;
+use function basename;
+use function dirname;
+use function realpath;
+
+final class LifecycleSiteFactsTest extends PHPStanTestCase
+{
+
+	use VersionGroupGate;
+
+	public function testAViewAHelperOfTwoStepsSetsDynamicallyLeavesTheViewSetOpen(): void
+	{
+		$facts = $this->walk()->factsFor(LifecycleDynamicTwoPhaseViewPresenter::class);
+
+		self::assertSame([
+			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_BEFORE_RENDER, MutationFact::EFFECTIVE_MAYBE, 23, null],
+		], self::mutationTuples($facts->getMutations()));
+		self::assertSame([], $facts->getViews());
+		self::assertTrue($facts->hasOpenViewSet());
+	}
+
+	public function testAViewSetOnlyTooLateOnOnePathIsSentByTheAction(): void
+	{
+		$facts = $this->walk()->factsFor(LifecycleLateSameViewPresenter::class);
+
+		self::assertSame([
+			[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_ACTION, MutationFact::EFFECTIVE_MAYBE, 27, 'contested'],
+		], self::mutationTuples($facts->getMutations()));
+		self::assertSame(['contested', 'other'], array_keys($facts->getViews()));
+		self::assertSame(Certainty::HAPPENS, $facts->getViews()['contested']->getCertainty());
+		self::assertFalse($facts->hasOpenViewSet());
+	}
+
+	public function testAControlSettingThePresentersViewHasNoViewMutation(): void
+	{
+		$facts = $this->walk()->factsFor(LifecyclePresenterViewControl::class);
+
+		self::assertSame([], $facts->getMutations());
+		self::assertSame([], $facts->getViews());
+		self::assertFalse($facts->hasOpenViewSet());
+	}
+
+	public function testAFileSetBeforeAnotherTemplateRendersIsTheOneTheOwnRenderRenders(): void
+	{
+		$facts = $this->walk()->factsFor(LifecycleOtherRenderFirstControl::class);
+
+		$targets = [];
+		foreach ($facts->getSetFileTargets() as $target) {
+			$targets[] = [basename((string) $target->getPath()), $target->getCertainty(), $target->getEffectiveness()];
+		}
+
+		self::assertSame([
+			['lifecycle.latte', Certainty::HAPPENS, MutationFact::EFFECTIVE_YES],
+			['other.latte', Certainty::HAPPENS, MutationFact::EFFECTIVE_YES],
+		], $targets);
+	}
+
+	/**
+	 * @param list<MutationFact> $mutations
+	 * @return list<array{string, string, string, int, string|null}>
+	 */
+	private static function mutationTuples(array $mutations): array
+	{
+		return array_map(
+			static fn (MutationFact $mutation): array => [
+				$mutation->getKind(),
+				$mutation->getPhase(),
+				$mutation->getEffectiveness(),
+				$mutation->getLine(),
+				$mutation->getArgument(),
+			],
+			$mutations,
+		);
+	}
+
+	private function walk(): RenderFactsAssembler
+	{
+		$root = realpath(__DIR__ . '/Fixtures/Lifecycle');
+		self::assertNotFalse($root);
+
+		/** @var Parser $parser */
+		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
+
+		return new RenderFactsAssembler(
+			self::createReflectionProvider(),
+			new MethodSummaries($parser),
+			[$root],
+			new TemplateFactoryDefaultResolver(null),
+			new DiscoveryResolver(null, [], dirname($root)),
+			ScopeValueTypers::create(self::getContainer()),
+		);
+	}
+
+}

@@ -1,0 +1,10 @@
+parameters:
+	customRulesetUsed: true
+	bootstrapFiles:
+		- ../../../autoload.php
+
+services:
+	-
+		class: Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureFailingValueExtension
+		tags:
+			- phpstan.resultCacheValueExtension

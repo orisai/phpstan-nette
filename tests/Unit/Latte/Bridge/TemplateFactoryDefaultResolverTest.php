@@ -40,6 +40,30 @@ final class TemplateFactoryDefaultResolverTest extends BaseTestCase
 		self::assertCount(1, (array) $resolver->resolveContainerSources());
 	}
 
+	public function testAThrowingLoaderResolvesNothing(): void
+	{
+		$resolver = new TemplateFactoryDefaultResolver(
+			__DIR__ . '/Fixtures/factory-default-throwing-container-loader.php',
+		);
+
+		self::assertNull($resolver->resolve());
+		self::assertNull($resolver->resolveWiring());
+		self::assertNull($resolver->resolveServiceTypes());
+		self::assertNull($resolver->resolveContainerSources());
+	}
+
+	public function testAContainerOfNoFileWhoseFactoryFailsResolvesNothing(): void
+	{
+		$resolver = new TemplateFactoryDefaultResolver(
+			__DIR__ . '/Fixtures/factory-default-evaluated-container-loader.php',
+		);
+
+		self::assertNull($resolver->resolve());
+		self::assertNull($resolver->resolveWiring());
+		self::assertSame([], $resolver->resolveServiceTypes());
+		self::assertNull($resolver->resolveContainerSources());
+	}
+
 	public function testNoLoaderResolvesNothing(): void
 	{
 		$resolver = new TemplateFactoryDefaultResolver(null);

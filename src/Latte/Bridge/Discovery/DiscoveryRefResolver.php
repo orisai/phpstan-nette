@@ -99,9 +99,11 @@ final class DiscoveryRefResolver
 		if ($this->recordSource === null) {
 			$recordSource = $this->container->getService(self::RECORD_SOURCE_SERVICE_NAME);
 			if (!$recordSource instanceof DiscoveryRecordSource) {
+				// @codeCoverageIgnoreStart the extension's own config defines the service with this class
 				throw new LogicException(
 					self::RECORD_SOURCE_SERVICE_NAME . ' must be a DiscoveryRecordSource service.',
 				);
+				// @codeCoverageIgnoreEnd
 			}
 
 			$this->recordSource = $recordSource;

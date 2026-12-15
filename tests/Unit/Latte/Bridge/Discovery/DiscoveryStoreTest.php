@@ -352,6 +352,23 @@ final class DiscoveryStoreTest extends BaseTestCase
 		}
 	}
 
+	public function testDuplicateRecordsAreStoredOnce(): void
+	{
+		$dir = $this->scratchDir();
+
+		try {
+			$storeDir = $dir . '/store';
+			DiscoveryStore::bootstrap($storeDir, []);
+
+			$record = self::record('App\\Foo', 'detail', 'setFile', 'happens');
+			(new DiscoveryStore($storeDir))->replaceWith(['app/a.latte' => [$record, $record]], ['App\\Foo'], []);
+
+			self::assertSame([$record], (new DiscoveryStore($storeDir))->recordsForTemplate('app/a.latte'));
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
 	public function testMalformedStoreFilesAreSkippedInsteadOfCrashing(): void
 	{
 		$dir = $this->scratchDir();
@@ -371,10 +388,24 @@ final class DiscoveryStoreTest extends BaseTestCase
 				$storeDir . '/LatteDiscovery_badshape_00000000.php',
 				"<?php return ['template' => 'x.latte', 'records' => [['class' => 42]]];\n",
 			);
+			FileSystem::write(
+				$storeDir . '/LatteDiscovery_nokind_00000000.php',
+				"<?php return ['template' => 'y.latte', 'records' => [['class' => 'App\\\\Foo', 'view' => null]]];\n",
+			);
+			FileSystem::write(
+				$storeDir . '/LatteDiscovery_nocertainty_00000000.php',
+				"<?php return ['template' => 'z.latte', 'records' => [['class' => 'App\\\\Foo', 'view' => null, 'kind' => 'setFile']]];\n",
+			);
+			FileSystem::write(
+				$storeDir . '/LatteDiscovery_throwing_00000000.php',
+				"<?php throw new \\RuntimeException('Unreadable.');\n",
+			);
 
 			$fresh = new DiscoveryStore($storeDir);
 			self::assertSame(['app/a.latte'], $fresh->allLinkedTemplates());
 			self::assertSame([], $fresh->recordsForTemplate('x.latte'));
+			self::assertSame([], $fresh->recordsForTemplate('y.latte'));
+			self::assertSame([], $fresh->recordsForTemplate('z.latte'));
 		} finally {
 			FileSystem::delete($dir);
 		}

@@ -125,7 +125,9 @@ final class FormulaVocabulary
 		} elseif ($formula === self::SAMEDIR_SINGLE) {
 			$scans = [[dirname($classFile), "$presenter."]];
 		} elseif (in_array($formula, self::VIEW_FORMULAS, true)) {
+			// @codeCoverageIgnoreStart every view formula has its branch above
 			throw new LogicException("View formula $formula is on the view axis but has no inverse here.");
+			// @codeCoverageIgnoreEnd
 		} elseif (self::isKnown($formula)) {
 			return null;
 		} else {

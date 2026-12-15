@@ -80,6 +80,30 @@ final class CallableFactTest extends TestCase
 		self::assertEquals($mixed, CallableFact::fromArray($mixed->toArray()));
 	}
 
+	public function testARenderedFactNamesItsRendererInEachCallable(): void
+	{
+		$project = self::method('ProjectPresenter::formatDescription', 'trait.php:5')->renderedBy('Project');
+		self::assertSame(['Project'], $project->toArray()['renderers'] ?? null);
+		self::assertEquals($project, CallableFact::fromArray($project->toArray()));
+
+		$closure = new CallableFact(
+			'formatDescription',
+			CallableFact::KIND_STUB,
+			'fn ($v) => $v',
+			false,
+			Certainty::HAPPENS,
+			[],
+		);
+		$again = $project->mergedWith($closure)->renderedBy('Again');
+		$renderers = [];
+		foreach ($again->getVariants() as $variant) {
+			$renderers[] = $variant['renderers'];
+		}
+
+		self::assertSame([['Again'], ['Again']], $renderers);
+		self::assertSame(['Again'], $again->toArray()['renderers'] ?? null);
+	}
+
 	private static function method(string $target, string $body): CallableFact
 	{
 		return new CallableFact(
