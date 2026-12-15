@@ -3241,23 +3241,19 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\Effects\\ScopedBodies::complete#47e2aa58b8",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "InferenceReadPointRuleTest: a read whose read-point walk completes a body that, while being staged, asks to complete the same body in the same context again (two helper methods handing the form to each other before the read), answered not complete.",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Rule/Effects/ScopedBodies.php:65-65"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\Effects\\ScopedBodies::complete#47e2aa58b8~2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "InferenceReadPointRuleTest: completing a method body whose staging gives no stage or an answer the question stack marks not storable (the body's walk re-entered a question still open higher up, as in mutually recursive helpers), answered not complete.",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Rule/Effects/ScopedBodies.php:84-84"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\Effects\\Selection::declaredWithin#04fd702283",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/Effects/Selection.php:550-570"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\Effects\\Selection::writes#e81ea172e1",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/Effects/Selection.php:125-125"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormExistencePendingJudgement::judge#8691cc41a1",

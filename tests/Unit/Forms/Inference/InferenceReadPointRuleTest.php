@@ -111,6 +111,8 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 	{
 		$this->analyse([__DIR__ . '/Fixtures/Rule/ReadPointEdges.php'], [
 			["Form component 'late' may not exist.", 29, self::SOME_PATHS],
+			["Form component 'late' may not exist.", 63, self::SOME_PATHS],
+			["Form component 'late' may not exist.", 65, self::SOME_PATHS],
 		]);
 	}
 

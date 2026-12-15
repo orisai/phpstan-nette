@@ -6,8 +6,8 @@ use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
 
 /**
- * Adds before a read: in every arm of an if/elseif/else, by a helper handed the form by a named argument, and seen
- * through closures.
+ * Adds before a read: in every arm of an if/elseif/else, by a helper handed the form by a named argument, seen
+ * through closures, and not by a helper rebinding its form parameter by destructuring.
  */
 final class ReadPointEdges extends Control
 {
@@ -56,6 +56,23 @@ final class ReadPointEdges extends Control
 	private function addTo(Form $form): void
 	{
 		$form->addText('h');
+	}
+
+	public function destructured(): void
+	{
+		$this['form']['late']->getValue();
+		$this->rebinds($this['form']);
+		$this['form']['late']->getValue();
+	}
+
+	/**
+	 * @param array<int, Form> $forms
+	 */
+	private function rebinds(Form $form, array $forms = []): void
+	{
+		$pick = static fn (array $all): int => 0;
+		[$form, $forms[$pick((static fn (): array => [(static fn (): int => $z = 0)()])())]] = [$forms[0] ?? $form, $form];
+		$form->addText('late');
 	}
 
 }
