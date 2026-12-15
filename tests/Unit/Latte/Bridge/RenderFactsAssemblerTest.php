@@ -6,6 +6,7 @@ use Closure;
 use Nette\Application\UI\Template as UiTemplate;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use Nette\Bridges\ApplicationLatte\Template as BridgeTemplate;
+use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
@@ -31,6 +32,7 @@ use PHPStan\Reflection\ClassReflection;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\AbstractActionlessHooksPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\BoundaryChildPresenter;
@@ -53,6 +55,10 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ControlSetFilePhaseFix
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CycleHelperTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CycleTerminationPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DeadOverrideControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiamondLeftTrait;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiamondRightTrait;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiamondSharedTrait;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiamondTraitControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DynamicViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EnclosingFunctionControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FormCallbackViewPresenter;
@@ -63,6 +69,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\GetTemplateOnlySurface
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\HelperConditionalityPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\HelperFollowingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\HelperSetterTrait;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\InheritedConventionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LegacyBaseControlDescendantFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LexicalCallEntryPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LexicalScopeBaseFixture;
@@ -75,6 +82,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LiteralAssignmentTarge
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LocatedMailerLocator;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LocatedNotifier;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LoopBodyCertaintyPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LowercaseDispatchPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\MailerLikeFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Menu\PlainMenuControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Menu\ProjectMenuControl;
@@ -147,6 +155,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\BoundaryOutsideFix
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\GenericBaseControlReplica;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\LegacyBaseControlReplica;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\NamespacedBaseControlReplica;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\OutsideConventionPresenter;
 use function array_column;
 use function array_keys;
 use function array_map;
@@ -1219,6 +1228,119 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertNotNull($templateClass);
 		self::assertSame(UiTemplate::class, $templateClass->getClassName());
 		self::assertSame(TemplateClassFact::CHANNEL_TEMPLATE_FLOOR, $templateClass->getChannel());
+	}
+
+	public function testANameGoingOnInLowercasePastTheDispatchPrefixGivesNoView(): void
+	{
+		self::assertSame(
+			['default'],
+			array_keys($this->walk()->factsFor(LowercaseDispatchPresenter::class)->getViews()),
+		);
+	}
+
+	public function testEachTraitFileReachedTwiceIsReadOnce(): void
+	{
+		self::assertSame(
+			[
+				$this->fileOf(DiamondLeftTrait::class),
+				$this->fileOf(DiamondRightTrait::class),
+				$this->fileOf(DiamondSharedTrait::class),
+				$this->fileOf(DiamondTraitControl::class),
+			],
+			$this->walk()->factsFor(DiamondTraitControl::class)->getReadSet(),
+		);
+	}
+
+	/**
+	 * A file named by the return of a method a parent outside the application declares is the view's candidate, the
+	 * parent's file an input; a method the class does not have names none.
+	 */
+	public function testAConventionMethodOfAParentOutsideTheApplicationNamesTheFile(): void
+	{
+		$facts = $this->walk()->factsFor(InheritedConventionPresenter::class);
+		$discovery = $facts->getDiscovery();
+		self::assertNotNull($discovery);
+
+		$candidates = [];
+		foreach ($discovery->getViewCandidates() as $view => $viewCandidates) {
+			foreach ($viewCandidates as $candidate) {
+				$candidates[$view][] = [$candidate->getPath(), $candidate->exists(), $candidate->getKind()];
+			}
+		}
+
+		self::assertSame(['default', 'missing'], array_keys($facts->getViews()));
+		self::assertSame(
+			['default' => [['App/discoveryBranch.latte', true, CandidatePath::KIND_CONVENTION]]],
+			$candidates,
+		);
+		self::assertSame(
+			[$this->fileOf(InheritedConventionPresenter::class), $this->fileOf(OutsideConventionPresenter::class)],
+			$facts->getReadSet(),
+		);
+	}
+
+	/**
+	 * A script renders through an engine it creates past a class it cannot name, through a template it creates; one that
+	 * does not parse renders nothing, its own file the only input.
+	 */
+	public function testAScriptRendersThroughWhatItCreates(): void
+	{
+		$root = TempDirectory::path('script-renderers');
+		FileSystem::write($root . '/App/broken.php', "<?php\nfunction (\n");
+		FileSystem::write($root . '/App/engine.php', <<<'PHP'
+<?php
+
+$x = new $class();
+$latte = new Latte\Engine();
+echo $latte->renderToString(__DIR__ . '/t.latte');
+
+PHP);
+		FileSystem::write($root . '/App/created.php', <<<'PHP'
+<?php
+
+function mail(Nette\Application\UI\Control $control): string
+{
+	return $control->createTemplate()->renderToString(__DIR__ . '/t.latte');
+}
+
+PHP);
+		FileSystem::write($root . '/App/t.latte', '');
+		$appRoot = realpath($root . '/App');
+		self::assertNotFalse($appRoot);
+
+		$assembler = new RenderFactsAssembler(
+			self::createReflectionProvider(),
+			new MethodSummaries(self::getRichParser()),
+			[$appRoot],
+			new TemplateFactoryDefaultResolver(null),
+			new DiscoveryResolver(null, [], dirname($appRoot)),
+			ScopeValueTypers::create(self::getContainer()),
+		);
+
+		$described = [];
+		foreach (['broken', 'engine', 'created'] as $name) {
+			$script = 'App/' . $name . '.php';
+			$facts = $assembler->factsFor($script);
+			$contexts = [];
+			foreach ($facts->getRenderContexts() as $context) {
+				$contexts[] = $context->getLabel() . ' ' . $context->getFile();
+			}
+
+			$described[$name] = [
+				$assembler->nonRenderingFactsFor($script) === null,
+				$facts->getReadSet() === [$appRoot . '/' . $name . '.php'],
+				$contexts,
+			];
+		}
+
+		self::assertSame(
+			[
+				'broken' => [false, true, []],
+				'engine' => [true, true, ['App/engine.php App/t.latte']],
+				'created' => [true, true, ['mail() App/t.latte']],
+			],
+			$described,
+		);
 	}
 
 	/** afterRender() runs after each earlier write, so its view is the only written one any path sends. */

@@ -38,6 +38,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryMethodlessPre
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryOverwrittenFileControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryPropertyNameControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryPropertyNameNullControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryRenderedElsewherePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoverySetFileActionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoverySetFileBeforeRenderPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoverySetFileConditionalPresenter;
@@ -655,6 +656,37 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 				['App/discoveryBranch.latte', true, true, CandidatePath::KIND_SET_FILE],
 			],
 			self::tuples($discovery->getViewCandidates()['']),
+		);
+	}
+
+	/**
+	 * A file an action overwrites is chosen where a path of its own view renders it, a literal alternative included, never
+	 * where another view's path does.
+	 */
+	public function testAnOverwrittenFileIsChosenOnlyWhereAPathOfItsViewRendersIt(): void
+	{
+		$discovery = $this->discoveryFor(DiscoveryRenderedElsewherePresenter::class);
+
+		$tuples = [];
+		foreach ($discovery->getViewCandidates() as $view => $candidates) {
+			$tuples[$view] = self::tuples($candidates);
+		}
+
+		self::assertSame(
+			[
+				'alternative' => [
+					['App/discoveryBranch.latte', true, true, CandidatePath::KIND_SET_FILE],
+					['App/discoveryTwoTemplatePrimary.latte', true, true, CandidatePath::KIND_SET_FILE],
+				],
+				'default' => [
+					['App/discoveryOverwritten.latte', true, false, CandidatePath::KIND_SET_FILE],
+					['App/discoveryTwoTemplateTable.latte', true, true, CandidatePath::KIND_SET_FILE],
+				],
+				'other' => [
+					['App/discoveryOverwritten.latte', true, true, CandidatePath::KIND_SET_FILE],
+				],
+			],
+			$tuples,
 		);
 	}
 

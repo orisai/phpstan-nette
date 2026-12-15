@@ -415,9 +415,9 @@ final class RenderFactsAssembler
 		try {
 			$main = $this->summaries->scriptNode($file);
 			$functions = array_values($this->summaries->functionNodes($file));
-		} catch (Throwable $e) {
+		} catch (Throwable $e) { // @codeCoverageIgnoreStart the summaries turn parse and read failures into no statements
 			return new PhpRenderFacts([], [], null, [], [$file]);
-		}
+		} // @codeCoverageIgnoreEnd
 
 		$bodies = $main === null ? [] : [$main];
 		foreach ($functions as [, $node]) {
@@ -707,7 +707,7 @@ final class RenderFactsAssembler
 		$engine = new ObjectType(LatteEngine::class);
 		foreach ($classReflection->getNativeReflection()->getProperties() as $property) {
 			if (!$classReflection->hasNativeProperty($property->getName())) {
-				continue;
+				continue; // @codeCoverageIgnore the native reflection lists only the properties it has
 			}
 
 			$type = $classReflection->getNativeProperty($property->getName())->getReadableType();

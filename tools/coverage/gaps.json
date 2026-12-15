@@ -4677,53 +4677,11 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderFactsAssembler::conventionReturnPath#37674817d4",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "conventionReturnPath(): a setFile($this->m()) convention site whose method m() of the entry class is declared in a file no traced body read; today reached only through the wrong lookup on the entry class for a site in another object's body (`(new Helper())->apply($this->template)` with Helper::apply() calling `$template->setFile($this->path())`, the presenter inheriting path() from a parent outside the application roots) - test in RenderFactsAssemblerTest once the method is resolved on the class of the site",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/RenderFactsAssembler.php:985-985"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderFactsAssembler::conventionReturnPath#609363603e",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/RenderFactsAssembler.php:974-974"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderFactsAssembler::dispatchSuffixOf#e685f36940",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/RenderFactsAssembler.php:905-905"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderFactsAssembler::factsForScript#31af36567d",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/RenderFactsAssembler.php:418-419"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderFactsAssembler::scriptQualifies#116e765728",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/RenderFactsAssembler.php:500-500"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderFactsAssembler::scriptQualifies#838f28816d",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/RenderFactsAssembler.php:478-478"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderFactsAssembler::tracedFacts#87c966803a",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/RenderFactsAssembler.php:353-353"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderFactsAssembler::tracedFacts#f695694bd3",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/RenderFactsAssembler.php:361-362"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderFactsAssembler::usedTraits#30eee9ef3d",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/RenderFactsAssembler.php:840-840"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\RenderFactsAssembler::usesAnEngine#fcb1de4e18",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/RenderFactsAssembler.php:710-710"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateClassCandidates::createTemplateControlShape#56bc9b32cb",
