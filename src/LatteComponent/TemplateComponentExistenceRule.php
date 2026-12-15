@@ -68,7 +68,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 	public function getNodeType(): string
 	{
-		return Node::class;
+		return Node::class; // @codeCoverageIgnore PHPStan dispatches a MultipleNodeTypesRule by getNodeTypes()
 	}
 
 	public function getNodeTypes(): array

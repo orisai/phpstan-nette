@@ -21,7 +21,7 @@ final class PendingExistenceCollector implements Collector
 
 	public function getNodeType(): string
 	{
-		return Node::class;
+		return Node::class; // @codeCoverageIgnore not registered, PHPStan never calls it
 	}
 
 	/**
@@ -29,7 +29,7 @@ final class PendingExistenceCollector implements Collector
 	 */
 	public function processNode(Node $node, Scope $scope)
 	{
-		return null;
+		return null; // @codeCoverageIgnore not registered, PHPStan never calls it
 	}
 
 }

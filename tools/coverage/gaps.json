@@ -1512,11 +1512,6 @@
 			"at": "src/Component/ComponentExistenceRule.php:470-470"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\ComponentExistenceRule::getNodeType#256984a5ab",
-			"class": "unclassified",
-			"at": "src/Component/ComponentExistenceRule.php:80-80"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\ComponentExistenceRule::instance#f856e34621",
 			"class": "unclassified",
 			"at": "src/Component/ComponentExistenceRule.php:312-312"
@@ -1525,11 +1520,6 @@
 			"key": "OriPhpstan\\Nette\\Component\\ComponentExistenceRule::judged#fec84f3b7b",
 			"class": "unclassified",
 			"at": "src/Component/ComponentExistenceRule.php:295-295"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\DirectFactoryCallRule::getNodeType#c8af77ee8d",
-			"class": "unclassified",
-			"at": "src/Component/DirectFactoryCallRule.php:53-53"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\DirectFactoryCallRule::processNode#bee9b63d13",
@@ -1637,16 +1627,6 @@
 			"at": "src/Component/Model/EventSenders.php:406-406"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\PendingExistenceCollector::getNodeType#9e330f6f5b",
-			"class": "unclassified",
-			"at": "src/Component/PendingExistenceCollector.php:24-24"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\PendingExistenceCollector::processNode#e8083bfa62",
-			"class": "unclassified",
-			"at": "src/Component/PendingExistenceCollector.php:32-32"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\Shape\\ComponentPath::argumentNames#e69aa20293",
 			"class": "missing-test",
 			"reason": "A component access call without arguments (`$form->getComponent()`) in a ComponentModelAccessDynamicReturnTypeExtension fixture: resolveFromStore() and factoriesReturn() call argumentNames() without checking the arguments.",
@@ -1666,11 +1646,6 @@
 			"key": "OriPhpstan\\Nette\\Component\\Shape\\ExistenceGuard::caught#ce0f8966df",
 			"class": "unclassified",
 			"at": "src/Component/Shape/ExistenceGuard.php:63-63"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Testing\\dumpComponentAdds#92b5ca39c6",
-			"class": "unclassified",
-			"at": "src/Component/Testing/dumpComponentAdds.php:11-11"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Tracing\\AttachmentTrace::holdsValueOf#642b861a11",
@@ -2748,11 +2723,6 @@
 			"key": "OriPhpstan\\Nette\\Component\\Type\\ReadNarrowing::widened#70cfe11c66",
 			"class": "unclassified",
 			"at": "src/Component/Type/ReadNarrowing.php:99-99"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\UnattachedParentAccessRule::getNodeType#0710837343",
-			"class": "unclassified",
-			"at": "src/Component/UnattachedParentAccessRule.php:51-51"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\UnattachedParentAccessRule::processNode#fa41ebc1b7",
@@ -5748,24 +5718,9 @@
 			"at": "src/Forms/Type/FormValuesWriteIgnoreExtension.php:31-31"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\LatteComponent\\PendingTemplateExistenceCollector::getNodeType#b19b7cd535",
-			"class": "unclassified",
-			"at": "src/LatteComponent/PendingTemplateExistenceCollector.php:24-24"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\LatteComponent\\PendingTemplateExistenceCollector::processNode#b38cd4baf7",
-			"class": "unclassified",
-			"at": "src/LatteComponent/PendingTemplateExistenceCollector.php:32-32"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\LatteComponent\\RendererRead::read#d490588a76",
 			"class": "unclassified",
 			"at": "src/LatteComponent/RendererRead.php:151-151"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateComponentExistenceRule::getNodeType#4653ec197b",
-			"class": "unclassified",
-			"at": "src/LatteComponent/TemplateComponentExistenceRule.php:71-71"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateComponentExistenceRule::processNode#1cb394c25d",
