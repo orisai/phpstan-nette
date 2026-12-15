@@ -345,6 +345,15 @@ dependencies or declared values changed. A kept entry costs a hash of each file 
 there) and one read of each declared value per run. PHP 7.4 runs it too, without the turbo extension (the `php74`
 profile).
 
+Loops cost the typer what they cost PHPStan: its pass is one more walk of the body by PHPStan's scope resolution,
+which converges each loop as the analysis does. Measured on 40 presenters whose `renderDefault()` assigns template
+values inside four nested loops (`foreach`, `foreach`, `for`, `while`) and 40 assigning the same values without loops:
+PHPStan's rules see 7,040 and 8,160 nodes of the files, the typer's callback 6,200 and 7,320 nodes of the bodies (0.88
+and 0.90 of them), so a loop body is visited no more often by the typer than by the analysis. A whole analysis
+(`AnalysisBench`'s method) counts 32.31 B instructions on the loops and 12.81 B on the flat bodies; with every typed
+value `mixed` instead, 32.72 B and 13.20 B, as the untyped template values cost the template's analysis more than the
+pass costs.
+
 ## The forms trace
 
 The trace's answers are kept in the shape store, so a warm run, an ordinary cold run (result cache deleted, store
