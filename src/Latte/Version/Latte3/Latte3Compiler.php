@@ -201,8 +201,13 @@ final class Latte3Compiler
 
 		$engine = $parsed->getEngine();
 		$node = $parsed->getNode();
-		if ($engine === null || $node === null) {
-			throw new LogicException('A parsed template carries its engine and node.');
+		$recorder = $parsed->getRecorder();
+		if ($engine === null || $node === null || $recorder === null) {
+			// @codeCoverageIgnoreStart a template parsed without a failure carries them
+			throw new LogicException(
+				'A parsed template carries its engine, node and recorder.',
+			);
+			// @codeCoverageIgnoreEnd
 		}
 
 		$deprecations = [];
@@ -258,26 +263,26 @@ final class Latte3Compiler
 		// Engine::generate() names the class by its configuration hash; the analysis needs the caller's name.
 		$hashedClass = $engine->getTemplateClass($templateName);
 		if (strpos($code, $hashedClass) === false) {
-			throw new LogicException("Generated code does not declare the expected class $hashedClass.");
+			// @codeCoverageIgnoreStart Engine::generate() declares the class it names
+			throw new LogicException(
+				"Generated code does not declare the expected class $hashedClass.",
+			);
+			// @codeCoverageIgnoreEnd
 		}
 
 		return CompileResult::success(
 			str_replace($hashedClass, $className, $code),
 			$className,
 			array_merge($parsed->getDiagnostics(), $deprecations),
-			self::tagUses($engine, $parsed->getRecorder()),
+			self::tagUses($engine, $recorder),
 		);
 	}
 
 	/**
 	 * @return array<string, list<int>>
 	 */
-	private static function tagUses(Engine $engine, ?TagRecorder $recorder): array
+	private static function tagUses(Engine $engine, TagRecorder $recorder): array
 	{
-		if ($recorder === null) {
-			return [];
-		}
-
 		$core = [];
 		foreach ((new Engine())->getExtensions() as $extension) {
 			foreach ($extension->getTags() as $name => $_) {
@@ -384,7 +389,7 @@ final class Latte3Compiler
 
 		foreach ($harvested->getExtensions() as $extension) {
 			if (!$extension instanceof Extension) {
-				continue;
+				continue; // @codeCoverageIgnore the Latte 3 engine reader harvests Extension instances
 			}
 
 			$class = get_class($extension);

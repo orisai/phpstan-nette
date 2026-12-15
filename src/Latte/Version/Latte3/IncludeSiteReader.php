@@ -78,7 +78,7 @@ final class IncludeSiteReader
 		$span = $record->measureNameExpression(self::prefixFor($node));
 		$word = SourceText::slice($source, $span) ?? self::printedName($node);
 		if ($word === null) {
-			return null;
+			return null; // @codeCoverageIgnore the name of a tag Latte parsed is measured
 		}
 
 		if ($node instanceof IncludeBlockNode && $node->from !== null) {
@@ -194,6 +194,7 @@ final class IncludeSiteReader
 		};
 	}
 
+	/** @codeCoverageIgnore the fallback of a name measureNameExpression() always measures */
 	private static function printedName(Node $node): ?string
 	{
 		$expression = self::nameExpression($node);
@@ -201,6 +202,7 @@ final class IncludeSiteReader
 		return $expression === null ? null : $expression->print(new PrintContext());
 	}
 
+	/** @codeCoverageIgnore the fallback of a name measureNameExpression() always measures */
 	private static function nameExpression(Node $node): ?ExpressionNode
 	{
 		if ($node instanceof IncludeFileNode || $node instanceof ImportNode || $node instanceof SandboxNode) {

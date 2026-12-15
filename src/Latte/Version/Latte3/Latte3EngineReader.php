@@ -85,7 +85,7 @@ final class Latte3EngineReader implements LatteEngineReader
 	{
 		$executor = self::privateValue(Engine::class, 'filters', $engine);
 		if (!$executor instanceof FilterExecutor) {
-			return null;
+			return null; // @codeCoverageIgnore Engine::$filters is a FilterExecutor
 		}
 
 		if (self::privateValue(FilterExecutor::class, '_dynamic', $executor) === []) {

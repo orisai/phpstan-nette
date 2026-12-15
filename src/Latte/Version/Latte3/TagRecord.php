@@ -95,7 +95,7 @@ final class TagRecord
 		$stream = $this->tag->parser->stream;
 		$save = $stream->getIndex();
 		while (!$stream->is(Token::End)) {
-			$stream->consume();
+			$stream->consume(); // @codeCoverageIgnore Latte consumes a tag's arguments up to the End token
 		}
 
 		$end = $this->offsetOf($stream->peek());
@@ -120,15 +120,15 @@ final class TagRecord
 			$stream->seek(0);
 			$prefix($parser);
 			if ($parser->isEnd()) {
-				return null;
+				return null; // @codeCoverageIgnore the replayed grammar of a parsed tag reaches its name
 			}
 
 			$start = $this->offsetOf($stream->peek());
 			$parser->parseUnquotedStringOrExpression();
 
 			return [$start, $this->offsetOf($stream->peek())];
-		} catch (CompileException $e) {
-			return null;
+		} catch (CompileException $e) { // @codeCoverageIgnore the replayed grammar of a parsed tag parses
+			return null; // @codeCoverageIgnore the replayed grammar of a parsed tag parses
 		} finally {
 			$stream->seek($save);
 		}
@@ -141,7 +141,9 @@ final class TagRecord
 	private function offsetOf(?Token $token): int
 	{
 		if ($token === null || $token->position === null) {
+			// @codeCoverageIgnoreStart a lexer token carries its position
 			throw new LogicException('A lexer token carries its position.');
+			// @codeCoverageIgnoreEnd
 		}
 
 		return $token->position->offset;

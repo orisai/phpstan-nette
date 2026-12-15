@@ -65,7 +65,11 @@ final class LatteVersionAdapterFactory
 
 		$adapter = (new ReflectionMethod(self::LATTE3_ADAPTER_CLASS, 'create'))->invoke(null, $family, $collaborators);
 		if (!$adapter instanceof LatteVersionAdapter) {
-			throw new LogicException('Latte 3 adapter factory must return a LatteVersionAdapter.');
+			// @codeCoverageIgnoreStart Latte3Adapter::create() returns one
+			throw new LogicException(
+				'Latte 3 adapter factory must return a LatteVersionAdapter.',
+			);
+			// @codeCoverageIgnoreEnd
 		}
 
 		return $adapter;
@@ -79,7 +83,11 @@ final class LatteVersionAdapterFactory
 
 		$reader = (new ReflectionMethod(self::LATTE3_ENGINE_READER_CLASS, 'create'))->invoke(null);
 		if (!$reader instanceof LatteEngineReader) {
-			throw new LogicException('Latte 3 engine reader must be a LatteEngineReader.');
+			// @codeCoverageIgnoreStart Latte3EngineReader::create() returns one
+			throw new LogicException(
+				'Latte 3 engine reader must be a LatteEngineReader.',
+			);
+			// @codeCoverageIgnoreEnd
 		}
 
 		return $reader;

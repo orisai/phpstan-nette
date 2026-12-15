@@ -37,13 +37,13 @@ final class TypeCapturingParsers
 	 */
 	public function getTags(): array
 	{
-		return [
+		return [ // @codeCoverageIgnore pcov records only the closures of this array
 			'varType' => fn (Tag $tag): Node => $this->varType($tag),
 			'templateType' => fn (Tag $tag): Node => $this->templateType($tag),
 			'parameters' => fn (Tag $tag): Node => $this->parameters($tag),
 			'var' => fn (Tag $tag): Node => $this->var($tag),
 			'default' => fn (Tag $tag): Node => $this->var($tag),
-		];
+		]; // @codeCoverageIgnore pcov records only the closures of this array
 	}
 
 	/**
@@ -188,7 +188,9 @@ final class TypeCapturingParsers
 	{
 		$next = self::positionOf($tag->parser->stream->peek());
 		if ($default->position === null || $next === null) {
+			// @codeCoverageIgnoreStart a parsed default and the End token carry positions
 			return $default->print(new PrintContext());
+			// @codeCoverageIgnoreEnd
 		}
 
 		return trim(
@@ -209,7 +211,7 @@ final class TypeCapturingParsers
 		$text = $tag->parser->text;
 		$first = self::positionOf($tag->parser->stream->peek());
 		if ($first === null) {
-			return 0;
+			return 0; // @codeCoverageIgnore a tag's stream ends with a positioned End token
 		}
 
 		return $first->offset - (strlen($text) - strlen(ltrim($text)));
@@ -220,7 +222,7 @@ final class TypeCapturingParsers
 		$fromPosition = self::positionOf($from);
 		$toPosition = self::positionOf($to);
 		if ($fromPosition === null || $toPosition === null) {
-			return '';
+			return ''; // @codeCoverageIgnore a tag's stream ends with a positioned End token
 		}
 
 		return trim(

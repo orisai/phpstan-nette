@@ -117,7 +117,7 @@ final class EventDeclarationScanner
 					$name = $node->declaration->getVariable();
 					$type = $node->declaration->getType();
 					if ($name === null || $type === null) {
-						break;
+						break; // @codeCoverageIgnore a captured {varType} carries its name and type
 					}
 
 					if ($inHead) {
@@ -235,7 +235,7 @@ final class EventDeclarationScanner
 		$defaults = [];
 		foreach ($block->parameters as $parameter) {
 			if (!is_string($parameter->var->name)) {
-				continue;
+				continue; // @codeCoverageIgnore Latte parses a parameter only as a named variable
 			}
 
 			$name = $parameter->var->name;

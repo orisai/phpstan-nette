@@ -50,7 +50,11 @@ final class TagRecorder
 		foreach ($parsers as $name => $info) {
 			$subject = $info instanceof stdClass ? $info->subject : $info;
 			if (!is_callable($subject)) {
-				throw new LogicException("Tag parser for {$name} is not callable.");
+				// @codeCoverageIgnoreStart Latte's extensions register callables
+				throw new LogicException(
+					"Tag parser for {$name} is not callable.",
+				);
+				// @codeCoverageIgnoreEnd
 			}
 
 			$closure = $this->isGenerator($subject) ? $this->wrapGenerator($subject) : $this->wrapPlain($subject);
@@ -106,7 +110,11 @@ final class TagRecorder
 			$this->enter($tag);
 			$generator = $inner($tag, $parser);
 			if (!$generator instanceof Generator) {
-				throw new LogicException("Tag parser for {$tag->name} was expected to return a Generator.");
+				// @codeCoverageIgnoreStart a generator function returns a Generator
+				throw new LogicException(
+					"Tag parser for {$tag->name} was expected to return a Generator.",
+				);
+				// @codeCoverageIgnoreEnd
 			}
 
 			$record = new TagRecord($tag);

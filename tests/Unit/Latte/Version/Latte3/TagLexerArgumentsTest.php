@@ -46,6 +46,14 @@ final class TagLexerArgumentsTest extends BaseTestCase
 		self::assertSame([], TagLexerArguments::parse(''));
 	}
 
+	public function testAnEmptyArgumentAndANonLiteralTokenClassifyAsNothing(): void
+	{
+		self::assertSame(
+			[[null, '', false, null, null], [null, 'CONSTANT', false, null, null], ['a', 'PHP_EOL', false, null, null]],
+			self::describe(TagLexerArguments::parse(' , CONSTANT, a: PHP_EOL')),
+		);
+	}
+
 	/**
 	 * @param list<TagArgument> $args
 	 * @return list<array{string|null, string, bool, string|null, string|null}>
