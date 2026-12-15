@@ -985,7 +985,12 @@ final class RenderFactsAssembler
 			$readSet[] = $file;
 		}
 
-		$node = $this->summaries->methodNodesByLine($file)[$line] ?? null;
+		$node = $this->summaries->methodNode(
+			$file,
+			$line,
+			CallResolver::bodyName($method),
+			$method->getDeclaringClass()->getName(),
+		);
 		$return = $node !== null && $node->stmts !== null && count($node->stmts) === 1 ? $node->stmts[0] : null;
 		if (!$return instanceof Return_ || $return->expr === null) {
 			return null;

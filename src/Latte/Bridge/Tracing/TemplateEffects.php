@@ -1150,7 +1150,12 @@ final class TemplateEffects
 			return null;
 		}
 
-		$node = $this->summaries->methodNodesByLine($file)[$startLine] ?? null;
+		$node = $this->summaries->methodNode(
+			$file,
+			$startLine,
+			CallResolver::bodyName($method),
+			$method->getDeclaringClass()->getName(),
+		);
 		if ($node === null) {
 			return null;
 		}
@@ -1511,7 +1516,12 @@ final class TemplateEffects
 			return null;
 		}
 
-		$method = $this->summaries->methodNodesByLine($file)[$startLine] ?? null;
+		$method = $this->summaries->methodNode(
+			$file,
+			$startLine,
+			CallResolver::bodyName($target),
+			$target->getDeclaringClass()->getName(),
+		);
 		if ($method === null || $method->stmts === null) {
 			return null;
 		}

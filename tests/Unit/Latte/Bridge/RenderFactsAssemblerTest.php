@@ -84,6 +84,11 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\NamespacedBaseControlD
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\NonTemplateIshGetTemplateFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\NonTemplateIshOwnCreateTemplatePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\NonTemplateIshOwnGetTemplatePresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies\OneLineFactoryControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies\OneLineParametersControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies\OneLinePathControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies\OneLinePromoted;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies\OneLineWiringPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineClosureControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OverwriteOrderViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ParentCreateTemplateConventionFixture;
@@ -144,6 +149,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Outside\NamespacedBaseCont
 use function array_column;
 use function array_keys;
 use function array_map;
+use function array_slice;
 use function array_unique;
 use function array_values;
 use function basename;
@@ -1402,6 +1408,57 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		self::assertSame(
 			['label' => ['always' => true, 'type' => "'captured'", 'reason' => null]],
 			$facts->getRenderContexts()[0]->getVariables(),
+		);
+	}
+
+	public function testAMethodReturningTheTemplateFileIsReadFromItsOwnBodyOfALineHoldingAnotherOne(): void
+	{
+		$facts = $this->walk()->factsFor(OneLinePathControl::class)->toArray();
+
+		self::assertSame('App/OneLineBodies/own.latte', $facts['renderContexts'][0]['file']);
+		self::assertSame(
+			['' => [['path' => 'App/OneLineBodies/own.latte', 'exists' => true, 'chosen' => true, 'kind' => 'convention']]],
+			$facts['discovery']['viewCandidates'] ?? null,
+		);
+	}
+
+	public function testAMethodReturningTheParametersIsReadFromItsOwnBodyOfALineHoldingAnotherOne(): void
+	{
+		$facts = $this->walk()->factsFor(OneLineParametersControl::class);
+
+		self::assertSame(
+			['own' => ['always' => true, 'type' => '1', 'reason' => null]],
+			$facts->getRenderContexts()[0]->getVariables(),
+		);
+	}
+
+	public function testAStaticMethodCreatingItsClassIsReadFromItsOwnBodyOfALineHoldingAnotherOne(): void
+	{
+		$facts = $this->walk()->factsFor(OneLineFactoryControl::class);
+
+		self::assertSame(['made'], array_keys($facts->getRenderContexts()[0]->getVariables()));
+	}
+
+	/**
+	 * @requires PHP >= 8.0
+	 */
+	public function testAConstructorPromotingTheTemplateIsReadFromItsOwnBodyOfALineHoldingAnotherOne(): void
+	{
+		$openings = $this->walk()->factsFor(OneLinePromoted::class)->toArray()['renderContexts'][0]['openings'];
+
+		self::assertSame(
+			[['type' => 'filter', 'reason' => 'replaced', 'method' => OneLinePromoted::class . '::__construct()']],
+			array_slice($openings, 0, 1),
+		);
+	}
+
+	public function testAFactoryWiringAFormCallbackIsReadFromItsOwnBodyOfALineHoldingAnotherOne(): void
+	{
+		$facts = $this->walk()->factsFor(OneLineWiringPresenter::class);
+
+		self::assertSame(
+			[[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SIGNAL, MutationFact::EFFECTIVE_YES, 13, 'saved']],
+			self::mutationTuples($facts->getMutations()),
 		);
 	}
 

@@ -15102,6 +15102,1150 @@
         "lifecycleTraced": false,
         "unsentSetups": []
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineAnonymousFilterControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineAnonymousFilterControl.php",
+                    "line": 17
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineAnonymousFilterControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/OneLineBodies/empty.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": {
+            "own": {
+                "name": "own",
+                "kind": "stub",
+                "target": "static function (int $i): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::untypedFilter(); return $ʟ_filterResult; }",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineAnonymousFilterControl.php",
+                        "line": 16
+                    }
+                ]
+            }
+        },
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineAnonymousFilterControl::render()",
+                "view": null,
+                "file": "App/OneLineBodies/empty.latte",
+                "conventional": false,
+                "filters": {
+                    "own": {
+                        "always": true,
+                        "fact": {
+                            "name": "own",
+                            "kind": "stub",
+                            "target": "static function (int $i): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::untypedFilter(); return $ʟ_filterResult; }",
+                            "contentAware": false,
+                            "certainty": "happens",
+                            "sites": [
+                                {
+                                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineAnonymousFilterControl.php",
+                                    "line": 16
+                                }
+                            ]
+                        },
+                        "reason": null
+                    }
+                },
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineAnonymousFilterControl.php",
+                    "line": 17,
+                    "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineAnonymousFilterControl"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineFactoryControl": {
+        "assignments": {
+            "made": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFactoryControl.php",
+                        "line": 19
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFactoryControl.php",
+                    "line": 16
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFactoryControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/OneLineBodies/empty.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineFactoryControl::render()",
+                "view": null,
+                "file": "App/OneLineBodies/empty.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "made": {
+                        "always": false,
+                        "type": "1",
+                        "reason": "in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineFactoryControl::create(), which no lifecycle path of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineFactoryControl calls"
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFactoryControl.php",
+                    "line": 16,
+                    "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineFactoryControl"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineFactoryDecoy": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFactoryControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineFilterControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFilterControl.php",
+                    "line": 17
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFilterControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/OneLineBodies/empty.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": {
+            "own": {
+                "name": "own",
+                "kind": "stub",
+                "target": "static function (int $i): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::untypedFilter(); return $ʟ_filterResult; }",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFilterControl.php",
+                        "line": 16
+                    }
+                ]
+            }
+        },
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineFilterControl::render()",
+                "view": null,
+                "file": "App/OneLineBodies/empty.latte",
+                "conventional": false,
+                "filters": {
+                    "own": {
+                        "always": true,
+                        "fact": {
+                            "name": "own",
+                            "kind": "stub",
+                            "target": "static function (int $i): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::untypedFilter(); return $ʟ_filterResult; }",
+                            "contentAware": false,
+                            "certainty": "happens",
+                            "sites": [
+                                {
+                                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFilterControl.php",
+                                    "line": 16
+                                }
+                            ]
+                        },
+                        "reason": null
+                    }
+                },
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFilterControl.php",
+                    "line": 17,
+                    "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineFilterControl"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineFilterDecoy": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFilterControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineFilterTraitDecoy": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFilterTrait.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineParametersControl": {
+        "assignments": {
+            "own": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineParametersControl.php",
+                        "line": 16
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineParametersControl.php",
+                    "line": 16
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineParametersControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/OneLineBodies/empty.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineParametersControl::render()",
+                "view": null,
+                "file": "App/OneLineBodies/empty.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "own": {
+                        "always": true,
+                        "type": "1",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineParametersControl.php",
+                    "line": 16,
+                    "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineParametersControl"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineParametersDecoy": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineParametersControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePathControl": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLinePathControl.php",
+                    "line": 16
+                },
+                "phase": "render",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLinePathControl.php",
+                    "line": 17
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLinePathControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "render",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/OneLineBodies/own.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "convention"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/own.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePathControl::render()",
+                "view": null,
+                "file": "App/OneLineBodies/own.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLinePathControl.php",
+                    "line": 17,
+                    "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePathControl"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePathDecoy": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLinePathControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePromoted": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLinePromoted.php",
+                    "line": 12
+                },
+                "phase": "outside",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "genericBinding",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLinePromoted.php",
+                    "line": 13
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLinePromoted.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "outside",
+                "effectiveness": "yes",
+                "line": 12,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/OneLineBodies/empty.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePromoted::show()",
+                "view": null,
+                "file": "App/OneLineBodies/empty.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [
+                    {
+                        "type": "filter",
+                        "reason": "replaced",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePromoted::__construct()"
+                    },
+                    {
+                        "type": "function",
+                        "reason": "replaced",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePromoted::__construct()"
+                    },
+                    {
+                        "type": "tag",
+                        "reason": "replaced",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePromoted::__construct()"
+                    },
+                    {
+                        "type": "variable",
+                        "reason": "replaced",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePromoted::__construct()"
+                    }
+                ],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLinePromoted.php",
+                    "line": 13,
+                    "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePromoted"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLinePromotedDecoy": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLinePromoted.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineTraitFilterControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineTraitFilterControl.php",
+                    "line": 19
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineFilterTrait.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineTraitFilterControl.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/OneLineBodies/empty.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/empty.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": {
+            "own": {
+                "name": "own",
+                "kind": "stub",
+                "target": "static function (int $i): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::untypedFilter(); return $ʟ_filterResult; }",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineTraitFilterControl.php",
+                        "line": 18
+                    }
+                ]
+            }
+        },
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineTraitFilterControl::render()",
+                "view": null,
+                "file": "App/OneLineBodies/empty.latte",
+                "conventional": false,
+                "filters": {
+                    "own": {
+                        "always": true,
+                        "fact": {
+                            "name": "own",
+                            "kind": "stub",
+                            "target": "static function (int $i): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \\OriPhpstan\\Nette\\Latte\\Runtime\\Helpers::untypedFilter(); return $ʟ_filterResult; }",
+                            "contentAware": false,
+                            "certainty": "happens",
+                            "sites": [
+                                {
+                                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineTraitFilterControl.php",
+                                    "line": 18
+                                }
+                            ]
+                        },
+                        "reason": null
+                    }
+                },
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineTraitFilterControl.php",
+                    "line": 19,
+                    "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineTraitFilterControl"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineWiringDecoy": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": null,
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineWiringPresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": null,
+        "createTemplateControl": null,
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineWiringPresenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineWiringPresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "saved": {
+                "name": "saved",
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLineBodies/OneLineWiringPresenter.php",
+                        "line": 13
+                    }
+                ],
+                "sources": [
+                    {
+                        "kind": "setView",
+                        "phase": "signal",
+                        "effectiveness": "yes",
+                        "line": 13,
+                        "argument": "saved"
+                    }
+                ]
+            }
+        },
+        "mutations": [
+            {
+                "kind": "setView",
+                "phase": "signal",
+                "effectiveness": "yes",
+                "line": 13,
+                "argument": "saved"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "saved": []
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineWiringPresenter",
+                    "line": null
+                }
+            ],
+            "missing": [],
+            "existenceSet": [],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "an action of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineBodies\\OneLineWiringPresenter no method or template names (view 'saved')",
+                "view": "saved",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": null,
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLineClosureControl": {
         "assignments": {
             "label": {

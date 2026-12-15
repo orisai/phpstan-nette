@@ -7,22 +7,27 @@ use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Graph\ClosureScope;
 use OriPhpstan\Nette\Forms\Support\BoundedMap;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\Stmt\Trait_;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ExtendedMethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
 use function array_key_first;
+use function array_shift;
 use function count;
 use function in_array;
 use function is_array;
 use function is_file;
 use function spl_object_id;
 use function strncmp;
+use function strpos;
+use function strtolower;
 use function substr;
 use function token_get_all;
 use const T_COMMENT;
@@ -221,15 +226,52 @@ final class CalleeShapeResolver
 			return null;
 		}
 
+		$name = strtolower(self::bodyName($native));
+		$owner = strtolower($native->getDeclaringClass()->getName());
+		$found = null;
+		$candidates = 0;
 		foreach ($this->fileClasses($file) as $class) {
+			$className = DeclaredNames::ofClass($class);
 			foreach ($class->getMethods() as $method) {
-				if ($method->getStartLine() === $startLine) {
+				if ($method->getStartLine() !== $startLine || $method->name->toLowerString() !== $name) {
+					continue;
+				}
+
+				if ($className !== null && strtolower($className) === $owner) {
 					return $method;
+				}
+
+				if ($className === null || $class instanceof Trait_) {
+					$found = $method;
+					$candidates++;
 				}
 			}
 		}
 
-		return null;
+		return $candidates === 1 ? $found : null;
+	}
+
+	/**
+	 * The name the method's body is declared under: a trait's method, not the alias the class takes it as.
+	 */
+	private static function bodyName(ReflectionMethod $method): string
+	{
+		$name = $method->getName();
+		$queue = [$method->getDeclaringClass()];
+		while ($queue !== []) {
+			$class = array_shift($queue);
+			$original = $class->getTraitAliases()[$name] ?? null;
+			if ($original !== null) {
+				$separator = strpos($original, '::');
+				$name = $separator === false ? $original : substr($original, $separator + 2);
+			}
+
+			foreach ($class->getTraits() as $trait) {
+				$queue[] = $trait;
+			}
+		}
+
+		return $name;
 	}
 
 	/**

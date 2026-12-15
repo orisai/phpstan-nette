@@ -3179,11 +3179,6 @@
 			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:221-221"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::methodNode#ba19b1095b~2",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:232-232"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::recorder#c1e11f0254",
 			"class": "unclassified",
 			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:63-63"
@@ -7263,14 +7258,6 @@
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::resolve#5f83c8b07f",
 			"class": "missing-test",
-			"reason": "resolve(): a local assigned `new $class` (or `new class {}`) used as a receiver/locator argument",
-			"effort": "S",
-			"priority": 2,
-			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:207-207"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::resolve#5f83c8b07f~2",
-			"class": "missing-test",
 			"reason": "resolve(): `Foo::UNKNOWN` (class has no such constant) assigned to a local typed as an argument",
 			"effort": "S",
 			"priority": 2,
@@ -7751,14 +7738,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:431-431"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::newTemplateClass#803746c15f",
-			"class": "missing-test",
-			"reason": "newTemplateClass(): `$t = new $class()` (dynamic class) in a traced body",
-			"effort": "S",
-			"priority": 2,
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:2215-2215"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::objectParameters#8bbe62bdd2",

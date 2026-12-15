@@ -1633,7 +1633,12 @@ final class RenderContextTracer
 		$constructor = $class->getNativeReflection()->getConstructor();
 		$file = $constructor === null ? false : $constructor->getFileName();
 		$line = $constructor === null ? false : $constructor->getStartLine();
-		$node = $file === false || $line === false ? null : $this->summaries->methodNodesByLine($file)[$line] ?? null;
+		$node = $constructor === null || $file === false || $line === false ? null : $this->summaries->methodNode(
+			$file,
+			$line,
+			CallResolver::bodyName($constructor),
+			$constructor->getDeclaringClass()->getName(),
+		);
 		if ($constructor === null || $node === null) {
 			return null;
 		}
@@ -1659,7 +1664,12 @@ final class RenderContextTracer
 	{
 		$file = $method->getFileName();
 		$line = $method->getStartLine();
-		$node = $file === false || $line === false ? null : $this->summaries->methodNodesByLine($file)[$line] ?? null;
+		$node = $file === false || $line === false ? null : $this->summaries->methodNode(
+			$file,
+			$line,
+			CallResolver::bodyName($method),
+			$method->getDeclaringClass()->getName(),
+		);
 		if ($node === null) {
 			return false;
 		}

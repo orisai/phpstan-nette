@@ -25,6 +25,9 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\OpenFilterCont
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\RenderFileControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\TryFilterControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\UnrelatedFilterControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies\OneLineAnonymousFilterControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies\OneLineFilterControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies\OneLineTraitFilterControl;
 use function array_keys;
 use function basename;
 use function dirname;
@@ -114,6 +117,29 @@ final class RenderFactsAssemblerFilterTest extends PHPStanTestCase
 				'static' => ['static', self::Helpers . '::email', false, Certainty::HAPPENS],
 			],
 			self::describe($facts),
+		);
+	}
+
+	/**
+	 * @return iterable<string, array{class-string}>
+	 */
+	public static function provideOneLineFilterControls(): iterable
+	{
+		yield 'another class on the line' => [OneLineFilterControl::class];
+		yield 'a trait and a class on the line' => [OneLineTraitFilterControl::class];
+		yield 'an anonymous class on the line' => [OneLineAnonymousFilterControl::class];
+	}
+
+	/**
+	 * @param class-string $control
+	 *
+	 * @dataProvider provideOneLineFilterControls
+	 */
+	public function testAMethodFilterIsTypedByItsOwnBodyOfALineHoldingAnotherOfItsName(string $control): void
+	{
+		self::assertSame(
+			['own' => ['stub', 'static function (int $i): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \OriPhpstan\Nette\Latte\Runtime\Helpers::untypedFilter(); return $ʟ_filterResult; }', false, Certainty::HAPPENS]],
+			self::describe($this->walk()->factsFor($control)),
 		);
 	}
 

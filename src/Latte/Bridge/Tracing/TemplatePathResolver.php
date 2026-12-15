@@ -533,7 +533,12 @@ final class TemplatePathResolver
 			return [null];
 		}
 
-		$method = $this->summaries->methodNodesByLine($file)[$startLine] ?? null;
+		$method = $this->summaries->methodNode(
+			$file,
+			$startLine,
+			CallResolver::bodyName($target),
+			$target->getDeclaringClass()->getName(),
+		);
 		$key = $file . ':' . $startLine;
 		if ($method === null || $method->stmts === null || isset($stack[$key])) {
 			return [null];

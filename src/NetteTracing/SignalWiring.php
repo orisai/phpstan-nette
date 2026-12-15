@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\NetteTracing;
 
+use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Summary\BodyCollector;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\Summary\MethodSummary;
@@ -163,7 +164,12 @@ final class SignalWiring implements BodyCollector
 				continue;
 			}
 
-			$node = $this->summaries->methodNodesByLine($file)[$line] ?? null;
+			$node = $this->summaries->methodNode(
+				$file,
+				$line,
+				CallResolver::bodyName($method),
+				$method->getDeclaringClass()->getName(),
+			);
 			if ($node === null || isset($seen[spl_object_id($node)])) {
 				continue;
 			}

@@ -9,6 +9,7 @@ use Nette\Utils\Json;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryResolver;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
+use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\NodeFinder;
@@ -145,8 +146,9 @@ final class RenderFactsSnapshotTest extends PHPStanTestCase
 				$this->parser('currentPhpVersionRichParser')->parseFile((string) $file),
 				Class_::class,
 			) as $class) {
-				if ($class->namespacedName !== null) {
-					$names[$class->namespacedName->toString()] = true;
+				$name = DeclaredNames::ofClass($class);
+				if ($name !== null) {
+					$names[$name] = true;
 				}
 			}
 		}

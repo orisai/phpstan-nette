@@ -155,6 +155,11 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 		]);
 	}
 
+	public function testAnOverrideOfCloneIsReadFromItsOwnBodyOfALineHoldingAnotherOne(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneOneLine.php'], []);
+	}
+
 	public function testAControlIsCertainWhereTheTraceProvesAFormAttachedAtTheClone(): void
 	{
 		$certain = static fn (string $class): string => sprintf(

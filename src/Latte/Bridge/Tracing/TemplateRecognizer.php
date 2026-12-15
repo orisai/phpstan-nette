@@ -468,7 +468,12 @@ final class TemplateRecognizer
 
 		$line = $native->getStartLine();
 		$node = $file !== false && $line !== false && $this->boundary->isFirstParty($file)
-			? $this->summaries->methodNodesByLine($file)[$line] ?? null
+			? $this->summaries->methodNode(
+				$file,
+				$line,
+				CallResolver::bodyName($native),
+				$native->getDeclaringClass()->getName(),
+			)
 			: null;
 		$declaringName = $method->getDeclaringClass()->getName();
 		$declaring = $this->hasClass($declaringName) ? $this->reflectionProvider->getClass($declaringName) : $class;

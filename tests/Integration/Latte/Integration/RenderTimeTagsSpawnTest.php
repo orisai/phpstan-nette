@@ -84,6 +84,48 @@ PHP);
 		self::assertSame($expected, $this->analyse());
 	}
 
+	public function testAnExtensionIsReadFromItsOwnGetterOfALineHoldingAnotherOne(): void
+	{
+		if (!InstalledVersionsGuard::satisfies('latte/latte', '>=3.0')) {
+			self::markTestSkipped('Latte 3 extensions.');
+		}
+
+		$this->project->write('src/Mails.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Mails
+{
+
+	public function known(): string
+	{
+		$latte = new Latte\Engine();
+		$latte->addExtension(new OwnExtension());
+
+		return $latte->renderToString(__DIR__ . '/known.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/OwnExtension.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class OwnExtension extends Latte\Extension
+{
+
+	public static function create(Latte\Compiler\Tag $tag): Latte\Compiler\Node
+	{
+		return new Latte\Compiler\Nodes\NopNode();
+	}
+
+	public function getTags(): array { return ['own' => [self::class, 'create']]; } } final class DecoyExtension extends Latte\Extension { public function getTags(): array { return ['decoy' => [OwnExtension::class, 'create']]; } }
+
+PHP);
+		$this->project->write('src/known.latte', "{own}\n");
+
+		self::assertSame([], $this->analyse());
+	}
+
 	private static function latte2Mails(): string
 	{
 		return <<<'PHP'
