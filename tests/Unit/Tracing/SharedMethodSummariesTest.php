@@ -7,7 +7,6 @@ use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Testing\PHPStanTestCase;
 use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
-use function array_key_first;
 
 final class SharedMethodSummariesTest extends PHPStanTestCase
 {
@@ -32,11 +31,11 @@ final class SharedMethodSummariesTest extends PHPStanTestCase
 		$summaries = self::getContainer()->getService('orisai.trace.methodSummaries');
 		self::assertInstanceOf(MethodSummaries::class, $summaries);
 
-		$node = $summaries->methodNodesByLine(__DIR__ . '/Fixtures/ComposerBase.php');
-		self::assertNotSame([], $node);
-		$first = $node[array_key_first($node)];
+		$nodes = $summaries->methodNodes(__DIR__ . '/Fixtures/ComposerBase.php');
+		self::assertNotSame([], $nodes);
+		[$first] = $nodes[0];
 		self::assertSame($summaries->of($first), $summaries->of($first));
-		self::assertSame($node, $summaries->methodNodesByLine(__DIR__ . '/Fixtures/ComposerBase.php'));
+		self::assertSame($nodes, $summaries->methodNodes(__DIR__ . '/Fixtures/ComposerBase.php'));
 	}
 
 	public function testAReleaseForgetsTheSummariesAndKeepsTheParseWithinTheLimits(): void
@@ -44,13 +43,13 @@ final class SharedMethodSummariesTest extends PHPStanTestCase
 		$summaries = self::getContainer()->getService('orisai.trace.methodSummaries');
 		self::assertInstanceOf(MethodSummaries::class, $summaries);
 
-		$nodes = $summaries->methodNodesByLine(__DIR__ . '/Fixtures/ComposerBase.php');
+		$nodes = $summaries->methodNodes(__DIR__ . '/Fixtures/ComposerBase.php');
 		self::assertNotSame([], $nodes);
-		$first = $nodes[array_key_first($nodes)];
+		[$first] = $nodes[0];
 		$summary = $summaries->of($first);
 		$summaries->release();
 
-		self::assertSame($nodes, $summaries->methodNodesByLine(__DIR__ . '/Fixtures/ComposerBase.php'));
+		self::assertSame($nodes, $summaries->methodNodes(__DIR__ . '/Fixtures/ComposerBase.php'));
 		self::assertNotSame($summary, $summaries->of($first));
 	}
 

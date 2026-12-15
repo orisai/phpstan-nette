@@ -86,7 +86,7 @@ final class ForeignParserTest extends PHPStanTestCase
 		$summaries = new MethodSummaries($this->parser('currentPhpVersionRichParser'));
 		$file = __DIR__ . '/../../../Tracing/Fixtures/broken-source.txt';
 
-		self::assertSame([], $summaries->methodNodesByLine($file));
+		self::assertSame([], $summaries->methodNodes($file));
 		self::assertNull($summaries->methodNode($file, 5, 'render', 'Broken'));
 		self::assertNull($summaries->scriptNode($file));
 	}

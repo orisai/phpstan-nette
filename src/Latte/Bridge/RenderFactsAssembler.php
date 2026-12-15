@@ -593,7 +593,7 @@ final class RenderFactsAssembler
 	private function callsAndInstantiations(string $file): array
 	{
 		$methods = [];
-		foreach ($this->summaries->methodNodesByLine($file) as $method) {
+		foreach ($this->summaries->methodNodes($file) as [$method]) {
 			$calls = [];
 			$news = [];
 			foreach ((new NodeFinder())->find(

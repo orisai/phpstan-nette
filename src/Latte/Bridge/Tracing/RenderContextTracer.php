@@ -1703,7 +1703,7 @@ final class RenderContextTracer
 		}
 
 		$name = strtolower($method->getName());
-		foreach ($this->summaries->methodNodesByLine($file) as $node) {
+		foreach ($this->summaries->methodNodes($file) as [$node]) {
 			$referenced = (new NodeFinder())->findFirst(
 				$node->stmts ?? [],
 				static fn (Node $candidate): bool => ($candidate instanceof String_

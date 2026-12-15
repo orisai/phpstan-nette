@@ -754,7 +754,7 @@ final class AssignedValueTyper
 		$closure = $frame->getNode();
 		$file = $frame->getFile();
 		$bodies = [];
-		foreach ($this->summaries->methodNodesByLine($file) as $method) {
+		foreach ($this->summaries->methodNodes($file) as [$method]) {
 			$bodies[] = [$method, $method->name->toString()];
 		}
 

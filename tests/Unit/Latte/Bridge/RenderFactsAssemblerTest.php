@@ -137,6 +137,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnresolvableRhsPresent
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\VendorSurfaceDescendantFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\WiringPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureFactoryDefaultTemplate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\OneLineBodies\OneLineEngineRenderer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\OneLineBodies\OneLineFactoryControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\OneLineBodies\OneLineParametersControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\OneLineBodies\OneLinePathControl;
@@ -1462,6 +1463,13 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 			[[MutationFact::KIND_SET_VIEW, MutationFact::PHASE_SIGNAL, MutationFact::EFFECTIVE_YES, 13, 'saved']],
 			self::mutationTuples($facts->getMutations()),
 		);
+	}
+
+	public function testAnEngineCreatedInAMethodOfALineHoldingAnotherOneQualifiesItsClass(): void
+	{
+		$facts = $this->walk(null, 'OneLineBodies')->factsFor(OneLineEngineRenderer::class)->toArray();
+
+		self::assertSame('OneLineBodies/own.latte', $facts['renderContexts'][0]['file'] ?? null);
 	}
 
 	/**

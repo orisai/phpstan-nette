@@ -1437,6 +1437,44 @@ PHP);
 		);
 	}
 
+	public function testAMethodNamedByACallableOfALineHoldingAnotherMethodRunsFromOutsideToo(): void
+	{
+		$this->project->write('src/OneLineJob.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class OneLineJob
+{
+
+	protected function execute(): string
+	{
+		return $this->listener(['id' => 1]);
+	}
+
+	/** @return callable(array<string, mixed>): string */
+	protected function callback(): callable { return [$this, 'listener']; } protected function other(): void {}
+
+	/**
+	 * @param array<string, mixed> $data
+	 */
+	private function listener(array $data): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/listener.latte', $data);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/listener.latte', "{\$id->x}\n");
+
+		self::assertSame(
+			[
+				'listener.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $id might not be defined. | It is assigned when OneLineJob::execute() renders this template, but not when OneLineJob::listener() does.',
+				'listener.latte:1 property.nonObject Cannot access property $x on int.',
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testABlockExistenceCheckGuardsTheInclude(): void
 	{
 		$this->project->write('src/BlockControl.php', <<<'PHP'
