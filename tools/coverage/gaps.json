@@ -5638,36 +5638,6 @@
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:2737-2746"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::installEffects#5c0a84e13c",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:961-963"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::installEffects#5c0a84e13c~2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:969-971"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::installedMacros#0847224a28",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:987-987"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::installedMacros#0847224a28~2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:1003-1003"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::installedMacros#25a2bbd18b",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:1009-1024"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::installedMacros#ea35aaac11",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:996-996"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::isCreatedRenderer#9955f82ccb",
 			"class": "missing-test",
 			"reason": "isCreatedRenderer(): a static factory method where the holder may be an allocation of another class (`$x = $c ? new static : new Other`)",
@@ -5698,11 +5668,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:676-677"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::macroEffect#ea9a42677b",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:921-921"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::methodNode#535911aacc",
@@ -5912,11 +5877,6 @@
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:528-528"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::tagRegistrations#2c063acaa2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:816-816"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::tagRegistrations#80324ce05d",
 			"class": "missing-test",
 			"reason": "tagRegistrations(): `addExtension`/`addProvider`/`addMacro` on a receiver that is not a Latte engine (e.g. a template object or unknown service) in a traced body",
@@ -5931,11 +5891,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:878-878"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::tagRegistrations#f881dd6d83",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Tracing/TemplateEffects.php:851-854"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\TemplateEffects::value#0de731ea7b",
