@@ -799,6 +799,48 @@ final class PhpFactsCacheTest extends BaseTestCase
 		self::assertSame(1, $calls);
 	}
 
+	/**
+	 * @return iterable<string, array{string, mixed}>
+	 */
+	public function provideMalformedEnvelopeFields(): iterable
+	{
+		yield 'facts not an array' => ['facts', 'facts'];
+		yield 'existence set not an array' => ['existenceSet', null];
+		yield 'probe without a path' => ['existenceSet', [['kind' => DiscoveryFact::PROBE_FILE, 'result' => true]]];
+		yield 'absent classes not an array' => ['absentClasses', null];
+		yield 'read set hashes not an array' => ['readSetHashes', null];
+	}
+
+	/**
+	 * @param mixed $value
+	 *
+	 * @dataProvider provideMalformedEnvelopeFields
+	 */
+	public function testAnEnvelopeWithAMalformedFieldReadsAsStale(string $field, $value): void
+	{
+		$classFile = $this->writeFile('ClassFile.php', 'class-m-v1');
+		$facts = new PhpRenderFacts([], [], null, [], [$classFile]);
+		$calls = 0;
+		$compute = static function () use (&$calls, $facts): PhpRenderFacts {
+			$calls++;
+
+			return $facts;
+		};
+
+		$this->cache()->remember('App\\MalformedPresenter', $compute);
+		$this->cache()->remember('App\\MalformedPresenter', $compute);
+		self::assertSame(1, $calls);
+
+		$analysisCache = new LatteAnalysisCache($this->cacheDir(), 'testv1');
+		$envelope = $analysisCache->readContentAddressed('envelope', 'phpfacts|App\\MalformedPresenter');
+		self::assertNotNull($envelope);
+		$envelope[$field] = $value;
+		$analysisCache->writeContentAddressed('envelope', 'phpfacts|App\\MalformedPresenter', $envelope);
+
+		$this->cache()->remember('App\\MalformedPresenter', $compute);
+		self::assertSame(2, $calls);
+	}
+
 	public function testRememberNeverPersistsAnEmptyReadSet(): void
 	{
 		$emptyFacts = PhpRenderFacts::empty();

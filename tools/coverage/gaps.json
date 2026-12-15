@@ -5494,16 +5494,6 @@
 			"at": "src/Latte/Bridge/Callers/MethodCallIndex.php:776-781"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Callers\\MethodCallsValueExtension::keyFromResultCache#508f9cce77",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Callers/MethodCallsValueExtension.php:33-33"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Callers\\MethodCallsValueExtension::keyToResultCache#094e5f6c43",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/Callers/MethodCallsValueExtension.php:28-28"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Callers\\PossibleCallers::directSites#ca03a78d3e",
 			"class": "missing-test",
 			"reason": "A first-party `getMethods()` call whose receiver may be a ReflectionClass (`(new \\ReflectionClass($x))->getMethods()` or one on an untyped local) in a GenericRenderSpawnTest project.",
@@ -5858,31 +5848,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Pairing\\PairingJudge::resolvePrimary#5fb19bdb8f",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/Pairing/PairingJudge.php:210-210"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\PhpFactsCache::isFresh#41eb30f038",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/PhpFactsCache.php:245-245"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\PhpFactsCache::isFresh#41eb30f038~2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/PhpFactsCache.php:289-289"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\PhpFactsCache::isFresh#41eb30f038~3",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/PhpFactsCache.php:298-298"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\PhpFactsCache::isFresh#41eb30f038~4",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/PhpFactsCache.php:325-325"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\PhpFactsCache::isFresh#41eb30f038~5",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/PhpFactsCache.php:340-340"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\PhpRenderFacts::sortMutationsByLifecycle#6ae7b5da16",
@@ -7566,21 +7531,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Latte/Bridge/Tracing/TemplateRegistry.php:313-313"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\ValueDependencyLog::currentValue#e70dd2992a",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/ValueDependencyLog.php:124-125"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\ValueDependencyLog::isCurrent#f52867fbe8",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/ValueDependencyLog.php:90-90"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\ValueDependencyLog::isCurrent#f52867fbe8~2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/ValueDependencyLog.php:100-100"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Cache\\LatteAnalysisCache::acquireLock#620c52067e",
