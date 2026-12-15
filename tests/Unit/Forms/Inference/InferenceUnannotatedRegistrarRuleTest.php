@@ -83,4 +83,24 @@ final class InferenceUnannotatedRegistrarRuleTest extends InferenceRuleTest
 			. '; the registration is then visible only while this class stays inside the analysed paths.';
 	}
 
+	public function testAReplacedTraitMethodIsReportedOnlyForTheTraitThatWins(): void
+	{
+		$this->analyse(
+			[
+				__DIR__ . '/Fixtures/Rule/UnannotatedRegistrarChild.php',
+				__DIR__ . '/Fixtures/Rule/UnannotatedRegistrarTrait.php',
+				__DIR__ . '/Fixtures/Rule/UnannotatedRegistrarOtherTrait.php',
+			],
+			[
+				[
+					$this->expectedMessage(
+						'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\UnannotatedRegistrarOtherTrait::addShared()',
+						'name',
+					),
+					10,
+				],
+			],
+		);
+	}
+
 }

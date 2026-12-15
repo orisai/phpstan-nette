@@ -75,7 +75,7 @@ final class UnannotatedRegistrarRule implements Rule
 		$classReflection = $scope->isInClass() ? $scope->getClassReflection() : null;
 		// A trait declares no receiver, so the container gate cannot apply; the using class's own methods are still reported.
 		if ($classReflection === null || $classReflection->isTrait()) {
-			return [];
+			return []; // @codeCoverageIgnore PHPStan analyses a method in its class, a trait's in the class using it
 		}
 
 		if (!(new ObjectType(NetteContainer::class))->isSuperTypeOf(
@@ -93,7 +93,7 @@ final class UnannotatedRegistrarRule implements Rule
 
 		$methodName = $node->name->toString();
 		if (!$classReflection->hasNativeMethod($methodName)) {
-			return [];
+			return []; // @codeCoverageIgnore PHPStan analyses only the trait methods the using class keeps
 		}
 
 		$parameter = $registration->getNameParameter();

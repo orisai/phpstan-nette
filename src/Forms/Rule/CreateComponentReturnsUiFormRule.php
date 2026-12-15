@@ -55,7 +55,7 @@ final class CreateComponentReturnsUiFormRule implements Rule
 		}
 
 		if (!$scope->isInClass()) {
-			return [];
+			return []; // @codeCoverageIgnore PHPStan analyses a class method in its class
 		}
 
 		$returnType = $scope->getClassReflection()

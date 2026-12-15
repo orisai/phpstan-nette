@@ -3300,11 +3300,6 @@
 			"at": "src/Forms/Rule/ControlExistence.php:68-68"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\CreateComponentReturnsUiFormRule::processNode#1191dc1f31",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/CreateComponentReturnsUiFormRule.php:58-58"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\Effects\\ScopedBodies::complete#47e2aa58b8",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/Effects/ScopedBodies.php:65-65"
@@ -3323,11 +3318,6 @@
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\Effects\\Selection::writes#e81ea172e1",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/Effects/Selection.php:125-125"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormAddsAnnotationRule::processNodeUntracked#e963866447",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormAddsAnnotationRule.php:78-78"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormExistencePendingJudgement::judge#8691cc41a1",
@@ -3377,16 +3367,6 @@
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\UnannotatedRegistrarRule::alreadyDeclared#dce48e5a94",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/UnannotatedRegistrarRule.php:134-135"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\UnannotatedRegistrarRule::processNodeUntracked#bc404c6324",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/UnannotatedRegistrarRule.php:78-78"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\UnannotatedRegistrarRule::processNodeUntracked#bc404c6324~2",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/UnannotatedRegistrarRule.php:96-96"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Shape\\ComponentShapeRenderer::acceptedLabel#0c6b71d546",

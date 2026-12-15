@@ -75,7 +75,7 @@ final class FormAddsAnnotationRule implements Rule
 
 		$methodName = $node->name->toString();
 		if (!$classReflection->hasNativeMethod($methodName)) {
-			return [];
+			return []; // @codeCoverageIgnore PHPStan analyses only the trait methods the using class keeps
 		}
 
 		$errors = [];
