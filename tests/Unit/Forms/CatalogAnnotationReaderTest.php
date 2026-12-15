@@ -49,11 +49,15 @@ final class CatalogAnnotationReaderTest extends PHPStanTestCase
 		return [dirname(__DIR__, 2) . '/Fixtures/Forms/Catalog/prototype.neon'];
 	}
 
-	private function reader(): ControlAnnotationValueTypeReader
+	/**
+	 * @param list<string> $catalogs
+	 */
+	private function reader(array $catalogs = []): ControlAnnotationValueTypeReader
 	{
 		return new ControlAnnotationValueTypeReader(
 			self::createReflectionProvider(),
 			self::getContainer()->getByType(TypeStringResolver::class),
+			$catalogs,
 		);
 	}
 
@@ -367,6 +371,59 @@ final class CatalogAnnotationReaderTest extends PHPStanTestCase
 	{
 		self::assertSame([], $this->addsSpecs('addLookalike'));
 		self::assertSame([], $this->addsSpecs('addUntagged'));
+	}
+
+	public function testUnknownClassAnswersNothing(): void
+	{
+		$reader = $this->reader();
+		$missing = 'Tests\\OriPhpstan\\Nette\\Unit\\Forms\\Support\\MissingClass';
+
+		self::assertNull($reader->readTypeForClass($missing));
+		self::assertNull($reader->writeTypeForClass($missing));
+		self::assertNull($reader->choiceModelForClass($missing));
+		self::assertNull($reader->replicatorMetaForClass($missing));
+		self::assertNull($reader->wizardMetaForClass($missing));
+		self::assertNull($reader->modifierEffectForMethod($missing, 'asNullable'));
+		self::assertFalse($reader->isFormDisabler($missing, 'disable'));
+		self::assertNull($reader->readTypeByArg($missing, 'setMode', 'plain'));
+	}
+
+	public function testReadByArgTagOfCustomControlMethod(): void
+	{
+		$reader = $this->reader();
+
+		self::assertNull($reader->readTypeByArg(AnnotatedCustomControl::class, 'untagged', 'plain'));
+		self::assertSame(
+			'int',
+			$this->precise($reader->readTypeByArg(AnnotatedCustomControl::class, 'setMode', 'plain')),
+		);
+		self::assertSame(
+			'string',
+			$this->precise($reader->readTypeByArg(AnnotatedCustomControl::class, 'setMode', 'X')),
+		);
+		self::assertSame(
+			'string',
+			$this->precise($reader->readTypeByArg(AnnotatedCustomControl::class, 'setMode', 'Missing')),
+		);
+	}
+
+	public function testReplicatorMetaForMethodReadFromItsOwnTag(): void
+	{
+		$method = self::createReflectionProvider()
+			->getClass(AnnotatedReplicatorContainer::class)
+			->getNativeMethod('addOwnReplicator');
+		$meta = $this->reader()->replicatorMetaForMethod($method);
+
+		self::assertNotNull($meta);
+		self::assertSame(2, $meta->getFactoryArgPosition());
+		self::assertSame(AnnotatedReplicatorContainer::class, $meta->getContainerClass());
+	}
+
+	public function testUserCatalogMethodWithoutRuleCastTagIsSkipped(): void
+	{
+		$reader = $this->reader([AnnotatedCustomControl::class]);
+
+		self::assertNull($reader->ruleCastType('Tests\\NoSuchRule'));
 	}
 
 }

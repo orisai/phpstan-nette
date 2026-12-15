@@ -242,7 +242,7 @@ final class ControlAnnotationValueTypeReader
 	public function controlClassForAddMethod(string $methodName): ?string
 	{
 		if (!$this->reflectionProvider->hasClass(self::FORMS_CONTAINER)) {
-			return null;
+			return null; // @codeCoverageIgnore nette/forms is a required dependency
 		}
 
 		$container = $this->reflectionProvider->getClass(self::FORMS_CONTAINER);

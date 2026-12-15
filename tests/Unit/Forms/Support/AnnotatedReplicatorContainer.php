@@ -10,4 +10,12 @@ use Nette\Forms\Container;
 final class AnnotatedReplicatorContainer extends Container
 {
 
+	/**
+	 * @orisai-nette-form-replicator 2
+	 */
+	public function addOwnReplicator(): self
+	{
+		return $this;
+	}
+
 }

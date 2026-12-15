@@ -29,6 +29,14 @@ final class AnnotatedCustomControl extends BaseControl
 		return $this;
 	}
 
+	/**
+	 * @orisai-nette-form-read-by-arg plain=int; Tests\OriPhpstan\Nette\Unit\Forms\Support\MissingClass::X=float; Tests\OriPhpstan\Nette\Unit\Forms\Support\AnnotatedCustomControl::Missing=bool; noPair; *=string
+	 */
+	public function setMode(string $mode): self
+	{
+		return $this;
+	}
+
 	public function untagged(): self
 	{
 		return $this;
