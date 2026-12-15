@@ -6,6 +6,7 @@ use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
+use OriPhpstan\Nette\Latte\Runtime\PathVariables;
 use OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner;
 use OriPhpstan\Nette\Latte\Version\Latte2\LatteCompiler;
 use PhpParser\Node\Stmt;
@@ -55,6 +56,40 @@ final class DeclarationInjectorTest extends BaseTestCase
 
 		self::assertStringContainsString('$y ??= 2', $php);
 		self::assertStringNotContainsString('EXTR_SKIP', $php);
+	}
+
+	/**
+	 * @dataProvider provideWrittenExtracts
+	 */
+	public function testWrittenExtractOtherThanTheDefaultsStays(string $statement, string $printed): void
+	{
+		$php = $this->process("{php $statement}\n");
+
+		self::assertStringContainsString($printed, $php);
+	}
+
+	/**
+	 * @return iterable<string, array{string, string}>
+	 */
+	public function provideWrittenExtracts(): iterable
+	{
+		yield 'other flag' => ["extract(['y' => 2], EXTR_OVERWRITE)", "\\extract(['y' => 2], \\EXTR_OVERWRITE);"];
+		yield 'array not literal' => ['extract($values, EXTR_SKIP)', '\extract($values, \EXTR_SKIP);'];
+	}
+
+	public function testWrittenSkippingExtractOfALiteralBindsItsNamedItemsOnly(): void
+	{
+		$php = $this->process("{php extract([1, 'y' => 2], EXTR_SKIP)}\n");
+
+		self::assertStringContainsString('$y ??= 2', $php);
+		self::assertStringNotContainsString('EXTR_SKIP', $php);
+	}
+
+	public function testWrittenCoalesceAssignStays(): void
+	{
+		$php = $this->process("{php \$y ??= 2}\n{\$y}\n");
+
+		self::assertStringContainsString('$y ??= 2', $php);
 	}
 
 	public function testParametersReplaceParamModel(): void
@@ -241,6 +276,31 @@ final class DeclarationInjectorTest extends BaseTestCase
 		self::assertStringContainsString('function latteMain_ctx0($x)', $php);
 		self::assertStringContainsString('function lattePrepare($x)', $php);
 		self::assertSame(2, substr_count($php, '@param'));
+	}
+
+	public function testParametersThisNeverBecomesAParameter(): void
+	{
+		$php = $this->process("{parameters App\\Foo\\Bar \$this, int \$a}\n{\$a}\n");
+
+		self::assertStringContainsString('function latteMain($a)', $php);
+		self::assertSame(1, substr_count($php, '@param'));
+	}
+
+	public function testDynamicallyNamedVariableKeepsEveryPossiblyUndefinedVariableOfTheContext(): void
+	{
+		$contexts = [new TemplateContext(['x' => 'int'], [], [], ['x' => 'assigned on some renders only'])];
+		$php = $this->processWithContexts("{\${'x'}}\n", $contexts);
+
+		self::assertStringContainsString(PathVariables::MAYBE_PREFIX . "x = 'assigned on some renders only'", $php);
+	}
+
+	public function testLateVariableOfTheContextReachesTheBlockPrologue(): void
+	{
+		$contexts = [new TemplateContext([], [], [], [], ['x' => 'assigned after the render'])];
+		$php = $this->processWithContexts("{define foo}{\$x}{/define}\n", $contexts);
+
+		$block = explode('function blockFoo(', $php, 2)[1] ?? '';
+		self::assertSame(1, substr_count($block, PathVariables::LATE_PREFIX . "x = 'assigned after the render'"));
 	}
 
 	public function testDefineOwnParamWinsOverCollidingHeaderVarType(): void

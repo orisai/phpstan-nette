@@ -154,7 +154,7 @@ final class DeclarationInjector
 	{
 		$class = (new NodeFinder())->findFirstInstanceOf($stmts, Class_::class);
 		if ($class === null) {
-			return [];
+			return []; // @codeCoverageIgnore a compiled template declares a class
 		}
 
 		$latte2Layout = $family->latteLine === ShapeFamily::LATTE_2;
@@ -235,7 +235,7 @@ final class DeclarationInjector
 	{
 		$main = $this->findMethod($class, self::METHOD_RENAMES['main']);
 		if ($main === null) {
-			return;
+			return; // @codeCoverageIgnore a compiled template declares main()
 		}
 
 		$position = null;
@@ -251,7 +251,7 @@ final class DeclarationInjector
 		}
 
 		if ($position === null) {
-			return;
+			return; // @codeCoverageIgnore findMethod() found main() among these statements
 		}
 
 		$clones = [];
@@ -317,7 +317,7 @@ final class DeclarationInjector
 	private static function prependPathPrologue(ClassMethod $method, array $maybe, array $late, ?string $open): void
 	{
 		if ($method->stmts === null) {
-			return;
+			return; // @codeCoverageIgnore the methods of a compiled template have bodies
 		}
 
 		$read = self::readVariables($method);
@@ -445,7 +445,7 @@ final class DeclarationInjector
 	{
 		$main = $this->findMethod($class, 'main');
 		if ($main === null || $main->stmts === null) {
-			return;
+			return; // @codeCoverageIgnore a compiled template declares main() with a body
 		}
 
 		$main->params = [];
@@ -794,7 +794,7 @@ final class DeclarationInjector
 	private function dropParametersProlog(ClassMethod $method, array $parameters): void
 	{
 		if ($method->stmts === null) {
-			return;
+			return; // @codeCoverageIgnore the methods of a compiled template have bodies
 		}
 
 		$removed = 0;
@@ -819,7 +819,7 @@ final class DeclarationInjector
 	private function dropBlockProlog(ClassMethod $method): void
 	{
 		if ($method->stmts === null) {
-			return;
+			return; // @codeCoverageIgnore the methods of a compiled template have bodies
 		}
 
 		$position = 0;
@@ -841,7 +841,7 @@ final class DeclarationInjector
 			}
 		}
 
-		return false;
+		return false; // @codeCoverageIgnore the first unset of a compiled block is its prolog's of $ʟ_args
 	}
 
 	/**
@@ -927,7 +927,7 @@ final class DeclarationInjector
 
 		// Latte binds named arguments beyond the declared ones only for a block with no own params.
 		if ($blockName !== null && $ownParams === []) {
-			$extraTypes = $this->extraBlockArgTypes($blockName, $relativePath, $ownParams);
+			$extraTypes = $this->extraBlockArgTypes($blockName, $relativePath);
 			foreach ($extraTypes as $name => $type) {
 				if (isset($headerNames[$name])) {
 					continue;
@@ -1017,18 +1017,12 @@ final class DeclarationInjector
 	 * Types of the explicit include arguments a param-less block receives through Latte's extract($ʟ_args), from every
 	 * site targeting it in this file and in its includers.
 	 *
-	 * @param array<int, array{string|null, string}> $ownParams
 	 * @return array<string, string>
 	 */
-	private function extraBlockArgTypes(string $blockName, string $relativePath, array $ownParams): array
+	private function extraBlockArgTypes(string $blockName, string $relativePath): array
 	{
 		if ($relativePath === '') {
 			return [];
-		}
-
-		$ownNames = [];
-		foreach ($ownParams as [, $name]) {
-			$ownNames[$name] = true;
 		}
 
 		$sites = $this->blockTargetSites($relativePath, $blockName);
@@ -1049,10 +1043,6 @@ final class DeclarationInjector
 		foreach ($sites as $site) {
 			$typed = $this->argTyper->typeArgs($site, $rootContext);
 			foreach ($typed['vars'] as $name => $type) {
-				if (isset($ownNames[$name])) {
-					continue;
-				}
-
 				$typesByName[$name][$type] = true;
 			}
 		}
@@ -1157,7 +1147,7 @@ final class DeclarationInjector
 			return $first->expr;
 		}
 
-		return new ConstFetch(new Name('null'));
+		return new ConstFetch(new Name('null')); // @codeCoverageIgnore the compiler accepted the default as an expression
 	}
 
 	private function applyDeclaredScope(Class_ $class, Declarations $declarations): void
@@ -1218,7 +1208,7 @@ final class DeclarationInjector
 	): void
 	{
 		if ($method->stmts === null) {
-			return;
+			return; // @codeCoverageIgnore the methods of a compiled template have bodies
 		}
 
 		$i = 0;
