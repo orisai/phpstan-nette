@@ -32,7 +32,9 @@ final class LinkGeneratorParityTest extends LinkParityTestCase
 		);
 		self::assertSame(
 			'ok: https://example.com/app/?id=1&action=show&presenter=Target',
-			self::outcome(static fn () => $generator->withReferenceUrl('https://example.com/app/')->link('Target:show', [1])),
+			self::outcome(
+				static fn () => $generator->withReferenceUrl('https://example.com/app/')->link('Target:show', [1]),
+			),
 		);
 	}
 

@@ -6,6 +6,9 @@ use DateTimeImmutable;
 use Nette\Application\UI\InvalidLinkException;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use function sprintf;
+use function str_contains;
+use function str_replace;
 
 /**
  * Arguments of a link to an action or a signal: how positional and named ones map to the method's parameters, which
@@ -17,9 +20,18 @@ final class ArgumentParityTest extends LinkParityTestCase
 	public function testPositionalAndNamedArguments(): void
 	{
 		$source = $this->source();
-		self::assertSame('ok: /?id=3&action=edit&presenter=Source', self::outcome(static fn () => $source->link('edit', [3])));
-		self::assertSame('ok: /?id=4&action=edit&presenter=Source', self::outcome(static fn () => $source->link('edit', ['id' => 4])));
-		self::assertSame('ok: /?id=3&action=edit&presenter=Source', self::outcome(static fn () => $source->link('edit', 3)));
+		self::assertSame(
+			'ok: /?id=3&action=edit&presenter=Source',
+			self::outcome(static fn () => $source->link('edit', [3])),
+		);
+		self::assertSame(
+			'ok: /?id=4&action=edit&presenter=Source',
+			self::outcome(static fn () => $source->link('edit', ['id' => 4])),
+		);
+		self::assertSame(
+			'ok: /?id=3&action=edit&presenter=Source',
+			self::outcome(static fn () => $source->link('edit', 3)),
+		);
 		// The positional argument silently wins over the named one of the same parameter.
 		self::assertSame(
 			'ok: /?id=5&action=edit&presenter=Source',
@@ -75,7 +87,10 @@ final class ArgumentParityTest extends LinkParityTestCase
 	{
 		$source = $this->current(new Fixtures\SourcePresenter(), 'Source', ['action' => 'edit', 'id' => '7']);
 
-		self::assertSame('ok: /?id=7&action=edit&presenter=Source', self::outcome(static fn () => $source->link('this')));
+		self::assertSame(
+			'ok: /?id=7&action=edit&presenter=Source',
+			self::outcome(static fn () => $source->link('this')),
+		);
 		self::assertSame(
 			InvalidLinkException::class . ': Missing parameter $id required by SourcePresenter::actionEdit()',
 			self::outcome(static fn () => $source->link('edit')),
@@ -86,7 +101,10 @@ final class ArgumentParityTest extends LinkParityTestCase
 	{
 		$source = $this->source();
 		// actionShow(int $id) is read; renderShow(string $slug) is not.
-		self::assertSame('ok: /?id=1&action=show&presenter=Target', self::outcome(static fn () => $source->link('Target:show', [1])));
+		self::assertSame(
+			'ok: /?id=1&action=show&presenter=Target',
+			self::outcome(static fn () => $source->link('Target:show', [1])),
+		);
 		self::assertSame(
 			InvalidLinkException::class . ': Missing parameter $id required by TargetPresenter::actionShow()',
 			self::outcome(static fn () => $source->link('Target:show', ['slug' => 'x'])),
@@ -95,7 +113,10 @@ final class ArgumentParityTest extends LinkParityTestCase
 			InvalidLinkException::class . ': Missing parameter $id required by TargetPresenter::renderView()',
 			self::outcome(static fn () => $source->link('Target:view')),
 		);
-		self::assertSame('ok: /?id=2&action=view&presenter=Target', self::outcome(static fn () => $source->link('Target:view', [2])));
+		self::assertSame(
+			'ok: /?id=2&action=view&presenter=Target',
+			self::outcome(static fn () => $source->link('Target:view', [2])),
+		);
 	}
 
 	public function testAnActionWithoutAPublicMethodTakesNamedArgumentsOnly(): void
@@ -139,37 +160,67 @@ final class ArgumentParityTest extends LinkParityTestCase
 		yield 'string from int' => ['name', [5], 'name=5'];
 		yield 'string from true' => ['name', [true], 'name=1'];
 		yield 'string from float' => ['name', [1.5], 'name=1.5'];
-		yield 'string from object' => ['name', [new stdClass()], 'Argument $name passed to TargetPresenter::actionName() must be string, stdClass given.'];
+		yield 'string from object' => [
+			'name',
+			[new stdClass()],
+			'Argument $name passed to TargetPresenter::actionName() must be string, stdClass given.',
+		];
+
 		yield 'bool from 1' => ['flag', ['1'], 'flag=1'];
 		yield 'bool from 0' => ['flag', [0], 'flag=0'];
 		yield 'bool from word' => ['flag', ['true'], 'Argument $flag passed to TargetPresenter::actionFlag() must be bool, string given.'];
 		yield 'bool from empty string' => ['flag', [''], 'Argument $flag passed to TargetPresenter::actionFlag() must be bool, string given.'];
 		yield 'float from string' => ['price', ['1.5'], 'price=1.5'];
 		yield 'float from int' => ['price', [1], 'price=1'];
-		yield 'float from trailing zero' => ['price', ['1.50'], 'Argument $price passed to TargetPresenter::actionPrice() must be float, string given.'];
+		yield 'float from trailing zero' => [
+			'price',
+			['1.50'],
+			'Argument $price passed to TargetPresenter::actionPrice() must be float, string given.',
+		];
+
 		yield 'array from array' => ['list', [[1]], 'ids%5B0%5D=1'];
 		yield 'array missing' => ['list', [], ''];
 		yield 'array from string' => ['list', ['x'], 'Argument $ids passed to TargetPresenter::actionList() must be array, string given.'];
 		yield 'iterable from array' => ['items', [[1]], 'items%5B0%5D=1'];
 		yield 'untyped missing' => ['untyped', [], ''];
 		yield 'untyped from array' => ['untyped', [[1]], 'Argument $id passed to TargetPresenter::actionUntyped() must be scalar, array given.'];
-		yield 'untyped typed by its default' => ['untypedDefault', ['abc'], 'Argument $id passed to TargetPresenter::actionUntypedDefault() must be int, string given.'];
+		yield 'untyped typed by its default' => [
+			'untypedDefault',
+			['abc'],
+			'Argument $id passed to TargetPresenter::actionUntypedDefault() must be int, string given.',
+		];
+
 		yield 'value of the default left out' => ['untypedDefault', ['5'], ''];
 		yield 'optional left out at default' => ['optional', [1], ''];
 		yield 'optional given' => ['optional', [2], 'page=2'];
 		yield 'nullable missing' => ['nullable', [], ''];
-		yield 'class from string' => ['date', ['2020-01-01'], 'Argument $date passed to TargetPresenter::actionDate() must be DateTimeInterface, string given.'];
+		yield 'class from string' => [
+			'date',
+			['2020-01-01'],
+			'Argument $date passed to TargetPresenter::actionDate() must be DateTimeInterface, string given.',
+		];
+
 		yield 'variadic missing' => ['many', [], 'Missing parameter $ids required by TargetPresenter::actionMany()'];
 		yield 'variadic one' => ['many', [1], 'ids=1'];
 		yield 'variadic two' => ['many', [1, 2], 'Passed more parameters than method TargetPresenter::actionMany() expects.'];
-		yield 'callable from closure' => ['call', [static function (): void {
-		}], 'Argument $callback passed to TargetPresenter::actionCall() must be callable, Closure given.'];
-		yield 'callable from name' => ['call', ['strlen'], 'Argument $callback passed to TargetPresenter::actionCall() must be callable, string given.'];
+		yield 'callable from closure' => [
+			'call',
+			[static function (): void {
+			}],
+			'Argument $callback passed to TargetPresenter::actionCall() must be callable, Closure given.',
+		];
+
+		yield 'callable from name' => [
+			'call',
+			['strlen'],
+			'Argument $callback passed to TargetPresenter::actionCall() must be callable, string given.',
+		];
 	}
 
 	/**
-	 * @dataProvider provideConversions
 	 * @param array<mixed> $args
+	 *
+	 * @dataProvider provideConversions
 	 */
 	public function testConversion(string $action, array $args, string $expected): void
 	{
@@ -180,7 +231,11 @@ final class ArgumentParityTest extends LinkParityTestCase
 
 		if (!InstalledVersionsGuard::satisfies('nette/application', '>=3.2')) {
 			// nette/application 3.1 names the type a default value gives by gettype().
-			$expected = str_replace('actionUntypedDefault() must be int,', 'actionUntypedDefault() must be integer,', $expected);
+			$expected = str_replace(
+				'actionUntypedDefault() must be int,',
+				'actionUntypedDefault() must be integer,',
+				$expected,
+			);
 		}
 
 		self::assertSame($expected, $outcome);

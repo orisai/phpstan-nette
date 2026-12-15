@@ -9,19 +9,15 @@ use Latte\Loaders\StringLoader;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\InvalidLinkException;
 use Nette\Bridges\ApplicationLatte\LatteFactory;
-use Nette\Bridges\ApplicationLatte\Template;
 use Nette\Bridges\ApplicationLatte\TemplateFactory;
-use Nette\Bridges\ApplicationLatte\UIExtension;
-use Nette\Bridges\ApplicationLatte\UIMacros;
 use Nette\InvalidArgumentException;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\Latte3\UiLatteFactory;
 use const PHP_VERSION_ID;
 
 /**
- * {link}, n:href and {plink} as the installed Latte bridge compiles them: {link} and n:href call link() of the
- * rendering control, {plink} of its presenter; {linkBase} (Latte 3 with nette/application 3.2.7) rewrites destinations
- * at compile time.
+ * {link} and n:href call link() of the rendering control, {plink} of its presenter; {linkBase} (Latte 3 with
+ * nette/application 3.2.7) rewrites the destinations when the template compiles.
  */
 final class LatteLinkParityTest extends LinkParityTestCase
 {
@@ -36,8 +32,14 @@ final class LatteLinkParityTest extends LinkParityTestCase
 
 		self::assertSame('ok: ' . self::SHOW, $this->render($source, '{link Target:show, 5}'));
 		self::assertSame('ok: ' . self::SHOW, $this->render($source, '{plink Target:show, 5}'));
-		self::assertSame('ok: <a href="' . self::SHOW . '">x</a>', $this->render($source, '<a n:href="Target:show, 5">x</a>'));
-		self::assertSame('ok: <span href="' . self::SHOW . '">x</span>', $this->render($source, '<span n:href="Target:show 5">x</span>'));
+		self::assertSame(
+			'ok: <a href="' . self::SHOW . '">x</a>',
+			$this->render($source, '<a n:href="Target:show, 5">x</a>'),
+		);
+		self::assertSame(
+			'ok: <span href="' . self::SHOW . '">x</span>',
+			$this->render($source, '<span n:href="Target:show 5">x</span>'),
+		);
 		self::assertSame(
 			'ok: /?n=1&amp;action=default&amp;do=click&amp;presenter=Source',
 			$this->render($source, '{link click!, 1}'),
@@ -88,7 +90,6 @@ final class LatteLinkParityTest extends LinkParityTestCase
 	{
 		$source = $this->source();
 		$control = $source->getComponent('probe');
-		self::assertInstanceOf(Control::class, $control);
 
 		self::assertSame(
 			'ok: /?probe-id=1&amp;action=default&amp;do=probe-toggle&amp;presenter=Source',
@@ -124,18 +125,34 @@ final class LatteLinkParityTest extends LinkParityTestCase
 	public function testLinkBase(): void
 	{
 		$source = $this->source();
-		if (InstalledVersionsGuard::latteMajor() < 3 || !InstalledVersionsGuard::satisfies('nette/application', '>=3.2.7')) {
-			self::assertSame(CompileException::class . ': Unknown tag {linkBase}', $this->render($source, "{linkBase Admin}\n{link Users:}"));
+		if (
+			InstalledVersionsGuard::latteMajor() < 3
+			|| !InstalledVersionsGuard::satisfies('nette/application', '>=3.2.7')
+		) {
+			self::assertSame(
+				CompileException::class . ': Unknown tag {linkBase}',
+				$this->render($source, "{linkBase Admin}\n{link Users:}"),
+			);
 
 			return;
 		}
 
-		self::assertSame('ok: /?action=default&amp;presenter=Admin%3AUsers', $this->render($source, "{linkBase Admin}\n{link Users:}"));
-		self::assertSame('ok: /?action=default&amp;presenter=Admin%3AUsers', $this->render($source, "{linkBase \$base}\n{link Users:}"));
+		self::assertSame(
+			'ok: /?action=default&amp;presenter=Admin%3AUsers',
+			$this->render($source, "{linkBase Admin}\n{link Users:}"),
+		);
+		self::assertSame(
+			'ok: /?action=default&amp;presenter=Admin%3AUsers',
+			$this->render($source, "{linkBase \$base}\n{link Users:}"),
+		);
 		// A destination without a colon or starting with one is left as written.
 		self::assertSame(
-			'ok: /?action=default&amp;presenter=Source /?action=default&amp;presenter=Source /?id=1&amp;action=show&amp;presenter=Target /?n=1&amp;action=default&amp;do=click&amp;presenter=Source',
-			$this->render($source, "{linkBase Admin}\n{link this} {link default} {link :Target:show, 1} {link click!, 1}"),
+			'ok: /?action=default&amp;presenter=Source /?action=default&amp;presenter=Source'
+				. ' /?id=1&amp;action=show&amp;presenter=Target /?n=1&amp;action=default&amp;do=click&amp;presenter=Source',
+			$this->render(
+				$source,
+				"{linkBase Admin}\n{link this} {link default} {link :Target:show, 1} {link click!, 1}",
+			),
 		);
 		// A signal of a subcomponent has a colon too: it becomes ':Admin:probe:toggle!'.
 		self::assertSame(
@@ -148,7 +165,6 @@ final class LatteLinkParityTest extends LinkParityTestCase
 		);
 
 		$control = $source->getComponent('probe');
-		self::assertInstanceOf(Control::class, $control);
 		self::assertSame(
 			'ok: /?probe-id=1&amp;action=default&amp;do=probe-toggle&amp;presenter=Source',
 			$this->render($control, "{linkBase Admin}\n{link toggle, 1}"),
@@ -187,7 +203,6 @@ final class LatteLinkParityTest extends LinkParityTestCase
 	private function render(Control $control, string $source): string
 	{
 		$template = (new TemplateFactory(self::latteFactory()))->createTemplate($control);
-		self::assertInstanceOf(Template::class, $template);
 		$template->getLatte()->setLoader(new StringLoader(['main' => $source]));
 		$template->setFile('main');
 
@@ -196,17 +211,13 @@ final class LatteLinkParityTest extends LinkParityTestCase
 
 	private function renderWithGenerator(string $source): string
 	{
-		$engine = new Engine();
-		if (InstalledVersionsGuard::latteMajor() >= 3) {
-			$engine->addExtension(new UIExtension(null));
-		} else {
-			UIMacros::install($engine->getCompiler());
-		}
-
+		$template = (new TemplateFactory(self::latteFactory()))->createTemplate();
+		$engine = $template->getLatte();
 		$engine->addProvider('uiControl', $this->linkGenerator());
 		$engine->setLoader(new StringLoader(['main' => $source]));
+		$template->setFile('main');
 
-		return self::outcome(static fn () => $engine->renderToString('main'));
+		return self::outcome(static fn () => $template->renderToString());
 	}
 
 	private static function latteFactory(): LatteFactory

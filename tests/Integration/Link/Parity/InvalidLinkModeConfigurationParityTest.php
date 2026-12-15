@@ -7,7 +7,6 @@ use Nette\Bridges\ApplicationDI\ApplicationExtension;
 use Nette\Bridges\ApplicationDI\RoutingExtension;
 use Nette\Bridges\HttpDI\HttpExtension;
 use Nette\DI\Compiler;
-use Nette\DI\Container;
 use Nette\DI\ContainerLoader;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\SourcePresenter;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
@@ -23,13 +22,13 @@ final class InvalidLinkModeConfigurationParityTest extends LinkParityTestCase
 
 	public function testModeByDebugModeAndSilentLinks(): void
 	{
-		self::assertSame(Presenter::InvalidLinkWarning, $this->mode(false, false));
-		self::assertSame(Presenter::InvalidLinkWarning, $this->mode(false, true));
-		self::assertSame(Presenter::InvalidLinkTextual | Presenter::InvalidLinkWarning, $this->mode(true, false));
-		self::assertSame(Presenter::InvalidLinkTextual, $this->mode(true, true));
+		$this->assertMode(Presenter::InvalidLinkWarning, false, false);
+		$this->assertMode(Presenter::InvalidLinkWarning, false, true);
+		$this->assertMode(Presenter::InvalidLinkTextual | Presenter::InvalidLinkWarning, true, false);
+		$this->assertMode(Presenter::InvalidLinkTextual, true, true);
 	}
 
-	private function mode(bool $debugMode, bool $silentLinks): ?int
+	private function assertMode(int $expected, bool $debugMode, bool $silentLinks): void
 	{
 		$loader = new ContainerLoader(TempDirectory::path('link-invalid-mode'), true);
 		$class = $loader->load(
@@ -45,11 +44,10 @@ final class InvalidLinkModeConfigurationParityTest extends LinkParityTestCase
 			['link-invalid-mode', var_export([$debugMode, $silentLinks], true), VendorDirectory::name()],
 		);
 		$container = new $class();
-		self::assertInstanceOf(Container::class, $container);
 		$presenter = $container->createService('presenter');
 		self::assertInstanceOf(SourcePresenter::class, $presenter);
 
-		return $presenter->invalidLinkMode;
+		self::assertSame($expected, $presenter->invalidLinkMode);
 	}
 
 }

@@ -59,6 +59,7 @@ parameters:
 			- ../tests/Integration/Latte/Parity/Includes/Fixtures
 			- ../tests/Integration/Latte/Parity/Lifecycle/Fixtures
 			- ../tests/Integration/Latte/RuntimeParity/Fixtures
+			- ../tests/Integration/Link/Parity/Fixtures
 			- ../tests/Unit/LatteForms/Fixtures
 			- ../tests/Integration/LatteForms/Fixtures
 			- ../tests/Unit/Tracing/Fixtures

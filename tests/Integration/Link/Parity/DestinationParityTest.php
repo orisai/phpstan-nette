@@ -17,10 +17,19 @@ final class DestinationParityTest extends LinkParityTestCase
 	{
 		$source = $this->source();
 
-		self::assertSame('ok: /?id=3&action=edit&presenter=Source', self::outcome(static fn () => $source->link('edit', [3])));
-		self::assertSame('ok: /?action=default&presenter=Source', self::outcome(static fn () => $source->link('default')));
+		self::assertSame(
+			'ok: /?id=3&action=edit&presenter=Source',
+			self::outcome(static fn () => $source->link('edit', [3])),
+		);
+		self::assertSame(
+			'ok: /?action=default&presenter=Source',
+			self::outcome(static fn () => $source->link('default')),
+		);
 		// A name without a colon is an action of the current presenter, never a presenter.
-		self::assertSame('ok: /?action=Target&presenter=Source', self::outcome(static fn () => $source->link('Target')));
+		self::assertSame(
+			'ok: /?action=Target&presenter=Source',
+			self::outcome(static fn () => $source->link('Target')),
+		);
 	}
 
 	public function testActionNamesAreNotCheckedAgainstTheRuntimeGrammar(): void
@@ -34,34 +43,59 @@ final class DestinationParityTest extends LinkParityTestCase
 	public function testPresenterNamesAreRelativeToTheCurrentModule(): void
 	{
 		$source = $this->source();
-		self::assertSame('ok: /?id=1&action=show&presenter=Target', self::outcome(static fn () => $source->link('Target:show', [1])));
-		self::assertSame('ok: /?id=1&action=show&presenter=Target', self::outcome(static fn () => $source->link(':Target:show', [1])));
-		self::assertSame('ok: /?action=default&presenter=Admin%3AUsers', self::outcome(static fn () => $source->link('Admin:Users:')));
+		self::assertSame(
+			'ok: /?id=1&action=show&presenter=Target',
+			self::outcome(static fn () => $source->link('Target:show', [1])),
+		);
+		self::assertSame(
+			'ok: /?id=1&action=show&presenter=Target',
+			self::outcome(static fn () => $source->link(':Target:show', [1])),
+		);
+		self::assertSame(
+			'ok: /?action=default&presenter=Admin%3AUsers',
+			self::outcome(static fn () => $source->link('Admin:Users:')),
+		);
 
 		$dash = $this->current(new DashPresenter(), 'Admin:Dash');
-		self::assertSame('ok: /?action=default&presenter=Admin%3AUsers', self::outcome(static fn () => $dash->link('Users:')));
+		self::assertSame(
+			'ok: /?action=default&presenter=Admin%3AUsers',
+			self::outcome(static fn () => $dash->link('Users:')),
+		);
 		self::assertSame(
 			InvalidLinkException::class . ": Cannot load presenter 'Admin:Target', class 'AdminModule\TargetPresenter' was not found.",
 			self::outcome(static fn () => $dash->link('Target:show', [1])),
 		);
 		self::assertSame(
-			InvalidLinkException::class . ": Cannot load presenter 'Admin:Admin:Users', class 'AdminModule\AdminModule\UsersPresenter' was not found.",
+			InvalidLinkException::class
+				. ": Cannot load presenter 'Admin:Admin:Users', class 'AdminModule\AdminModule\UsersPresenter' was not found.",
 			self::outcome(static fn () => $dash->link('Admin:Users:')),
 		);
-		self::assertSame('ok: /?id=1&action=show&presenter=Target', self::outcome(static fn () => $dash->link(':Target:show', [1])));
-		self::assertSame('ok: /?action=default&presenter=Admin%3AUsers', self::outcome(static fn () => $dash->link(':Admin:Users:')));
+		self::assertSame(
+			'ok: /?id=1&action=show&presenter=Target',
+			self::outcome(static fn () => $dash->link(':Target:show', [1])),
+		);
+		self::assertSame(
+			'ok: /?action=default&presenter=Admin%3AUsers',
+			self::outcome(static fn () => $dash->link(':Admin:Users:')),
+		);
 	}
 
 	public function testAnEmptyActionIsTheDefaultOne(): void
 	{
-		self::assertSame('ok: /?action=default&presenter=Target', self::outcome(fn () => $this->source()->link('Target:')));
+		self::assertSame(
+			'ok: /?action=default&presenter=Target',
+			self::outcome(fn () => $this->source()->link('Target:')),
+		);
 	}
 
 	public function testThisKeepsTheCurrentActionAndItsParameters(): void
 	{
 		$source = $this->source();
 		self::assertSame('ok: /?action=default&presenter=Source', self::outcome(static fn () => $source->link('this')));
-		self::assertSame('ok: /?x=1&action=default&presenter=Source', self::outcome(static fn () => $source->link('this', ['x' => 1])));
+		self::assertSame(
+			'ok: /?x=1&action=default&presenter=Source',
+			self::outcome(static fn () => $source->link('this', ['x' => 1])),
+		);
 	}
 
 	public function testAbsoluteUrlAndFragment(): void
@@ -110,8 +144,14 @@ final class DestinationParityTest extends LinkParityTestCase
 	public function testInvalidDestinations(): void
 	{
 		$source = $this->source();
-		self::assertSame(InvalidLinkException::class . ": Invalid destination ''.", self::outcome(static fn () => $source->link('')));
-		self::assertSame(InvalidLinkException::class . ": Invalid destination '!'.", self::outcome(static fn () => $source->link('!')));
+		self::assertSame(
+			InvalidLinkException::class . ": Invalid destination ''.",
+			self::outcome(static fn () => $source->link('')),
+		);
+		self::assertSame(
+			InvalidLinkException::class . ": Invalid destination '!'.",
+			self::outcome(static fn () => $source->link('!')),
+		);
 	}
 
 	public function testTheTargetClassIsTheMappedPresenter(): void

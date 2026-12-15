@@ -19,9 +19,18 @@ final class AttributeParityTest extends LinkParityTestCase
 	public function testUnionAndMixedParameters(): void
 	{
 		$source = $this->source();
-		self::assertSame('ok: /?id=5&action=union&presenter=Attributed', self::outcome(static fn () => $source->link('Attributed:union', [5])));
-		self::assertSame('ok: /?id=abc&action=union&presenter=Attributed', self::outcome(static fn () => $source->link('Attributed:union', ['abc'])));
-		self::assertSame('ok: /?id=1.5&action=union&presenter=Attributed', self::outcome(static fn () => $source->link('Attributed:union', [1.5])));
+		self::assertSame(
+			'ok: /?id=5&action=union&presenter=Attributed',
+			self::outcome(static fn () => $source->link('Attributed:union', [5])),
+		);
+		self::assertSame(
+			'ok: /?id=abc&action=union&presenter=Attributed',
+			self::outcome(static fn () => $source->link('Attributed:union', ['abc'])),
+		);
+		self::assertSame(
+			'ok: /?id=1.5&action=union&presenter=Attributed',
+			self::outcome(static fn () => $source->link('Attributed:union', [1.5])),
+		);
 		self::assertSame(
 			InvalidLinkException::class . ': Argument $id passed to AttributedPresenter::actionUnion() must be string|int, array given.',
 			self::outcome(static fn () => $source->link('Attributed:union', [[1]])),
@@ -30,7 +39,10 @@ final class AttributeParityTest extends LinkParityTestCase
 			'ok: /?value%5B0%5D=1&action=mixed&presenter=Attributed',
 			self::outcome(static fn () => $source->link('Attributed:mixed', [[1]])),
 		);
-		self::assertSame('ok: /?action=mixed&presenter=Attributed', self::outcome(static fn () => $source->link('Attributed:mixed')));
+		self::assertSame(
+			'ok: /?action=mixed&presenter=Attributed',
+			self::outcome(static fn () => $source->link('Attributed:mixed')),
+		);
 		self::assertSame(
 			'ok: /?value=5&action=intOrArray&presenter=Attributed',
 			self::outcome(static fn () => $source->link('Attributed:intOrArray', ['5'])),
@@ -57,7 +69,10 @@ final class AttributeParityTest extends LinkParityTestCase
 			'ok: /?required=x&id=1&action=union&presenter=Attributed',
 			self::outcome(static fn () => $source->link('Attributed:union', [1, 'required' => 'x'])),
 		);
-		self::assertSame('ok: /?id=1&action=union&presenter=Attributed', self::outcome(static fn () => $source->link('Attributed:union', [1])));
+		self::assertSame(
+			'ok: /?id=1&action=union&presenter=Attributed',
+			self::outcome(static fn () => $source->link('Attributed:union', [1])),
+		);
 	}
 
 	public function testRequiresForwardForbidsLinksFrom32(): void
@@ -69,7 +84,10 @@ final class AttributeParityTest extends LinkParityTestCase
 				: 'ok: /?action=internal&presenter=Attributed',
 			self::outcome(static fn () => $source->link('Attributed:internal')),
 		);
-		self::assertSame(AbortException::class . ': ', self::outcome(static fn () => $source->forward('Attributed:internal')));
+		self::assertSame(
+			AbortException::class . ': ',
+			self::outcome(static fn () => $source->forward('Attributed:internal')),
+		);
 	}
 
 	public function testDeprecatedAttributeWarnsFrom32(): void

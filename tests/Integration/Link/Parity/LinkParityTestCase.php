@@ -14,12 +14,9 @@ use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PresenterFactory;
 use Throwable;
 use function get_class;
-use function parse_str;
-use function parse_url;
 use function restore_error_handler;
 use function set_error_handler;
 use function str_replace;
-use const PHP_URL_QUERY;
 
 abstract class LinkParityTestCase extends BaseTestCase
 {
@@ -77,7 +74,10 @@ abstract class LinkParityTestCase extends BaseTestCase
 	/**
 	 * @param array<string, mixed> $params
 	 */
-	protected function source(array $params = [], int $invalidLinkMode = Presenter::InvalidLinkException): SourcePresenter
+	protected function source(
+		array $params = [],
+		int $invalidLinkMode = Presenter::InvalidLinkException
+	): SourcePresenter
 	{
 		return $this->current(new SourcePresenter(), 'Source', $params, null, $invalidLinkMode);
 	}
@@ -88,16 +88,6 @@ abstract class LinkParityTestCase extends BaseTestCase
 		if ($reason !== null) {
 			self::markTestSkipped($reason);
 		}
-	}
-
-	/**
-	 * @return array<mixed>
-	 */
-	protected static function query(string $url): array
-	{
-		parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
-
-		return $query;
 	}
 
 	/**

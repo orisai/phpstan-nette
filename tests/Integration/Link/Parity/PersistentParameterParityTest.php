@@ -3,8 +3,8 @@
 namespace Tests\OriPhpstan\Nette\Integration\Link\Parity;
 
 use Nette\Application\BadRequestException;
+use Nette\Application\UI\Component;
 use Nette\Application\UI\InvalidLinkException;
-use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\PagerControl;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\PersistentSourcePresenter;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 
@@ -14,6 +14,8 @@ use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
  */
 final class PersistentParameterParityTest extends LinkParityTestCase
 {
+
+	private const ANNOTATION_DEPRECATED = '16384: Annotation @persistent is deprecated, use #[Nette\Application\Attributes\Persistent] (used in ';
 
 	public function testCarriedToThePresentersSharingTheirDeclaration(): void
 	{
@@ -46,14 +48,20 @@ final class PersistentParameterParityTest extends LinkParityTestCase
 		// The target's own parameter, reported with the name of the current presenter.
 		self::assertSame(
 			InvalidLinkException::class . ": Value passed to persistent parameter 'limit' in presenter PersistentSource must be "
-				. (InstalledVersionsGuard::satisfies('nette/application', '>=3.2') ? 'int' : 'integer') . ', string given.',
+				. (InstalledVersionsGuard::satisfies(
+					'nette/application',
+					'>=3.2',
+				) ? 'int' : 'integer') . ', string given.',
 			$this->link($source, 'PersistentTarget:', ['limit' => 'abc']),
 		);
 		self::assertSame(
 			InvalidLinkException::class . ": Value passed to persistent parameter 'sort' in presenter PersistentSource must be scalar, array given.",
 			$this->link($source, 'PersistentTarget:', ['sort' => [1]]),
 		);
-		self::assertSame('ok: /?action=default&presenter=PersistentTarget', $this->link($source, 'PersistentTarget:', ['limit' => 10]));
+		self::assertSame(
+			'ok: /?action=default&presenter=PersistentTarget',
+			$this->link($source, 'PersistentTarget:', ['limit' => 10]),
+		);
 	}
 
 	public function testARequiredParameterIsSatisfiedByTheCurrentState(): void
@@ -72,17 +80,28 @@ final class PersistentParameterParityTest extends LinkParityTestCase
 	{
 		$source = $this->persistentSource();
 		$pager = $source->getComponent('pager');
-		self::assertInstanceOf(PagerControl::class, $pager);
 
 		self::assertSame(
 			InvalidLinkException::class . ": Value passed to persistent parameter 'page' in component 'pager' must be "
-				. (InstalledVersionsGuard::satisfies('nette/application', '>=3.2') ? 'int' : 'integer') . ', string given.',
+				. (InstalledVersionsGuard::satisfies(
+					'nette/application',
+					'>=3.2',
+				) ? 'int' : 'integer') . ', string given.',
 			$this->link($pager, 'this', ['page' => 'abc']),
 		);
-		self::assertSame('ok: /?pager-page=2&action=default&presenter=PersistentSource', $this->link($pager, 'this', ['page' => 2]));
-		self::assertSame('ok: /?pager-page=2&action=default&do=pager-go&presenter=PersistentSource', $this->link($pager, 'go!', ['page' => 2]));
+		self::assertSame(
+			'ok: /?pager-page=2&action=default&presenter=PersistentSource',
+			$this->link($pager, 'this', ['page' => 2]),
+		);
+		self::assertSame(
+			'ok: /?pager-page=2&action=default&do=pager-go&presenter=PersistentSource',
+			$this->link($pager, 'go!', ['page' => 2]),
+		);
 		// From the presenter, a parameter named by its component path is passed on unchecked.
-		self::assertSame('ok: /?pager-page=abc&action=default&presenter=PersistentSource', $this->link($source, 'this', ['pager-page' => 'abc']));
+		self::assertSame(
+			'ok: /?pager-page=abc&action=default&presenter=PersistentSource',
+			$this->link($source, 'this', ['pager-page' => 'abc']),
+		);
 	}
 
 	public function testAWrongValueInTheRequestIsABadRequest(): void
@@ -111,10 +130,10 @@ final class PersistentParameterParityTest extends LinkParityTestCase
 		self::assertSame(
 			InstalledVersionsGuard::satisfies('nette/application', '>=3.3')
 				? [
-					'16384: Annotation @persistent is deprecated, use #[Nette\Application\Attributes\Persistent] (used in PersistentSourcePresenter::$lang)',
-					'16384: Annotation @persistent is deprecated, use #[Nette\Application\Attributes\Persistent] (used in PersistentSourcePresenter::$id)',
-					'16384: Annotation @persistent is deprecated, use #[Nette\Application\Attributes\Persistent] (used in ThemedPresenter::$theme)',
-					'16384: Annotation @persistent is deprecated, use #[Nette\Application\Attributes\Persistent] (used in ThemedPresenter::$theme)',
+					self::ANNOTATION_DEPRECATED . 'PersistentSourcePresenter::$lang)',
+					self::ANNOTATION_DEPRECATED . 'PersistentSourcePresenter::$id)',
+					self::ANNOTATION_DEPRECATED . 'ThemedPresenter::$theme)',
+					self::ANNOTATION_DEPRECATED . 'ThemedPresenter::$theme)',
 				]
 				: [],
 			$notices,
@@ -136,7 +155,7 @@ final class PersistentParameterParityTest extends LinkParityTestCase
 	/**
 	 * @param array<string, mixed> $args
 	 */
-	private function link(\Nette\Application\UI\Component $component, string $destination, array $args = []): string
+	private function link(Component $component, string $destination, array $args = []): string
 	{
 		return self::withNotices(static fn () => $component->link($destination, $args))[0];
 	}

@@ -3,7 +3,6 @@
 namespace Tests\OriPhpstan\Nette\Integration\Link\Parity;
 
 use Nette\Application\UI\InvalidLinkException;
-use Nette\Application\UI\Link;
 use Nette\Application\UI\Presenter;
 use Nette\InvalidArgumentException;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\SourcePresenter;
@@ -29,7 +28,10 @@ final class InvalidLinkModeParityTest extends LinkParityTestCase
 			['ok: #error: ' . self::MESSAGE, [self::NOTICE]],
 			$this->linkInMode(Presenter::InvalidLinkWarning | Presenter::InvalidLinkTextual),
 		);
-		self::assertSame([InvalidLinkException::class . ': ' . self::MESSAGE, []], $this->linkInMode(Presenter::InvalidLinkException));
+		self::assertSame(
+			[InvalidLinkException::class . ': ' . self::MESSAGE, []],
+			$this->linkInMode(Presenter::InvalidLinkException),
+		);
 	}
 
 	public function testDefaultModeOfAPresenterCreatedOutsideTheContainer(): void
@@ -59,7 +61,6 @@ final class InvalidLinkModeParityTest extends LinkParityTestCase
 		self::assertSame($thrown, self::outcome(static fn () => $source->isLinkCurrent('Missing:')));
 		// A lazy link is made when it is printed, through link().
 		self::assertSame('ok: #', self::outcome(static fn () => $source->lazyLink('Missing:')));
-		self::assertInstanceOf(Link::class, $source->lazyLink('Missing:'));
 	}
 
 	public function testIsLinkCurrentChecksNoMissingArgument(): void
@@ -85,7 +86,8 @@ final class InvalidLinkModeParityTest extends LinkParityTestCase
 				'ok: /?action=old&presenter=Target',
 				InstalledVersionsGuard::satisfies('nette/application', '>=3.3')
 					? [
-						'16384: Annotation @deprecated is deprecated, use #[Nette\Application\Attributes\Deprecated] (used in TargetPresenter::actionOld())',
+						'16384: Annotation @deprecated is deprecated, use #[Nette\Application\Attributes\Deprecated]'
+							. ' (used in TargetPresenter::actionOld())',
 						$notice,
 					]
 					: [$notice],

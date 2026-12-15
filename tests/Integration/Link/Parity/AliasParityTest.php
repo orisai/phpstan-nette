@@ -22,7 +22,10 @@ final class AliasParityTest extends LinkParityTestCase
 	public function testAliasIsAnActionNameIn31(): void
 	{
 		self::requireApplication('<3.2');
-		self::assertSame('ok: /?action=%40home&presenter=Source', self::outcome(fn () => $this->source()->link('@home')));
+		self::assertSame(
+			'ok: /?action=%40home&presenter=Source',
+			self::outcome(fn () => $this->source()->link('@home')),
+		);
 	}
 
 	public function testAliasResolvesToAnAbsoluteDestination(): void
@@ -32,12 +35,18 @@ final class AliasParityTest extends LinkParityTestCase
 		$factory->setAliases(['home' => 'Target:show', 'admin' => 'Admin:Users:']);
 		$source = $this->current(new SourcePresenter(), 'Source', [], $factory);
 
-		self::assertSame('ok: /?id=1&action=show&presenter=Target', self::outcome(static fn () => $source->link('@home', [1])));
+		self::assertSame(
+			'ok: /?id=1&action=show&presenter=Target',
+			self::outcome(static fn () => $source->link('@home', [1])),
+		);
 		self::assertSame(
 			InvalidLinkException::class . ': Missing parameter $id required by TargetPresenter::actionShow()',
 			self::outcome(static fn () => $source->link('@home')),
 		);
-		self::assertSame('ok: /?action=default&presenter=Admin%3AUsers', self::outcome(static fn () => $source->link('@admin')));
+		self::assertSame(
+			'ok: /?action=default&presenter=Admin%3AUsers',
+			self::outcome(static fn () => $source->link('@admin')),
+		);
 		self::assertSame(
 			'ok: http://localhost/?id=1&action=show&presenter=Target#x',
 			self::outcome(static fn () => $source->link('//@home#x', [1])),

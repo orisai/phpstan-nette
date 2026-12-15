@@ -6,6 +6,7 @@ use Latte\Engine;
 use Nette\Application\BadRequestException;
 use Nette\Application\Request;
 use Nette\Application\UI\Control;
+use Nette\Application\UI\Presenter;
 use Nette\Bridges\ApplicationLatte\LatteFactory;
 use Nette\Bridges\ApplicationLatte\TemplateFactory;
 use Nette\Http;
@@ -25,7 +26,10 @@ final class RequestParameterParityTest extends LinkParityTestCase
 
 	public function testActionAndRenderMethodsBothReceiveTheParameters(): void
 	{
-		self::assertSame('ok / actionShow[5] ; renderShow["x"]', $this->request(['action' => 'show', 'id' => '5', 'slug' => 'x']));
+		self::assertSame(
+			'ok / actionShow[5] ; renderShow["x"]',
+			$this->request(['action' => 'show', 'id' => '5', 'slug' => 'x']),
+		);
 		// A link to Runtime:show needs only $id; the render method fails on the request it makes.
 		self::assertSame(
 			BadRequestException::class . ': Missing parameter $slug required by RuntimePresenter::renderShow() / actionShow[5]',
@@ -50,7 +54,10 @@ final class RequestParameterParityTest extends LinkParityTestCase
 
 	public function testActionNameGrammar(): void
 	{
-		self::assertSame(BadRequestException::class . ': Action name is not valid. / ', $this->request(['action' => 'foo-bar']));
+		self::assertSame(
+			BadRequestException::class . ': Action name is not valid. / ',
+			$this->request(['action' => 'foo-bar']),
+		);
 	}
 
 	public function testGetParameterReadsTheRawRequest(): void
@@ -64,7 +71,9 @@ final class RequestParameterParityTest extends LinkParityTestCase
 	public function testGetParameterDefaultIsDeprecatedIn33(): void
 	{
 		$presenter = new RuntimePresenter();
-		[$outcome, $notices] = self::withNotices(fn () => $this->runPresenter($presenter, ['action' => 'defaultArgument']));
+		[$outcome, $notices] = self::withNotices(
+			fn () => $this->runPresenter($presenter, ['action' => 'defaultArgument']),
+		);
 
 		self::assertSame('ok: ok / getParameter(unknown, fallback)="fallback"', $outcome);
 		self::assertSame(
@@ -88,7 +97,8 @@ final class RequestParameterParityTest extends LinkParityTestCase
 		);
 		self::assertSame('ok / required=5 ; getParameter(required)=5', $this->runAttributed(['required' => '5']));
 		self::assertSame(
-			BadRequestException::class . ": Value passed to persistent parameter 'required' in presenter AttributedRuntime must be int, string given. / ",
+			BadRequestException::class
+				. ": Value passed to persistent parameter 'required' in presenter AttributedRuntime must be int, string given. / ",
 			$this->runAttributed(['required' => 'x']),
 		);
 	}
@@ -107,7 +117,9 @@ final class RequestParameterParityTest extends LinkParityTestCase
 	private function runAttributed(array $params): string
 	{
 		$presenter = new AttributedRuntimePresenter();
-		$outcome = self::outcome(fn () => $this->runOn($presenter, 'AttributedRuntime', $params + ['action' => 'default']));
+		$outcome = self::outcome(
+			fn () => $this->runOn($presenter, 'AttributedRuntime', $params + ['action' => 'default']),
+		);
 
 		return ($outcome === 'ok: ' ? 'ok' : $outcome) . ' / ' . implode(' ; ', $presenter->log);
 	}
@@ -125,7 +137,7 @@ final class RequestParameterParityTest extends LinkParityTestCase
 	/**
 	 * @param array<string, mixed> $params
 	 */
-	private function runOn(\Nette\Application\UI\Presenter $presenter, string $name, array $params): string
+	private function runOn(Presenter $presenter, string $name, array $params): string
 	{
 		$presenter->autoCanonicalize = false;
 		PresenterFactory::inject(

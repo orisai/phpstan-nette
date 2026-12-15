@@ -2,11 +2,11 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Link\Parity;
 
+use Nette\Application\IPresenter;
 use Nette\Application\Routers\SimpleRouter;
 use Nette\Bridges\ApplicationDI\PresenterFactoryCallback;
 use Nette\Bridges\HttpDI\HttpExtension;
 use Nette\DI\Compiler;
-use Nette\DI\Container;
 use Nette\DI\ContainerLoader;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\ChildPresenter;
@@ -50,7 +50,9 @@ final class PresenterServiceParityTest extends LinkParityTestCase
 
 	public function testAServiceOfTheParentTypeCreatingTheChild(): void
 	{
-		$callback = $this->presenterCallback(['parent' => ['type' => ParentPresenter::class, 'factory' => ChildPresenter::class]]);
+		$callback = $this->presenterCallback(
+			['parent' => ['type' => ParentPresenter::class, 'factory' => ChildPresenter::class]],
+		);
 		self::assertSame('ok: ChildPresenter', $this->created($callback, ParentPresenter::class));
 	}
 
@@ -76,15 +78,20 @@ final class PresenterServiceParityTest extends LinkParityTestCase
 		);
 	}
 
-	private function created(PresenterFactoryCallback $callback, string $class): string
+	/**
+	 * @param callable(class-string<IPresenter>): IPresenter $callback
+	 * @param class-string<IPresenter> $class
+	 */
+	private function created(callable $callback, string $class): string
 	{
 		return self::withNotices(static fn () => (new ReflectionClass($callback($class)))->getShortName())[0];
 	}
 
 	/**
 	 * @param array<string, mixed> $services
+	 * @return callable(class-string<IPresenter>): IPresenter
 	 */
-	private function presenterCallback(array $services): PresenterFactoryCallback
+	private function presenterCallback(array $services): callable
 	{
 		$loader = new ContainerLoader(TempDirectory::path('link-presenter-services'), true);
 		$class = $loader->load(
@@ -95,14 +102,17 @@ final class PresenterServiceParityTest extends LinkParityTestCase
 			['link-presenter-services', md5(serialize($services)), VendorDirectory::name()],
 		);
 		$container = new $class();
-		self::assertInstanceOf(Container::class, $container);
 
-		$constructor = (new ReflectionClass(PresenterFactoryCallback::class))->getConstructor();
+		// The constructor takes the invalid link mode up to nette/application 3.2.
+		$reflection = new ReflectionClass(
+			PresenterFactoryCallback::class, // @phpstan-ignore classConstant.internalClass
+		);
+		$constructor = $reflection->getConstructor();
 		self::assertNotNull($constructor);
 
-		return count($constructor->getParameters()) === 3
-			? new PresenterFactoryCallback($container, 0, null)
-			: new PresenterFactoryCallback($container, null); // @phpstan-ignore arguments.count
+		return $reflection->newInstanceArgs(
+			count($constructor->getParameters()) === 3 ? [$container, 0, null] : [$container, null],
+		);
 	}
 
 }

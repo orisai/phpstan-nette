@@ -34,7 +34,10 @@ final class SignalLinkParityTest extends LinkParityTestCase
 	public function testThisSignalTakesNoPositionalArguments(): void
 	{
 		$source = $this->source();
-		self::assertSame('ok: /?action=default&presenter=Source', self::outcome(static fn () => $source->link('this!')));
+		self::assertSame(
+			'ok: /?action=default&presenter=Source',
+			self::outcome(static fn () => $source->link('this!')),
+		);
 		self::assertSame(
 			InvalidLinkException::class . ": Unable to pass parameters to 'this!' signal.",
 			self::outcome(static fn () => $source->link('this!', [1])),
@@ -96,7 +99,6 @@ final class SignalLinkParityTest extends LinkParityTestCase
 	public function testEveryDestinationOfAControlIsASignal(): void
 	{
 		$control = $this->source()->getComponent('probe');
-		self::assertInstanceOf(ProbeControl::class, $control);
 
 		self::assertSame(
 			'ok: /?probe-id=1&action=default&do=probe-toggle&presenter=Source',
@@ -106,7 +108,10 @@ final class SignalLinkParityTest extends LinkParityTestCase
 			'ok: /?probe-id=1&action=default&do=probe-toggle&presenter=Source',
 			self::outcome(static fn () => $control->link('toggle!', [1])),
 		);
-		self::assertSame('ok: /?action=default&presenter=Source', self::outcome(static fn () => $control->link('this')));
+		self::assertSame(
+			'ok: /?action=default&presenter=Source',
+			self::outcome(static fn () => $control->link('this')),
+		);
 		self::assertSame(
 			'ok: /?probe-inner-mode=x&action=default&do=probe-inner-deep&presenter=Source',
 			self::outcome(static fn () => $control->link('inner:deep', ['x'])),
