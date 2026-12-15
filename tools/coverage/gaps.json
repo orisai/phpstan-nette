@@ -3271,41 +3271,6 @@
 			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:786-786"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ChoicePartKeyRule::fieldName#8a0c8bfc60",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ChoicePartKeyRule.php:123-123"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ChoicePartKeyRule::itemKeys#155f66e620",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ChoicePartKeyRule.php:104-104"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ChoicePartKeyRule::normalizedKey#5491283c89",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ChoicePartKeyRule.php:113-113"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ChoicePartKeyRule::processNode#b2f99cabba",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ChoicePartKeyRule.php:71-71"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ComponentNameRegistrationRule::nameArgument#732f1834f3",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ComponentNameRegistrationRule.php:125-125"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ComponentNameRegistrationRule::nameArgument#732f1834f3~2",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ComponentNameRegistrationRule.php:143-143"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ComponentNameRegistrationRule::nameArgument#ee6f280a1c",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ComponentNameRegistrationRule.php:133-133"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ComponentShapeAssertRule::buildErrors#11ef77f353",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/ComponentShapeAssertRule.php:39-39"

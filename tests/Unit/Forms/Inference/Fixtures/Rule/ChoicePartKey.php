@@ -38,4 +38,18 @@ final class ChoicePartKey
 		$form['open']->getControlPart('anything');
 	}
 
+	public function notAChoice(): void
+	{
+		$form = new AppForm();
+		$form->addText('name');
+		$form['name']->getControlPart('x');
+	}
+
+	public function nullKeyAndAVariableReceiver(): void
+	{
+		$form = new AppForm();
+		$size = $form->addRadioList('size', null, ['s' => 'S']);
+		$size->getControlPart(null);
+		$size->getControlPart('xl');
+	}
 }

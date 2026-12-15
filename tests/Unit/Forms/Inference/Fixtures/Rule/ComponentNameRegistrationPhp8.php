@@ -18,4 +18,19 @@ final class ComponentNameRegistrationPhp8
 		$form->addText(name: 'bad name');
 	}
 
+	/**
+	 * @param list<string> $args
+	 */
+	public function spreadArguments(array $args): void
+	{
+		$form = new AppForm();
+		$form->addText(...$args);
+	}
+
+	public function otherNamedArgumentFirst(): void
+	{
+		$form = new AppForm();
+		$form->addText(label: 'Label', name: 'other name');
+		$form->addText(label: 'Label');
+	}
 }

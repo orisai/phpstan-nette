@@ -28,6 +28,7 @@ final class InferenceChoicePartKeyRuleTest extends InferenceRuleTest
 					["Item 'xl' does not exist in field 'size', getControlPart() throws.", 17],
 					["Item 'xl' does not exist in field 'size', getLabelPart() throws.", 18],
 					["Item 'c' does not exist in field 'tags', getLabelPart() throws.", 28],
+					["Item 'xl' does not exist in the field, getControlPart() throws.", 53],
 				]
 				: [],
 		);

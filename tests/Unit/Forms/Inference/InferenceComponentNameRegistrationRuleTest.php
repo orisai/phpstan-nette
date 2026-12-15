@@ -62,6 +62,11 @@ final class InferenceComponentNameRegistrationRuleTest extends InferenceRuleTest
 					. 'accepts a non-empty name of [a-zA-Z0-9_] only, and throws otherwise.',
 					18,
 				],
+				[
+					"Component name 'other name' is rejected by Nette at registration: addComponent() "
+					. 'accepts a non-empty name of [a-zA-Z0-9_] only, and throws otherwise.',
+					33,
+				],
 			],
 		);
 	}
