@@ -119,6 +119,8 @@ public function addPhone(string $name): TextInput
 An unannotated helper of your paths registering a component under a parameter is reported
 (`orisai.nette.forms.unannotatedRegistrar`): its body stops being read once the class moves into a package. A tag is
 checked against the signature, not the body, and a modifier the body calls (`setNullable()`) is not reflected.
+An override without an `@orisai-nette-form-adds` of its own inherits the tag of the parent method it overrides, its
+parameters matched by position.
 
 ## Catalogs
 

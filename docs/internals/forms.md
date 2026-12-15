@@ -919,8 +919,11 @@ reported: that is a feature request, and the control degrades meanwhile.
 **Tags read by the trace.** A tag's class is written fully qualified (a docblock tag is not resolved against `use`).
 `@orisai-nette-form-adds` is valid only on a method declared on a `Nette\Forms\Container` subclass; an invalid
 occurrence is reported once and never used (`FormAddsAnnotationRule`, on the declaration, so an inherited tag is
-reported where written and an uncalled helper is validated too). The tag is taken as a declaration, like a return type:
-nothing checks it against the body. On a trait, omitting the class makes the tag read the declared return, which PHPStan
+reported where written and an uncalled helper is validated too). An override without the tag of its own takes the
+nearest parent class method's (`ControlAnnotationValueTypeReader::addsSpecsForMethod()`): an occurrence valid where
+written, its parameter matched by position and the class checked against the override's return type; a private
+parent method and a constructor are no override, and interfaces and traits are not read. The tag is taken as a
+declaration, like a return type: nothing checks it against the body. On a trait, omitting the class makes the tag read the declared return, which PHPStan
 attributes to the using class, so `addContainer($name): FormContainer` in the using class `FormContainer` looks fluent
 and is `missingControlClass`: a trait's tag spells the class. A chained modifier after a repeated-tag call applies to
 the returned control only.
