@@ -32,6 +32,7 @@ final class DeclarationInjectorFlatUnionTest extends BaseTestCase
 			['array<int, string>', 'array<int, Foo>'],
 			'array<int, Foo>|array<int, string>',
 		];
+
 		yield 'generic arrays differing in case only are one' => [
 			['array<int, Foo>', 'array<int, foo>'],
 			'array<int, foo>',

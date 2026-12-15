@@ -1147,7 +1147,9 @@ final class DeclarationInjector
 			return $first->expr;
 		}
 
-		return new ConstFetch(new Name('null')); // @codeCoverageIgnore the compiler accepted the default as an expression
+		// @codeCoverageIgnoreStart the compiler accepted the default as an expression
+		return new ConstFetch(new Name('null'));
+		// @codeCoverageIgnoreEnd
 	}
 
 	private function applyDeclaredScope(Class_ $class, Declarations $declarations): void
