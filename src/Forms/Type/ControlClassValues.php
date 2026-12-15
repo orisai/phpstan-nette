@@ -105,7 +105,7 @@ final class ControlClassValues
 			case 'Nette\\Forms\\Controls\\BaseControl':
 				return TypeCombinator::union(new NullType(), new ConstantStringType(''), new ConstantArrayType([], []));
 			default:
-				return null;
+				return null; // @codeCoverageIgnore every isFilled() nette/forms declares is one of the cases
 		}
 	}
 

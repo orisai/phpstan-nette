@@ -3324,37 +3324,58 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::admitted#8e731959a8",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "getComponents(filterType) whose filter only maybe admits a child (an interface filter over a class child), so the member is intersected with the filter",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:266-266"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::declaredIterable#cea50c73e9",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "getComponents() on a container subclass that overrides it with a return type other than array, iterable or Iterator (e.g. Generator)",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:388-388"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::dynamicRead#f76371de24",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "an argumentless getComponent() call on a container the dynamic read answers (`$container->getComponent()` reaching dynamicRead())",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:364-364"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::factoriesReturn#c004e61cd1",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "getComponent($name) with a non-constant name on a class with createComponent<Name>() factories",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:461-461"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::replicatorComponents#b7cb785531",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "getComponents() on a replicator's row read (`$rep[$i]->getComponents()`) whose inner shape has a class",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:233-234"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::withDeclaredOthers#93bbb22f41",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a factory whose traced return is not an object type (e.g. a union with a scalar from a mixed-typed factory)",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:281-281"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentModelAccessDynamicReturnTypeExtension::withPresence#d4c11896e5",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "getComponent($name, false) with a union of constant names ('a'|'b')",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:352-352"
 		},
 		{
@@ -3439,52 +3460,82 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\SubmitterContext::buttonName#f10506aa01",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "an isSubmittedBy() check on a button spelled as a method chain (`$form->addSubmit('save')->setValidationScope([])->isSubmittedBy()`)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/SubmitterContext.php:244-256"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\SubmitterContext::leaves#6fccbdd7d0",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a values read after an `if ($form['save']->isSubmittedBy()) { return; }` without else, so the read is in the not-submitted branch",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/SubmitterContext.php:359-362"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\SubmitterContext::reach#d0776b521e",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a submitter-dependent values read outside any function (top-level code of a file)",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Component/SubmitterContext.php:144-144"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\SubmitterContext::shapeAt#c65d5f4b30",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a submitter context whose resolution re-enters shapeAt() (re-entrance guard), e.g. a handler whose isSubmittedBy() receiver needs the values shape itself",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Component/SubmitterContext.php:64-64"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\SubmitterContext::submittedByFacts#577f9d556c",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a values read after an `if ($button->isSubmittedBy()) { return; }` block that leaves the function",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/SubmitterContext.php:317-317"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ValuesOrigin::capturesByReference#36697a1692",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a values variable a closure captures by reference (`function () use (&$values)`) between the getValues() assignment and the read",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/ValuesOrigin.php:140-146"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ValuesOrigin::formOf#147f1736eb",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a values read whose receiver is no plain variable (`$this->values->name` or `$$name->name`)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/ValuesOrigin.php:70-70"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ValuesOrigin::formOf#147f1736eb~2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a values read outside any function (top-level code)",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Component/ValuesOrigin.php:75-75"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ValuesOrigin::formOf#147f1736eb~3",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a values read in a function whose first parameter is the values variable itself or no variable",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/ValuesOrigin.php:89-89"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ValuesOrigin::formOf#147f1736eb~4",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a values variable that is neither the last getValues() assignment nor a later parameter of the handler",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/ValuesOrigin.php:102-102"
 		},
 		{
@@ -3497,7 +3548,10 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ValuesOrigin::writtenBetween#375b0411ba",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a getValues() assignment whose form expression is rooted in something other than a plain variable (`self::$form->getValues()`)",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Component/ValuesOrigin.php:115-115"
 		},
 		{
@@ -3510,37 +3564,58 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Configuration\\FormsConfigurationCheck::check#03db3bfa53",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a configured validator catalog class that does not exist (the check skips it in the duplicate scan)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Configuration/FormsConfigurationCheck.php:64-64"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Graph\\ContainerRegistrationDetector::matchesFirstArgumentConvention#debbfa5dc4",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a unit test of the convention check: one unconditional registration named by the first parameter, a conditional one, two registrations",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Graph/ContainerRegistrationDetector.php:212-214"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Graph\\ContainerRegistrationDetector::nameExpressionOf#9106c2ee24",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a container method body with a registration node that is neither an assignment nor a method call (a static call or a function call)",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Graph/ContainerRegistrationDetector.php:100-100"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Graph\\DetectedRegistration::getNameParameterIndex#86548b79b3",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "reached through matchesFirstArgumentConvention() with one unconditional registration",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Graph/DetectedRegistration.php:32-32"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Graph\\PropertyFormAccess::hasUnattributableAccess#372a85579b",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a form property taken by reference (`$x = &$this->form` or `$this->form = &$x`)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Graph/PropertyFormAccess.php:89-90"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Graph\\PropertyFormAccess::hasUnattributableAccess#c3df432cdc",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a compound assignment to a form property (`$this->form .= …` or `??=`)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Graph/PropertyFormAccess.php:94-94"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Graph\\PropertyFormAccess::onlyReadsProperty#74799b1888",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "an offset write through a form property (`$this->form['x'] = …` or `unset($this->form['x'])`)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Graph/PropertyFormAccess.php:139-140"
 		},
 		{
@@ -4196,27 +4271,34 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Shape\\ComponentShapeRenderer::acceptedLabel#0c6b71d546",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a rendered shape with a slot whose accepted set spec the resolver treats as a no-op (a write-only control such as a button)",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Shape/ComponentShapeRenderer.php:216-216"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Shape\\ComponentSlot::getControlType#3652a2aed5",
-			"class": "unclassified",
-			"at": "src/Forms/Shape/ComponentSlot.php:122-122"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Shape\\ComponentSlot::getFilledValueType#e63743f330",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "the filled value type of a slot whose value type has an array member (a multi-choice control, `list<int|string>` becomes non-empty)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Shape/ComponentSlot.php:201-201"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Shape\\FormShape::holds#e2e9290598",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a unit test of the FormShape method that keeps only the held names (slots, containers, replicators, component types)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Shape/FormShape.php:492-495"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Shape\\FormShape::joinClassName#670f855c64",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a join of two shapes whose classes share no parent class, so the join falls back to mergeClassName()",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Shape/FormShape.php:526-526"
 		},
 		{
@@ -4229,28 +4311,35 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Shape\\FormShape::joinPresence#e7fb0de124",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a join of two shapes where a name is in neither side's children nor presence (a name only the outside map lists)",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Shape/FormShape.php:572-572"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Shape\\FormShape::mergeClassName#e48c378f45",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a merge of two shapes whose classes are unrelated, so the first class is kept",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Shape/FormShape.php:546-546"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Shape\\FormShape::withContainer#17bb0f93c7",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a Latte form resolution that replaces a container of the resolved form (its one caller, LatteForms ResolvedForm)",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Forms/Shape/FormShape.php:242-258"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Shape\\SlotInterner::shape#0395c8494b",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a shape with a slot that serialize() refuses (a type holding a closure), kept un-interned",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Shape/SlotInterner.php:23-26"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Support\\MappedTypeDefault::applies#1585d27481",
-			"class": "unclassified",
-			"at": "src/Forms/Support/MappedTypeDefault.php:30-30"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Tracing\\CatalogContainerFactories::concrete#a9fea54099",
@@ -5060,78 +5149,91 @@
 			"at": "src/Forms/Tracing/TracedFormShapes.php:2288-2288"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Type\\ControlClassValues::emptyType#8830f7b3bd",
-			"class": "unclassified",
-			"at": "src/Forms/Type/ControlClassValues.php:92-92"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Type\\ControlClassValues::emptyType#8830f7b3bd~2",
-			"class": "unclassified",
-			"at": "src/Forms/Type/ControlClassValues.php:108-108"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormReplicatorType::pathType#52b08f801b",
-			"class": "unclassified",
-			"at": "src/Forms/Type/FormReplicatorType.php:162-162"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormShapeProjector::containerChildType#a76b26e70e",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a child container read off a shape whose container the trace builds without a class",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Type/FormShapeProjector.php:157-157"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormShapeProjector::offset#930a88df7f",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "an offset read of a nested container on a shape projected without classes (classlessChild() of a container)",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Type/FormShapeProjector.php:100-100"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormShapeProjector::rowClassOf#3cd665ad68",
-			"class": "unclassified",
-			"at": "src/Forms/Type/FormShapeProjector.php:250-250"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormShapeProjector::slotControlType#cba5322c11",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a slot read whose control classes are unknown or empty (a slot added through an opaque factory)",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Type/FormShapeProjector.php:127-127"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormValuesObjectShapeType::getUnresolvedInstancePropertyPrototype#752251c477",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a read of a property not in the values of an open shape (`$values->unknown` on a form with an unknown remainder)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Type/FormValuesObjectShapeType.php:148-148"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormValuesObjectShapeType::unsetOffset#557801fdae",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "`unset($values['name'])` on a values crate of a traced form, with a known and an unknown key",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Type/FormValuesObjectShapeType.php:176-189"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormValuesProjector::member#3ce8cd6610",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a single values member read of a replicator",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Type/FormValuesProjector.php:167-167"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormValuesProjector::member#69f2286863",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a single values member read of a nested container, one maybe present",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Type/FormValuesProjector.php:158-162"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormValuesProjector::member#81204cbded",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a single values member read in an onSuccess context (filled values)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Type/FormValuesProjector.php:144-144"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormValuesProjector::member#b15e8a5719",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a single values member read of a type-opaque slot",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Type/FormValuesProjector.php:140-140"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormValuesProjector::member#e20d66a5e4",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a single values member read after validation (validated, not filled)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Type/FormValuesProjector.php:146-146"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Type\\FormValuesWriteIgnoreExtension::shouldIgnore#4ce5228fb8",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a values property write by a dynamic name (`$values->$name = …`) that raises the ignored identifier",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Type/FormValuesWriteIgnoreExtension.php:31-31"
 		},
 		{

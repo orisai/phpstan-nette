@@ -27,7 +27,7 @@ final class MappedTypeDefault
 			return $default !== null && $default->isNull()->yes();
 		}
 
-		return false;
+		return false; // @codeCoverageIgnore a method reflection has at least one variant
 	}
 
 }
