@@ -95,9 +95,11 @@ final class ClassNameScopeTest extends BaseTestCase
 			. "final class Holder\n{\n\n\tpublic \$value;\n\n}\n",
 		);
 		require_once $file;
+		/** @var class-string $holder */
+		$holder = $namespace . '\\Holder';
 		chmod($file, 0000);
 		try {
-			$scope = @ClassNameScope::forProperty(new ReflectionProperty($namespace . '\\Holder', 'value'));
+			$scope = @ClassNameScope::forProperty(new ReflectionProperty($holder, 'value'));
 		} finally {
 			chmod($file, 0644);
 			FileSystem::delete($directory);

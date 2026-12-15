@@ -197,7 +197,7 @@ final class ExtensionSourceSaltTest extends BaseTestCase
 	{
 		self::assertSame('internal', $this->salt()->describe(stdClass::class)['salt']);
 		/** @var class-string $absent */
-		$absent = 'ScratchSalt\\Absent';
+		$absent = 'ScratchSalt' . uniqid() . '\\Absent';
 		self::assertSame('unreflectable', $this->salt()->describe($absent)['salt']);
 	}
 
