@@ -18,6 +18,8 @@ use function strncmp;
 final class ConfiguredMethodNamesTest extends BaseTestCase
 {
 
+	private const NeonIdentifiers = ['a', 'create', 'decorator', 'foo', 'inject', 'services', 'setup'];
+
 	private string $dir;
 
 	protected function setUp(): void
@@ -40,7 +42,7 @@ final class ConfiguredMethodNamesTest extends BaseTestCase
 	{
 		$names = $this->names(new MultiContainerRegistry(null));
 
-		self::assertSame(['a', 'create', 'decorator', 'foo', 'inject', 'services', 'setup'], array_keys($names->methodNames()));
+		self::assertSame(self::NeonIdentifiers, array_keys($names->methodNames()));
 		self::assertSame(0, strncmp($names->digest(), 'neon:', 5));
 	}
 
@@ -48,7 +50,7 @@ final class ConfiguredMethodNamesTest extends BaseTestCase
 	{
 		$names = $this->names(new MultiContainerRegistry($this->dir . '/missing-loader.php'));
 
-		self::assertSame(['a', 'create', 'decorator', 'foo', 'inject', 'services', 'setup'], array_keys($names->methodNames()));
+		self::assertSame(self::NeonIdentifiers, array_keys($names->methodNames()));
 		self::assertSame(0, strncmp($names->digest(), 'neon:', 5));
 	}
 
