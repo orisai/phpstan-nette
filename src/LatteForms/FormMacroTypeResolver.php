@@ -89,10 +89,6 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 
 	private function getTypeUntracked(Expr $expr, Scope $scope): ?Type
 	{
-		if (!$this->enabled) {
-			return null;
-		}
-
 		if ($expr instanceof StaticCall) {
 			return $this->helperCallType($expr, $scope);
 		}

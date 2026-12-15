@@ -81,9 +81,9 @@ final class FormMacroCollector
 
 		try {
 			$source = FileSystem::read($file);
-		} catch (IOException $e) {
+		} catch (IOException $e) { // @codeCoverageIgnoreStart a listed template that cannot be read
 			return [];
-		}
+		} // @codeCoverageIgnoreEnd
 
 		if ($this->cache === null) {
 			return $this->scan($source, $templateRelPath);

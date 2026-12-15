@@ -4874,28 +4874,27 @@
 			"at": "src/LatteComponent/TemplateExistenceVerdict.php:102-102"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroCollector::load#75c6fc6dc8",
-			"class": "unclassified",
-			"at": "src/LatteForms/FormMacroCollector.php:84-85"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroPendingJudgement::judge#f4a9b2d970",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "two pending macros on one line, form and container path, as {input note}{input note} with note added only by first-party code: FormInstanceExistenceSpawnTest reports one possiblyUnknownControl",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/LatteForms/FormMacroPendingJudgement.php:35-35"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroTypeResolver::formShapeFor#4a31dce081",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a renderer whose component factory returns a union of two form classes leaves the {form} variable untyped: FormMacroTypeResolverTest with such a renderer",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/LatteForms/FormMacroTypeResolver.php:122-122"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroTypeResolver::getTypeUntracked#e254506663",
-			"class": "unclassified",
-			"at": "src/LatteForms/FormMacroTypeResolver.php:93-93"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroTypeResolver::identitiesAt#8c7a1a9e60",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "controlClassAt on a form one of whose linked renderers declares no such component: FormMacroTypeResolverTest pairing TypedRenderer with a renderer lacking the form",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/LatteForms/FormMacroTypeResolver.php:211-211"
 		},
 		{
@@ -4907,63 +4906,75 @@
 			"at": "src/LatteForms/FormMacroTypeResolver.php:300-315"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroTypeResolver::offsetType#3bf72cb135",
-			"class": "unclassified",
-			"at": "src/LatteForms/FormMacroTypeResolver.php:283-283"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroTypeResolver::offsetType#b0594b4a1d",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "an offset with a non-constant dim, $form[$name], in a compiled template: a Latte rule fixture",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/LatteForms/FormMacroTypeResolver.php:293-293"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroTypeResolver::offsetType#be892ac39e",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "an offset of a replicator in a compiled template, as $form[rows][0][name]: a Latte rule fixture with a replicator form",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/LatteForms/FormMacroTypeResolver.php:286-286"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroValueRule::processNode#b410df6e8f",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a form macro helper called without arguments in a template-path file; compiled templates always pass one: FormMacroValueRule rule test on a hand-written template file",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/LatteForms/FormMacroValueRule.php:93-93"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\FormPairing::classify#49679fbaa2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a component whose traced shape carries no class name, as a factory without a return type returning an untyped value: FormPairingTest",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/LatteForms/FormPairing.php:172-172"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\LatteFormsRule::possiblyError#7a5b05f8ee",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a possibly absent macro whose name is of unknown kind on another paired form, as a member of an open container: LatteFormsRuleTest with two renderers",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/LatteForms/LatteFormsRule.php:283-283"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\MacroSuitability::rendersNoLabel#3487c42ca1",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "{label} on a component class without a native getLabel(), as a custom IControl implementation: MacroSuitability unit test",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/LatteForms/MacroSuitability.php:100-100"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\MacroVerdict::possibly#26e4df73ea",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a possibly absent name whose other forms all fit and none is unresolved, so no evidence is left: LatteFormsRuleTest with two renderers",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/LatteForms/MacroVerdict.php:155-155"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\MacroVerdict::possibly#7c752fbcdf",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a name absent on one paired form and of the wrong kind on the other, no renderer unresolved: LatteFormsRuleTest with two renderers",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/LatteForms/MacroVerdict.php:118-118"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\LatteForms\\PendingFormMacroCollector::getNodeType#683ff9447d",
-			"class": "unclassified",
-			"at": "src/LatteForms/PendingFormMacroCollector.php:22-22"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\LatteForms\\PendingFormMacroCollector::processNode#a34137fad0",
-			"class": "unclassified",
-			"at": "src/LatteForms/PendingFormMacroCollector.php:30-30"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\ResolvedForm::gateContainers#7a11e4155c",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a nested container complete by itself under a parent that is not: ResolvedForm unit test with a hand-built FormShape",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/LatteForms/ResolvedForm.php:84-84"
 		},
 		{
@@ -4976,12 +4987,18 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\ResolvedForm::identify#e27044ae60",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "identify() along a container path one segment of which the form lacks, as a {formContainer missing} line: FormMacroTypeResolverTest controlClassAt",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/LatteForms/ResolvedForm.php:314-314"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\ResolvedForm::shapeForTyping#9e390f841b",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a form root whose name set is unproven complete and carries no unknown reason of its own: ResolvedForm unit test with a hand-built FormShape",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/LatteForms/ResolvedForm.php:76-76"
 		},
 		{

@@ -13,6 +13,8 @@ use PHPStan\Collectors\Collector;
  * @phpstan-type Pending array{int, string, string, list<string>, list<array{string, string, string}>}
  *
  * @implements Collector<Node, Pending>
+ *
+ * @codeCoverageIgnore never registered; PendingFormMacroRule emits its data
  */
 final class PendingFormMacroCollector implements Collector
 {
