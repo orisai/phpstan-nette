@@ -149,6 +149,8 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/HandlerSenderEvents.php:45' => self::HANDLER_SENDER,
 		'Unit/Forms/Inference/Fixtures/Rule/HandlerSenderEvents.php:80' => self::HANDLER_SENDER,
 		'Unit/Forms/Inference/Fixtures/Rule/HelperParamTwoForms.php:53' => self::TRACED,
+		'Unit/Forms/Inference/Fixtures/Rule/ReadJudgeEdges.php:27' => self::COMPONENT_READ,
+		'Unit/Forms/Inference/Fixtures/Rule/ReadJudgeEdges.php:28' => self::COMPONENT_READ,
 		'Unit/Forms/Inference/Fixtures/Rule/ReadPointEffects.php:34' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/ReadPointEffects.php:54' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Rule/ReadPointEffects.php:67' => self::TRACED,
