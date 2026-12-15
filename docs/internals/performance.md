@@ -490,6 +490,11 @@ By domain, sampled (the innermost marker on the stack):
 - A warm run (4.3 s wall) runs no trace. About 1.6 s is library code in the main process: `SourceTokenDigest::of`
   0.4 s, `FileClassScanner` 0.2 s, `LatteRoutingParser` 0.2 s, store reads and unserialisation; the rest is PHPStan's
   result-cache restore.
+- Of the store reads, the warm main process reads 2,709 `PhpFactsCache` entries; reading them and their validation
+  took 1.33 s and 0.81 s at load 126 (the run 13.9 s wall). An index of the entries' digests would save neither: a
+  fresh entry's facts are read anyway, and an index would be validated by the same inputs. The DI
+  bridge (`ContainerEventHandlers`) reads each compiled container once per process, 0.12 ms for the benchmark's
+  container, which appends no handler; keeping it across runs would save less than its own store costs.
 - Inside the tracing core (22 s of a first run): composing and walking 38 %, hooks 19 % (tree 2.5 s, forms 1.3 s,
   Latte 0.3 s), dispatch (`CallResolver`, `DeclaredClasses`) 10 %, value typing inside traces 9 %, building summaries
   5 %, joins 4 %, stores and dependencies 3 %. Leaves outside the library: reflection 3.1 s, php-parser 1.8 s (files
