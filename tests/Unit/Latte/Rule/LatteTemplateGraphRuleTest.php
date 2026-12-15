@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
+use OriPhpstan\Nette\Latte\Rule\LatteConventionNameCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteTemplateGraphRule;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Analyser\CollectedDataEmitter;
@@ -115,6 +116,30 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 			foreach ($errors as $error) {
 				self::assertNotInstanceOf(FixableNodeRuleError::class, $error);
 			}
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
+	/**
+	 * A setFile() name of a class with no template discovery adds no liveness root.
+	 *
+	 * @group latte2
+	 */
+	public function testAConventionNameOfAClassWithoutDiscoveryKeepsTheOrphansReported(): void
+	{
+		$dir = $this->corpus();
+
+		try {
+			$errors = $this->rule($dir, true, true)->processNode(
+				$this->collectedDataNode(
+					['app/page.latte', 'app/dead.latte', 'app/partial.latte'],
+					[[['class' => self::class, 'name' => 'dead']]],
+				),
+				$this->scope(),
+			);
+
+			self::assertCount(2, $errors);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -224,12 +249,17 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 
 	/**
 	 * @param list<string> $markerRels
+	 * @param list<list<array{class: string, name: string}>> $conventionNameCalls
 	 */
-	private function collectedDataNode(array $markerRels): CollectedDataNode
+	private function collectedDataNode(array $markerRels, array $conventionNameCalls = []): CollectedDataNode
 	{
 		$data = [];
 		if ($markerRels !== []) {
 			$data['/project/any.latte'] = [LatteAnalyzedFileMarkerCollector::class => $markerRels];
+		}
+
+		if ($conventionNameCalls !== []) {
+			$data['/project/app/Caller.php'] = [LatteConventionNameCollector::class => $conventionNameCalls];
 		}
 
 		return new CollectedDataNode($data, false);

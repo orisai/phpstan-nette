@@ -8737,11 +8737,6 @@
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:265-265"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteTemplateGraphRule::conventionNameSites#421511505f",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteTemplateGraphRule.php:118-120"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteVarTypeExpressionRule::compare#fee3740a00",
 			"class": "missing-test",
 			"reason": "LatteVarTypeExpressionRuleTest: a mid-file {varType} whose type string the declaration scanner records but TypeStringResolver cannot parse, anchored on an assignment, yields no error from this rule (the compiler's or unknownType's report stands)",
