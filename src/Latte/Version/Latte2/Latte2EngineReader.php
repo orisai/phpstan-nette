@@ -135,7 +135,7 @@ final class Latte2EngineReader implements LatteEngineReader
 		foreach ($macrosByName as $name => $macros) {
 			$winner = end($macros);
 			if ($winner === false) {
-				continue;
+				continue; // @codeCoverageIgnore Compiler::addMacro() lists a name with its macro
 			}
 
 			$classesByName[$name] = get_class($winner);
