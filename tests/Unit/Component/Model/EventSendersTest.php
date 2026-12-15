@@ -35,7 +35,7 @@ final class EventSendersTest extends PHPStanTestCase
 	use VersionGroupGate;
 
 	/**
-	 * @return iterable<string, array{class-string, string, list<int>}>
+	 * @return iterable<string, array{string, string, list<int>}>
 	 */
 	public static function provideEvents(): iterable
 	{
@@ -81,7 +81,6 @@ final class EventSendersTest extends PHPStanTestCase
 	}
 
 	/**
-	 * @param class-string $class
 	 * @param list<int> $expected
 	 *
 	 * @dataProvider provideEvents

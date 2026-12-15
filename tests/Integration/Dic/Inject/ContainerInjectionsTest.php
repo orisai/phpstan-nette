@@ -13,8 +13,6 @@ use OriPhpstan\Nette\Dic\Inject\ContainerInjections;
 use OriPhpstan\Nette\Dic\Metadata\MultiContainerRegistry;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use PHPStan\Cache\Cache;
-use PHPStan\Cache\MemoryCacheStorage;
-use PHPStan\File\FileFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
@@ -22,8 +20,10 @@ use Tests\OriPhpstan\Nette\Integration\Dic\Inject\Fixtures\InjectDependency;
 use Tests\OriPhpstan\Nette\Integration\Dic\Inject\Fixtures\InjectionTarget;
 use Tests\OriPhpstan\Nette\Integration\Dic\Inject\Fixtures\InjectionTargetFactory;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
+use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
+use function getcwd;
 use function serialize;
 use function var_export;
 
@@ -133,17 +133,15 @@ PHP);
 	/**
 	 * @param array<mixed> $config
 	 */
-	public static function compile(string $key, array $config): Container
+	public static function compile(string $key, array $config): Container // @phpstan-ignore shipmonk.deadMethod (the generated loaders call it)
 	{
 		$loader = new ContainerLoader(TempDirectory::path('orisai-container-injections-di'), true);
 		$class = $loader->load(static function (Compiler $compiler) use ($config): void {
 			$compiler->addExtension('inject', new InjectExtension());
 			$compiler->addConfig($config);
 		}, $key);
-		$container = new $class();
-		assert($container instanceof Container);
 
-		return $container;
+		return new $class();
 	}
 
 	/**
@@ -161,11 +159,10 @@ PHP);
 	private function injections(MultiContainerRegistry $registry): ContainerInjections
 	{
 		$container = self::getContainer();
-		$fileFinder = $container->getService('fileFinderAnalyse');
-		assert($fileFinder instanceof FileFinder);
+		$fileFinder = TestFileFinder::create((string) getcwd());
 		$parser = $container->getService('currentPhpVersionRichParser');
 		assert($parser instanceof Parser);
-		$cache = new Cache(new MemoryCacheStorage());
+		$cache = $container->getByType(Cache::class);
 
 		return new ContainerInjections(
 			$registry,

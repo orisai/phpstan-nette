@@ -5,13 +5,13 @@ namespace Tests\OriPhpstan\Nette\Unit\Dic\Inject;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Dic\Inject\CallInjectsIndex;
 use PHPStan\Cache\Cache;
-use PHPStan\Cache\MemoryCacheStorage;
-use PHPStan\File\FileFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
+use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
+use function getcwd;
 
 /**
  * The classes a callInjects() call may inject as the syntax tells; `*` where it tells none.
@@ -93,12 +93,13 @@ PHP;
 
 	private static function index(string $dir): CallInjectsIndex
 	{
-		$fileFinder = self::getContainer()->getService('fileFinderAnalyse');
-		assert($fileFinder instanceof FileFinder);
+		$fileFinder = TestFileFinder::create((string) getcwd());
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 		assert($parser instanceof Parser);
 
-		return new CallInjectsIndex([$dir], $fileFinder, $parser, new Cache(new MemoryCacheStorage()), null, 'test');
+		$cache = self::getContainer()->getByType(Cache::class);
+
+		return new CallInjectsIndex([$dir], $fileFinder, $parser, $cache, null, 'test');
 	}
 
 }

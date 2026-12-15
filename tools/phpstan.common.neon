@@ -267,6 +267,11 @@ parameters:
 			identifiers: [phpstanApi.class, phpstanApi.classConstant, phpstanApi.constructor]
 			path: ../tests/Unit/Component/Events/CrossClassEventHandlersTest.php
 		-
+			identifier: phpstanApi.classConstant
+			paths:
+				- ../tests/Integration/Dic/Inject/ContainerInjectionsTest.php
+				- ../tests/Unit/Dic/Inject/CallInjectsIndexTest.php
+		-
 			identifiers: [phpstanApi.class, phpstanApi.constructor]
 			path: ../tests/Unit/Component/StoreCodeVersionTest.php
 		-
