@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Index;
 use OriPhpstan\Nette\Forms\Cache\FingerprintValidator;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Component\InterproceduralShapeKey;
+use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use PHPStan\File\FileFinder;
 use Throwable;
@@ -14,10 +15,8 @@ use function array_pop;
 use function count;
 use function implode;
 use function is_array;
-use function is_file;
 use function ksort;
 use function sha1;
-use function sha1_file;
 use function sort;
 use function strcmp;
 
@@ -39,10 +38,9 @@ class RegistrationIndex implements FingerprintValidator
 
 	private ?OpenQuestions $questions;
 
-	private bool $built = false;
+	private FileHashes $fileHashes;
 
-	/** @var array<string, string> */
-	private array $primedHashes = [];
+	private bool $built = false;
 
 	/** @var array<string, list<array{file: string, fact: RegistrationFact}>> */
 	private array $handlerContrib = [];
@@ -84,7 +82,8 @@ class RegistrationIndex implements FingerprintValidator
 		FileFinder $fileFinder,
 		FileFactIndex $facts,
 		?FormShapeCache $cache = null,
-		?OpenQuestions $questions = null
+		?OpenQuestions $questions = null,
+		?FileHashes $fileHashes = null
 	)
 	{
 		$this->analysedPaths = $analysedPaths;
@@ -93,6 +92,7 @@ class RegistrationIndex implements FingerprintValidator
 		// Null only in direct unit construction, which drives the raw fold.
 		$this->cache = $cache;
 		$this->questions = $questions;
+		$this->fileHashes = $fileHashes ?? new FileHashes();
 	}
 
 	/**
@@ -190,8 +190,7 @@ class RegistrationIndex implements FingerprintValidator
 		$count = count($this->unprimed);
 		while ($this->primed < $count && strcmp($this->unprimed[$this->primed], $file) <= 0) {
 			$next = $this->unprimed[$this->primed++];
-			$this->primedHashes[$next] = self::contentHash($next);
-			$this->facts->factsFor($next, $this->primedHashes[$next]);
+			$this->facts->factsFor($next, $this->contentHash($next));
 		}
 	}
 
@@ -243,7 +242,7 @@ class RegistrationIndex implements FingerprintValidator
 		// A missing file falls back to hashing its path so its later appearance still moves the manifest.
 		$hashes = [];
 		foreach ($this->unprimed ?? $this->enumerateUniverse() as $file) {
-			$hashes[$file] = $this->primedHashes[$file] ?? self::contentHash($file);
+			$hashes[$file] = $this->contentHash($file);
 		}
 
 		return $hashes;
@@ -533,11 +532,11 @@ class RegistrationIndex implements FingerprintValidator
 		return $entry['file'] . "\x1f" . $this->factIdentity($entry['fact']);
 	}
 
-	private static function contentHash(string $file): string
+	private function contentHash(string $file): string
 	{
-		$fileHash = is_file($file) ? sha1_file($file) : false;
+		$fileHash = $this->fileHashes->of($file);
 
-		return $fileHash === false ? sha1($file) : $fileHash;
+		return $fileHash === '' ? sha1($file) : $fileHash;
 	}
 
 	private function factIdentity(RegistrationFact $fact): string

@@ -15,6 +15,7 @@ use OriPhpstan\Trace\Facts\ScopeStage;
 use OriPhpstan\Trace\Facts\ScopeWalks;
 use OriPhpstan\Trace\Facts\VariableEffects;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use PhpParser\Node;
@@ -51,13 +52,11 @@ use function count;
 use function file_get_contents;
 use function get_class;
 use function is_array;
-use function is_file;
 use function is_int;
 use function is_string;
 use function ksort;
 use function serialize;
 use function sha1;
-use function sha1_file;
 use function strpos;
 use function strrpos;
 use function strtolower;
@@ -102,6 +101,8 @@ final class ScopeValueTyper implements ExpressionTypes
 
 	private ?BootstrapFilesLoader $bootstrapFilesLoader;
 
+	private FileHashes $fileHashes;
+
 	/** @var array<string, array{start: int, types: array<string, string>, files: array<string, string>, values: list<array{string, string, string}>, consulted?: list<string>}> */
 	private array $bodies = [];
 
@@ -126,10 +127,12 @@ final class ScopeValueTyper implements ExpressionTypes
 		ValueDependencyLog $valueDependencies,
 		?LatteAnalysisCache $cache = null,
 		?BootstrapFilesLoader $bootstrapFilesLoader = null,
-		?OpenQuestions $questions = null
+		?OpenQuestions $questions = null,
+		?FileHashes $fileHashes = null
 	)
 	{
 		$this->questions = $questions ?? new OpenQuestions();
+		$this->fileHashes = $fileHashes ?? new FileHashes();
 		$this->walks = $walks;
 		$this->pass = $pass;
 		$this->valueDependencyCollector = $valueDependencyCollector;
@@ -415,7 +418,7 @@ final class ScopeValueTyper implements ExpressionTypes
 		}
 
 		if ($computed === null) {
-			return [$this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file => self::hash(
+			return [$this->bodies[$memoKey] = ['start' => $topStart, 'types' => [], 'files' => [$file => $this->hash(
 				$file,
 			)], 'values' => []], false];
 		}
@@ -480,7 +483,7 @@ final class ScopeValueTyper implements ExpressionTypes
 		}
 
 		foreach ($stored['files'] as $file => $hash) {
-			if (!is_string($file) || $hash !== self::hash($file)) {
+			if (!is_string($file) || $hash !== $this->hash($file)) {
 				return false;
 			}
 		}
@@ -488,11 +491,11 @@ final class ScopeValueTyper implements ExpressionTypes
 		return $this->valueDependencies->isCurrent($stored['values'] ?? null);
 	}
 
-	private static function hash(string $file): string
+	private function hash(string $file): string
 	{
-		$hash = is_file($file) ? sha1_file($file) : false;
+		$hash = $this->fileHashes->of($file);
 
-		return $hash === false ? self::NO_HASH : $hash;
+		return $hash === '' ? self::NO_HASH : $hash;
 	}
 
 	/**
@@ -637,9 +640,9 @@ final class ScopeValueTyper implements ExpressionTypes
 		$valueDependencies = $this->valueDependencyCollector->finishFile();
 		$this->restoreCollector($saved);
 
-		$files = [$file => self::hash($file)];
+		$files = [$file => $this->hash($file)];
 		foreach ($dependencies as $dependency) {
-			$files[$dependency] ??= self::hash($dependency);
+			$files[$dependency] ??= $this->hash($dependency);
 		}
 
 		$values = [];

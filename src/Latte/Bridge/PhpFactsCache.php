@@ -21,7 +21,6 @@ use function is_bool;
 use function is_dir;
 use function is_file;
 use function is_string;
-use function sha1_file;
 use function sort;
 use const SORT_STRING;
 
@@ -194,7 +193,7 @@ final class PhpFactsCache
 			$this->cache->writeContentAddressed(self::ENVELOPE_HASH, $nodeId, [
 				'formatVersion' => self::FORMAT_VERSION,
 				'facts' => $facts->toArray(),
-				'readSetHashes' => self::hashReadSet($facts->getReadSet()),
+				'readSetHashes' => $this->hashReadSet($facts->getReadSet()),
 				'factoryDefault' => $this->templateFactoryDefault->resolve(),
 				'mapping' => $this->discoveryResolver->resolveMapping(),
 				'formulas' => $this->discoveryResolver->getFormulas(),
@@ -369,21 +368,21 @@ final class PhpFactsCache
 	 */
 	private function probeResult(string $kind, string $path)
 	{
-		return $this->probedThisRun[$kind . "\0" . $path] ??= self::probe($kind, $path);
+		return $this->probedThisRun[$kind . "\0" . $path] ??= $this->probe($kind, $path);
 	}
 
 	/**
 	 * @param DiscoveryFact::PROBE_* $kind
 	 * @return bool|string
 	 */
-	private static function probe(string $kind, string $path)
+	private function probe(string $kind, string $path)
 	{
 		if ($kind === DiscoveryFact::PROBE_DIR) {
 			return is_dir($path);
 		}
 
 		if ($kind === DiscoveryFact::PROBE_CONTENT) {
-			return is_file($path) ? (string) sha1_file($path) : '';
+			return $this->fileHashes->of($path);
 		}
 
 		return $kind === DiscoveryFact::PROBE_FILE
@@ -395,12 +394,12 @@ final class PhpFactsCache
 	 * @param list<string> $readSet
 	 * @return array<string, string>
 	 */
-	private static function hashReadSet(array $readSet): array
+	private function hashReadSet(array $readSet): array
 	{
 		$hashes = [];
 		foreach ($readSet as $file) {
-			$hash = is_file($file) ? sha1_file($file) : false;
-			$hashes[$file] = $hash === false ? self::UNREADABLE_SENTINEL : $hash;
+			$hash = $this->fileHashes->of($file);
+			$hashes[$file] = $hash === '' ? self::UNREADABLE_SENTINEL : $hash;
 		}
 
 		return $hashes;

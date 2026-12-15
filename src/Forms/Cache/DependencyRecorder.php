@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Cache;
 
 use Closure;
+use OriPhpstan\Trace\Support\FileHashes;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\MutatingScope;
 use PHPStan\Analyser\ValueDependencyCollector;
@@ -12,9 +13,7 @@ use function array_key_exists;
 use function array_key_last;
 use function array_pop;
 use function explode;
-use function is_file;
 use function ltrim;
-use function sha1_file;
 use function strlen;
 use function strncmp;
 use function substr;
@@ -37,8 +36,7 @@ final class DependencyRecorder
 	/** @var list<array<string, string>> */
 	private array $frames = [];
 
-	/** @var array<string, string|null> */
-	private array $hashes = [];
+	private FileHashes $fileHashes;
 
 	private ?FingerprintValidator $fingerprintValidator = null;
 
@@ -64,11 +62,13 @@ final class DependencyRecorder
 
 	public function __construct(
 		?ReflectionProvider $reflectionProvider = null,
-		?ValueDependencyCollector $values = null
+		?ValueDependencyCollector $values = null,
+		?FileHashes $fileHashes = null
 	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
 		$this->values = $values;
+		$this->fileHashes = $fileHashes ?? new FileHashes();
 		// What ValueDependencyCollector::record() is told by the scope.
 		$this->insideWalk = Closure::bind(
 			static fn (MutatingScope $scope): bool => $scope->services->nodeCallback !== null,
@@ -408,13 +408,9 @@ final class DependencyRecorder
 
 	public function hash(string $file): ?string
 	{
-		if (array_key_exists($file, $this->hashes)) {
-			return $this->hashes[$file];
-		}
+		$hash = $this->fileHashes->of($file);
 
-		$hash = is_file($file) ? sha1_file($file) : false;
-
-		return $this->hashes[$file] = $hash === false ? null : $hash;
+		return $hash === '' ? null : $hash;
 	}
 
 }

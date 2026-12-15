@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use JsonException;
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
+use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use PhpParser\Node;
 use PHPStan\Cache\Cache;
@@ -16,11 +17,9 @@ use function base64_decode;
 use function base64_encode;
 use function count;
 use function is_array;
-use function is_string;
 use function json_decode;
 use function json_encode;
 use function serialize;
-use function sha1_file;
 use function sort;
 use function substr;
 use function unserialize;
@@ -66,6 +65,8 @@ final class ComponentAddIndex implements AddFacts
 
 	private ?PhpstanConfigSalt $configSalt;
 
+	private FileHashes $fileHashes;
+
 	/** @var array<string, Entry>|null */
 	private ?array $stored = null;
 
@@ -83,7 +84,8 @@ final class ComponentAddIndex implements AddFacts
 		?PhpVersion $phpVersion = null,
 		?ReplacedBodies $models = null,
 		?string $codeVersion = null,
-		?PhpstanConfigSalt $configSalt = null
+		?PhpstanConfigSalt $configSalt = null,
+		?FileHashes $fileHashes = null
 	)
 	{
 		$this->paths = $paths;
@@ -94,6 +96,7 @@ final class ComponentAddIndex implements AddFacts
 		$this->phpVersion = $phpVersion;
 		$this->codeVersion = $codeVersion;
 		$this->configSalt = $configSalt;
+		$this->fileHashes = $fileHashes ?? new FileHashes();
 	}
 
 	/**
@@ -359,8 +362,8 @@ final class ComponentAddIndex implements AddFacts
 	 */
 	private function entryOf(string $file): ?array
 	{
-		$hash = @sha1_file($file);
-		if (!is_string($hash)) {
+		$hash = $this->fileHashes->of($file);
+		if ($hash === '') {
 			return null; // @codeCoverageIgnore a listed file deleted or unreadable before it is hashed
 		}
 

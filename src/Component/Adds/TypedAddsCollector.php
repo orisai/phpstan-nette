@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use OriPhpstan\Nette\Component\ComponentTracingCodeVersion;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
+use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
 use OriPhpstan\Trace\Support\TestCode;
 use PhpParser\Node;
@@ -20,9 +21,7 @@ use function implode;
 use function in_array;
 use function is_array;
 use function is_file;
-use function is_string;
 use function serialize;
-use function sha1_file;
 use function strncmp;
 use function strtolower;
 use function substr;
@@ -70,6 +69,8 @@ final class TypedAddsCollector implements Collector
 
 	private ?PhpstanConfigSalt $configSalt;
 
+	private FileHashes $fileHashes;
+
 	private ?ReplacedBodies $models;
 
 	/** @var array<string, true>|null */
@@ -96,7 +97,8 @@ final class TypedAddsCollector implements Collector
 		?PhpVersion $phpVersion = null,
 		?ReplacedBodies $models = null,
 		?string $codeVersion = null,
-		?PhpstanConfigSalt $configSalt = null
+		?PhpstanConfigSalt $configSalt = null,
+		?FileHashes $fileHashes = null
 	)
 	{
 		$this->models = $models;
@@ -109,6 +111,7 @@ final class TypedAddsCollector implements Collector
 		$this->phpVersion = $phpVersion;
 		$this->codeVersion = $codeVersion;
 		$this->configSalt = $configSalt;
+		$this->fileHashes = $fileHashes ?? new FileHashes();
 	}
 
 	private function identity(): string
@@ -415,8 +418,8 @@ final class TypedAddsCollector implements Collector
 	 */
 	private function extracted(string $file, ?FileNode $node): array
 	{
-		$hash = substr($file, -4) === '.php' ? @sha1_file($file) : false;
-		if (!is_string($hash)) {
+		$hash = substr($file, -4) === '.php' ? $this->fileHashes->of($file) : '';
+		if ($hash === '') {
 			return (new ComponentAddExtractor($this->replaced()))->extract(
 				$node === null ? $this->parsed($file) : $node->getNodes(),
 				true,
