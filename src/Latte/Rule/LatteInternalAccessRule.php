@@ -36,7 +36,7 @@ final class LatteInternalAccessRule implements MultipleNodeTypesRule
 
 	public function getNodeType(): string
 	{
-		return Expr::class;
+		return Expr::class; // @codeCoverageIgnore PHPStan dispatches by getNodeTypes()
 	}
 
 	public function getNodeTypes(): array
@@ -85,7 +85,7 @@ final class LatteInternalAccessRule implements MultipleNodeTypesRule
 		} elseif ($node instanceof PropertyFetch) {
 			$isCall = false;
 		} else {
-			return null;
+			return null; // @codeCoverageIgnore PHPStan passes only the getNodeTypes() nodes
 		}
 
 		if (!$node->var instanceof Variable || $node->var->name !== 'this') {
@@ -110,8 +110,8 @@ final class LatteInternalAccessRule implements MultipleNodeTypesRule
 
 		try {
 			$source = FileSystem::read($file);
-		} catch (IOException $e) {
-			return $this->userWrittenAccessesByFile[$file] = [];
+		} catch (IOException $e) { // @codeCoverageIgnore the template file was read to analyse it
+			return $this->userWrittenAccessesByFile[$file] = []; // @codeCoverageIgnore the template file was read to analyse it
 		}
 
 		$occurrences = [];

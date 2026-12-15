@@ -47,6 +47,8 @@ final class LatteVarTypeExpressionRuleTest extends RuleTestCase
 
 	private const LiteralFixtureFile = __DIR__ . '/../Fixtures/Rule/vartype-expression-literal.latte';
 
+	private const CheckerFixtureFile = __DIR__ . '/../Fixtures/Rule/vartype-expression-checker.latte';
+
 	private const BlockBoundaryFixtureFile = __DIR__ . '/../Fixtures/Rule/vartype-expression-block-boundary.latte';
 
 	private bool $reportWrongPhpDocType = true;
@@ -189,6 +191,23 @@ final class LatteVarTypeExpressionRuleTest extends RuleTestCase
 		self::assertSame(
 			['03 orisai.nette.latte.varTypeNativeType {varType} for $z with type string is not subtype of native type 1.'],
 			$this->reported(self::BlockBoundaryFixtureFile),
+		);
+	}
+
+	/**
+	 * Literal arrays, a created generic object, a declared generic return, an empty array read through a variable, a
+	 * constant array of other values and a foreach key, compared without the strict widening check.
+	 */
+	public function testExpressionShapesAreComparedAsTheirValuesAllow(): void
+	{
+		$this->reportAnyTypeWidening = false;
+
+		self::assertSame(
+			[
+				'13 orisai.nette.latte.varTypeNativeType {varType} for $strings with type list<string> is not subtype of native type array{1, 2}.',
+				'16 orisai.nette.latte.varTypeNativeType {varType} for $key with type string is not subtype of native type 0|1.',
+			],
+			$this->reported(self::CheckerFixtureFile),
 		);
 	}
 

@@ -8927,26 +8927,6 @@
 			"at": "src/Latte/Rule/LatteFixStrippingRule.php:101-101"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteInternalAccessRule::getNodeType#4fd4056c38",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteInternalAccessRule.php:39-39"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteInternalAccessRule::matchThisMemberAccess#c58b935e54",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteInternalAccessRule.php:88-88"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteInternalAccessRule::matchThisMemberAccess#c58b935e54~2",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteInternalAccessRule.php:96-96"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteInternalAccessRule::scanUserWrittenAccesses#b99f7e9d8c",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteInternalAccessRule.php:113-114"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteSiteScopeWriterRule::height#57e5d92d52",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/LatteSiteScopeWriterRule.php:246-246"
@@ -8963,28 +8943,19 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteVarTypeExpressionRule::compare#fee3740a00",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "LatteVarTypeExpressionRuleTest: a mid-file {varType} whose type string the declaration scanner records but TypeStringResolver cannot parse, anchored on an assignment, yields no error from this rule (the compiler's or unknownType's report stands)",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Latte/Rule/LatteVarTypeExpressionRule.php:208-210"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteVarTypeExpressionRule::getNodeType#632dfbd64c",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteVarTypeExpressionRule.php:74-74"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteVarTypeExpressionRule::processForeach#7573a2cd39",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteVarTypeExpressionRule.php:163-175"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteVarTypeExpressionRule::processForeach#c8e379f384",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "Latte 3 rule test (@group latte3; Latte 2 wraps the iterated expression in a CachingIterator): {varType list<string> $rows} before {foreach $rows as $rows} over a list<int> reports varTypeNativeType for $rows against the iterated variable's type",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Latte/Rule/LatteVarTypeExpressionRule.php:156-157"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteVarTypeExpressionRule::processNode#babd8310c7",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteVarTypeExpressionRule.php:88-88"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\PathVariableIgnoreExtension::verdict#61a1669448",
@@ -8997,44 +8968,12 @@
 			"at": "src/Latte/Rule/PathVariableRule.php:71-71"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isAtLeastMaybeSuperTypeOfVarType#fb4862c2d8",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:210-211"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isSuperTypeOfVarType#53b7435a01",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:195-196"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperType#1207fa95ef",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:146-151"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperType#205d2b0ae8",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:168-168"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperType#ac65b91281",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:158-162"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperType#c6c7920406",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "LatteVarTypeExpressionRuleTest with reportAnyTypeWidening off: a {varType} of a recursive alias (an iterable whose value type is itself, from a @phpstan-type of the templateType class) over an expression of that type is compared whole, no error",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:174-174"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperTypeOfExpr#8191ae385c",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:131-131"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperTypeOfExpr#b7f25c4d6f",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:119-123"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte3\\NodeFormSiteCollector::openGuard#f600270543",

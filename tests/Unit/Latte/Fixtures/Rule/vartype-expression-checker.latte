@@ -1,0 +1,18 @@
+{var $empty = []}
+{varType list<int> $fromLiteral}
+{var $fromLiteral = []}
+{varType list<int> $fromFilled}
+{var $fromFilled = [1, 2]}
+{varType ArrayObject<int, string> $created}
+{var $created = new ArrayObject([])}
+{varType ArrayObject<int, string> $read}
+{var $read = \Tests\OriPhpstan\Nette\Unit\Latte\Fixtures\Support\VarTypeExpressionFixtureSource::strings()}
+{varType list<int> $fromEmpty}
+{var $fromEmpty = $empty}
+{var $pair = [1, 2]}
+{varType list<string> $strings}
+{var $strings = $pair}
+{var $nums = [1, 2]}
+{varType string $key}
+{foreach $nums as $key => $num}{$key}{$num}{/foreach}
+{$fromLiteral}{$fromFilled}{$created}{$read}{$fromEmpty}{$strings}

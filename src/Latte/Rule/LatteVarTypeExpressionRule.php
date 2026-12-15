@@ -71,7 +71,7 @@ final class LatteVarTypeExpressionRule implements MultipleNodeTypesRule
 
 	public function getNodeType(): string
 	{
-		return Node\Stmt::class;
+		return Node\Stmt::class; // @codeCoverageIgnore PHPStan dispatches by getNodeTypes()
 	}
 
 	public function getNodeTypes(): array
@@ -85,7 +85,7 @@ final class LatteVarTypeExpressionRule implements MultipleNodeTypesRule
 	public function processNode(Node $node, Scope $scope): array
 	{
 		if (!$node instanceof Expression && !$node instanceof Foreach_) {
-			return [];
+			return []; // @codeCoverageIgnore PHPStan passes only the getNodeTypes() nodes
 		}
 
 		if (!TemplatePath::is($scope->getFile())) {

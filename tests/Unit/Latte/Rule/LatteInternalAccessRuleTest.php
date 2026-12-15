@@ -24,6 +24,8 @@ final class LatteInternalAccessRuleTest extends RuleTestCase
 
 	private const MultilineFixtureFile = __DIR__ . '/../Fixtures/Rule/internal-access-multiline.latte';
 
+	private const DynamicFixtureFile = __DIR__ . '/../Fixtures/Rule/internal-access-dynamic.latte';
+
 	protected function getRule(): Rule
 	{
 		return new LatteInternalAccessRule(TestGuard::latte());
@@ -60,6 +62,11 @@ final class LatteInternalAccessRuleTest extends RuleTestCase
 	public function testDoesNotFlagCompilerEmittedBlockDispatchIncludeAndSnippetScaffolding(): void
 	{
 		$this->analyse([self::ScaffoldingFixtureFile], []);
+	}
+
+	public function testDoesNotFlagAnAccessOfADynamicallyNamedMember(): void
+	{
+		$this->analyse([self::DynamicFixtureFile], []);
 	}
 
 	public function testFlagsUserWrittenAccessSplitAcrossPhysicalLines(): void

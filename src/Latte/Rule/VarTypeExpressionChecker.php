@@ -192,8 +192,8 @@ final class VarTypeExpressionChecker
 
 		try {
 			$type = $this->typeNodeResolver->resolve($type->toPhpDocNode(), $this->createNameScope($scope));
-		} catch (NameScopeAlreadyBeingCreatedException $e) {
-			return IsSuperTypeOfResult::createYes();
+		} catch (NameScopeAlreadyBeingCreatedException $e) { // @codeCoverageIgnore thrown only while PHPStan builds this name scope
+			return IsSuperTypeOfResult::createYes(); // @codeCoverageIgnore thrown only while PHPStan builds this name scope
 		}
 
 		return $type->isSuperTypeOf($varTypeType);
@@ -207,8 +207,8 @@ final class VarTypeExpressionChecker
 
 		try {
 			$type = $this->typeNodeResolver->resolve($type->toPhpDocNode(), $this->createNameScope($scope));
-		} catch (NameScopeAlreadyBeingCreatedException $e) {
-			return IsSuperTypeOfResult::createYes();
+		} catch (NameScopeAlreadyBeingCreatedException $e) { // @codeCoverageIgnore thrown only while PHPStan builds this name scope
+			return IsSuperTypeOfResult::createYes(); // @codeCoverageIgnore thrown only while PHPStan builds this name scope
 		}
 
 		$isSuperTypeOf = $type->isSuperTypeOf($varTypeType);
