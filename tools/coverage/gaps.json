@@ -8961,21 +8961,6 @@
 			"at": "src/Latte/Includes/TemplateTypeChecker.php:474-474"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Locator\\LocatorCall::getArgument#1429576247",
-			"class": "unclassified",
-			"at": "src/Latte/Locator/LocatorCall.php:66-66"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Locator\\TemplateLocators::extends#7c1cf6950b",
-			"class": "unclassified",
-			"at": "src/Latte/Locator/TemplateLocators.php:70-72"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Locator\\TemplateLocators::forMethod#dbc1f7bded",
-			"class": "unclassified",
-			"at": "src/Latte/Locator/TemplateLocators.php:61-61"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Parser\\LatteRoutingParser::declarationsFor#9d661dda0c",
 			"class": "unclassified",
 			"at": "src/Latte/Parser/LatteRoutingParser.php:384-385"
