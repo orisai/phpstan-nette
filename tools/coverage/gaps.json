@@ -7572,41 +7572,6 @@
 			"at": "src/Latte/Includes/TagArgument.php:72-72"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::conventionNameRoots#fc4e649f13",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:581-581"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::conventionNameRoots#fc4e649f13~2",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:595-595"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::judge#3f0aa7b585",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:710-710"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::recordSource#b902a6d933",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:694-696"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::reflectionProvider#0eb4bc47fb",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:724-726"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::renderedByFacts#5584f06790",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:545-545"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::unreachableIncludersTip#b675aecc92",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateTypeChecker.php:474-474"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Parser\\LatteRoutingParser::parseFile#7330cec926",
 			"class": "missing-test",
 			"reason": "Re-entrant parse of the file being parsed: LatteRoutingParserTest with a pipeline whose process() reflects the template class being compiled (a {templateType} or {varType} naming the compiled LatteTpl_ class of the same file), expects the in-progress compiled source parsed (or [] before compile ends) instead of a recursion",

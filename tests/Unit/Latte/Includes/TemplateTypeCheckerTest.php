@@ -358,6 +358,35 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 		}
 	}
 
+	/** A linked class whose facts carry no discovery, and convention name sites no candidate matches, root nothing. */
+	public function testClassesWithoutAMatchingConventionCandidateRootNothing(): void
+	{
+		$templates = ['App/stranger.latte' => "<p>stranger</p>\n"];
+		$dir = $this->corpus($templates);
+
+		try {
+			$checker = $this->discoveryChecker(
+				$dir,
+				['App/unrelated.latte' => ['Scratch\\NeverAnalysed']],
+				$dir . '/App',
+				['Scratch\\NeverAnalysed', DiscoveryTwoTemplateControl::class],
+			);
+			$sites = [
+				['class' => 'Scratch\\NeverAnalysed', 'name' => 'stranger'],
+				['class' => DiscoveryTwoTemplateControl::class, 'name' => 'stranger'],
+			];
+
+			self::assertSame(
+				[[TemplateTypeChecker::ORPHAN_IDENTIFIER, 'No analysable render, include or layout path reaches this template file.', 1]],
+				$this->tuples(
+					$this->aggregate($checker, $dir, array_keys($templates), 'App/stranger.latte', [], $sites),
+				),
+			);
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
 	/**
 	 * A convention name written from the presenter's component factory makes the named template live; it is orphaned
 	 * when the call is not collected.

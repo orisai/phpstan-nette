@@ -471,7 +471,7 @@ final class TemplateTypeChecker
 		$includers = [];
 		foreach ($this->index->incomingEdges($projectRelativePath) as $edge) {
 			if ($edge['site']->getKind() === IncludeTarget::KIND_DISCOVERY) {
-				continue;
+				continue; // @codeCoverageIgnore a template with a discovery record is a live root, never an orphan
 			}
 
 			$includers[$edge['includer']] = true;
@@ -691,9 +691,11 @@ final class TemplateTypeChecker
 		if ($this->recordSource === null) {
 			$recordSource = $this->container->getService(self::RECORD_SOURCE_SERVICE_NAME);
 			if (!$recordSource instanceof DiscoveryRecordSource) {
+				// @codeCoverageIgnoreStart the extension wires the service to this class
 				throw new LogicException(
 					self::RECORD_SOURCE_SERVICE_NAME . ' must be a DiscoveryRecordSource service.',
 				);
+				// @codeCoverageIgnoreEnd
 			}
 
 			$this->recordSource = $recordSource;
@@ -707,7 +709,9 @@ final class TemplateTypeChecker
 		if ($this->judge === null) {
 			$judge = $this->container->getService(self::PAIRING_JUDGE_SERVICE_NAME);
 			if (!$judge instanceof PairingJudge) {
+				// @codeCoverageIgnoreStart the extension wires the service to this class
 				throw new LogicException(self::PAIRING_JUDGE_SERVICE_NAME . ' must be a PairingJudge service.');
+				// @codeCoverageIgnoreEnd
 			}
 
 			$this->judge = $judge;
@@ -721,9 +725,11 @@ final class TemplateTypeChecker
 		if ($this->reflectionProvider === null) {
 			$reflectionProvider = $this->container->getService(self::REFLECTION_PROVIDER_SERVICE_NAME);
 			if (!$reflectionProvider instanceof ReflectionProvider) {
+				// @codeCoverageIgnoreStart PHPStan registers the service under this name
 				throw new LogicException(
 					self::REFLECTION_PROVIDER_SERVICE_NAME . ' must be a ReflectionProvider service.',
 				);
+				// @codeCoverageIgnoreEnd
 			}
 
 			$this->reflectionProvider = $reflectionProvider;
