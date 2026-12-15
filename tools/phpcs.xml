@@ -60,6 +60,7 @@
 		<exclude-pattern>tests/Unit/Latte/*</exclude-pattern>
 		<exclude-pattern>tests/Integration/Latte/*</exclude-pattern>
 		<exclude-pattern>src/Forms/Testing/*</exclude-pattern>
+		<exclude-pattern>src/Component/Testing/*</exclude-pattern>
 	</rule>
 	<rule ref="SlevomatCodingStandard.Variables.UnusedVariable.UnusedVariable">
 		<exclude-pattern>src/Forms/*</exclude-pattern>
