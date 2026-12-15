@@ -241,6 +241,78 @@ PHP)),
 		);
 	}
 
+	public function testCounterAClosureCapturesKeepsEveryCounter(): void
+	{
+		self::assertSame(EliminatorRun::printed(<<<'PHP'
+        $iterations = 0;
+        foreach ($items as $item) {
+            echo $item;
+            $iterations++;
+        }
+        $count = function () use ($iterations) {
+            return $iterations;
+        };
+PHP), self::pruneLatte2(<<<'PHP'
+		$iterations = 0;
+		foreach ($items as $item) {
+			echo $item;
+			$iterations++;
+		}
+		$count = function () use ($iterations) {
+			return $iterations;
+		};
+PHP));
+	}
+
+	/**
+	 * Declarations nested in the body, a by-reference assignment, an arrow function and a break past every loop leave the
+	 * unread counter and iterator prunable.
+	 */
+	public function testNestedDeclarationsAndBreaksBeyondTheLoopsDoNotKeepUnreadBindings(): void
+	{
+		self::assertSame(EliminatorRun::printed(<<<'PHP'
+        $alias =& $items;
+        foreach ($items as $item) {
+            echo \array_map(fn($value) => $value, $item);
+            if ($item === \null) {
+                break 2;
+            }
+            $iterations++;
+        }
+        function helper(): void
+        {
+            echo 1;
+        }
+        interface Formatter
+        {
+            public function format(string $value): string;
+        }
+        echo new class
+        {
+        };
+PHP), self::pruneLatte2(<<<'PHP'
+		$alias = &$items;
+		foreach ($iterator = $ʟ_it = new LR\CachingIterator($items, $ʟ_it ?? null) as $item) {
+			echo \array_map(fn ($value) => $value, $item);
+			if ($item === null) {
+				break 2;
+			}
+			$iterations++;
+		}
+		$iterator = $ʟ_it = $ʟ_it->getParent();
+		function helper(): void
+		{
+			echo 1;
+		}
+		interface Formatter
+		{
+			public function format(string $value): string;
+		}
+		echo new class {
+		};
+PHP));
+	}
+
 	public function testOpaqueFunctionKeepsEveryBinding(): void
 	{
 		self::assertSame(EliminatorRun::printed(<<<'PHP'

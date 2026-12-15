@@ -8775,41 +8775,6 @@
 			"at": "src/Latte/Postprocess/FunctionTable.php:128-128"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ImplicitBindingPruner::candidateName#0a80c718a6",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/ImplicitBindingPruner.php:331-331"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ImplicitBindingPruner::collect#74cfcc9dd9",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/ImplicitBindingPruner.php:230-230"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ImplicitBindingPruner::collect#bb949d7e39",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/ImplicitBindingPruner.php:238-238"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ImplicitBindingPruner::prune#c241efeccf",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/ImplicitBindingPruner.php:109-109"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ImplicitBindingPruner::readNames#0b408d2cdb",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/ImplicitBindingPruner.php:550-550"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ImplicitBindingPruner::stmt#b9d6955ee2",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/ImplicitBindingPruner.php:422-427"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ImplicitBindingPruner::stmt#bbfb0ad994",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/ImplicitBindingPruner.php:438-438"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ProviderMacroScanner::classifyMethodCall#46c3a02521",
 			"class": "unclassified",
 			"at": "src/Latte/Postprocess/ProviderMacroScanner.php:93-93"
