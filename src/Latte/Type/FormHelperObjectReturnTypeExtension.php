@@ -38,7 +38,7 @@ final class FormHelperObjectReturnTypeExtension implements DynamicStaticMethodRe
 	{
 		$args = $methodCall->getArgs();
 		if (count($args) !== 1) {
-			return null;
+			return null; // @codeCoverageIgnore the compiled template passes one argument
 		}
 
 		$argType = $scope->getType($args[0]->value);

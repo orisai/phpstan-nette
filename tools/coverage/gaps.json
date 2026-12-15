@@ -10386,26 +10386,6 @@
 			"at": "src/Latte/Rule/VarTypeExpressionChecker.php:119-123"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Type\\BlockArgumentReturnTypeExtension::getTypeFromStaticMethodCall#067c2d281c",
-			"class": "unclassified",
-			"at": "src/Latte/Type/BlockArgumentReturnTypeExtension.php:43-43"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Type\\BlockArgumentReturnTypeExtension::getTypeFromStaticMethodCall#067c2d281c~2",
-			"class": "unclassified",
-			"at": "src/Latte/Type/BlockArgumentReturnTypeExtension.php:50-50"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Type\\BlockArgumentReturnTypeExtension::getTypeFromStaticMethodCall#752c07ed2c",
-			"class": "unclassified",
-			"at": "src/Latte/Type/BlockArgumentReturnTypeExtension.php:64-64"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Type\\FormHelperObjectReturnTypeExtension::getTypeFromStaticMethodCall#de8cf993ac",
-			"class": "unclassified",
-			"at": "src/Latte/Type/FormHelperObjectReturnTypeExtension.php:41-41"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Version\\Latte2\\DeclarationScanner::findForeachAttribute#004f4e4e3f",
 			"class": "unclassified",
 			"at": "src/Latte/Version/Latte2/DeclarationScanner.php:532-532"

@@ -40,14 +40,14 @@ final class BlockArgumentReturnTypeExtension implements DynamicStaticMethodRetur
 	{
 		$args = $methodCall->getArgs();
 		if (count($args) !== 3) {
-			return null;
+			return null; // @codeCoverageIgnore the compiled template passes three arguments
 		}
 
 		$argsType = $scope->getType($args[0]->value);
 		$positions = $scope->getType($args[1]->value)->getConstantScalarValues();
 		$names = $scope->getType($args[2]->value)->getConstantStrings();
 		if (count($positions) !== 1 || count($names) !== 1) {
-			return null;
+			return null; // @codeCoverageIgnore the compiled template passes a constant position and name
 		}
 
 		$arrays = $argsType->getConstantArrays();
