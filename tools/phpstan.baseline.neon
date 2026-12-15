@@ -40,7 +40,7 @@ parameters:
 			path: ../src/Forms/Type/FormShapeType.php
 
 		-
-			rawMessage: 'Method OriPhpstan\Nette\Latte\Includes\FactoryProvidedVars::intersect() should return array<string, array{certainty: ''happens''|''maybe''|''never''|''unknown'', type: string, class: string, typed?: true, maybe?: string}> but returns array<string, array{certainty: string, type: string, class: non-falsy-string, typed?: true, maybe?: string}>.'
+			rawMessage: 'Method OriPhpstan\Nette\Latte\Includes\FactoryProvidedVars::intersect() should return array{certainty: ''happens''|''maybe''|''never''|''unknown'', type: string, class: string, typed?: true, maybe?: string} but returns array{certainty: string, type: string, class: non-falsy-string, typed?: true, maybe?: string}.'
 			identifier: return.type
 			count: 1
 			path: ../src/Latte/Includes/FactoryProvidedVars.php

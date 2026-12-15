@@ -39,6 +39,7 @@ use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsActionTemplatePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsAncestorBasePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsAncestorLeftPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsAncestorRightPresenter;
@@ -49,6 +50,8 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsDynamicCo
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsFlashlessPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsFloorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsFullPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsIntersectionUserPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsIntersectionUserTemplateReplica;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsMistypedUserPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsMistypedUserTemplateReplica;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsNarrowedPresenter;
@@ -56,6 +59,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsNarrowedT
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsNarrowedUserReplica;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsNoUserPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsNoUserTemplateReplica;
+use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsNullablePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsPresenterRenderer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsShortNamePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\App\FactoryVarsStandaloneControl;
@@ -829,6 +833,46 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		} finally {
 			FileSystem::delete($dir);
 		}
+	}
+
+	public function testARecordOfAClassThatDoesNotRenderProvidesNothing(): void
+	{
+		$dir = $this->scratchDir();
+
+		try {
+			$source = $this->source($dir, ['Absent\\Renderer']);
+
+			self::assertSame([], $source->typesFor(self::TemplateRel));
+			self::assertNull($source->declaredVariablesOf('Absent\\Renderer'));
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
+	/** A possibly written untyped property already admitting null or anything keeps its type. */
+	public function testAPossiblyWrittenPropertyAdmittingNullIsNotWidenedAgain(): void
+	{
+		self::assertSame(
+			['baseUrl' => 'mixed', 'basePath' => 'string|null'],
+			$this->typesFor([FactoryVarsNullablePresenter::class]),
+		);
+	}
+
+	/**
+	 * @requires PHP >= 8.1
+	 */
+	public function testAWiredValueFitsAnIntersectionTypedProperty(): void
+	{
+		$vars = $this->resolveFor([FactoryVarsIntersectionUserPresenter::class], self::WiredLoaderFile);
+
+		self::assertSame(Certainty::HAPPENS, $vars['user']['certainty'] ?? null);
+		self::assertSame(FactoryVarsIntersectionUserTemplateReplica::class, $vars['user']['class']);
+	}
+
+	/** A presenter with a template class of one of its actions creates the configured class for the others. */
+	public function testAnActionTemplateClassLeavesThePresenterOnTheConfiguredClass(): void
+	{
+		self::assertSame([DefaultTemplate::class], $this->classesFor([FactoryVarsActionTemplatePresenter::class]));
 	}
 
 	/**

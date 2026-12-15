@@ -1324,6 +1324,73 @@ PHP);
 		);
 	}
 
+	public function testAFactoryVariableAnEngineWayPassesOpenlyOrConditionallyIsPossiblyUndefined(): void
+	{
+		$this->project->write('src/Mailer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Mailer
+{
+
+	/**
+	 * @param array<string, mixed> $data
+	 */
+	public function open(array $data): string
+	{
+		return (new Latte\Engine())->renderToString(__DIR__ . '/open.latte', $data);
+	}
+
+	public function sometimes(bool $signed): string
+	{
+		$data = ['title' => 'x'];
+		if ($signed) {
+			$data['user'] = 'u';
+		}
+
+		return (new Latte\Engine())->renderToString(__DIR__ . '/sometimes.latte', $data);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/PageControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class PageControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/open.latte');
+		$template->render();
+	}
+
+	public function renderSometimes(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/sometimes.latte');
+		$template->render();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/open.latte', "{\$user->name}\n");
+		$this->project->write('src/sometimes.latte', "{\$user->name}\n");
+
+		self::assertSame(
+			[
+				'open.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $user might not be defined. | Mailer::open() renders this template through a Latte\\Engine with variables it does not spell out.',
+				'sometimes.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $user might not be defined. | Mailer::sometimes() assigns it only conditionally.',
+				'sometimes.latte:1 property.nonObject Cannot access property $name on string|Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Includes\\Fixtures\\App\\FactoryVarsUserReplica.',
+			],
+			$this->analyse(['orisai' => ['nette' => ['latte' => [
+				'templateFactoryContainerLoader' => __DIR__ . '/../../../Unit/Latte/Includes/Fixtures/factory-vars-wired-container-loader.php',
+			]]]]),
+		);
+	}
+
 	public function testRenderParametersBoundFromTheCallsOfAMethod(): void
 	{
 		$this->project->write('src/Sheets.php', <<<'PHP'

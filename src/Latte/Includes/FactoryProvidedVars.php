@@ -458,7 +458,7 @@ final class FactoryProvidedVars
 	{
 		$facts = $this->recordSource()->factsFor($rendererClass);
 		if (!Qualification::qualifies($facts)) {
-			return false;
+			return false; // @codeCoverageIgnore the one caller asks only after templateClassFor() qualified the facts
 		}
 
 		$verdict = $this->judge()->judge($facts);
@@ -606,9 +606,9 @@ final class FactoryProvidedVars
 
 		try {
 			$properties = PropertyTypeResolver::resolveAllPublic($templateClass);
-		} catch (ReflectionException $e) {
+		} catch (ReflectionException $e) { // @codeCoverageIgnoreStart the class exists, checked above
 			return [];
-		}
+		} // @codeCoverageIgnoreEnd
 
 		$defaults = (new ReflectionClass($templateClass))->getDefaultProperties();
 
@@ -797,7 +797,7 @@ final class FactoryProvidedVars
 	private static function nativeTypeAccepts(?ReflectionType $type, string $valueType): bool
 	{
 		if ($type === null) {
-			return true;
+			return true; // @codeCoverageIgnore an untyped property has a default, so its written value is never asked
 		}
 
 		$members = $type instanceof ReflectionUnionType ? $type->getTypes() : [$type];
@@ -895,14 +895,11 @@ final class FactoryProvidedVars
 					continue;
 				}
 
-				$entry = $entry === null ? $vars[$name] : self::intersect(
-					[$name => $entry],
-					[$name => $vars[$name]],
-				)[$name];
+				$entry = $entry === null ? $vars[$name] : self::intersect($entry, $vars[$name]);
 			}
 
 			if ($entry === null) {
-				continue;
+				continue; // @codeCoverageIgnore every name comes from the variables of a renderer
 			}
 
 			if ($lacking !== null) {
@@ -916,46 +913,36 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @param array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}> $a
-	 * @param array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}> $b
-	 * @return array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>
+	 * @param array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string} $entry
+	 * @param array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string} $other
+	 * @return array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}
 	 */
-	private static function intersect(array $a, array $b): array
+	private static function intersect(array $entry, array $other): array
 	{
-		$intersected = [];
-		foreach ($a as $name => $entry) {
-			if (!array_key_exists($name, $b)) {
-				continue;
-			}
+		$classes = [$entry['class'] => true, $other['class'] => true];
+		$classNames = array_keys($classes);
+		sort($classNames, SORT_STRING);
 
-			$other = $b[$name];
-			$classes = [$entry['class'] => true, $other['class'] => true];
-			$classNames = array_keys($classes);
-			sort($classNames, SORT_STRING);
-
-			$joined = [
-				'certainty' => Certainty::join($entry['certainty'], $other['certainty']),
-				'type' => CommonClassAncestor::of($entry['type'], $other['type']),
-				'class' => implode('+', $classNames),
-			];
-			// Never null where neither side is: a typed property possibly unwritten is absent, not null.
-			if (
-				$joined['certainty'] !== Certainty::HAPPENS
-				&& ($entry['certainty'] === Certainty::HAPPENS || isset($entry['typed']))
-				&& ($other['certainty'] === Certainty::HAPPENS || isset($other['typed']))
-			) {
-				$joined['typed'] = true;
-			}
-
-			$maybe = $entry['maybe'] ?? $other['maybe'] ?? null;
-			if ($maybe !== null) {
-				$joined['maybe'] = $maybe;
-			}
-
-			$intersected[$name] = $joined;
+		$joined = [
+			'certainty' => Certainty::join($entry['certainty'], $other['certainty']),
+			'type' => CommonClassAncestor::of($entry['type'], $other['type']),
+			'class' => implode('+', $classNames),
+		];
+		// Never null where neither side is: a typed property possibly unwritten is absent, not null.
+		if (
+			$joined['certainty'] !== Certainty::HAPPENS
+			&& ($entry['certainty'] === Certainty::HAPPENS || isset($entry['typed']))
+			&& ($other['certainty'] === Certainty::HAPPENS || isset($other['typed']))
+		) {
+			$joined['typed'] = true;
 		}
 
-		return $intersected;
+		$maybe = $entry['maybe'] ?? $other['maybe'] ?? null;
+		if ($maybe !== null) {
+			$joined['maybe'] = $maybe;
+		}
+
+		return $joined;
 	}
 
 	private function nullable(string $type): string
@@ -980,9 +967,11 @@ final class FactoryProvidedVars
 		if ($this->recordSource === null) {
 			$recordSource = $this->container->getService(self::RECORD_SOURCE_SERVICE_NAME);
 			if (!$recordSource instanceof DiscoveryRecordSource) {
+				// @codeCoverageIgnoreStart the extension wires the service to this class
 				throw new LogicException(
 					self::RECORD_SOURCE_SERVICE_NAME . ' must be a DiscoveryRecordSource service.',
 				);
+				// @codeCoverageIgnoreEnd
 			}
 
 			$this->recordSource = $recordSource;
@@ -996,7 +985,9 @@ final class FactoryProvidedVars
 		if ($this->judge === null) {
 			$judge = $this->container->getService(self::PAIRING_JUDGE_SERVICE_NAME);
 			if (!$judge instanceof PairingJudge) {
+				// @codeCoverageIgnoreStart the extension wires the service to this class
 				throw new LogicException(self::PAIRING_JUDGE_SERVICE_NAME . ' must be a PairingJudge service.');
+				// @codeCoverageIgnoreEnd
 			}
 
 			$this->judge = $judge;
