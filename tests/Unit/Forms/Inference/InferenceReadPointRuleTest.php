@@ -114,4 +114,17 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 		]);
 	}
 
+	public function testReadJudgeEdges(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/ReadJudgeEdges.php'], [
+			["Form component 'box-nope' does not exist.", 27],
+			["Form component 'box-nope' does not exist.", 28],
+			[
+				"Form component 'nope' may not exist.",
+				36,
+				'The form shape is open. Form shape opened by: deferred_read. Check it with isset() or getComponent($name, false) first.',
+			],
+		]);
+	}
+
 }

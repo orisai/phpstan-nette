@@ -119,7 +119,7 @@ final class FormReadJudge
 			return $this->processMethodCall($node, $scope);
 		}
 
-		return FormReadVerdict::none();
+		return FormReadVerdict::none(); // @codeCoverageIgnore its callers hand property fetches, offsets and method calls only
 	}
 
 	/**
@@ -163,7 +163,7 @@ final class FormReadJudge
 				return FormReadVerdict::none();
 			}
 		} elseif ($lookup) {
-			return FormReadVerdict::none();
+			return FormReadVerdict::none(); // @codeCoverageIgnore judgeLookup() is asked for getComponent() only
 		}
 
 		$base = $scope->getType($node->var);
@@ -241,7 +241,7 @@ final class FormReadJudge
 		}
 
 		if (!$this->container->isSuperTypeOf($base)->yes()) {
-			return null;
+			return null; // @codeCoverageIgnore its callers judge a shape, a replicator or a container only
 		}
 
 		$shape = $this->model->resolveFormShapeFromExpression($receiver, $scope);

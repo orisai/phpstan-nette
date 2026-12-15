@@ -3361,33 +3361,19 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormReadJudge::capturedByClosure#08455b2919",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "InferenceReadPointRuleTest: a read of a form inside an arrow function whose own parameter of the form's name shadows a local form the judge resolves a shape for (fn (Form $form) => $form['nope'] after $form = new Form()), not marked deferred_read; ReadJudgeEdges' shadowed() resolves no shape for the parameter and stops before.",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Forms/Rule/FormReadJudge.php:279-280"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormReadJudge::classifyLeaf#e2cff6b8cb",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "InferenceReadPointRuleTest: a path read ($this['form']->getComponent('box-nope')) of a form whose root shape holds names another method adds (outside names), reported possibly missing with external_mutation_unmodelled; ReadJudgeEdges' outside add to the box container leaves the root without outside names.",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Forms/Rule/FormReadJudge.php:474-474"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormReadJudge::judge#21c0500c86",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormReadJudge.php:122-122"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormReadJudge::processMethodCall#f32e375acb",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormReadJudge.php:153-153"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormReadJudge::processMethodCall#f32e375acb~2",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormReadJudge.php:166-166"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormReadJudge::resolvedShape#9e65c5563b",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormReadJudge.php:244-244"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesAssertRule::buildErrors#2c4a4d9ae3",
