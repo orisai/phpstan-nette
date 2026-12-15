@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts;
 
 use ArrayObject;
 use LogicException;
@@ -137,7 +137,7 @@ final class HandlerEndsShapes extends Control
 		$form->onSuccess[] = static function (Form $form): void {
 			dumpType($form->getValues()); // => Nette\Utils\ArrayHash{name: non-empty-string|null, ...<mixed>}
 		};
-		$form->addSubmit('cancel')->setValidationScope([])->onClick[] = 'Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\handlerEndsAbort';
+		$form->addSubmit('cancel')->setValidationScope([])->onClick[] = 'Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\handlerEndsAbort';
 
 		return $form;
 	}
@@ -308,7 +308,7 @@ final class HandlerEndsShapes extends Control
 			dumpType($form->getValues()); // => Nette\Utils\ArrayHash{name: non-empty-string|null}
 		};
 		$form->addSubmit('cancel')->setValidationScope([])->onClick[] = function (): void {
-			$this->terminator->missing()->halt(); // !! Call to an undefined method Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerEndsTerminator::missing().
+			$this->terminator->missing()->halt(); // !! Call to an undefined method Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\HandlerEndsTerminator::missing().
 		};
 
 		return $form;
@@ -338,7 +338,7 @@ final class HandlerEndsShapes extends Control
 			dumpType($form->getValues()); // => Nette\Utils\ArrayHash{name: non-empty-string|null}
 		};
 		$form->addSubmit('cancel')->setValidationScope([])->onClick[] = function (): void {
-			$this->missing->halt(); // !! Access to an undefined property Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerEndsShapes::$missing.
+			$this->missing->halt(); // !! Access to an undefined property Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\HandlerEndsShapes::$missing.
 		};
 
 		return $form;

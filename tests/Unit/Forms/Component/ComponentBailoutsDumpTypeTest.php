@@ -7,8 +7,8 @@ use function assert;
 use function glob;
 
 /**
- * The bail-outs of the component model: reads it answers with the declared type, kept out of the DumpType corpus the
- * benchmarks analyse.
+ * Bail-outs and edge cases of the component model and the shapes, kept out of the DumpType corpus the benchmarks
+ * analyse.
  */
 final class ComponentBailoutsDumpTypeTest extends BatchedDumpTypeTestCase
 {
