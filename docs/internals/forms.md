@@ -774,9 +774,9 @@ the access directly (`via`: the receiver of an `add*` call or the target of an o
 `TracedFormShapes::withOutsideAdds()` folds the sites of the queried (owning class, component name) into the answer, so
 `$this['x']` reads, handler parameters and template pairing all see them.
 
-- **Which sites belong.** The owning class is the one the fact names (`$this['x']`), the class of the component it hops
-  through (`$this['ctrl']['x']`), or for a local root the class `LocalVariableClassTracker` proves the local holds; it
-  belongs when it matches the queried class up or down the hierarchy, as the bridge's mutation gate does.
+- **Which sites belong.** The owning class is the one the fact names (`$this['x']`) or the class the factory of the
+  component it hops through declares (`$this['ctrl']['x']`); it belongs when it matches the queried class up or down
+  the hierarchy, as the bridge's mutation gate does.
 - **Traced on the builder's instance**, so classes, modifiers and conditional adds read as in a builder.
 - **Always maybe-present.** Nothing proves the mutating code runs for every instance (another creator adds nothing, a
   signal fires on some requests), so every name a site adds joins an empty branch, never proven absent.

@@ -151,11 +151,6 @@ final class ObjectIdentityTest extends BaseTestCase
 				'enterNode' => 'b',
 				'recordGhostInitializer' => 'b',
 			],
-			'Forms/Analyzer/CalleeShapeResolver.php' => ['returnedObjectClass' => 'c'],
-			'Forms/Analyzer/LocalVariableClassTracker.php' => [
-				'assignmentsTo' => 'c',
-				'nestedFunctionNodeIds' => 'c',
-			],
 			'Forms/Component/ComponentAccessTypeResolver.php' => ['getTypeUntracked' => 'c'],
 			'Forms/Component/ContainerModel.php' => [
 				'nodesInMethodBody' => 'a',

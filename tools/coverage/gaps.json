@@ -2646,107 +2646,12 @@
 			"at": "src/Dic/Type/GetServiceTypeReturnTypeExtension.php:61-61"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::classTracker#f940265362",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:147-150"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::declaringClassName#411ba15d38",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:134-142"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::recorder#c1e11f0254",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:63-63"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::returnedObjectClass#04f34e462a",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:99-129"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::visibleMethodNode#a9f3efbc7a",
 			"class": "missing-test",
 			"reason": "visibleMethodNode() at the phar:// / non-file return (the gap is now that line alone): FormCloneRule on `clone $form` of a Nette\\Forms\\Form subclass whose __clone() override calling parent::__clone() is declared in a class PHPStan reflects from a phar (ScratchProject with the class packed in a phar its autoloader loads) - the body is not read, so InferenceFormCloneRule-style expectation \"may throw\" instead of \"throws\"",
 			"effort": "L",
 			"priority": 3,
 			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:160-160"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::classOfExpr#7dfaee5551",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:122-126"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::classReflection#4f2791c4b2",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:231-231"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::classReflection#4f2791c4b2~2",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:236-236"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::classReflection#f07bca85b0",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:241-243"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::methodCallReturnClass#6483bc1efa",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:136-136"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::paramClass#e73934be58",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:268-272"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::propertyClass#645012d62c",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:208-208"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::receiverClass#16cdc4b407",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:166-166"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::receiverClass#783678f87c",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:170-170"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::resolveClass#3bed3e00fc",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:83-83"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::resolveContainerClass#165040088f",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:61-61"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::resolveExpressionClass#4bc0e7b929",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:72-74"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::returnClassOfMethod#0577a4d760",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:215-215"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::returnClassOfMethod#1c8607bac7",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:222-222"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::staticCallReturnClass#57d854f5d6",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:178-194"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentAccessTypeResolver::getTypeUntracked#62e6c41cfc",

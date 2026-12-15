@@ -3,28 +3,22 @@
 namespace OriPhpstan\Nette\Forms\Analyzer;
 
 use Nette\Utils\FileSystem;
-use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
-use OriPhpstan\Nette\Forms\Graph\ClosureScope;
 use OriPhpstan\Nette\Forms\Support\BoundedMap;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
-use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ExtendedMethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use ReflectionMethod;
-use function array_key_first;
 use function array_shift;
-use function count;
 use function in_array;
 use function is_array;
 use function is_file;
-use function spl_object_id;
 use function strncmp;
 use function strpos;
 use function strtolower;
@@ -53,19 +47,12 @@ final class CalleeShapeResolver
 
 	private BoundedMap $classesByFile;
 
-	private ?LocalVariableClassTracker $classTracker = null;
-
 	public function __construct(Parser $richParser, ReflectionProvider $reflectionProvider, FormShapeCache $cache)
 	{
 		$this->richParser = $richParser;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->cache = $cache;
 		$this->classesByFile = new BoundedMap(self::CLASS_INDEX_CACHE_LIMIT);
-	}
-
-	public function recorder(): DependencyRecorder
-	{
-		return $this->cache->recorder();
 	}
 
 	/**
@@ -93,66 +80,6 @@ final class CalleeShapeResolver
 		}
 
 		return $this->visibleMethodNode($class->getNativeMethod($methodName));
-	}
-
-	/**
-	 * The single class every return of the method's own body yields, or null when the returns
-	 * disagree, cannot be read, or the last statement is not a return.
-	 */
-	public function returnedObjectClass(string $className, string $methodName): ?string
-	{
-		$node = $this->methodNodeOf($className, $methodName);
-		if ($node === null) {
-			return null;
-		}
-
-		$stmts = $node->stmts ?? [];
-		$last = $stmts === [] ? null : $stmts[count($stmts) - 1];
-		if (!$last instanceof Return_ || $last->expr === null) {
-			return null;
-		}
-
-		$owner = $this->declaringClassName($className, $methodName);
-		$innerIds = ClosureScope::innerNodeIds($stmts);
-
-		$classes = [];
-		foreach ((new NodeFinder())->findInstanceOf($stmts, Return_::class) as $return) {
-			if (isset($innerIds[spl_object_id($return)])) {
-				continue;
-			}
-
-			$class = $return->expr === null
-				? null
-				: $this->classTracker()->resolveExpressionClass($return->expr, $node, $owner);
-			if ($class === null) {
-				return null;
-			}
-
-			$classes[$class] = true;
-		}
-
-		return count($classes) === 1 ? array_key_first($classes) : null;
-	}
-
-	private function declaringClassName(string $className, string $methodName): ?string
-	{
-		if (!$this->reflectionProvider->hasClass($className)) {
-			return null;
-		}
-
-		$class = $this->reflectionProvider->getClass($className);
-
-		return $class->hasNativeMethod($methodName)
-			? $class->getNativeMethod($methodName)->getDeclaringClass()->getName()
-			: null;
-	}
-
-	private function classTracker(): LocalVariableClassTracker
-	{
-		return $this->classTracker ??= new LocalVariableClassTracker(
-			$this->reflectionProvider,
-			$this->cache->recorder(),
-		);
 	}
 
 	/**

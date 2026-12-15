@@ -593,7 +593,7 @@ Behaviour the code relies on without working around it.
   parsing happens at the extension layer, between resolution steps.
 - A cache key identifies the AST's own file, never the scope's file; otherwise one method's result poisons another's.
 - `$scope->getType($node)` on a node of a foreign AST is garbage, because its variables are not in that scope. Derive
-  such types scope-free (declared types through reflection, `LocalVariableClassTracker`), and never cache a result
+  such types scope-free (declared types through reflection), and never cache a result
   computed under a foreign scope under a scope-independent key.
 - An "is this file analysed?" check answers differently for `analyse <file>` and for a whole-project run. Judge a
   change on the whole project.

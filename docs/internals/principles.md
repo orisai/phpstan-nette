@@ -263,8 +263,7 @@ The sites deciding by "no subclass can override, skip or extend this":
 | N15 `HierarchyOverrides::mayOverridePackage()`, `FormFactories::overridesPackage()` | a nette/forms model replaces a body | unless a scanned subclass overrides a method the package calls on its object | the same evidence; else claimed |
 | T1 the core's `ScopeFeed::boundByCall()` | PHPStan's side effects of a call are used | bound by a closed `Finality` answer | keyword-only |
 
-- `static::m()`'s single constant return is sound as is (an override's return is covariant), and
-  `LocalVariableClassTracker`'s declared return class of `static::m()` is an upper bound.
+- `static::m()`'s single constant return is sound as is (an override's return is covariant).
 - The sites not deciding by the index (N5 `ComponentAdds::implementationsOf()`, N6 the fluent assumption of
   `ComponentAdds::returnsThis()`, N8 `ClassProfiles::noContainer()`, N14 the dead-code `possibleDescendant` of
   `TemplateUsageProvider` and `FrameworkUsageProvider`, N16 `MacroSuitability`, N17 `HandlerSenders`) answer by the
