@@ -319,12 +319,14 @@ Origin: created at line 17 (App\QueryBuilder)
 Events:
   line 18: $qb->select('a') -> entered App\QueryBuilder::select(); on every path
   line 20: $qb->where('x') -> entered App\QueryBuilder::where(); only when `$onlyActive`
+  line 35: handed to `unknownFunction($qb)` -> not followed (the callee is not resolved: no such method or function, a dynamic name or a receiver of unknown class); on every path
 Knowledge lost:
-  line 35: handed to `unknownFunction($qb)`, not followed (the callee is not resolved: no such method or function, a dynamic name or a receiver of unknown class); on every path
+  line 35: handed to `unknownFunction($qb)`: what it does is not known; on every path
 ```
 
 `Origin` lists each object the value may be, `Events` each call made on it or handing it on, with how the call
-resolved and on which paths, `Knowledge lost` each point that makes an answer "possibly". At most 20 lines per section.
+resolved and on which paths, `Knowledge lost` each point that makes an answer "possibly", once, with the reasons the
+events already name left out. At most 20 lines per section.
 A dump changes no other finding.
 
 To see why a form's shape is wrong or "possibly", dump the form, a container or a control: the dump then reads the trace
