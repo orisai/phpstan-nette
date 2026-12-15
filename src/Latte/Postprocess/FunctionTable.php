@@ -144,14 +144,14 @@ final class FunctionTable
 		$key = strtolower($name);
 		$this->spellings[$key][$name] = true;
 		if (isset($this->table[$key])) {
-			return;
+			return; // @codeCoverageIgnore the engine's default functions differ in lowercase
 		}
 
 		$target = $this->resolveDefaultTarget($callable) ?? $this->fallbackTarget($name, $defaults);
 		[$class, $method, $isStatic] = $target;
 		$this->table[$key] = [$class, $method, $this->isContentAware($class, $method)];
 		if (!$isStatic) {
-			$this->instanceDispatch[$key] = true;
+			$this->instanceDispatch[$key] = true; // @codeCoverageIgnore no engine's default function is an instance method
 		}
 	}
 
@@ -162,7 +162,9 @@ final class FunctionTable
 	{
 		$fallback = $defaults->functionFallback(strtolower($name));
 		if ($fallback === null) {
+			// @codeCoverageIgnoreStart every closure-backed default function has a mapping
 			throw new LogicException("FunctionTable has no static-callable mapping for default function '$name'.");
+			// @codeCoverageIgnoreEnd
 		}
 
 		return [$fallback[0], $fallback[1], true];

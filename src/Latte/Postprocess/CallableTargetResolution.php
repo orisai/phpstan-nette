@@ -98,7 +98,9 @@ trait CallableTargetResolution
 	{
 		$pos = strpos($callable, '::');
 		if ($pos === false) {
+			// @codeCoverageIgnoreStart the caller found the '::'
 			throw new LogicException("Expected '::' in static callable string '$callable'.");
+			// @codeCoverageIgnoreEnd
 		}
 
 		return [(string) substr($callable, 0, $pos), (string) substr($callable, $pos + 2)];

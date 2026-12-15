@@ -259,7 +259,9 @@ final class FilterTable
 
 		$fallback = $defaults->filterFallback(strtolower($name));
 		if ($fallback === null) {
+			// @codeCoverageIgnoreStart every closure-backed default filter has a mapping
 			throw new LogicException("FilterTable has no hardcoded mapping for closure-backed filter '$name'.");
+			// @codeCoverageIgnoreEnd
 		}
 
 		return [$fallback[0], $fallback[1], true];

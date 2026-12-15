@@ -14,9 +14,11 @@ use OriPhpstan\Nette\Latte\Version\DefaultCallables;
 use PHPStan\Parser\Parser;
 use PHPStan\Php\PhpVersion;
 use PHPStan\Testing\PHPStanTestCase;
+use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\FilterHelpers;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\ProcessParamsQualificationFixture;
 use function strtolower;
 
@@ -180,6 +182,49 @@ final class FilterTableTest extends BaseTestCase
 		$harvested = new HarvestedCustoms(['bound' => [new self('bound'), 'fixtureFilterMethod']], [], [], [], [], []);
 
 		self::assertSame([Helpers::class, 'untypedFilter', false], self::table($harvested)->resolve('bound'));
+	}
+
+	public function testHarvestedStaticCallableStringIsRegistered(): void
+	{
+		$harvested = self::harvestedWithFilter('myFilter', self::class . '::fixtureFilterMethod');
+
+		self::assertSame([self::class, 'fixtureFilterMethod', false], self::table($harvested)->resolve('myfilter'));
+	}
+
+	public function testHarvestedFilterWithoutParametersIsNotContentAware(): void
+	{
+		$harvested = self::harvestedWithFilter('stamp', [self::class, 'fixtureNoArgumentFilter']);
+
+		self::assertSame([self::class, 'fixtureNoArgumentFilter', false], self::table($harvested)->resolve('stamp'));
+	}
+
+	/** A method __callStatic() answers has no declaration to reflect: known, untyped. */
+	public function testHarvestedMagicStaticCallableIsKnownButUntyped(): void
+	{
+		$harvested = self::harvestedWithFilter('magic', [self::class, 'magicFilter']);
+
+		self::assertSame([Helpers::class, 'untypedFilter', false], self::table($harvested)->resolve('magic'));
+	}
+
+	public function testMagicStaticCallableALoaderAnswersIsKnownButUntyped(): void
+	{
+		$harvested = HarvestedCustoms::empty()->withFilterLoaders(new FilterLoaderProbe(
+			static fn (string $name): ?array => $name === 'dyn' ? [self::class, 'magicFilter'] : null,
+			false,
+		));
+
+		self::assertSame(
+			[Helpers::class, 'untypedFilter', false, false, true, null],
+			self::table($harvested)->resolveForTemplate('dyn', null, null, 'dyn'),
+		);
+	}
+
+	/** An invokable object an extension registers has no method a template can reference: known, untyped. */
+	public function testInvokableObjectOfAnExtensionHarvestIsKnownButUntyped(): void
+	{
+		$harvested = new HarvestedCustoms(['invoked' => new FilterHelpers()], [], [], [], [], [], [new stdClass()]);
+
+		self::assertSame([Helpers::class, 'untypedFilter', false], self::table($harvested)->resolve('invoked'));
 	}
 
 	public function testAnonymousClosureALoaderAnswersIsKnownButUntyped(): void
@@ -439,6 +484,11 @@ final class FilterTableTest extends BaseTestCase
 		return $s;
 	}
 
+	public static function fixtureNoArgumentFilter(): string
+	{
+		return 'stamp';
+	}
+
 	private static function table(?HarvestedCustoms $harvested = null): FilterTable
 	{
 		return new FilterTable(self::defaults(), $harvested);
@@ -460,6 +510,14 @@ final class FilterTableTest extends BaseTestCase
 	private static function harvestedWithFilter(string $name, callable $callable): HarvestedCustoms
 	{
 		return new HarvestedCustoms([strtolower($name) => $callable], [], [], [], [], []);
+	}
+
+	/**
+	 * @param array<mixed> $arguments
+	 */
+	public static function __callStatic(string $name, array $arguments): string
+	{
+		return $name;
 	}
 
 }

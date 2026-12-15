@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Postprocess;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\TemplateTypeCustoms;
 use OriPhpstan\Nette\Latte\Postprocess\FunctionTable;
+use OriPhpstan\Nette\Latte\Postprocess\RenderTimeCallableSet;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\Version\DefaultCallables;
 use PHPStan\Parser\Parser;
@@ -93,6 +94,26 @@ final class FunctionTableTest extends BaseTestCase
 		self::assertSame('myFunction', $table->registeredSpelling('MyFunction', null, null));
 		self::assertNull($table->registeredSpelling('myFunction', null, null));
 		self::assertNull($table->registeredSpelling('definitelyNotAFunction', null, null));
+	}
+
+	public function testCaseSensitiveRenderTimeFunctionNamesItsRegisteredSpelling(): void
+	{
+		$table = new FunctionTable(self::defaults(), null, true);
+		$renderTime = new RenderTimeCallableSet(
+			['formatPrice' => [self::class, 'fixtureFunctionMethod', false, true, null]],
+			[],
+			true,
+		);
+
+		self::assertSame('formatPrice', $table->registeredSpelling('FormatPrice', null, null, $renderTime));
+	}
+
+	/** A method __callStatic() answers has no declaration to reflect: known, untyped. */
+	public function testHarvestedMagicStaticCallableIsKnownButUntyped(): void
+	{
+		$harvested = self::harvestedWithFunction('magic', [self::class, 'magicFunction']);
+
+		self::assertSame([Helpers::class, 'untypedFunction', false], self::table($harvested)->resolve('magic'));
 	}
 
 	public function testCaseSensitivePerTemplateFunctionMatchesItsMethodName(): void
@@ -226,6 +247,14 @@ final class FunctionTableTest extends BaseTestCase
 	private static function harvestedWithFunction(string $name, callable $callable): HarvestedCustoms
 	{
 		return new HarvestedCustoms([], [$name => $callable], [], [], [], []);
+	}
+
+	/**
+	 * @param array<mixed> $arguments
+	 */
+	public static function __callStatic(string $name, array $arguments): string
+	{
+		return $name;
 	}
 
 }

@@ -7880,21 +7880,6 @@
 			"at": "src/Latte/Postprocess/AnalysisPipeline.php:341-341"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\CallableTargetResolution::firstParameterTypeIs#ac48851672",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/CallableTargetResolution.php:158-158"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\CallableTargetResolution::resolveDefaultTarget#8014d8f812",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/CallableTargetResolution.php:83-83"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\CallableTargetResolution::splitStaticCallable#d065b727d5",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/CallableTargetResolution.php:99-104"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\AttrShellEliminator::isIfContentCondition#b57eacf7c2",
 			"class": "missing-test",
 			"reason": "unit EliminatorRun case: ifcontent shell with finally `if ($cond) {ob_end_clean();} else {echo ob_get_clean();}` (cond not Coalesce on ArrayDimFetch) stays",
@@ -8733,46 +8718,6 @@
 			"effort": "S",
 			"priority": 2,
 			"at": "src/Latte/Postprocess/Eliminator/UiMacroEliminator.php:219-219"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\FilterTable::loaderEntry#538a98b1bb",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/FilterTable.php:190-191"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\FilterTable::registerHarvested#a312318ee4",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/FilterTable.php:237-240"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\FilterTable::resolveTarget#29e876a29d",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/FilterTable.php:262-262"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\FunctionTable::fallbackTarget#f06ced0a54",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/FunctionTable.php:165-165"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\FunctionTable::register#29445f4f4c",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/FunctionTable.php:147-147"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\FunctionTable::register#dfbf9097c8",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/FunctionTable.php:154-154"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\FunctionTable::registerHarvested#4b583a6cf1",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/FunctionTable.php:196-199"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\FunctionTable::registeredSpelling#49c54693c1",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/FunctionTable.php:128-128"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\ProviderMacroScanner::classifyMethodCall#46c3a02521",
