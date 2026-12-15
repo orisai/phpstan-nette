@@ -75,6 +75,14 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		self::assertNull(self::collector(TestGuard::latte(true, true))->processNode($node, $scope));
 	}
 
+	public function testSkipsStaticCallOfAClassNamedAtRuntime(): void
+	{
+		$node = new StaticCall(new Variable('class'), new Identifier('edgeScope'), [new Arg(new String_('k'))]);
+		$scope = $this->scope($this->writeTempFile('x'), [], []);
+
+		self::assertNull(self::collector(TestGuard::latte(true, true))->processNode($node, $scope));
+	}
+
 	public function testSkipsWhenKeyArgIsNotALiteralString(): void
 	{
 		$node = new StaticCall(new FullyQualified(Helpers::class), new Identifier('edgeScope'), [
@@ -206,6 +214,72 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		self::assertSame(['keep' => 'int'], $result['args']);
 	}
 
+	public function testTwoAnchorsOfOneFileCarryTheSameSha(): void
+	{
+		$file = $this->writeTempFile("{\$x}\n");
+		$collector = self::collector(TestGuard::latte(true, true));
+		$scope = $this->scope($file, [], []);
+
+		$first = $collector->processNode($this->edgeScopeCall('a', []), $scope);
+		$second = $collector->processNode($this->edgeScopeCall('b', []), $scope);
+
+		self::assertNotNull($first);
+		self::assertNotNull($second);
+		self::assertSame(sha1(FileSystem::read($file)), $second['sha']);
+		self::assertSame($first['sha'], $second['sha']);
+	}
+
+	public function testCapturesNoVarsWithoutAManifest(): void
+	{
+		$node = $this->edgeScopeCall('k', []);
+		$node->setAttribute('latte.edgeManifest', null);
+		$scope = $this->scope($this->writeTempFile('x'), ['known' => 'string'], []);
+
+		$result = self::collector(TestGuard::latte(true, true))->processNode($node, $scope);
+
+		self::assertNotNull($result);
+		self::assertSame([], $result['vars']);
+	}
+
+	public function testCapturesNoArgsWithoutAnArrayLiteral(): void
+	{
+		$node = new StaticCall(new FullyQualified(Helpers::class), new Identifier('edgeScope'), [
+			new Arg(new String_('k')),
+			new Arg(new Variable('args')),
+		]);
+		$scope = $this->scope($this->writeTempFile('x'), [], []);
+
+		$result = self::collector(TestGuard::latte(true, true))->processNode($node, $scope);
+
+		self::assertNotNull($result);
+		self::assertSame([], $result['args']);
+	}
+
+	public function testSkipsArgsWithoutAStringKeyAndOverTheLengthCap(): void
+	{
+		$positional = new Variable('positional');
+		$huge = new Variable('huge');
+		$small = new Variable('small');
+		$node = new StaticCall(new FullyQualified(Helpers::class), new Identifier('edgeScope'), [
+			new Arg(new String_('k')),
+			new Arg(new Array_([
+				new ArrayItem($positional),
+				new ArrayItem($huge, new String_('huge')),
+				new ArrayItem($small, new String_('small')),
+			])),
+		]);
+		$scope = $this->scope($this->writeTempFile('x'), [], [
+			[$positional, 'string'],
+			[$huge, str_repeat('a', 1025)],
+			[$small, 'int'],
+		]);
+
+		$result = self::collector(TestGuard::latte(true, true))->processNode($node, $scope);
+
+		self::assertNotNull($result);
+		self::assertSame(['small' => 'int'], $result['args']);
+	}
+
 	/**
 	 * A named recursive alias describes as a class name at its reference, so it is not captured; an anonymous recursive
 	 * type is.
@@ -243,7 +317,7 @@ final class LatteEdgeScopeCollectorTest extends BaseTestCase
 		$node = $this->edgeScopeCall('k', [], ['x']);
 		/** @var TrackingScope&Stub $scope */
 		$scope = $this->createStub(TrackingScope::class);
-		$scope->method('getFile')->willReturn('/project/a.latte');
+		$scope->method('getFile')->willReturn($this->writeTempFile('x'));
 		$scope->method('resolveName')->willReturn(Helpers::class);
 		$scope->method('hasVariableType')->willThrowException(new RuntimeException('boom'));
 

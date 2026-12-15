@@ -8797,41 +8797,6 @@
 			"at": "src/Latte/Rule/LatteDiscoveryRule.php:182-182"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteEdgeScopeCollector::captureArgs#46f4b31617",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteEdgeScopeCollector.php:176-176"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteEdgeScopeCollector::captureArgs#64027a342d",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteEdgeScopeCollector.php:182-182"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteEdgeScopeCollector::captureArgs#64027a342d~2",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteEdgeScopeCollector.php:192-192"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteEdgeScopeCollector::captureVars#2177beabf3",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteEdgeScopeCollector.php:148-148"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteEdgeScopeCollector::isEdgeScopeCall#56aa353e04",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteEdgeScopeCollector.php:109-109"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteEdgeScopeCollector::processNode#398614ab9e",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteEdgeScopeCollector.php:73-75"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteEdgeScopeCollector::shaFor#ffa2169626",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteEdgeScopeCollector.php:129-129"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteFixStrippingRule::stripFix#9c298253c5",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/LatteFixStrippingRule.php:101-101"
