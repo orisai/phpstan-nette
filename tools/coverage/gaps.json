@@ -7865,21 +7865,6 @@
 			"at": "src/Latte/Parser/LatteRoutingParser.php:157-161"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\AnalysisPipeline::dump#e052637681",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/AnalysisPipeline.php:175-177"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\AnalysisPipeline::processParsedStatements#94089b1195",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/AnalysisPipeline.php:405-405"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\AnalysisPipeline::renderTimeEntry#8b6e5599f5",
-			"class": "unclassified",
-			"at": "src/Latte/Postprocess/AnalysisPipeline.php:341-341"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Postprocess\\Eliminator\\AttrShellEliminator::isIfContentCondition#b57eacf7c2",
 			"class": "missing-test",
 			"reason": "unit EliminatorRun case: ifcontent shell with finally `if ($cond) {ob_end_clean();} else {echo ob_get_clean();}` (cond not Coalesce on ArrayDimFetch) stays",

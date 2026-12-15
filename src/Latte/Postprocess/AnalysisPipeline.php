@@ -338,7 +338,7 @@ final class AnalysisPipeline
 			case CallableFact::KIND_INSTANCE:
 				$pos = strpos($target, '::');
 				if ($pos === false) {
-					return $untyped;
+					return $untyped; // @codeCoverageIgnore a static or instance fact names its target as Class::method
 				}
 
 				return [
@@ -402,7 +402,7 @@ final class AnalysisPipeline
 				$version->getMinorVersionId(),
 			);
 			if ($diagnostic === null) {
-				throw $e;
+				throw $e; // @codeCoverageIgnore the analysed version's grammar rejects what PHPStan's parser rejects
 			}
 
 			$this->lastDiagnostics = [$diagnostic];
