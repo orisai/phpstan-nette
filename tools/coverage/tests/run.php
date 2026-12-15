@@ -199,10 +199,17 @@ $test('a statement spanning lines is covered by any of its lines, a function and
 $shrinks = static fn (array $entries, array $base): array => Gaps::shrinks($entries, $base, 'tools/coverage/gaps.json');
 
 $test('a backlog that shrinks or stays passes the shrink check', static function () use ($shrinks, $same, $entry): void {
-	$base = $entry('A::a#1', 'missing-test') + $entry('A::b#2', 'unclassified') + $entry('A::c#3', 'dead');
+	$base = $entry('A::a#1', 'missing-test') + $entry('A::b#2', 'unclassified');
 	$same([], $shrinks($base, $base));
 	$same([], $shrinks($entry('A::a#1', 'missing-test'), $base));
-	$same([], $shrinks($entry('A::b#2', 'missing-test') + $entry('A::c#3', 'missing-test'), $base));
+	$same([], $shrinks($entry('A::b#2', 'missing-test'), $base));
+});
+
+$test('an entry dead on the base passes the shrink check as missing-test, not as dead', static function () use ($shrinks, $same, $contains, $entry): void {
+	$base = $entry('A::c#3', 'dead');
+	$same([], $shrinks($entry('A::c#3', 'missing-test'), $base));
+	$same([], $shrinks([], $base));
+	$contains('unknown class "dead"', $shrinks($entry('A::c#3', 'dead'), $base)[0]);
 });
 
 $test('an entry the base lacks fails the shrink check, named', static function () use ($shrinks, $same, $contains, $entry): void {
@@ -219,7 +226,7 @@ $test('a class saying less of its gap than on the base fails the shrink check', 
 });
 
 $test('a malformed data file fails', static function () use ($same): void {
-	foreach (['', '[]', '{"gaps": {"a": {}}}', '{"gaps": [{"key": "A::a#1"}]}', '{"gaps": [{"key": "A::a#1", "class": "dead"}, {"key": "A::a#1", "class": "dead"}]}'] as $json) {
+	foreach (['', '[]', '{"gaps": {"a": {}}}', '{"gaps": [{"key": "A::a#1"}]}', '{"gaps": [{"key": "A::a#1", "class": "missing-test"}, {"key": "A::a#1", "class": "missing-test"}]}'] as $json) {
 		try {
 			Gaps::backlog($json, 'gaps.json');
 			$failure = null;
@@ -230,7 +237,7 @@ $test('a malformed data file fails', static function () use ($same): void {
 		$same(true, is_string($failure) && strpos($failure, 'gaps.json') !== false, $json);
 	}
 
-	$same(['A::a#1'], array_keys(Gaps::backlog('{"gaps": [{"key": "A::a#1", "class": "dead"}]}', 'gaps.json')));
+	$same(['A::a#1'], array_keys(Gaps::backlog('{"gaps": [{"key": "A::a#1", "class": "missing-test"}]}', 'gaps.json')));
 });
 
 printf("%d passed, %d failed\n", $passed, $failed);

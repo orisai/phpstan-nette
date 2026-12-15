@@ -318,9 +318,9 @@ splits files between workers) is marked where it is, with the reason in a few wo
 
 ### The backlog
 
-- An entry is `{"key": "<key>", "class": "missing-test|dead|unclassified", "reason": "<the test it is owed>"}`.
-- An entry's class changes only to one that says as much of its gap: `unclassified` to `missing-test` or `dead`, and
-  between those two.
+- An entry is `{"key": "<key>", "class": "missing-test|unclassified", "reason": "<the test it is owed>"}`.
+- An entry's class changes only to one that says as much of its gap: `unclassified` to `missing-test`. Code no test can
+  reach is not listed: delete it, or mark it untestable at the code.
 - `at` is the gap's position, informative only; an entry may carry `effort` (S, M, L) and `priority` (1 certainty and
   soundness, 2 behaviour, 3 diagnostics).
 - A gap's key is `<Class>::<method>#<hash>`, the hash of the method's name and the code of the gap's lines; comments,

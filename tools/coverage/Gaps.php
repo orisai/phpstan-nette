@@ -33,9 +33,12 @@ use SebastianBergmann\CodeCoverage\StaticAnalysis\ParsingFileAnalyser;
 final class Gaps
 {
 
-	public const BaselineClasses = ['missing-test', 'dead', 'unclassified'];
+	public const BaselineClasses = ['missing-test', 'unclassified'];
 
-	/** How much a class says of its gap: an entry may change only to a class that says as much or more. */
+	/**
+	 * How much a class says of its gap: an entry may change only to a class that says as much or more. A base revision
+	 * may still hold the retired class dead.
+	 */
 	private const ClassWeight = ['unclassified' => 0, 'missing-test' => 1, 'dead' => 1];
 
 	/**
@@ -645,7 +648,7 @@ final class Gaps
 	private static function grown(string $key, string $class, array $baseEntries, string $dataFile, string $at): ?string
 	{
 		$baseClass = (string) ($baseEntries[$key]['class'] ?? '');
-		if (!in_array($baseClass, self::BaselineClasses, true)) {
+		if (!isset(self::ClassWeight[$baseClass])) {
 			return sprintf(
 				"%s lists %s, which the base revision's backlog does not hold; the backlog only shrinks:\n"
 				. '  add a test that executes it, delete it when it is dead, or mark it untestable at the code, then remove the entry.',
