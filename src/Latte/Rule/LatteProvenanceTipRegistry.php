@@ -33,7 +33,7 @@ final class LatteProvenanceTipRegistry implements Registry
 	{
 		if (!isset($this->cache[$nodeType])) {
 			/** @var array<Rule<Node>> $wrapped */
-			// @phpstan-ignore varTag.type (Rule's template is invariant; erasing to Rule<Node> mirrors LatteFixStrippingRegistry's own inline cast)
+			// @phpstan-ignore varTag.type (Rule's template is invariant; erasing to Rule<Node> mirrors the phar LazyRegistry's own inline cast)
 			$wrapped = array_map(
 				fn (Rule $rule): Rule => new LatteProvenanceTipRule($rule, $this->templateEdgeIndex),
 				$this->delegate->getRules($nodeType),

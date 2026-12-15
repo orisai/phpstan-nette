@@ -60,12 +60,6 @@ parameters:
 			rawMessage: PHPDoc tag @var with type array<PHPStan\Rules\Rule<TNodeType of PhpParser\Node>> is not subtype of type array<PHPStan\Rules\Rule<PhpParser\Node>>.
 			identifier: varTag.type
 			count: 1
-			path: ../src/Latte/Rule/LatteFixStrippingRegistry.php
-
-		-
-			rawMessage: PHPDoc tag @var with type array<PHPStan\Rules\Rule<TNodeType of PhpParser\Node>> is not subtype of type array<PHPStan\Rules\Rule<PhpParser\Node>>.
-			identifier: varTag.type
-			count: 1
 			path: ../src/Latte/Rule/LatteProvenanceTipRegistry.php
 
 		-

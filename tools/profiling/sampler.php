@@ -208,7 +208,7 @@ final class Sampler
 				self::$leafFns[$leafFn] = (self::$leafFns[$leafFn] ?? 0) + 1;
 			}
 
-			if (in_array($class, ['OriPhpstan\\Nette\\Latte\\Rule\\LatteFixStrippingRule', 'OriPhpstan\\Nette\\Latte\\Rule\\LatteProvenanceTipRule', 'OriPhpstan\\Nette\\Latte\\FixSupport', 'OriPhpstan\\Nette\\Latte\\Rule\\LatteFixStrippingRegistry', 'OriPhpstan\\Nette\\Latte\\Rule\\LatteProvenanceTipRegistry'], true) || ($class === '' && $fn === 'array_map' && $i === 2)) {
+			if (in_array($class, ['OriPhpstan\\Nette\\Latte\\Rule\\LatteProvenanceTipRule', 'OriPhpstan\\Nette\\Latte\\FixSupport', 'OriPhpstan\\Nette\\Latte\\Rule\\LatteProvenanceTipRegistry'], true) || ($class === '' && $fn === 'array_map' && $i === 2)) {
 				if ($i === 2 || ($leafLib === null && $leafExt !== null && strncmp($leafExt, 'fn:', 3) === 0)) {
 					$domain = $leafLib = $outer = 'rule-decorators';
 					$libFn = $class . '::' . $fn;

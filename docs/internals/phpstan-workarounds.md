@@ -215,7 +215,7 @@ oracle at every step; B diverges from the include edit on, and of the tests only
   | `defaultAnalysisParser!` | `LatteRoutingParser` | `latteInnerAnalysisParser`, defined as the phar defines `defaultAnalysisParser`: `factory: @pathRoutingParser` (the phar's `PathRoutingParser`, holding one `CachedParser` per routed parser: `cachedRichParser`, `cachedSimpleParser` and `cachedPhp8Parser` for stubs) |
   | `betterReflectionSourceLocator!` | `AggregateSourceLocator([LatteTemplateSourceLocator, …])` | `latteInnerBetterReflectionSourceLocator`, built by `InnerSourceLocatorFactory` from the phar's `BetterReflectionSourceLocatorFactory`, or PHPStan's `TestCaseSourceLocatorFactory` under `TestCase.neon` |
   | `cacheStorage!` | `LatteReflectionCacheBypass` ([above](#persistent-reflection-caches-keyed-by-the-templates-raw-bytes)) | `latteInnerCacheStorage`, the phar's `FileCacheStorage(%tmpDir%/cache/PHPStan)` |
-  | `registry!` | `LatteProvenanceTipRegistry` over `LatteFixStrippingRegistry` ([below](#fixes-on-template-files)) | `latteInnerRuleRegistry`, the phar's `LazyRegistry` |
+  | `registry!` | `LatteProvenanceTipRegistry` ([below](#fixes-on-template-files)) | `latteInnerRuleRegistry`, the phar's `LazyRegistry` |
 
   `.latte` files enter `%paths%` through `fileExtensions: [php, latte]`. `LatteRoutingParser::parseFile()` compiles a
   template path (`TemplatePath::is()`) to a PHP AST with template lines, memoised per path, and hands every other
@@ -326,16 +326,16 @@ oracle at every step; B diverges from the include edit on, and of the tests only
 
 ### Fixes on template files
 
-- **Does.** `LatteFixStrippingRegistry` (wrapping the phar's `LazyRegistry`) routes every rule, `CollectedDataNode`
-  rules included (the finalizer asks the same `registry`), through `LatteFixStrippingRule`. It rebuilds an error
+- **Does.** `LatteProvenanceTipRegistry` (`registry!`, wrapping the phar's `LazyRegistry`) routes every rule,
+  `CollectedDataNode` rules included (the finalizer asks the same `registry`), through `LatteProvenanceTipRule`, which
+  also appends the filter and tag provenance tips. It rebuilds an error
   without its fixes when the scope file, the error's reported file (`FileRuleError::getFile()`) or the file of any of
   its node fixes (`NodeFix::$file`) is a template path (`TemplatePath::is()`, the `.latte` suffix, independent of
   `orisai.nette.latte.enabled`); the error itself stays. Testing the scope file alone leaves a `CollectedDataNode`
   rule's error reported in a template, or a fix a PHP-scope rule aims at a template, unstripped
   (`LatteFixStrippingCollectedDataTest`, `LatteFixStrippingCrossFileTest`). It returns early when the inner rule
-  returned no error. `FixSupport::supportsFixes()` is the scope test for rules that want to skip building a fix.
-  `LatteProvenanceTipRegistry` wraps it as `registry!` to append filter and tag provenance tips. See the user guide's
-  rules with fixes.
+  returned no error. `FixSupport::supportsFixes()` is the scope test for rules that want to skip building a fix. See
+  the user guide's rules with fixes.
 - **Because.** A rule's error carries `NodeFix{node, callback, file}`s (`RuleErrorBuilder::fixNode()`/`removeNode()`,
   the non-API `FixableNodeRuleError`). `RuleErrorTransformer::transform()` gets the analysed file's nodes from
   `FileAnalyser`'s `defaultAnalysisParser` (for a template, the compiled AST; `AnalyserResultFinalizer` passes none for
@@ -365,10 +365,10 @@ oracle at every step; B diverges from the include edit on, and of the tests only
 - **Cost.** No fixes inside templates, and none a rule aims at a template from elsewhere. `Registry`, `LazyRegistry`,
   `FixableNodeRuleError::getNodeFixes()` and `NodeFix` are non-API. Every rule PHPStan runs is a
   `LatteProvenanceTipRule` instance, so `--debug` names it for every collected-data rule, and the finalizer's
-  reuse keys (`<rule class>#<ordinal>`) carry the wrapper's class and the registry order. The two decorators cost
-  about 3 % of a cold run ([performance.md](performance.md#expression-type-resolvers)).
-- **Gone when.** The veto exists; the stripping registry and rule go. The provenance tips still need a way to
-  decorate rule errors.
+  reuse keys (`<rule class>#<ordinal>`) carry the wrapper's class and the registry order. Its cost is in
+  [performance.md](performance.md#expression-type-resolvers).
+- **Gone when.** The veto exists; the decorator keeps only the provenance tips, which still need a way to decorate
+  rule errors.
 
 ### Ported core rule logic
 
@@ -558,7 +558,7 @@ alternative looked for.
 | `PreAnalysisIndexBuilder` | `FileExcluder` | the discovery build reuses PHPStan's analyse excluder | none: `FileExcluderFactory` and `@fileExcluderAnalyse` are untagged too |
 | `LatteTemplateSourceLocator`, `InnerSourceLocatorFactory` | BetterReflection `SourceLocator`, `NodeToReflection`, `LocatedSource`, `OptimizedSingleFileSourceLocatorRepository`, `BetterReflectionSourceLocatorFactory`, `TestCaseSourceLocatorFactory` | answer template classes ([above](#service-replacements)) | none: BetterReflection is outside PHPStan's BC promise |
 | `LatteReflectionCacheBypass` | `CacheStorage` | [above](#persistent-reflection-caches-keyed-by-the-templates-raw-bytes) | none |
-| `LatteFixStrippingRegistry`, `LatteProvenanceTipRegistry`, `LatteFixStrippingRule` | `Registry`, `LazyRegistry`, `FixableNodeRuleError::getNodeFixes()`, `NodeFix`, rule-error interfaces | [above](#fixes-on-template-files) | none; near-miss: `IgnoreErrorExtension` (`@api`) can drop an error, not decorate it or remove its fix; `FixableFileExtension` exists only on the fork |
+| `LatteProvenanceTipRegistry`, `LatteProvenanceTipRule` | `Registry`, `LazyRegistry`, `FixableNodeRuleError::getNodeFixes()`, `NodeFix`, rule-error interfaces | [above](#fixes-on-template-files) | none; near-miss: `IgnoreErrorExtension` (`@api`) can drop an error, not decorate it or remove its fix; `FixableFileExtension` exists only on the fork |
 | `RichAttributeDecorator` | `ExtensionsCollection::getAll()` | [above](#rich-parser-attributes-on-a-synthetic-ast) | near-miss: `Container::getServicesByTag('phpstan.parser.richParserNodeVisitor')` uses only an `@api` method, but the tag string is not promised either (PHPStan dropped its constant `RichParser::VISITOR_SERVICE_TAG`); `ExtensionsCollection` is the return type of the `@api` `getExtensionsCollection()` |
 | `VarTypeExpressionChecker` | `VarTagTypeRuleHelper` internals, `TypeNodeResolver`, `FileTypeMapper`, `catch NameScopeAlreadyBeingCreatedException` | [above](#ported-core-rule-logic) | none: the helper and the exception are untagged |
 | `DicUsageProvider` | `instanceof InClassNode` | `InClassNode` is `@api`; the `instanceof` assumption on a node is not (`phpstanApi.instanceofAssumption`) | none: shipmonk's usage provider receives every node, so there is no node-typed callback |

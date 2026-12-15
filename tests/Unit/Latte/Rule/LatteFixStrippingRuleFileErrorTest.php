@@ -2,12 +2,13 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 
-use OriPhpstan\Nette\Latte\Rule\LatteFixStrippingRule;
+use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Name;
 use PHPStan\Rules\FileRuleError;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\Rules\TipRuleError;
 use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\RecordingDependencyTracker;
@@ -21,14 +22,15 @@ final class LatteFixStrippingRuleFileErrorTest extends BaseTestCase
 		$originalError = RuleErrorBuilder::message('Test message')
 			->identifier('test.fileError')
 			->file(__FILE__, 'Test file description')
+			->tip('Test tip')
 			->fixNode($node, static fn (): ConstFetch => new ConstFetch(new Name('false')))
 			->build();
 
-		$reflectionMethod = new ReflectionMethod(LatteFixStrippingRule::class, 'stripFix');
+		$reflectionMethod = new ReflectionMethod(LatteProvenanceTipRule::class, 'rebuild');
 		$reflectionMethod->setAccessible(true);
 
 		/** @var IdentifierRuleError $strippedError */
-		$strippedError = $reflectionMethod->invoke(null, $originalError, new RecordingDependencyTracker());
+		$strippedError = $reflectionMethod->invoke(null, $originalError, null, new RecordingDependencyTracker());
 
 		self::assertInstanceOf(IdentifierRuleError::class, $strippedError);
 		self::assertSame('Test message', $strippedError->getMessage());
@@ -37,6 +39,9 @@ final class LatteFixStrippingRuleFileErrorTest extends BaseTestCase
 		self::assertInstanceOf(FileRuleError::class, $strippedError);
 		self::assertSame(__FILE__, $strippedError->getFile());
 		self::assertSame('Test file description', $strippedError->getFileDescription());
+
+		self::assertInstanceOf(TipRuleError::class, $strippedError);
+		self::assertSame('Test tip', $strippedError->getTip());
 	}
 
 	public function testFileDependenciesMoveToTheScope(): void
@@ -49,11 +54,11 @@ final class LatteFixStrippingRuleFileErrorTest extends BaseTestCase
 			->fixNode($node, static fn (): ConstFetch => new ConstFetch(new Name('false')))
 			->build();
 
-		$reflectionMethod = new ReflectionMethod(LatteFixStrippingRule::class, 'stripFix');
+		$reflectionMethod = new ReflectionMethod(LatteProvenanceTipRule::class, 'rebuild');
 		$reflectionMethod->setAccessible(true);
 
 		$tracker = new RecordingDependencyTracker();
-		$reflectionMethod->invoke(null, $originalError, $tracker);
+		$reflectionMethod->invoke(null, $originalError, null, $tracker);
 
 		self::assertSame([__FILE__], $tracker->files);
 	}

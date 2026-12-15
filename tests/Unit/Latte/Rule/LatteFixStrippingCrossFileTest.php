@@ -2,15 +2,18 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 
-use OriPhpstan\Nette\Latte\Rule\LatteFixStrippingRule;
+use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use PhpParser\Node\Expr\ConstFetch;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Rule\Fixtures\CrossFileTrueConstantFixRule;
 
 /**
- * @extends RuleTestCase<LatteFixStrippingRule<ConstFetch>>
+ * @extends RuleTestCase<LatteProvenanceTipRule<ConstFetch>>
  */
 final class LatteFixStrippingCrossFileTest extends RuleTestCase
 {
@@ -30,12 +33,13 @@ final class LatteFixStrippingCrossFileTest extends RuleTestCase
 	private string $mode = CrossFileTrueConstantFixRule::ReportedInTarget;
 
 	/**
-	 * @return LatteFixStrippingRule<ConstFetch>
+	 * @return LatteProvenanceTipRule<ConstFetch>
 	 */
 	protected function getRule(): Rule
 	{
-		return new LatteFixStrippingRule(
+		return new LatteProvenanceTipRule(
 			new CrossFileTrueConstantFixRule(self::getParser(), $this->targetFile, $this->mode),
+			new TemplateEdgeIndex(new LatteUniverse([], ''), TestAdapter::accessor()),
 		);
 	}
 

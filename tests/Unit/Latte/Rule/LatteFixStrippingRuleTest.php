@@ -2,15 +2,18 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 
-use OriPhpstan\Nette\Latte\Rule\LatteFixStrippingRule;
+use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use PhpParser\Node\Expr\ConstFetch;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Rule\Fixtures\AlwaysFixesTrueConstantRule;
 
 /**
- * @extends RuleTestCase<LatteFixStrippingRule<ConstFetch>>
+ * @extends RuleTestCase<LatteProvenanceTipRule<ConstFetch>>
  */
 final class LatteFixStrippingRuleTest extends RuleTestCase
 {
@@ -20,11 +23,14 @@ final class LatteFixStrippingRuleTest extends RuleTestCase
 	private const FixtureDir = __DIR__ . '/../Fixtures/Rule';
 
 	/**
-	 * @return LatteFixStrippingRule<ConstFetch>
+	 * @return LatteProvenanceTipRule<ConstFetch>
 	 */
 	protected function getRule(): Rule
 	{
-		return new LatteFixStrippingRule(new AlwaysFixesTrueConstantRule());
+		return new LatteProvenanceTipRule(
+			new AlwaysFixesTrueConstantRule(),
+			new TemplateEdgeIndex(new LatteUniverse([], ''), TestAdapter::accessor()),
+		);
 	}
 
 	/**

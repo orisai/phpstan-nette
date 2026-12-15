@@ -164,7 +164,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 - **Hash each file once per run** — `RegistrationIndex::contentHash()`, `DependencyRecorder::hash()`, `ComponentAddIndex` (`sha1_file`) and `SubclassUniverse` hash the same files again. Where to start: `src/Forms/Index/RegistrationIndex.php` `contentHash()` (line 562), `src/Forms/Cache/DependencyRecorder.php`, `src/Component/Adds/ComponentAddIndex.php` line 364; use the shared `orisai.trace.fileHashes` service.
 - **Skip the analysed file's own key in `DependencyRecorder::track()`** — it dedups only per context, so a file records itself. Where to start: `DependencyRecorder::track()`.
-- **Merge the two rule decorators into one** — `LatteFixStrippingRule` inside `LatteProvenanceTipRule` wraps every rule twice, about 0.4 % of a cold run after the early return. Where to start: `LatteFixStrippingRegistry`, `LatteProvenanceTipRegistry`.
 - **Memoise vendor constructor effects for `@orisai-nette-form-adds` bodies** — the same vendor constructor is traced per form. Where to start: the vendor budget path of the forms trace; see performance.md#cold-and-warm-profile.
 - **Split the forked build's readers and record value dependencies exactly per lookup** — the forked pre-analysis build primes whole indexes. Where to start: `RegistrationIndex` priming, the realpath-normalised stub paths of `ResolvedAppendStore`, `ForkedRunner`.
 - **Index `PhpFactsCache` envelope digests** — at most 35 ms of a warm run. Where to start: `PhpFactsCache` envelope reads.

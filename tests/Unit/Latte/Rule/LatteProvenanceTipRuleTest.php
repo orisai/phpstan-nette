@@ -2,7 +2,6 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 
-use OriPhpstan\Nette\Latte\Rule\LatteFixStrippingRule;
 use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use PhpParser\Node\Expr\ConstFetch;
 use PHPStan\Rules\Rule;
@@ -12,8 +11,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Rule\Fixtures\ProvenanceTipFixtureRule;
 
 /**
- * The provenance-tip decorator over node-attribute provenance, chained over the real LatteFixStrippingRule as the
- * wiring composes them.
+ * The provenance-tip decorator over node-attribute provenance.
  *
  * @extends RuleTestCase<LatteProvenanceTipRule<ConstFetch>>
  */
@@ -34,7 +32,7 @@ final class LatteProvenanceTipRuleTest extends RuleTestCase
 	protected function getRule(): Rule
 	{
 		return new LatteProvenanceTipRule(
-			new LatteFixStrippingRule(new ProvenanceTipFixtureRule()),
+			new ProvenanceTipFixtureRule(),
 			PipelineFactory::createTemplateEdgeIndex(__DIR__ . '/../Fixtures/Rule'),
 		);
 	}

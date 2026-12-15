@@ -25,7 +25,7 @@ final class LatteProvenanceTipRuleFileErrorTest extends BaseTestCase
 			->file(__FILE__, 'Test file description')
 			->build();
 
-		$reflectionMethod = new ReflectionMethod(LatteProvenanceTipRule::class, 'appendTip');
+		$reflectionMethod = new ReflectionMethod(LatteProvenanceTipRule::class, 'rebuild');
 		$reflectionMethod->setAccessible(true);
 
 		/** @var IdentifierRuleError $tippedError */
@@ -56,7 +56,7 @@ final class LatteProvenanceTipRuleFileErrorTest extends BaseTestCase
 			->fileDependency(__FILE__)
 			->build();
 
-		$reflectionMethod = new ReflectionMethod(LatteProvenanceTipRule::class, 'appendTip');
+		$reflectionMethod = new ReflectionMethod(LatteProvenanceTipRule::class, 'rebuild');
 		$reflectionMethod->setAccessible(true);
 
 		$tracker = new RecordingDependencyTracker();

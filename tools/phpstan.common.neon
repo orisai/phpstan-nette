@@ -424,10 +424,7 @@ parameters:
 		# PHPStan's AST cache.
 		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
-			path: ../src/Latte/Rule/LatteFixStrippingRegistry.php
-		-
-			identifiers: [phpstanApi.interface, phpstanApi.method]
-			path: ../src/Latte/Rule/LatteFixStrippingRule.php
+			path: ../src/Latte/Rule/LatteProvenanceTipRule.php
 		-
 			identifiers: [phpstanApi.interface, phpstanApi.method]
 			path: ../src/Latte/Rule/LatteProvenanceTipRegistry.php
@@ -487,9 +484,6 @@ parameters:
 		-
 			identifiers: [phpstanApi.constructor, phpstanApi.classConstant]
 			path: ../tests/Unit/Latte/Rule/LatteTemplateGraphRuleTest.php
-		-
-			identifiers: [phpstanApi.classConstant, staticMethod.dynamicCall]
-			path: ../tests/Unit/Latte/Rule/LatteFixStrippingRegistryTest.php
 		-
 			identifiers: [phpstanApi.classConstant, staticMethod.dynamicCall]
 			path: ../tests/Unit/Latte/Rule/LatteProvenanceTipRegistryTest.php

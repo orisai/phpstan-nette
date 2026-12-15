@@ -447,7 +447,7 @@ ratios within one profile and on counters.
 - **The sampler** (`sampler.php`, loaded as `--autoload-file`) carries all attributions: a forked child sends SIGPROF
   every 2 ms and the handler takes `debug_backtrace()`, recording the innermost and outermost domain marker class, the
   innermost library frame, the leaf outside the library, the body running and the kind of file analysed. Its overhead
-  is negligible (164 s against 171 s plain). Limits: the two Latte rule decorators are transparent unless they are the
+  is negligible (164 s against 171 s plain). Limits: the Latte rule decorator is transparent unless it is the
   leaf; samples taken while a `.latte` file is analysed are counted but not unwound (unwinding there crashed PHP 8.4 in
   the engine); interrupt skid inflates tiny per-expression extensions (`RendererReadTypeResolver` 3.7 s sampled, under
   10 ms in SPX), so domain totals are robust and single leaf functions at a PHPStan → library boundary are not.

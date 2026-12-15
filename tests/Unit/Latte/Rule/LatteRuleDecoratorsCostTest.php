@@ -4,7 +4,6 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
-use OriPhpstan\Nette\Latte\Rule\LatteFixStrippingRule;
 use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ConstFetch;
@@ -32,7 +31,7 @@ final class LatteRuleDecoratorsCostTest extends BaseTestCase
 	{
 		$error = RuleErrorBuilder::message('m')->identifier('test.id')->tip('t')->line(3)->build();
 		$scope = $this->createMock(MutatingScope::class);
-		$scope->expects(self::exactly(2))->method('getFile')->willReturn('/app/File.php');
+		$scope->expects(self::once())->method('getFile')->willReturn('/app/File.php');
 
 		$errors = $this->decorated([$error])->processNode(new ConstFetch(new Name('true')), $scope);
 
@@ -72,7 +71,7 @@ final class LatteRuleDecoratorsCostTest extends BaseTestCase
 		};
 
 		return new LatteProvenanceTipRule(
-			new LatteFixStrippingRule($inner),
+			$inner,
 			new TemplateEdgeIndex(new LatteUniverse([], ''), TestAdapter::accessor()),
 		);
 	}
