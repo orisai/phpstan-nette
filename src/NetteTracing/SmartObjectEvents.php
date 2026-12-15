@@ -131,7 +131,12 @@ final class SmartObjectEvents
 				continue;
 			}
 
-			$node = $this->summaries->methodNode($file, $line, $method->getName(), $method->getDeclaringClass()->getName());
+			$node = $this->summaries->methodNode(
+				$file,
+				$line,
+				$method->getName(),
+				$method->getDeclaringClass()->getName(),
+			);
 			if ($node === null || $node->stmts === null) {
 				continue;
 			}

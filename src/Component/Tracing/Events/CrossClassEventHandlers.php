@@ -158,7 +158,12 @@ final class CrossClassEventHandlers implements EventHandlerSource
 			return null;
 		}
 
-		$method = $this->summaries->methodNode($append->getFile(), $append->getLine(), $append->getMethod(), $append->getClass());
+		$method = $this->summaries->methodNode(
+			$append->getFile(),
+			$append->getLine(),
+			$append->getMethod(),
+			$append->getClass(),
+		);
 		if ($method === null || $method->stmts === null) {
 			return null; // @codeCoverageIgnore an append is extracted from the statements of this method
 		}
