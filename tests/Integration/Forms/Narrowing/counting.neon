@@ -21,6 +21,14 @@ services:
 			traced: @tracedShapesInner
 		autowired: false
 
+	orisai.nette.forms.traceDomain!:
+		class: OriPhpstan\Nette\Forms\Tracing\FormsTraceDomain
+		arguments:
+			shapes: @tracedShapesInner
+		tags:
+			- orisai.trace.traceDomain
+		autowired: false
+
 	-
 		class: Tests\OriPhpstan\Nette\Integration\Forms\Narrowing\TracedAskCountRule
 		arguments:
