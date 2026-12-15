@@ -348,6 +348,19 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		]);
 	}
 
+	/** A setup of an inherited hook is reported in the file declaring it; a presenter without actions runs none named. */
+	public function testAnInheritedSetupOfAPresenterWithoutActionsIsReportedInItsOwnFile(): void
+	{
+		$this->analyse([self::FixtureDir . '/UnsentStartupChildPresenter.php'], []);
+		$this->analyse([self::FixtureDir . '/UnsentStartupBasePresenter.php'], [
+			[
+				'Template variable $leaving is assigned on paths that send no template.',
+				17,
+				'Every path of an action nothing names running it redirects or sends another response.',
+			],
+		]);
+	}
+
 	public function testOpaqueErrorsCarryTheIgnorableFileDiscoveryOpaqueIdentifier(): void
 	{
 		$errors = $this->gatherAnalyserErrors([self::FixtureDir . '/DiscoverySetFileOpaquePresenter.php']);

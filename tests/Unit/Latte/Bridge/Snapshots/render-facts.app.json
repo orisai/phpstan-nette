@@ -10018,6 +10018,323 @@
         "lifecycleTraced": false,
         "unsentSetups": []
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl": {
+        "assignments": {
+            "footer": {
+                "typeString": "'after'",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                        "line": 33
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/dumped.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                    "line": 30
+                }
+            },
+            {
+                "fileArgPresent": true,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                    "line": 38
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/TemplateDecorator.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\DefaultTemplate",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/Filters/dumped.latte",
+                        "exists": false,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "setFile argument is not statically resolvable",
+                    "line": 38
+                }
+            ],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/dumped.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": {
+            "late": {
+                "name": "late",
+                "kind": "static",
+                "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterHelpers::email",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                        "line": 31
+                    }
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
+            },
+            "mail": {
+                "name": "mail",
+                "kind": "static",
+                "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterHelpers::email",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                        "line": 23
+                    }
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
+            },
+            "shout": {
+                "name": "shout",
+                "kind": "static",
+                "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterHelpers::email",
+                "contentAware": false,
+                "certainty": "maybe",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                        "line": 26
+                    }
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
+            }
+        },
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                "line": 29,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl::render()",
+                "reason": "unread call"
+            }
+        ],
+        "functions": {
+            "lateFunction": {
+                "name": "lateFunction",
+                "kind": "static",
+                "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterHelpers::email",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                        "line": 32
+                    }
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
+            },
+            "money": {
+                "name": "money",
+                "kind": "static",
+                "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterHelpers::email",
+                "contentAware": false,
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                        "line": 24
+                    }
+                ],
+                "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
+            }
+        },
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                "line": 29,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl::render()",
+                "reason": "unread call"
+            }
+        ],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl::renderFile()",
+                "view": null,
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                    "line": 38,
+                    "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl"
+                },
+                "creations": []
+            },
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl::render()",
+                "view": null,
+                "file": "App/Filters/dumped.latte",
+                "conventional": false,
+                "filters": {
+                    "mail": {
+                        "always": true,
+                        "fact": {
+                            "name": "mail",
+                            "kind": "static",
+                            "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterHelpers::email",
+                            "contentAware": false,
+                            "certainty": "happens",
+                            "sites": [
+                                {
+                                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                                    "line": 23
+                                }
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
+                        },
+                        "reason": null
+                    },
+                    "shout": {
+                        "always": false,
+                        "fact": {
+                            "name": "shout",
+                            "kind": "static",
+                            "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterHelpers::email",
+                            "contentAware": false,
+                            "certainty": "maybe",
+                            "sites": [
+                                {
+                                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                                    "line": 26
+                                }
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
+                        },
+                        "reason": "conditionally in Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl::render()"
+                    }
+                },
+                "functions": {
+                    "money": {
+                        "always": true,
+                        "fact": {
+                            "name": "money",
+                            "kind": "static",
+                            "target": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterHelpers::email",
+                            "contentAware": false,
+                            "certainty": "happens",
+                            "sites": [
+                                {
+                                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                                    "line": 24
+                                }
+                            ],
+                            "body": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/FilterHelpers.php:10"
+                        },
+                        "reason": null
+                    }
+                },
+                "openings": [
+                    {
+                        "type": "filter",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl::render()"
+                    },
+                    {
+                        "type": "function",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl::render()"
+                    },
+                    {
+                        "type": "tag",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl::render()"
+                    },
+                    {
+                        "type": "variable",
+                        "reason": "unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl::render()"
+                    }
+                ],
+                "lateFilters": [
+                    "late"
+                ],
+                "lateFunctions": [
+                    "lateFunction"
+                ],
+                "variables": [],
+                "lateVariables": [
+                    "footer"
+                ],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Filters/DumpedRenderContextControl.php",
+                    "line": 30,
+                    "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\DumpedRenderContextControl"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Filters\\FilterBasePresenter": {
         "assignments": [],
         "setFileTargets": [],
@@ -55289,6 +55606,265 @@
                 "actions": [
                     "csv",
                     "export"
+                ]
+            }
+        ]
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnsentStartupBasePresenter": {
+        "assignments": {
+            "leaving": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentStartupBasePresenter.php",
+                        "line": 17
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "phpdoc",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentStartupBasePresenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "phpdoc",
+                "certainty": "happens",
+                "sites": []
+            },
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/UnsentStartupBase/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/UnsentStartupBase.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentStartupBase",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentStartupBase.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentStartupBase/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": [
+            {
+                "kind": "assign",
+                "name": "leaving",
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentStartupBasePresenter.php",
+                "line": 17,
+                "certainty": "happens",
+                "actions": [
+                    "\u0000action"
+                ]
+            }
+        ]
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnsentStartupChildPresenter": {
+        "assignments": {
+            "leaving": {
+                "typeString": "1",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentStartupBasePresenter.php",
+                        "line": 17
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+            "channel": "genericBinding",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentStartupBasePresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentStartupChildPresenter.php"
+        ],
+        "templateClassCandidates": [
+            {
+                "className": "Nette\\Bridges\\ApplicationLatte\\Template",
+                "channel": "genericBinding",
+                "certainty": "happens",
+                "sites": []
+            }
+        ],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/UnsentStartupChild/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/UnsentStartupChild.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentStartupChild",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentStartupChild.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/UnsentStartupChild/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": [
+            {
+                "kind": "assign",
+                "name": "leaving",
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/UnsentStartupBasePresenter.php",
+                "line": 17,
+                "certainty": "happens",
+                "actions": [
+                    "\u0000action"
                 ]
             }
         ]
