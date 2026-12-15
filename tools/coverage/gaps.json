@@ -3062,11 +3062,6 @@
 			"at": "src/Forms/Rule/ReadPoint.php:547-547"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\UnannotatedRegistrarRule::alreadyDeclared#dce48e5a94",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/UnannotatedRegistrarRule.php:134-135"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Shape\\ComponentShapeRenderer::acceptedLabel#0c6b71d546",
 			"class": "missing-test",
 			"reason": "a rendered shape with a slot whose accepted set spec the resolver treats as a no-op (a write-only control such as a button)",

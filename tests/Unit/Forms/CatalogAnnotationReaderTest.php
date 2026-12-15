@@ -36,6 +36,7 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Support\AnnotatedReplicatorContainer;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\AnnotatedWizard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\CustomStepPrefixWizard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\InheritedWizard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Support\InheritingAddsContainer;
 use function dirname;
 
 final class CatalogAnnotationReaderTest extends PHPStanTestCase
@@ -319,11 +320,14 @@ final class CatalogAnnotationReaderTest extends PHPStanTestCase
 		self::assertNull($this->reader()->wizardMetaForClass(TextInput::class));
 	}
 
-	/** @return list<array{string, int, string|null}> */
-	private function addsSpecs(string $methodName): array
+	/**
+	 * @param class-string $className
+	 * @return list<array{string, int, string|null}>
+	 */
+	private function addsSpecs(string $methodName, string $className = AnnotatedAddsContainer::class): array
 	{
 		$reader = $this->reader();
-		$class = self::createReflectionProvider()->getClass(AnnotatedAddsContainer::class);
+		$class = self::createReflectionProvider()->getClass($className);
 
 		$specs = [];
 		foreach ($reader->addsSpecsForMethod($class->getNativeMethod($methodName)) as $spec) {
@@ -364,6 +368,19 @@ final class CatalogAnnotationReaderTest extends PHPStanTestCase
 				['second', 1, 'Nette\Forms\Controls\SelectBox'],
 			],
 			$this->addsSpecs('addPair'),
+		);
+	}
+
+	/** An override without a tag of its own takes its parent's, its parameters matched by position. */
+	public function testAddsTagOfTheParentIsInheritedByAnOverride(): void
+	{
+		self::assertSame(
+			[['field', 0, 'Nette\Forms\Controls\TextInput']],
+			$this->addsSpecs('addPlain', InheritingAddsContainer::class),
+		);
+		self::assertSame(
+			[['key', 1, 'Nette\Forms\Controls\TextArea']],
+			$this->addsSpecs('addSecondParameter', InheritingAddsContainer::class),
 		);
 	}
 

@@ -31,6 +31,7 @@ use function preg_match_all;
 use function preg_replace;
 use function rtrim;
 use function strpos;
+use function strtolower;
 use function substr;
 use function trim;
 
@@ -550,14 +551,67 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The valid adds-tag occurrences of the docblock reflection resolves, so an inherited tag resolves against the
-	 * override's own parameter list.
+	 * The valid adds-tag occurrences of the method, or of the nearest overridden method carrying the tag where the
+	 * method has none: an inherited occurrence valid where written, resolved against the override's parameters by position.
 	 *
 	 * @return list<FormAddsSpec>
 	 */
 	public function addsSpecsForMethod(MethodReflection $method): array
 	{
-		return $this->analyseAddsTag($method->getDocComment(), $method, true)['specs'];
+		$own = $method->getDocComment();
+		if ($this->declaresAdds($own)) {
+			return $this->analyseAddsTag($own, $method, true)['specs'];
+		}
+
+		$overridden = $this->overriddenAddsDeclaration($method);
+		if ($overridden === null) {
+			return $this->analyseAddsTag($own, $method, true)['specs'];
+		}
+
+		$valid = [];
+		foreach ($this->analyseAddsTag($overridden->getDocComment(), $overridden, true)['specs'] as $spec) {
+			$valid[$spec->getParameterIndex()] = true;
+		}
+
+		$specs = [];
+		foreach ($this->analyseAddsTag($overridden->getDocComment(), $method, true, $overridden)['specs'] as $spec) {
+			if (isset($valid[$spec->getParameterIndex()])) {
+				$specs[] = $spec;
+			}
+		}
+
+		return $specs;
+	}
+
+	/**
+	 * The nearest method of a parent class the method overrides that carries the adds tag; a constructor overrides none.
+	 */
+	private function overriddenAddsDeclaration(MethodReflection $method): ?ExtendedMethodReflection
+	{
+		$name = $method->getName();
+		if (strtolower($name) === '__construct') {
+			return null;
+		}
+
+		for ($class = $method->getDeclaringClass()->getParentClass(); $class !== null; $class = $class->getParentClass()) {
+			$this->recordClass($class);
+			if (!$class->hasNativeMethod($name)) {
+				return null;
+			}
+
+			$overridden = $class->getNativeMethod($name);
+			if ($overridden->isPrivate()) {
+				return null;
+			}
+
+			if ($this->declaresAdds($overridden->getDocComment())) {
+				return $overridden;
+			}
+
+			$class = $overridden->getDeclaringClass();
+		}
+
+		return null;
 	}
 
 	/**
@@ -578,13 +632,16 @@ final class ControlAnnotationValueTypeReader
 	/**
 	 * The whole `@orisai-nette-form-adds` contract of one method in one pass, so an occurrence is never both used and reported.
 	 *
+	 * @param MethodReflection|null $writtenOn the overridden method the docblock was written on, whose parameter names
+	 *     the tag uses; null for the method's own docblock
 	 * @return array{specs: list<FormAddsSpec>, violations: list<FormAddsViolation>} what the model may use, and what
 	 *     the rule must report
 	 */
 	private function analyseAddsTag(
 		?string $docComment,
 		MethodReflection $method,
-		bool $enforceContainerScope
+		bool $enforceContainerScope,
+		?MethodReflection $writtenOn = null
 	): array
 	{
 		$this->recordClass($method->getDeclaringClass());
@@ -618,10 +675,13 @@ final class ControlAnnotationValueTypeReader
 		}
 
 		$variant = $method->getVariants()[0];
+		$parameters = $variant->getParameters();
 
 		$indexes = [];
-		foreach ($variant->getParameters() as $index => $parameter) {
-			$indexes[$parameter->getName()] = $index;
+		foreach (($writtenOn ?? $method)->getVariants()[0]->getParameters() as $index => $parameter) {
+			if (isset($parameters[$index])) {
+				$indexes[$parameter->getName()] = $index;
+			}
 		}
 
 		$contract = $this->declaredControlContract($variant->getReturnType(), $declaringClass);
@@ -673,7 +733,7 @@ final class ControlAnnotationValueTypeReader
 				// The class operand and the declared return type are two sources of one class, filled here so both
 				// spellings resolve identically.
 				$specs[] = new FormAddsSpec(
-					$parameterName,
+					$parameters[$indexes[$parameterName]]->getName(),
 					$indexes[$parameterName],
 					$controlClass ?? $contract['class'],
 				);

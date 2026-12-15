@@ -66,6 +66,42 @@ final class InferenceUnannotatedRegistrarRuleTest extends InferenceRuleTest
 	}
 
 	/**
+	 * An override without a tag of its own inherits its parent's, matched to its parameters by position; a private
+	 * method of the same name and a constructor are no override.
+	 */
+	public function testAnOverrideInheritsTheTagOfItsParent(): void
+	{
+		$namespace = 'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\UnannotatedRegistrarInherited\\';
+		$files = [];
+		foreach (
+			[
+				'Base',
+				'NoDocBlock',
+				'DocBlockWithoutTag',
+				'Renamed',
+				'Grandchild',
+				'AbstractBase',
+				'Implemented',
+				'OtherParameter',
+				'PrivateMethod',
+				'ConstructorBase',
+				'ConstructorChild',
+			] as $name
+		) {
+			$files[] = __DIR__ . '/Fixtures/Rule/UnannotatedRegistrarInherited/' . $name . '.php';
+		}
+
+		$this->analyse(
+			$files,
+			[
+				[$this->expectedMessage($namespace . 'OtherParameter::addLabelled()', 'label'), 13],
+				[$this->expectedMessage($namespace . 'PrivateMethod::addHidden()', 'name'), 13],
+				[$this->expectedMessage($namespace . 'ConstructorChild::__construct()', 'name'), 11],
+			],
+		);
+	}
+
+	/**
 	 * The forward-looking rule is about OUR code, so the same declaration outside the analysed paths
 	 * is not asked for anything — there the tag's absence is answered by the shape opening instead.
 	 */
