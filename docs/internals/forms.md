@@ -821,28 +821,12 @@ tag's class where the body's class is not already it or a subclass, and keeps th
 (`TracedTaggedForm::addNote()`'s `sneaky`), and a body adding nothing under the tagged parameter adds nothing. A vendor
 method's tag is a model of the body.
 
-A method the trace does not enter (declared outside the analysed paths) is resolved by
-`NetteEffectiveControlValueTypeResolver`, in this order:
-
-1. the catalog (`FormValueTypeCatalog`) and replicator metadata, by method name or the returned class;
-2. an `@orisai-nette-form-adds` tag, under the parameter it names;
-3. the declared return type, when it names an `IComponent`: the method registered one;
-4. the body, when the declared return says the method returns no component (`void`, `null`, a scalar, a non-component
-   object), read by `Graph\ContainerRegistrationDetector` (`$this[$name] = …`, `$this->addComponent(…, $name)`, an
-   `add*` call on `$this`, closure interiors excluded):
-
-| the body | the call |
-|---|---|
-| registers one component, unconditionally, named by argument 0 | registers it, `mixed` (a `void` return says nothing of what) |
-| registers nothing | registers nothing; the shape stays closed (Nette's `addError()`, `addGroup()` with no name list) |
-| registers under a name argument 0 does not carry | opens (`unannotated_registrar`): reading argument 0 would register the message or caption and prove the real component absent |
-| cannot be read | opens the same way |
-
-The body only ever disproves the argument-0 convention, never says which parameter names the component; that is
-`@orisai-nette-form-adds`. An undetected registration in a package therefore still closes, a cost accepted rather than
-degrading every third-party call. `Graph\RegisteringMethodName` is the `add*` surface that registers (every `add*` but
-`addError`, `addRule`, `addCondition`, `addConditionOn`, `addFilter`, `addGroup`, plus `offsetSet`): an unknown `add*`
-counts, since treating it as something else drops a component the reader can see.
+A method the trace does not enter (declared outside the analysed paths) adds what its model, the catalog
+(`FormValueTypeCatalog`) or a container factory (above) says of it. `Graph\ContainerRegistrationDetector` reads a
+first-party body (`$this[$name] = …`, `$this->addComponent(…, $name)`, an `add*` call on `$this`, closure interiors
+excluded) only for `UnannotatedRegistrarRule`. `Graph\RegisteringMethodName` is the `add*` surface that registers
+(every `add*` but `addError`, `addRule`, `addCondition`, `addConditionOn`, `addFilter`, `addGroup`, plus `offsetSet`):
+an unknown `add*` counts, since treating it as something else drops a component the reader can see.
 
 **The analysed-path line** is drawn from the config's declared `paths` with realpath containment
 (`Forms\Component\AnalysedPaths::isAnalysed()`), never from a `vendor/` spelling or PHPStan's CLI-narrowed file list,

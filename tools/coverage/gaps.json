@@ -3144,28 +3144,12 @@
 			"at": "src/Forms/Configuration/FormsConfigurationCheck.php:64-64"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Graph\\ContainerRegistrationDetector::matchesFirstArgumentConvention#debbfa5dc4",
-			"class": "missing-test",
-			"reason": "a unit test of the convention check: one unconditional registration named by the first parameter, a conditional one, two registrations",
-			"effort": "S",
-			"priority": 2,
-			"at": "src/Forms/Graph/ContainerRegistrationDetector.php:212-214"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Graph\\ContainerRegistrationDetector::nameExpressionOf#9106c2ee24",
 			"class": "missing-test",
 			"reason": "a container method body with a registration node that is neither an assignment nor a method call (a static call or a function call)",
 			"effort": "S",
 			"priority": 3,
 			"at": "src/Forms/Graph/ContainerRegistrationDetector.php:100-100"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Graph\\DetectedRegistration::getNameParameterIndex#86548b79b3",
-			"class": "missing-test",
-			"reason": "reached through matchesFirstArgumentConvention() with one unconditional registration",
-			"effort": "S",
-			"priority": 2,
-			"at": "src/Forms/Graph/DetectedRegistration.php:32-32"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Graph\\PropertyFormAccess::hasUnattributableAccess#372a85579b",
