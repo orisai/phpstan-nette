@@ -516,6 +516,11 @@ By domain, sampled (the innermost marker on the stack):
   `attached → loadHttpData → createDefault → createOne → getContainers` chain is the largest, nette/forms control
   constructors and `setValidationScope()` next. A tested model of such a body replaces its trace
   ([body models](tracing.md)).
+- Timed per vendor body a first-party body enters (inclusive, summed over the 8 processes of a first run, 363 s user):
+  3.7 s in all, 2.8 s of it in forms traces (`Form::isSuccess()` 0.8 s, `BaseControl::getControlPart()` 0.7 s) and
+  0.9 s in tree traces (`UI\Form::__construct()`). Vendor constructors entered by forms traces take 0.46 s (0.13 %),
+  `SubmitButton::__construct()` 0.31 s of it: too little for a memo of their effects, which a wrong key would make
+  answer wrongly.
 
 ### Counters
 
