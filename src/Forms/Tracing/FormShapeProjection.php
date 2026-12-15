@@ -397,8 +397,15 @@ final class FormShapeProjection
 					&& $this->reflectionProvider->getClass($childClass)->is(
 						Container::class,
 					)
-					&& $depth < 8
 				) {
+					if ($depth >= 8) {
+						$cut = FormShape::empty($childClass)->withUnknownReason(UnknownReason::TRACE_BUDGET);
+						$containers[$name] = isset($containers[$name]) ? $containers[$name]->joinBranch($cut) : $cut;
+						$containerPresence[$name] = $presence;
+
+						continue;
+					}
+
 					$replicator = $this->catalog->replicatorMetaForContainerType(new ObjectType($childClass));
 					$own = $this->container($state, $child, $childClass, $depth + 1, $replicator !== null);
 					if ($replicator !== null) {
