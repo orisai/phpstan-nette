@@ -5928,41 +5928,6 @@
 			"at": "src/Latte/Bridge/TemplateProperties/AttachmentFlow.php:399-405"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\FileUses::classLike#ada74c769f",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/FileUses.php:208-213"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\FileUses::record#0aa5ab7193",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/FileUses.php:416-416"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\FileUses::record#6636e3a2a4",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/FileUses.php:378-378"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\FileUses::resolve#2d099d6a14",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/FileUses.php:684-684"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\FileUses::statements#5343e568a1",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/FileUses.php:180-180"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\FileUses::statements#9e257a1b01",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/FileUses.php:167-169"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\FileUses::typeNodes#6b9b7f95b6",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/FileUses.php:647-648"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::actionClasses#56b3e5f878",
 			"class": "unclassified",
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:729-729"
