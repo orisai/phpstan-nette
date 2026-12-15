@@ -74,6 +74,10 @@ final class EventSendersTest extends PHPStanTestCase
 		yield 'iterated' => [EventSendersProbe::class, 'onIterated', []];
 		yield 'fired in a trait' => [EventSendersProbe::class, 'onTraited', [0]];
 		yield 'never fired' => [EventSendersProbe::class, 'onNever', []];
+		yield 'static' => [EventSendersProbe::class, 'onStatic', []];
+		yield 'protected' => [EventSendersProbe::class, 'onProtected', []];
+		yield 'fired with a spread' => [EventSendersProbe::class, 'onSpread', []];
+		yield 'of an unknown class' => ['Tests\\Nowhere\\Unknown', 'onFirst', []];
 	}
 
 	/**
@@ -181,6 +185,20 @@ final class EventSendersTest extends PHPStanTestCase
 		self::assertFalse($senders->givesForm(SubmitButton::class, 'onInvalidClick'));
 		self::assertFalse($senders->givesForm(Form::class, 'onSuccess'));
 		self::assertSame([], $senders->formPositionsFor(Form::class, 'onSuccess', [Form::class]));
+	}
+
+	public function testAnEventDispatchedByTypeGivesAHandlerOfUnknownParametersNothing(): void
+	{
+		self::assertSame([], $this->senders()->positionsFor(Form::class, 'onSuccess', null));
+	}
+
+	public function testAnUnknownClassOrTypeIsNoForm(): void
+	{
+		$senders = $this->senders();
+
+		self::assertFalse($senders->dispatchesByType('Tests\\Nowhere\\Unknown', 'onClick'));
+		self::assertFalse($senders->givesForm('Tests\\Nowhere\\Unknown', 'onClick'));
+		self::assertSame([], $senders->formPositionsFor(SubmitButton::class, 'onClick', ['Tests\\Nowhere\\Unknown']));
 	}
 
 	private function senders(): EventSenders

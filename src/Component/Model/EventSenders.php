@@ -274,13 +274,13 @@ final class EventSenders
 		foreach ($classes as $class) {
 			$file = $class->getFileName();
 			if ($file === false) {
-				return [[], array_values($files)];
+				return [[], array_values($files)]; // @codeCoverageIgnore no internal class has an on* property
 			}
 
 			$files[$file] = $file;
 			$node = $this->classNode($file, $class->getName());
 			if ($node === null) {
-				return [[], array_values($files)];
+				return [[], array_values($files)]; // @codeCoverageIgnore reflection read the class from this file
 			}
 
 			$sites = self::sites($node, $event, $native->hasMethod($event));
@@ -328,8 +328,8 @@ final class EventSenders
 	{
 		try {
 			$stmts = $this->parser->parseFile($file);
-		} catch (Throwable $e) {
-			return null;
+		} catch (Throwable $e) { // @codeCoverageIgnore reflection parsed the file before
+			return null; // @codeCoverageIgnore reflection parsed the file before
 		}
 
 		foreach ((new NodeFinder())->findInstanceOf($stmts, ClassLike::class) as $node) {
@@ -338,7 +338,7 @@ final class EventSenders
 			}
 		}
 
-		return null;
+		return null; // @codeCoverageIgnore reflection read the class from this file
 	}
 
 	/**

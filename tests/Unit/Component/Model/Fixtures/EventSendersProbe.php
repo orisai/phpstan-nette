@@ -33,6 +33,15 @@ final class EventSendersProbe
 	/** @var list<callable> */
 	public array $onNever = [];
 
+	/** @var list<callable> */
+	public static array $onStatic = [];
+
+	/** @var list<callable> */
+	protected array $onProtected = [];
+
+	/** @var list<callable> */
+	public array $onSpread = [];
+
 	public function fire(int $value): void
 	{
 		$this->onFirst($this, $value);
@@ -46,6 +55,8 @@ final class EventSendersProbe
 		foreach ($this->onIterated as $handler) {
 			$handler($this);
 		}
+
+		$this->onSpread(...[$this]);
 	}
 
 }
