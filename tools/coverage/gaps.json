@@ -3351,146 +3351,6 @@
 			"at": "src/Forms/Component/ComponentModelAccessDynamicReturnTypeExtension.php:352-352"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::buttonClosureFormShape#7563d8b2ec",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1016-1022"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::callableTargetsMethod#67b1eba688",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1337-1339"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::callableTargetsMethod#fdb245f8dc",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1348-1348"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::classHop#7217ceac21",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:860-860"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::classHop#7217ceac21~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:867-867"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::collectLeafControls#9723837d2a",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:353-353"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::collectLeafControls#9723837d2a~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:366-366"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::collectLeafControls#b3e13e742d",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:371-372"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::componentAccessKey#28b1ff81a4",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:679-679"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::createComponentChildrenShape#1d48bd000f",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1470-1470"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::enclosingMethod#52631e0b75",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1755-1755"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::eventCallbackName#5a1d49b4fa",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1086-1086"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::eventCallbackName#5a1d49b4fa~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1091-1091"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::eventCallbackName#5a1d49b4fa~3",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1098-1098"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::handlerMethodAssigns#54bb0bc161",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1283-1283"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::immediateChildrenOf#f0387cff12",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:274-274"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::immediateChildrenUnion#1cd053f123",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:298-298"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::immediateChildrenUnion#1cd053f123~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:307-307"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::immediateChildrenUnion#7c313c5d1b",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:316-321"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::isButtonParam#df2fe48ccf",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1050-1050"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::isComponentAccessCall#115cd572e1",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:664-664"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::isContainerShape#b9c839ee62",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1027-1030"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::ownerAndEnclosing#8bd1035d43",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1774-1774"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::ownerClassNode#003ebefb3f",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1694-1694"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::paramShapeForVariable#87ca5cd7b6",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:2066-2066"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::paramShapeForVariable#e8904ff440",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:2061-2062"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::peel#16e688f499",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:531-531"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::peel#16e688f499~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:541-541"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::peel#701ed30c4b",
 			"class": "missing-test",
 			"reason": "An access call on an offset of a non-constant name, e.g. `$form['rows'][$i]->getComponent('name')` with an int `$i`, so peel() unshifts the replicator offset sentinel.",
@@ -3500,159 +3360,35 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::replicatorInnerShape#446410d20a",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "eight replicators nested in each other's rows, read through a non-constant row offset at every level (`$form['r1'][$i]['r2'][$i]…->getComponents()`), so the walk stops at RecursionCtx::DEPTH_CAP",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Component/ContainerModel.php:882-882"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::replicatorInnerShape#446410d20a~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:888-888"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::replicatorInnerShape#446410d20a~3",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:895-895"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::replicatorInnerShape#446410d20a~4",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:904-904"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::replicatorInnerShape#446410d20a~5",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:908-908"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::replicatorInnerShape#446410d20a~6",
 			"class": "missing-test",
 			"reason": "a replicator whose factory adds a replicator of the same container class, so the walk meets the replicator it already visits",
 			"effort": "M",
 			"priority": 2,
-			"at": "src/Forms/Component/ContainerModel.php:912-912"
+			"at": "src/Forms/Component/ContainerModel.php:888-888"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveButtonFormShape#77688a494f",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "`$button->getForm()` in a method of an anonymous class whose first parameter is the button (no declared class node to find the method in); CmHandlerContextsResolve::anonymous() reaches it in a plain analysis but the coverage run does not record it",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Component/ContainerModel.php:948-948"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveButtonFormShape#77688a494f~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:955-955"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveForRoot#1405eabde4",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:606-616"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveForRoot#4f3c596c84",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:592-592"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveForRoot#4f3c596c84~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:628-628"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveFormShapeFromExpression#71ede7ffeb",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1380-1380"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveFromFormShapeReceiver#dbf3c621ad",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:180-180"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveFromFormShapeReceiver#e1237cbe36",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:194-194"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveFromStore#44c55ebf42",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:468-468"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveImmediateChildren#3590561384",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:223-223"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveLeafControls#6569e33e73",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:244-244"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveReceiverClasses#7fa6d47d6e",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1964-1964"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveReceiverClasses#dea9755e70",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1955-1955"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveReplicatorInnerObject#66c94537d2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:408-408"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveStoreChain#db87e501f4",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:481-481"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::resolveWizardValuesType#8954a04f0f",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1543-1543"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::stepShape#6e39300582",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:2162-2162"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::unionOfNamedChildren#0f072a33af",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:217-217"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::walk#6e35cb1ae9",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:710-710"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::walk#e3534d948a",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:704-704"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::walk#e3534d948a~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:738-738"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::walk#e3534d948a~3",
 			"class": "missing-test",
 			"reason": "a path that ends on an anonymous container class, past its last row",
 			"effort": "M",
 			"priority": 2,
-			"at": "src/Forms/Component/ContainerModel.php:772-772"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::walk#fd14a30ff4",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:810-810"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ContainerModel::wizardStepValuesType#bf2fe43b81",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ContainerModel.php:1613-1613"
+			"at": "src/Forms/Component/ContainerModel.php:704-704"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ControlFilledTypeSpecifyingExtension::specifyTypes#410cc05498",

@@ -90,8 +90,6 @@ final class ContainerModel
 
 	private static ?bool $addSubmitTakesAHandler = null;
 
-	private bool $enabled;
-
 	private FormShapeCache $cache;
 
 	private Parser $parser;
@@ -114,7 +112,6 @@ final class ContainerModel
 	private ?string $currentFile = null;
 
 	public function __construct(
-		bool $enabled,
 		Parser $parser,
 		FormShapeCache $cache,
 		ControlAnnotationValueTypeReader $catalogReader,
@@ -124,7 +121,6 @@ final class ContainerModel
 	{
 		$this->shapes = $shapes;
 		$this->questions = $questions;
-		$this->enabled = $enabled;
 		$this->parser = $parser;
 		$this->cache = $cache;
 		$this->catalogReader = $catalogReader;
@@ -219,10 +215,6 @@ final class ContainerModel
 
 	public function resolveImmediateChildren(Expr $receiver, Scope $scope): ?Type
 	{
-		if (!$this->enabled) {
-			return null;
-		}
-
 		$this->evictOnFileChange($scope->getFile());
 
 		$types = [];
@@ -240,10 +232,6 @@ final class ContainerModel
 
 	public function resolveLeafControls(Expr $receiver, Scope $scope): ?Type
 	{
-		if (!$this->enabled) {
-			return null;
-		}
-
 		$this->evictOnFileChange($scope->getFile());
 
 		$types = [];
@@ -404,10 +392,6 @@ final class ContainerModel
 
 	public function resolveReplicatorInnerObject(Expr $receiver, Scope $scope): ?Type
 	{
-		if (!$this->enabled) {
-			return null;
-		}
-
 		$this->evictOnFileChange($scope->getFile());
 
 		$chain = [];
@@ -701,13 +685,13 @@ final class ContainerModel
 	): ?Type
 	{
 		if ($chain === []) {
-			return null;
+			return null; // @codeCoverageIgnore every caller passes a non-empty chain
 		}
 
 		$count = count($chain);
 		if ($count === 1) {
 			if ($chain[0] === self::REPLICATOR_OFFSET_SENTINEL) {
-				return new ObjectType(IComponent::class);
+				return new ObjectType(IComponent::class); // @codeCoverageIgnore a lone segment is always a valid name
 			}
 
 			// The form itself wraps its shape, so offset presence, the getValues() projection and FormShapeUnknownAccessRule
@@ -877,12 +861,7 @@ final class ContainerModel
 
 	private function replicatorInnerShape(FormShape $current, string $name, RecursionCtx $ctx): ?FormShape
 	{
-		$replicators = $current->getReplicators();
-		if (!isset($replicators[$name])) {
-			return null;
-		}
-
-		$inner = $replicators[$name]->getInner();
+		$inner = $current->getReplicators()[$name]->getInner();
 		$className = $inner->getClassName();
 		if ($className === null) {
 			return null;
@@ -892,7 +871,7 @@ final class ContainerModel
 			new ObjectType(ltrim($className, '\\')),
 		)->yes()
 		) {
-			return null;
+			return null; // @codeCoverageIgnore a replicator's row is always a forms container
 		}
 
 		if ($inner->getContainers() === []
@@ -1083,19 +1062,19 @@ final class ContainerModel
 		$this->evictOnFileChange($scope->getFile());
 
 		if (!is_string($node->name) || !$scope->isInClass() || $scope->getFunctionName() === null) {
-			return null;
+			return null; // @codeCoverageIgnore its caller resolved the closure's form first
 		}
 
 		$pair = $this->ownerAndEnclosing($scope);
 		if ($pair === null) {
-			return null;
+			return null; // @codeCoverageIgnore its caller resolved the closure's form first
 		}
 
 		[, $enclosing] = $pair;
 
 		$capturingClosure = $this->capturingClosureFor($node, $enclosing);
 		if ($capturingClosure === null) {
-			return null;
+			return null; // @codeCoverageIgnore its caller resolved the closure's form first
 		}
 
 		$assign = $this->findEnclosingEventAssign($capturingClosure, $enclosing);
@@ -1691,7 +1670,7 @@ final class ContainerModel
 		$this->evictOnFileChange($scope->getFile());
 
 		if (!$scope->isInClass()) {
-			return null;
+			return null; // @codeCoverageIgnore every caller checks the scope is in a class
 		}
 
 		$name = $scope->getClassReflection()->getName();
@@ -1752,7 +1731,7 @@ final class ContainerModel
 
 		$functionName = $scope->getFunctionName();
 		if ($functionName === null) {
-			return null;
+			return null; // @codeCoverageIgnore every caller checks the scope is in a function
 		}
 
 		foreach ($ownerClass->getMethods() as $method) {
@@ -1771,7 +1750,7 @@ final class ContainerModel
 	{
 		$this->evictOnFileChange($scope->getFile());
 		if (!$scope->isInClass()) {
-			return null;
+			return null; // @codeCoverageIgnore every caller checks the scope is in a class
 		}
 
 		$key = $scope->getClassReflection()->getName() . "\0" . $scope->getFunctionName();
