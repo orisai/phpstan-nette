@@ -141,7 +141,7 @@ final class DiscoveryResolver
 	{
 		$classFile = $entryClass->getFileName();
 		if ($classFile === null) {
-			return new DiscoveryFact([], [], [], []);
+			return new DiscoveryFact([], [], [], []); // @codeCoverageIgnore PHPStan reflects every class with a file
 		}
 
 		// Each probe is recorded under (path, kind) with the function the envelope re-probes it with.
@@ -355,7 +355,7 @@ final class DiscoveryResolver
 			self::sameDirectoryTemplates(),
 		);
 		if ($offered === null) {
-			return $viewNames;
+			return $viewNames; // @codeCoverageIgnore every view formula has an inverse
 		}
 
 		foreach ($offered as $view) {
@@ -558,12 +558,14 @@ final class DiscoveryResolver
 	{
 		$resolved = self::declaringIdentity($entryClass, $methodName);
 		if ($resolved === null) {
+			// @codeCoverageIgnoreStart a presenter inherits both methods from Presenter
 			$opaques[] = [
 				'reason' => "$methodName is not resolvable on " . $entryClass->getName(),
 				'line' => null,
 			];
 
 			return null;
+			// @codeCoverageIgnoreEnd
 		}
 
 		$identity = $resolved['identity'];
@@ -727,7 +729,7 @@ final class DiscoveryResolver
 
 		$classFile = $entryClass->getFileName();
 		if ($classFile === null) {
-			return $none;
+			return $none; // @codeCoverageIgnore resolve() answers a class of no file before
 		}
 
 		$shortName = $entryClass->getNativeReflection()->getShortName();
@@ -743,12 +745,14 @@ final class DiscoveryResolver
 			}
 
 			if ($resolved['file'] === null) {
+				// @codeCoverageIgnoreStart the methods of a template-rendering class are declared in files
 				$opaques[] = [
 					'reason' => "convention method $conventionMethod declared by $identity has no resolvable file",
 					'line' => $line,
 				];
 
 				return $none;
+				// @codeCoverageIgnoreEnd
 			}
 
 			return [

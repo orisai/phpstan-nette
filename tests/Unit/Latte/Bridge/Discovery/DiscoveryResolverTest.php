@@ -17,6 +17,8 @@ use PHPStan\Testing\PHPStanTestCase;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Discovery\Fixtures\NestedTrait\NestedConventionControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Discovery\Fixtures\NestedTrait\NestedConventionInnerTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CreationMenu\CreationMenuOverrideControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CreationMenu\CreationMenuPlainControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryDynamicLayoutPresenter;
@@ -902,6 +904,121 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		);
 	}
 
+	/**
+	 * @return iterable<string, array{string|null, array<string, string|array<string, string>>, string}>
+	 */
+	public static function provideOpaqueConventions(): iterable
+	{
+		yield 'method not statically named' => [null, [], 'convention setFile argument method is not statically named'];
+		yield 'method not declared' => [
+			'getMissingTemplateFile',
+			[],
+			'convention method getMissingTemplateFile is not resolvable on ' . NestedConventionControl::class,
+		];
+
+		yield 'view formula assigned' => [
+			'getPanelTemplateFile',
+			[NestedConventionInnerTrait::class => 'samedir-single'],
+			'formula samedir-single assigned to ' . NestedConventionInnerTrait::class
+				. ' is not applicable to convention method getPanelTemplateFile',
+		];
+
+		yield 'assignment without a formula' => [
+			'getPanelTemplateFile',
+			[NestedConventionInnerTrait::class => ['sharedFallback' => '@shared.latte']],
+			'invalid discovery formula assignment for ' . NestedConventionInnerTrait::class,
+		];
+	}
+
+	/**
+	 * @param array<string, string|array<string, string>> $formulas
+	 *
+	 * @dataProvider provideOpaqueConventions
+	 */
+	public function testAConventionTheResolverCannotFollowIsOpaque(
+		?string $method,
+		array $formulas,
+		string $reason
+	): void
+	{
+		$discovery = (new DiscoveryResolver(null, $formulas, self::fixturesRoot()))->resolve(
+			self::createReflectionProvider()->getClass(NestedConventionControl::class),
+			false,
+			[],
+			[self::conventionEntry($method)],
+			[],
+		);
+
+		self::assertSame([['reason' => $reason, 'line' => 14]], $discovery->getOpaques());
+	}
+
+	public function testAConventionMethodOfATraitATraitUsesResolvesToTheInnerTrait(): void
+	{
+		$discovery = (new DiscoveryResolver(
+			null,
+			[NestedConventionInnerTrait::class => 'dirname-lcfirst'],
+			self::fixturesRoot(),
+		))->resolve(
+			self::createReflectionProvider()->getClass(NestedConventionControl::class),
+			false,
+			[],
+			[self::conventionEntry('getPanelTemplateFile')],
+			[],
+		);
+
+		self::assertSame([], $discovery->getOpaques());
+		self::assertSame(
+			[[__DIR__ . '/Fixtures/NestedTrait/nestedConventionControl.latte', false, true, CandidatePath::KIND_CONVENTION]],
+			self::tuples($discovery->getViewCandidates()['']),
+		);
+	}
+
+	/**
+	 * @return iterable<string, array{array<string, string|array<string, string>>, string}>
+	 */
+	public static function provideOpaqueViewFormulas(): iterable
+	{
+		yield 'assignment without a formula' => [
+			[FixturePresenterTemplateLocator::class => ['sharedFallback' => '@shared.latte']],
+			'invalid discovery formula assignment for ' . FixturePresenterTemplateLocator::class,
+		];
+
+		yield 'shared fallback of a formula without one' => [
+			[FixturePresenterTemplateLocator::class => ['formula' => 'samedir-single', 'sharedFallback' => '@shared.latte']],
+			'formula samedir-single assigned to ' . FixturePresenterTemplateLocator::class . ' does not take a sharedFallback',
+		];
+	}
+
+	/**
+	 * @param array<string, string|array<string, string>> $formulas
+	 *
+	 * @dataProvider provideOpaqueViewFormulas
+	 */
+	public function testAPresenterFormulaAssignmentTheResolverCannotUseIsOpaque(array $formulas, string $reason): void
+	{
+		$discovery = $this->discoveryFor(DiscoveryLocatorPresenter::class, self::MappingLoaderFile, $formulas);
+
+		self::assertSame(['default' => []], $discovery->getViewCandidates());
+		self::assertSame([['reason' => $reason, 'line' => null]], $discovery->getOpaques());
+	}
+
+	/**
+	 * @return iterable<string, array{string}>
+	 */
+	public static function provideFailingMappingLoaders(): iterable
+	{
+		yield 'throwing loader' => [__DIR__ . '/../Fixtures/factory-default-throwing-container-loader.php'];
+		yield 'no container and a failing one' => [__DIR__ . '/../Fixtures/presenter-mapping-failing-container-loader.php'];
+	}
+
+	/**
+	 * @dataProvider provideFailingMappingLoaders
+	 */
+	public function testALoaderGivingNoPresenterFactoryResolvesNoMapping(string $loader): void
+	{
+		self::assertNull((new DiscoveryResolver($loader, [], self::fixturesRoot()))->resolveMapping());
+	}
+
 	public function testNonQualifyingClassHasNullDiscovery(): void
 	{
 		$facts = $this->walk(self::MappingLoaderFile, self::AssignedFormulas)
@@ -926,6 +1043,27 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		);
 
 		return $discovery->getViewCandidates()[''];
+	}
+
+	/**
+	 * @return SetFileEntry
+	 */
+	private static function conventionEntry(?string $method): array
+	{
+		return [
+			'kind' => SetFileFact::KIND_CONVENTION,
+			'path' => null,
+			'certainty' => Certainty::HAPPENS,
+			'line' => 14,
+			'phase' => MutationFact::PHASE_RENDER,
+			'effectiveness' => MutationFact::EFFECTIVE_YES,
+			'scope' => 'open',
+			'scopeView' => null,
+			'conventionMethod' => $method,
+			'conventionPath' => null,
+			'method' => 'render',
+			'chosen' => true,
+		];
 	}
 
 	/**
