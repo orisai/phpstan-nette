@@ -394,7 +394,7 @@ final class FieldValues
 	{
 		$value = $resolution->getValueType();
 		if ($resolution->getKind() !== ControlValueResolution::KIND_VALUE || $value === null) {
-			return $resolution;
+			return $resolution; // @codeCoverageIgnore an upload spec is set only on a value resolution with a value type
 		}
 
 		if (!$value->isList()->yes()) {

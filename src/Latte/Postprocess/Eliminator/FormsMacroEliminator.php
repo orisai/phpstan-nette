@@ -705,11 +705,9 @@ final class FormsMacroEliminator extends EliminatorVisitor
 			return $this->matchRuntimeItem($expr);
 		}
 
-		if ($patterns->hasName(self::ROLE_FIELD_LOOKUP, self::SHAPE_PROVIDER_GET)) {
-			return $this->matchProviderGet($expr, 1);
-		}
+		assert($patterns->hasName(self::ROLE_FIELD_LOOKUP, self::SHAPE_PROVIDER_GET));
 
-		return null;
+		return $this->matchProviderGet($expr, 1);
 	}
 
 	private function matchContainerLookup(Expr $expr): ?Expr

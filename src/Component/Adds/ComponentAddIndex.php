@@ -167,7 +167,7 @@ final class ComponentAddIndex implements AddFacts
 
 	public function typeAt(string $file, string $key): ?array
 	{
-		return null;
+		return null; // @codeCoverageIgnore asked only of facts a worker resolved, none here
 	}
 
 	public function resolvedOf(string $file): ?array
@@ -177,7 +177,7 @@ final class ComponentAddIndex implements AddFacts
 
 	public function profile(string $className): ?array
 	{
-		return null;
+		return null; // @codeCoverageIgnore asked only of facts a worker resolved, none here
 	}
 
 	public function pendingProfile(string $className): ?array
@@ -187,9 +187,10 @@ final class ComponentAddIndex implements AddFacts
 
 	public function methodSummary(string $className, string $method): ?array
 	{
-		return null;
+		return null; // @codeCoverageIgnore asked only of facts a worker resolved, none here
 	}
 
+	/** @codeCoverageIgnore asked only of a class a worker profiled, none here */
 	public function subclassCandidates(): array
 	{
 		$candidates = [];
@@ -245,7 +246,7 @@ final class ComponentAddIndex implements AddFacts
 				continue;
 			}
 
-			$entry = $this->entryOf($file, true);
+			$entry = $this->entryOf($file);
 			if ($entry !== null) {
 				$entries[$file] = $entry;
 				$kept[$file] = $entry;
@@ -263,7 +264,7 @@ final class ComponentAddIndex implements AddFacts
 
 	public function traitResolutionsOf(string $file, string $key): array
 	{
-		return [];
+		return []; // @codeCoverageIgnore asked only of facts a worker resolved, none here
 	}
 
 	public function arguments(): array
@@ -307,7 +308,7 @@ final class ComponentAddIndex implements AddFacts
 		if ($this->entries === null) {
 			$entries = [];
 			foreach ($this->files() as $file) {
-				$entry = $this->entryOf($file, true);
+				$entry = $this->entryOf($file);
 				if ($entry !== null) {
 					$entries[$file] = $entry;
 				}
@@ -356,7 +357,7 @@ final class ComponentAddIndex implements AddFacts
 	/**
 	 * @return Entry|null
 	 */
-	private function entryOf(string $file, bool $extract): ?array
+	private function entryOf(string $file): ?array
 	{
 		$hash = @sha1_file($file);
 		if (!is_string($hash)) {
@@ -366,10 +367,6 @@ final class ComponentAddIndex implements AddFacts
 		$stored = $this->stored()[$file] ?? null;
 		if ($stored !== null && $stored[0] === $hash) {
 			return $stored;
-		}
-
-		if (!$extract) {
-			return null;
 		}
 
 		$model = $this->modelAsts()[$file] ?? null;

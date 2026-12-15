@@ -159,7 +159,7 @@ final class Instances
 	public function elsewhere(ComponentAdd $add, string $prefix, array $rootAncestors): bool
 	{
 		if (!$this->complete) {
-			return false;
+			return false; // @codeCoverageIgnore asked only of complete instances
 		}
 
 		$tokens = self::tokensOf($add);

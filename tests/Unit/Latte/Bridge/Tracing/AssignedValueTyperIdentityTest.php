@@ -50,7 +50,6 @@ final class AssignedValueTyperIdentityTest extends PHPStanTestCase
 			),
 			new CallResolver(),
 			Closure::fromCallable(static fn (): bool => true),
-			null,
 			$summaries,
 		);
 		$class = $reflectionProvider->getClass(stdClass::class);

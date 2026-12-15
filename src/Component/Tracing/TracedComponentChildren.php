@@ -763,9 +763,11 @@ final class TracedComponentChildren implements ComponentChildren
 	private function declaredClasses(string $className, string $name, array &$files, array &$absent): array
 	{
 		if (!$this->reflectionProvider->hasClass($className)) {
+			// @codeCoverageIgnoreStart reached only for a parent of a class reflection found
 			$absent[$className] = true;
 
 			return [];
+			// @codeCoverageIgnoreEnd
 		}
 
 		$class = $this->reflectionProvider->getClass($className);

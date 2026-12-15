@@ -46,6 +46,7 @@ use function array_fill_keys;
 use function array_key_exists;
 use function array_keys;
 use function array_values;
+use function assert;
 use function count;
 use function file_get_contents;
 use function get_class;
@@ -710,14 +711,13 @@ final class ScopeValueTyper implements ExpressionTypes
 				$value = $holder->value;
 			} elseif ($holder instanceof Node\Stmt\Foreach_) {
 				$value = $holder->expr;
-			} elseif (
-				$holder instanceof Expr\Assign
-				|| $holder instanceof Expr\AssignOp
-				|| $holder instanceof Expr\AssignRef
-			) {
-				$value = $holder->expr;
 			} else {
-				continue;
+				assert(
+					$holder instanceof Expr\Assign
+					|| $holder instanceof Expr\AssignOp
+					|| $holder instanceof Expr\AssignRef,
+				);
+				$value = $holder->expr;
 			}
 
 			$start = $value->getAttribute('startFilePos');

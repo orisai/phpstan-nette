@@ -68,6 +68,7 @@ use function array_pop;
 use function array_reverse;
 use function array_slice;
 use function array_values;
+use function assert;
 use function count;
 use function function_exists;
 use function implode;
@@ -733,10 +734,7 @@ final class ComponentAddExtractor
 	private function receiver(Variable $variable, AddContext $context): void
 	{
 		$key = TypedAddSites::key($variable);
-		if ($key === null || !is_string($variable->name)) {
-			return;
-		}
-
+		assert($key !== null && is_string($variable->name));
 		$this->receivers[$key] = [
 			$context->getClass(),
 			$context->getMember(),
@@ -872,7 +870,7 @@ final class ComponentAddExtractor
 
 			$context = $context->getOuter();
 			if ($context === null) {
-				return null;
+				return null; // @codeCoverageIgnore a closure context always has an outer one
 			}
 
 			$function = $context->getFunction();

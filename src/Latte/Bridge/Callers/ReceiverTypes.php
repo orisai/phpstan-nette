@@ -198,8 +198,8 @@ final class ReceiverTypes
 		$unread = [null, [$file => $this->fileHashes->of($file)]];
 		try {
 			$ast = $this->parser->parseFile($file);
-		} catch (ParserErrorsException $e) {
-			return $unread;
+		} catch (ParserErrorsException $e) { // @codeCoverageIgnore a file edited after its calls were indexed
+			return $unread; // @codeCoverageIgnore a file edited after its calls were indexed
 		}
 
 		[$receiver, $frame] = $this->locate($ast, $file, $position);
@@ -308,7 +308,7 @@ final class ReceiverTypes
 			? $call->var
 			: ($call instanceof StaticCall && $call->class instanceof Expr ? $call->class : null);
 		if ($receiver === null) {
-			return [null, null];
+			return [null, null]; // @codeCoverageIgnore a file edited after its calls were indexed
 		}
 
 		$holds = static fn (Node $body): bool => $body->getStartFilePos() <= $position && $body->getEndFilePos() >= $position;

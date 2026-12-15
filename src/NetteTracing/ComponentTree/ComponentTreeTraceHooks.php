@@ -532,7 +532,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 	{
 		$owner = $this->declared->classOf($receiver, $frame, 1);
 		if ($owner === null) {
-			return false;
+			return false; // @codeCoverageIgnore asked only after the call's receiver class resolved
 		}
 
 		if (!$owner->getNativeReflection()->hasMethod($name)) {
@@ -596,7 +596,7 @@ final class ComponentTreeTraceHooks implements TraceHooks, ConditionOutcomes
 
 		$declared = $this->reflectionProvider->getClass($interface->getName());
 		if (!$declared->hasNativeMethod($target->getName())) {
-			return null;
+			return null; // @codeCoverageIgnore the target is a native method of the interface
 		}
 
 		$classes = TypeCombinator::removeNull(

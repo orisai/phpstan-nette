@@ -3,8 +3,8 @@
 namespace OriPhpstan\Nette\Latte\Includes;
 
 use OriPhpstan\Nette\Latte\Bridge\Discovery\CandidatePath;
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use function array_key_exists;
 use function array_keys;
 use function array_pop;
@@ -59,20 +59,15 @@ final class OrphanTemplates
 	 * The templates a renderer may render without a record: every existing candidate of a renderer, and every template of
 	 * a directory holding a convention candidate named after its class, as the name may be set from outside the class.
 	 *
-	 * @param array<string, PhpRenderFacts> $facts by renderer
+	 * @param array<string, DiscoveryFact> $discoveries by renderer
 	 * @param list<string> $templates every template, project-relative
 	 * @return list<string>
 	 */
-	public static function renderedRoots(array $facts, array $templates): array
+	public static function renderedRoots(array $discoveries, array $templates): array
 	{
 		$roots = [];
 		$conventionDirectories = [];
-		foreach ($facts as $className => $classFacts) {
-			$discovery = $classFacts->getDiscovery();
-			if ($discovery === null) {
-				continue;
-			}
-
+		foreach ($discoveries as $className => $discovery) {
 			$candidateLists = $discovery->getViewCandidates();
 			$candidateLists[] = $discovery->getLayoutCandidates();
 			$defaultBasename = lcfirst(self::shortClassName($className)) . '.latte';

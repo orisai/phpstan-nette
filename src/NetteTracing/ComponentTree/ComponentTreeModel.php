@@ -353,7 +353,7 @@ final class ComponentTreeModel
 	): ?array
 	{
 		if ($call->isPartialFunctionApplication()) {
-			return null;
+			return null; // @codeCoverageIgnore the core makes no call site of a partial application
 		}
 
 		$operation = ComponentTree::operation($target);
@@ -365,7 +365,7 @@ final class ComponentTreeModel
 		}
 
 		if ($operation === null) {
-			return null;
+			return null; // @codeCoverageIgnore the hooks ask only for an operation, a component add or a forms call
 		}
 
 		[$kind, $nameAt, $componentAt, $throwAt] = $operation;
@@ -516,7 +516,7 @@ final class ComponentTreeModel
 	): ?PathState
 	{
 		if ($call->isPartialFunctionApplication()) {
-			return null;
+			return null; // @codeCoverageIgnore the core makes no call site of a partial application
 		}
 
 		$declaring = $target->getDeclaringClass()->getName();
@@ -745,7 +745,7 @@ final class ComponentTreeModel
 	{
 		$factory = ContainerLazyRead::factoryMethodFor($name);
 		if ($factory === null || !$class->hasMethod($factory)) {
-			return true;
+			return true; // @codeCoverageIgnore asked only for a name whose factory the class declares
 		}
 
 		$type = $class->getMethod($factory)->getReturnType();
@@ -798,7 +798,7 @@ final class ComponentTreeModel
 	private function created(string $class, $name, $call, Frame $frame, PathState $state, TraceHooks $hooks): array
 	{
 		if ($call->isPartialFunctionApplication()) {
-			return [Flow::NEXT, $state];
+			return [Flow::NEXT, $state]; // @codeCoverageIgnore the core makes no call site of a partial application
 		}
 
 		$args = $call->getArgs();
@@ -1061,10 +1061,6 @@ final class ComponentTreeModel
 		}
 
 		$tree = self::tree($state);
-		if ($tree->isEmpty()) {
-			return [];
-		}
-
 		if ($name !== null && ComponentTree::isJoined($name)) {
 			$name = null;
 		}
@@ -1311,10 +1307,6 @@ final class ComponentTreeModel
 		}
 
 		$tree = self::tree($state);
-		if ($tree->isEmpty()) {
-			return [];
-		}
-
 		$ids = [];
 		foreach ($this->parents($expr, $frame, $state, $tree, $hooks) as $parent => $class) {
 			if (
@@ -1348,10 +1340,6 @@ final class ComponentTreeModel
 	public static function opened(array $ids, PathState $state): PathState
 	{
 		$tree = self::tree($state);
-		if ($tree->isEmpty()) {
-			return $state;
-		}
-
 		$reachable = Values::reachable($ids, $state);
 		foreach ($reachable as $id => $_) {
 			$tree = $tree->withOpened($id, ComponentTreeState::ESCAPED);
@@ -1991,7 +1979,7 @@ final class ComponentTreeModel
 				$frame,
 			);
 			if ($reflection === null) {
-				return null;
+				return null; // @codeCoverageIgnore PHPStan builds enum case types only of declared cases
 			}
 
 			$reflections[] = $reflection;

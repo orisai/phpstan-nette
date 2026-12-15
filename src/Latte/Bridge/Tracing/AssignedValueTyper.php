@@ -138,7 +138,7 @@ final class AssignedValueTyper
 
 	private ?FileTypeMapper $fileTypeMapper;
 
-	private ?MethodSummaries $summaries;
+	private MethodSummaries $summaries;
 
 	/**
 	 * @param PhpClosure(string): bool $isFirstParty
@@ -148,8 +148,8 @@ final class AssignedValueTyper
 		TemplateRecognizer $recognizer,
 		CallResolver $calls,
 		PhpClosure $isFirstParty,
-		?FileTypeMapper $fileTypeMapper = null,
-		?MethodSummaries $summaries = null
+		MethodSummaries $summaries,
+		?FileTypeMapper $fileTypeMapper = null
 	)
 	{
 		$this->summaries = $summaries;
@@ -483,16 +483,14 @@ final class AssignedValueTyper
 	 */
 	private function assignedType(Variable $variable, Frame $frame, array &$readSet, int $depth): ?Type
 	{
-		if (!is_string($variable->name)) {
-			return null;
-		}
-
-		$assigned = $this->assignmentsOf($frame)[$variable->name] ?? null;
+		$name = $variable->name;
+		assert(is_string($name));
+		$assigned = $this->assignmentsOf($frame)[$name] ?? null;
 		if ($assigned === null || $assigned === []) {
 			return null;
 		}
 
-		$key = $frame->getKey() . "\0" . $variable->name;
+		$key = $frame->getKey() . "\0" . $name;
 		if (isset($this->resolving[$key])) {
 			return $this->provisional[$key] ?? null;
 		}
@@ -668,10 +666,7 @@ final class AssignedValueTyper
 			$stmts,
 			static fn (Node $candidate): bool => $candidate instanceof Closure,
 		) as $closure) {
-			if (!$closure instanceof Closure) {
-				continue;
-			}
-
+			assert($closure instanceof Closure);
 			foreach ((new NodeFinder())->find(
 				$closure->getStmts(),
 				static fn (Node $candidate): bool => true,
@@ -757,10 +752,6 @@ final class AssignedValueTyper
 	private function enclosingFrame(Frame $frame): ?Frame
 	{
 		$closure = $frame->getNode();
-		if ($this->summaries === null || (!$closure instanceof Closure && !$closure instanceof ArrowFunction)) {
-			return null;
-		}
-
 		$file = $frame->getFile();
 		$bodies = [];
 		foreach ($this->summaries->methodNodesByLine($file) as $method) {
@@ -1056,11 +1047,10 @@ final class AssignedValueTyper
 				? $this->namedClass($call->class, $frame)
 				: $this->receiverClass($call->class, $frame, $readSet, $depth + 1);
 			$method = $call->name instanceof Identifier ? $call->name->toString() : null;
-		} elseif ($call instanceof MethodCall || $call instanceof NullsafeMethodCall) {
+		} else {
+			assert($call instanceof MethodCall || $call instanceof NullsafeMethodCall);
 			$class = $this->receiverClass($call->var, $frame, $readSet, $depth + 1);
 			$method = $call->name instanceof Identifier ? $call->name->toString() : null;
-		} else {
-			return null;
 		}
 
 		if ($class === null || $method === null) {

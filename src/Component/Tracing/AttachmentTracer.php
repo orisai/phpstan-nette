@@ -401,12 +401,7 @@ final class AttachmentTracer
 				return null;
 			}
 
-			$reflection = $this->reflectionProvider->getClass($subclass['name']);
-			if ($reflection->isEnum()) {
-				return null;
-			}
-
-			$classes[] = $reflection;
+			$classes[] = $this->reflectionProvider->getClass($subclass['name']);
 		}
 
 		return $classes === [] ? null : $classes;

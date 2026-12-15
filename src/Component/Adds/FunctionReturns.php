@@ -57,7 +57,7 @@ final class FunctionReturns
 	{
 		$returns = self::returns($function);
 		if ($returns === null) {
-			return null;
+			return null; // @codeCoverageIgnore asked only of a function-like with a body
 		}
 
 		foreach ($returns as $returned) {

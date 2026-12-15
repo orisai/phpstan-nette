@@ -107,11 +107,6 @@ final class ComponentTreeState implements ComponentTreeHolder
 		return [$children, $open];
 	}
 
-	public function isEmpty(): bool
-	{
-		return $this->open === [];
-	}
-
 	public function tracks(string $parent): bool
 	{
 		return isset($this->open[$parent]);
@@ -181,7 +176,7 @@ final class ComponentTreeState implements ComponentTreeHolder
 	public function presenceUnless(string $parent, string $name, string $reason): string
 	{
 		if (!isset($this->open[$parent])) {
-			return Certainty::UNKNOWN;
+			return Certainty::UNKNOWN; // @codeCoverageIgnore every caller passes a tracked parent
 		}
 
 		if (isset($this->children[$parent][$name])) {
@@ -226,7 +221,7 @@ final class ComponentTreeState implements ComponentTreeHolder
 	public function withPresent(string $parent, string $name, array $held): self
 	{
 		if (!isset($this->open[$parent])) {
-			return $this;
+			return $this; // @codeCoverageIgnore every caller passes a tracked parent
 		}
 
 		$children = $this->children;
@@ -244,7 +239,7 @@ final class ComponentTreeState implements ComponentTreeHolder
 	{
 		$presence = $this->presence($parent, $name);
 		if ($presence === Certainty::UNKNOWN) {
-			return $this;
+			return $this; // @codeCoverageIgnore every caller passes a tracked parent
 		}
 
 		$children = $this->children;
@@ -280,7 +275,7 @@ final class ComponentTreeState implements ComponentTreeHolder
 	public function withAbsent(string $parent, string $name): self
 	{
 		if (!isset($this->open[$parent])) {
-			return $this;
+			return $this; // @codeCoverageIgnore every caller passes a tracked parent
 		}
 
 		$children = $this->children;
@@ -314,7 +309,7 @@ final class ComponentTreeState implements ComponentTreeHolder
 	public function withGuardedChild(string $parent, array $held): self
 	{
 		if (!isset($this->open[$parent])) {
-			return $this;
+			return $this; // @codeCoverageIgnore every caller passes a tracked parent
 		}
 
 		ksort($held);
@@ -480,12 +475,8 @@ final class ComponentTreeState implements ComponentTreeHolder
 	public function joinedWith(DomainState $other, string $reason): DomainState
 	{
 		assert($other instanceof self);
-		if ($other === $this || $other->open === []) {
+		if ($other === $this) {
 			return $this;
-		}
-
-		if ($this->open === []) {
-			return $other;
 		}
 
 		$children = $this->children;

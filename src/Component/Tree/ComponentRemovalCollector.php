@@ -490,8 +490,8 @@ final class ComponentRemovalCollector implements Collector
 		if (!isset($this->receivers[$file])) {
 			try {
 				$this->receivers[$file] = (new ComponentAddExtractor())->receivers($this->parser->parseFile($file));
-			} catch (ParserErrorsException $e) {
-				$this->receivers[$file] = [];
+			} catch (ParserErrorsException $e) { // @codeCoverageIgnore PHPStan parsed the analysed file before
+				$this->receivers[$file] = []; // @codeCoverageIgnore PHPStan parsed the analysed file before
 			}
 		}
 

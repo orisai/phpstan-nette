@@ -43,7 +43,7 @@ final class FormsTraceLabeller implements TraceLabeller
 
 		$declaring = $target->getDeclaringClass()->getName();
 		if (!$this->reflectionProvider->hasClass($declaring)) {
-			return null;
+			return null; // @codeCoverageIgnore reflection knows the declaring class of a method of a reflected class
 		}
 
 		$class = $this->reflectionProvider->getClass($declaring);

@@ -135,7 +135,7 @@ final class TypedAddSites
 	public function wanted(string $file, Expr $expr): ?string
 	{
 		if ($file !== $this->file || $this->wanted === []) {
-			return null;
+			return null; // @codeCoverageIgnore the collector of the file's sites runs first
 		}
 
 		$key = self::key($expr);

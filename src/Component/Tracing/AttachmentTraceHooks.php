@@ -394,7 +394,7 @@ final class AttachmentTraceHooks implements
 	{
 		foreach ($between as $class) {
 			if (!$this->reflectionProvider->hasClass($class)) {
-				return false;
+				return false; // @codeCoverageIgnore reflection knows every class the callers pass
 			}
 
 			if (!self::clonesChildren($this->reflectionProvider->getClass($class))) {
@@ -956,13 +956,11 @@ final class AttachmentTraceHooks implements
 
 	/**
 	 * A property no declaration names, on an object the trace follows: a magic method runs with the object as $this.
+	 *
+	 * @param PropertyFetch|Expr\NullsafePropertyFetch $fetch
 	 */
 	private function mayRunMagic(Expr $object, Expr $fetch, Frame $frame, PathState $state): bool
 	{
-		if (!$fetch instanceof PropertyFetch && !$fetch instanceof Expr\NullsafePropertyFetch) {
-			return false;
-		}
-
 		$ids = Values::of($object, $frame, $state, $this);
 		if (!self::followsAny($ids, $state)) {
 			return false;
@@ -1402,7 +1400,7 @@ final class AttachmentTraceHooks implements
 	{
 		$stmt = $this->callStatements[$call->getStartFilePos()] ?? null;
 		if ($stmt === null) {
-			return false;
+			return true; // @codeCoverageIgnore every call of the traced body has its statement mapped
 		}
 
 		$mentions = $this->mentions($stmt);

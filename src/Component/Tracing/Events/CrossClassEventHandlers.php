@@ -155,7 +155,7 @@ final class CrossClassEventHandlers implements EventHandlerSource
 	private function handler(EventAppend $append): ?array
 	{
 		if (!$this->reflectionProvider->hasClass($append->getClass())) {
-			return null;
+			return null; // @codeCoverageIgnore an append's class is declared in an analysed file
 		}
 
 		$method = $this->summaries->methodNode(
@@ -371,7 +371,7 @@ final class CrossClassEventHandlers implements EventHandlerSource
 
 				return $names;
 			default:
-				return [];
+				return []; // @codeCoverageIgnore the extractor makes no other origin
 		}
 	}
 

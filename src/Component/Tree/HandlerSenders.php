@@ -86,7 +86,7 @@ final class HandlerSenders
 	private function compute(string $className, string $methodName, string $parameter): ?string
 	{
 		if (!$this->reflectionProvider->hasClass($className)) {
-			return null;
+			return null; // @codeCoverageIgnore asked only with the scope's own class
 		}
 
 		$native = $this->reflectionProvider->getClass($className)->getNativeReflection();
@@ -386,8 +386,8 @@ final class HandlerSenders
 	{
 		try {
 			$stmts = $this->parser->parseFile($file);
-		} catch (Throwable $e) {
-			return null;
+		} catch (Throwable $e) { // @codeCoverageIgnore PHPStan parsed the analysed file before
+			return null; // @codeCoverageIgnore PHPStan parsed the analysed file before
 		}
 
 		foreach ((new NodeFinder())->findInstanceOf($stmts, ClassLike::class) as $node) {

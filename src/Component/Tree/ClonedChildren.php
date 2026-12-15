@@ -351,7 +351,7 @@ final class ClonedChildren
 	private function keepsFormsClone(string $class): bool
 	{
 		if (!$this->reflectionProvider->hasClass($class)) {
-			return false;
+			return false; // @codeCoverageIgnore a created class is one reflection had when the trace allocated it
 		}
 
 		$reflection = $this->reflectionProvider->getClass($class);
@@ -440,7 +440,7 @@ final class ClonedChildren
 		$exact = [];
 		foreach ($classes as $class) {
 			if (!$this->reflectionProvider->hasClass($class)) {
-				return null;
+				return null; // @codeCoverageIgnore reflection knows every class the callers pass
 			}
 
 			$constructed = $this->tracer->constructedClasses($this->reflectionProvider->getClass($class), $scope);
@@ -519,7 +519,7 @@ final class ClonedChildren
 		}
 
 		if (!$this->reflectionProvider->hasClass($class)) {
-			return $this->detaching[$class] = [true, []];
+			return $this->detaching[$class] = [true, []]; // @codeCoverageIgnore reflection knows every class the callers pass
 		}
 
 		$reflection = $this->reflectionProvider->getClass($class);

@@ -161,7 +161,7 @@ final class TemplateEffects
 	/** @var array<string, true> */
 	private array $unattributedEntries = [];
 
-	private ?TemplateLocators $locators;
+	private TemplateLocators $locators;
 
 	private ReflectionProvider $reflectionProvider;
 
@@ -179,7 +179,7 @@ final class TemplateEffects
 		CallResolver $calls,
 		MethodSummaries $summaries,
 		ReflectionProvider $reflectionProvider,
-		?TemplateLocators $locators = null
+		TemplateLocators $locators
 	)
 	{
 		$this->valueTyper = $valueTyper;
@@ -638,10 +638,6 @@ final class TemplateEffects
 	 */
 	private function locatedRenders(Expr $expr, Frame $frame, array &$readSet): array
 	{
-		if ($this->locators === null) {
-			return [];
-		}
-
 		$locators = $this->locators;
 		$effects = [];
 		foreach ((new NodeFinder())->find(
@@ -650,10 +646,7 @@ final class TemplateEffects
 				&& $node->name instanceof Identifier
 				&& $locators->locates($node->name->toString()),
 		) as $call) {
-			if (!$call instanceof MethodCall && !$call instanceof StaticCall) {
-				continue;
-			}
-
+			assert($call instanceof MethodCall || $call instanceof StaticCall);
 			$target = $this->calledMethod($call, $frame, $readSet);
 			$match = $target === null ? null : $locators->forMethod($target);
 			if ($match === null) {
@@ -739,7 +732,7 @@ final class TemplateEffects
 
 			$path = TemplateFiles::encode($targets);
 			if (!is_string($path)) {
-				continue;
+				continue; // @codeCoverageIgnore literal and pattern targets always encode
 			}
 
 			$identity = 'located:' . $frame->getKey() . ':' . spl_object_id($call);
@@ -1102,12 +1095,7 @@ final class TemplateEffects
 			return null;
 		}
 
-		$class = $this->recognizer->classReflectionOfType(new ObjectType($className));
-		if ($class === null) {
-			return null;
-		}
-
-		$native = $class->getNativeReflection();
+		$native = $this->reflectionProvider->getClass($className)->getNativeReflection();
 		if (!$native->hasMethod($getter)) {
 			return null;
 		}
@@ -2147,10 +2135,7 @@ final class TemplateEffects
 				: ['kind' => RenderContextFact::CREATED_BY_NEW, 'class' => $class, 'control' => null] + $site;
 		}
 
-		if (!$expr instanceof MethodCall && !$expr instanceof Expr\NullsafeMethodCall && !$expr instanceof StaticCall) {
-			return null;
-		}
-
+		assert($expr instanceof MethodCall || $expr instanceof Expr\NullsafeMethodCall || $expr instanceof StaticCall);
 		$unknown = ['kind' => RenderContextFact::CREATED_UNKNOWN, 'class' => null, 'control' => null] + $site;
 		foreach ($expr->args as $arg) {
 			if (!$arg instanceof Node\Arg || $arg->unpack) {

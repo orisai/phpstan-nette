@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Postprocess\Eliminator;
 
+use LogicException;
 use OriPhpstan\Nette\Latte\Postprocess\Eliminator\EliminatorVisitor;
 use OriPhpstan\Nette\Latte\Postprocess\Eliminator\EscapingEliminator;
 use OriPhpstan\Nette\Latte\Postprocess\Eliminator\FamilyPatterns;
@@ -48,6 +49,14 @@ final class FamilyCoverageTest extends BaseTestCase
 				self::assertNotSame('', $set->describe(), $consumer . ' on ' . $family->id());
 			}
 		}
+	}
+
+	public function testAConsumerWithoutATableIsRefused(): void
+	{
+		$this->expectException(LogicException::class);
+		$this->expectExceptionMessage(self::class . ' has no pattern table.');
+
+		FamilyPatterns::for(EliminatorRun::family(ShapeFamily::LATTE_2), self::class);
 	}
 
 	/** FamilyPatterns::for() never routes a Latte 3 family through its Latte 2 branch. */

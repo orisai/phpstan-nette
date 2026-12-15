@@ -72,7 +72,7 @@ final class StatementMentions
 	/** @var list<FuncCall> */
 	private array $functionCalls = [];
 
-	/** @var list<array{Expr, Expr}> */
+	/** @var list<array{Expr, PropertyFetch|NullsafePropertyFetch}> */
 	private array $magicFetches = [];
 
 	/** @var array<string, true> */
@@ -166,7 +166,7 @@ final class StatementMentions
 	/**
 	 * The properties read or written on an object that may run a magic method on it.
 	 *
-	 * @return list<array{Expr, Expr}> the object and the fetch
+	 * @return list<array{Expr, PropertyFetch|NullsafePropertyFetch}> the object and the fetch
 	 */
 	public function getMagicFetches(): array
 	{
@@ -229,10 +229,6 @@ final class StatementMentions
 		if ($node instanceof Closure || $node instanceof ArrowFunction) {
 			$this->capture($node);
 
-			return;
-		}
-
-		if ($node instanceof ClassLike) {
 			return;
 		}
 
@@ -434,12 +430,8 @@ final class StatementMentions
 			return;
 		}
 
-		if ($node instanceof Expr\Array_ || $node instanceof List_) {
+		if ($node instanceof Expr\Array_) {
 			foreach ($node->items as $item) {
-				if ($item === null) {
-					continue;
-				}
-
 				if ($item->byRef) {
 					$this->poison($item->value);
 				}

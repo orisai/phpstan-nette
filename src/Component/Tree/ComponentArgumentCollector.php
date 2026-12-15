@@ -26,6 +26,7 @@ use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function array_values;
+use function assert;
 use function strtolower;
 
 /**
@@ -185,15 +186,14 @@ final class ComponentArgumentCollector implements Collector
 
 			$classes = [$scope->resolveName($node->class)];
 			$method = $node->name->toString();
-		} elseif ($node instanceof MethodCall || $node instanceof NullsafeMethodCall) {
+		} else {
+			assert($node instanceof MethodCall || $node instanceof NullsafeMethodCall);
 			if (!$node->name instanceof Identifier) {
 				return [];
 			}
 
 			$classes = $scope->getType($node->var)->getObjectClassNames();
 			$method = $node->name->toString();
-		} else {
-			return [];
 		}
 
 		$callees = [];

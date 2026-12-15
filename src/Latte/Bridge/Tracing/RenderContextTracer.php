@@ -144,7 +144,7 @@ final class RenderContextTracer
 	/** @var list<array{kind: string, path: string, view: string|null}> */
 	private array $renderTargets = [];
 
-	private ?TemplateLocators $locators;
+	private TemplateLocators $locators;
 
 	/** @var list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, inputs: list<string>}> */
 	private array $located = [];
@@ -177,7 +177,7 @@ final class RenderContextTracer
 		TemplateRecognizer $recognizer,
 		NetteModel $nette,
 		ScopeValueTyper $valueTyper,
-		?TemplateLocators $locators = null,
+		TemplateLocators $locators,
 		?FileTypeMapper $fileTypeMapper = null,
 		array $eventHandlerSources = [],
 		?ValueDependencyLog $valueDependencies = null,
@@ -189,7 +189,7 @@ final class RenderContextTracer
 	{
 		$this->genericRenders = $genericRenders;
 		$this->callIndex = $callIndex;
-		$this->possibleCallers = $callIndex === null
+		$this->possibleCallers = $callIndex === null || $finality === null
 			? null
 			: new PossibleCallers($callIndex, $reflectionProvider, $finality, $boundary, $testCode);
 		$this->finality = $finality;
@@ -209,8 +209,8 @@ final class RenderContextTracer
 			$recognizer,
 			$calls,
 			static fn (string $file): bool => $boundary->isFirstParty($file),
-			$fileTypeMapper,
 			$summaries,
+			$fileTypeMapper,
 		);
 	}
 
@@ -419,7 +419,7 @@ final class RenderContextTracer
 			foreach ($flow->states(Flow::NEXT) as $state) {
 				$domain = $state->getDomain();
 				if (!$domain instanceof TemplateTraceState) {
-					continue;
+					continue; // @codeCoverageIgnore every state of a template trace holds a TemplateTraceState
 				}
 
 				$registry = $domain->registry(TemplateTraceState::CREATED);
@@ -746,7 +746,7 @@ final class RenderContextTracer
 		foreach ($states as $state) {
 			$domain = $state->getDomain();
 			if (!$domain instanceof TemplateTraceState) {
-				continue;
+				continue; // @codeCoverageIgnore every state of a template trace holds a TemplateTraceState
 			}
 
 			$this->lifecycleStates[] = [
@@ -893,7 +893,7 @@ final class RenderContextTracer
 		foreach ($states as $state) {
 			$domain = $state->getDomain();
 			if (!$domain instanceof TemplateTraceState) {
-				continue;
+				continue; // @codeCoverageIgnore every state of a template trace holds a TemplateTraceState
 			}
 
 			$label = $this->endLabel($class, $presenter, $state);
@@ -1026,7 +1026,7 @@ final class RenderContextTracer
 		foreach ($states as $state) {
 			$domain = $state->getDomain();
 			if (!$domain instanceof TemplateTraceState) {
-				continue;
+				continue; // @codeCoverageIgnore every state of a template trace holds a TemplateTraceState
 			}
 
 			$entry = (string) $state->getVar(NetteModel::VAR_ENTRY);
@@ -1224,12 +1224,11 @@ final class RenderContextTracer
 	{
 		$parameter = $effects->parameterOf($observation->getIdentity());
 		$native = $class->getNativeReflection();
-		if ($parameter === null || $this->callIndex === null || !$native->hasMethod($parameter[1])) {
+		if ($parameter === null || $this->possibleCallers === null || !$native->hasMethod($parameter[1])) {
 			return null;
 		}
 
 		$method = $native->getMethod($parameter[1]);
-		assert($this->possibleCallers !== null); // @codeCoverageIgnore assertions are off in the spawned PHPStan
 		if (
 			(!$method->isPrivate() && !$this->possibleCallers->isClosedProject())
 			|| !$this->possibleCallers->isCalledOnlyAsWritten($method, $class, $this->callerFiles)
@@ -1255,7 +1254,7 @@ final class RenderContextTracer
 		if (
 			$parameter === null
 			|| $this->genericRenders === null
-			|| $this->callIndex === null
+			|| $this->possibleCallers === null
 			|| !$native->hasMethod($parameter[1])
 		) {
 			return null;
@@ -1448,7 +1447,7 @@ final class RenderContextTracer
 		foreach ($states as $state) {
 			$domain = $state->getDomain();
 			if (!$domain instanceof TemplateTraceState) {
-				continue;
+				continue; // @codeCoverageIgnore every state of a template trace holds a TemplateTraceState
 			}
 
 			foreach ($domain->getObservations() as $id => $observation) {

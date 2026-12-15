@@ -970,7 +970,7 @@ final class TracedFormShapes implements FormShapes
 		foreach ($paths as [$activation, $state]) {
 			$domain = $state->getDomain();
 			if (!$domain instanceof FormsTraceState) {
-				return false;
+				return false; // @codeCoverageIgnore every state of a forms trace holds a FormsTraceState
 			}
 
 			$tree = $domain->getComponentTree();
@@ -1035,7 +1035,7 @@ final class TracedFormShapes implements FormShapes
 		foreach ($paths as [$activation, $state]) {
 			$domain = $state->getDomain();
 			if (!$domain instanceof FormsTraceState) {
-				return [null, null, null];
+				return [null, null, null]; // @codeCoverageIgnore every state of a forms trace holds a FormsTraceState
 			}
 
 			$held = false;
@@ -1109,7 +1109,7 @@ final class TracedFormShapes implements FormShapes
 		}
 
 		if ($joined === null) {
-			return [null, null, null];
+			return [null, null, null]; // @codeCoverageIgnore every state of a forms trace holds a FormsTraceState
 		}
 
 		$tree = $joined->getComponentTree();
@@ -3348,7 +3348,7 @@ final class TracedFormShapes implements FormShapes
 		foreach ($states as $index => $state) {
 			$domain = $state->getDomain();
 			if (!$domain instanceof FormsTraceState) {
-				continue;
+				continue; // @codeCoverageIgnore every state of a forms trace holds a FormsTraceState
 			}
 
 			$tree = $domain->getComponentTree();

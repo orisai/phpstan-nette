@@ -583,7 +583,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 
 		$callerMethod = $this->methodStack[count($this->methodStack) - 1] ?? null;
 		if ($callerMethod === null) {
-			return null;
+			return null; // @codeCoverageIgnore Latte calls renderBlock() only inside a method of the template class
 		}
 
 		$callerParamNames = [];
@@ -607,7 +607,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 
 		foreach ($calleeMethod->params as $param) {
 			if (!$param->var instanceof Variable || !is_string($param->var->name)) {
-				return null;
+				return null; // @codeCoverageIgnore a parameter of a parsed method is a named variable
 			}
 
 			$paramName = $param->var->name;
@@ -674,7 +674,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 		$newArgs = [];
 		foreach ($calleeMethod->params as $param) {
 			if (!$param->var instanceof Variable || !is_string($param->var->name)) {
-				return null;
+				return null; // @codeCoverageIgnore a parameter of a parsed method is a named variable
 			}
 
 			$paramName = $param->var->name;

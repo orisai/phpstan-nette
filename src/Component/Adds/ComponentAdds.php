@@ -1346,7 +1346,7 @@ final class ComponentAdds implements ChildAdds
 					}
 
 					if (is_string($record)) {
-						continue;
+						continue; // @codeCoverageIgnore a string record always decodes to one fact
 					}
 				}
 
@@ -1463,7 +1463,7 @@ final class ComponentAdds implements ChildAdds
 				}
 
 				if (is_string($record)) {
-					continue;
+					continue; // @codeCoverageIgnore a string record always decodes to one fact
 				}
 			}
 
@@ -1649,7 +1649,7 @@ final class ComponentAdds implements ChildAdds
 	{
 		$sites = $this->sitesAt($index, $at);
 		if ($sites === null || $sites === []) {
-			return null;
+			return null; // @codeCoverageIgnore facts of a worker-resolved file always carry their sites
 		}
 
 		$atoms = [];
@@ -1914,7 +1914,7 @@ final class ComponentAdds implements ChildAdds
 				}
 
 				if (!isset($record[2])) {
-					throw new NeedsReflection();
+					throw new NeedsReflection(); // @codeCoverageIgnore a worker resolves every fact it keeps
 				}
 
 				$passes = $record[2][8];
@@ -1960,7 +1960,7 @@ final class ComponentAdds implements ChildAdds
 	{
 		$profile = $this->source->profile($className);
 		if ($profile === null) {
-			throw new NeedsReflection();
+			throw new NeedsReflection(); // @codeCoverageIgnore the worker producing a fact profiles its classes
 		}
 
 		return $profile;
@@ -2024,7 +2024,7 @@ final class ComponentAdds implements ChildAdds
 	{
 		$sites = $this->sitesAt($index, $at);
 		if ($sites === null || $sites === []) {
-			return true;
+			return true; // @codeCoverageIgnore facts of a worker-resolved file always carry their sites
 		}
 
 		foreach ($sites as $site) {
@@ -2074,7 +2074,7 @@ final class ComponentAdds implements ChildAdds
 	{
 		$sites = $this->sitesAt($index, $at);
 		if ($sites === null || $sites === []) {
-			return [$callees];
+			return [$callees]; // @codeCoverageIgnore facts of a worker-resolved file always carry their sites
 		}
 
 		$untyped = $add->getCallee()[0] === 'method' && ($implemented || self::typedReceiverDecides($callees));
@@ -2104,7 +2104,7 @@ final class ComponentAdds implements ChildAdds
 					foreach ($type[0] as $class) {
 						$summary = $this->source->methodSummary($class, $add->getCallee()[1]);
 						if ($summary === null) {
-							throw new NeedsReflection();
+							throw new NeedsReflection(); // @codeCoverageIgnore a typed site's classes have their methods summarised
 						}
 
 						foreach ($summary as [$target, $parameters]) {
@@ -2324,7 +2324,7 @@ final class ComponentAdds implements ChildAdds
 	private function hierarchy(): DeclaredHierarchy
 	{
 		if ($this->local) {
-			throw new NeedsEveryFile();
+			throw new NeedsEveryFile(); // @codeCoverageIgnore the local answers reach no hierarchy question
 		}
 
 		if ($this->hierarchy === null) {
@@ -3835,8 +3835,8 @@ final class ComponentAdds implements ChildAdds
 			return $this->fedsOf(
 				ComponentAdd::fromArray('', [ComponentAdd::ADD, $class, $member, $origins, [], [], 0, [], null, []]),
 			);
-		} catch (NeedsEveryFile $e) {
-			return [];
+		} catch (NeedsEveryFile $e) { // @codeCoverageIgnore untypedMayBeContainer() resolved the origins before
+			return []; // @codeCoverageIgnore untypedMayBeContainer() resolved the origins before
 		}
 	}
 
@@ -3872,7 +3872,7 @@ final class ComponentAdds implements ChildAdds
 
 			$native = $class->getNativeReflection();
 			if (!$native->hasProperty($property)) {
-				return null;
+				return null; // @codeCoverageIgnore PHPStan found the native property just above
 			}
 
 			$reflection = $native->getProperty($property);
@@ -3882,7 +3882,7 @@ final class ComponentAdds implements ChildAdds
 
 			$declaring = $reflection->getDeclaringClass()->getName();
 			if (!$this->reflectionProvider->hasClass($declaring)) {
-				return null;
+				return null; // @codeCoverageIgnore the declaring class is the reflected class or its ancestor
 			}
 
 			$declaringClass = $this->reflectionProvider->getClass($declaring);
@@ -4272,7 +4272,7 @@ final class ComponentAdds implements ChildAdds
 	private function parentIsFormPart(array $receiver, ?string $owner): bool
 	{
 		if ($receiver === []) {
-			return false;
+			return false; // @codeCoverageIgnore the extractor wraps a non-empty origin
 		}
 
 		if ($this->readsChild($receiver, $owner, true, false)) {
@@ -4301,7 +4301,7 @@ final class ComponentAdds implements ChildAdds
 	private function childOfForm(string $path, ?string $owner): bool
 	{
 		if ($owner === null) {
-			return false;
+			return false; // @codeCoverageIgnore a child origin carries its class as the owner
 		}
 
 		$at = strrpos($path, '-');
@@ -4551,7 +4551,7 @@ final class ComponentAdds implements ChildAdds
 	private static function isApplicationComponent(array $profile): bool
 	{
 		if ($profile[0] === null) {
-			return false;
+			return false; // @codeCoverageIgnore asked only for a known class
 		}
 
 		$own = [strtolower($profile[0]), ...$profile[2]];

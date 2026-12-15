@@ -23,6 +23,7 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\If_;
 use function array_slice;
+use function assert;
 use function count;
 use function is_string;
 
@@ -253,11 +254,9 @@ final class UiMacroEliminator extends EliminatorVisitor
 			return $this->matchIsObjectIfElse($stmt);
 		}
 
-		if ($this->patterns()->hasName(self::ROLE_DYNAMIC_COMPONENT, self::SHAPE_NOT_IS_OBJECT_ASSIGN)) {
-			return $this->matchNotIsObjectAssign($stmt);
-		}
+		assert($this->patterns()->hasName(self::ROLE_DYNAMIC_COMPONENT, self::SHAPE_NOT_IS_OBJECT_ASSIGN));
 
-		return null;
+		return $this->matchNotIsObjectAssign($stmt);
 	}
 
 	/**

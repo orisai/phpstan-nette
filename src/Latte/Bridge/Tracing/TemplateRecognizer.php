@@ -489,13 +489,13 @@ final class TemplateRecognizer
 		$pos = strpos($target, '::');
 		$className = $pos === false ? '' : substr($target, 0, $pos);
 		if ($pos === false || !$this->hasClass($className)) {
-			return '';
+			return ''; // @codeCoverageIgnore a method filter target names an existing class
 		}
 
 		$native = $this->reflectionProvider->getClass($className)->getNativeReflection();
 		$methodName = substr($target, $pos + 2);
 		if (!$native->hasMethod($methodName)) {
-			return '';
+			return ''; // @codeCoverageIgnore a method filter target names a native method of its class
 		}
 
 		$method = $native->getMethod($methodName);

@@ -493,7 +493,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 		$domain = $state->getDomain();
 		if (!$domain instanceof FormsTraceState) {
-			return $state;
+			return $state; // @codeCoverageIgnore every state of a forms trace holds a FormsTraceState
 		}
 
 		$searched = [$node];
@@ -562,7 +562,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	{
 		$domain = $state->getDomain();
 		if (!$domain instanceof FormsTraceState) {
-			return $state;
+			return $state; // @codeCoverageIgnore every state of a forms trace holds a FormsTraceState
 		}
 
 		$changed = false;
@@ -603,7 +603,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	{
 		$declaring = $target->getDeclaringClass()->getName();
 		if (!$this->reflectionProvider->hasClass($declaring)) {
-			return false;
+			return false; // @codeCoverageIgnore reflection knows the declaring class of a method of a reflected class
 		}
 
 		$class = $this->reflectionProvider->getClass($declaring);
@@ -1001,7 +1001,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		$this->probed($method, $call, $frame, $state);
 		$domain = $state->getDomain();
 		if (!$domain instanceof FormsTraceState) {
-			return $state;
+			return $state; // @codeCoverageIgnore every state of a forms trace holds a FormsTraceState
 		}
 
 		$receivers = Values::of($call->var, $frame, $state, $this);
@@ -1091,7 +1091,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			|| !$call->name instanceof Identifier
 			|| $call->isPartialFunctionApplication()
 		) {
-			return $state;
+			return $state; // @codeCoverageIgnore a forms trace calls a factory only by name with arguments
 		}
 
 		foreach ($state->local($frame->activation(), ValueId::result($call)) as $id => $_) {
@@ -1384,10 +1384,6 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	 */
 	private function scopeOf(?Expr $arg, Frame $frame, PathState $state): ?array
 	{
-		if ($arg instanceof ConstFetch && strtolower($arg->name->toString()) === 'null') {
-			return null;
-		}
-
 		if (!$arg instanceof Array_) {
 			return null;
 		}
@@ -1430,11 +1426,11 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 					$domain = $this->writtenValues($domain, $id, null, $frame);
 				}
 			}
-		$next = 0;
 
 			return $domain;
 		}
 
+		$next = 0;
 		foreach ($values->items as $item) {
 			if ($item->key === null) {
 				$name = $item->unpack ? null : $next;

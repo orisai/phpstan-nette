@@ -69,8 +69,6 @@ final class CollectedAddFacts implements AddFacts
 	/** @var list<InstanceFacts> */
 	private array $instanceFacts = [];
 
-	private ?Instances $instances = null;
-
 	private bool $judgesInstances;
 
 	private ?ConfiguredCalls $configured;
@@ -278,12 +276,8 @@ final class CollectedAddFacts implements AddFacts
 
 	public function instances(): Instances
 	{
-		if ($this->instances !== null) {
-			return $this->instances;
-		}
-
 		if (!$this->judgesInstances || !$this->index->covers($this->collected)) {
-			return $this->instances = Instances::incomplete();
+			return Instances::incomplete();
 		}
 
 		$named = [];
@@ -324,7 +318,7 @@ final class CollectedAddFacts implements AddFacts
 			$named[$name] = true;
 		}
 
-		return $this->instances = new Instances(true, $named, $onThis, $markers, $methods, $hands, $visible);
+		return new Instances(true, $named, $onThis, $markers, $methods, $hands, $visible);
 	}
 
 	public function release(): void

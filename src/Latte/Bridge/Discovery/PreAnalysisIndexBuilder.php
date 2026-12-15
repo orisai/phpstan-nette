@@ -135,12 +135,13 @@ final class PreAnalysisIndexBuilder
 			$this->recordSource->release($this->keptFiles);
 			$renderers[$className] = $facts;
 			// Not a renderer, outside the first-party paths, or a class reflection cannot find: not indexed.
-			if ($facts->getDiscovery() === null) {
+			$discovery = $facts->getDiscovery();
+			if ($discovery === null) {
 				continue;
 			}
 
 			$linkedClasses[] = $className;
-			$discovered[$className] = $facts;
+			$discovered[$className] = $discovery;
 			foreach (DiscoveryRecords::forClass($className, $facts) as $relPath => $records) {
 				foreach ($records as $record) {
 					$recordsByTemplate[$relPath][] = $record;
@@ -153,12 +154,13 @@ final class PreAnalysisIndexBuilder
 			$name = $this->recordSource->scriptName($file);
 			$facts = $this->recordSource->factsFor($name);
 			$this->recordSource->release($this->keptFiles);
-			if ($facts->getDiscovery() === null) {
+			$discovery = $facts->getDiscovery();
+			if ($discovery === null) {
 				continue;
 			}
 
 			$linkedClasses[] = $name;
-			$discovered[$name] = $facts;
+			$discovered[$name] = $discovery;
 			foreach (DiscoveryRecords::forClass($name, $facts) as $relPath => $records) {
 				foreach ($records as $record) {
 					$recordsByTemplate[$relPath][] = $record;

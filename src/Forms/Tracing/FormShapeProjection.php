@@ -327,7 +327,7 @@ final class FormShapeProjection
 
 		$file = $this->reflectionProvider->getClass(KdybyReplicatorContainer::class)->getFileName();
 		if ($file === null) {
-			return false;
+			return false; // @codeCoverageIgnore the replicator is a vendor class declared in a file
 		}
 
 		foreach ($held as $child => $_) {

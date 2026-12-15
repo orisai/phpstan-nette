@@ -38,7 +38,7 @@ final class PossibleCallers
 
 	private ReflectionProvider $reflectionProvider;
 
-	private ?Finality $finality;
+	private Finality $finality;
 
 	private VendorBoundary $boundary;
 
@@ -50,7 +50,7 @@ final class PossibleCallers
 	public function __construct(
 		MethodCallIndex $index,
 		ReflectionProvider $reflectionProvider,
-		?Finality $finality,
+		Finality $finality,
 		VendorBoundary $boundary,
 		?TestCode $testCode
 	)
@@ -64,7 +64,7 @@ final class PossibleCallers
 
 	public function isClosedProject(): bool
 	{
-		return $this->finality !== null && $this->finality->isClosedProject();
+		return $this->finality->isClosedProject();
 	}
 
 	/**
@@ -361,10 +361,6 @@ final class PossibleCallers
 	 */
 	private function isFinal(ClassReflection $class, array &$dependencies): bool
 	{
-		if ($this->finality === null) {
-			return $class->isFinalByKeyword();
-		}
-
 		$dependency = $this->finality->dependency($class, null);
 		if ($dependency !== null) {
 			$dependencies[] = $dependency;
