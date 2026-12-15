@@ -7,6 +7,7 @@ use LogicException;
 use Nette\Application\UI\Control;
 use Nette\Forms\Form;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
+use function mt_rand;
 use function PHPStan\dumpType;
 
 /**
@@ -147,10 +148,10 @@ final class HandlerEndsShapes extends Control
 		$form->addText('name')->setRequired();
 		$form->addSubmit('save');
 		$form->onSuccess[] = static function (Form $form): void {
-			dumpType($form->getValues()); // => Nette\Utils\ArrayHash{name: non-empty-string|null, ...<mixed>}
+			dumpType($form->getValues()); // => Nette\Utils\ArrayHash{name: non-empty-string|null}
 		};
-		$form->addSubmit('cancel')->setValidationScope([])->onClick[] = static function () use ($form): void {
-			if ($form->isValid()) {
+		$form->addSubmit('cancel')->setValidationScope([])->onClick[] = static function (): void {
+			if (mt_rand(0, 1) === 1) {
 				return;
 			}
 
@@ -183,12 +184,12 @@ final class HandlerEndsShapes extends Control
 		$form->addText('name')->setRequired();
 		$form->addSubmit('save');
 		$form->onSuccess[] = static function (Form $form): void {
-			dumpType($form->getValues()); // => Nette\Utils\ArrayHash{name: non-empty-string, ...<mixed>}
+			dumpType($form->getValues()); // => Nette\Utils\ArrayHash{name: non-empty-string}
 		};
-		$form->addSubmit('cancel')->setValidationScope([])->onClick[] = static function () use ($form): void {
-			if ($form->isValid()) {
+		$form->addSubmit('cancel')->setValidationScope([])->onClick[] = static function (): void {
+			if (mt_rand(0, 1) === 1) {
 				throw new LogicException();
-			} elseif ($form->isSubmitted() !== false) {
+			} elseif (mt_rand(0, 1) === 0) {
 				throw new LogicException();
 			} else {
 				throw new LogicException();
