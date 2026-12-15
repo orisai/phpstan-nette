@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts;
 
 use Nette\Application\UI\Control;
 use Nette\Forms\Controls\SubmitButton;
@@ -23,7 +23,7 @@ final class CmHandlerContextsResolve extends Control
 			$button = $other;
 			dumpType($button->getForm()); // => Nette\Forms\Form
 		};
-		$form->addText('x')->addRule('Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\CmHandlerContextsResolve::check');
+		$form->addText('x')->addRule('Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\CmHandlerContextsResolve::check');
 		$form->addText('y')->addRule(self::checkToo(...));
 
 		return $form;

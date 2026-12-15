@@ -95,11 +95,6 @@ final class ComponentDumpTypeTest extends BatchedDumpTypeTestCase
 			return InstalledVersionsGuard::skipReason(['componentModel4']);
 		}
 
-		if ($fixture === 'CmIteratorChildren.php' || $fixture === 'CmReplicatorReceiverReads.php') {
-			return InstalledVersionsGuard::skipReason(['componentModel4'])
-				?? InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
-		}
-
 		if ($fixture === 'CmGetComponentsArray.php') {
 			return InstalledVersionsGuard::skipReason(['componentModel4'])
 				?? InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');

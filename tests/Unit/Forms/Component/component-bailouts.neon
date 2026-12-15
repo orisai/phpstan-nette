@@ -1,0 +1,7 @@
+includes:
+	- component-real.neon
+
+parameters:
+	paths!:
+		- Fixtures/DumpTypeBailouts
+		- Fixtures/DumpType/Support
