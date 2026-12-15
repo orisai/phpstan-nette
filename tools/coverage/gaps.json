@@ -3472,11 +3472,6 @@
 			"at": "src/Forms/Rule/FormCloneRule.php:472-472"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::getNodeType#4497d1d1dc",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:104-104"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::isWholeOperation#e3733595bb",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/FormCloneRule.php:703-703"
@@ -3547,11 +3542,6 @@
 			"at": "src/Forms/Rule/FormCloneRule.php:336-336"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormExistenceCheckConstantRule::getNodeType#67992abe25",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormExistenceCheckConstantRule.php:47-47"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormExistenceCheckConstantRule::processNode#aa0c0c6b8f",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/FormExistenceCheckConstantRule.php:87-87"
@@ -3560,16 +3550,6 @@
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormExistencePendingJudgement::judge#8691cc41a1",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/FormExistencePendingJudgement.php:73-73"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormPendingExistenceCollector::getNodeType#3a2dbd84c7",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormPendingExistenceCollector.php:24-24"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormPendingExistenceCollector::processNode#fdcea22c09",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormPendingExistenceCollector.php:32-32"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormReadJudge::capturedByClosure#08455b2919",
@@ -3600,11 +3580,6 @@
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormReadJudge::resolvedShape#9e65c5563b",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/FormReadJudge.php:244-244"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormShapeUnknownAccessRule::getNodeType#ba288ad49b",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormShapeUnknownAccessRule.php:54-54"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormShapeUnknownAccessRule::pend#dcf9e5b47f",
@@ -3725,26 +3700,6 @@
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\GuardedClonePendingJudgement::judge#4d1942497a",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/GuardedClonePendingJudgement.php:47-47"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\PendingGuardedCloneCollector::getNodeType#9373373d56",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/PendingGuardedCloneCollector.php:23-23"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\PendingGuardedCloneCollector::processNode#f55e09d570",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/PendingGuardedCloneCollector.php:31-31"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\PendingTypedCloneCollector::getNodeType#3f95c705ed",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/PendingTypedCloneCollector.php:24-24"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\PendingTypedCloneCollector::processNode#be6d77777e",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/PendingTypedCloneCollector.php:32-32"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ReadPoint::addedByCallee#9a363b4be1",

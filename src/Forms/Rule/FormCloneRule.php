@@ -101,7 +101,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 
 	public function getNodeType(): string
 	{
-		return Expr::class;
+		return Expr::class; // @codeCoverageIgnore PHPStan dispatches a MultipleNodeTypesRule by getNodeTypes()
 	}
 
 	public function getNodeTypes(): array
