@@ -216,7 +216,14 @@ final class DependencyRecorder
 		}
 
 		$handedAs = $this->handedAs($tracker);
+		// The analysed file's own source: a change of it analyses the file again anyway.
+		// @phpstan-ignore phpstanApi.class (the scope ValueDependencyCollector reads)
+		$analysedFile = $handedAs === "\0" && $tracker instanceof MutatingScope ? $tracker->getFile() : null;
 		foreach ($dependencies as $key => $_) {
+			if ($key === $analysedFile) {
+				continue;
+			}
+
 			if ($handedAs !== null) {
 				if (isset($this->handed[$handedAs . $key])) {
 					continue;
