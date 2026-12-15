@@ -14987,6 +14987,245 @@
         "lifecycleTraced": false,
         "unsentSetups": []
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineDecoyPresenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLinePresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineDecoyPresenter",
+                    "line": null
+                }
+            ],
+            "missing": [],
+            "existenceSet": [],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineGrid": {
+        "assignments": {
+            "title": {
+                "typeString": "'Grid'",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLineGrid.php",
+                        "line": 20
+                    }
+                ]
+            }
+        },
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/grid.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLineGrid.php",
+                    "line": 22
+                },
+                "phase": "render",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": false,
+                "literalPath": null,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLineGrid.php",
+                    "line": 23
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLineGrid.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "render",
+                "effectiveness": "yes",
+                "line": 22,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/grid.latte"
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/OneLine/grid.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/grid.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLineGrid.php",
+                "line": 15,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineGrid::handleReload()",
+                "reason": "renderer in unread call"
+            }
+        ],
+        "functions": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLineGrid.php",
+                "line": 15,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineGrid::handleReload()",
+                "reason": "renderer in unread call"
+            }
+        ],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineGrid::render()",
+                "view": null,
+                "file": "App/OneLine/grid.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [
+                    {
+                        "type": "filter",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineGrid::handleReload()"
+                    },
+                    {
+                        "type": "function",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineGrid::handleReload()"
+                    },
+                    {
+                        "type": "tag",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineGrid::handleReload()"
+                    },
+                    {
+                        "type": "variable",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineGrid::handleReload()"
+                    }
+                ],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": {
+                    "title": {
+                        "always": true,
+                        "type": "'Grid'",
+                        "reason": null
+                    }
+                },
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLineGrid.php",
+                    "line": 23,
+                    "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLineGrid"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLinePresenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/OneLine/OneLinePresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": [],
+            "layoutCandidates": [],
+            "opaques": [
+                {
+                    "reason": "presenter name unresolved: no mapping reverse-maps class Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\OneLine\\OneLinePresenter",
+                    "line": null
+                }
+            ],
+            "missing": [],
+            "existenceSet": [],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Opaque\\MissingParentVendorControl": {
         "assignments": {
             "fromMissingParent": {
