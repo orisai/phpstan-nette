@@ -1,0 +1,18 @@
+services:
+	handler: Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsHandler
+	presenter:
+		factory: Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsPresenter
+		setup:
+			- '$onStartup[]' = [@handler, started]
+	made:
+		factory: Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\FactoryEventsMaker::create
+		setup:
+			- '$onStartup[]' = [Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsHandler, rendered]
+	widget:
+		factory: Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsWidget
+		setup:
+			- '$onLoad[]' = [@handler, started]
+	presenterMade:
+		factory: Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\FactoryEventsMaker::create
+		setup:
+			- '$onStartup[]' = [@handler, started]

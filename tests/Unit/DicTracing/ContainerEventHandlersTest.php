@@ -18,6 +18,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\FactoryEventsPresenter;
 use Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsHandler;
 use Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsPresenter;
 use Tests\OriPhpstan\Nette\Unit\DicTracing\Fixtures\WiredEventsWidget;
@@ -34,6 +35,8 @@ final class ContainerEventHandlersTest extends PHPStanTestCase
 	use VersionGroupGate;
 
 	private const LOADER = __DIR__ . '/Fixtures/wired-events-container-loader.php';
+
+	private const FACTORY_LOADER = __DIR__ . '/Fixtures/factory-events-container-loader.php';
 
 	public function testTheCompiledSetupAppendsTheHandlers(): void
 	{
@@ -160,6 +163,48 @@ final class ContainerEventHandlersTest extends PHPStanTestCase
 			['[new \\' . WiredEventsHandler::class . '(), \'started\']'],
 			self::printed($source->appendedHandlers($provider->getClass(Presenter::class), 'onStartup')->getHandlers()),
 		);
+	}
+
+	/**
+	 * A service a factory method creates, or a lazy ghost, appends to what it creates, not to the service created by
+	 * `new` before it; a handler spanning lines is read whole, one declaring a named function inside is not read.
+	 */
+	public function testAppendsBelongToTheServiceTheirMethodCreates(): void
+	{
+		$container = (require self::FACTORY_LOADER)['default'];
+		$made = $container->getService('presenterMade');
+		assert($made instanceof FactoryEventsPresenter);
+		self::assertSame([$container->getService('handler'), 'started'], $made->onStartup[0]);
+
+		$source = new ContainerEventHandlers(
+			new MultiContainerRegistry(self::FACTORY_LOADER),
+			self::createReflectionProvider(),
+		);
+		$provider = self::createReflectionProvider();
+		$handled = static fn (string $class, string $event): array => self::printed(
+			$source->appendedHandlers($provider->getClass($class), $event)->getHandlers(),
+		);
+
+		self::assertSame(
+			[
+				'[\\' . WiredEventsHandler::class . '::class, \'rendered\']',
+				'[new \\' . WiredEventsHandler::class . '(), \'started\']',
+			],
+			$handled(FactoryEventsPresenter::class, 'onStartup'),
+		);
+		self::assertSame(
+			['[new \\' . WiredEventsHandler::class . '(), \'started\']'],
+			$handled(WiredEventsPresenter::class, 'onStartup'),
+		);
+		self::assertSame([], $handled(WiredEventsPresenter::class, 'onLoad'));
+		self::assertSame(
+			[
+				'[new \\' . WiredEventsHandler::class . '(), \'started\']',
+				'[\\' . WiredEventsHandler::class . '::class, \'rendered\']',
+			],
+			$handled(WiredEventsWidget::class, 'onLoad'),
+		);
+		self::assertSame([], $handled(WiredEventsPresenter::class, 'onRender'));
 	}
 
 	/**

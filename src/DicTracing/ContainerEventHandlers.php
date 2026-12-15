@@ -22,6 +22,7 @@ use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Parser;
 use PhpParser\ParserFactory;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -30,12 +31,17 @@ use function file_get_contents;
 use function in_array;
 use function is_string;
 use function ltrim;
+use function min;
+use function preg_match;
 use function preg_match_all;
 use function serialize;
 use function sha1;
+use function strlen;
 use function strtolower;
+use function substr;
 use const PREG_OFFSET_CAPTURE;
 use const PREG_SET_ORDER;
+use const PREG_UNMATCHED_AS_NULL;
 
 /**
  * Handlers the DI container appends to an event of what its factories create, for the class or a subclass: a handler
@@ -278,44 +284,67 @@ final class ContainerEventHandlers implements EventHandlerSource
 		if (
 			is_string($code)
 			&& preg_match_all(
-				'~^\s+\$service->(on[A-Z]\w*)\[\] = (.+?);$~ms',
+				'~^\s+\$service->(on[A-Z]\w*)\[\] = ~m',
 				$code,
 				$matches,
 				PREG_SET_ORDER | PREG_OFFSET_CAPTURE,
 			) > 0
-			&& preg_match_all(
-				'~^\s+\$service = new \\\\?([\w\\\\]+)~m',
+		) {
+			preg_match_all(
+				'~^\s+(?:(?<function>(?:\w+ )*function \w+\([^)]*\)(?::\s*\??\\\\?(?<declared>[\w\\\\]+))?)'
+					. '|\$service = (?:new \\\\?(?<new>[\w\\\\]+))?'
+					. '|return new \\\\?ReflectionClass\(\\\\?(?<ghost>[\w\\\\]+)::class\)->newLazyGhost\()~m',
 				$code,
 				$creations,
-				PREG_SET_ORDER | PREG_OFFSET_CAPTURE,
-			) > 0
-		) {
+				PREG_SET_ORDER | PREG_OFFSET_CAPTURE | PREG_UNMATCHED_AS_NULL,
+			);
 			$parser = (new ParserFactory())->createForHostVersion();
-			$c = -1;
-			foreach ($matches as [, [$event], [$expression, $offset]]) {
-				while (isset($creations[$c + 1]) && $creations[$c + 1][0][1] < $offset) {
-					$c++;
+			$c = 0;
+			$declared = null;
+			$created = null;
+			foreach ($matches as $m => [[$marker, $offset], [$event]]) {
+				while (isset($creations[$c]) && $creations[$c][0][1] < $offset) {
+					$creation = $creations[$c++];
+					if ($creation['function'][0] !== null) {
+						$declared = $creation['declared'][0];
+					}
+
+					$created = $creation['new'][0] ?? $creation['ghost'][0] ?? $declared;
 				}
 
-				if ($c < 0) {
-					continue;
-				}
-
-				try {
-					$statements = $parser->parse('<?php ' . $expression . ';');
-				} catch (Error $e) {
-					continue;
-				}
-
-				$statement = $statements[0] ?? null;
-				$callable = $statement instanceof Expression ? self::callable($statement->expr) : null;
+				$start = $offset + strlen($marker);
+				$limit = min($matches[$m + 1][0][1] ?? strlen($code), $creations[$c][0][1] ?? strlen($code));
+				$expression = $created !== null ? self::expression($parser, $code, $start, $limit) : null;
+				$callable = $expression !== null ? self::callable($expression) : null;
 				if ($callable !== null) {
-					$appends[strtolower($creations[$c][1][0])][] = [$event, ...$callable];
+					$appends[strtolower($created)][] = [$event, ...$callable];
 				}
 			}
 		}
 
 		return $this->appends[$file] = $appends;
+	}
+
+	/**
+	 * The appended expression from $start: the shortest code up to a `;` ending a line before $limit that parses.
+	 */
+	private static function expression(Parser $parser, string $code, int $start, int $limit): ?Expr
+	{
+		$end = $start;
+		while (preg_match('~;$~m', $code, $match, PREG_OFFSET_CAPTURE, $end) === 1 && $match[0][1] < $limit) {
+			$end = $match[0][1] + 1;
+			try {
+				$statements = $parser->parse('<?php ' . substr($code, $start, $end - $start));
+			} catch (Error $e) {
+				continue;
+			}
+
+			$statement = $statements[0] ?? null;
+
+			return $statement instanceof Expression ? $statement->expr : null;
+		}
+
+		return null;
 	}
 
 }

@@ -381,7 +381,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   sites and block calls as one normalised union; a template write in a callback appended to another object's event (a
   grid's `onReload[]` in its factory) is a maybe in the signal, and runs where the object fires the event when the
   trace sees both, with the fired arguments; event handlers a DI container setup appends
-  (`'$onStartup[]' = [@handler, method]`, also in a generated factory) run where the created object fires the event;
+  (`'$onStartup[]' = [@handler, method]`, also in a generated factory, on a service a factory call or a lazy ghost
+  creates, a handler spanning several lines) run where the created object fires the event;
   a template a renderer stores into its own `$template` property (a constructor creating it through the template
   factory) is its own template, with what was registered on it before the store, its file and where it was created
   (a later `setFile()` on the own template replacing the file, a store on some paths bringing it on those paths only, a
