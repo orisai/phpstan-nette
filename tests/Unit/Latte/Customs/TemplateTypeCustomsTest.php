@@ -10,6 +10,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\ProcessParamsQualificationFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\TemplateTypeCustomsAttributeFixture;
+use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\TemplateTypeCustomsConditionalFixture;
 use function array_keys;
 
 final class TemplateTypeCustomsTest extends BaseTestCase
@@ -100,6 +101,14 @@ final class TemplateTypeCustomsTest extends BaseTestCase
 
 		self::assertSame([], $customs->filtersFor('Definitely\Not\A\Real\Class'));
 		self::assertSame([], $customs->functionsFor('Definitely\Not\A\Real\Class'));
+	}
+
+	public function testAClassDeclaredConditionallyOverAnInternalParentHasNoAttributeCustoms(): void
+	{
+		$customs = $this->customs(80000, '3.1.6.0');
+
+		self::assertSame([], $customs->filtersFor(TemplateTypeCustomsConditionalFixture::class));
+		self::assertSame([], $customs->functionsFor(TemplateTypeCustomsConditionalFixture::class));
 	}
 
 	public function testNullTemplateTypeClassDegradesToEmpty(): void

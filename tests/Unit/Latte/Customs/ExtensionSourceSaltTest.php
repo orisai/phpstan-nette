@@ -6,6 +6,7 @@ use Latte\Engine;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Customs\ExtensionSourceSalt;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
+use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function chmod;
@@ -190,6 +191,25 @@ final class ExtensionSourceSaltTest extends BaseTestCase
 			) ?? '?'),
 			$this->salt()->describe(Engine::class)['salt'],
 		);
+	}
+
+	public function testAClassWithoutASourceFileIsSaltedByWhatItIs(): void
+	{
+		self::assertSame('internal', $this->salt()->describe(stdClass::class)['salt']);
+		/** @var class-string $absent */
+		$absent = 'ScratchSalt\\Absent';
+		self::assertSame('unreflectable', $this->salt()->describe($absent)['salt']);
+	}
+
+	public function testAClassWhoseDirectoryIsGoneIsReportedUnreadable(): void
+	{
+		$class = $this->extension('gone');
+		FileSystem::delete($this->root . '/gone');
+
+		$described = $this->salt()->describe($class);
+
+		self::assertSame('unreadable', $described['salt']);
+		self::assertCount(1, $described['unreadable']);
 	}
 
 	private function salt(): ExtensionSourceSalt

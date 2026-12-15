@@ -174,6 +174,18 @@ final class Latte3EngineReaderTest extends BaseTestCase
 		self::assertTrue($features['StrictTypes'] ?? $features['strictTypes'] ?? false);
 	}
 
+	public function testAnExtensionAddedTwiceIsHarvestedWithBothInstances(): void
+	{
+		$twice = $this->harvest(__DIR__ . '/Fixtures/engine-loader-extension-twice.php');
+
+		self::assertSame(
+			$twice->getSaltHash(),
+			$this->harvest(__DIR__ . '/Fixtures/engine-loader-extension-twice.php')->getSaltHash(),
+		);
+		self::assertNotSame($this->harvest(self::EngineLoaderFile)->getSaltHash(), $twice->getSaltHash());
+		self::assertContains('hello', $twice->getMacroNames());
+	}
+
 	private function harvest(string $engineLoaderFile): HarvestedCustoms
 	{
 		return $this->harvester($engineLoaderFile)->harvest();

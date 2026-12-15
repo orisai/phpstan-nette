@@ -289,7 +289,7 @@ final class HarvestedCustoms
 	{
 		$filterLoaders = $this->filterLoaders;
 		if ($filterLoaders === null) {
-			return $this;
+			return $this; // @codeCoverageIgnore the harvester asks only a harvest with filter loaders
 		}
 
 		$static = [];
@@ -611,12 +611,12 @@ final class HarvestedCustoms
 	{
 		try {
 			$fileName = (new ReflectionClass($class))->getFileName();
-		} catch (ReflectionException $e) {
+		} catch (ReflectionException $e) { // @codeCoverageIgnoreStart the class of an installed macro or extension exists
 			return 'unreflectable';
-		}
+		} // @codeCoverageIgnoreEnd
 
 		if ($fileName === false) {
-			return 'internal';
+			return 'internal'; // @codeCoverageIgnore a macro or extension class is never one of PHP's own
 		}
 
 		$hash = sha1_file($fileName);
@@ -631,9 +631,9 @@ final class HarvestedCustoms
 	{
 		try {
 			$fileName = (new ReflectionFunction(Closure::fromCallable($callable)))->getFileName();
-		} catch (Throwable $e) {
+		} catch (Throwable $e) { // @codeCoverageIgnoreStart a callable the engine accepted converts to a closure
 			return 'unreflectable';
-		}
+		} // @codeCoverageIgnoreEnd
 
 		if ($fileName === false) {
 			return 'internal';
@@ -703,7 +703,7 @@ final class HarvestedCustoms
 			return get_class($callable) . '::__invoke';
 		}
 
-		return 'unknown';
+		return 'unknown'; // @codeCoverageIgnore a callable is an array, a string or an object
 	}
 
 }

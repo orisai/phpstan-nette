@@ -180,9 +180,9 @@ final class TemplateTypeCustoms
 	{
 		try {
 			$stmts = $this->phpParser->parseFile($file);
-		} catch (Throwable $e) {
+		} catch (Throwable $e) { // @codeCoverageIgnoreStart the file declares a loaded class, so it parses
 			return [];
-		}
+		} // @codeCoverageIgnoreEnd
 
 		$class = $this->findClassNode($stmts, $className);
 		if ($class === null) {

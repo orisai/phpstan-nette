@@ -236,7 +236,7 @@ final class ExtensionSourceSalt
 
 		$real = realpath($path);
 		if ($real === false) {
-			return false;
+			return false; // @codeCoverageIgnore only a directory removed since it was listed has no real path
 		}
 
 		if ($real === $this->realTmpDir || isset($this->realStorePaths[$real])) {
