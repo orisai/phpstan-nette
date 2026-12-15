@@ -40,6 +40,28 @@ final class EdgeFingerprintTest extends BaseTestCase
 		);
 	}
 
+	public function testSitesOfOneLineAndTargetSortByTagKindAndBlockWhateverTheirOrder(): void
+	{
+		$pairs = [
+			[$this->site('include', 'x', '', 1), $this->site('import', 'x', '', 1)],
+			[
+				$this->site('include', 'x', '', 1),
+				new IncludeTarget('include', IncludeTarget::KIND_STATIC_BLOCK, 'x', null, '', 1),
+			],
+			[
+				new IncludeTarget('include', IncludeTarget::KIND_STATIC_FILE, 'x.latte', 'x.latte', '', 1, 'a'),
+				new IncludeTarget('include', IncludeTarget::KIND_STATIC_FILE, 'x.latte', 'x.latte', '', 1, 'b'),
+			],
+		];
+
+		foreach ($pairs as [$a, $b]) {
+			self::assertSame(
+				EdgeFingerprint::compute([$a, $b], [], [], self::NoSlice),
+				EdgeFingerprint::compute([$b, $a], [], [], self::NoSlice),
+			);
+		}
+	}
+
 	public function testArgsSourceEditChangesFingerprint(): void
 	{
 		$before = EdgeFingerprint::compute(

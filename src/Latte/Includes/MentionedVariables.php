@@ -59,7 +59,7 @@ final class MentionedVariables
 			$names += $own;
 			foreach ($this->index->outgoingSites($current) as $site) {
 				if ($site->getKind() === IncludeTarget::KIND_DISCOVERY) {
-					continue;
+					continue; // @codeCoverageIgnore discovery edges are incoming only, never a template's own site
 				}
 
 				$target = $site->getResolvedPath();

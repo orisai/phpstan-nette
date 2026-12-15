@@ -7386,56 +7386,6 @@
 			"at": "src/Latte/Includes/ArgTyper.php:349-349"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ContextResolver::resolveContextsTracked#92c5f1702b",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/ContextResolver.php:200-200"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\DeclarationConsistencyChecker::checkBlocks#329d390196",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/DeclarationConsistencyChecker.php:113-113"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\DeclarationConsistencyChecker::checkFile#2c0a5d2cf8",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/DeclarationConsistencyChecker.php:69-69"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\EdgeFingerprint::compute#3b71082aec",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/EdgeFingerprint.php:45-45"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\EdgeFingerprint::compute#b537547e66",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/EdgeFingerprint.php:58-68"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\EdgeScope::inheritsScope#cb625727c2",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/EdgeScope.php:39-39"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\EdgeScope::overlay#dd0a8828e6",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/EdgeScope.php:109-109"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\MentionedVariables::forTemplate#9d60ac8461",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/MentionedVariables.php:62-62"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\MentionedVariables::forTemplate#cd3e33e6df",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/MentionedVariables.php:46-46"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\MentionedVariables::inSource#997c70a3f0",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/MentionedVariables.php:88-89"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\OrphanTemplates::certain#f47102219e",
 			"class": "missing-test",
 			"reason": "A template with an undefined variable in a project with `latte.discovery.enabled: false` (or a template outside the first-party paths), so the ignore extension asks isCertain() and gets false.",
@@ -7452,23 +7402,11 @@
 			"at": "src/Latte/Includes/OrphanTemplates.php:78-78"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ProviderAvailabilityChecker::recordSource#718bfc6046",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/ProviderAvailabilityChecker.php:229-231"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RenderTimeCustoms::aggregate#2a51792a6d",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/RenderTimeCustoms.php:414-414"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RenderTimeCustoms::recordSource#9fa5314c88",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/RenderTimeCustoms.php:487-489"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RenderTimeCustoms::registration#88e0e3e56e",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "The tip of an unknown {tag} whose renderer's tag set opens for another reason than an unreadable registration (stored or replaced template, renderer handed away or stored, an include, a dynamic name): a RenderTimeTagsSpawnTest case per reason asserting possiblyUnknownMacro with that tip",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Includes/RenderTimeCustoms.php:453-479"
 		},
 		{
@@ -7478,16 +7416,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Latte/Includes/RendererVariables.php:479-480"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TagArgument::constantKey#3f6767574d",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TagArgument.php:80-80"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TagArgument::constantKey#56c932bfd1",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TagArgument.php:72-72"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Parser\\LatteRoutingParser::parseFile#7330cec926",

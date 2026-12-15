@@ -197,7 +197,7 @@ final class ContextResolver
 
 			$includerAbsolute = $this->absoluteFor($includerRel);
 			if ($includerAbsolute === null) {
-				continue;
+				continue; // @codeCoverageIgnore a file edge comes from an analysed template
 			}
 
 			$includerResult = $this->resolveContextsTracked($includerRel);

@@ -69,7 +69,7 @@ final class TagArgument
 	{
 		$quote = $literal[0] ?? '';
 		if (strlen($literal) < 2 || substr($literal, -1) !== $quote) {
-			return null;
+			return null; // @codeCoverageIgnore the lexers pass a constant string token, quoted at both ends
 		}
 
 		$inner = substr($literal, 1, -1);

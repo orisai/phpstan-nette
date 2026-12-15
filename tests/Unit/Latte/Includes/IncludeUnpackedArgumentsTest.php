@@ -158,6 +158,18 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 		self::assertSame([], $this->diagnostics("{include 'part.latte', 'a' => 1}\n"));
 	}
 
+	public function testAnEscapingDoubleQuotedKeyIsReadAsPhpReadsIt(): void
+	{
+		self::assertSame([], $this->diagnostics("{include 'part.latte', \"\\x61\" => 1}\n"));
+		self::assertSame(
+			[
+				'1 orisai.nette.latte.includeTypeMismatch Variable $a provided as string does not match declared type int'
+				. " in 'part.latte'.",
+			],
+			$this->diagnostics("{include 'part.latte', \"\\x61\" => 'x'}\n"),
+		);
+	}
+
 	public function testKeyExpressionOfConstantStringTypeIsThatName(): void
 	{
 		self::assertSame([], $this->diagnostics("{include 'part.latte', (\$k = 'a') => 1}\n"));

@@ -62,7 +62,7 @@ final class EdgeFingerprint
 
 			$byResolvedPath = strcmp($a->getResolvedPath() ?? "\x00", $b->getResolvedPath() ?? "\x00");
 			if ($byResolvedPath !== 0) {
-				return $byResolvedPath;
+				return $byResolvedPath; // @codeCoverageIgnore the resolved path follows from the target, the kind and the file
 			}
 
 			return strcmp($a->getBlock() ?? "\x00", $b->getBlock() ?? "\x00");

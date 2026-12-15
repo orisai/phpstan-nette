@@ -66,7 +66,7 @@ final class DeclarationConsistencyChecker
 		$diagnostics = [];
 		foreach ($declarations->getHeaderVarTypes() as $name => $overrideType) {
 			if (!array_key_exists($name, $overrideLines)) {
-				continue;
+				continue; // @codeCoverageIgnore the scanners record a varType's line with its type
 			}
 
 			// A `mixed` property is indistinguishable from an untyped one, which has no native type to override.
@@ -110,7 +110,7 @@ final class DeclarationConsistencyChecker
 				}
 
 				if (!array_key_exists($varName, $lines)) {
-					continue;
+					continue; // @codeCoverageIgnore the extractors record a varType's line with its type
 				}
 
 				$diagnostics = array_merge(
