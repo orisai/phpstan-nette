@@ -2,14 +2,14 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
-use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedEdgesDto;
-use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedEdgesReadOnly;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormValuesMappedTypeRule;
 use PHPStan\Php\PhpVersion;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedEdgesDto;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedEdgesReadOnly;
 use function array_merge;
 
 /**
