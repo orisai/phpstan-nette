@@ -3,8 +3,11 @@
 // Runs Latte's discovery build of a config in a process of its own and prints, as JSON, the
 // files the renderers it linked read: argv[1] the config, argv[2] its tmpDir, argv[3] the analysed path, argv[4] a fault
 // of the build's forked workers ('kill' ends the worker computing argv[5], a unit of both steps), with the counts of the
-// build's work.
+// build's work (bodies entered and files' reader facts extracted in this process).
 
+use OriPhpstan\Nette\Component\Tracing\Events\EventAppendIndex;
+use OriPhpstan\Nette\Forms\Index\FileFactIndex;
+use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\PreAnalysisIndexBuilder;
@@ -49,6 +52,17 @@ $assembler = $container->getService('latteRenderFactsAssembler');
 assert($assembler instanceof RenderFactsAssembler);
 $bodiesEntered = $assembler->getBodiesEntered();
 
+$extracted = 0;
+foreach ([
+	'fileFactIndex' => FileFactIndex::class,
+	'latteMethodCallIndex' => MethodCallIndex::class,
+	'orisai.nette.component.eventAppends' => EventAppendIndex::class,
+] as $service => $class) {
+	$index = $container->getService($service);
+	assert($index instanceof $class);
+	$extracted += $index->getExtracted();
+}
+
 $store = $container->getService('latteDiscoveryStore');
 assert($store instanceof DiscoveryStore);
 $source = $container->getService('latteDiscoveryRecordSource');
@@ -68,4 +82,5 @@ echo json_encode([
 	'redone' => $runner->getRedone(),
 	'failures' => count($runner->getWorkerFailures()),
 	'bodiesEntered' => $bodiesEntered,
+	'extracted' => $extracted,
 ]);

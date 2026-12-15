@@ -222,9 +222,12 @@ The Latte discovery build (`PreAnalysisIndexBuilder`) computes ahead in workers:
 `PhpFactsCache::cached()` has no facts for it; below 16 pending units per worker (`UNITS_PER_WORKER`) nothing forks, so
 a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
 
-- Read-ahead workers fork before the `FirstPartyFileReader`s run, which the main process runs meanwhile in serial order
-  (`RegistrationIndex` primes the prefix of its universe, so it cannot be split per file); walk workers fork after the
-  read-ahead and inherit the primed index.
+- Read-ahead workers fork before the `FirstPartyFileReader`s run. A reader that is a `StoringFileReader` has its work
+  on each file (and on each template, where a lookup reads it) done by the workers too, queued before the units: they
+  store it, and the main process then runs the readers in serial order over the stored entries
+  (`RegistrationIndex::prime()` reads the prefix of its universe, so only its per-file entries are split; of two files
+  of one source the worker stores the first, as the priming would). Any other reader runs in the main process while
+  the workers do. Walk workers fork after the read-ahead and inherit the primed index.
 - The serial build then runs unchanged and reads every unit from the memo or the store; a unit a dead worker left
   uncomputed, or one with an empty read set (never stored), is computed there. Only the main process writes the store
   (`replaceWith()`).
@@ -238,6 +241,13 @@ a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
 Measured on `tools/profiling/generate.php 120 200 60 120 2000`, 8 processes: the first-run build falls from
 14.8–21.5 s to 7.4–9.4 s wall, main-process CPU from 14.0–20.4 s to 5.9–7.4 s, peak from 1,229 to 961 MB; cold and
 warm runs and findings are unchanged. Forking halves the first-run build without changing results.
+
+Before the readers' work went to the workers, the main process's serial pass was the read-ahead's critical path: on
+the benchmark application (8 processes, first run) the workers finished their units
+after 1.8 s and the pass after 7.3 s (`RegistrationFactsReader` 4.9 s, `MethodCallsReader` 2.1 s,
+`EventAppendsReader` 0.4 s; load 42). With the readers' work in the workers the read-ahead takes 2.6 s instead of
+7.2 s, the main process's CPU in it 0.2 s instead of 7.1 s, the workers' 17.3 s instead of 8.6 s (load 24 and 34,
+interleaved), peak memory 947 instead of 1,062 MB; findings are unchanged.
 
 ### Pre-analysis without forks
 

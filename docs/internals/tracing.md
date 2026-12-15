@@ -128,7 +128,8 @@ opaque call for tracing (`ForeignParserTest`), never a body that adds nothing.
   `PhpFactsCache::rememberUnlessDeferred()`). Forms reads its registration facts in that pass
   (`RegistrationIndex::prime()`, the files of its universe in the order of the fold, so the first of two files of one
   source records the shared entry's dependencies as the fold does) and writes its per-file entries also when nothing
-  folds. Each reader keeps what it takes under its own keys and salts. A file no renderer reads is parsed once, and
+  folds. Each reader keeps what it takes under its own keys and salts; a `StoringFileReader`'s work on a file the
+  forked build's workers do ahead and store ([performance.md](performance.md#parallel-pre-analysis-build)). A file no renderer reads is parsed once, and
   nothing is parsed twice while the kept files hold the project (`DiscoveryBuildParseCountTest`).
 - `OneParsePerFileTest` asserts that a corpus Forms and the Latte tracing both read is parsed at most once per parser,
   PHPStan's analysis included; `SharedParseParityTest` pins that the wired summaries compute the same render facts as

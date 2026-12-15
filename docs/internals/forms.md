@@ -1582,7 +1582,8 @@ keep that complete across files:
 (`Index\FileFactIndex::factsFor()`). The main process's Latte discovery build reads them in its pass over the first-party
 files ([tracing.md](tracing.md), parses) through `RegistrationFactsReader` and `RegistrationIndex::prime()`, in the
 fold's order, from the parse the pass holds; a file the pass does not reach (a `.latte` of the universe) is read by the
-fold. At the end of the pass the main process builds the index (`RegistrationFactsReader::finish()`,
+fold. Where the build forks, its workers store the entries first (`RegistrationIndex::store()`, of two files of one
+source only the first), so the pass reads them. At the end of the pass the main process builds the index (`RegistrationFactsReader::finish()`,
 `RegistrationIndex::prepare()`) reusing the priming's content hashes: a forked worker inherits it, a spawned one hashes
 the universe for the manifest and reads the fold the main process kept under it (`RegistrationIndexSpawnTest`).
 

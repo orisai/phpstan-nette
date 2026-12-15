@@ -2,9 +2,10 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Callers;
 
-use OriPhpstan\Trace\Support\FirstPartyFileReader;
+use OriPhpstan\Nette\Support\StoringFileReader;
+use function substr;
 
-final class MethodCallsReader implements FirstPartyFileReader
+final class MethodCallsReader implements StoringFileReader
 {
 
 	private MethodCallIndex $index;
@@ -17,6 +18,13 @@ final class MethodCallsReader implements FirstPartyFileReader
 	public function read(string $file): void
 	{
 		$this->index->prime($file);
+	}
+
+	public function store(string $file): void
+	{
+		if (substr($file, -4) === '.php') {
+			$this->index->prime($file);
+		}
 	}
 
 	public function finish(): void

@@ -72,6 +72,9 @@ class RegistrationIndex implements FingerprintValidator
 	/** @var list<string>|null */
 	private ?array $unprimed = null;
 
+	/** @var array<string, string>|null content hash => the first file of the universe with it */
+	private ?array $firstOfSource = null;
+
 	private int $primed = 0;
 
 	/**
@@ -191,6 +194,29 @@ class RegistrationIndex implements FingerprintValidator
 		while ($this->primed < $count && strcmp($this->unprimed[$this->primed], $file) <= 0) {
 			$next = $this->unprimed[$this->primed++];
 			$this->facts->factsFor($next, $this->contentHash($next));
+		}
+	}
+
+	/**
+	 * Stores the facts of one file of the universe, for prime() in the process that forked this one to read; of two
+	 * files of one source only the first in the fold's order, the one prime() computes it for.
+	 */
+	public function store(string $file): void
+	{
+		if ($this->built) {
+			return;
+		}
+
+		if ($this->firstOfSource === null) {
+			$this->firstOfSource = [];
+			foreach ($this->unprimed ??= $this->enumerateUniverse() as $universeFile) {
+				$this->firstOfSource[self::contentHash($universeFile)] ??= $universeFile;
+			}
+		}
+
+		$hash = self::contentHash($file);
+		if (($this->firstOfSource[$hash] ?? null) === $file) {
+			$this->facts->factsFor($file, $hash);
 		}
 	}
 

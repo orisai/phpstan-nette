@@ -28,6 +28,8 @@ final class FileFactIndex
 
 	private ?PhpVersion $phpVersion;
 
+	private int $extracted = 0;
+
 	public function __construct(
 		FormShapeCache $cache,
 		Parser $parser,
@@ -40,6 +42,14 @@ final class FileFactIndex
 		$this->recognizer = $recognizer;
 		// Null only in direct unit construction, which never shares a cache directory across PHP versions.
 		$this->phpVersion = $phpVersion;
+	}
+
+	/**
+	 * How many files' facts this process extracted rather than read from the store.
+	 */
+	public function getExtracted(): int
+	{
+		return $this->extracted;
 	}
 
 	/**
@@ -86,6 +96,7 @@ final class FileFactIndex
 	 */
 	private function extractFacts(string $file): array
 	{
+		$this->extracted++;
 		$ast = $this->parseFile($file);
 
 		$functions = [];

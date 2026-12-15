@@ -61,12 +61,14 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		[$serial, $serialCounts] = $this->build(self::CONFIG, $path, 1);
 		self::assertSame(0, $serialCounts['forks']);
 		self::assertGreaterThan(0, $serialCounts['bodiesEntered']);
+		self::assertGreaterThan(0, $serialCounts['extracted']);
 
 		foreach ([2, 5] as $workers) {
 			[$parallel, $counts] = $this->build(self::CONFIG, $path, $workers);
 			self::assertSame($workers * 2, $counts['forks'], 'the read-ahead and the walks each fork every worker');
 			self::assertSame(0, $counts['failures']);
 			self::assertSame(0, $counts['bodiesEntered'], 'the main process walks nothing the workers walked');
+			self::assertSame(0, $counts['extracted'], 'the main process reads what the workers extracted of the files');
 			self::assertSame($serialCounts['linked'], $counts['linked']);
 			self::assertSameStores($serial, $parallel);
 		}
@@ -132,7 +134,7 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 	}
 
 	/**
-	 * @return array{array<string, array{string, list<string>}>, array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int}}
+	 * @return array{array<string, array{string, list<string>}>, array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int}}
 	 */
 	private function build(
 		string $config,
@@ -171,13 +173,14 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		$result = Json::decode($process->getOutput(), Json::FORCE_ARRAY);
 		self::assertIsArray($result);
 
-		/** @var array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int} $counts */
+		/** @var array{linked: int, forks: int, redone: int, failures: int, bodiesEntered: int, extracted: int} $counts */
 		$counts = [
 			'linked' => $result['linked'],
 			'forks' => $result['forks'],
 			'redone' => $result['redone'],
 			'failures' => $result['failures'],
 			'bodiesEntered' => $result['bodiesEntered'],
+			'extracted' => $result['extracted'],
 		];
 
 		return [self::stores($tmpDir), $counts];

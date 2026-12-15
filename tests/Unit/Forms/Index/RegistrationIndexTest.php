@@ -89,6 +89,34 @@ final class RegistrationIndexTest extends BaseTestCase
 		self::assertSame([], $index->passThroughEdgesInto(self::NS . '\Alpha', 'nonExistent', 0));
 	}
 
+	public function testAWorkerStoresTheFactsOfTheFirstFileOfASourceForThePrimingToRead(): void
+	{
+		$dir = $this->makeDir();
+		$first = $this->write($dir, 'Alpha.php', $this->alphaFixture());
+		$copy = $this->write($dir, 'AlphaCopy.php', $this->alphaFixture());
+		$other = $this->write($dir, 'Beta.php', $this->betaFixture());
+		$store = $this->makeDir();
+
+		$workerFacts = new FileFactIndex(new FormShapeCache($store), $this->parser(), new RegistrationRecognizer());
+		$worker = new RegistrationIndex([$dir], $this->finder(), $workerFacts);
+		$worker->store($copy);
+		self::assertSame(0, $workerFacts->getExtracted(), 'the copy is stored under the first file of its source');
+		$worker->store($first);
+		$worker->store($other);
+		self::assertSame(2, $workerFacts->getExtracted());
+
+		$mainFacts = new FileFactIndex(new FormShapeCache($store), $this->parser(), new RegistrationRecognizer());
+		$main = new RegistrationIndex([$dir], $this->finder(), $mainFacts);
+		$main->prime($other);
+		self::assertSame(0, $mainFacts->getExtracted(), 'the priming reads every file of the universe from the store');
+		self::assertCount(1, $main->handlerSites(self::NS . '\Beta', 'paymentSucceeded', 0));
+
+		FileSystem::write($other, $this->betaFixture() . "\n// changed\n");
+		$changed = new FileFactIndex(new FormShapeCache($store), $this->parser(), new RegistrationRecognizer());
+		(new RegistrationIndex([$dir], $this->finder(), $changed))->prime($other);
+		self::assertSame(1, $changed->getExtracted(), 'a changed file is extracted again');
+	}
+
 	public function testTraitDeclaredRegistrationReKeysToUsingClassTransitively(): void
 	{
 		$dir = $this->makeDir();

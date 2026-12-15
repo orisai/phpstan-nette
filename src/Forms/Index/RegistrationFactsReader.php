@@ -2,9 +2,9 @@
 
 namespace OriPhpstan\Nette\Forms\Index;
 
-use OriPhpstan\Trace\Support\FirstPartyFileReader;
+use OriPhpstan\Nette\Support\StoringFileReader;
 
-final class RegistrationFactsReader implements FirstPartyFileReader
+final class RegistrationFactsReader implements StoringFileReader
 {
 
 	private bool $enabled;
@@ -21,6 +21,13 @@ final class RegistrationFactsReader implements FirstPartyFileReader
 	{
 		if ($this->enabled) {
 			$this->index->prime($file);
+		}
+	}
+
+	public function store(string $file): void
+	{
+		if ($this->enabled) {
+			$this->index->store($file);
 		}
 	}
 

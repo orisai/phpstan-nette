@@ -120,6 +120,8 @@ final class MethodCallIndex
 	/** @var array<string, string> */
 	private array $values = [];
 
+	private int $extracted = 0;
+
 	/**
 	 * @param list<string> $paths
 	 */
@@ -142,6 +144,14 @@ final class MethodCallIndex
 		$this->configured = $configured;
 		$this->identity = self::FORMAT_VERSION . '|' . ($codeVersion ?? LatteCodeVersion::get()) . '|'
 			. ($phpVersion === null ? '' : $phpVersion->getVersionId());
+	}
+
+	/**
+	 * How many files' facts this process extracted rather than read from the store.
+	 */
+	public function getExtracted(): int
+	{
+		return $this->extracted;
 	}
 
 	public function prime(string $file): void
@@ -303,6 +313,7 @@ final class MethodCallIndex
 		$stored = $this->cache->load($key, $variableKey);
 		if (!is_array($stored)) {
 			$stored = substr($file, -6) === '.latte' ? self::templateFacts($code) : $this->extract($file);
+			$this->extracted++;
 			$this->cache->save($key, $variableKey, $stored);
 		}
 

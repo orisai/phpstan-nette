@@ -163,7 +163,7 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 ## Performance
 
 - **Hash each file once per run** — `RegistrationIndex::contentHash()`, `DependencyRecorder::hash()`, `ComponentAddIndex` (`sha1_file`) and `SubclassUniverse` hash the same files again. Where to start: `src/Forms/Index/RegistrationIndex.php` `contentHash()` (line 562), `src/Forms/Cache/DependencyRecorder.php`, `src/Component/Adds/ComponentAddIndex.php` line 364; use the shared `orisai.trace.fileHashes` service.
-- **Split the forked build's readers and record value dependencies exactly per lookup** — the forked pre-analysis build primes whole indexes. Where to start: `RegistrationIndex` priming, the realpath-normalised stub paths of `ResolvedAppendStore`, `ForkedRunner`.
+- **Record the forked build's value dependencies exactly per lookup** — the forked pre-analysis build primes whole indexes. Where to start: `RegistrationIndex` priming, the realpath-normalised stub paths of `ResolvedAppendStore`.
 - **Per-process memo of traced bodies** — at most about 2 % of a first run; the design and what the core must offer are in [performance.md](performance.md#reuse-of-traced-bodies).
 - **A merged owner walk** — at most 1.1 % of a first run ([performance.md](performance.md#reuse-of-traced-bodies)).
 - **Model `Replicator\Container` from `@orisai-nette-form-replicator` tags** — the body models are hand-written per package; tags would let a user's own replicator be modelled. Where to start: `models/KdybyReplicatorContainer.php`, `NetteBodyModels`.

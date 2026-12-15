@@ -77,6 +77,8 @@ final class EventAppendIndex
 	/** @var array<string, list<EventAppend>>|null */
 	private ?array $byEvent = null;
 
+	private int $extracted = 0;
+
 	/**
 	 * @param list<string> $paths
 	 */
@@ -95,6 +97,14 @@ final class EventAppendIndex
 		$this->cache = $cache;
 		$this->identity = self::FORMAT_VERSION . '|' . ($codeVersion ?? ComponentTracingCodeVersion::get()) . '|'
 			. ($phpVersion === null ? '' : $phpVersion->getVersionId());
+	}
+
+	/**
+	 * How many files' facts this process extracted rather than read from the store.
+	 */
+	public function getExtracted(): int
+	{
+		return $this->extracted;
 	}
 
 	/**
@@ -143,6 +153,7 @@ final class EventAppendIndex
 		$stored = $this->cache->load($key, $variableKey);
 		if (!is_array($stored)) {
 			$stored = [];
+			$this->extracted++;
 			foreach ($this->extract($file) as $append) {
 				$stored[] = $append->toArray();
 			}

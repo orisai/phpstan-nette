@@ -6,6 +6,7 @@ use Nette\Utils\Finder;
 use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyJudge;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\OrphanTemplates;
+use OriPhpstan\Nette\Support\StoringFileReader;
 use OriPhpstan\Trace\Support\FirstPartyFileReader;
 use OriPhpstan\Trace\Support\ForkedRunner;
 use OriPhpstan\Trace\Support\SpawnedJob;
@@ -23,6 +24,7 @@ use function is_file;
 use function is_readable;
 use function ksort;
 use function sort;
+use function substr;
 use function substr_compare;
 use const SORT_STRING;
 
@@ -40,6 +42,9 @@ final class PreAnalysisIndexBuilder
 	private const NON_RENDERING_UNITS_PER_SPAWNED_WORKER = 128;
 
 	private const WALKED_UNITS_PER_SPAWNED_WORKER = 32;
+
+	/** Marks a job storing the readers' facts of a file, which no unit name starts with. */
+	private const STORE_JOB = "\0";
 
 	/** @var list<string> */
 	private array $paths;
@@ -234,7 +239,8 @@ final class PreAnalysisIndexBuilder
 
 	/**
 	 * Forked or spawned workers compute and store the facts of the units the store does not answer, for the serial
-	 * build to read; this process runs the readers of the files meanwhile.
+	 * build to read; this process runs the readers of the files meanwhile, the storing ones after forked workers stored
+	 * their work.
 	 *
 	 * @param list<string> $units
 	 * @param list<string>|null $readerFiles
@@ -267,12 +273,34 @@ final class PreAnalysisIndexBuilder
 				return null;
 			}
 
+			[$storing, $others] = $this->storingReaders();
+			$stored = [];
+			if ($readerFiles !== null && $storing !== []) {
+				$stored = self::storeJobs([...$readerFiles, ...$this->templateFiles()]);
+				$meanwhile = function () use ($readerFiles, $others): void {
+					$this->readAll($readerFiles, $others);
+				};
+			}
+
 			$results = $forked->run(
-				$pending,
-				static fn (string $unit) => $job->run(PreAnalysisFactsJob::job($kind, $unit)),
+				[...$stored, ...$pending],
+				static function (string $unit) use ($job, $kind, $storing) {
+					if ($unit[0] !== self::STORE_JOB) {
+						return $job->run(PreAnalysisFactsJob::job($kind, $unit));
+					}
+
+					foreach ($storing as $reader) {
+						$reader->store(substr($unit, 1));
+					}
+
+					return null;
+				},
 				$workers,
 				$meanwhile,
 			);
+			if ($stored !== []) {
+				$this->readAll($readerFiles, $storing);
+			}
 		} else {
 			$workers = $spawned->workersFor(
 				count($pending),
@@ -295,9 +323,9 @@ final class PreAnalysisIndexBuilder
 		}
 
 		$rendering = [];
-		foreach (array_values($results) as $index => $hasFacts) {
-			if ($hasFacts === false) {
-				$rendering[$pending[$index]] = true;
+		foreach ($pending as $index => $unit) {
+			if (($forked !== null ? $results[$unit] : $results[$index]) === false) {
+				$rendering[$unit] = true;
 			}
 		}
 
@@ -305,13 +333,58 @@ final class PreAnalysisIndexBuilder
 	}
 
 	/**
-	 * @param list<string> $files
+	 * The readers whose work on a file a worker can do, and the others.
+	 *
+	 * @return array{list<StoringFileReader>, list<FirstPartyFileReader>}
 	 */
-	private function readAll(array $files): void
+	private function storingReaders(): array
+	{
+		$storing = [];
+		$others = [];
+		foreach ($this->readers as $reader) {
+			if ($reader instanceof StoringFileReader) {
+				$storing[] = $reader;
+			} else {
+				$others[] = $reader;
+			}
+		}
+
+		return [$storing, $others];
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function templateFiles(): array
+	{
+		$files = [];
+		foreach ($this->universe->files() as $file) {
+			if (!$this->isExcluded($file)) {
+				$files[] = $file;
+			}
+		}
+
+		return $files;
+	}
+
+	/**
+	 * @param list<string> $files
+	 * @return list<string>
+	 */
+	private static function storeJobs(array $files): array
+	{
+		return array_map(static fn (string $file): string => self::STORE_JOB . $file, $files);
+	}
+
+	/**
+	 * @param list<string> $files
+	 * @param list<FirstPartyFileReader>|null $readers null for every reader
+	 */
+	private function readAll(array $files, ?array $readers = null): void
 	{
 		sort($files);
 		foreach ($files as $file) {
-			foreach ($this->readers as $reader) {
+			foreach ($readers ?? $this->readers as $reader) {
 				$reader->read($file);
 			}
 		}
