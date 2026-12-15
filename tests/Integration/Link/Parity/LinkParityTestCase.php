@@ -10,6 +10,7 @@ use Nette\Application\UI\Presenter;
 use Nette\Http;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\SourcePresenter;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\PresenterFactory;
 use Throwable;
 use function get_class;
@@ -79,6 +80,14 @@ abstract class LinkParityTestCase extends BaseTestCase
 	protected function source(array $params = [], int $invalidLinkMode = Presenter::InvalidLinkException): SourcePresenter
 	{
 		return $this->current(new SourcePresenter(), 'Source', $params, null, $invalidLinkMode);
+	}
+
+	protected static function requireApplication(string $constraint): void
+	{
+		$reason = InstalledVersionsGuard::unmetReason('nette/application', $constraint);
+		if ($reason !== null) {
+			self::markTestSkipped($reason);
+		}
 	}
 
 	/**
