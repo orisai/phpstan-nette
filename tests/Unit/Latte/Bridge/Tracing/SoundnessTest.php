@@ -7,6 +7,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\CallableValuesControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\CatchesControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ConditionsControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\DeepCarriersControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FinallyControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallableControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\FirstClassCallablePresenter;
@@ -155,6 +156,21 @@ final class SoundnessTest extends PHPStanTestCase
 			$class . '::renderPlain() Soundness/t.latte: ',
 			$class . '::renderVariableVariable() Soundness/t.latte: ' . $open('stored'),
 		], $this->described(ScopeReachControl::class));
+	}
+
+	/**
+	 * A template held however deep in arrays or choices opens where it is stored or handed to an unread call.
+	 */
+	public function testADeeplyNestedTemplateOpensWhereItLeavesTheTrace(): void
+	{
+		$open = static fn (string $reason): string => '; open: filter:' . $reason . ', function:' . $reason
+			. ', tag:' . $reason . ', variable:' . $reason;
+		$class = DeepCarriersControl::class;
+		self::assertSame([
+			$class . '::renderHandedDeep() Soundness/t.latte: ' . $open('unread call'),
+			$class . '::renderStoredDeep() Soundness/t.latte: ' . $open('stored'),
+			$class . '::renderStoredShallow() Soundness/t.latte: ' . $open('stored'),
+		], $this->described($class));
 	}
 
 	/**

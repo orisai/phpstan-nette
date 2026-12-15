@@ -2553,12 +2553,8 @@ final class TemplateEffects
 	 *
 	 * @return list<string>
 	 */
-	private function carriers(Expr $expr, Frame $frame, PathState $state, int $depth = 0): array
+	private function carriers(Expr $expr, Frame $frame, PathState $state): array
 	{
-		if ($depth > 8) {
-			return [];
-		}
-
 		if ($expr instanceof Array_) {
 			if (
 				count($expr->items) === 2
@@ -2571,7 +2567,7 @@ final class TemplateEffects
 
 			$found = [];
 			foreach ($expr->items as $item) {
-				$found = array_merge($found, $this->carriers($item->value, $frame, $state, $depth + 1));
+				$found = array_merge($found, $this->carriers($item->value, $frame, $state));
 			}
 
 			return array_values(array_unique($found));
@@ -2579,41 +2575,36 @@ final class TemplateEffects
 
 		if ($expr instanceof Expr\Ternary) {
 			return array_values(array_unique(array_merge(
-				$expr->if === null ? $this->carriers($expr->cond, $frame, $state, $depth + 1) : $this->carriers(
-					$expr->if,
-					$frame,
-					$state,
-					$depth + 1,
-				),
-				$this->carriers($expr->else, $frame, $state, $depth + 1),
+				$this->carriers($expr->if ?? $expr->cond, $frame, $state),
+				$this->carriers($expr->else, $frame, $state),
 			)));
 		}
 
 		if ($expr instanceof BinaryOp\Coalesce) {
 			return array_values(array_unique(array_merge(
-				$this->carriers($expr->left, $frame, $state, $depth + 1),
-				$this->carriers($expr->right, $frame, $state, $depth + 1),
+				$this->carriers($expr->left, $frame, $state),
+				$this->carriers($expr->right, $frame, $state),
 			)));
 		}
 
 		if ($expr instanceof Expr\Match_) {
 			$found = [];
 			foreach ($expr->arms as $arm) {
-				$found = array_merge($found, $this->carriers($arm->body, $frame, $state, $depth + 1));
+				$found = array_merge($found, $this->carriers($arm->body, $frame, $state));
 			}
 
 			return array_values(array_unique($found));
 		}
 
 		if ($expr instanceof Assign || $expr instanceof Expr\AssignRef) {
-			return $this->carriers($expr->expr, $frame, $state, $depth + 1);
+			return $this->carriers($expr->expr, $frame, $state);
 		}
 
 		if ($expr instanceof Closure) {
 			$found = [];
 			foreach ($expr->uses as $use) {
 				if ($use->byRef) {
-					$found = array_merge($found, $this->carriers($use->var, $frame, $state, $depth + 1));
+					$found = array_merge($found, $this->carriers($use->var, $frame, $state));
 				}
 			}
 
