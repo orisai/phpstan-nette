@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
 use Nette\Forms\Form;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Control\BasicFormControl;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
-use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\Support\EnumRuleCaseWithoutValue;
+use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\Support\EnumRuleCaseWithoutValue;
 use function PHPStan\dumpType;
 
 /**
