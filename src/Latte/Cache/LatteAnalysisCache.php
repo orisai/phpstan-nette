@@ -221,7 +221,7 @@ final class LatteAnalysisCache
 
 		$matches = glob($baseDirectory . '/v*', GLOB_ONLYDIR);
 		if ($matches === false) {
-			return;
+			return; // @codeCoverageIgnore glob fails only on a read error of an existing directory
 		}
 
 		foreach ($matches as $directory) {

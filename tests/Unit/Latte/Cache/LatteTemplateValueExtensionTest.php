@@ -4,15 +4,19 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Cache;
 
 use Nette\Neon\Neon;
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Configuration\Configuration;
+use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteResultCacheMeta;
 use OriPhpstan\Nette\Latte\Cache\LatteTemplateValueExtension;
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
+use OriPhpstan\Nette\Latte\Configuration\LatteConfigurationCheck;
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 use OriPhpstan\Nette\Latte\Customs\EngineSource;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use PHPStan\Analyser\ResultCache\ResultCacheMetaExtension;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
@@ -57,6 +61,25 @@ final class LatteTemplateValueExtensionTest extends BaseTestCase
 
 		self::assertSame('disabled', $extension->getValue(LatteTemplateValueExtension::neighbourhoodKey('a.latte')));
 		self::assertSame('disabled', $extension->getValue(LatteTemplateValueExtension::HARVEST));
+	}
+
+	public function testAnInvalidConfigurationAnswersAConstant(): void
+	{
+		$config = TestGuard::defaults();
+		$config['latte']['enabled'] = false;
+		$config['latte']['narrowing']['enabled'] = true;
+		$guard = new ConfigurationGuard(
+			new Configuration($config),
+			[new LatteConfigurationCheck(['php', 'latte'], NetteInstalledVersions::get())],
+		);
+		$extension = new LatteTemplateValueExtension($guard, $this->neighbourhood([$this->dir()]));
+
+		self::assertSame('invalid', $extension->getValue(LatteTemplateValueExtension::HARVEST));
+	}
+
+	public function testAnUnknownKeyAnswersAConstant(): void
+	{
+		self::assertSame('unknown', $this->extensionFor([$this->dir()], true)->getValue('no such key'));
 	}
 
 	/**

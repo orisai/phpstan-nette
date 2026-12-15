@@ -65,9 +65,9 @@ final class LatteRenderFactsValueExtension implements ResultCacheValueExtension
 				$className,
 				static fn (): PhpRenderFacts => $walk->factsFor($className),
 			);
-		} catch (Throwable $e) {
+		} catch (Throwable $e) { // @codeCoverageIgnoreStart a crash of the render walk, no known input throws
 			return 'unavailable:' . get_class($e);
-		}
+		} // @codeCoverageIgnoreEnd
 
 		if (!$siteless) {
 			return $facts->getCanonicalHash();

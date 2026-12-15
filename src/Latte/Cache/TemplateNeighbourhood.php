@@ -242,7 +242,7 @@ final class TemplateNeighbourhood
 
 			foreach ($neighbours as $neighbour) {
 				if (!isset($templates[$neighbour])) {
-					continue;
+					continue; // @codeCoverageIgnore the edge index names analysed templates only
 				}
 
 				$adjacent[$template][$neighbour] = true;

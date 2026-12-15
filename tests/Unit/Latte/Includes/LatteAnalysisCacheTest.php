@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Includes;
 
 use FilesystemIterator;
+use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
@@ -13,8 +14,12 @@ use SplFileInfo;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function array_unique;
+use function chmod;
 use function dirname;
 use function glob;
+use function is_file;
+use function is_readable;
+use function sha1;
 use function sha1_file;
 use function strlen;
 use function substr;
@@ -242,6 +247,112 @@ final class LatteAnalysisCacheTest extends BaseTestCase
 
 		self::assertSame(['from' => 'content'], $viaContent);
 		$cache->clear();
+	}
+
+	public function testACorruptEntryIsComputedAgain(): void
+	{
+		$dir = TempDirectory::path('latte-cache-test');
+		$cache = new LatteAnalysisCache($dir, 'testv1');
+		FileSystem::write($dir . '/vtestv1/' . sha1('content|node1|hash1') . '.ser', 'not serialized');
+
+		self::assertNull($cache->readContentAddressed('hash1', 'node1'));
+		self::assertSame(
+			['v' => 1],
+			$cache->rememberContentAddressed('hash1', 'node1', static fn (): array => ['v' => 1]),
+		);
+		self::assertSame(['v' => 1], $cache->readContentAddressed('hash1', 'node1'));
+	}
+
+	public function testAnUnreadableEntryIsAMiss(): void
+	{
+		$dir = TempDirectory::path('latte-cache-test');
+		$cache = new LatteAnalysisCache($dir, 'testv1');
+		$cache->writeContentAddressed('hash1', 'node1', ['v' => 1]);
+		$file = $dir . '/vtestv1/' . sha1('content|node1|hash1') . '.ser';
+		chmod($file, 0000);
+		try {
+			if (is_readable($file)) {
+				self::markTestSkipped('the process reads a file without read permission');
+			}
+
+			self::assertNull($cache->readContentAddressed('hash1', 'node1'));
+		} finally {
+			chmod($file, 0600);
+		}
+	}
+
+	public function testAValueSerializationRefusesIsNotKept(): void
+	{
+		$dir = TempDirectory::path('latte-cache-test');
+		$cache = new LatteAnalysisCache($dir, 'testv1');
+
+		$cache->writeContentAddressed('hash1', 'node1', ['closure' => static fn (): int => 1]);
+
+		self::assertNull($cache->readContentAddressed('hash1', 'node1'));
+	}
+
+	public function testAnUnwritableDirectoryComputesEveryTime(): void
+	{
+		$dir = TempDirectory::path('latte-cache-test');
+		FileSystem::write($dir, 'a file where the cache directory belongs');
+		$cache = new LatteAnalysisCache($dir, 'testv1');
+		$calls = 0;
+		$compute = static function () use (&$calls): array {
+			$calls++;
+
+			return ['v' => $calls];
+		};
+
+		self::assertSame(['v' => 1], $cache->rememberByManifest('k', 'm', $compute));
+		self::assertSame(['v' => 2], $cache->rememberByManifest('k', 'm', $compute));
+	}
+
+	public function testAnUnopenableLockAndAnOccupiedEntryPathStillAnswer(): void
+	{
+		$dir = TempDirectory::path('latte-cache-test');
+		$cache = new LatteAnalysisCache($dir, 'testv1');
+		$key = sha1('manifest|k|m');
+		FileSystem::createDir($dir . '/vtestv1/' . $key . '.lock');
+		FileSystem::write($dir . '/vtestv1/' . $key . '.ser/occupied', '');
+		$calls = 0;
+		$compute = static function () use (&$calls): array {
+			$calls++;
+
+			return ['v' => $calls];
+		};
+
+		self::assertSame(['v' => 1], $cache->rememberByManifest('k', 'm', $compute));
+		self::assertSame(['v' => 2], $cache->rememberByManifest('k', 'm', $compute));
+		self::assertSame([], glob($dir . '/vtestv1/*.tmp'), 'the temporary file of a failed rename is removed');
+	}
+
+	public function testTheMainProcessDropsOtherCodeVersions(): void
+	{
+		$dir = TempDirectory::path('latte-cache-test');
+		FileSystem::write($dir . '/vold/entry.ser', '');
+
+		$cache = new LatteAnalysisCache($dir, 'vnew');
+		$cache->clear();
+
+		self::assertDirectoryDoesNotExist($dir . '/vold');
+	}
+
+	public function testAnUndeletableOtherVersionIsLeftInPlace(): void
+	{
+		$dir = TempDirectory::path('latte-cache-test');
+		FileSystem::write($dir . '/vold/locked/entry.ser', '');
+		chmod($dir . '/vold/locked', 0500);
+		try {
+			new LatteAnalysisCache($dir, 'vnew');
+
+			if (!is_file($dir . '/vold/locked/entry.ser')) {
+				self::markTestSkipped('the process deletes from a directory without write permission');
+			}
+
+			self::assertFileExists($dir . '/vold/locked/entry.ser');
+		} finally {
+			chmod($dir . '/vold/locked', 0700);
+		}
 	}
 
 	/**
