@@ -18,13 +18,14 @@ use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\FilterHelpers;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\ProcessParamsQualificationFixture;
 use function strtolower;
 
 /**
  * The table over the installed Latte's stock filters: Latte\Runtime\Filters on Latte 2, CoreExtension's
  * Latte\Essential\Filters on Latte 3.
+ *
+ * @method static string magicFilter(string $s = '')
  */
 final class FilterTableTest extends BaseTestCase
 {
@@ -222,7 +223,15 @@ final class FilterTableTest extends BaseTestCase
 	/** An invokable object an extension registers has no method a template can reference: known, untyped. */
 	public function testInvokableObjectOfAnExtensionHarvestIsKnownButUntyped(): void
 	{
-		$harvested = new HarvestedCustoms(['invoked' => new FilterHelpers()], [], [], [], [], [], [new stdClass()]);
+		$invokable = new class {
+
+			public function __invoke(string $s = ''): string
+			{
+				return $s;
+			}
+
+		};
+		$harvested = new HarvestedCustoms(['invoked' => $invokable], [], [], [], [], [], [new stdClass()]);
 
 		self::assertSame([Helpers::class, 'untypedFilter', false], self::table($harvested)->resolve('invoked'));
 	}

@@ -6,12 +6,16 @@ use OriPhpstan\Nette\Latte\Rule\PathVariableIgnoreExtension;
 use OriPhpstan\Nette\Latte\Rule\PathVariableRule;
 use OriPhpstan\Nette\Latte\Runtime\PathVariables;
 use PhpParser\Node\Expr\Variable;
+use PHPStan\Analyser\CollectedDataEmitter;
+use PHPStan\Analyser\DependencyTracker;
+use PHPStan\Analyser\NodeCallbackInvoker;
 use PHPStan\Analyser\Scope;
 use PHPStan\TrinaryLogic;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\Type;
 use PHPUnit\Framework\MockObject\Stub;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 
 final class PathVariableRuleTest extends BaseTestCase
 {
@@ -35,10 +39,13 @@ final class PathVariableRuleTest extends BaseTestCase
 		));
 	}
 
+	/**
+	 * @return Scope&CollectedDataEmitter&DependencyTracker&NodeCallbackInvoker
+	 */
 	private function maybeDefinedScope(string $file): Scope
 	{
-		/** @var Scope&Stub $scope */
-		$scope = $this->createStub(Scope::class);
+		/** @var TrackingScope&Stub $scope */
+		$scope = $this->createStub(TrackingScope::class);
 		$scope->method('getFile')->willReturn($file);
 		$scope->method('isInExpressionAssign')->willReturn(false);
 		$scope->method('isUndefinedExpressionAllowed')->willReturn(false);

@@ -17,6 +17,9 @@ use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\ProcessParamsQualificationFixture;
 use function strtolower;
 
+/**
+ * @method static int magicFunction(int $n = 0)
+ */
 final class FunctionTableTest extends BaseTestCase
 {
 
