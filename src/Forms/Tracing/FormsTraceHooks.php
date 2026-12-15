@@ -67,6 +67,7 @@ use function count;
 use function explode;
 use function in_array;
 use function is_a;
+use function is_int;
 use function is_string;
 use function max;
 use function strlen;
@@ -1412,7 +1413,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 	/**
 	 * The values `setDefaults()`/`setValues()` write: each key of a literal array the controls it names, a nested array
-	 * a container's; a value of unknown structure every control below the container.
+	 * a container's; a value of unknown structure or with a key that is no literal every control below the container.
 	 */
 	private function writtenValues(
 		FormsTraceState $domain,
@@ -1429,16 +1430,29 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 					$domain = $this->writtenValues($domain, $id, null, $frame);
 				}
 			}
+		$next = 0;
 
 			return $domain;
 		}
 
 		foreach ($values->items as $item) {
-			if (!$item->key instanceof String_) {
-				continue;
+			if ($item->key === null) {
+				$name = $item->unpack ? null : $next;
+			} else {
+				$key = $this->literals->of($item->key, $frame);
+				$keys = $key === null ? [] : $key->toArrayKey()->getConstantScalarValues();
+				$name = count($keys) === 1 && (is_int($keys[0]) || is_string($keys[0])) ? $keys[0] : null;
 			}
 
-			foreach ($tree->held($container, $item->key->value) as $id => $_) {
+			if ($name === null) {
+				return $this->writtenValues($domain, $container, null, $frame);
+			}
+
+			if (is_int($name)) {
+				$next = max($next, $name + 1);
+			}
+
+			foreach ($tree->held($container, (string) $name) as $id => $_) {
 				if ($item->value instanceof Array_ && $tree->tracks($id)) {
 					$domain = $this->writtenValues($domain, $id, $item->value, $frame);
 

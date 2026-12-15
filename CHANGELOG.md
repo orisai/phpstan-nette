@@ -172,7 +172,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   closed project, is that class too, as the component tree answers, a form
   kept in an array literal and read back by key, destructured or returned to a call destructuring it stays in sight, a
   value written by `setDefaults()`/`setValues()`/`setDefaultValue()`/`setValue()` that is no literal reads back as
-  PHPStan's type of it, and a Kdyby replicator keeps its own children through Kdyby's own code, a name its own children
+  PHPStan's type of it (an array's int and list keys naming their controls, a key that is no literal writing every
+  control below the container), and a Kdyby replicator keeps its own children through Kdyby's own code, a name its own children
   lack is a row it creates (never a missing component), and an `addDynamic()` override declaring a subclass creates it; a form held in a property
   (`$this->form`) is what the methods binding it leave there with what the class's other methods reading it may add, a
   container class's own form (`$this['x']` of a form whose constructor adds `x`) and a form a first-party method
