@@ -30,7 +30,7 @@ final class LatteConventionNameCollectorTest extends RuleTestCase
 
 	/**
 	 * The other setFile shapes of the fixture are no bare-name writes: a full path, an empty name, a non-constant
-	 * argument.
+	 * argument, an unpacked one.
 	 */
 	public function testCollectsTheReceiverClassAndTheBareNameOnly(): void
 	{

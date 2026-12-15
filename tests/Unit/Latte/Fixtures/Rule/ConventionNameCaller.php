@@ -19,6 +19,9 @@ class ConventionNameCaller
 		// Neither an empty name nor a non-constant one derives anything.
 		$other->setFile('');
 		$other->setFile($dynamic);
+
+		// An unpacked argument is no written name.
+		$other->setFile(...['uploadAgreement']);
 	}
 
 }

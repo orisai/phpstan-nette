@@ -8713,11 +8713,6 @@
 			"at": "src/Latte/Reflection/LatteTemplateSourceLocator.php:148-163"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteConventionNameCollector::processNode#7e43375f3f",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteConventionNameCollector.php:61-61"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpCustoms#2fd3a1a22f",
 			"class": "missing-test",
 			"reason": "LatteDebugDumpRuleTest: dumpLatteCustoms() with a harvester whose filter-name scan of the universe fails (an unreadable template under the universe) prints 'loader filters: not asked, as the analysed templates could not be scanned for filter names'",
