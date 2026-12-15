@@ -36,7 +36,6 @@ use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassMemberAccessAnswerer;
 use PHPStan\Reflection\ClassReflection;
-use PHPStan\Reflection\NamespaceAnswerer;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ConditionalType;
 use PHPStan\Type\ConditionalTypeForParameter;
@@ -333,12 +332,15 @@ final class HandlerEnds
 		}
 
 		if ($expr instanceof FuncCall && $expr->name instanceof Name) {
-			$namespace = $scope instanceof NamespaceAnswerer ? $scope : null;
-			if (!$this->reflectionProvider->hasFunction($expr->name, $namespace)) {
+			$name = $expr->name;
+			$namespaced = $name->getAttribute('namespacedName');
+			if ($namespaced instanceof Name && $this->reflectionProvider->hasFunction($namespaced, null)) {
+				$name = $namespaced;
+			} elseif (!$this->reflectionProvider->hasFunction($name, null)) {
 				return false;
 			}
 
-			foreach ($this->reflectionProvider->getFunction($expr->name, $namespace)->getVariants() as $variant) {
+			foreach ($this->reflectionProvider->getFunction($name, null)->getVariants() as $variant) {
 				if (!self::isNever($variant->getReturnType())) {
 					return false;
 				}
