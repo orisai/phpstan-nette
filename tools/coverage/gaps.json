@@ -8552,16 +8552,6 @@
 			"at": "src/Latte/Declarations/TemplateClassProperties.php:234-234"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Forms\\ExistenceGuard::covers#d0e2f24408",
-			"class": "unclassified",
-			"at": "src/Latte/Forms/ExistenceGuard.php:81-81"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Forms\\ExistenceGuard::pathOf#596b07a4cb",
-			"class": "unclassified",
-			"at": "src/Latte/Forms/ExistenceGuard.php:52-52"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ArgTyper::callReturn#5a07a7888f",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/ArgTyper.php:440-440"
