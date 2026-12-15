@@ -8916,18 +8916,11 @@
 			"at": "src/Latte/Includes/TemplateTypeChecker.php:474-474"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Parser\\LatteRoutingParser::declarationsFor#9d661dda0c",
-			"class": "unclassified",
-			"at": "src/Latte/Parser/LatteRoutingParser.php:384-385"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Parser\\LatteRoutingParser::markedAsApi#d22ce2b5a4",
-			"class": "unclassified",
-			"at": "src/Latte/Parser/LatteRoutingParser.php:468-468"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Parser\\LatteRoutingParser::parseFile#7330cec926",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "Re-entrant parse of the file being parsed: LatteRoutingParserTest with a pipeline whose process() reflects the template class being compiled (a {templateType} or {varType} naming the compiled LatteTpl_ class of the same file), expects the in-progress compiled source parsed (or [] before compile ends) instead of a recursion",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Parser/LatteRoutingParser.php:157-161"
 		},
 		{
@@ -10137,7 +10130,10 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Reflection\\LatteTemplateSourceLocator::locateIdentifiersByType#c5fe05ac67",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "LatteTemplateSourceLocatorTest: an enabled locator over a universe of one template, the repository built from the PHPStan container (OptimizedSingleFileSourceLocator is final), locateIdentifiersByType(class) returns the one compiled template class, [] for a function identifier and when disabled",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Latte/Reflection/LatteTemplateSourceLocator.php:148-163"
 		},
 		{

@@ -381,8 +381,8 @@ final class LatteRoutingParser implements Parser
 
 		try {
 			$source = FileSystem::read($this->projectRoot . '/' . $relativePath);
-		} catch (IOException $e) {
-			return $this->declarationsCache[$relativePath] = null;
+		} catch (IOException $e) { // @codeCoverageIgnore a template the edge index saw vanishing during the analysis
+			return $this->declarationsCache[$relativePath] = null; // @codeCoverageIgnore a template the edge index saw vanishing during the analysis
 		}
 
 		return $this->declarationsCache[$relativePath] = $this->adapterAccessor->get()
@@ -465,7 +465,7 @@ final class LatteRoutingParser implements Parser
 				&& $node->name->toString() === $className,
 		);
 		if (!$class instanceof Stmt\Class_) {
-			return $stmts;
+			return $stmts; // @codeCoverageIgnore the compiled code and the stand-in of a failed compile declare the class
 		}
 
 		$doc = $class->getDocComment();
