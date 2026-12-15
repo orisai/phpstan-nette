@@ -1,0 +1,7 @@
+includes:
+	- ../../../../%env.COMPOSER_VENDOR_DIR%/phpstan/phpstan-nette/extension.neon
+	- ../../../../tests/extension.neon
+
+parameters:
+	customRulesetUsed: true
+	netteServiceLocatorDynamicReturnType: false

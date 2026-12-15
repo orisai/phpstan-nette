@@ -58,7 +58,7 @@ final class TagCallRule implements Rule
 		}
 
 		if ($node->isPartialFunctionApplication()) {
-			return [];
+			return []; // @codeCoverageIgnore PHPStan hands a placeholder call to MethodCallableNode rules
 		}
 
 		$receiverType = $scope->getType($node->var);

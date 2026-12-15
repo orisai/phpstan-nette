@@ -2994,16 +2994,6 @@
 			"at": "src/Dic/Metadata/ContainerMetadataFactory.php:108-108"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\MultiContainerRegistry::getResolvedServiceMethodName#21ca414d05",
-			"class": "unclassified",
-			"at": "src/Dic/Metadata/MultiContainerRegistry.php:200-200"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\MultiContainerRegistry::getResolvedServiceMethodName#51ce75b041",
-			"class": "unclassified",
-			"at": "src/Dic/Metadata/MultiContainerRegistry.php:193-193"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\MultiContainerRegistry::opened#033a24df2f",
 			"class": "unclassified",
 			"at": "src/Dic/Metadata/MultiContainerRegistry.php:467-467"
@@ -3014,154 +3004,17 @@
 			"at": "src/Dic/Metadata/ParameterTypeWidener.php:62-66"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Dic\\Rule\\ServiceNameCallRule::processNode#a76a99c130",
-			"class": "unclassified",
-			"at": "src/Dic/Rule/ServiceNameCallRule.php:69-69"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Rule\\ServiceNameCallRule::processNode#a76a99c130~2",
-			"class": "unclassified",
-			"at": "src/Dic/Rule/ServiceNameCallRule.php:75-75"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Rule\\ServiceNameCallRule::processNode#a76a99c130~3",
-			"class": "unclassified",
-			"at": "src/Dic/Rule/ServiceNameCallRule.php:89-89"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Rule\\TagCallRule::processNode#9add5cbbf9",
-			"class": "unclassified",
-			"at": "src/Dic/Rule/TagCallRule.php:61-61"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Rule\\TagCallRule::processNode#9add5cbbf9~2",
-			"class": "unclassified",
-			"at": "src/Dic/Rule/TagCallRule.php:67-67"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Rule\\TagCallRule::processNode#9add5cbbf9~3",
-			"class": "unclassified",
-			"at": "src/Dic/Rule/TagCallRule.php:81-81"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Rule\\TypeLookupCallRule::processNode#027c31dcac",
-			"class": "unclassified",
-			"at": "src/Dic/Rule/TypeLookupCallRule.php:64-64"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Rule\\TypeLookupCallRule::processNode#027c31dcac~2",
-			"class": "unclassified",
-			"at": "src/Dic/Rule/TypeLookupCallRule.php:70-70"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Rule\\TypeLookupCallRule::processNode#027c31dcac~3",
-			"class": "unclassified",
-			"at": "src/Dic/Rule/TypeLookupCallRule.php:84-84"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\FindByTagReturnTypeExtension::getTypeFromMethodCall#df0a5e2f94",
-			"class": "unclassified",
-			"at": "src/Dic/Type/FindByTagReturnTypeExtension.php:64-64"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\FindByTypeReturnTypeExtension::getTypeFromMethodCall#24466e6dcc",
-			"class": "unclassified",
-			"at": "src/Dic/Type/FindByTypeReturnTypeExtension.php:60-60"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\FindByTypeReturnTypeExtension::getTypeFromMethodCall#24466e6dcc~2",
-			"class": "unclassified",
-			"at": "src/Dic/Type/FindByTypeReturnTypeExtension.php:67-67"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\FindByTypeReturnTypeExtension::getTypeFromMethodCall#24466e6dcc~3",
-			"class": "unclassified",
-			"at": "src/Dic/Type/FindByTypeReturnTypeExtension.php:72-72"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\GetParametersReturnTypeExtension::getTypeFromMethodCall#6821e23238",
-			"class": "unclassified",
-			"at": "src/Dic/Type/GetParametersReturnTypeExtension.php:48-48"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\GetParametersReturnTypeExtension::getTypeFromMethodCall#6821e23238~2",
-			"class": "unclassified",
-			"at": "src/Dic/Type/GetParametersReturnTypeExtension.php:65-65"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\GetParametersReturnTypeExtension::getTypeFromMethodCall#6821e23238~3",
-			"class": "unclassified",
-			"at": "src/Dic/Type/GetParametersReturnTypeExtension.php:76-76"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Dic\\Type\\GetServiceTypeReturnTypeExtension::getTypeFromMethodCall#70d50d48ca",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A DicTypeInferenceTest fixture on nette/di 3.1 (php74 profile) with fixture-container-loader-restricted.php: getServiceType('imported') of the unexported imported service keeps the native string type.",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Dic/Type/GetServiceTypeReturnTypeExtension.php:61-61"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Dic\\Type\\GetServiceTypeReturnTypeExtension::getTypeFromMethodCall#70d50d48ca~2",
 			"class": "unclassified",
 			"at": "src/Dic/Type/GetServiceTypeReturnTypeExtension.php:74-74"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\GetServiceTypeReturnTypeExtension::getTypeFromMethodCall#70d50d48ca~3",
-			"class": "unclassified",
-			"at": "src/Dic/Type/GetServiceTypeReturnTypeExtension.php:83-83"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\HasServiceReturnTypeExtension::getTypeFromMethodCall#8a7f64a850",
-			"class": "unclassified",
-			"at": "src/Dic/Type/HasServiceReturnTypeExtension.php:58-58"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\HasServiceTypeSpecifyingExtension::specifyTypes#25d3b442eb",
-			"class": "unclassified",
-			"at": "src/Dic/Type/HasServiceTypeSpecifyingExtension.php:83-83"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\HasServiceTypeSpecifyingExtension::specifyTypes#25d3b442eb~2",
-			"class": "unclassified",
-			"at": "src/Dic/Type/HasServiceTypeSpecifyingExtension.php:97-97"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\HasServiceTypeSpecifyingExtension::specifyTypes#d288532134",
-			"class": "unclassified",
-			"at": "src/Dic/Type/HasServiceTypeSpecifyingExtension.php:102-103"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\ParametersPropertyTypeExtension::getType#377a026f95",
-			"class": "unclassified",
-			"at": "src/Dic/Type/ParametersPropertyTypeExtension.php:47-47"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\ParametersPropertyTypeExtension::getType#377a026f95~2",
-			"class": "unclassified",
-			"at": "src/Dic/Type/ParametersPropertyTypeExtension.php:52-52"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\PsrContainerGetReturnTypeExtension::getTypeFromMethodCall#39b8f719b5",
-			"class": "unclassified",
-			"at": "src/Dic/Type/PsrContainerGetReturnTypeExtension.php:56-56"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\PsrContainerGetReturnTypeExtension::serviceType#f1c5e42d15",
-			"class": "unclassified",
-			"at": "src/Dic/Type/PsrContainerGetReturnTypeExtension.php:86-86"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\ServiceReturnTypeExtension::getTypeFromMethodCall#ead315be2e",
-			"class": "unclassified",
-			"at": "src/Dic/Type/ServiceReturnTypeExtension.php:66-66"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\TypeLookupReturnTypeExtension::getTypeFromMethodCall#9b54a309ac",
-			"class": "unclassified",
-			"at": "src/Dic/Type/TypeLookupReturnTypeExtension.php:53-53"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\TypeLookupReturnTypeExtension::isUniquelyAutowiredEverywhere#ff6b4f5438",
-			"class": "unclassified",
-			"at": "src/Dic/Type/TypeLookupReturnTypeExtension.php:115-115"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::classTracker#f940265362",

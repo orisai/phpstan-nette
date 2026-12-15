@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Dic\Type\Fixtures\TypeInference\Nette32;
 
 use Nette\Bridges\DIPsr\PsrContainer;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\AlphaOnlyService;
+use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\DuplicateService;
 use Tests\OriPhpstan\Nette\Unit\Dic\Fixtures\App\SetupService;
 use function PHPStan\Testing\assertType;
 
@@ -17,4 +18,6 @@ function (PsrContainer $container, string $dynamicName): void {
 	);
 	assertType('object', $container->get('nonexistent'));
 	assertType('object', $container->get($dynamicName));
+	assertType('object', $container->get(DuplicateService::class));
+	assertType('object', $container->get());
 };

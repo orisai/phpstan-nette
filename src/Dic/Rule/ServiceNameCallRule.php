@@ -66,7 +66,7 @@ final class ServiceNameCallRule implements Rule
 		$recursiveAliases = self::Methods[$method];
 
 		if ($node->isPartialFunctionApplication()) {
-			return [];
+			return []; // @codeCoverageIgnore PHPStan hands a placeholder call to MethodCallableNode rules
 		}
 
 		$receiverType = $scope->getType($node->var);

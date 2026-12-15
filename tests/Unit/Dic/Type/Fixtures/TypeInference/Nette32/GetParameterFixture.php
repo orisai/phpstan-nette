@@ -13,4 +13,6 @@ function (Container $container, string $dynamicName, bool $flag): void {
 	assertType('string', $container->getParameter('alphaOnlyParam'));
 	assertType('mixed', $container->getParameter('dynamicOrUnknown'));
 	assertType('mixed', $container->getParameter($dynamicName));
+	assertType('mixed', $container->getParameter());
+	assertType('mixed', $container->getParameter($flag ? 'intParam' : 'dynamicOrUnknown'));
 };

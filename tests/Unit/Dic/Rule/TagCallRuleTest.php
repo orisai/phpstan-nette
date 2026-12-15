@@ -49,6 +49,11 @@ final class TagCallRuleTest extends RuleTestCase
 		]);
 	}
 
+	public function testBailOuts(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/BailOutFixture.php'], []);
+	}
+
 	public function testReceiverClasses(): void
 	{
 		$this->analyse([FixtureContainerFactory::receiverFixture(__DIR__ . '/Fixtures/ReceiverClassFixture.php.tpl')], [

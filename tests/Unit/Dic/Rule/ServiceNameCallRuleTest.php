@@ -78,6 +78,13 @@ final class ServiceNameCallRuleTest extends RuleTestCase
 		]);
 	}
 
+	public function testBailOuts(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/BailOutFixture.php'], [
+			['Service \'\' is not registered in any analysed container (alpha, beta).', 20],
+		]);
+	}
+
 	public function testReceiverClasses(): void
 	{
 		$this->analyse([FixtureContainerFactory::receiverFixture(__DIR__ . '/Fixtures/ReceiverClassFixture.php.tpl')], [
