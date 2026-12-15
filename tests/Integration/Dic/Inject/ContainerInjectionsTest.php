@@ -141,7 +141,14 @@ PHP);
 			$compiler->addConfig($config);
 		}, $key);
 
-		return new $class();
+		return self::container(new $class());
+	}
+
+	private static function container(object $container): Container
+	{
+		assert($container instanceof Container);
+
+		return $container;
 	}
 
 	/**
