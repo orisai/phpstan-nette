@@ -3425,21 +3425,6 @@
 			"at": "src/Forms/Rule/FormReadJudge.php:244-244"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValueReadRule::flagsUnknown#13ab618cd7",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValueReadRule.php:254-254"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValueReadRule::mayStayUninitialized#2dac7c0ba7",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValueReadRule.php:309-309"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValueReadRule::unknownField#2110c5bb9a",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValueReadRule.php:278-278"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesAssertRule::buildErrors#2c4a4d9ae3",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/FormValuesAssertRule.php:39-39"
@@ -3448,36 +3433,6 @@
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesDescriber::describeUntracked#2b9ae76963",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/FormValuesDescriber.php:50-50"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesMappedTypeRule::enumConverted#ab328e1587",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValuesMappedTypeRule.php:639-639"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesMappedTypeRule::fieldTypeErrors#1a25c91c14",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValuesMappedTypeRule.php:536-536"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesMappedTypeRule::isValidated#c36a9581e3",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValuesMappedTypeRule.php:171-171"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesMappedTypeRule::singleCustomClass#37cae28aa2",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValuesMappedTypeRule.php:557-557"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesMappedTypeRule::typeMismatch#7e14c32fd0",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValuesMappedTypeRule.php:584-584"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValuesMappedTypeRule::validatePropertyMapping#9544932ea0",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormValuesMappedTypeRule.php:358-365"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\GuardedClonePendingJudgement::judge#4d1942497a",

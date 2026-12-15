@@ -118,10 +118,23 @@ final class InferenceValueReadRuleTest extends InferenceRuleTest
 	{
 		$tip = 'The control is added on some paths only. Read it inside isset() or ??, or after a condition checking it.';
 		$this->analyse([__DIR__ . '/Fixtures/Rule/GuardedValueReadEdges.php'], [
-			["Form field 'city' may be missing from the values: reading it warns and gives null.", 27, $tip],
-			["Form field 'sometimes' may be missing from the values: reading it warns and gives null.", 43, $tip],
-			["Form field 'sometimes' may be missing from the values: reading it warns and gives null.", 65, $tip],
-			["Form field 'sometimes' may be missing from the values: reading it warns and gives null.", 83, $tip],
+			["Form field 'city' may be missing from the values: reading it warns and gives null.", 28, $tip],
+			["Form field 'sometimes' may be missing from the values: reading it warns and gives null.", 44, $tip],
+			["Form field 'sometimes' may be missing from the values: reading it warns and gives null.", 66, $tip],
+			["Form field 'sometimes' may be missing from the values: reading it warns and gives null.", 84, $tip],
+			[
+				"Form field 'nope' may be missing from the values: reading it warns and gives null.",
+				92,
+				'The form may have fields the analysis does not know, its shape is opened by: registered_outside_factory.'
+					. ' Read it inside isset() or ??, or after a condition checking it.',
+			],
+			[
+				"Form field 'other' may be missing from the values: reading it warns and gives null.",
+				94,
+				'The control exists here, but the analysis does not know whether it is disabled, omitted or out of a'
+					. ' validation scope: the form shape is opened by: registered_outside_factory.'
+					. ' Read it inside isset() or ??, or after a condition checking it.',
+			],
 		]);
 	}
 

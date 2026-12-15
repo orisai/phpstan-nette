@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedEdgesDto;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedEdgesReadOnly;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormValuesMappedTypeRule;
 use PHPStan\Php\PhpVersion;
@@ -231,6 +233,20 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 				],
 			],
 		);
+	}
+
+	public function testMappedTypeEdges(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/MappedTypeEdges.php'], [
+			[
+				'Form field when has value type string, which is not accepted by property when of mapped type ' . MappedEdgesDto::class . ' (DateTimeImmutable|null).',
+				25,
+			],
+			[
+				'Form field name maps to read-only property ' . MappedEdgesReadOnly::class . '::$name, which Nette cannot write after construction.',
+				36,
+			],
+		]);
 	}
 
 }

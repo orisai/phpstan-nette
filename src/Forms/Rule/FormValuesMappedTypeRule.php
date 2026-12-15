@@ -533,7 +533,7 @@ final class FormValuesMappedTypeRule implements Rule
 		if ($slot !== null && !$slot->isOmitted()) {
 			$fieldType = $slot->isTypeOpaque() ? new MixedType() : $slot->getFilledValueType();
 		} else {
-			$fieldType = FormValuesProjector::member($shape, $name, true);
+			$fieldType = FormValuesProjector::member($shape, $name, true); // @codeCoverageIgnore every field name is a container's, a replicator's or a kept slot's
 		}
 
 		$mismatch = $this->typeMismatch($name, $fieldType, $targetType, $nativeType, $dtoName, $targetKind);
