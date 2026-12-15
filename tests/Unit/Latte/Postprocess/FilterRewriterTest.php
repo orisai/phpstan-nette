@@ -2,14 +2,18 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Postprocess;
 
+use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\TemplateTypeCustoms;
 use OriPhpstan\Nette\Latte\Postprocess\FilterRewriter;
 use OriPhpstan\Nette\Latte\Postprocess\FilterTable;
 use OriPhpstan\Nette\Latte\Postprocess\FunctionTable;
+use OriPhpstan\Nette\Latte\Postprocess\RenderTimeCallableSet;
+use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use OriPhpstan\Nette\Latte\Version\ShapeFamily;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -17,8 +21,10 @@ use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Param;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\VariadicPlaceholder;
 use PHPStan\Parser\Parser;
 use PHPStan\Php\PhpVersion;
 use PHPStan\Testing\PHPStanTestCase;
@@ -26,6 +32,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\EliminatorRun;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\ProcessParamsQualificationFixture;
+use function str_repeat;
 
 final class FilterRewriterTest extends BaseTestCase
 {
@@ -108,6 +115,150 @@ final class FilterRewriterTest extends BaseTestCase
 			$diagnostics[0]->getMessage() . ' | ' . $diagnostics[0]->getTip(),
 		);
 		self::assertSame(3, $diagnostics[0]->getLatteLine());
+	}
+
+	/**
+	 * @dataProvider provideOpenReasons
+	 */
+	public function testUnknownFilterIsPossiblyUnknownWhenARendererLeavesTheFiltersOpen(
+		string $reason,
+		string $tip
+	): void
+	{
+		$diagnostics = self::rewriter()->rewrite(
+			[$this->filtersAccessorExpression('definitelyNotAFilter', 3)],
+			self::filterTable(),
+			self::functionTable(),
+			null,
+			null,
+			new RenderTimeCallableSet(
+				[],
+				[['class' => 'ArticleControl', 'method' => 'render', 'reason' => $reason]],
+				false,
+			),
+		);
+
+		self::assertCount(1, $diagnostics);
+		self::assertSame(FilterRewriter::POSSIBLY_UNKNOWN_FILTER, $diagnostics[0]->getIdentifier());
+		self::assertSame(
+			"Latte filter 'definitelyNotAFilter' might not exist. | Its renderer ArticleControl $tip in render, so the"
+			. ' filters of this template are not known completely.',
+			$diagnostics[0]->getMessage() . ' | ' . $diagnostics[0]->getTip(),
+		);
+	}
+
+	/**
+	 * @return iterable<string, array{string, string}>
+	 */
+	public function provideOpenReasons(): iterable
+	{
+		yield 'loader' => [CallableFact::OPEN_LOADER, 'adds a filter loader'];
+		yield 'unreadable' => [CallableFact::OPEN_UNREADABLE, 'adds an extension it cannot read'];
+		yield 'include' => [CallableFact::OPEN_INCLUDE, 'includes a file the trace does not follow'];
+		yield 'unread call' => [CallableFact::OPEN_UNREAD_CALL, 'hands the template to code the trace does not read'];
+		yield 'stored' => [CallableFact::OPEN_STORED, 'stores the template where the trace does not follow it'];
+		yield 'renderer in unread call' => [
+			CallableFact::OPEN_RENDERER_UNREAD_CALL,
+			'hands itself to code the trace does not read',
+		];
+
+		yield 'renderer stored' => [CallableFact::OPEN_RENDERER_STORED, 'stores itself where the trace does not follow it'];
+		yield 'replaced' => [
+			CallableFact::OPEN_REPLACED,
+			'replaces its template with one the trace does not follow',
+		];
+
+		yield 'unattributed' => [CallableFact::OPEN_UNATTRIBUTED, 'renders a template the trace does not see created'];
+		yield 'dynamic name' => [CallableFact::OPEN_DYNAMIC_NAME, 'registers filters with a dynamic name'];
+	}
+
+	/**
+	 * @dataProvider provideCallsOfOtherProperties
+	 */
+	public function testCallOfAPropertyOtherThanAFilterOrFunctionStays(string $code): void
+	{
+		$expression = self::parseExpression($code);
+		$call = $expression->expr;
+
+		$diagnostics = self::rewriter()->rewrite([$expression], self::filterTable(), self::functionTable());
+
+		self::assertSame([], $diagnostics);
+		self::assertSame($call, $expression->expr);
+		self::assertInstanceOf(FuncCall::class, $call);
+		self::assertInstanceOf(PropertyFetch::class, $call->name);
+	}
+
+	/**
+	 * @return iterable<string, array{string}>
+	 */
+	public function provideCallsOfOtherProperties(): iterable
+	{
+		yield 'dynamic property name' => ['($this->filters->{$name})($x);'];
+		yield 'fn of a variable' => ['($item->fn->clamp)($x);'];
+		yield 'fn of a dynamic property' => ['($this->{$name}->fn->clamp)($x);'];
+		yield 'fn of another property' => ['($this->local->fn->clamp)($x);'];
+	}
+
+	public function testFilterContentOfANameNotLiteralStays(): void
+	{
+		$expression = self::parseExpression('$this->filters->filterContent($name, $info, $s);');
+		$call = $expression->expr;
+
+		$diagnostics = self::rewriter()->rewrite([$expression], self::filterTable(), self::functionTable());
+
+		self::assertSame([], $diagnostics);
+		self::assertSame($call, $expression->expr);
+	}
+
+	public function testFilterTheRenderersRegisterDifferentlyIsCheckedAsEachOfItsCallables(): void
+	{
+		$stub = new Closure(['params' => [new Param(new Variable('value'))]]);
+		$renderTime = new RenderTimeCallableSet(
+			['shorten' => [Helpers::class, 'untypedFilter', false, true, null]],
+			[],
+			false,
+			null,
+			[],
+			[],
+			null,
+			['shorten' => [
+				[[self::class, 'fixtureFilterMethod', false, false, null], ['ArticleControl']],
+				[[self::class, 'fixtureFilterMethod', false, true, $stub], ['CommentControl']],
+			]],
+		);
+		$expression = self::parseExpression('($this->filters->shorten)(...);', 4);
+
+		self::rewriter()->rewrite(
+			[$expression],
+			self::filterTable(),
+			self::functionTable(),
+			null,
+			null,
+			$renderTime,
+		);
+
+		$oneOf = $expression->expr;
+		self::assertInstanceOf(StaticCall::class, $oneOf);
+		self::assertCount(2, $oneOf->args);
+		[$instance, $stubbed] = $oneOf->args;
+		self::assertInstanceOf(Arg::class, $instance);
+		self::assertInstanceOf(MethodCall::class, $instance->value);
+		self::assertInstanceOf(VariadicPlaceholder::class, $instance->value->args[0]);
+		self::assertSame(
+			['ArticleControl'],
+			$instance->value->getAttribute(FilterRewriter::VARIANT_RENDERERS_ATTRIBUTE),
+		);
+		self::assertInstanceOf(Arg::class, $stubbed);
+		self::assertInstanceOf(FuncCall::class, $stubbed->value);
+		self::assertInstanceOf(Closure::class, $stubbed->value->name);
+		self::assertNotSame($stub, $stubbed->value->name);
+		self::assertSame(4, $stubbed->value->name->getStartLine());
+		self::assertInstanceOf(VariadicPlaceholder::class, $stubbed->value->args[0]);
+	}
+
+	public static function fixtureFilterMethod(string $value): string
+	{
+		return $value;
 	}
 
 	/**
@@ -337,6 +488,16 @@ final class FilterRewriterTest extends BaseTestCase
 		self::assertInstanceOf(StaticCall::class, $call);
 
 		return $call;
+	}
+
+	private static function parseExpression(string $code, int $line = 1): Expression
+	{
+		/** @var Parser $parser */
+		$parser = PHPStanTestCase::getContainer()->getService('currentPhpVersionSimpleParser');
+		$stmts = $parser->parseString('<?php ' . str_repeat("\n", $line - 1) . $code);
+		self::assertInstanceOf(Expression::class, $stmts[0]);
+
+		return $stmts[0];
 	}
 
 	/** FilterRewriter reads the matched node's own start line, not the wrapping expression's. */
