@@ -52,7 +52,9 @@ final class ContainerUsageExtractor
 		}
 
 		if ($statements === null) {
+			// @codeCoverageIgnoreStart the throwing error handler never lets parse() return null
 			throw new LogicException(sprintf('Cannot parse compiled container file "%s".', $containerFile));
+			// @codeCoverageIgnoreEnd
 		}
 
 		$visitor = new ContainerUsageVisitor();

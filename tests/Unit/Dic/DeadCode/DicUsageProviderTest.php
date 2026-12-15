@@ -124,6 +124,17 @@ final class DicUsageProviderTest extends PHPStanTestCase
 		self::assertSame([], $questions->computations());
 	}
 
+	public function testAFailingLoaderIsLeftToTheAnalysisAskingForTheUsages(): void
+	{
+		$provider = self::provider(__DIR__ . '/missing-loader.php');
+		$provider->prepare();
+
+		self::assertSame(
+			'unavailable:LogicException',
+			(new DicUsageValueExtension($provider))->getValue(ChildService::class),
+		);
+	}
+
 	private static function provider(?string $loaderFile): DicUsageProvider
 	{
 		return new DicUsageProvider(

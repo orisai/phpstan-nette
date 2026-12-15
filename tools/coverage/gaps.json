@@ -2804,36 +2804,6 @@
 			"at": "src/DicTracing/ContainerEventHandlers.php:200-200"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Dic\\Cache\\ContainerValueExtension::answer#cba05b3768",
-			"class": "unclassified",
-			"at": "src/Dic/Cache/ContainerValueExtension.php:154-154"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Cache\\ContainerValueExtension::answer#ceb75fe91e",
-			"class": "unclassified",
-			"at": "src/Dic/Cache/ContainerValueExtension.php:93-93"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Cache\\ContainerValueExtension::getValue#dca9fe2bda",
-			"class": "unclassified",
-			"at": "src/Dic/Cache/ContainerValueExtension.php:58-59"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\DeadCode\\ContainerUsageExtractor::extract#4998093055",
-			"class": "unclassified",
-			"at": "src/Dic/DeadCode/ContainerUsageExtractor.php:55-55"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\DeadCode\\DicUsageProvider::prepare#20f3c93fce",
-			"class": "unclassified",
-			"at": "src/Dic/DeadCode/DicUsageProvider.php:75-75"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\DeadCode\\DicUsageValueExtension::getValue#2bcf84b24e",
-			"class": "unclassified",
-			"at": "src/Dic/DeadCode/DicUsageValueExtension.php:30-31"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Dic\\Inject\\ContainerInjections::indexOf#3fe5e01f31",
 			"class": "missing-test",
 			"reason": "In the php74 profile (nette/di 3.1), a ContainerInjectionsTest case with an inject: true factory whose interface declares create() by `@return InjectionTarget` only: the generated product without a return type is skipped and InjectionTarget answers as created by no container.",
@@ -2880,11 +2850,6 @@
 			"effort": "M",
 			"priority": 2,
 			"at": "src/Dic/Type/GetServiceTypeReturnTypeExtension.php:61-61"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Type\\GetServiceTypeReturnTypeExtension::getTypeFromMethodCall#70d50d48ca~2",
-			"class": "unclassified",
-			"at": "src/Dic/Type/GetServiceTypeReturnTypeExtension.php:74-74"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::classTracker#f940265362",

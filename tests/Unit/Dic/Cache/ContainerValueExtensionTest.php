@@ -130,6 +130,30 @@ final class ContainerValueExtensionTest extends PHPStanTestCase
 		);
 	}
 
+	public function testAnInvalidConfigurationAnswersAConstant(): void
+	{
+		$extension = $this->extension(__DIR__ . '/missing-loader.php');
+
+		self::assertSame(
+			'invalid',
+			$extension->getValue(ContainerValueExtension::key('getMergedParametersType', [[]])),
+		);
+	}
+
+	public function testAKeyNoQueryWroteHasAnAnswerOfItsOwn(): void
+	{
+		$extension = $this->extension(self::LoaderFile);
+		$answer = $extension->getValue(ContainerValueExtension::key('getTagExistence', ['alpha.tag', self::All]));
+
+		$malformed = $extension->getValue('["getTagExistence"]');
+		self::assertSame($malformed, $extension->getValue('{"query": 1}'));
+		self::assertNotSame($answer, $malformed);
+
+		$unknown = $extension->getValue(ContainerValueExtension::key('noSuchQuery', []));
+		self::assertNotSame($answer, $unknown);
+		self::assertNotSame($malformed, $unknown);
+	}
+
 	public function testKeysAreStoredAsTheyAre(): void
 	{
 		$extension = $this->extension(self::LoaderFile);
