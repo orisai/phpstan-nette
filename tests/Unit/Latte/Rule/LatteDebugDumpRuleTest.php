@@ -57,8 +57,8 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoverySetFileOpaque
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryTemplatesPathControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryVendorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DynamicViewPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\Filters\DumpedRenderContextControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\DumpedFilterControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\DumpedRenderContextControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\FilterHelpers;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixtureTemplatesPathControlBase;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\GetTemplateOnlySurfaceFixture;
@@ -776,26 +776,26 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\n" . DefaultTemplate::class . ' (phpdoc, happens)'
 				. "\n" . DefaultTemplate::class . ' (genericBinding, happens)'
 				. "\nassignments:"
-				. "\n\$footer: 'after' (happens) @ {$file}:33"
+				. "\n\$footer: 'after' (happens) @ {$file}:34"
 				. "\nsetFile targets: (none)"
 				. "\nrender sites:"
-				. "\n{$file}:30 (file: '$latte')"
-				. "\n{$file}:38 (file arg, non-literal)"
-				. "\nfilters: (open: unread call @ {$file}:29)"
-				. "\nlate: $email (happens) @ {$file}:31"
-				. "\nmail: $email (happens) @ {$file}:23"
-				. "\nshout: $email (maybe) @ {$file}:26"
-				. "\nfunctions: (open: unread call @ {$file}:29)"
-				. "\nlateFunction: $email (happens) @ {$file}:32"
-				. "\nmoney: $email (happens) @ {$file}:24"
+				. "\n{$file}:31 (file: '$latte')"
+				. "\n{$file}:39 (file arg, non-literal)"
+				. "\nfilters: (open: unread call @ {$file}:30)"
+				. "\nlate: $email (happens) @ {$file}:32"
+				. "\nmail: $email (happens) @ {$file}:24"
+				. "\nshout: $email (maybe) @ {$file}:27"
+				. "\nfunctions: (open: unread call @ {$file}:30)"
+				. "\nlateFunction: $email (happens) @ {$file}:33"
+				. "\nmoney: $email (happens) @ {$file}:25"
 				. "\nrender contexts:"
-				. "\n{$control}::renderFile() -> file unknown"
-				. "\n{$control}::render() -> 'Filters/dumped.latte'"
+				. "\n{$control}::render() -> 'EdgesModule/Filters/dumped.latte'"
 				. "\n  filters: mail, shout (maybe: conditionally in {$control}::render()), late (only after the render)"
 				. "\n  functions: money, lateFunction (only after the render)"
 				. "\n  variables: \$footer (only after the render)"
 				. "\n  open: filter unread call in {$control}::render(), function unread call in {$control}::render(),"
-				. " tag unread call in {$control}::render(), variable unread call in {$control}::render()",
+				. " tag unread call in {$control}::render(), variable unread call in {$control}::render()"
+				. "\n{$control}::renderFile() -> file unknown",
 				$errors[0]->getMessage(),
 			);
 		} finally {

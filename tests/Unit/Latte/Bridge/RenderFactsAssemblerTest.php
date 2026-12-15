@@ -55,11 +55,13 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ControlSetFilePhaseFix
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CycleHelperTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CycleTerminationPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DeadOverrideControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiamondLeftTrait;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiamondRightTrait;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiamondSharedTrait;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiamondTraitControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DynamicViewPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\DiamondLeftTrait;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\DiamondRightTrait;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\DiamondSharedTrait;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\DiamondTraitControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\InheritedConventionPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\LowercaseDispatchPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EnclosingFunctionControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FormCallbackViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\GenericBaseControlDescendantFixture;
@@ -69,7 +71,6 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\GetTemplateOnlySurface
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\HelperConditionalityPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\HelperFollowingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\HelperSetterTrait;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\InheritedConventionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LegacyBaseControlDescendantFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LexicalCallEntryPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LexicalScopeBaseFixture;
@@ -82,7 +83,6 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LiteralAssignmentTarge
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LocatedMailerLocator;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LocatedNotifier;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LoopBodyCertaintyPresenter;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\LowercaseDispatchPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\MailerLikeFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Menu\PlainMenuControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Menu\ProjectMenuControl;
