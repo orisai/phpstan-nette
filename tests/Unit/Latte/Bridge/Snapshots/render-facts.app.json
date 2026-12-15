@@ -3436,6 +3436,94 @@
         "lifecycleTraced": false,
         "unsentSetups": []
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiamondTraitControl": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [
+            {
+                "fileArgPresent": true,
+                "literalPath": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryBranch.latte",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiamondTraitControl.php",
+                    "line": 16
+                }
+            }
+        ],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiamondLeftTrait.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiamondRightTrait.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiamondSharedTrait.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiamondTraitControl.php"
+        ],
+        "templateClassCandidates": [],
+        "views": [],
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "": [
+                    {
+                        "path": "App/discoveryBranch.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryBranch.latte",
+                    "kind": "file",
+                    "result": true
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiamondTraitControl::render()",
+                "view": null,
+                "file": "App/discoveryBranch.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiamondTraitControl.php",
+                    "line": 16,
+                    "class": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiamondTraitControl"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": false,
+        "unsentSetups": []
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryAbstractViewPresenter": {
         "assignments": [],
         "setFileTargets": [],
@@ -7017,6 +7105,373 @@
         "functions": [],
         "openFunctionSites": [],
         "renderContexts": [],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryRenderedElsewherePresenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryOverwritten.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryRenderedElsewherePresenter.php",
+                    "line": 15
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryTwoTemplateTable.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryRenderedElsewherePresenter.php",
+                    "line": 16
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryOverwritten.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryRenderedElsewherePresenter.php",
+                    "line": 21
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "literal",
+                "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryBranch.latte",
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryRenderedElsewherePresenter.php",
+                    "line": 26
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "opaque",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryRenderedElsewherePresenter.php",
+                    "line": 27
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryRenderedElsewherePresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "alternative": {
+                "name": "alternative",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryRenderedElsewherePresenter.php",
+                        "line": 24
+                    }
+                ],
+                "sources": [
+                    "actionAlternative"
+                ]
+            },
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryRenderedElsewherePresenter.php",
+                        "line": 13
+                    }
+                ],
+                "sources": [
+                    "actionDefault"
+                ]
+            },
+            "other": {
+                "name": "other",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryRenderedElsewherePresenter.php",
+                        "line": 19
+                    }
+                ],
+                "sources": [
+                    "actionOther"
+                ]
+            }
+        },
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 15,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryOverwritten.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 16,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryTwoTemplateTable.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 21,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryOverwritten.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 26,
+                "argument": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryBranch.latte"
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 27,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "alternative": [
+                    {
+                        "path": "App/discoveryBranch.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/discoveryTwoTemplatePrimary.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ],
+                "default": [
+                    {
+                        "path": "App/discoveryOverwritten.latte",
+                        "exists": true,
+                        "chosen": false,
+                        "kind": "setFile"
+                    },
+                    {
+                        "path": "App/discoveryTwoTemplateTable.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ],
+                "other": [
+                    {
+                        "path": "App/discoveryOverwritten.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "setFile"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/DiscoveryRenderedElsewhere/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/DiscoveryRenderedElsewhere.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [
+                {
+                    "reason": "setFile argument is not statically resolvable",
+                    "line": 27
+                }
+            ],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryBranch.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryOverwritten.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryTwoTemplatePrimary.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryTwoTemplateTable.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRenderedElsewhere",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRenderedElsewhere.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRenderedElsewhere/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'other' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryRenderedElsewherePresenter",
+                "view": "other",
+                "file": "App/discoveryOverwritten.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "other"
+                },
+                "creations": []
+            },
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryRenderedElsewherePresenter",
+                "view": "default",
+                "file": "App/discoveryTwoTemplateTable.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": []
+            },
+            {
+                "label": "action 'alternative' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryRenderedElsewherePresenter",
+                "view": "alternative",
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [
+                    {
+                        "kind": "literal",
+                        "path": "App/discoveryBranch.latte"
+                    },
+                    {
+                        "kind": "literal",
+                        "path": "App/discoveryTwoTemplatePrimary.latte"
+                    }
+                ],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "alternative"
+                },
+                "creations": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
         "lifecycleTraced": true,
@@ -13377,6 +13832,269 @@
         "lifecycleTraced": true,
         "unsentSetups": []
     },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\InheritedConventionPresenter": {
+        "assignments": [],
+        "setFileTargets": [
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/InheritedConventionPresenter.php",
+                    "line": 13
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            },
+            {
+                "kind": "convention",
+                "path": null,
+                "certainty": "happens",
+                "site": {
+                    "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/InheritedConventionPresenter.php",
+                    "line": 18
+                },
+                "phase": "action",
+                "effectiveness": "yes"
+            }
+        ],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/InheritedConventionPresenter.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsideConventionPresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/InheritedConventionPresenter.php",
+                        "line": 11
+                    }
+                ],
+                "sources": [
+                    "actionDefault"
+                ]
+            },
+            "missing": {
+                "name": "missing",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/InheritedConventionPresenter.php",
+                        "line": 16
+                    }
+                ],
+                "sources": [
+                    "actionMissing"
+                ]
+            }
+        },
+        "mutations": [
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 13,
+                "argument": null
+            },
+            {
+                "kind": "setFile",
+                "phase": "action",
+                "effectiveness": "yes",
+                "line": 18,
+                "argument": null
+            }
+        ],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/discoveryBranch.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "convention"
+                    }
+                ],
+                "missing": []
+            },
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/InheritedConvention/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/InheritedConvention.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [
+                {
+                    "reason": "convention method missingPath is not resolvable on Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\InheritedConventionPresenter",
+                    "line": 18
+                }
+            ],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/discoveryBranch.latte",
+                    "kind": "file",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/InheritedConvention",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/InheritedConvention.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/InheritedConvention/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/InheritedConventionPresenter.php",
+                "line": 18,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\InheritedConventionPresenter::actionMissing()",
+                "reason": "renderer in unread call"
+            }
+        ],
+        "functions": [],
+        "openFunctionSites": [
+            {
+                "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/InheritedConventionPresenter.php",
+                "line": 18,
+                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\InheritedConventionPresenter::actionMissing()",
+                "reason": "renderer in unread call"
+            }
+        ],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\InheritedConventionPresenter",
+                "view": "default",
+                "file": "App/discoveryBranch.latte",
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": []
+            },
+            {
+                "label": "action 'missing' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\InheritedConventionPresenter",
+                "view": "missing",
+                "file": null,
+                "conventional": false,
+                "filters": [],
+                "functions": [],
+                "openings": [
+                    {
+                        "type": "filter",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\InheritedConventionPresenter::actionMissing()"
+                    },
+                    {
+                        "type": "function",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\InheritedConventionPresenter::actionMissing()"
+                    },
+                    {
+                        "type": "tag",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\InheritedConventionPresenter::actionMissing()"
+                    },
+                    {
+                        "type": "variable",
+                        "reason": "renderer in unread call",
+                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\InheritedConventionPresenter::actionMissing()"
+                    }
+                ],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "missing"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true,
+        "unsentSetups": []
+    },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\KnownTemplateIshFactory": {
         "assignments": [],
         "setFileTargets": [],
@@ -14459,6 +15177,165 @@
         "renderTargetOpeners": [],
         "endContexts": [],
         "lifecycleTraced": false,
+        "unsentSetups": []
+    },
+    "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LowercaseDispatchPresenter": {
+        "assignments": [],
+        "setFileTargets": [],
+        "templateClass": {
+            "className": "Nette\\Application\\UI\\Template",
+            "channel": "templateFloor",
+            "certainty": "happens",
+            "sites": []
+        },
+        "renderSites": [],
+        "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LowercaseDispatchPresenter.php"
+        ],
+        "templateClassCandidates": [],
+        "views": {
+            "default": {
+                "name": "default",
+                "certainty": "happens",
+                "sites": [
+                    {
+                        "file": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/LowercaseDispatchPresenter.php",
+                        "line": 11
+                    }
+                ],
+                "sources": [
+                    "renderDefault"
+                ]
+            }
+        },
+        "mutations": [],
+        "hasOpenViewSet": false,
+        "discovery": {
+            "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/templates/LowercaseDispatch/default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/LowercaseDispatch.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ]
+            },
+            "layoutCandidates": [
+                {
+                    "path": "App/templates/LowercaseDispatch/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/LowercaseDispatch.@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "App/templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                },
+                {
+                    "path": "templates/@layout.latte",
+                    "exists": false,
+                    "chosen": false,
+                    "kind": "layout"
+                }
+            ],
+            "opaques": [],
+            "missing": [],
+            "existenceSet": [
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "dir",
+                    "result": true
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates",
+                    "kind": "listing",
+                    "result": "11e4ea919bcb7c6ee6ac01be463704f8bfbd6469"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/LowercaseDispatch",
+                    "kind": "listing",
+                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/LowercaseDispatch.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/LowercaseDispatch.default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/LowercaseDispatch/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/LowercaseDispatch/default.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/templates/@layout.latte",
+                    "kind": "file",
+                    "result": false
+                }
+            ],
+            "uncalledRenders": []
+        },
+        "createTemplateControl": "self",
+        "filters": [],
+        "openFilterSites": [],
+        "functions": [],
+        "openFunctionSites": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\LowercaseDispatchPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": []
+            }
+        ],
+        "renderTargetOpeners": [],
+        "endContexts": [],
+        "lifecycleTraced": true,
         "unsentSetups": []
     },
     "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\MailerLikeFixture": {
