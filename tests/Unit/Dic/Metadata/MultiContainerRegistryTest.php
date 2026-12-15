@@ -127,6 +127,18 @@ final class MultiContainerRegistryTest extends PHPStanTestCase
 		);
 	}
 
+	public function testNoServiceHasTheEmptyName(): void
+	{
+		foreach ([false, true] as $recursive) {
+			self::assertSame(
+				['alpha' => false, 'beta' => false],
+				self::registry()->getServiceExistence('', $recursive, self::All),
+			);
+			self::assertNull(self::registry()->getServiceType('', $recursive, self::All));
+			self::assertNull(self::registry()->getResolvedServiceMethodName('', $recursive, self::All));
+		}
+	}
+
 	public function testServiceTypeUnion(): void
 	{
 		$type = self::registry()->getServiceType('sharedName', false, self::All);

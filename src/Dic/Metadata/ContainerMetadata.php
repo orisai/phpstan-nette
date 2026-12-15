@@ -87,7 +87,7 @@ final class ContainerMetadata
 	{
 		$resolved = $this->aliases[$name] ?? $name;
 
-		return array_key_exists(Container::getMethodName($resolved), $this->typesByMethodName);
+		return array_key_exists(self::methodName($resolved), $this->typesByMethodName);
 	}
 
 	public function resolveName(string $name): string
@@ -104,14 +104,14 @@ final class ContainerMetadata
 	{
 		$resolved = $this->aliases[$name] ?? $name;
 
-		return $this->typesByMethodName[Container::getMethodName($resolved)] ?? null;
+		return $this->typesByMethodName[self::methodName($resolved)] ?? null;
 	}
 
 	public function hasServiceRecursive(string $name): bool
 	{
 		$resolved = $this->resolveAliasChain($name);
 
-		return $resolved !== null && array_key_exists(Container::getMethodName($resolved), $this->typesByMethodName);
+		return $resolved !== null && array_key_exists(self::methodName($resolved), $this->typesByMethodName);
 	}
 
 	public function getServiceTypeNameRecursive(string $name): ?string
@@ -122,7 +122,15 @@ final class ContainerMetadata
 			return null;
 		}
 
-		return $this->typesByMethodName[Container::getMethodName($resolved)] ?? null;
+		return $this->typesByMethodName[self::methodName($resolved)] ?? null;
+	}
+
+	/**
+	 * @return string '' for the empty name, which no service has
+	 */
+	private static function methodName(string $name): string
+	{
+		return $name === '' ? '' : Container::getMethodName($name);
 	}
 
 	private function resolveAliasChain(string $name): ?string
