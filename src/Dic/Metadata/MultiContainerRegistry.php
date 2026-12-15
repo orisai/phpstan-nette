@@ -464,7 +464,7 @@ final class MultiContainerRegistry
 	{
 		$arrays = $parameters->getConstantArrays();
 		if (count($arrays) !== 1) {
-			return $parameters;
+			return new ArrayType(new MixedType(), new MixedType());
 		}
 
 		$builder = ConstantArrayTypeBuilder::createFromConstantArray($arrays[0]);
