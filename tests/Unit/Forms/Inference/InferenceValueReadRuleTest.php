@@ -114,4 +114,15 @@ final class InferenceValueReadRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAGuardOfANestedControlAndAThrowingReadBeforeIt(): void
+	{
+		$tip = 'The control is added on some paths only. Read it inside isset() or ??, or after a condition checking it.';
+		$this->analyse([__DIR__ . '/Fixtures/Rule/GuardedValueReadEdges.php'], [
+			["Form field 'city' may be missing from the values: reading it warns and gives null.", 27, $tip],
+			["Form field 'sometimes' may be missing from the values: reading it warns and gives null.", 43, $tip],
+			["Form field 'sometimes' may be missing from the values: reading it warns and gives null.", 65, $tip],
+			["Form field 'sometimes' may be missing from the values: reading it warns and gives null.", 83, $tip],
+		]);
+	}
+
 }

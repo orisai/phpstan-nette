@@ -469,7 +469,7 @@ final class ReadPoint
 
 			$node = $closure->getNode();
 			if (!$node instanceof Closure && !$node instanceof ArrowFunction) {
-				return null;
+				return null; // @codeCoverageIgnore closureAround() gives only closures and arrow functions
 			}
 
 			if ($closure->getConstantExpression() !== null) {
@@ -485,7 +485,7 @@ final class ReadPoint
 					$handedTo[] = [$call, $node];
 				}
 			} else {
-				return null;
+				return null; // @codeCoverageIgnore a closure of a body is created in its statements or a constant expression
 			}
 
 			$closures[] = $node;
@@ -496,7 +496,7 @@ final class ReadPoint
 			$body = $closure->effects();
 		}
 
-		return null;
+		return null; // @codeCoverageIgnore the file holding the node has statements, and a declaration's body is never null
 	}
 
 	/**
@@ -522,7 +522,7 @@ final class ReadPoint
 			$body = $declaration->effects();
 		}
 
-		return null;
+		return null; // @codeCoverageIgnore the file holding the node has statements, and a declaration's body is never null
 	}
 
 	/**
@@ -561,7 +561,7 @@ final class ReadPoint
 			$body = $effects;
 		}
 
-		return null;
+		return null; // @codeCoverageIgnore the file holding the node has statements, and a declaration's body is never null
 	}
 
 	/**
@@ -794,7 +794,7 @@ final class ReadPoint
 	): bool
 	{
 		if ($scope === null) {
-			return false;
+			return false; // @codeCoverageIgnore point() found the read in a body, which it gives
 		}
 
 		$names = [];

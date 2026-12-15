@@ -83,7 +83,7 @@ final class ControlExistence
 			while (($node instanceof ArrayDimFetch || $node instanceof MethodCall) && $nested($node)) {
 				$guard = self::nameOf($node);
 				if ($guard === null) {
-					break;
+					break; // @codeCoverageIgnore a chain read by literal names has a name at every step
 				}
 
 				if (ExistenceGuard::guarded($node->var, $guard, $scope)) {
