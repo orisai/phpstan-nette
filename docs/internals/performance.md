@@ -502,6 +502,10 @@ By domain, sampled (the innermost marker on the stack):
 - A warm run (4.3 s wall) runs no trace. About 1.6 s is library code in the main process: `SourceTokenDigest::of`
   0.4 s, `FileClassScanner` 0.2 s, `LatteRoutingParser` 0.2 s, store reads and unserialisation; the rest is PHPStan's
   result-cache restore.
+- Sampled in a warm run of one process (2.8 s wall, load 12): `LatteFormsRule` 0.1 s (122 ms timed, 57 ms of it the
+  pairing's first answers, 23 ms its macro sites), `LatteTemplateGraphRule` 11 ms, the discovery scan 0.1 s, nearly
+  all store reads. A stored copy of what the two rules reflect would be one more store to read and validate, saving
+  the pairing's logic, about 40 ms (1.4 %). The largest library leaf is `LatteRoutingParser::parseFile`, 0.3 s.
 - Of the store reads, the warm main process reads 2,709 `PhpFactsCache` entries; reading them and their validation
   took 1.33 s and 0.81 s at load 126 (the run 13.9 s wall). An index of the entries' digests would save neither: a
   fresh entry's facts are read anyway, and an index would be validated by the same inputs. The DI
