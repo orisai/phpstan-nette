@@ -36,12 +36,7 @@ final class LatteTraceLabeller implements TraceLabeller
 			return null;
 		}
 
-		$declaring = $target->getDeclaringClass()->getName();
-		if (!$this->reflectionProvider->hasClass($declaring)) {
-			return null;
-		}
-
-		$class = $this->reflectionProvider->getClass($declaring);
+		$class = $this->reflectionProvider->getClass($target->getDeclaringClass()->getName());
 		if (!$class->is(Template::class) && !$class->is(Engine::class)) {
 			return null;
 		}

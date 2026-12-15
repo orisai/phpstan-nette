@@ -376,6 +376,25 @@ final class TraceDumpRuleTest extends RuleTestCase
 		);
 	}
 
+	/** A value of a class reflection does not know: no domain runs its trace. */
+	public function testAValueOfAnUnknownClassGetsTheNeutralTrace(): void
+	{
+		$this->analyse(
+			[self::FIXTURES . '/Latte/unknown.php'],
+			[
+				[
+					self::text(
+						'dumpTrace($unknown):',
+						'Origin: unknown origin: the trace holds no object it follows for the value here',
+						'Events: none',
+						'Knowledge lost: nowhere',
+					),
+					8,
+				],
+			],
+		);
+	}
+
 	/** A trace entering more bodies than its budget: the calls past it are not followed, and the dump is bounded. */
 	public function testATraceSpendingItsBudgetSaysSo(): void
 	{
