@@ -181,12 +181,13 @@ final class AttachmentTracer
 					$native->getDeclaringClass()->getName(),
 				);
 		} else {
-			$node = $function === null ? null : $this->summaries->functionNode($scope->getFile(), $function->getName());
+			$file = $scope->getFile();
+			$node = $function === null ? null : $this->summaries->functionNode($file, $function->getName());
 		}
 
-		return $node === null
+		return $node === null || $file === false
 			? null
-			: $this->trace($scope->isInClass() ? $scope->getClassReflection() : null, $node, $scope->getFile(), $scope);
+			: $this->trace($scope->isInClass() ? $scope->getClassReflection() : null, $node, $file, $scope);
 	}
 
 	/**

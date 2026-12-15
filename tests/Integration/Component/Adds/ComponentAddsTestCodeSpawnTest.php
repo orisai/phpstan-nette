@@ -97,6 +97,52 @@ PHP);
 		}
 	}
 
+	public function testReadAfterAnAddOnSomePathsOfATestTraitMethod(): void
+	{
+		$this->project->write('src/TraitPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class TraitPresenter extends Nette\Application\UI\Presenter
+{
+
+	use ProbeAdds;
+
+}
+
+PHP);
+		$this->project->write('tests/ProbeAdds.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+trait ProbeAdds
+{
+
+	public function probe(bool $add): void
+	{
+		if ($add) {
+			$this['probed'] = new Nette\ComponentModel\Container();
+		}
+
+		$this['probed']->getName();
+	}
+
+}
+
+PHP);
+
+		$trait = $this->project->path('tests/ProbeAdds.php');
+		self::assertSame(
+			[
+				"TestedPresenter.php:8 Component 'outside' does not exist on TestedPresenter. | No path holds it here, and"
+					. ' TestedPresenter declares no createComponentOutside().',
+				$trait . " (in context of class TraitPresenter):12 Component 'probed'"
+					. ' may not exist on TraitPresenter. | The container may hold children the analysis does not name: a'
+					. " method running after the constructor may add a child. Check isset(\$container['probed']) before"
+					. ' reading it.',
+			],
+			$this->findings('closed', null, []),
+		);
+	}
+
 	/**
 	 * @param list<string> $arguments
 	 * @return list<string>
