@@ -75,7 +75,6 @@ final class ContainerRegistrationDetector
 			$parameter = $this->nameParameter($site[0], $parameterIndexes);
 			$registrations[] = new DetectedRegistration(
 				$parameter,
-				$parameter === null ? null : $parameterIndexes[$parameter],
 				isset($branchInnerIds[spl_object_id($node)]),
 			);
 		}
@@ -199,19 +198,6 @@ final class ContainerRegistrationDetector
 		$only = $registrations[0];
 
 		return !$only->isConditional() && $only->getNameParameter() !== null ? $only : null;
-	}
-
-	/**
-	 * Whether the walk's convention, one component named by the call's first argument, describes this body.
-	 *
-	 * @param list<DetectedRegistration> $registrations
-	 * @return bool false when the body registers under a name the convention would misread, or more than it accounts for
-	 */
-	public static function matchesFirstArgumentConvention(array $registrations): bool
-	{
-		return count($registrations) === 1
-			&& !$registrations[0]->isConditional()
-			&& $registrations[0]->getNameParameterIndex() === 0;
 	}
 
 }

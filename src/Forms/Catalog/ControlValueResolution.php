@@ -13,10 +13,6 @@ final class ControlValueResolution
 
 	public const KIND_VALUE = 'value';
 
-	public const KIND_CONTAINER = 'container';
-
-	public const KIND_REPLICATOR = 'replicator';
-
 	public const KIND_OMITTED = 'omitted';
 
 	public const KIND_UNKNOWN_TYPE = 'unknown_type';
@@ -24,9 +20,6 @@ final class ControlValueResolution
 	private string $kind;
 
 	private ?Type $valueType;
-
-	/** @var list<string> */
-	private array $unknownReasons;
 
 	private ?string $controlClass;
 
@@ -40,11 +33,9 @@ final class ControlValueResolution
 
 	private ?Type $unvalidatedExtra = null;
 
-	/** @param list<string> $unknownReasons */
 	public function __construct(
 		string $kind,
 		?Type $valueType,
-		array $unknownReasons = [],
 		?string $controlClass = null,
 		bool $nullable = false,
 		?string $acceptedSetSpec = null,
@@ -53,7 +44,6 @@ final class ControlValueResolution
 	{
 		$this->kind = $kind;
 		$this->valueType = $valueType;
-		$this->unknownReasons = $unknownReasons;
 		$this->controlClass = $controlClass;
 		$this->nullable = $nullable;
 		$this->acceptedSetSpec = $acceptedSetSpec;
@@ -143,12 +133,6 @@ final class ControlValueResolution
 	public function getValueType(): ?Type
 	{
 		return $this->valueType;
-	}
-
-	/** @return list<string> */
-	public function getUnknownReasons(): array
-	{
-		return $this->unknownReasons;
 	}
 
 	public function getControlClass(): ?string

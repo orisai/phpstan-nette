@@ -308,7 +308,6 @@ final class FieldValues
 			$resolution = new ControlValueResolution(
 				ControlValueResolution::KIND_VALUE,
 				$valueType,
-				[],
 				$vendorClass,
 				false,
 				$this->catalog->writeSpecForAddMethod($factory) ?? $this->resolver->resolveControlType(

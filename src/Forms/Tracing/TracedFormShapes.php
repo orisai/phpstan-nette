@@ -11,7 +11,6 @@ use Nette\SmartObject;
 use OriPhpstan\Nette\Component\Model\EventSenders;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
-use OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver;
 use OriPhpstan\Nette\Forms\Analyzer\HandlerEnds;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
@@ -3690,10 +3689,7 @@ final class TracedFormShapes implements FormShapes
 	{
 		return $this->values ??= new FieldValues(
 			$this->catalog,
-			new NetteEffectiveControlValueTypeResolver(
-				$this->catalog,
-				new CalleeShapeResolver($this->parser, $this->reflectionProvider, $this->cache),
-			),
+			new NetteEffectiveControlValueTypeResolver($this->catalog),
 			$this->reflectionProvider,
 		);
 	}

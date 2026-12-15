@@ -11,25 +11,17 @@ final class DetectedRegistration
 
 	private ?string $nameParameter;
 
-	private ?int $nameParameterIndex;
-
 	private bool $conditional;
 
-	public function __construct(?string $nameParameter, ?int $nameParameterIndex, bool $conditional)
+	public function __construct(?string $nameParameter, bool $conditional)
 	{
 		$this->nameParameter = $nameParameter;
-		$this->nameParameterIndex = $nameParameterIndex;
 		$this->conditional = $conditional;
 	}
 
 	public function getNameParameter(): ?string
 	{
 		return $this->nameParameter;
-	}
-
-	public function getNameParameterIndex(): ?int
-	{
-		return $this->nameParameterIndex;
 	}
 
 	public function isConditional(): bool

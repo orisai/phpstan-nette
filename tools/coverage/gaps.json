@@ -2926,66 +2926,6 @@
 			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:178-194"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::bodyRegistration#7fd3f637b0",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:246-259"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::bodyReturnedControlClass#989cd2357e",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:330-338"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::ladderSetSpec#a63b43239c",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:462-462"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::nonComponentReturnResolution#5eb2632250",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:219-238"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::readRegistrations#3817a6588a",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:267-283"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::reflectedControlClass#46c5503844",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:316-318"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::resolve#42f61105be",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:91-91"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::resolve#7a1c14b7f0",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:160-160"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::resolve#a86cdf80db",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:151-156"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::resolveControlType#a80efd1b6e",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:351-356"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::resolveControlType#efec18ee6e",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:372-372"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\NetteEffectiveControlValueTypeResolver::returnsNonComponent#f210fc2e97",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/NetteEffectiveControlValueTypeResolver.php:302-307"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\Stub\\VendorCatalogFreshness::catalogDrifts#0de3e10f20",
 			"class": "unclassified",
 			"at": "src/Forms/Catalog/Stub/VendorCatalogFreshness.php:156-162"

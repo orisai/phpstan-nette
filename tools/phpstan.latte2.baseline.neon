@@ -139,3 +139,15 @@ parameters:
 			identifier: staticMethod.alreadyNarrowedType
 			count: 1
 			path: ../tests/Unit/Latte/Rule/LatteProvenanceTipRuleFileErrorTest.php
+
+		-
+			rawMessage: Unused OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver::recorder
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../src/Forms/Analyzer/CalleeShapeResolver.php
+
+		-
+			rawMessage: Unused OriPhpstan\Nette\Forms\Analyzer\CalleeShapeResolver::returnedObjectClass
+			identifier: shipmonk.deadMethod
+			count: 1
+			path: ../src/Forms/Analyzer/CalleeShapeResolver.php
