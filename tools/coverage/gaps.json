@@ -8317,21 +8317,6 @@
 			"at": "src/Latte/Cache/TemplateNeighbourhood.php:245-245"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Compile\\GeneratedSyntaxCheck::newerSyntax#1cf0d5e58a",
-			"class": "unclassified",
-			"at": "src/Latte/Compile/GeneratedSyntaxCheck.php:48-48"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Compile\\GeneratedSyntaxCheck::newerSyntax#22e1810f1c",
-			"class": "unclassified",
-			"at": "src/Latte/Compile/GeneratedSyntaxCheck.php:60-60"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Compile\\GeneratedSyntaxCheck::newerSyntax#844f2d76ea",
-			"class": "unclassified",
-			"at": "src/Latte/Compile/GeneratedSyntaxCheck.php:76-80"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Customs\\EngineSource::resolveFromContainer#127f9f688b",
 			"class": "unclassified",
 			"at": "src/Latte/Customs/EngineSource.php:95-96"
