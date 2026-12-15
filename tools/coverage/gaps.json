@@ -8753,16 +8753,6 @@
 			"at": "src/Latte/Rule/LatteVarTypeExpressionRule.php:156-157"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\PathVariableIgnoreExtension::verdict#61a1669448",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/PathVariableIgnoreExtension.php:65-65"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\PathVariableRule::processNode#89b166a6db",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/PathVariableRule.php:71-71"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\VarTypeExpressionChecker::isValidSuperType#c6c7920406",
 			"class": "missing-test",
 			"reason": "LatteVarTypeExpressionRuleTest with reportAnyTypeWidening off: a {varType} of a recursive alias (an iterable whose value type is itself, from a @phpstan-type of the templateType class) over an expression of that type is compared whole, no error",
