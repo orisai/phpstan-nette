@@ -5687,233 +5687,331 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::actionClasses#56b3e5f878",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A presenter whose action method is declared in first-party code other than its own render paths (the per-action class set gives up), expected no per-action template classes; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:729-729"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::actionClasses#56b3e5f878~2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A first-party file outside the presenter that calls changeAction() on it, expected no per-action template classes; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:751-751"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::actionClasses#56b3e5f878~3",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A presenter render context whose action is unknown (an action the trace cannot name), expected no per-action template classes; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:772-772"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::actionClasses#d7141a81f1",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A presenter with a render context that is not its own (rendered by another class) beside its own ones, expected the foreign context skipped; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:767-767"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::answers#0a0e01d5de",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A renderer the facts name that is a script unit or a class PHPStan does not know, expected it skipped without findings; a TemplateProperties*SpawnTest scenario",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:226-226"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::attachment#0fc348abd5",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A control created by a class PHPStan does not know, expected attachment unknown; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1922-1922"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::attachment#0fc348abd5~2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A control created by a class that is not a Control (a plain service) that is in turn not attached, expected attachment unknown; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1933-1933"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::attachment#2923f71fef",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A control created by a control that is itself never attached, expected attachment outside, with the creator's site; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1938-1943"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::attachment#3d824ead67",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A control created by a factory whose interface method is used through a receiver the trace cannot resolve, expected attachment unknown; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1842-1842"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::attachment#3d824ead67~2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A control handed to a method of a receiver of unknown class or of a template, expected attachment unknown; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1856-1856"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::attachment#3d824ead67~3",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A control created through a static factory method that is not registered as a factory, expected attachment unknown; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1894-1894"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::attachment#fbb40fbfdd",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A control returned by a function outside any class (a returned creation with no class), expected attachment unknown; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1824-1826"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::contextFactoryAssigns#63083c09a4",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A render context whose template is created by the control (created-by-control creation), expected the factory-assigned properties judged against the createTemplate control; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1608-1617"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::createdClasses#85ee1221b7",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A render context with no template creation, expected the template class not narrowed (rendersClass true); a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:809-809"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::createdClasses#b67ece0102",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "Creations with no static class: created by the control (its own classes) and by the factory default, expected the classes of both; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:820-827"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::createsOthersThroughTheFactory#ac55857d55",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A renderer whose template class candidates include a factory-static channel, expected it not treated as creating other templates through the factory; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1640-1646"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::creations#8703bb276e",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A template class candidate with a dynamic class name, expected the creations not followed; a TemplateProperties*SpawnTest scenario",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:625-627"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::deduplicated#b2858efc21",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:572-576"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::deduplicated#e887f565da",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:585-588"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::factoryAssigns#44a77721c1",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A factory-assigned property read at a site whose control is not the renderer and not other, expected no factory answer; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1685-1685"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::factoryAssigns#44a77721c1~2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A template $presenter property of a template rendered by another control (not self), expected no factory answer; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1702-1702"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::factoryAssigns#44a77721c1~3",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A template $user or $httpRequest property where the template factory default wires no such service, expected no factory answer; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1742-1742"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::factoryAssigns#452955a81f",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A template $control or $presenter property of a template created for an other control, expected unknown; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1689-1689"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::factoryAssigns#741a23ddf5",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A presenter property with the #[TemplateVariable] attribute sent to the template, expected the template property assigned; a TemplateProperties*SpawnTest scenario (nette/application with TemplateVariable)",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1678-1678"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::factoryAssigns#abe77b5ab3",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1695-1695"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::fits#b7eaecff12",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A factory-assigned value the property type accepts only maybe (a property typed narrower than what the factory assigns), expected unknown, no finding; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1767-1767"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::locate#5ad58e4daa",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A presenter view with no render<View>() nor action<View>() method in its own code and no other entering action (a file-derived view), expected the finding at the class with the tip; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1452-1457"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::locate#b91d554f48",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "An own presenter render context of no view, expected the finding at the class without a tip; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1412-1412"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::locate#dc0e3a37ab",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A render context of no render site (rendered where the analysis sees no render call), expected the finding at the class with the tip; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1469-1472"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::locateMethod#296fac6da8",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A render method that is not in first-party code, expected the finding at the renderer's class line; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:462-462"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::locateSite#427ba106ea",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A render site in a file outside the first-party classes, expected the finding at the renderer with the site tip; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:434-434"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::mayCreateOrHandOn#114a6fc875",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A file naming a control class only in a non-private method's return type, expected it treated as possibly handing the control on; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:978-979"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::mayCreateOrHandOn#517717c457",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A file that does not name the control class at all, expected it treated as possibly creating it (unknown); a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:968-968"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::ownedLine#f5ff2d267e",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A render site whose class PHPStan does not know, expected no owned line (finding at the renderer); a TemplateProperties*SpawnTest scenario",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1491-1491"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::registered#16deda47ef",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A component factory method of an unknown or related return type, expected the control treated as registered; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1975-1975"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::registered#16deda47ef~2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A component factory method returning an object type of no class (object), expected the control treated as registered; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1987-1987"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::related#ea0ff01d3a",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A type of a class PHPStan does not know compared with the control, expected related (true); a TemplateProperties*SpawnTest scenario",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:2004-2004"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::rendersClass#7d5c03d90b",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A render context with no creations, expected it may render the class; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:866-866"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::rendersClass#d895bdd591",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "An engine render context (a Latte engine render, not a template), expected it does not render the class; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:851-851"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::rendersClass#d895bdd591~2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A render context whose creations name only other template classes, expected it does not render the class; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:875-875"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::resolved#feed7acad1",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A receiver given as Class::method whose class is unknown or has no native method of that name, expected unknown; a TemplateProperties*SpawnTest scenario",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1018-1020"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::stateOf#6fd0cadeb5",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1555-1559"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::unattachedRenders#ea2c6b5cf1",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "An unattached render whose rejudged renderer has no missing properties, expected no unattached findings; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1207-1207"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::unattachedRenders#ea2c6b5cf1~2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "An unattached render whose rejudged finding is possibly-uninitialized or not-uninitialized, expected no unattached findings; a TemplateProperties*SpawnTest scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1212-1212"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::usesOf#7134f5063d",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A first-party PHP file with a parse error among the files the judge reads, expected its uses read as empty; a TemplateProperties*SpawnTest scenario",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:1043-1044"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyRule::processNode#653bb01a4d",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyRule.php:144-150"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::argumentParameter#9f73dc175e",
