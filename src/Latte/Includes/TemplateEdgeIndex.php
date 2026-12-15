@@ -252,7 +252,7 @@ final class TemplateEdgeIndex
 
 		$resolvedPath = $site->getResolvedPath();
 		if ($resolvedPath === null) {
-			return false;
+			return false; // @codeCoverageIgnore a static file site always has a resolved path
 		}
 
 		$absolute = $this->absoluteFor($resolvedPath);
@@ -267,12 +267,12 @@ final class TemplateEdgeIndex
 	public function headerFile(IncludeTarget $site): ?string
 	{
 		if ($site->getKind() !== IncludeTarget::KIND_STATIC_FILE) {
-			return null;
+			return null; // @codeCoverageIgnore the one caller asks only for a static file site
 		}
 
 		$resolvedPath = $site->getResolvedPath();
 		if ($resolvedPath === null) {
-			return null;
+			return null; // @codeCoverageIgnore a static file site always has a resolved path
 		}
 
 		return $this->readableFile($resolvedPath);
@@ -601,7 +601,7 @@ final class TemplateEdgeIndex
 
 			$resolvedPath = $site->getResolvedPath();
 			if ($resolvedPath === null) {
-				continue;
+				continue; // @codeCoverageIgnore a static file site always has a resolved path
 			}
 
 			$origins = $this->mergeOrigins($origins, $this->collectReachableBlockOrigins($resolvedPath, $visited));
@@ -635,7 +635,7 @@ final class TemplateEdgeIndex
 			$childRel = $edge['includer'];
 			$absolute = $this->absoluteFor($childRel);
 			if ($absolute === null || !$this->universe->contains($absolute)) {
-				continue;
+				continue; // @codeCoverageIgnore a layout edge comes from an analysed template
 			}
 
 			$facts = $this->factsFor($absolute);

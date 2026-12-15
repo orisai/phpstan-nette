@@ -47,6 +47,28 @@ final class IncludeContractSitesTest extends PHPStanTestCase
 		);
 	}
 
+	public function testADotSegmentOfATargetResolvesToTheSameTemplate(): void
+	{
+		self::assertSame(
+			[],
+			$this->diagnostics([
+				'part.latte' => "part\n",
+				'page.latte' => "{include './part.latte'}\n{include 'sub//../part.latte'}\n",
+			]),
+		);
+	}
+
+	public function testABlockOfAFileWhoseLayoutIsMissingIsLookedUpInTheFile(): void
+	{
+		self::assertSame(
+			[],
+			$this->diagnostics([
+				'part.latte' => "{layout 'missing.latte'}\n{block item}x{/block}\n",
+				'page.latte' => "{include item from 'part.latte'}\n",
+			]),
+		);
+	}
+
 	public function testAnUnmatchedNamedArgumentOfAnOwnParamBlockLeavesTheAmbientValue(): void
 	{
 		self::assertSame(

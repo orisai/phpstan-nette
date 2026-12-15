@@ -7443,11 +7443,6 @@
 			"at": "src/Latte/Includes/EdgeScope.php:109-109"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludePath::normalize#a87dc02bdd",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/IncludePath.php:28-28"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\MentionedVariables::forTemplate#9d60ac8461",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/MentionedVariables.php:62-62"
@@ -7575,46 +7570,6 @@
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TagArgument::constantKey#56c932bfd1",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/TagArgument.php:72-72"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::autoLayoutApplies#9000bf8739",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:554-554"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::canonicalDiscoveryEdges#0243b97418",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:525-525"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::collectExtenderBlockOrigins#13a814567b",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:638-638"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::collectReachableBlockOrigins#ff8c571bfe",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:604-604"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::fileBlockOrigins#8dac9558cd",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:231-231"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::headerFile#cb0fd31008",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:270-270"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::headerFile#cb0fd31008~2",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:275-275"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateEdgeIndex::targetExists#a379c9f73d",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/TemplateEdgeIndex.php:255-255"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TemplateTypeChecker::conventionNameRoots#fc4e649f13",
