@@ -291,7 +291,7 @@ final class IncludeContractChecker
 		$targetRel = $origins[0];
 		$targetAbsolute = $this->absoluteFor($targetRel);
 		if ($targetAbsolute === null) {
-			return [];
+			return []; // @codeCoverageIgnore a block origin is a file the edge index read
 		}
 
 		$resolved = $this->blockContract(
@@ -375,12 +375,12 @@ final class IncludeContractChecker
 	{
 		$resolvedPath = $site->getResolvedPath();
 		if ($resolvedPath === null) {
-			return [];
+			return []; // @codeCoverageIgnore checkSite() asks only for a target headerFile() found
 		}
 
 		$targetAbsolute = $this->absoluteFor($resolvedPath);
 		if ($targetAbsolute === null) {
-			return [];
+			return []; // @codeCoverageIgnore checkSite() asks only for a target headerFile() found
 		}
 
 		$declaredVars = $this->declaredVarsResolver->forFile($targetAbsolute);
@@ -606,9 +606,9 @@ final class IncludeContractChecker
 		foreach ($providedTypes as $providedType) {
 			try {
 				$provided = $this->typeStringResolver->resolve($providedType);
-			} catch (Throwable $e) {
+			} catch (Throwable $e) { // @codeCoverageIgnoreStart a provided type is a description or a declaration that parsed
 				return [];
-			}
+			} // @codeCoverageIgnoreEnd
 
 			// Only a definite no is reported, a maybe stays silent.
 			if (!$declared->isSuperTypeOf($provided)->no()) {
@@ -646,7 +646,7 @@ final class IncludeContractChecker
 	{
 		$absolute = $this->absoluteFor($projectRelativePath);
 		if ($absolute === null) {
-			return [];
+			return []; // @codeCoverageIgnore only an analysed template has include sites
 		}
 
 		return $this->index->factsFor($absolute)->getTopLevelVars();

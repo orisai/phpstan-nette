@@ -7443,51 +7443,6 @@
 			"at": "src/Latte/Includes/EdgeScope.php:109-109"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkBlockContract#d6eb606b84",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/IncludeContractChecker.php:294-294"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkDeclaredVar#0bcf74a16c",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/IncludeContractChecker.php:462-462"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkDeclaredVar#43696b4e82",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/IncludeContractChecker.php:522-522"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkDeclaredVar#43696b4e82~2",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/IncludeContractChecker.php:582-582"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkDeclaredVars#94d405ec9f",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/IncludeContractChecker.php:378-378"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkDeclaredVars#94d405ec9f~2",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/IncludeContractChecker.php:383-383"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::checkMismatch#5b7c9a3d27",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/IncludeContractChecker.php:609-610"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::includerTopLevelVars#30aae56410",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/IncludeContractChecker.php:649-649"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludeContractChecker::unknownIncludeMessage#ec92e5cafa",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/IncludeContractChecker.php:194-194"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\IncludePath::normalize#a87dc02bdd",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/IncludePath.php:28-28"
