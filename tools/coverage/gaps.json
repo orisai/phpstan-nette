@@ -8767,21 +8767,6 @@
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:265-265"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDiagnosticRule::constantStringArg#46d480b29a",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDiagnosticRule.php:83-83"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDiagnosticRule::processNode#2708a60ff1",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDiagnosticRule.php:47-47"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDiagnosticRule::processNode#db38ea64e6",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDiagnosticRule.php:52-52"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDiscoveryRule::actionsOf#1b3349f16a",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/LatteDiscoveryRule.php:223-223"

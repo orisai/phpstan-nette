@@ -25,6 +25,8 @@ final class LatteDiagnosticRuleTest extends RuleTestCase
 
 	private const NonConstantTipFixtureFile = __DIR__ . '/../Fixtures/Rule/diag-nonconstant-tip.php';
 
+	private const ShapesFixtureFile = __DIR__ . '/../Fixtures/Rule/diag-shapes.php';
+
 	protected function getRule(): Rule
 	{
 		return new LatteDiagnosticRule(TestGuard::latte());
@@ -66,6 +68,21 @@ final class LatteDiagnosticRuleTest extends RuleTestCase
 					. 'must always materialize literal-string identifier/message pairs.',
 					12,
 				],
+			],
+		);
+	}
+
+	/** Another class's report() is no diagnostic; a call of the wrong arity or with a named argument is an internal error. */
+	public function testReportCallsOfAnotherShapeAreNoDiagnostic(): void
+	{
+		$internalError = Diag::class . '::report() called with non-constant arguments; the Latte analysis pipeline '
+			. 'must always materialize literal-string identifier/message pairs.';
+
+		$this->analyse(
+			[self::ShapesFixtureFile],
+			[
+				[$internalError, 17],
+				[$internalError, 18],
 			],
 		);
 	}
