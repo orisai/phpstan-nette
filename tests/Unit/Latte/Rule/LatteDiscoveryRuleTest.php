@@ -35,7 +35,11 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 
 	private const FixtureDir = __DIR__ . '/../Bridge/Fixtures/App';
 
+	private const EdgesDir = __DIR__ . '/../Bridge/Fixtures/Edges';
+
 	private const MappingLoaderFile = __DIR__ . '/../Bridge/Fixtures/presenter-mapping-container-loader.php';
+
+	private const EdgesMappingLoaderFile = __DIR__ . '/../Bridge/Fixtures/edges-mapping-container-loader.php';
 
 	private const AssignedFormulas = [
 		FixturePresenterTemplateLocator::class => 'samedir-single',
@@ -44,6 +48,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 	private ?string $cacheDir = null;
 
 	private ?string $guardLoader = self::MappingLoaderFile;
+
+	private string $appDir = self::FixtureDir;
+
+	private string $mappingLoader = self::MappingLoaderFile;
 
 	protected function tearDown(): void
 	{
@@ -58,7 +66,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 
 	protected function getRule(): Rule
 	{
-		$appRoot = realpath(self::FixtureDir);
+		$appRoot = realpath($this->appDir);
 		self::assertNotFalse($appRoot);
 		$projectRoot = realpath(__DIR__ . '/../Bridge/Fixtures');
 		self::assertNotFalse($projectRoot);
@@ -67,7 +75,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 
 		$factoryDefault = new TemplateFactoryDefaultResolver(null);
-		$discoveryResolver = new DiscoveryResolver(self::MappingLoaderFile, self::AssignedFormulas, $projectRoot);
+		$discoveryResolver = new DiscoveryResolver($this->mappingLoader, self::AssignedFormulas, $projectRoot);
 
 		return new LatteDiscoveryRule(
 			TestGuard::latte(true, false, true, $this->guardLoader),
@@ -209,7 +217,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 
 		$this->analyse([self::FixtureDir . '/DiscoveryUnmappedEndpoint.php'], []);
 
-		$appRoot = realpath(self::FixtureDir);
+		$appRoot = realpath($this->appDir);
 		self::assertNotFalse($appRoot);
 		/** @var Parser $parser */
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
@@ -351,8 +359,11 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 	/** A setup of an inherited hook is reported in the file declaring it; a presenter without actions runs none named. */
 	public function testAnInheritedSetupOfAPresenterWithoutActionsIsReportedInItsOwnFile(): void
 	{
-		$this->analyse([self::FixtureDir . '/EdgesModule/UnsentStartupChildPresenter.php'], []);
-		$this->analyse([self::FixtureDir . '/EdgesModule/UnsentStartupBasePresenter.php'], [
+		$this->appDir = self::EdgesDir;
+		$this->mappingLoader = self::EdgesMappingLoaderFile;
+		$this->guardLoader = self::EdgesMappingLoaderFile;
+		$this->analyse([self::EdgesDir . '/UnsentStartupChildPresenter.php'], []);
+		$this->analyse([self::EdgesDir . '/UnsentStartupBasePresenter.php'], [
 			[
 				'Template variable $leaving is assigned on paths that send no template.',
 				17,

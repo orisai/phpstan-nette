@@ -27,7 +27,6 @@ use function realpath;
 use function sort;
 use function str_replace;
 use function strlen;
-use function strncmp;
 use function substr;
 
 /**
@@ -41,9 +40,6 @@ final class RenderWalkBench
 	private const FIXTURES = __DIR__ . '/../Unit/Latte/Bridge/Fixtures';
 
 	private const NAMESPACE = 'Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures';
-
-	/** Fixtures of single tests, kept out of the corpus. */
-	private const OUTSIDE_CORPUS = 'EdgesModule/';
 
 	private ScratchDirectory $scratch;
 
@@ -129,10 +125,6 @@ final class RenderWalkBench
 		$classes = [];
 		foreach (Finder::findFiles('*.php')->from($root) as $file) {
 			$relative = substr((string) $file, strlen($root) + 1, -4);
-			if (strncmp($relative, self::OUTSIDE_CORPUS, strlen(self::OUTSIDE_CORPUS)) === 0) {
-				continue;
-			}
-
 			$class = self::NAMESPACE . '\\' . $set . '\\' . str_replace('/', '\\', $relative);
 			if ($class === StressPresenter::class) {
 				continue;

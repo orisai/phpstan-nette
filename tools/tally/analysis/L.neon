@@ -4,6 +4,3 @@ parameters:
 	paths:
 		- ../../../tests/Unit/Latte/Bridge/Fixtures/App
 		- ../../../tests/Unit/Latte/Bridge/Fixtures/Fleet
-	excludePaths:
-		analyseAndScan:
-			- ../../../tests/Unit/Latte/Bridge/Fixtures/App/EdgesModule

@@ -56,12 +56,6 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CycleHelperTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CycleTerminationPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DeadOverrideControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DynamicViewPresenter;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\DiamondLeftTrait;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\DiamondRightTrait;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\DiamondSharedTrait;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\DiamondTraitControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\InheritedConventionPresenter;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\LowercaseDispatchPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EnclosingFunctionControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FormCallbackViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\GenericBaseControlDescendantFixture;
@@ -144,6 +138,12 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnrelatedStaticCreateT
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnresolvableRhsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\VendorSurfaceDescendantFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\WiringPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondLeftTrait;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondRightTrait;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondSharedTrait;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondTraitControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\InheritedConventionPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\LowercaseDispatchPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureFactoryDefaultTemplate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\OneLineBodies\OneLineEngineRenderer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\OneLineBodies\OneLineFactoryControl;
@@ -1234,7 +1234,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 	{
 		self::assertSame(
 			['default'],
-			array_keys($this->walk()->factsFor(LowercaseDispatchPresenter::class)->getViews()),
+			array_keys($this->walk(null, 'Edges')->factsFor(LowercaseDispatchPresenter::class)->getViews()),
 		);
 	}
 
@@ -1247,7 +1247,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 				$this->fileOf(DiamondSharedTrait::class),
 				$this->fileOf(DiamondTraitControl::class),
 			],
-			$this->walk()->factsFor(DiamondTraitControl::class)->getReadSet(),
+			$this->walk(null, 'Edges')->factsFor(DiamondTraitControl::class)->getReadSet(),
 		);
 	}
 
@@ -1257,7 +1257,7 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 	 */
 	public function testAConventionMethodOfAParentOutsideTheApplicationNamesTheFile(): void
 	{
-		$facts = $this->walk()->factsFor(InheritedConventionPresenter::class);
+		$facts = $this->walk(null, 'Edges')->factsFor(InheritedConventionPresenter::class);
 		$discovery = $facts->getDiscovery();
 		self::assertNotNull($discovery);
 

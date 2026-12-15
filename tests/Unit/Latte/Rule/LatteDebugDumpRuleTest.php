@@ -57,7 +57,6 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoverySetFileOpaque
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryTemplatesPathControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryVendorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DynamicViewPresenter;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\Filters\DumpedRenderContextControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\DumpedFilterControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\FilterHelpers;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixtureTemplatesPathControlBase;
@@ -79,6 +78,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\TemplateClassChannelTa
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\TemplateClassPhpdocOverridePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\TemplateClassRepeatedObservationPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnrelatedNameOnlyPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\Filters\DumpedRenderContextControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingBaseTemplateReplica;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingChildTemplateReplica;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingConventionDelegatingControl;
@@ -757,7 +757,11 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		$file = (new ReflectionClass(DumpedRenderContextControl::class))->getFileName();
 
 		try {
-			$errors = $this->ruleWithRenderWalk($dir)->processNode(
+			$errors = $this->ruleWithRenderWalk(
+				$dir,
+				true,
+				(string) realpath(__DIR__ . '/../Bridge/Fixtures/Edges'),
+			)->processNode(
 				$this->funcCall(
 					'OriPhpstan\Nette\Latte\Testing\dumpLatteRenderFacts',
 					[$this->classConstFetch(DumpedRenderContextControl::class)],
@@ -789,7 +793,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\nlateFunction: $email (happens) @ {$file}:33"
 				. "\nmoney: $email (happens) @ {$file}:25"
 				. "\nrender contexts:"
-				. "\n{$control}::render() -> 'EdgesModule/Filters/dumped.latte'"
+				. "\n{$control}::render() -> 'Filters/dumped.latte'"
 				. "\n  filters: mail, shout (maybe: conditionally in {$control}::render()), late (only after the render)"
 				. "\n  functions: money, lateFunction (only after the render)"
 				. "\n  variables: \$footer (only after the render)"
@@ -2052,7 +2056,11 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		return new LatteDebugDumpRule(TestGuard::latte(), $resolver, $edgeIndex, $universe);
 	}
 
-	private function ruleWithRenderWalk(string $dir, bool $reflection = true): LatteDebugDumpRule
+	private function ruleWithRenderWalk(
+		string $dir,
+		bool $reflection = true,
+		?string $appRoot = null
+	): LatteDebugDumpRule
 	{
 		$universe = new LatteUniverse([$dir], $dir);
 		$edgeIndex = new TemplateEdgeIndex($universe, TestAdapter::accessor());
@@ -2069,7 +2077,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			$universe,
 			null,
 			null,
-			$this->renderWalk(),
+			$this->renderWalk($appRoot),
 			null,
 			null,
 			$reflection ? PHPStanTestCase::createReflectionProvider() : null,

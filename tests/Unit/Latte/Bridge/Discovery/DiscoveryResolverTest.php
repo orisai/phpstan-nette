@@ -49,7 +49,6 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryTemplatesPath
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryTwoTemplateControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryUnassignedPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryVendorPresenter;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EdgesModule\DiscoveryRenderedElsewherePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixtureFallbackControlBase;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixtureFallbackMissingControlBase;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixtureLegacyPathControlBase;
@@ -60,6 +59,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\HeirModule\DiscoveryIn
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\StaticReturn\StaticReturnTemplateFile;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\SubModule\DiscoveryDeepPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnrelatedServiceFixture;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiscoveryRenderedElsewherePresenter;
 use function array_keys;
 use function array_map;
 use function dirname;
@@ -665,7 +665,12 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 	 */
 	public function testAnOverwrittenFileIsChosenOnlyWhereAPathOfItsViewRendersIt(): void
 	{
-		$discovery = $this->discoveryFor(DiscoveryRenderedElsewherePresenter::class);
+		$discovery = $this->discoveryFor(
+			DiscoveryRenderedElsewherePresenter::class,
+			self::MappingLoaderFile,
+			self::AssignedFormulas,
+			'Edges',
+		);
 
 		$tuples = [];
 		foreach ($discovery->getViewCandidates() as $view => $candidates) {
@@ -1125,10 +1130,11 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 	private function discoveryFor(
 		string $className,
 		?string $mappingLoaderFile = self::MappingLoaderFile,
-		array $formulas = self::AssignedFormulas
+		array $formulas = self::AssignedFormulas,
+		string $root = 'App'
 	): DiscoveryFact
 	{
-		$facts = $this->walk($mappingLoaderFile, $formulas)->factsFor($className);
+		$facts = $this->walk($mappingLoaderFile, $formulas, $root)->factsFor($className);
 		$discovery = $facts->getDiscovery();
 		self::assertNotNull($discovery);
 
@@ -1138,9 +1144,9 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 	/**
 	 * @param array<string, string|array<string, string>> $formulas
 	 */
-	private function walk(?string $mappingLoaderFile, array $formulas): RenderFactsAssembler
+	private function walk(?string $mappingLoaderFile, array $formulas, string $root = 'App'): RenderFactsAssembler
 	{
-		$appRoot = realpath(__DIR__ . '/../Fixtures/App');
+		$appRoot = realpath(__DIR__ . '/../Fixtures/' . $root);
 		self::assertNotFalse($appRoot);
 
 		/** @var Parser $parser */

@@ -23,16 +23,16 @@ without Xdebug and PCOV, which Tally strips.
 
 | Case | What is counted |
 |---|---|
-| `RenderWalkBench::benchWalk@App`, `@Fleet` | the render walk of the tracing core (`RenderFactsAssembler` over `RenderContextTracer`, Latte's composition per class) over every class of the `App` (without `StressPresenter` and `EdgesModule`) and `Fleet` fixture sets, without scope analysis; the warm-up call walks the same classes with a walk of its own, so files are parsed and classes reflected before the counted call |
+| `RenderWalkBench::benchWalk@App`, `@Fleet` | the render walk of the tracing core (`RenderFactsAssembler` over `RenderContextTracer`, Latte's composition per class) over every class of the `App` (without `StressPresenter`) and `Fleet` fixture sets, without scope analysis; the warm-up call walks the same classes with a walk of its own, so files are parsed and classes reflected before the counted call |
 | `RenderWalkBench::benchWalk@StressPresenter` | the same for `StressPresenter` alone: forty actions sharing a deep `beforeRender()` |
 | `FormShapeBench::benchShapes@cold`, `@warm` | the scope analysis of the Forms `DumpType` corpus with every `dumpType()` argument resolved, without rules and collectors: the shapes Forms infers, with an empty shape store and with the store the same pass wrote |
-| `AnalysisBench::benchAnalyse@L`, `@F`, `@LF` | a whole in-process analysis of a corpus as `phpstan analyse --debug` runs it, with the configs in `tools/tally/analysis` (`L`: Latte `App` without `EdgesModule` + `Fleet`, `F`: Forms `DumpType`, `LF`: `LatteForms`): the pre-analysis hooks (Latte's discovery build), every file, the rules on collected data and the ignored errors; it reports the same errors the CLI does over the same config |
+| `AnalysisBench::benchAnalyse@L`, `@F`, `@LF` | a whole in-process analysis of a corpus as `phpstan analyse --debug` runs it, with the configs in `tools/tally/analysis` (`L`: Latte `App` + `Fleet`, `F`: Forms `DumpType`, `LF`: `LatteForms`): the pre-analysis hooks (Latte's discovery build), every file, the rules on collected data and the ignored errors; it reports the same errors the CLI does over the same config |
 | `AnalysisBench::benchAnalyse@F-forms-off` | `F` with Forms off: the cost of Forms reads off `F` minus this |
 
 A corpus is a fixture directory, so a fixture added to it moves the counts of its cases. A fixture only its own test
-needs goes outside the corpora: Forms' `Fixtures/DumpTypeBailouts` beside `Fixtures/DumpType`, Latte's
-`Fixtures/App/EdgesModule`, which stays in the application the tests walk and which `L.neon` and `RenderWalkBench`
-exclude. A fixture enters a corpus only as a deliberate change of the benchmark, accepted with its reason.
+needs goes to a sibling directory outside the corpora, such as Forms' `Fixtures/DumpTypeBailouts` beside
+`Fixtures/DumpType` or Latte's `Fixtures/Edges` and `Fixtures/OneLineBodies` beside `Fixtures/App`. A fixture enters
+a corpus only as a deliberate change of the benchmark, accepted with its reason.
 
 The analysis cases load the extensions `phpstan/extension-installer` registers, like the CLI. Before the counted call,
 an analysis of another project (`tests/Benchmark/Warmup`, `tools/tally/analysis/warmup.neon`) in a container of its
