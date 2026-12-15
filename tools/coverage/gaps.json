@@ -3399,17 +3399,18 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ControlFilledTypeSpecifyingExtension::specifyTypes#410cc05498",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "isFilled() on a union of package controls whose empty values do not overlap (Checkbox|SelectBox, false and null), so the intersection is never; a dumpType fixture with that union did not reach it, the call likely reaches the extension per class",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Component/ControlFilledTypeSpecifyingExtension.php:78-78"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\ControlFilledTypeSpecifyingExtension::specifyTypes#410cc05498~2",
-			"class": "unclassified",
-			"at": "src/Forms/Component/ControlFilledTypeSpecifyingExtension.php:85-85"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormComponentTypeNarrowing::narrowedTo#a14e1a5541",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "an instanceof narrowing of a component read typed as a replicator (FormReplicatorType), e.g. `if ($form['rows'] instanceof CustomRepeaterContainer)`",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Forms/Component/FormComponentTypeNarrowing.php:27-27"
 		},
 		{
@@ -3422,33 +3423,19 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\FormValidatedTypeSpecifyingExtension::specifyTypesUntracked#d18ddf0780",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "isValid() on a form expression the model resolves to a shape without a class",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Component/FormValidatedTypeSpecifyingExtension.php:116-116"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ReplicatorMethodReturnTypeExtension::getTypeFromMethodCallUntracked#e73fea8f74",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "createOne()/getContainers() on a Kdyby replicator whose row shape the trace builds without a class",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Component/ReplicatorMethodReturnTypeExtension.php:84-84"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\SmartObjectEventPropertyReflection::canChangeTypeAfterAssignment#008fd42d65",
-			"class": "unclassified",
-			"at": "src/Forms/Component/SmartObjectEventPropertyReflection.php:85-85"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\SmartObjectEventPropertyReflection::getDeprecatedDescription#98154e0bad",
-			"class": "unclassified",
-			"at": "src/Forms/Component/SmartObjectEventPropertyReflection.php:60-60"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\SmartObjectEventPropertyReflection::getDocComment#4c03411284",
-			"class": "unclassified",
-			"at": "src/Forms/Component/SmartObjectEventPropertyReflection.php:70-70"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\SmartObjectEventPropertyReflectionExtension::hasProperty#f64cd46b94",
-			"class": "unclassified",
-			"at": "src/Forms/Component/SmartObjectEventPropertyReflectionExtension.php:45-45"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\SubmitterContext::buttonName#f10506aa01",
@@ -3520,11 +3507,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Forms/Component/ValuesOrigin.php:120-120"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Component\\WizardGetValuesDynamicReturnTypeExtension::getTypeFromMethodCallUntracked#2b9b3f5c31",
-			"class": "unclassified",
-			"at": "src/Forms/Component/WizardGetValuesDynamicReturnTypeExtension.php:64-64"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Configuration\\FormsConfigurationCheck::check#03db3bfa53",
