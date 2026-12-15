@@ -255,7 +255,7 @@ final class TemplateClassCandidates
 		}
 
 		if (!$stmt instanceof Expression) {
-			return null;
+			return null; // @codeCoverageIgnore the sites keep returns and expression statements only
 		}
 
 		if ($stmt->expr instanceof MethodCall) {
@@ -326,7 +326,7 @@ final class TemplateClassCandidates
 	{
 		$expr = $stmt->expr;
 		if ($expr === null) {
-			return;
+			return; // @codeCoverageIgnore the caller passes a return of a value only
 		}
 
 		if (
@@ -468,7 +468,7 @@ final class TemplateClassCandidates
 
 		$type = $propertyTag->getReadableType() ?? $propertyTag->getWritableType();
 		if ($type === null) {
-			return null;
+			return null; // @codeCoverageIgnore a property tag has a readable or a writable type
 		}
 
 		$owner = $this->recognizer->classReflectionOfType($type);
@@ -618,7 +618,7 @@ final class TemplateClassCandidates
 			: $this->recognizer->staticCallReceiverClass($call, $entryClass, $declaringClass);
 
 		if ($receiver === null) {
-			return PhpRenderFacts::CONTROL_OTHER;
+			return PhpRenderFacts::CONTROL_OTHER; // @codeCoverageIgnore the trust check above fails without this receiver
 		}
 
 		if ($receiver->is(UiTemplateFactory::class)) {

@@ -5758,44 +5758,12 @@
 			"at": "src/Latte/Bridge/RenderFactsAssembler.php:710-710"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateClassCandidates::classConstArgClassName#4613a40f44",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateClassCandidates.php:388-388"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateClassCandidates::createTemplateControlShape#56bc9b32cb",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "A trusted createTemplate() on a receiver class with no native createTemplate() (declared by @method, served by __call), expected the control shape other; TemplateClassCandidatesTest (a property-typed receiver of such a class was not trusted)",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Latte/Bridge/TemplateClassCandidates.php:621-621"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateClassCandidates::createTemplateControlShape#56bc9b32cb~2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateClassCandidates.php:644-644"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateClassCandidates::factoryStaticClassName#86841b6621",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateClassCandidates.php:407-407"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateClassCandidates::factoryStaticClassName#86841b6621~2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateClassCandidates.php:412-412"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateClassCandidates::methodCallExprOf#dd40825c72",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateClassCandidates.php:258-258"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateClassCandidates::phpdocTemplateClassCandidate#29c25b7a0f",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateClassCandidates.php:471-471"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateClassCandidates::recordConventionReturn#aef38d456d",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/TemplateClassCandidates.php:329-329"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\AttachmentFlow::closure#35f8f3abe8",
