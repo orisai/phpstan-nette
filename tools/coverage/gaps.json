@@ -7378,34 +7378,12 @@
 			"at": "src/Latte/Declarations/TemplateClassProperties.php:234-234"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ArgTyper::callReturn#5a07a7888f",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/ArgTyper.php:440-440"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ArgTyper::evaluated#cd870b533c",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "An unpacked or key argument Latte accepts but PHP's parser rejects (Latte-only expression syntax): an IncludeUnpackedArgumentsTest case asserting the unpack opens the set of names",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Latte/Includes/ArgTyper.php:349-349"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ArgTyper::openUp#910e4d10fd",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/ArgTyper.php:217-217"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ArgTyper::provide#76b5e99e28",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/ArgTyper.php:200-200"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ArgTyper::valueType#5c88ae1326",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/ArgTyper.php:507-511"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ArgTyper::valueType#e4f316f881",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/ArgTyper.php:492-492"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\ContextResolver::resolveContextsTracked#92c5f1702b",

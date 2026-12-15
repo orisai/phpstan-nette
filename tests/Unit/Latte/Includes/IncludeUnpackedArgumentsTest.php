@@ -289,6 +289,51 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 		);
 	}
 
+	public function testLiteralArrayValuesAreTypedByTheirKind(): void
+	{
+		self::assertSame(
+			[
+				'1 orisai.nette.latte.includeTypeMismatch Variable $a provided as float does not match declared type int'
+				. " in 'part.latte'.",
+			],
+			$this->diagnostics("{include 'part.latte', ...['a' => 1.5]}\n"),
+		);
+		self::assertSame([], $this->diagnostics("{include 'part.latte', ...['a' => \$x = 1]}\n"));
+		self::assertSame([], $this->diagnostics("{include 'part.latte', ...['a' => 1 + 1]}\n"));
+	}
+
+	public function testADynamicMethodNameOpensTheSet(): void
+	{
+		self::assertSame(
+			[
+				"2 orisai.nette.latte.includePossiblyMissingVariable Include target 'part.latte' requires variable \$a (int)"
+				. " that might not be provided. | This include unpacks \$x->{'items'}() (mixed), whose keys are not known,"
+				. ' and it has no default.',
+			],
+			$this->diagnostics("{varType Foo \$x}\n{include 'part.latte', ...\$x->{'items'}()}\n"),
+		);
+	}
+
+	/** A name two unpacks provide on some of their values only keeps the first reason, also once the set opens. */
+	public function testNamesSeveralUnpacksProvidePossiblyKeepTheFirstReason(): void
+	{
+		$reason = "Include target 'part.latte' requires variable \$a (int) that might not be provided. | This include"
+			. " unpacks \$n ? ['a' => 1] : [] (array{'a': int}|array{}), which might not have the key 'a', and it has no"
+			. ' default.';
+
+		self::assertSame(
+			['3 orisai.nette.latte.includePossiblyMissingVariable ' . $reason],
+			$this->diagnostics(
+				"{varType int \$n}\n{varType int \$m}\n"
+				. "{include 'part.latte', ...\$n ? ['a' => 1] : [], ...\$m ? ['a' => 2] : []}\n",
+			),
+		);
+		self::assertSame(
+			['2 orisai.nette.latte.includePossiblyMissingVariable ' . $reason],
+			$this->diagnostics("{varType int \$n}\n{include 'part.latte', ...\$n ? ['a' => 1] : [], ...\$unknown}\n"),
+		);
+	}
+
 	/**
 	 * @return list<string>
 	 */
