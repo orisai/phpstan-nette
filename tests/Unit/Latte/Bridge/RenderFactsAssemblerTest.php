@@ -54,6 +54,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CycleHelperTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CycleTerminationPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DeadOverrideControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DynamicViewPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EnclosingFunctionControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FormCallbackViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\GenericBaseControlDescendantFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\GenericBindingBareExtendsFixture;
@@ -1381,6 +1382,16 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		}
 
 		self::assertSame(['App/phase-before.latte' => false, 'App/phase-shutdown.latte' => true], $chosen);
+	}
+
+	public function testALocalAFunctionHandsItsClosureIsTypedInTheFunction(): void
+	{
+		$facts = $this->walk()->factsFor(EnclosingFunctionControl::class);
+
+		self::assertSame(
+			['label' => ['always' => true, 'type' => "'from the function'", 'reason' => null]],
+			$facts->getRenderContexts()[0]->getVariables(),
+		);
 	}
 
 	/**
