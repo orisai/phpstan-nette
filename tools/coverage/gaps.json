@@ -7532,36 +7532,6 @@
 			"at": "src/Latte/Includes/RendererVariables.php:535-537"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\SiteScopeStore::firstSlicePath#23436f95bc",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/SiteScopeStore.php:91-98"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\SiteScopeStore::isStringMap#24223b1226",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/SiteScopeStore.php:405-405"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\SiteScopeStore::isStringMap#24223b1226~2",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/SiteScopeStore.php:410-410"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\SiteScopeStore::isValidEntry#1e27bec302",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/SiteScopeStore.php:389-389"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\SiteScopeStore::isValidEntry#1e27bec302~2",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/SiteScopeStore.php:393-393"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\SiteScopeStore::loadOne#b4dc3ea732",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/SiteScopeStore.php:370-370"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TagArgument::constantKey#3f6767574d",
 			"class": "unclassified",
 			"at": "src/Latte/Includes/TagArgument.php:80-80"

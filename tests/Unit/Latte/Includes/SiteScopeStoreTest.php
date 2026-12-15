@@ -7,7 +7,9 @@ use OriPhpstan\Nette\Latte\Compile\SliceClassName;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
+use function sort;
 use function str_replace;
+use function var_export;
 
 final class SiteScopeStoreTest extends BaseTestCase
 {
@@ -108,6 +110,53 @@ final class SiteScopeStoreTest extends BaseTestCase
 				$store->get($key, 'sha-healthy'),
 				"a sibling slice's own valid entries must be completely unaffected",
 			);
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
+	public function testMalformedSliceEntriesAreDropped(): void
+	{
+		$dir = $this->scratchDir();
+		$storeDir = $dir . '/store';
+		$valid = SiteScopeStore::key('a.latte', 1, 'x.latte', 'ctx');
+		FileSystem::write($storeDir . '/LatteSlice_scalar.php', "<?php\n\nreturn 'not an array';\n");
+		FileSystem::write($storeDir . '/LatteSlice_entries.php', '<?php
+
+return [
+	' . var_export($valid, true) . ' => [\'sha\' => \'sha\', \'vars\' => [\'x\' => \'string\'], \'args\' => []],
+	\'notAnArray\' => \'x\',
+	\'shaNotAString\' => [\'sha\' => 1, \'vars\' => [], \'args\' => []],
+	\'varsNotAnArray\' => [\'sha\' => \'sha\', \'vars\' => \'x\', \'args\' => []],
+	\'typeNotAString\' => [\'sha\' => \'sha\', \'vars\' => [\'x\' => 1], \'args\' => []],
+];
+');
+
+		try {
+			$store = new SiteScopeStore($storeDir);
+
+			self::assertSame($this->entry('sha', ['x' => 'string'], []), $store->get($valid, 'sha'));
+			foreach (['notAnArray', 'shaNotAString', 'varsNotAnArray', 'typeNotAString'] as $key) {
+				self::assertNull($store->get($key, 'sha'), $key);
+			}
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
+	public function testTheFirstSliceIsTheFirstByName(): void
+	{
+		$dir = $this->scratchDir();
+		$storeDir = $dir . '/store';
+
+		try {
+			self::assertNull((new SiteScopeStore($storeDir))->firstSlicePath());
+
+			SiteScopeStore::bootstrap($storeDir, ['b.latte', 'a.latte']);
+			$slices = [$this->sliceFile($storeDir, 'a.latte'), $this->sliceFile($storeDir, 'b.latte')];
+			sort($slices);
+
+			self::assertSame($slices[0], (new SiteScopeStore($storeDir))->firstSlicePath());
 		} finally {
 			FileSystem::delete($dir);
 		}
