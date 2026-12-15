@@ -821,3 +821,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   and the creations of the template object it renders, a presenter's own its entry action (`RenderContextFact::getSite()`,
   `getCreations()`, `getAction()`, `PhpFactsCache::FORMAT_VERSION` 73), `new` of a template class is a template origin of the trace, and
   `TemplatePropertyRule` tracks the answers of every class
+- Forms, components and Latte take the content hashes of files from the tracing core's shared `FileHashes`
+  (`orisai.trace.fileHashes`), so a run hashes each file once
+- Latte: one decorator, `LatteProvenanceTipRule`, wraps every rule, stripping the fixes a template would receive and
+  appending the provenance tips
