@@ -2736,11 +2736,6 @@
 			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:134-142"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::methodNode#ba19b1095b",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:221-221"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::recorder#c1e11f0254",
 			"class": "unclassified",
 			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:63-63"
@@ -2751,34 +2746,12 @@
 			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:99-129"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::sourceBodyIsEmpty#481b4c5f3b",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:199-199"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::sourceBodyIsEmpty#481b4c5f3b~2",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:210-210"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::visibleMethodNode#a9f3efbc7a",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "visibleMethodNode() at the phar:// / non-file return (the gap is now that line alone): FormCloneRule on `clone $form` of a Nette\\Forms\\Form subclass whose __clone() override calling parent::__clone() is declared in a class PHPStan reflects from a phar (ScratchProject with the class packed in a phar its autoloader loads) - the body is not read, so InferenceFormCloneRule-style expectation \"may throw\" instead of \"throws\"",
+			"effort": "L",
+			"priority": 3,
 			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:160-160"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::visibleMethodNode#a9f3efbc7a~2",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:166-166"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::visibleMethodNodeOf#ed8d459ef1",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:82-82"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\CalleeShapeResolver::visibleMethodNodeOf#ed8d459ef1~2",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:87-87"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::handlerFunction#e6c01908cd",

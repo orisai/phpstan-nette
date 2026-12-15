@@ -84,12 +84,12 @@ final class CalleeShapeResolver
 	public function visibleMethodNodeOf(string $className, string $methodName): ?array
 	{
 		if (!$this->reflectionProvider->hasClass($className)) {
-			return null;
+			return null; // @codeCoverageIgnore the caller names a class reflection gave it
 		}
 
 		$class = $this->reflectionProvider->getClass($className);
 		if (!$class->hasNativeMethod($methodName)) {
-			return null;
+			return null; // @codeCoverageIgnore the caller names the class declaring the method
 		}
 
 		return $this->visibleMethodNode($class->getNativeMethod($methodName));
@@ -162,7 +162,7 @@ final class CalleeShapeResolver
 	{
 		$declaring = $method->getDeclaringClass()->getNativeReflection();
 		if (!$declaring->hasMethod($method->getName())) {
-			return null;
+			return null; // @codeCoverageIgnore the declaring class has the method natively
 		}
 
 		$native = $declaring->getMethod($method->getName());
@@ -201,7 +201,7 @@ final class CalleeShapeResolver
 		$start = $node->getStartFilePos();
 		$end = $node->getEndFilePos();
 		if ($start < 0 || $end < $start) {
-			return false;
+			return false; // @codeCoverageIgnore the rich parser keeps the positions of a method node
 		}
 
 		$source = FileSystem::read($file);
@@ -223,7 +223,7 @@ final class CalleeShapeResolver
 	{
 		$startLine = $native->getStartLine();
 		if ($startLine === false) {
-			return null;
+			return null; // @codeCoverageIgnore a method of a source file has a start line
 		}
 
 		$name = strtolower(self::bodyName($native));

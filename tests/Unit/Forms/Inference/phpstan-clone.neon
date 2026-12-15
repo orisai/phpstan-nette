@@ -14,6 +14,7 @@ parameters:
 		- Fixtures/Rule/FormCloneConstructed.php
 		- Fixtures/Rule/FormCloneControls.php
 		- Fixtures/Rule/FormCloneDeep17.php
+		- Fixtures/Rule/FormCloneEmptyStatementForm.php
 		- Fixtures/Rule/FormCloneGuarded.php
 		- Fixtures/Rule/FormCloneHolding.php
 		- Fixtures/Rule/FormCloneInheritedOwnForm.php

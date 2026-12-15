@@ -76,4 +76,9 @@ final class FormCloneSubject
 		}
 	}
 
+	public function emptyStatement(FormCloneEmptyStatementForm $form): void
+	{
+		$a = clone $form;
+	}
+
 }
