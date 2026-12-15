@@ -722,6 +722,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   neither marked `@codeCoverageIgnore` with its reason nor in the backlog of `tools/coverage/gaps.json`, which only
   shrinks ([testing.md](docs/internals/testing.md#coverage)), which CI checks on every push (`make coverage-shrink`);
   `make coverage-report` writes the clover and an HTML report
+- `make text` checks comments and docs against mechanical text rules, with a baseline that only shrinks; CI runs it on
+  every push ([text-rules.md](docs/internals/text-rules.md))
 - The rules that filtered a broad node type (`Expr`, `Stmt`) for a few node classes register for those classes only
   (`MultipleNodeTypesRule`)
 - The coordinator releases the parses and method summaries of Latte's pre-analysis discovery build between classes and

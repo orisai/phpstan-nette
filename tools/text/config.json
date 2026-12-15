@@ -1,0 +1,16 @@
+{
+	"paths": [
+		"src", "tests", "tools", "docs", "config", "stubs", "models", "patches", ".github", "README.md", "CHANGELOG.md",
+		"Makefile", "composer.json", "extension.neon", ".editorconfig", ".gitattributes", ".gitignore"
+	],
+	"exclude": [],
+	"rules": {
+		"comment-above-declaration": {"exclude": ["tests/**/Fixtures/**"]},
+		"summary-length": {"exclude": ["tests/**/Fixtures/**"]},
+		"nullable-tag": {"exclude": ["tests/**/Fixtures/**"]},
+		"date": {"exclude": ["tests/**/Fixtures/**", "CHANGELOG.md", "docs/internals/supported-versions.md"]},
+		"absolute-path": {"exclude": ["tools/text/tests/run.php"]},
+		"scratch-path": {"exclude": ["tools/text/tests/run.php", ".gitignore"]}
+	},
+	"index": {"roots": ["README.md"], "docs": ["docs/**"]}
+}

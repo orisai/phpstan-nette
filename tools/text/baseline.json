@@ -1,0 +1,340 @@
+{
+	"violations": [
+		{
+			"key": "models/KdybyReplicatorContainer.php:comment-above-declaration#cb3413ddb04c",
+			"rule": "comment-above-declaration",
+			"file": "models/KdybyReplicatorContainer.php",
+			"at": 11
+		},
+		{
+			"key": "models/KdybyReplicatorContainer.php:comment-above-declaration#482a1450e4e5",
+			"rule": "comment-above-declaration",
+			"file": "models/KdybyReplicatorContainer.php",
+			"at": 21
+		},
+		{
+			"key": "models/KdybyReplicatorContainer.php:comment-above-declaration#1a9a6c057e49",
+			"rule": "comment-above-declaration",
+			"file": "models/KdybyReplicatorContainer.php",
+			"at": 33
+		},
+		{
+			"key": "models/KdybyReplicatorContainer.php:comment-above-declaration#f341b81aee55",
+			"rule": "comment-above-declaration",
+			"file": "models/KdybyReplicatorContainer.php",
+			"at": 46
+		},
+		{
+			"key": "models/NetteFormsBaseControl.php:comment-above-declaration#8b8b9527ea42",
+			"rule": "comment-above-declaration",
+			"file": "models/NetteFormsBaseControl.php",
+			"at": 11
+		},
+		{
+			"key": "src/Forms/Shape/FormShape.php:summary-length#0ba6ca91bbe4",
+			"rule": "summary-length",
+			"file": "src/Forms/Shape/FormShape.php",
+			"at": 297
+		},
+		{
+			"key": "src/Forms/Shape/ShapePath.php:summary-length#96d221d04a9c",
+			"rule": "summary-length",
+			"file": "src/Forms/Shape/ShapePath.php",
+			"at": 98
+		},
+		{
+			"key": "src/LatteForms/MacroVerdict.php:summary-length#55a11728e09d",
+			"rule": "summary-length",
+			"file": "src/LatteForms/MacroVerdict.php",
+			"at": 180
+		},
+		{
+			"key": "tests/Benchmark/AnalysisBench.php:summary-length#4a26c6654f38",
+			"rule": "summary-length",
+			"file": "tests/Benchmark/AnalysisBench.php",
+			"at": 20
+		},
+		{
+			"key": "tests/Benchmark/BenchProject.php:summary-length#4a8dd52ee720",
+			"rule": "summary-length",
+			"file": "tests/Benchmark/BenchProject.php",
+			"at": 21
+		},
+		{
+			"key": "tests/Benchmark/FormShapeBench.php:summary-length#348b74c7c316",
+			"rule": "summary-length",
+			"file": "tests/Benchmark/FormShapeBench.php",
+			"at": 26
+		},
+		{
+			"key": "tests/Benchmark/RenderWalkBench.php:summary-length#1835a8ef6dde",
+			"rule": "summary-length",
+			"file": "tests/Benchmark/RenderWalkBench.php",
+			"at": 32
+		},
+		{
+			"key": "tests/Corpus/CorpusManifestTest.php:comment-above-declaration#797d7eae2eff",
+			"rule": "comment-above-declaration",
+			"file": "tests/Corpus/CorpusManifestTest.php",
+			"at": 32
+		},
+		{
+			"key": "tests/Doubles/Component/OverridingComponentFixture.php:summary-length#b3a0bc5ec9e0",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Component/OverridingComponentFixture.php",
+			"at": 8
+		},
+		{
+			"key": "tests/Doubles/Component/Tracing/StatementOrderAttachment.php:comment-above-declaration#5efb2bd26765",
+			"rule": "comment-above-declaration",
+			"file": "tests/Doubles/Component/Tracing/StatementOrderAttachment.php",
+			"at": 8
+		},
+		{
+			"key": "tests/Doubles/Component/UnattachedParentAccessRuleFixture.php:summary-length#d8bfe93dde57",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Component/UnattachedParentAccessRuleFixture.php",
+			"at": 10
+		},
+		{
+			"key": "tests/Doubles/Component/UnattachedParentAccessRuleFixture.php:summary-length#ca69f2b221b4",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Component/UnattachedParentAccessRuleFixture.php",
+			"at": 194
+		},
+		{
+			"key": "tests/Doubles/Forms/Form/PathContainer.php:summary-length#1b7aa9cf4273",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/Form/PathContainer.php",
+			"at": 9
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php:summary-length#b94b9fe9cea5",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php",
+			"at": 54
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php:summary-length#8946ca24ae70",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php",
+			"at": 76
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php:summary-length#c425d7137796",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php",
+			"at": 126
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php:summary-length#b4642bc7fcb4",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php",
+			"at": 164
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php:summary-length#07547cb52745",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php",
+			"at": 181
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/DeepFactoryMutation.php:comment-above-declaration#d4317292251c",
+			"rule": "comment-above-declaration",
+			"file": "tests/Doubles/Forms/MatrixAssert/DeepFactoryMutation.php",
+			"at": 10
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/Nested.php:summary-length#4f5d788a6ba9",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/Nested.php",
+			"at": 72
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php:summary-length#60c1f6f70f15",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php",
+			"at": 10
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php:summary-length#428a6a8a24f7",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php",
+			"at": 73
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php:summary-length#7c791c4e08d4",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php",
+			"at": 92
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php:summary-length#ddd50cc75769",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php",
+			"at": 168
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php:summary-length#cc8c9a055f3c",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php",
+			"at": 186
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/RebindForms.php:comment-above-declaration#ce777eddb9ef",
+			"rule": "comment-above-declaration",
+			"file": "tests/Doubles/Forms/MatrixAssert/RebindForms.php",
+			"at": 10
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/Receivers.php:summary-length#52924f209dab",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/Receivers.php",
+			"at": 44
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:summary-length#8113bd969d1b",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
+			"at": 58
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:summary-length#d354cb9e0a12",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
+			"at": 132
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:summary-length#aa51093e5040",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
+			"at": 165
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:comment-above-declaration#942faa19dfd2",
+			"rule": "comment-above-declaration",
+			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
+			"at": 187
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:summary-length#d0fdba7d9837",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
+			"at": 202
+		},
+		{
+			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:summary-length#95dfcfc4f0fd",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
+			"at": 220
+		},
+		{
+			"key": "tests/Doubles/Forms/OurRegistrarTrait.php:summary-length#ea8526b35a52",
+			"rule": "summary-length",
+			"file": "tests/Doubles/Forms/OurRegistrarTrait.php",
+			"at": 7
+		},
+		{
+			"key": "tests/Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:comment-above-declaration#8f414f278737",
+			"rule": "comment-above-declaration",
+			"file": "tests/Integration/Component/Tree/ComponentTreeRuntimeParityTest.php",
+			"at": 128
+		},
+		{
+			"key": "tests/Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:comment-above-declaration#fbfba5f3709d",
+			"rule": "comment-above-declaration",
+			"file": "tests/Integration/Component/Tree/ComponentTreeRuntimeParityTest.php",
+			"at": 140
+		},
+		{
+			"key": "tests/Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:comment-above-declaration#f5eecf507512",
+			"rule": "comment-above-declaration",
+			"file": "tests/Integration/Component/Tree/ComponentTreeRuntimeParityTest.php",
+			"at": 164
+		},
+		{
+			"key": "tests/Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:comment-above-declaration#2340c8f244da",
+			"rule": "comment-above-declaration",
+			"file": "tests/Integration/Component/Tree/ComponentTreeRuntimeParityTest.php",
+			"at": 189
+		},
+		{
+			"key": "tests/Integration/Component/Tree/ComponentTreeRuntimeParityTest.php:comment-above-declaration#839df0d68bfe",
+			"rule": "comment-above-declaration",
+			"file": "tests/Integration/Component/Tree/ComponentTreeRuntimeParityTest.php",
+			"at": 246
+		},
+		{
+			"key": "tests/Integration/Forms/Tracing/TraceBoundsTest.php:comment-above-declaration#e916c4824fe1",
+			"rule": "comment-above-declaration",
+			"file": "tests/Integration/Forms/Tracing/TraceBoundsTest.php",
+			"at": 106
+		},
+		{
+			"key": "tests/Integration/Forms/Tracing/Vendor/TracedVendorGrid.php:comment-above-declaration#4bcdf4190b21",
+			"rule": "comment-above-declaration",
+			"file": "tests/Integration/Forms/Tracing/Vendor/TracedVendorGrid.php",
+			"at": 11
+		},
+		{
+			"key": "tests/Integration/Latte/Integration/LoggedPreAnalysisFactsJob.php:comment-above-declaration#1ab0951518cd",
+			"rule": "comment-above-declaration",
+			"file": "tests/Integration/Latte/Integration/LoggedPreAnalysisFactsJob.php",
+			"at": 16
+		},
+		{
+			"key": "tests/Integration/Tracing/Includes/FixtureIncludeResolver.php:comment-above-declaration#bb631230af52",
+			"rule": "comment-above-declaration",
+			"file": "tests/Integration/Tracing/Includes/FixtureIncludeResolver.php",
+			"at": 34
+		},
+		{
+			"key": "tests/Unit/Component/SubclassRows/RowsGuardedControl.php:comment-above-declaration#1c2456eb8cc7",
+			"rule": "comment-above-declaration",
+			"file": "tests/Unit/Component/SubclassRows/RowsGuardedControl.php",
+			"at": 7
+		},
+		{
+			"key": "tests/Unit/Forms/Component/FormCloneVendorTest.php:comment-above-declaration#5163352b97b7",
+			"rule": "comment-above-declaration",
+			"file": "tests/Unit/Forms/Component/FormCloneVendorTest.php",
+			"at": 172
+		},
+		{
+			"key": "tests/Unit/Forms/Component/FormCloneVendorTest.php:comment-above-declaration#1f1a9c0121f2",
+			"rule": "comment-above-declaration",
+			"file": "tests/Unit/Forms/Component/FormCloneVendorTest.php",
+			"at": 373
+		},
+		{
+			"key": "tests/Unit/Forms/Component/FormCloneVendorTest.php:comment-above-declaration#cd627ebdc395",
+			"rule": "comment-above-declaration",
+			"file": "tests/Unit/Forms/Component/FormCloneVendorTest.php",
+			"at": 440
+		},
+		{
+			"key": "tests/Unit/Forms/Support/BodyVisibilityHelpers.php:summary-length#11548342d10c",
+			"rule": "summary-length",
+			"file": "tests/Unit/Forms/Support/BodyVisibilityHelpers.php",
+			"at": 7
+		},
+		{
+			"key": "tests/Unit/Forms/Support/UnannotatedRegistrarContainer.php:summary-length#ba9a05cfe5d0",
+			"rule": "summary-length",
+			"file": "tests/Unit/Forms/Support/UnannotatedRegistrarContainer.php",
+			"at": 9
+		},
+		{
+			"key": "tests/Unit/Latte/Bridge/Tracing/DescribesRenderContexts.php:comment-above-declaration#6b2a25dbbdd8",
+			"rule": "comment-above-declaration",
+			"file": "tests/Unit/Latte/Bridge/Tracing/DescribesRenderContexts.php",
+			"at": 18
+		},
+		{
+			"key": "tests/Unit/Tracing/Debug/TraceDumpRuleTest.php:comment-above-declaration#194ecf065402",
+			"rule": "comment-above-declaration",
+			"file": "tests/Unit/Tracing/Debug/TraceDumpRuleTest.php",
+			"at": 33
+		}
+	]
+}

@@ -24,6 +24,7 @@ Design rules, invariants and known limitations for someone changing the code. Ev
 | a PHPStan internal the code relies on, a replaced service | [phpstan-workarounds.md](phpstan-workarounds.md) |
 | a dependency version, the version guard | [supported-versions.md](supported-versions.md) |
 | tests, fixtures, profiles, static analysis, coverage, `make gates` | [testing.md](testing.md) |
+| comments and docs, `make text` | [text-rules.md](text-rules.md) |
 | something that may be slow | [performance.md](performance.md) |
 | open work | [follow-ups.md](follow-ups.md) |
 

@@ -14,7 +14,7 @@ analysed='tests tools/corpus tools/tally/tally.php tools/tally/compare.php tools
 
 gate tooling 'make tests-tooling'
 sets local
-inputs tools/gates tools/tests Makefile
+inputs tools/gates tools/tests tools/text Makefile
 
 gate shellcheck 'make shellcheck'
 sets local

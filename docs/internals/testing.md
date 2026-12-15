@@ -471,11 +471,11 @@ variables unset (`CLAUDECODE`, `AI_AGENT`):
 - `tests` and `tests-<profile>` for `latte2`, `latte2-nette32`, `latte30` on PHP 8.4, `php74` and `lowest` on PHP 7.4,
   `php-next` on PHP 8.5.
 
-The profiles must be installed (`make profile`). CI runs more: lint and `php-next` on PHP 8.6, the primary tests on
-PHP 8.3, the Latte 2 profiles' static analysis on PHP 8.3 and the corpus jobs, which install the versions the corpus manifests record
-(`make corpus-install`). Locally the corpus test runs inside `tests` over the harvested corpus in `var/corpus`. The
-primary `vendor/` is resolved for PHP 8.4, so its tests on PHP 8.3 end in hundreds of errors (spawned analyses that
-cannot run): a local 8.3 gate needs a profile of its own.
+The profiles must be installed (`make profile`). CI runs more: lint and `php-next` on PHP 8.6, the primary tests on PHP
+8.3, the Latte 2 profiles' static analysis on PHP 8.3, the [text rules](text-rules.md) and the corpus jobs, which
+install the versions the corpus manifests record (`make corpus-install`). Locally the corpus test runs inside `tests`
+over the harvested corpus in `var/corpus`. The primary `vendor/` is resolved for PHP 8.4, so its tests on PHP 8.3 end in
+hundreds of errors (spawned analyses that cannot run): a local 8.3 gate needs a profile of its own.
 
 ### The record
 
