@@ -8737,16 +8737,6 @@
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:265-265"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteSiteScopeWriterRule::height#57e5d92d52",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteSiteScopeWriterRule.php:246-246"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteSiteScopeWriterRule::write#17610f75be",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteSiteScopeWriterRule.php:141-141"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteTemplateGraphRule::conventionNameSites#421511505f",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/LatteTemplateGraphRule.php:118-120"

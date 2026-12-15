@@ -140,6 +140,11 @@ final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 			$prefix . ': at most 1 more run, by the longest chain of includes below a changed template.',
 		];
 
+		yield 'dynamic' => [
+			['a.latte' => "{include 'b.latte', x: 1}\n", 'b.latte' => "{include \$file, x: \$x}\n"],
+			$prefix . ': at most 2 more runs, by the longest chain of includes below a changed template.',
+		];
+
 		yield 'block' => [
 			[
 				'a.latte' => "{include 'b.latte', x: 1}\n",
@@ -225,6 +230,24 @@ final class LatteSiteScopeWriterRuleTest extends BaseTestCase
 			);
 			self::assertTrue($fresh->hasSlice('a.latte'));
 			self::assertTrue($fresh->hasSlice('b.latte'));
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
+	public function testAnEntryWithoutAnIncluderInItsKeyIsNotWritten(): void
+	{
+		$dir = $this->scratchDir();
+
+		try {
+			SiteScopeStore::bootstrap($dir . '/store', []);
+
+			$errors = $this->writer($dir)->processNode($this->collectedDataNode([
+				$this->entry('no-includer', 'sha', ['x' => 'string'], []),
+			]), $this->scope());
+
+			self::assertSame([], $errors);
+			self::assertNull((new SiteScopeStore($dir . '/store'))->get('no-includer', 'sha'));
 		} finally {
 			FileSystem::delete($dir);
 		}
