@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Tags\TagsMailer;
@@ -26,8 +27,11 @@ final class TagRegistrationsTest extends PHPStanTestCase
 	{
 		$label = static fn (string $method): string => TagsMailer::class . '::' . $method . '()';
 		$unreadable = '; open: tag:unreadable registration';
+		$direct = InstalledVersionsGuard::satisfies('latte/latte', '^3.0')
+			? ': base; open: filter:unread call, function:unread call, tag:unread call, variable:unread call'
+			: ': base';
 		self::assertSame([
-			$label('direct') . ': base; open: filter:unread call, function:unread call, tag:unread call, variable:unread call',
+			$label('direct') . $direct,
 			$label('dynamicAddMacro') . ': ' . $unreadable,
 			$label('dynamicClass') . ': ' . $unreadable,
 			$label('dynamicMacroName') . ': ' . $unreadable,
