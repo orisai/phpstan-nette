@@ -348,6 +348,15 @@ services:
 		tags:
 			- phpstan.rules.rule
 
+	# dumpTrace() of a component reads the trace its tree comes from (orisai/phpstan-trace docs/internals/tracing.md).
+	orisai.nette.component.traceDomain:
+		class: OriPhpstan\Nette\Component\Tracing\ComponentTreeTraceDomain
+		arguments:
+			children: @orisai.nette.component.children
+		tags:
+			- orisai.trace.traceDomain
+		autowired: false
+
 	-
 		class: OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceLabeller
 		tags:

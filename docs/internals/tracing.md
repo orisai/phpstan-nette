@@ -308,6 +308,10 @@ a domain's own trace where a `TraceDomain` runs one, else a neutral trace of its
   `script()` and `functionLocal()` do (the same hooks, the same entry state), with the dump attached and counted toward
   no statistic. The open reasons a dump names are the component tree's of each container and, for a field, a written
   value or items the trace lost (`FormsTraceDomain::openReasons()`).
+- **The component tree's trace** (`Component\Tracing\ComponentTreeTraceDomain`) for a value of any other component
+  class: `TracedComponentChildren::traceForDump()` runs the body holding the call with the tree trace's hooks and entry
+  state, its overrides not held to one class, with the dump attached and counted toward no statistic. The open reasons
+  are those of each container (`ComponentTreeTraceDomain::openReasons()`).
 - **Labels** through `TraceLabeller` services (tag `orisai.trace.traceLabeller`): `Forms\Tracing\FormsTraceLabeller`
   and `NetteTracing\ComponentTree\ComponentTreeTraceLabeller`, which see only the call and the method the trace
   resolved it to, never a domain's state.

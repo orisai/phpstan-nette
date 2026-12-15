@@ -19,6 +19,7 @@ use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\PathState;
 use OriPhpstan\Trace\Compose\ValueId;
+use OriPhpstan\Trace\Debug\DumpedTrace;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Dispatch\DeclarationMemo;
 use OriPhpstan\Trace\Hierarchy\Finality;
@@ -34,7 +35,9 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
+use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\TypeCombinator;
 use function array_keys;
@@ -231,6 +234,61 @@ final class TracedComponentChildren implements ComponentChildren
 	public function getTraced(): array
 	{
 		return $this->traced;
+	}
+
+	/**
+	 * Runs the body holding a dumpTrace() call with the hooks of the tree trace, the dump attached; it answers no child
+	 * and is counted in no statistic.
+	 */
+	public function traceForDump(Scope $scope, DumpedTrace $trace): bool
+	{
+		$file = $scope->getFile();
+		$function = $scope->getFunction();
+		$class = $function instanceof MethodReflection && $scope->isInClass()
+			? $scope->getClassReflection()
+			: Composer::freeClass($this->reflectionProvider);
+		$hooks = new ComponentTreeTraceHooks(
+			$this->reflectionProvider,
+			$this->nette,
+			[],
+			null,
+			$this->memo,
+			null,
+			null,
+			new HierarchyOverrides($this->finality, $this->boundary, null, null),
+			$this->summaries,
+		);
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			$class,
+		);
+		$states = $trace->paths([new PathState([], ComponentTreeState::empty()->withParent(ValueId::ENTRY))]);
+		if ($function instanceof MethodReflection && $scope->isInClass()) {
+			$trace->attach($composer, $hooks);
+			$composer->invoke($class->getNativeReflection()->getMethod($function->getName()), $states);
+
+			return true;
+		}
+
+		$node = $function === null
+			? $this->summaries->scriptNode($file)
+			: $this->summaries->functionNode($file, $function->getName());
+		if ($node === null) {
+			return false; // @codeCoverageIgnore a body holding an analysed call is first-party and parsed
+		}
+
+		$trace->attach($composer, $hooks);
+		if ($function === null) {
+			$composer->invokeScript($node, $file, $file, $states);
+		} else {
+			$composer->invokeFunction($function->getName(), $file, $node, $states);
+		}
+
+		return true;
 	}
 
 	/**

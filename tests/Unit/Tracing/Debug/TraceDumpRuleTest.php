@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Tracing\Debug;
 
+use OriPhpstan\Nette\Component\Tracing\ComponentTreeTraceDomain;
 use OriPhpstan\Nette\Forms\Tracing\FieldRecord;
 use OriPhpstan\Nette\Forms\Tracing\FormsTraceDomain;
 use OriPhpstan\Nette\Forms\Tracing\FormsTraceState;
@@ -11,7 +12,6 @@ use OriPhpstan\Trace\Debug\TraceDumpRule;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
-use function array_key_first;
 use function implode;
 
 /**
@@ -222,7 +222,7 @@ final class TraceDumpRuleTest extends RuleTestCase
 		]);
 	}
 
-	/** A plain component-model container, no form. */
+	/** A plain component-model container, no form, in the component tree's own trace: its model answers each call. */
 	public function testAComponentShowsItsChildrenAttachedAndRemoved(): void
 	{
 		$this->analyse(
@@ -230,19 +230,51 @@ final class TraceDumpRuleTest extends RuleTestCase
 			[
 				[
 					self::text(
-						'dumpTrace($panel):',
+						'dumpTrace($panel) in the component tree trace:',
 						'Origin: created at line 12 (' . self::NS . 'Panel)',
 						'Events:',
-						'  line 13: $panel->addComponent(new Panel(), \'header\') [attaches child \'header\'] -> vendor, not read by the dump: Nette\\ComponentModel\\Container::addComponent(); on every path',
-						'  line 15: $panel->addComponent(new Panel(), \'footer\') [attaches child \'footer\'] -> vendor, not read by the dump: Nette\\ComponentModel\\Container::addComponent(); only when `$withFooter`',
-						'  line 18: $panel->getComponent(\'header\') [reads child \'header\'] -> vendor, not read by the dump: Nette\\ComponentModel\\Container::getComponent(); on every path',
-						'  line 18: $panel->removeComponent($panel->getComponent(\'header\')) [removes child \'header\'] -> vendor, not read by the dump: Nette\\ComponentModel\\Container::removeComponent(); on every path',
+						'  line 13: $panel->addComponent(new Panel(), \'header\') [attaches child \'header\'] -> modelled by the domain: Nette\\ComponentModel\\Container::addComponent(); on every path',
+						'  line 15: $panel->addComponent(new Panel(), \'footer\') [attaches child \'footer\'] -> modelled by the domain: Nette\\ComponentModel\\Container::addComponent(); only when `$withFooter`',
+						'  line 18: $panel->getComponent(\'header\') [reads child \'header\'] -> modelled by the domain: Nette\\ComponentModel\\Container::getComponent(); on every path',
+						'  line 18: $panel->removeComponent($panel->getComponent(\'header\')) [removes child \'header\'] -> modelled by the domain: Nette\\ComponentModel\\Container::removeComponent(); on every path',
 						'Knowledge lost: nowhere',
+						'Open at the call: no',
 					),
 					19,
 				],
 			],
 		);
+	}
+
+	/** A script and a function, the latter adding a child under a name that is not a literal. */
+	public function testAFunctionShowsWhyTheAnswerForAComponentIsOpen(): void
+	{
+		$this->analyse([self::FIXTURES . '/panels.php'], [
+			[
+				self::text(
+					'dumpTrace($panel) in the component tree trace:',
+					'Origin: created at line 7 (' . self::NS . 'Panel)',
+					'Events:',
+					'  line 8: $panel->addComponent(new Panel(), \'body\') [attaches child \'body\'] -> modelled by the domain: Nette\\ComponentModel\\Container::addComponent(); on every path',
+					'Knowledge lost: nowhere',
+					'Open at the call: no',
+				),
+				9,
+			],
+			[
+				self::text(
+					'dumpTrace($panel) in the component tree trace:',
+					'Origin: created at line 13 (' . self::NS . 'Panel)',
+					'Events:',
+					'  line 14: $panel->addComponent(new Panel(), $name) [attaches a child] -> modelled by the domain: Nette\\ComponentModel\\Container::addComponent(); on every path',
+					'Knowledge lost:',
+					'  line 14: opens the answer: a child is added under a name that is not a literal; on every path',
+					'Open at the call:',
+					'  a child is added under a name that is not a literal',
+				),
+				15,
+			],
+		]);
 	}
 
 	/** A trace entering more bodies than its budget: the calls past it are not followed, and the dump is bounded. */
@@ -308,9 +340,7 @@ final class TraceDumpRuleTest extends RuleTestCase
 	/** Why the forms trace's answer is open: the containers' open reasons and the fields whose values or items it lost. */
 	public function testTheFormsDomainNamesTheOpenReasonsOfContainersAndFields(): void
 	{
-		$domains = self::getContainer()->getServicesByTag('orisai.trace.traceDomain');
-		self::assertCount(1, $domains);
-		$domain = $domains[array_key_first($domains)];
+		$domain = self::getContainer()->getService('orisai.nette.forms.traceDomain');
 		self::assertInstanceOf(FormsTraceDomain::class, $domain);
 		$state = new FormsTraceState(
 			ComponentTreeState::empty()->withParent('form')->withOpened('form', 'a reason')->withParent('closed'),
@@ -326,6 +356,20 @@ final class TraceDumpRuleTest extends RuleTestCase
 				'field' => ['a value written to it is not known', 'its items are not known'],
 			],
 			$domain->openReasons($state),
+		);
+	}
+
+	/** Why the component tree trace's answer is open: the open reasons of each container. */
+	public function testTheComponentTreeDomainNamesTheOpenReasonsOfContainers(): void
+	{
+		$domain = self::getContainer()->getService('orisai.nette.component.traceDomain');
+		self::assertInstanceOf(ComponentTreeTraceDomain::class, $domain);
+
+		self::assertSame(
+			['panel' => ['a reason']],
+			$domain->openReasons(
+				ComponentTreeState::empty()->withParent('panel')->withOpened('panel', 'a reason')->withParent('closed'),
+			),
 		);
 	}
 
