@@ -1,0 +1,284 @@
+{
+    "declarations": {
+        "templateTypeClass": null,
+        "templateTypeLine": null,
+        "headerVarTypes": [],
+        "headerVarTypeLines": [],
+        "midFileVarTypes": [
+            [
+                "fromLiteral",
+                "list<int>",
+                2
+            ],
+            [
+                "fromFilled",
+                "list<int>",
+                4
+            ],
+            [
+                "created",
+                "ArrayObject<int, string>",
+                6
+            ],
+            [
+                "read",
+                "ArrayObject<int, string>",
+                8
+            ],
+            [
+                "fromEmpty",
+                "list<int>",
+                10
+            ],
+            [
+                "strings",
+                "list<string>",
+                13
+            ],
+            [
+                "key",
+                "string",
+                16
+            ]
+        ],
+        "typedVars": [],
+        "typedDefaults": [],
+        "parameters": null,
+        "defineParams": [],
+        "defineParamDefaults": [],
+        "varTypePlacements": [
+            {
+                "name": "fromLiteral",
+                "type": "list<int>",
+                "line": 2,
+                "anchorKind": "assign",
+                "anchorLine": 3,
+                "anchorLabel": "{var}",
+                "boundVariables": [
+                    "fromLiteral"
+                ],
+                "runSize": 1,
+                "neverAssigned": false,
+                "knownBeforeTag": false,
+                "insideBlockBody": false
+            },
+            {
+                "name": "fromFilled",
+                "type": "list<int>",
+                "line": 4,
+                "anchorKind": "assign",
+                "anchorLine": 5,
+                "anchorLabel": "{var}",
+                "boundVariables": [
+                    "fromFilled"
+                ],
+                "runSize": 1,
+                "neverAssigned": false,
+                "knownBeforeTag": false,
+                "insideBlockBody": false
+            },
+            {
+                "name": "created",
+                "type": "ArrayObject<int, string>",
+                "line": 6,
+                "anchorKind": "assign",
+                "anchorLine": 7,
+                "anchorLabel": "{var}",
+                "boundVariables": [
+                    "created"
+                ],
+                "runSize": 1,
+                "neverAssigned": false,
+                "knownBeforeTag": false,
+                "insideBlockBody": false
+            },
+            {
+                "name": "read",
+                "type": "ArrayObject<int, string>",
+                "line": 8,
+                "anchorKind": "assign",
+                "anchorLine": 9,
+                "anchorLabel": "{var}",
+                "boundVariables": [
+                    "read"
+                ],
+                "runSize": 1,
+                "neverAssigned": false,
+                "knownBeforeTag": false,
+                "insideBlockBody": false
+            },
+            {
+                "name": "fromEmpty",
+                "type": "list<int>",
+                "line": 10,
+                "anchorKind": "assign",
+                "anchorLine": 11,
+                "anchorLabel": "{var}",
+                "boundVariables": [
+                    "fromEmpty"
+                ],
+                "runSize": 1,
+                "neverAssigned": false,
+                "knownBeforeTag": false,
+                "insideBlockBody": false
+            },
+            {
+                "name": "strings",
+                "type": "list<string>",
+                "line": 13,
+                "anchorKind": "assign",
+                "anchorLine": 14,
+                "anchorLabel": "{var}",
+                "boundVariables": [
+                    "strings"
+                ],
+                "runSize": 1,
+                "neverAssigned": false,
+                "knownBeforeTag": false,
+                "insideBlockBody": false
+            },
+            {
+                "name": "key",
+                "type": "string",
+                "line": 16,
+                "anchorKind": "foreach",
+                "anchorLine": 17,
+                "anchorLabel": "{foreach}",
+                "boundVariables": [
+                    "nums",
+                    "key",
+                    "num"
+                ],
+                "runSize": 1,
+                "neverAssigned": false,
+                "knownBeforeTag": false,
+                "insideBlockBody": false
+            }
+        ]
+    },
+    "formSites": [],
+    "templateFacts": {
+        "includeSites": [],
+        "blockNames": [],
+        "defineNames": [],
+        "topLevelVars": {
+            "empty": "array",
+            "fromLiteral": "array",
+            "fromFilled": "array",
+            "created": "mixed",
+            "read": "mixed",
+            "fromEmpty": "mixed",
+            "pair": "array",
+            "strings": "mixed",
+            "nums": "array"
+        },
+        "topLevelDefaults": [],
+        "blockDeclaredVars": [],
+        "blockDeclaredVarLines": [],
+        "lineMacros": {
+            "1": [
+                {
+                    "name": "var",
+                    "column": 1
+                }
+            ],
+            "2": [
+                {
+                    "name": "varType",
+                    "column": 1
+                }
+            ],
+            "3": [
+                {
+                    "name": "var",
+                    "column": 1
+                }
+            ],
+            "4": [
+                {
+                    "name": "varType",
+                    "column": 1
+                }
+            ],
+            "5": [
+                {
+                    "name": "var",
+                    "column": 1
+                }
+            ],
+            "6": [
+                {
+                    "name": "varType",
+                    "column": 1
+                }
+            ],
+            "7": [
+                {
+                    "name": "var",
+                    "column": 1
+                }
+            ],
+            "8": [
+                {
+                    "name": "varType",
+                    "column": 1
+                }
+            ],
+            "9": [
+                {
+                    "name": "var",
+                    "column": 1
+                }
+            ],
+            "10": [
+                {
+                    "name": "varType",
+                    "column": 1
+                }
+            ],
+            "11": [
+                {
+                    "name": "var",
+                    "column": 1
+                }
+            ],
+            "12": [
+                {
+                    "name": "var",
+                    "column": 1
+                }
+            ],
+            "13": [
+                {
+                    "name": "varType",
+                    "column": 1
+                }
+            ],
+            "14": [
+                {
+                    "name": "var",
+                    "column": 1
+                }
+            ],
+            "15": [
+                {
+                    "name": "var",
+                    "column": 1
+                }
+            ],
+            "16": [
+                {
+                    "name": "varType",
+                    "column": 1
+                }
+            ],
+            "17": [
+                {
+                    "name": "foreach",
+                    "column": 1
+                }
+            ]
+        },
+        "layoutMode": null
+    }
+}
