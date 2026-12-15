@@ -3530,44 +3530,12 @@
 			"at": "src/Forms/Rule/GuardedClonePendingJudgement.php:47-47"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ReadPoint::addedByCallee#9a363b4be1",
-			"class": "missing-test",
-			"reason": "InferenceReadPointRuleTest: a read after $this->addTo(form: $form), a private helper adding the name, stays reported (a named argument proves nothing), on a receiver whose shape the trace leaves maybe-present so FormReadJudge::addedBefore() decides.",
-			"effort": "M",
-			"priority": 2,
-			"at": "src/Forms/Rule/ReadPoint.php:240-240"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ReadPoint::certainAdds#9e6f9034e3",
-			"class": "missing-test",
-			"reason": "InferenceReadPointRuleTest: a component read after an if/elseif/else adding the name in every arm is not reported, on a receiver whose shape the trace leaves maybe-present at the read so FormReadJudge::addedBefore() decides (fixtures where the trace answers itself, a factory's form or a parameter form, do not reach it).",
-			"effort": "M",
-			"priority": 2,
-			"at": "src/Forms/Rule/ReadPoint.php:155-155"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ReadPoint::closureHolding#9faf212466",
 			"class": "missing-test",
 			"reason": "InferenceFormCloneRuleTest with analyse([traitFile, classFile]): a clone in a monitor() callback of a trait method, where the scope's file is the using class's and the clone node lies outside its declarations; expected the class-level possible answer.",
 			"effort": "M",
 			"priority": 3,
 			"at": "src/Forms/Rule/ReadPoint.php:547-547"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ReadPoint::seenThrough#533b317d1f",
-			"class": "missing-test",
-			"reason": "InferenceReadPointRuleTest: $form->addText('x') then fn (Form $form) => $form['x'], reported as the arrow function's parameter shadows the form, where point() keeps the arrow function and FormReadJudge::addedBefore() decides.",
-			"effort": "M",
-			"priority": 2,
-			"at": "src/Forms/Rule/ReadPoint.php:659-660"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ReadPoint::seenThrough#6288ac076e",
-			"class": "missing-test",
-			"reason": "InferenceReadPointRuleTest: a read of $this['form'][name] inside a closure after the add, proven in a bound closure and reported in a static one, where point() keeps the closure (its structure does not know the read) and FormReadJudge::addedBefore() decides.",
-			"effort": "M",
-			"priority": 2,
-			"at": "src/Forms/Rule/ReadPoint.php:650-654"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\UnannotatedRegistrarRule::alreadyDeclared#dce48e5a94",

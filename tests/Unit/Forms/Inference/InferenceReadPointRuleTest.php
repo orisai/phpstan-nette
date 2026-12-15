@@ -107,4 +107,11 @@ final class InferenceReadPointRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAddsBeforeAReadThroughArmsHelpersAndClosures(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/ReadPointEdges.php'], [
+			["Form component 'late' may not exist.", 29, self::SOME_PATHS],
+		]);
+	}
+
 }

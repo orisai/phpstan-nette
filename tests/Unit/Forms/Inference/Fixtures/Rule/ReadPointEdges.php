@@ -1,0 +1,61 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
+
+use Nette\Application\UI\Control;
+use Nette\Application\UI\Form;
+
+/**
+ * Adds before a read: in every arm of an if/elseif/else, by a helper handed the form by a named argument, and seen
+ * through closures.
+ */
+final class ReadPointEdges extends Control
+{
+
+	public bool $flag = false;
+
+	public bool $other = false;
+
+	public function handed(Form $form, bool $x): void
+	{
+		$form->addText('x');
+		$shadowed = fn (Form $form) => $form['x'];
+		$captured = fn () => $form['x'];
+		$this['form']->addText('late');
+		$bound = function () use ($x): void {
+			$this['form']['late']->getValue();
+		};
+		$unbound = static function () use ($x): void {
+			$this['form']['late']->getValue();
+		};
+		if ($x) {
+			if ($this->other) {
+				$form->addText('e');
+			} elseif ($this->flag) {
+				$form->addText('e');
+			} else {
+				$form->addText('e');
+			}
+
+			$form['e']->getValue();
+			$this->addTo(form: $form);
+			$form['h']->getValue();
+		}
+	}
+
+	protected function createComponentForm(): Form
+	{
+		$form = new Form();
+		if ($this->flag) {
+			$form->addText('late');
+		}
+
+		return $form;
+	}
+
+	private function addTo(Form $form): void
+	{
+		$form->addText('h');
+	}
+
+}
