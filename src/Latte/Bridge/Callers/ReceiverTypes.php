@@ -338,7 +338,7 @@ final class ReceiverTypes
 						$free,
 						$name,
 						$file,
-						$file . ':' . $function->getStartLine(),
+						Frame::bodyKey($file, $function),
 						$function,
 						null,
 						null,
@@ -362,7 +362,7 @@ final class ReceiverTypes
 			$class,
 			$method->name->toString(),
 			$file,
-			$file . ':' . $method->getStartLine(),
+			Frame::bodyKey($file, $method),
 			$method,
 		);
 	}

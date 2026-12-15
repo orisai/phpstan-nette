@@ -158,9 +158,9 @@ final class CrossClassEventHandlers implements EventHandlerSource
 			return null;
 		}
 
-		$method = $this->summaries->methodNode($append->getFile(), $append->getLine(), $append->getMethod());
+		$method = $this->summaries->methodNode($append->getFile(), $append->getLine(), $append->getMethod(), $append->getClass());
 		if ($method === null || $method->stmts === null) {
-			return null;
+			return null; // @codeCoverageIgnore an append is extracted from the statements of this method
 		}
 
 		$position = $append->getHandler();
@@ -171,7 +171,7 @@ final class CrossClassEventHandlers implements EventHandlerSource
 				&& CallableCreation::creates($node),
 		);
 		if (!$handler instanceof Expr) {
-			return null;
+			return null; // @codeCoverageIgnore the handler position is a callable creation in this method
 		}
 
 		$appending = $this->reflectionProvider->getClass($append->getClass());
@@ -180,7 +180,7 @@ final class CrossClassEventHandlers implements EventHandlerSource
 			$appending,
 			$append->getMethod(),
 			$append->getFile(),
-			$append->getFile() . ':' . $append->getLine(),
+			Frame::bodyKey($append->getFile(), $method),
 			$method,
 			null,
 			null,

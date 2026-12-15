@@ -131,7 +131,7 @@ final class SmartObjectEvents
 				continue;
 			}
 
-			$node = $this->summaries->methodNode($file, $line, $method->getName());
+			$node = $this->summaries->methodNode($file, $line, $method->getName(), $method->getDeclaringClass()->getName());
 			if ($node === null || $node->stmts === null) {
 				continue;
 			}
@@ -141,7 +141,7 @@ final class SmartObjectEvents
 				$this->reflectionProvider->getClass($declaring),
 				$method->getName(),
 				$file,
-				$file . ':' . $line,
+				Frame::bodyKey($file, $node),
 				$node,
 			);
 			foreach ((new NodeFinder())->find($node->stmts, static fn (Node $candidate): bool => self::appends(

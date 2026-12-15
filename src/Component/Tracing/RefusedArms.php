@@ -73,7 +73,7 @@ final class RefusedArms
 
 		$path = self::pathTo($this->body, $node);
 		if ($path === null) {
-			return false;
+			return false; // @codeCoverageIgnore the node asked about is inside the body traced
 		}
 
 		for ($at = 1; $at < count($path); $at++) {
@@ -114,7 +114,7 @@ final class RefusedArms
 			}
 
 			if ($next === null) {
-				return null;
+				return null; // @codeCoverageIgnore the range of a node's child holds every descendant of it
 			}
 
 			$path[] = $next;

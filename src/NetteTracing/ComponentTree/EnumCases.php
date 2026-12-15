@@ -135,7 +135,7 @@ final class EnumCases
 		$line = $native->getStartLine();
 		$node = $this->summaries === null || $file === false || $line === false
 			? null
-			: $this->summaries->methodNode($file, $line, $method);
+			: $this->summaries->methodNode($file, $line, $method, $native->getDeclaringClass()->getName());
 		if ($node === null || $node->params !== [] || $node->stmts === null || count($node->stmts) !== 1) {
 			return null;
 		}

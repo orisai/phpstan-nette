@@ -20,6 +20,7 @@ use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\AppendsGrid;
 use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\AppendsPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLine\OneLineGrid;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\AppendedHandlerPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\EventfulWidget;
 use function assert;
@@ -67,6 +68,25 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 					'always' => false,
 					'type' => 'string',
 					'reason' => 'in a handler of ' . EventfulWidget::class . '::load(), which the event may not run',
+				],
+			],
+			$contexts[0]->getVariables(),
+		);
+	}
+
+	public function testAHandlerAppendedInTheSecondClassOfALineRuns(): void
+	{
+		$root = dirname(__DIR__, 2) . '/Latte/Bridge/Fixtures/App/OneLine';
+		$contexts = self::assembler($root)->factsFor(OneLineGrid::class)->getRenderContexts();
+
+		self::assertCount(1, $contexts);
+		self::assertSame(
+			[
+				'title' => ['always' => true, 'type' => "'Grid'", 'reason' => null],
+				'wired' => [
+					'always' => false,
+					'type' => 'true',
+					'reason' => 'in a handler of ' . OneLineGrid::class . '::handleReload(), which the event may not run',
 				],
 			],
 			$contexts[0]->getVariables(),

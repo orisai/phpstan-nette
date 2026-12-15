@@ -87,7 +87,7 @@ final class ForeignParserTest extends PHPStanTestCase
 		$file = __DIR__ . '/../../../Tracing/Fixtures/broken-source.txt';
 
 		self::assertSame([], $summaries->methodNodesByLine($file));
-		self::assertNull($summaries->methodNode($file, 5, 'render'));
+		self::assertNull($summaries->methodNode($file, 5, 'render', 'Broken'));
 		self::assertNull($summaries->scriptNode($file));
 	}
 

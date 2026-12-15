@@ -811,7 +811,7 @@ final class AssignedValueTyper
 					$frame->getLexicalClass(),
 					$name,
 					$file,
-					$file . ':' . $holder->getStartLine(),
+					Frame::bodyKey($file, $holder),
 					$holder,
 				);
 			}
@@ -822,7 +822,7 @@ final class AssignedValueTyper
 					$frame->getLexicalClass(),
 					$name,
 					$file,
-					$file . ':' . ($name === MethodSummaries::SCRIPT_NAME ? $name : (string) $holder->getStartLine()),
+					Frame::bodyKey($file, $holder),
 					$holder,
 					null,
 					null,

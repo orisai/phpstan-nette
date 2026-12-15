@@ -532,7 +532,7 @@ final class TracedFormShapes implements FormShapes
 		$line = $method->getStartLine();
 		$node = $file === false || $line === false || !$this->boundary->isFirstParty($file)
 			? null
-			: $this->summaries->methodNode($file, $line, $method->getName());
+			: $this->summaries->methodNode($file, $line, $method->getName(), $method->getDeclaringClass()->getName());
 		if ($file === false || $node === null) {
 			return [$none, self::ancestry($class), []];
 		}
@@ -1927,7 +1927,7 @@ final class TracedFormShapes implements FormShapes
 				continue;
 			}
 
-			$node = $this->summaries->methodNode($file, $line, $method->getName());
+			$node = $this->summaries->methodNode($file, $line, $method->getName(), $method->getDeclaringClass()->getName());
 			foreach ((new NodeFinder())->find(
 				$node === null ? [] : $node->stmts ?? [],
 				static fn (Node $inner): bool => $inner instanceof MethodCall || $inner instanceof Array_,
@@ -2047,7 +2047,7 @@ final class TracedFormShapes implements FormShapes
 				continue;
 			}
 
-			$node = $this->summaries->methodNode($file, $line, $method->getName());
+			$node = $this->summaries->methodNode($file, $line, $method->getName(), $method->getDeclaringClass()->getName());
 			if ($node === null) {
 				continue;
 			}
@@ -2283,6 +2283,7 @@ final class TracedFormShapes implements FormShapes
 				$file,
 				$line,
 				$method->getName(),
+				$method->getDeclaringClass()->getName(),
 			);
 		if ($node === null) {
 			return false;
@@ -2743,7 +2744,7 @@ final class TracedFormShapes implements FormShapes
 			$line = $method->getStartLine();
 			$node = $method->isStatic() || $file === false || $line === false || !$this->boundary->isFirstParty($file)
 				? null
-				: $this->summaries->methodNode($file, $line, $method->getName());
+				: $this->summaries->methodNode($file, $line, $method->getName(), $method->getDeclaringClass()->getName());
 			if ($node !== null && self::readsOnOther($node, $propertyName)) {
 				$open = true;
 			}
@@ -2866,7 +2867,7 @@ final class TracedFormShapes implements FormShapes
 				$node = $method->isStatic() || $methodFile === false || $line === false
 					|| !$this->boundary->isFirstParty($methodFile)
 					? null
-					: $this->summaries->methodNode($methodFile, $line, $method->getName());
+					: $this->summaries->methodNode($methodFile, $line, $method->getName(), $method->getDeclaringClass()->getName());
 				$changed = $changed || ($node !== null && !PropertyFormAccess::onlyReadsProperty($node, $property));
 			}
 

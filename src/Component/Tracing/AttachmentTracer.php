@@ -174,7 +174,7 @@ final class AttachmentTracer
 			$line = $native === null ? false : $native->getStartLine();
 			$node = $native === null || $file === false || $line === false
 				? null
-				: $this->summaries->methodNode($file, $line, $native->getName());
+				: $this->summaries->methodNode($file, $line, $native->getName(), $native->getDeclaringClass()->getName());
 		} else {
 			$node = $function === null ? null : $this->summaries->functionNode($scope->getFile(), $function->getName());
 		}
@@ -451,7 +451,7 @@ final class AttachmentTracer
 
 		return $file === false || $line === false
 			? null
-			: $this->summaries->methodNode($file, $line, CallResolver::bodyName($method));
+			: $this->summaries->methodNode($file, $line, CallResolver::bodyName($method), $method->getDeclaringClass()->getName());
 	}
 
 	/**

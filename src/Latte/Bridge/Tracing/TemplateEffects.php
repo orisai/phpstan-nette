@@ -1537,7 +1537,7 @@ final class TemplateEffects
 			$lexical ?? $frame->getLexicalClass(),
 			$target->getName(),
 			$file,
-			$file . ':' . $startLine,
+			Frame::bodyKey($file, $method),
 			$method,
 		);
 		$readSet[] = $file;
