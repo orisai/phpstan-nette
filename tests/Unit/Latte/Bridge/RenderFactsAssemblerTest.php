@@ -55,7 +55,6 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\CycleTerminationPresen
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DeadOverrideControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DynamicViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\EnclosingFunctionControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineClosureControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FormCallbackViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\GenericBaseControlDescendantFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\GenericBindingBareExtendsFixture;
@@ -85,6 +84,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\NamespacedBaseControlD
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\NonTemplateIshGetTemplateFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\NonTemplateIshOwnCreateTemplatePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\NonTemplateIshOwnGetTemplatePresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineClosureControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OverwriteOrderViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\ParentCreateTemplateConventionFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\PlainVendorControlFixture;
