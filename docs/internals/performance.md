@@ -555,6 +555,34 @@ The generated application is within 2× of a large real-world application in eve
 factory-heavier (1.6–2.8×), so its forms and trace shares probably overstate such an application's by up to 1.5×; the
 real application's answers reach about 5× more vendor files, so its vendor share inside traces is probably higher.
 
+### Reuse of traced bodies
+
+Not built: the gain is within the benchmarks' tolerance and needs core changes. Measured on the benchmark application,
+first run, 8 processes: of the tree's root body entries 2,694 of 7,145 (37.7 %) repeat an exact earlier state (body,
+entry class, serialised entering states) in the same process; forms and Latte repeat none by that digest, as activation
+names and value ids differ per trace (the core's normalised count: forms 19 %, Latte 20 %, [tracing.md of
+phpstan-trace](https://github.com/orisai/phpstan-trace/blob/v1.x/docs/internals/tracing.md#per-process-reuse-of-traces)).
+Everything under a trace is 9.5 % of a sampled first run (forms 7.3 %, tree 1.8 %), so a memo of root bodies saves at
+most about 2 % of a first run (tree 0.7 %, forms 1.4 %) and nothing of a cold or warm run. A merged walk of one owner
+for every domain saves at most 12 % of the body walks, at most 1.1 % of a first run.
+
+A memo would be built as follows:
+
+- **Key**: the hooks and the path variables they declare to read, the body, the entry class, and a canonical digest of
+  the entering states (activations and the trace's value ids renamed in order of first use, the domain state through a
+  digest its hooks give).
+- **Value and replay**: the returned flow and everything the body records into its `Composer` besides it (read files,
+  entered and called bodies, callbacks and their calls, environments, tries, iterated, scope accesses, include reaches,
+  magic accesses, hook calls, the observers' positions), and the body and vendor budget it spent; a hit replays them
+  and is charged that budget. A value computed with a question cut or provisional is kept only under the core's
+  `QuestionMemo` rules. The memo lives in a container service, never in a static.
+- **Verify mode**: a parameter, on in the tests and the benchmark differential, computes every hit again and requires
+  the same flow and records.
+- **From the core**: (1) hooks declaring the path variables they read and giving a canonical digest of their
+  `DomainState`; (2) canonicalisation of `PathState` (activations and value ids); (3) a log of a root entry's records
+  with replay, budgets included; (4) the memo and its verify mode as configuration; (5) for the constructor prefix
+  (≈7 % of tree and forms entries), `Composer::fork()` with a copy of the hooks.
+
 ## Profiling with php-spx
 
 - `analyse <dir>` runs workers, so SPX sees only the idle main process. Add `--debug` for a single-process profile, and
