@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies;
+namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\OneLineBodies;
 
 use Nette\Application\UI\Form;
 use Nette\Application\UI\Presenter;

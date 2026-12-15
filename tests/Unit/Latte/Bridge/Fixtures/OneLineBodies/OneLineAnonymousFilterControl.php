@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies;
+namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\OneLineBodies;
 
 use Nette\Application\UI\Control;
 use Nette\Bridges\ApplicationLatte\DefaultTemplate;
@@ -8,7 +8,7 @@ use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 /**
  * @property-read DefaultTemplate $template
  */
-final class OneLineFilterControl extends Control
+final class OneLineAnonymousFilterControl extends Control
 {
 
 	public function render(): void
@@ -17,4 +17,6 @@ final class OneLineFilterControl extends Control
 		$this->template->render(__DIR__ . '/empty.latte');
 	}
 
-	private function own(int $i): string { return (string) $i; } } final class OneLineFilterDecoy { private function own(bool $b): int { return 1; } }
+	private function own(int $i): string { return (string) $i; } public function decoy(): object { return new class { private function own(bool $b): int { return 1; } }; }
+
+}

@@ -25,9 +25,9 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\OpenFilterCont
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\RenderFileControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\TryFilterControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\UnrelatedFilterControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies\OneLineAnonymousFilterControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies\OneLineFilterControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLineBodies\OneLineTraitFilterControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\OneLineBodies\OneLineAnonymousFilterControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\OneLineBodies\OneLineFilterControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\OneLineBodies\OneLineTraitFilterControl;
 use function array_keys;
 use function basename;
 use function dirname;
@@ -139,7 +139,7 @@ final class RenderFactsAssemblerFilterTest extends PHPStanTestCase
 	{
 		self::assertSame(
 			['own' => ['stub', 'static function (int $i): string { /** @var string $ʟ_filterResult */ $ʟ_filterResult = \OriPhpstan\Nette\Latte\Runtime\Helpers::untypedFilter(); return $ʟ_filterResult; }', false, Certainty::HAPPENS]],
-			self::describe($this->walk()->factsFor($control)),
+			self::describe($this->walk('OneLineBodies')->factsFor($control)),
 		);
 	}
 
@@ -223,9 +223,9 @@ final class RenderFactsAssemblerFilterTest extends PHPStanTestCase
 		return $described;
 	}
 
-	private function walk(): RenderFactsAssembler
+	private function walk(string $root = 'App'): RenderFactsAssembler
 	{
-		$appRoot = realpath(__DIR__ . '/Fixtures/App');
+		$appRoot = realpath(__DIR__ . '/Fixtures/' . $root);
 		self::assertNotFalse($appRoot);
 
 		/** @var Parser $parser */
