@@ -240,11 +240,11 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 		$this->analyse([__DIR__ . '/Fixtures/Rule/MappedTypeEdges.php'], [
 			[
 				'Form field when has value type string, which is not accepted by property when of mapped type ' . MappedEdgesDto::class . ' (DateTimeImmutable|null).',
-				25,
+				22,
 			],
 			[
 				'Form field name maps to read-only property ' . MappedEdgesReadOnly::class . '::$name, which Nette cannot write after construction.',
-				36,
+				33,
 			],
 		]);
 	}

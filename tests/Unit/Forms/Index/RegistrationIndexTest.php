@@ -308,6 +308,7 @@ final class RegistrationIndexTest extends BaseTestCase
 				try {
 					$stmts = (new ParserFactory())->createForNewestSupportedVersion()->parse($sourceCode) ?? [];
 				} catch (Error $e) {
+					// @phpstan-ignore phpstanApi.constructor (the exception PHPStan's parsers throw is what has to be met)
 					throw new ParserErrorsException([$e], null);
 				}
 

@@ -68,21 +68,3 @@ final class WriteEdges
 	}
 
 }
-
-final class WriteEdgesDto
-{
-
-	public static string $shared = '';
-
-	public string $a = '';
-
-	protected string $hidden = '';
-
-}
-
-final class WriteEdgesOtherDto
-{
-
-	public string $a = '';
-
-}

@@ -2,9 +2,6 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 
-use DateTimeImmutable;
-use Nette\Forms\Controls\BaseControl;
-use Nette\Utils\ArrayHash;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 
 final class MappedTypeEdges
@@ -46,46 +43,5 @@ final class MappedTypeEdges
 
 		$form->getValues(MappedEdgesOpaque::class);
 	}
-
-}
-
-final class MappedEdgesDto
-{
-
-	public string $name = '';
-
-	public ?DateTimeImmutable $when = null;
-
-	public string $hidden = '';
-
-	public ?ArrayHash $address = null;
-
-}
-
-/**
- * @property-read string $name
- */
-final class MappedEdgesReadOnly
-{
-
-	/**
-	 * @return mixed
-	 */
-	public function __get(string $name)
-	{
-		return null;
-	}
-
-}
-
-final class MappedEdgesOpaque
-{
-
-	public int $name = 0;
-
-}
-
-final class MappedEdgesControl extends BaseControl
-{
 
 }

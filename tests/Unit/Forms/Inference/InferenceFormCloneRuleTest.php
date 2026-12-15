@@ -578,10 +578,10 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 	public function testAClassWhoseCloneCannotBeFollowedIsPossible(): void
 	{
 		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneReachEdges.php'], [
-			[self::possible(FormCloneDeep17::class), 185, 'The object may be a form or a container of one.'],
-			[self::possible(FormCloneReachEdges::class), 196, self::mayHold()],
-			[self::possible(FormCloneReachEdges::class), 202, self::mayHold()],
-			[self::possible(FormCloneReachEdges::class), 210, self::mayHold()],
+			[self::possible(FormCloneDeep17::class), 14, 'The object may be a form or a container of one.'],
+			[self::possible(FormCloneReachEdges::class), 25, self::mayHold()],
+			[self::possible(FormCloneReachEdges::class), 31, self::mayHold()],
+			[self::possible(FormCloneReachEdges::class), 39, self::mayHold()],
 		]);
 	}
 
