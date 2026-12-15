@@ -8737,11 +8737,6 @@
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:265-265"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteFixStrippingRule::stripFix#9c298253c5",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteFixStrippingRule.php:101-101"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteSiteScopeWriterRule::height#57e5d92d52",
 			"class": "unclassified",
 			"at": "src/Latte/Rule/LatteSiteScopeWriterRule.php:246-246"

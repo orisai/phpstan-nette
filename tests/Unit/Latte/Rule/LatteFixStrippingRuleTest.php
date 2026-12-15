@@ -43,6 +43,7 @@ final class LatteFixStrippingRuleTest extends RuleTestCase
 		);
 	}
 
+	/** The error keeps its message, identifier, tip and line without the fix. */
 	public function testFixIsStrippedButErrorIsKeptForALatteFile(): void
 	{
 		$this->fix(
@@ -53,7 +54,7 @@ final class LatteFixStrippingRuleTest extends RuleTestCase
 		$this->analyse(
 			[self::FixtureDir . '/true-constant.latte'],
 			[
-				['true constant is forbidden by this test fixture.', 5],
+				['true constant is forbidden by this test fixture.', 5, 'Write false.'],
 			],
 		);
 	}

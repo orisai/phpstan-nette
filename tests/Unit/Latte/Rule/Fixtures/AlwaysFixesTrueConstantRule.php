@@ -33,6 +33,7 @@ final class AlwaysFixesTrueConstantRule implements Rule
 		return [
 			RuleErrorBuilder::message('true constant is forbidden by this test fixture.')
 				->identifier('test.alwaysFixableTrueConstant')
+				->tip('Write false.')
 				->fixNode($node, static fn (ConstFetch $node): Node\Expr => new ConstFetch(new Name('false')))
 				->build(),
 		];
