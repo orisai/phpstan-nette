@@ -174,9 +174,8 @@ final class Gaps
 	}
 
 	/**
-	 * The lines the annotations of untestable code mark: `// @codeCoverageIgnore <reason>` after the code of a line,
-	 * `// @codeCoverageIgnoreStart <reason>` to `// @codeCoverageIgnoreEnd`, and `@codeCoverageIgnore <reason>` in the
-	 * doc comment of a function, method, class or trait, which ignores all of it as php-code-coverage does.
+	 * The lines the annotations of untestable code mark: the line forms, and the doc comment form, which ignores all of
+	 * its function, method, class or trait.
 	 *
 	 * @return array{list<int>, list<int>} the lines marked, the lines of annotations without a reason
 	 */
