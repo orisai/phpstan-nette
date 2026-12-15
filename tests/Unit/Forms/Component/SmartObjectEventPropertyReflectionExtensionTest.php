@@ -6,6 +6,7 @@ use Nette\Forms\Form;
 use OriPhpstan\Nette\Forms\Component\SmartObjectEventPropertyReflectionExtension;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
 /**
  * An `on*` event property a SmartObject class declares natively keeps its native reflection; the virtual one has no
@@ -13,6 +14,8 @@ use PHPStan\Testing\PHPStanTestCase;
  */
 final class SmartObjectEventPropertyReflectionExtensionTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	/** @return list<string> */
 	public static function getAdditionalConfigFiles(): array

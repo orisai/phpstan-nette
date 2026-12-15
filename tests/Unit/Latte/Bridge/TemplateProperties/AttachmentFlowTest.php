@@ -9,10 +9,13 @@ use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function spl_object_id;
 
 final class AttachmentFlowTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	/**
 	 * @return iterable<string, array{string, list<array{string, string|null}>}>

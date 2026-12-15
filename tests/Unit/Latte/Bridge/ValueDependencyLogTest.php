@@ -5,10 +5,13 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge;
 use OriPhpstan\Nette\Latte\Bridge\ValueDependencyLog;
 use PHPStan\Analyser\ValueDependencyCollector;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureFailingValueExtension;
 
 final class ValueDependencyLogTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testRecordedValuesMalformedOrOfAFailingExtensionAreNotCurrent(): void
 	{

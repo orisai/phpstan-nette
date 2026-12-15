@@ -15,12 +15,15 @@ use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
 /**
  * The union of a closed shape's immediate children is refused where one child has no class to type it by.
  */
 final class ContainerModelImmediateChildrenTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	/** @return list<string> */
 	public static function getAdditionalConfigFiles(): array

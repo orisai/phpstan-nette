@@ -5,10 +5,13 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\TemplateProperties;
 use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\FileUses;
 use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_column;
 
 final class FileUsesTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	/**
 	 * @requires PHP >= 8.0

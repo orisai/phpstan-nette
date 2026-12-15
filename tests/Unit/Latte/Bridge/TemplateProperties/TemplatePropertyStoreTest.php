@@ -4,11 +4,11 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\TemplateProperties;
 
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyStore;
-use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function glob;
 
-final class TemplatePropertyStoreTest extends TestCase
+final class TemplatePropertyStoreTest extends BaseTestCase
 {
 
 	private const Answers = [

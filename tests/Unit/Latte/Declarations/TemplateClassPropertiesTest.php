@@ -10,10 +10,13 @@ use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Name;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Throwable;
 
 final class TemplateClassPropertiesTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testAMethodReturnIsReadOnlyForAKnownMethodCalledAsDeclared(): void
 	{

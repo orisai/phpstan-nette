@@ -3,9 +3,9 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge;
 
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
-use PHPUnit\Framework\TestCase;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
-final class RenderContextFactTest extends TestCase
+final class RenderContextFactTest extends BaseTestCase
 {
 
 	public function testAStoredCreationWithoutItsSiteIsDropped(): void

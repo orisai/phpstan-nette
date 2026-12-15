@@ -31,7 +31,7 @@ final class InferenceFormValuesDumpRuleTest extends InferenceRuleTest
 			[
 				[
 					'Nette\Utils\ArrayHash{name: string, address: Nette\Utils\ArrayHash{city: string, zip: string}}',
-					19,
+					20,
 				],
 			],
 		);

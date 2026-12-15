@@ -5,9 +5,12 @@ namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge;
 use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallsValueExtension;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
 final class MethodCallsValueExtensionTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testAStoredKeyIsValuedAsTheMethodNameItNames(): void
 	{

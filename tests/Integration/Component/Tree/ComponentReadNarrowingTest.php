@@ -59,6 +59,7 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Doubles/Component/BranchOutcomes/CoalescedReadControl.php:40:1005-1025' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
 		'Doubles/Component/BranchOutcomes/CoalescedReadControl.php:41:1041-1064' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
 		'Doubles/Component/BranchOutcomes/CoalescedReadControl.php:42:1080-1101' => 'mixed~null -> ~Doubles\\Component\\BranchOutcomes\\BranchOutcomesChild',
+		'Doubles/Component/Existence/BailOutControl.php:19:343-356' => 'mixed~null -> Nette\\Application\\UI\\Control',
 		// A child the constructor adds, on every path or on some.
 		'Doubles/Component/Existence/CaughtReadPresenter.php:31:648-667' => 'mixed~null -> Nette\\Application\\UI\\Control',
 		'Doubles/Component/Existence/CaughtReadPresenter.php:36:744-777' => 'Nette\\ComponentModel\\IComponent -> Nette\\Application\\UI\\Control',

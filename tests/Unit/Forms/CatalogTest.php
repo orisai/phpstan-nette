@@ -10,9 +10,12 @@ use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
 final class CatalogTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	private function precise(?Type $type): string
 	{
