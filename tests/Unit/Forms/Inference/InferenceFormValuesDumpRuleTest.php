@@ -37,4 +37,15 @@ final class InferenceFormValuesDumpRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAFormBoundThroughALocalKeepsWhatIsAddedAfterTheBinding(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/PropertyBoundThroughLocal.php'],
+			[
+				['Nette\Utils\ArrayHash{a: string|null, ...<mixed>}', 18],
+				['Nette\Utils\ArrayHash{a: string|null, ...<mixed>}', 29],
+			],
+		);
+	}
+
 }

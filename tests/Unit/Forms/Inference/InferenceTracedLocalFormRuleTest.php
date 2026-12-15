@@ -77,4 +77,16 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 		self::assertSame(0, $traced->tracedBodies() - $before);
 	}
 
+	public function testAFormBoundThroughALocalKeepsWhatIsAddedAfterTheBinding(): void
+	{
+		$someTip = 'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.';
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/PropertyBoundThroughLocal.php'],
+			[
+				["Form component 'a' may not exist.", 19, $someTip],
+				["Form component 'a' may not exist.", 30, $someTip],
+			],
+		);
+	}
+
 }
