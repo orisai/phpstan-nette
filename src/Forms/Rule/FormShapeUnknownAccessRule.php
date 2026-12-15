@@ -88,7 +88,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	): void
 	{
 		if (!$scope instanceof CollectedDataEmitter) {
-			return;
+			return; // @codeCoverageIgnore every scope PHPStan hands a rule emits collected data
 		}
 
 		$partials = [];

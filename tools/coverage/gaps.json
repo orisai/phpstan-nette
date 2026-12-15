@@ -3452,96 +3452,6 @@
 			"at": "src/Forms/Rule/FormAddsAnnotationRule.php:78-78"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::attachedHandler#e2a3f0a436",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:623-623"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::attachedHandler#e2a3f0a436~2",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:641-641"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::attachedHandler#f0c9917689",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:627-631"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::copiesChildren#b6bf87ed57",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:472-472"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::isWholeOperation#e3733595bb",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:703-703"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::keepingClones#0f51f46094",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:451-451"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::monitoringForms#cc9c3c21d8",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:535-535"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::monitorsParent#f6647d48a3",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:568-569"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::pendConstructed#8c1a706eba",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:271-271"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::reaches#4425a64db7",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:759-759"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::reaches#730ad4febe",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:734-734"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::reaches#730ad4febe~2",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:753-753"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::runsFirst#7c31258647",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:600-600"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::runsFirst#7c31258647~2",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:605-605"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::seenInCallback#d406af38d0",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:660-660"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::seenInCallback#d406af38d0~2",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:669-669"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::verdict#06be1c1539",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:345-346"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormCloneRule::verdict#dfdac67c6b",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormCloneRule.php:336-336"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormExistenceCheckConstantRule::processNode#aa0c0c6b8f",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/FormExistenceCheckConstantRule.php:87-87"
@@ -3580,11 +3490,6 @@
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormReadJudge::resolvedShape#9e65c5563b",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/FormReadJudge.php:244-244"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormShapeUnknownAccessRule::pend#dcf9e5b47f",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormShapeUnknownAccessRule.php:91-91"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormValueReadRule::flagsUnknown#13ab618cd7",

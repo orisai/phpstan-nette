@@ -84,4 +84,9 @@ final class Consumer extends Control
 	{
 	}
 
+	public function underAChildNotCloning(HoldingUnderUncloning $holding): void
+	{
+		$copy = clone $holding;
+	}
+
 }

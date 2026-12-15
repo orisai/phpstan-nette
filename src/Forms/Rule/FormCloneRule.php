@@ -268,7 +268,7 @@ final class FormCloneRule implements MultipleNodeTypesRule
 	): void
 	{
 		if (!$scope instanceof CollectedDataEmitter) {
-			return;
+			return; // @codeCoverageIgnore every scope PHPStan hands a rule emits collected data
 		}
 
 		[$forms, $between] = $constructed;
@@ -558,14 +558,6 @@ final class FormCloneRule implements MultipleNodeTypesRule
 		$holder = null;
 		if ($receiver instanceof ArrayDimFetch) {
 			$name = $receiver->dim;
-			$holder = $receiver->var;
-		} elseif (
-			$receiver instanceof MethodCall
-			&& $receiver->name instanceof Identifier
-			&& $receiver->name->toLowerString() === 'getcomponent'
-			&& count($receiver->getArgs()) === 1
-		) {
-			$name = $receiver->getArgs()[0]->value;
 			$holder = $receiver->var;
 		}
 

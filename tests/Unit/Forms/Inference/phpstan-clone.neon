@@ -18,6 +18,7 @@ parameters:
 		- Fixtures/Rule/FormCloneInheritedOwnForm.php
 		- Fixtures/Rule/FormCloneLaterAdd.php
 		- Fixtures/Rule/FormCloneMonitored.php
+		- Fixtures/Rule/FormCloneMonitorEdges.php
 		- Fixtures/Rule/FormCloneOneLine.php
 		- Fixtures/Rule/FormCloneOneLineOwnForm.php
 		- Fixtures/Rule/FormCloneOneLineTrait.php
@@ -25,8 +26,10 @@ parameters:
 		- Fixtures/Rule/FormCloneOwnForm.php
 		- Fixtures/Rule/FormCloneParentForm.php
 		- Fixtures/Rule/FormClonePlainControl.php
+		- Fixtures/Rule/FormCloneReachEdges.php
 		- Fixtures/Rule/FormCloneRefusedArms.php
 		- Fixtures/Rule/FormCloneSubject.php
+		- Fixtures/Rule/FormCloneUncloningForm.php
 		- Fixtures/Rule/FormCloneUnderChild.php
 		- Fixtures/Rule/FormCloneWithSubject.php
 

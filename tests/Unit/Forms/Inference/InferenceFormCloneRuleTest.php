@@ -55,11 +55,14 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneAttached;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneBranchOutcomes;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructed;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructing;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneDeep17;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneGuarded;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneHolding;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneLaterAdd;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneMonitored;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneMonitorEdges;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneParentForm;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneReachEdges;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneRefusedArms;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneUnderChild;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\Typed\Conditional;
@@ -548,6 +551,37 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[self::certain(FormCloneMonitored::class), 66, $monitoring],
 			[self::possible(FormCloneMonitored::class), 71, $unknownChain],
 			[self::possible(FormCloneHolding::class), 76, $unknownChain],
+		]);
+	}
+
+	public function testAMonitorCallbackProvesNothingOutsideItsLiteralForms(): void
+	{
+		$unknownChain = sprintf(
+			'A component-model container clones its attached children, and %s monitoring it is attached under it when the callback runs, through children not known to clone theirs.',
+			UiForm::class,
+		);
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneMonitorEdges.php'], [
+			[self::possible(FormCloneMonitorEdges::class), 16, self::mayHold()],
+			[self::possible(FormCloneMonitorEdges::class), 21, $unknownChain],
+			[self::possible(FormCloneMonitorEdges::class), 26, self::mayHold()],
+			[self::possible(FormCloneMonitorEdges::class), 31, self::mayHold()],
+			[self::possible(FormCloneMonitorEdges::class), 36, self::mayHold()],
+			[self::possible(FormCloneMonitorEdges::class), 41, self::mayHold()],
+			[self::possible(FormCloneMonitorEdges::class), 51, self::mayHold()],
+			[self::possible(FormCloneMonitorEdges::class), 59, self::mayHold()],
+			[self::possible(FormCloneMonitorEdges::class), 68, self::mayHold()],
+			[self::possible(FormCloneMonitorEdges::class), 73, self::mayHold()],
+			[self::possible(FormCloneMonitorEdges::class), 78, self::mayHold()],
+		]);
+	}
+
+	public function testAClassWhoseCloneCannotBeFollowedIsPossible(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/FormCloneReachEdges.php'], [
+			[self::possible(FormCloneDeep17::class), 185, 'The object may be a form or a container of one.'],
+			[self::possible(FormCloneReachEdges::class), 196, self::mayHold()],
+			[self::possible(FormCloneReachEdges::class), 202, self::mayHold()],
+			[self::possible(FormCloneReachEdges::class), 210, self::mayHold()],
 		]);
 	}
 
