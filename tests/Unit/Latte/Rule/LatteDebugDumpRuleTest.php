@@ -58,6 +58,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryTemplatesPath
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryVendorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DynamicViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\DumpedFilterControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\DumpedRenderContextControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Filters\FilterHelpers;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixtureTemplatesPathControlBase;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\GetTemplateOnlySurfaceFixture;
@@ -252,6 +253,45 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 					$errors[0]->getMessage(),
 				);
 			}
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
+	/**
+	 * @group latte2
+	 */
+	public function testDumpVarOriginNamesATypeTheContextsShareOnce(): void
+	{
+		$dir = $this->isolatedDir('var-origin-shared');
+		FileSystem::write(
+			$dir . '/includer-a.latte',
+			"{varType Exception \$x}\n{varType int \$y}\n{include 'target.latte', x => \$x, y => \$y}\n",
+		);
+		FileSystem::write(
+			$dir . '/includer-b.latte',
+			"{varType Exception \$x}\n{varType string \$y}\n{include 'target.latte', x => \$x, y => \$y}\n",
+		);
+		FileSystem::write($dir . '/target.latte', "irrelevant\n");
+
+		try {
+			$universe = new LatteUniverse([$dir], $dir);
+			$edgeIndex = new TemplateEdgeIndex($universe, TestAdapter::accessor());
+			$resolver = new ContextResolver(
+				$edgeIndex,
+				$universe,
+				new CapturedOverlay(new SiteScopeStore($dir . '/__absent_store__'), true),
+			);
+			$rule = new LatteDebugDumpRule(TestGuard::latte(), $resolver, $edgeIndex, $universe);
+			self::assertCount(2, $resolver->contextsFor('target.latte'));
+
+			$errors = $rule->processNode(
+				$this->funcCall('OriPhpstan\Nette\Latte\Testing\dumpLatteVarOrigin', [new Variable('x')]),
+				$this->scopeForVarOrigin($dir . '/target.latte', 'latteMain_ctx0', 'Exception'),
+			);
+
+			self::assertCount(1, $errors);
+			self::assertStringEndsWith("\nunion: Exception across 2 contexts", $errors[0]->getMessage());
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -574,6 +614,30 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		}
 	}
 
+	public function testDumpRenderFactsWithoutReflectionReportsAClassWithNothingReadAsNotFound(): void
+	{
+		$dir = $this->isolatedDir('render-facts-unknown-unreflected');
+		FileSystem::write($dir . '/lonely.latte', "irrelevant\n");
+
+		try {
+			$errors = $this->ruleWithRenderWalk($dir, false)->processNode(
+				$this->funcCall(
+					'OriPhpstan\Nette\Latte\Testing\dumpLatteRenderFacts',
+					[$this->classConstFetch('Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DoesNotExist')],
+				),
+				$this->scopeForFile($dir . '/lonely.latte'),
+			);
+
+			self::assertCount(1, $errors);
+			self::assertSame(
+				"class: Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DoesNotExist\nno render facts: class not found",
+				$errors[0]->getMessage(),
+			);
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
 	/** The bare form {do dumpLatteRenderFacts(\X::class)} matches too. */
 	public function testDumpRenderFactsMatchesTheBareUnqualifiedFunctionName(): void
 	{
@@ -679,6 +743,59 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				. "\nshout: stub (maybe) @ {$file}:18"
 				. "\nfunctions:"
 				. "\nmoney: static " . FilterHelpers::class . "::email (happens) @ {$file}:22",
+				$errors[0]->getMessage(),
+			);
+		} finally {
+			FileSystem::delete($dir);
+		}
+	}
+
+	public function testDumpRenderFactsRendersWhatEachRenderContextRegistersAssignsAndLeavesOpen(): void
+	{
+		$dir = $this->isolatedDir('render-facts-contexts');
+		FileSystem::write($dir . '/lonely.latte', "irrelevant\n");
+		$file = (new ReflectionClass(DumpedRenderContextControl::class))->getFileName();
+
+		try {
+			$errors = $this->ruleWithRenderWalk($dir)->processNode(
+				$this->funcCall(
+					'OriPhpstan\Nette\Latte\Testing\dumpLatteRenderFacts',
+					[$this->classConstFetch(DumpedRenderContextControl::class)],
+				),
+				$this->scopeForFile($dir . '/lonely.latte'),
+			);
+
+			$control = DumpedRenderContextControl::class;
+			$email = 'static ' . FilterHelpers::class . '::email';
+			$latte = dirname((string) $file) . '/dumped.latte';
+			self::assertCount(1, $errors);
+			self::assertSame(
+				"class: $control"
+				. "\ntemplate class: " . DefaultTemplate::class . ' (phpdoc, happens)'
+				. "\ntemplate class candidates:"
+				. "\n" . DefaultTemplate::class . ' (phpdoc, happens)'
+				. "\n" . DefaultTemplate::class . ' (genericBinding, happens)'
+				. "\nassignments:"
+				. "\n\$footer: 'after' (happens) @ {$file}:33"
+				. "\nsetFile targets: (none)"
+				. "\nrender sites:"
+				. "\n{$file}:30 (file: '$latte')"
+				. "\n{$file}:38 (file arg, non-literal)"
+				. "\nfilters: (open: unread call @ {$file}:29)"
+				. "\nlate: $email (happens) @ {$file}:31"
+				. "\nmail: $email (happens) @ {$file}:23"
+				. "\nshout: $email (maybe) @ {$file}:26"
+				. "\nfunctions: (open: unread call @ {$file}:29)"
+				. "\nlateFunction: $email (happens) @ {$file}:32"
+				. "\nmoney: $email (happens) @ {$file}:24"
+				. "\nrender contexts:"
+				. "\n{$control}::renderFile() -> file unknown"
+				. "\n{$control}::render() -> 'Filters/dumped.latte'"
+				. "\n  filters: mail, shout (maybe: conditionally in {$control}::render()), late (only after the render)"
+				. "\n  functions: money, lateFunction (only after the render)"
+				. "\n  variables: \$footer (only after the render)"
+				. "\n  open: filter unread call in {$control}::render(), function unread call in {$control}::render(),"
+				. " tag unread call in {$control}::render(), variable unread call in {$control}::render()",
 				$errors[0]->getMessage(),
 			);
 		} finally {
@@ -1935,7 +2052,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 		return new LatteDebugDumpRule(TestGuard::latte(), $resolver, $edgeIndex, $universe);
 	}
 
-	private function ruleWithRenderWalk(string $dir): LatteDebugDumpRule
+	private function ruleWithRenderWalk(string $dir, bool $reflection = true): LatteDebugDumpRule
 	{
 		$universe = new LatteUniverse([$dir], $dir);
 		$edgeIndex = new TemplateEdgeIndex($universe, TestAdapter::accessor());
@@ -1955,7 +2072,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			$this->renderWalk(),
 			null,
 			null,
-			PHPStanTestCase::createReflectionProvider(),
+			$reflection ? PHPStanTestCase::createReflectionProvider() : null,
 		);
 	}
 

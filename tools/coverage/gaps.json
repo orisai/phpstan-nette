@@ -8878,64 +8878,28 @@
 			"at": "src/Latte/Rule/LatteConventionNameCollector.php:61-61"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeFactlessClass#cdafbb36c8",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:735-735"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeRenderContexts#50a101da92",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:452-452"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeRenderContexts#54003f024f",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:428-428"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeRenderContexts#6d794be32c",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:424-424"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeRenderContexts#72f6a315f9",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:420-420"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeRenderContexts#aa9cc08163",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:439-439"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeRenderContexts#c3e3ff62c4",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:448-448"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::describeUnion#f83ab6b639",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:878-878"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpCustoms#2fd3a1a22f",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "LatteDebugDumpRuleTest: dumpLatteCustoms() with a harvester whose filter-name scan of the universe fails (an unreadable template under the universe) prints 'loader filters: not asked, as the analysed templates could not be scanned for filter names'",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:252-252"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpCustoms#5db89baff0",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "LatteDebugDumpRuleTest: dumpLatteCustoms() with a CustomsHarvester whose ExtensionSourceSalt project root is the directory of a Latte 3 extension the engine loader adds prints 'harvest note: extension <class> is salted shallowly ...' (@group latte3)",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:261-261"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpCustoms#e5001a837a",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "LatteDebugDumpRuleTest: dumpLatteCustoms() with an engine loader adding a Latte 3 extension from a temp directory holding an unreadable subdirectory prints 'harvest problem: directory <dir> under extension <class> is unreadable' (@group latte3)",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Latte/Rule/LatteDebugDumpRule.php:265-265"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDebugDumpRule::dumpRenderFacts#cba9b4ae7a",
-			"class": "unclassified",
-			"at": "src/Latte/Rule/LatteDebugDumpRule.php:379-379"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Rule\\LatteDiagnosticRule::constantStringArg#46d480b29a",
