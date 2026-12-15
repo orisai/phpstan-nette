@@ -152,7 +152,7 @@ final class CallInjectsIndex
 		foreach ($finder->find($ast, static fn (Node $node): bool => self::injected($node) !== null) as $call) {
 			$object = self::injected($call);
 			if ($object === null) {
-				continue;
+				continue; // @codeCoverageIgnore the finder keeps only the calls injected() reads
 			}
 
 			$scope = null;

@@ -2834,99 +2834,44 @@
 			"at": "src/Dic/DeadCode/DicUsageValueExtension.php:30-31"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\CallInjectsIndex::classesOf#30e5559e86",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/CallInjectsIndex.php:197-197"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\CallInjectsIndex::classesOf#3cc402e494",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/CallInjectsIndex.php:201-201"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\CallInjectsIndex::classesOf#3cc402e494~2",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/CallInjectsIndex.php:220-220"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\CallInjectsIndex::classesOf#7c0887fb2e",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/CallInjectsIndex.php:206-208"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\CallInjectsIndex::extract#1d2b100bcb",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/CallInjectsIndex.php:145-146"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\CallInjectsIndex::extract#a79f96e2f2",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/CallInjectsIndex.php:155-155"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\ContainerInjections::answerFor#7dba7ed827",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/ContainerInjections.php:114-115"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\ContainerInjections::answerFor#9729f551a2",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/ContainerInjections.php:109-109"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Dic\\Inject\\ContainerInjections::indexOf#3fe5e01f31",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "In the php74 profile (nette/di 3.1), a ContainerInjectionsTest case with an inject: true factory whose interface declares create() by `@return InjectionTarget` only: the generated product without a return type is skipped and InjectionTarget answers as created by no container.",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Dic/Inject/ContainerInjections.php:219-219"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\ContainerInjections::indexOf#3fe5e01f31~2",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/ContainerInjections.php:254-254"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\ContainerInjections::related#34eb903a7b",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/ContainerInjections.php:322-322"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\ContainerInjections::resolve#2370fb61f7",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/ContainerInjections.php:122-122"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\ContainerInjections::resolve#8080be3948",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/ContainerInjections.php:162-162"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\ContainerInjections::resolve#ced635e6c2",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/ContainerInjections.php:150-150"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Dic\\Inject\\InjectDeclarationCollector::fromTrait#a01fe21732",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "An InjectNotConfiguredSpawnTest scenario where a target no service injects uses a trait declaring an `#[Inject]` property: the property is not reported on the using class (only its own members are).",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Dic/Inject/InjectDeclarationCollector.php:122-122"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Dic\\Inject\\InjectInstantiationCollector::created#a2b2ea63ec",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "An InjectNotConfiguredSpawnTest scenario creating an inject target by `new $class()`: no creation site is collected and the error tip names none.",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Dic/Inject/InjectInstantiationCollector.php:78-78"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Dic\\Inject\\InjectInstantiationCollector::instantiated#ca9a5492a5",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "An InjectNotConfiguredSpawnTest scenario with `$container->createInstance(Target::class)` in first-party code: the possiblyInjectNotConfigured error of Target names that createInstance() call as a creation where nothing injects it.",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Dic/Inject/InjectInstantiationCollector.php:97-102"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Dic\\Inject\\InjectInstantiationCollector::processNode#20a6200a3e",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "An InjectNotConfiguredSpawnTest scenario creating `new TargetChild()` (a subclass of an inject target no container creates) in first-party code: the possiblyInjectNotConfigured error of the parent names that creation.",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Dic/Inject/InjectInstantiationCollector.php:64-64"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Dic\\Inject\\InjectionSites::extract#83006faf61",
-			"class": "unclassified",
-			"at": "src/Dic/Inject/InjectionSites.php:96-96"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Dic\\Metadata\\ConfiguredMethodNames::digest#7868375c6c",

@@ -216,7 +216,7 @@ final class ContainerInjections
 
 			$type = $metadata->getServiceTypeName($name);
 			if ($type === $metadata->getClassName()) {
-				continue;
+				continue; // @codeCoverageIgnore only the container service has its class, and InjectionSites reads no creation in it
 			}
 
 			if ($type !== null && strtolower($type) === strtolower($site[1])) {

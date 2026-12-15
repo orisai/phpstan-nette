@@ -11,6 +11,7 @@ use Nette\Bridges\HttpDI\HttpExtension;
 use Nette\DI\Compiler;
 use Nette\DI\Container;
 use Nette\DI\ContainerLoader;
+use Nette\DI\Definitions\Statement;
 use Nette\DI\Extensions\DecoratorExtension;
 use Nette\DI\Extensions\InjectExtension;
 use Nette\Utils\FileSystem;
@@ -56,6 +57,11 @@ final class InjectionRuntimeParityTest extends BaseTestCase
 			$compiler->addExtension('inject', new InjectExtension());
 			$compiler->addExtension('decorator', new DecoratorExtension());
 			$compiler->addConfig(self::DI);
+			$compiler->addConfig(['services' => ['byHand' => [
+				'factory' => InjectionTarget::class,
+				'autowired' => false,
+				'setup' => [new Statement([InjectExtension::class, 'callInjects'], ['@container', '@self'])],
+			]]]);
 		});
 
 		self::assertTrue(self::target($container->getService('injected'))->isInjected());
@@ -69,6 +75,7 @@ final class InjectionRuntimeParityTest extends BaseTestCase
 		self::assertTrue($plainFactory->create()->isUntouched());
 		self::assertTrue(self::target($container->getService('made'))->isInjected());
 		self::assertTrue(self::target($container->getService('madePlain'))->isUntouched());
+		self::assertTrue(self::target($container->getService('byHand'))->isInjected());
 
 		$created = $container->createInstance(InjectionTarget::class);
 		self::assertTrue(self::target($created)->isUntouched());
@@ -93,6 +100,10 @@ final class InjectionRuntimeParityTest extends BaseTestCase
 		);
 		self::assertSame(['createServiceMade', InjectionTarget::class, $members], $services['createservicemade']);
 		self::assertSame(['createServiceMadePlain', InjectionTarget::class, []], $services['createservicemadeplain']);
+		self::assertSame(
+			['createServiceByHand', InjectionTarget::class, [InjectionSites::ALL => true]],
+			$services['createservicebyhand'],
+		);
 		self::assertSame(
 			['createServiceFactory', InjectionTargetFactory::class, []],
 			$services['createservicefactory'],
