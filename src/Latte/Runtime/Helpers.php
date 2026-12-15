@@ -14,6 +14,7 @@ use Nette\Utils\Html as NetteHtml;
 use stdClass;
 use Stringable;
 
+/** @codeCoverageIgnore analysis-only stand-ins the compiled templates call, never executed */
 final class Helpers
 {
 

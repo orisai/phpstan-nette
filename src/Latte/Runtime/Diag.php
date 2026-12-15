@@ -5,9 +5,9 @@ namespace OriPhpstan\Nette\Latte\Runtime;
 final class Diag
 {
 
+	/** @codeCoverageIgnore analysis-only marker, never executed */
 	public static function report(string $identifier, string $message, ?string $tip = null): void
 	{
-		// Analysis-only marker reported by a rule. Never executed.
 	}
 
 }

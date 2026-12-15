@@ -28,7 +28,7 @@ final class PathVariables
 	 */
 	public static function values(): array
 	{
-		return [];
+		return []; // @codeCoverageIgnore analysis-only stand-in, never executed
 	}
 
 }
