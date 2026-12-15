@@ -30,6 +30,7 @@ use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\PathState;
+use OriPhpstan\Trace\Debug\DumpedTrace;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Ir\CallSite;
@@ -51,7 +52,9 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
+use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
 use ReflectionMethod;
@@ -323,6 +326,136 @@ final class RenderContextTracer
 	}
 
 	/**
+	 * Runs the Latte trace of the body holding a dumpTrace() call, with the dump attached: a method of a class from the
+	 * template its createTemplate() builds, a function or a script from none.
+	 *
+	 * @return bool false when the body is not found
+	 */
+	public function traceForDump(Scope $scope, DumpedTrace $trace): bool
+	{
+		$file = $scope->getFile();
+		$function = $scope->getFunction();
+		$inClass = $function instanceof MethodReflection && $scope->isInClass();
+		$class = $inClass ? $scope->getClassReflection() : Composer::freeClass($this->reflectionProvider);
+		$native = $class->getNativeReflection();
+		$createTemplate = $inClass && $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
+			? $native->getMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
+			: null;
+		$overrides = new HierarchyOverrides($this->finality, $this->boundary);
+		$hooks = new LatteTraceHooks(
+			$this->effects(),
+			$this->nette,
+			$createTemplate,
+			$this->events,
+			new ComponentTreeModel($this->reflectionProvider, $overrides),
+			$overrides,
+		);
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			$class,
+		);
+
+		if ($inClass) {
+			$creation = TemplateRegistry::empty();
+			if ($createTemplate !== null) {
+				$flow = $composer->invoke($createTemplate, [
+					new PathState([], new TemplateTraceState(
+						[TemplateTraceState::CREATED => TemplateRegistry::empty()],
+						TemplateRegistry::empty(),
+					)),
+				]);
+				$creation = self::created($flow, $class) ?? $creation;
+			}
+
+			$creation = $this->withPromoted($creation, $class);
+			$method = $native->getMethod($function->getName());
+			$states = $trace->paths([
+				self::initial($creation, LatteTraceHooks::initialFile($creation))
+					->withVar(NetteModel::VAR_ENTRY, $method->getName())
+					->withVar(
+						NetteModel::VAR_PHASE,
+						$class->is(UiPresenter::class)
+							? Lifecycle::presenterPhaseOf($method->getName())
+							: Lifecycle::PHASE_EXTERNAL,
+					),
+			]);
+			$trace->attach($composer, $hooks);
+			$composer->invoke($method, $states);
+
+			return true;
+		}
+
+		$node = $function === null
+			? $this->summaries->scriptNode($file)
+			: $this->summaries->functionNode($file, $function->getName());
+		if ($node === null) {
+			return false; // @codeCoverageIgnore a body holding an analysed call is first-party and parsed
+		}
+
+		$entry = $function === null ? $file : $function->getName() . '()';
+		$initial = new PathState(
+			[LatteTraceHooks::VAR_FILE => null],
+			new TemplateTraceState([TemplateTraceState::OWN => TemplateRegistry::empty()], TemplateRegistry::empty()),
+		);
+		$states = $trace->paths([$initial->withVar(NetteModel::VAR_ENTRY, $entry)]);
+		$trace->attach($composer, $hooks);
+		if ($function === null) {
+			$composer->invokeScript($node, $file, $file, $states);
+		} else {
+			$composer->invokeFunction($function->getName(), $file, $node, $states);
+		}
+
+		return true;
+	}
+
+	/**
+	 * What every template createTemplate() returns starts with, joined over the paths returning from it: one leaving it
+	 * by a throw or an abort creates none.
+	 */
+	private static function created(Flow $flow, ClassReflection $class): ?TemplateRegistry
+	{
+		$joined = null;
+		foreach ($flow->states(Flow::NEXT) as $state) {
+			$domain = $state->getDomain();
+			if (!$domain instanceof TemplateTraceState) {
+				continue; // @codeCoverageIgnore every state of a template trace holds a TemplateTraceState
+			}
+
+			$registry = $domain->registry(TemplateTraceState::CREATED);
+			$joined = $joined === null
+				? $registry
+				: $joined->joinedWith(
+					$registry,
+					'conditionally in ' . $class->getName() . '::createTemplate()',
+				);
+		}
+
+		return $joined;
+	}
+
+	private function withPromoted(TemplateRegistry $creation, ClassReflection $class): TemplateRegistry
+	{
+		$promoted = $this->promotedTemplate($class);
+
+		return $promoted === null ? $creation : LatteTraceHooks::replaced($creation, $promoted);
+	}
+
+	private static function initial(TemplateRegistry $creation, ?string $file): PathState
+	{
+		return new PathState(
+			[LatteTraceHooks::VAR_FILE => $file],
+			new TemplateTraceState(
+				[TemplateTraceState::OWN => $creation, TemplateTraceState::ANYWHERE => $creation],
+				$creation,
+			),
+		);
+	}
+
+	/**
 	 * @return list<PathState>
 	 */
 	private static function flowStates(Flow $flow): array
@@ -413,40 +546,12 @@ final class RenderContextTracer
 				TemplateRecognizer::CREATE_TEMPLATE_METHOD,
 				true,
 			);
-			$joined = null;
-			// Only a path returning from createTemplate() creates a template; one leaving it by a throw or an
-			// abort creates none.
-			foreach ($flow->states(Flow::NEXT) as $state) {
-				$domain = $state->getDomain();
-				if (!$domain instanceof TemplateTraceState) {
-					continue; // @codeCoverageIgnore every state of a template trace holds a TemplateTraceState
-				}
-
-				$registry = $domain->registry(TemplateTraceState::CREATED);
-				$joined = $joined === null
-					? $registry
-					: $joined->joinedWith(
-						$registry,
-						'conditionally in ' . $class->getName() . '::createTemplate()',
-					);
-			}
-
-			$creation = $joined ?? $creation;
+			$creation = self::created($flow, $class) ?? $creation;
 		}
 
-		$promoted = $this->promotedTemplate($class);
-		if ($promoted !== null) {
-			$creation = LatteTraceHooks::replaced($creation, $promoted);
-		}
-
+		$creation = $this->withPromoted($creation, $class);
 		$initialFile = LatteTraceHooks::initialFile($creation);
-		$initial = new PathState(
-			[LatteTraceHooks::VAR_FILE => $initialFile],
-			new TemplateTraceState(
-				[TemplateTraceState::OWN => $creation, TemplateTraceState::ANYWHERE => $creation],
-				$creation,
-			),
-		);
+		$initial = self::initial($creation, $initialFile);
 		$wired = $this->wiring->of($class);
 		$signals = $this->signalArms($composer, $methods, $wired['targets'], $wired['closures']);
 		$presenter = $class->is(UiPresenter::class);

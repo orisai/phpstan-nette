@@ -2,16 +2,35 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Tracing\Debug;
 
+use ArrayObject;
+use Latte\Engine;
+use Nette\Bridges\ApplicationLatte\Template;
 use OriPhpstan\Nette\Component\Tracing\ComponentTreeTraceDomain;
 use OriPhpstan\Nette\Forms\Tracing\FieldRecord;
 use OriPhpstan\Nette\Forms\Tracing\FormsTraceDomain;
 use OriPhpstan\Nette\Forms\Tracing\FormsTraceState;
+use OriPhpstan\Nette\Latte\Bridge\CallableFact;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\LatteTraceDomain;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\LatteTraceLabeller;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRegistry;
+use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateTraceState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Trace\Debug\TraceDump;
 use OriPhpstan\Trace\Debug\TraceDumpRule;
+use PhpParser\Node\Arg;
+use PhpParser\Node\ArrayItem;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\BinaryOp\Concat;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Scalar\MagicConst\Dir;
+use PhpParser\Node\Scalar\String_;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use ReflectionMethod;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function array_map;
 use function implode;
 
 /**
@@ -275,6 +294,88 @@ final class TraceDumpRuleTest extends RuleTestCase
 		]);
 	}
 
+	/** A presenter's own template and one it creates: the file, filters, functions and variables, a render, and a name that is not a literal. */
+	public function testATemplateShowsWhatWasRegisteredOnIt(): void
+	{
+		$this->analyse(
+			[self::FIXTURES . '/Latte/ShowPresenter.php'],
+			[
+				[
+					self::text(
+						'dumpTrace($template) in the Latte trace:',
+						'Origin: named by the domain for `$this->template` at line 14',
+						'Events:',
+						'  line 15: $template->setFile(__DIR__ . \'/show.latte\') [sets file \'show.latte\'] -> runs no body the trace reads; on every path',
+						'  line 16: $template->addFilter(\'upper\', static fn(string $text): strin… [registers filter \'upper\'] -> runs no body the trace reads; on every path',
+						'  line 18: writes `$template->footer`; only when `$withFooter`',
+						'  line 21: $template->addFunction($name, static fn(): string => \'dynami… [registers a function under a name that is not a literal] -> runs no body the trace reads; on every path',
+						'Knowledge lost:',
+						'  line 21: opens the answer: its functions are not known: one is registered under a name that is not a literal, in ' . self::NS . 'Latte\\ShowPresenter::renderDefault(); on every path',
+						'Open at the call:',
+						'  its functions are not known: one is registered under a name that is not a literal, in ' . self::NS . 'Latte\\ShowPresenter::renderDefault()',
+					),
+					22,
+				],
+				[
+					self::text(
+						'dumpTrace($mail) in the Latte trace:',
+						'Origin: named by the domain for `$this->createTemplate()` at line 27',
+						'Events:',
+						'  line 28: writes `$mail->subject`; on every path',
+						'  line 29: $mail->render(__DIR__ . \'/show.latte\', [\'footer\' => \'footer\'… [renders \'show.latte\' with $footer] -> runs no body the trace reads; on every path',
+						'Knowledge lost: nowhere',
+						'Open at the call: no',
+					),
+					30,
+				],
+			],
+		);
+	}
+
+	/** An engine of a script and of a function, and a control's template its createTemplate() adds a filter to. */
+	public function testAnEngineShowsItsRenders(): void
+	{
+		$this->analyse(
+			[self::FIXTURES . '/Latte/engine.php', self::FIXTURES . '/Latte/MailControl.php'],
+			[
+				[
+					self::text(
+						'dumpTrace($latte) in the Latte trace:',
+						'Origin: named by the domain for `new Engine()` at line 8',
+						'Events:',
+						'  line 9: $latte->addFilter(\'upper\', \'strtoupper\') [registers filter \'upper\'] -> runs no body the trace reads; on every path',
+						'  line 10: $latte->render(__DIR__ . \'/show.latte\', [\'footer\' => \'footer… [renders \'show.latte\' with $footer] -> runs no body the trace reads; on every path',
+						'Knowledge lost: nowhere',
+						'Open at the call: no',
+					),
+					11,
+				],
+				[
+					self::text(
+						'dumpTrace($latte) in the Latte trace:',
+						'Origin: named by the domain for `new Engine()` at line 15',
+						'Events:',
+						'  line 16: $latte->addFunction(\'now\', \'time\') [registers function \'now\'] -> runs no body the trace reads; on every path',
+						'Knowledge lost: nowhere',
+						'Open at the call: no',
+					),
+					17,
+				],
+				[
+					self::text(
+						'dumpTrace($template) in the Latte trace:',
+						'Origin: named by the domain for `$this->template` at line 15',
+						'Events:',
+						'  line 16: $template->render(__DIR__ . \'/show.latte\') [renders \'show.latte\'] -> runs no body the trace reads; on every path',
+						'Knowledge lost: nowhere',
+						'Open at the call: no',
+					),
+					17,
+				],
+			],
+		);
+	}
+
 	/** A trace entering more bodies than its budget: the calls past it are not followed, and the dump is bounded. */
 	public function testATraceSpendingItsBudgetSaysSo(): void
 	{
@@ -369,6 +470,89 @@ final class TraceDumpRuleTest extends RuleTestCase
 				ComponentTreeState::empty()->withParent('panel')->withOpened('panel', 'a reason')->withParent('closed'),
 			),
 		);
+	}
+
+	/** Why the Latte trace's answer is open: the openings of each template object and the open reasons of each container. */
+	public function testTheLatteDomainNamesTheOpenReasonsOfTemplatesAndContainers(): void
+	{
+		$domain = self::getContainer()->getService('orisai.nette.latte.traceDomain');
+		self::assertInstanceOf(LatteTraceDomain::class, $domain);
+
+		$opened = TemplateRegistry::empty()
+			->withOpening(TemplateRegistry::VARIABLE, CallableFact::OPEN_PARAMETERS, 'A::b()')
+			->withOpening(TemplateRegistry::FILTER, CallableFact::OPEN_LOADER, 'A::c()');
+		self::assertSame(
+			[
+				TemplateTraceState::OWN => [
+					'its variables are not known: parameters are given in an array whose keys are not known, in A::b()',
+					'its filters are not known: a filter loader is registered, in A::c()',
+				],
+				'panel' => ['a reason'],
+			],
+			$domain->openReasons(
+				(new TemplateTraceState(
+					[
+						TemplateTraceState::OWN => $opened,
+						TemplateTraceState::ANYWHERE => $opened,
+						TemplateTraceState::CREATED => TemplateRegistry::empty(),
+					],
+					TemplateRegistry::empty(),
+				))->withComponentTree(
+					ComponentTreeState::empty()->withParent('panel')->withOpened('panel', 'a reason')->withParent(
+						'closed',
+					),
+				),
+			),
+		);
+	}
+
+	/** What a call does to a template object or an engine, of calls the trace resolved to a method. */
+	public function testTheLatteLabellerNamesWhatACallDoes(): void
+	{
+		$labeller = new LatteTraceLabeller($this->createReflectionProvider());
+		$call = static fn (string $name, Expr ...$args): MethodCall => new MethodCall(
+			new Variable('template'),
+			$name,
+			array_map(static fn (Expr $arg): Arg => new Arg($arg), $args),
+		);
+		$method = static fn (string $class, string $name): ReflectionMethod => new ReflectionMethod($class, $name);
+		$template = Template::class;
+		$file = new Concat(new Dir(), new String_('/a.latte'));
+
+		self::assertSame(
+			"sets file 'a.latte'",
+			$labeller->label($call('setFile', $file), $method($template, 'setFile')),
+		);
+		self::assertSame(
+			'sets a file that is not a literal',
+			$labeller->label($call('setFile', new Variable('file')), $method($template, 'setFile')),
+		);
+		self::assertSame(
+			"registers filter 'upper'",
+			$labeller->label($call('addFilter', new String_('upper')), $method(Engine::class, 'addFilter')),
+		);
+		self::assertSame(
+			'registers a function under a name that is not a literal',
+			$labeller->label($call('addFunction', new Variable('name')), $method($template, 'addFunction')),
+		);
+		self::assertSame('renders its file', $labeller->label($call('render'), $method($template, 'render')));
+		self::assertSame(
+			'renders a file that is not a literal with parameters that are not a literal',
+			$labeller->label(
+				$call('renderToString', new Variable('file'), new Variable('parameters')),
+				$method($template, 'renderToString'),
+			),
+		);
+		self::assertSame(
+			"renders 'a.latte'",
+			$labeller->label(
+				$call('render', new String_('dir/a.latte'), new Array_([new ArrayItem(new String_('value'))])),
+				$method(Engine::class, 'render'),
+			),
+		);
+		self::assertNull($labeller->label($call('getFile'), $method($template, 'getFile')));
+		self::assertNull($labeller->label($call('setFile', $file), null));
+		self::assertNull($labeller->label($call('count'), $method(ArrayObject::class, 'count')));
 	}
 
 	private static function text(string ...$lines): string

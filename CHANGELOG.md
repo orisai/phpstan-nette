@@ -214,8 +214,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   resolved it, on every path or under which arms and loops) and every point where the trace lost sight of them; the
   forms and component-model domains label the calls in their words, your own domains through
   `OriPhpstan\Trace\Debug\TraceLabeller` services (tag `orisai.trace.traceLabeller`); a form, a container or a control
-  is dumped from the forms trace itself, another component from the component tree's, with what their models and tags
-  answered and where and why the answer opened
+  is dumped from the forms trace itself, another component from the component tree's, a template object or a Latte engine
+  from the Latte trace (its file, filters, functions, variables and renders), with what their models and tags answered
+  and where and why the answer opened
 - Components: what test code adds counts as `component.adds.fromTests` says, by default in a library and not in a
   project, test code being `orisai.trace.testPaths` or the root package's `autoload-dev` paths
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the

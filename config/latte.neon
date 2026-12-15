@@ -465,6 +465,22 @@ services:
 			genericRenders: @latteGenericRenders
 		autowired: false
 
+	# dumpTrace() of a template object or an engine reads the trace its renders come from (orisai/phpstan-trace
+	# docs/internals/tracing.md).
+	orisai.nette.latte.traceDomain:
+		class: OriPhpstan\Nette\Latte\Bridge\Tracing\LatteTraceDomain
+		arguments:
+			walk: @latteRenderFactsAssembler
+		tags:
+			- orisai.trace.traceDomain
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Latte\Bridge\Tracing\LatteTraceLabeller
+		tags:
+			- orisai.trace.traceLabeller
+		autowired: false
+
 	latteGenericRenders:
 		class: OriPhpstan\Nette\Latte\Bridge\Callers\GenericRenders
 		autowired: false

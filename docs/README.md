@@ -331,9 +331,10 @@ A dump changes no other finding.
 
 To see why a form's shape is wrong or "possibly", dump the form, a container or a control: the dump then reads the trace
 the shapes come from (`dumpTrace($form) in the forms trace:`). Dump any other component to read the component tree's
-trace (`in the component tree trace:`). Calls show what answered them (`modelled by the domain`,
-`answered by a tag of` for an `@orisai-nette-form-*` tag), `opens the answer: …` the point where the shape opened and
-why, and `Open at the call` the reasons still open there. Other values, and a form the forms trace does not hold at the
+trace (`in the component tree trace:`), and a template object or a Latte engine to read the Latte trace (`in the Latte
+trace:`, [latte](latte.md#debugging)). Calls show what answered them (`modelled by the domain`, `answered by a tag of`
+for an `@orisai-nette-form-*` tag), `opens the answer: …` the point where the answer opened and why, and
+`Open at the call` the reasons still open there. Other values, and a form the forms trace does not hold at the
 call (a parameter), get a neutral trace, which follows first-party bodies and models and reads no other vendor body.
 
 For your own tracing domain, label calls with a service implementing `OriPhpstan\Trace\Debug\TraceLabeller` (tag

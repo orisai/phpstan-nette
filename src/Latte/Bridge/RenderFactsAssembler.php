@@ -22,6 +22,7 @@ use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Trace\Debug\DumpedTrace;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Summary\MethodSummaries;
@@ -37,6 +38,7 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\NodeFinder;
+use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\FileTypeMapper;
@@ -169,6 +171,14 @@ final class RenderFactsAssembler
 			$this->boundary,
 			$templateFactoryDefault,
 		);
+	}
+
+	/**
+	 * Runs the Latte trace of the body holding a dumpTrace() call, with the dump attached.
+	 */
+	public function traceForDump(Scope $scope, DumpedTrace $trace): bool
+	{
+		return $this->tracer->traceForDump($scope, $trace);
 	}
 
 	/**

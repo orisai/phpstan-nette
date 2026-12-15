@@ -313,8 +313,14 @@ a domain's own trace where a `TraceDomain` runs one, else a neutral trace of its
   class: `TracedComponentChildren::traceForDump()` runs the body holding the call with the tree trace's hooks and entry
   state, its overrides not held to one class, with the dump attached and counted toward no statistic. The open reasons
   are those of each container (`ComponentTreeTraceDomain::openReasons()`).
-- **Labels** through `TraceLabeller` services (tag `orisai.trace.traceLabeller`): `Forms\Tracing\FormsTraceLabeller`
-  and `NetteTracing\ComponentTree\ComponentTreeTraceLabeller`, which see only the call and the method the trace
+- **The Latte trace** (`Latte\Bridge\Tracing\LatteTraceDomain`) for a template object or a Latte engine:
+  `RenderContextTracer::traceForDump()` runs the body holding the call with `LatteTraceHooks` and the entry state of
+  `contextsFor()` (the template `createTemplate()` builds) or of `contextsForScript()`, without the lifecycle, with the
+  dump attached and recording nothing of the tracer's own. The domain knows template objects by role, not by
+  allocation, so the dump follows its ids of its own. The open reasons are the openings of each template object's
+  registry and those of each container (`LatteTraceDomain::openReasons()`).
+- **Labels** through `TraceLabeller` services (tag `orisai.trace.traceLabeller`): `Forms\Tracing\FormsTraceLabeller`,
+  `NetteTracing\ComponentTree\ComponentTreeTraceLabeller` and `Latte\Bridge\Tracing\LatteTraceLabeller`, which see only the call and the method the trace
   resolved it to, never a domain's state.
 
 The domains' traces run nothing for a dump call (the core's analysis-only functions), so a file with dumps gives every

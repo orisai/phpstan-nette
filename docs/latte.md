@@ -340,6 +340,23 @@ Call the functions bare in a template, all reporting `orisai.nette.latte.debugDu
   candidate files and layouts. These take a `::class` constant and work from PHP too
   (`use function OriPhpstan\Nette\Latte\Testing\dumpLatteDiscovery;`).
 
+In PHP, `OriPhpstan\Trace\Testing\dumpTrace($template)` of a template object or a Latte engine shows what the Latte
+trace saw happen to it on the paths reaching the call: the file, filters, functions and variables registered on it, its
+renders, and why its answer is "possibly":
+
+```
+dumpTrace($template) in the Latte trace:
+Origin: named by the domain for `$this->template` at line 14
+Events:
+  line 15: $template->setFile(__DIR__ . '/show.latte') [sets file 'show.latte'] -> runs no body the trace reads; on every path
+  line 18: writes `$template->footer`; only when `$withFooter`
+  line 21: $template->addFunction($name, static fn(): string => 'dynami… [registers a function under a name that is not a literal] -> runs no body the trace reads; on every path
+Knowledge lost:
+  line 21: opens the answer: its functions are not known: one is registered under a name that is not a literal, in App\ShowPresenter::renderDefault(); on every path
+Open at the call:
+  its functions are not known: one is registered under a name that is not a literal, in App\ShowPresenter::renderDefault()
+```
+
 ## Findings
 
 "Discovery" marks findings that need `discovery.enabled`; "PHP" those reported in the renderer's PHP code.
