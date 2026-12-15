@@ -386,7 +386,10 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::accepts#9bd133c44a",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a typed add whose component reaches the adding helper by a named argument; no Adds fixture passes it by name",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Component/Adds/ComponentAdds.php:3419-3422"
 		},
 		{
@@ -1150,7 +1153,10 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Adds\\ComponentAdds::selected#926e3679f8",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a typed add whose component reaches the adding helper by a named argument; no Adds fixture passes it by name",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Component/Adds/ComponentAdds.php:1123-1126"
 		},
 		{
@@ -1483,12 +1489,18 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\ComponentExistenceRule::instance#f856e34621",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a read the trace proves absent whose class-level partials carry no instance; needs an Existence fixture of a trace-absent read on a class answering it",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Component/ComponentExistenceRule.php:312-312"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\ComponentExistenceRule::judged#fec84f3b7b",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a read the trace proves absent whose class-level partial is created on an instance by the body own read; needs an Existence fixture reading the factory path before the body",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Component/ComponentExistenceRule.php:295-295"
 		},
 		{
@@ -2571,22 +2583,34 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Type\\DynamicChildRead::type#7a9e3979b3",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a dynamic-name read on a container whose getComponent() or offsetGet() override declares a return narrower than IComponent",
+			"effort": "S",
+			"priority": 2,
 			"at": "src/Component/Type/DynamicChildRead.php:32-32"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Type\\ReadNarrowing::carrier#0cb9c7fa00",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a narrowed read of a union type with none or several members of the proven class",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Component/Type/ReadNarrowing.php:152-152"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Type\\ReadNarrowing::widened#70cfe11c66",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a tree-proven read whose plain declared type is not an object, an override of getComponent() declaring mixed",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Component/Type/ReadNarrowing.php:99-99"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\UnattachedParentAccessRule::processNode#fa41ebc1b7",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a traced accessor call on a union receiver of which one member lacks the method",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Component/UnattachedParentAccessRule.php:112-112"
 		},
 		{
@@ -5434,42 +5458,66 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteComponent\\RendererRead::read#d490588a76",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a template calling getComponent() or offsetGet() itself with no, a spread, a named or a third argument; needs a template spawn scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/LatteComponent/RendererRead.php:151-151"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateComponentExistenceRule::processNode#1cb394c25d",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a template writing or isset-checking $control[x] needs a template spawn scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/LatteComponent/TemplateComponentExistenceRule.php:110-110"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateComponentExistenceRule::processNode#1cb394c25d~2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a template reading a component path with an invalid segment needs a template spawn scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/LatteComponent/TemplateComponentExistenceRule.php:133-133"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateComponentExistenceRule::processNode#1cb394c25d~3",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a template whose renderer variable is narrower than one of its renderer classes needs a template spawn scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/LatteComponent/TemplateComponentExistenceRule.php:159-159"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateComponentExistenceRule::processNode#1cb394c25d~4",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a template read of a renderer class ChildExistence gives no partial needs a template spawn scenario",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/LatteComponent/TemplateComponentExistenceRule.php:186-186"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateComponentExistenceRule::processNode#b66f83d930",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a template read of a path whose outer child is not held on every path, outside a form; needs a template spawn scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/LatteComponent/TemplateComponentExistenceRule.php:163-169"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateComponentExistenceRule::processNode#fd934fa562",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a template read of a child added only by a pending fact of another file; needs a template spawn scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/LatteComponent/TemplateComponentExistenceRule.php:227-241"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateExistenceVerdict::error#4ca8099d7a",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a template read of a child added on some paths only, with no other reason; needs a template spawn scenario",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/LatteComponent/TemplateExistenceVerdict.php:102-102"
 		},
 		{
