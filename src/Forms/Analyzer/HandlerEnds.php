@@ -135,9 +135,9 @@ final class HandlerEnds
 		$this->recorder->record($file);
 		try {
 			$ast = $this->parser->parseFile($file);
-		} catch (Throwable $e) {
+		} catch (Throwable $e) { // @codeCoverageIgnoreStart the file reflection read the class from fails to parse
 			return null;
-		}
+		} // @codeCoverageIgnoreEnd
 
 		foreach ((new NodeFinder())->findInstanceOf($ast, ClassLike::class) as $class) {
 			if (DeclaredNames::ofClass($class) !== $declaring->getName()) {
@@ -147,7 +147,7 @@ final class HandlerEnds
 			return $class->getMethod($method);
 		}
 
-		return null;
+		return null; // @codeCoverageIgnore reflection read the declaring class from this file
 	}
 
 	/**

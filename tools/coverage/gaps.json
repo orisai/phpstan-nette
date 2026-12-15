@@ -2781,74 +2781,12 @@
 			"at": "src/Forms/Analyzer/CalleeShapeResolver.php:87-87"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::classOf#23c0d7e21a",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:411-411"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::classOf#23c0d7e21a~2",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:419-419"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::classOf#da88fe4f86",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:394-400"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::endsAlways#035e37906e",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:323-332"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::endsAlways#1ccbc34154",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:307-307"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::endsAlways#1ccbc34154~2",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:347-347"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::endsAlways#28b61a0bc4",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:338-338"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::handlerFunction#e6c01908cd",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "a [$this, m] click handler whose m a built-in parent class declares, so reflection has no file: needs a traced form factory on a class extending a built-in class, which a component factory of a Control cannot be",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Analyzer/HandlerEnds.php:107-151"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::neverReturns#c228eb0675",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:364-364"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::ofHandlerIn#a1aebf8aad",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:83-83"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::stmt#7fe51b935f",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:192-192"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::stmt#c1dd9b5881",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:206-206"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::stmt#ec09ae755e",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:188-188"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\HandlerEnds::stmt#ee4b20e6d8",
-			"class": "unclassified",
-			"at": "src/Forms/Analyzer/HandlerEnds.php:215-232"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Analyzer\\LocalVariableClassTracker::classOfExpr#7dfaee5551",
