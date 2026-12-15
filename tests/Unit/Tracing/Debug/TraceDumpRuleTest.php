@@ -2,11 +2,16 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Tracing\Debug;
 
+use OriPhpstan\Nette\Forms\Tracing\FieldRecord;
+use OriPhpstan\Nette\Forms\Tracing\FormsTraceDomain;
+use OriPhpstan\Nette\Forms\Tracing\FormsTraceState;
+use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Trace\Debug\TraceDump;
 use OriPhpstan\Trace\Debug\TraceDumpRule;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function array_key_first;
 use function implode;
 
 /**
@@ -98,33 +103,40 @@ final class TraceDumpRuleTest extends RuleTestCase
 			[
 				[
 					self::text(
-						'dumpTrace($form):',
+						'dumpTrace($form) in the forms trace:',
 						'Origin: created at line 20 (Nette\\Forms\\Form)',
 						'Events:',
-						'  line 21: $form->addText(\'name\', \'Name\') [adds child \'name\' (TextInput)] -> vendor, not read by the dump: Nette\\Forms\\Container::addText(); on every path',
-						'  line 23: $form->addEmail(\'email\') [adds child \'email\' (TextInput)] -> vendor, not read by the dump: Nette\\Forms\\Container::addEmail(); only when `$withEmail`',
-						'  line 25: $form->addHidden(\'email\') [adds child \'email\' (HiddenField)] -> vendor, not read by the dump: Nette\\Forms\\Container::addHidden(); only when not `$withEmail`',
+						'  line 21: $form->addText(\'name\', \'Name\') [adds child \'name\' (TextInput)] -> modelled by the domain: Nette\\Forms\\Container::addText(); on every path',
+						'  line 23: $form->addEmail(\'email\') [adds child \'email\' (TextInput)] -> modelled by the domain: Nette\\Forms\\Container::addEmail(); only when `$withEmail`',
+						'  line 25: $form->addHidden(\'email\') [adds child \'email\' (HiddenField)] -> modelled by the domain: Nette\\Forms\\Container::addHidden(); only when not `$withEmail`',
 						'  line 28: handed to `$this->addAddress($form)` -> entered ' . self::NS . 'Forms\\FormBuilding::addAddress(); on every path',
-						'  line 64: $form->addContainer(\'address\') [adds container \'address\'] -> vendor, not read by the dump: Nette\\Forms\\Container::addContainer(); on every path (in ' . self::NS . 'Forms\\FormBuilding::addAddress())',
-						'  line 30: $form->addCheckbox($flag) -> vendor, not read by the dump: Nette\\Forms\\Container::addCheckbox(); only in a loop (body at line 30), zero or more times',
+						'  line 64: $form->addContainer(\'address\') [adds container \'address\'] -> modelled by the domain: Nette\\Forms\\Container::addContainer(); on every path (in ' . self::NS . 'Forms\\FormBuilding::addAddress())',
+						'  line 30: $form->addCheckbox($flag) -> modelled by the domain: Nette\\Forms\\Container::addCheckbox(); only in a loop (body at line 30), zero or more times',
 						'  line 36: handed to `$extend($form)` -> runs the callables the trace knows the value to be; on every path',
-						'  line 34: $form->addText(\'late\') [adds child \'late\' (TextInput)] -> vendor, not read by the dump: Nette\\Forms\\Container::addText(); on every path (in ' . self::NS . 'Forms\\FormBuilding::{closure}())',
+						'  line 34: $form->addText(\'late\') [adds child \'late\' (TextInput)] -> modelled by the domain: Nette\\Forms\\Container::addText(); on every path (in ' . self::NS . 'Forms\\FormBuilding::{closure}())',
 						'  line 37: writes `$form->onSuccess[]`; on every path',
-						'  line 43: $form->addComponent($rows, \'rows\') [attaches child \'rows\'] -> vendor, not read by the dump: Nette\\Forms\\Container::addComponent(); on every path',
-						'  line 45: handed to `$this->configurator->configure($form)` -> not followed (its body cannot be read); on every path',
+						'  line 43: $form->addComponent($rows, \'rows\') [attaches child \'rows\'] -> modelled by the domain: Nette\\Forms\\Container::addComponent(); on every path',
+						'  line 45: handed to `$this->configurator->configure($form)` -> not followed (its body cannot be read); not followed (an override the trace does not read may run); on every path',
 						'Knowledge lost:',
-						'  line 45: handed to `' . self::NS . 'Forms\\FormConfigurator::configure()`, not followed (its body cannot be read); on every path',
+						'  line 30: opens the answer: a child is added under a name that is not a literal; only in a loop (body at line 30), zero or more times',
+						'  line 45: opens the answer: the container is handed to code the trace does not read; only on some paths',
+						'  line 45: handed to `' . self::NS . 'Forms\\FormConfigurator::configure()`, not followed (its body cannot be read); only on some paths',
+						'  line 45: handed to `' . self::NS . 'Forms\\FormConfigurator::configure()`, not followed (an override the trace does not read may run); only on some paths',
+						'Open at the call:',
+						'  a child is added under a name that is not a literal',
+						'  the container is handed to code the trace does not read',
 					),
 					46,
 				],
 				[
 					self::text(
-						'dumpTrace($rows):',
+						'dumpTrace($rows) in the forms trace:',
 						'Origin: created at line 40 (Kdyby\\Replicator\\Container)',
 						'Events:',
-						'  line 43: handed to `$form->addComponent($rows, \'rows\')` [attaches child \'rows\'] -> vendor, not read by the dump: Nette\\Forms\\Container::addComponent(); on every path',
+						'  line 43: handed to `$form->addComponent($rows, \'rows\')` [attaches child \'rows\'] -> modelled by the domain: Nette\\Forms\\Container::addComponent(); on every path',
 						'  line 44: $rows->createOne() -> modelled by KdybyReplicatorContainer.php: Kdyby\\Replicator\\Container::createOne(); on every path',
 						'Knowledge lost: nowhere',
+						'Open at the call: no',
 					),
 					47,
 				],
@@ -163,17 +175,51 @@ final class TraceDumpRuleTest extends RuleTestCase
 			[
 				[
 					self::text(
-						'dumpTrace($form):',
+						'dumpTrace($form) in the forms trace:',
 						'Origin: created at line 6 (Nette\\Forms\\Form)',
 						'Events:',
-						'  line 7: $form->addText(\'name\') [adds child \'name\' (TextInput)] -> vendor, not read by the dump: Nette\\Forms\\Container::addText(); on every path',
+						'  line 7: $form->addText(\'name\') [adds child \'name\' (TextInput)] -> modelled by the domain: Nette\\Forms\\Container::addText(); on every path',
 						'Knowledge lost:',
+						'  line 8: opens the answer: the container is handed to code the trace does not read; on every path',
 						'  line 8: exposed to code the trace does not read: `include $_SERVER[\'DOCUMENT_ROOT\'] . \'/bootstrap.php\';`; on every path',
+						'Open at the call:',
+						'  the container is handed to code the trace does not read',
 					),
 					9,
 				],
 			],
 		);
+	}
+
+	/** A function's form whose control holds items and a value the trace does not know. */
+	public function testAFunctionShowsWhyTheAnswerForAControlIsOpen(): void
+	{
+		$this->analyse([self::FIXTURES . '/Forms/fields.php'], [
+			[
+				self::text(
+					'dumpTrace($form) in the forms trace:',
+					'Origin: created at line 14 (Nette\\Forms\\Form)',
+					'Events:',
+					'  line 15: $form->addSelect(\'pick\', \'Pick\', $items) [adds child \'pick\' (SelectBox)] -> modelled by the domain: Nette\\Forms\\Container::addSelect(); on every path',
+					'Knowledge lost: nowhere',
+					'Open at the call: no',
+				),
+				17,
+			],
+			[
+				self::text(
+					'dumpTrace($select) in the forms trace:',
+					'Origin: returned by `$form->addSelect(\'pick\', \'Pick\', $items)` at line 15, as the domain answers it',
+					'Events:',
+					'  line 16: $select->setDefaultValue($value) [writes value of an expression] -> modelled by the domain: Nette\\Forms\\Controls\\BaseControl::setDefaultValue(); on every path',
+					'Knowledge lost:',
+					'  line 16: opens the answer: a value written to it is not known; on every path',
+					'Open at the call:',
+					'  a value written to it is not known',
+				),
+				18,
+			],
+		]);
 	}
 
 	/** A plain component-model container, no form. */
@@ -257,6 +303,30 @@ final class TraceDumpRuleTest extends RuleTestCase
 		$this->gatherAnalyserErrors([self::FIXTURES . '/PanelBuilding.php']);
 		self::assertSame($recordings + 1, $dump->getRecordings());
 		self::assertGreaterThan($calls, $dump->getRecorderCalls());
+	}
+
+	/** Why the forms trace's answer is open: the containers' open reasons and the fields whose values or items it lost. */
+	public function testTheFormsDomainNamesTheOpenReasonsOfContainersAndFields(): void
+	{
+		$domains = self::getContainer()->getServicesByTag('orisai.trace.traceDomain');
+		self::assertCount(1, $domains);
+		$domain = $domains[array_key_first($domains)];
+		self::assertInstanceOf(FormsTraceDomain::class, $domain);
+		$state = new FormsTraceState(
+			ComponentTreeState::empty()->withParent('form')->withOpened('form', 'a reason')->withParent('closed'),
+			[
+				'field' => FieldRecord::created(null, null, self::class)->withWritten(null)->withItems(null, true, ''),
+				'known' => FieldRecord::created(null, null, self::class),
+			],
+		);
+
+		self::assertSame(
+			[
+				'form' => ['a reason'],
+				'field' => ['a value written to it is not known', 'its items are not known'],
+			],
+			$domain->openReasons($state),
+		);
 	}
 
 	private static function text(string ...$lines): string

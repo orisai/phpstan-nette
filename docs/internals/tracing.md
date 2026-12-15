@@ -299,15 +299,21 @@ method and covers subclasses that do not override the method, and those that do 
 
 ## Recording a trace
 
-A dump is a debugging aid: it records on demand, changes no answer and stores nothing. The core owns the recording;
-a domain only labels the calls, one line per call. `dumpTrace()` (`orisai.trace.traceDump`) is the core's: it traces
-the body holding the call again with its own neutral domain and stores nothing. This library contributes labels through `TraceLabeller` services (tag
-`orisai.trace.traceLabeller`): `Forms\Tracing\FormsTraceLabeller` and
-`NetteTracing\ComponentTree\ComponentTreeTraceLabeller`, which see only the call and the method the trace resolved it
-to, never a domain's state. The domains' traces run nothing for a dump call (the core's analysis-only functions), so a
-file with dumps gives every other rule the same findings (`TraceDumpNeutralityTest`). A vendor call reads "vendor, not
-read by the dump" and a domain's label, not what the forms trace did (its `boundaryCall()` models, the
-`@orisai-nette-form-*` tags, its open reasons).
+A dump is a debugging aid: it records on demand, changes no answer and stores nothing. The core owns the recording
+(orisai/phpstan-trace `docs/internals/tracing.md`, "Recording a trace"); `dumpTrace()` (`orisai.trace.traceDump`) reads
+a domain's own trace where a `TraceDomain` runs one, else a neutral trace of its own. This library contributes:
+
+- **The forms trace** (`Forms\Tracing\FormsTraceDomain`, tag `orisai.trace.traceDomain`) for a value of a forms
+  container or control class: `TracedFormShapes::traceForDump()` runs the body holding the call as `local()`,
+  `script()` and `functionLocal()` do (the same hooks, the same entry state), with the dump attached and counted toward
+  no statistic. The open reasons a dump names are the component tree's of each container and, for a field, a written
+  value or items the trace lost (`FormsTraceDomain::openReasons()`).
+- **Labels** through `TraceLabeller` services (tag `orisai.trace.traceLabeller`): `Forms\Tracing\FormsTraceLabeller`
+  and `NetteTracing\ComponentTree\ComponentTreeTraceLabeller`, which see only the call and the method the trace
+  resolved it to, never a domain's state.
+
+The domains' traces run nothing for a dump call (the core's analysis-only functions), so a file with dumps gives every
+other rule the same findings (`TraceDumpNeutralityTest`).
 
 ## Branch outcomes and statement order
 

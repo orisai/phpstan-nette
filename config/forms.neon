@@ -567,3 +567,12 @@ services:
 		tags:
 			- orisai.trace.traceLabeller
 		autowired: false
+
+	# dumpTrace() of a form reads the trace its shapes come from (orisai/phpstan-trace docs/internals/tracing.md).
+	-
+		class: OriPhpstan\Nette\Forms\Tracing\FormsTraceDomain
+		arguments:
+			shapes: @orisai.nette.forms.tracedShapes
+		tags:
+			- orisai.trace.traceDomain
+		autowired: false

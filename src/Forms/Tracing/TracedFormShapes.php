@@ -42,6 +42,7 @@ use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\PathState;
 use OriPhpstan\Trace\Compose\ValueId;
+use OriPhpstan\Trace\Debug\DumpedTrace;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Ir\CallSite;
@@ -76,8 +77,10 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\OutOfClassScope;
+use PHPStan\Analyser\Scope;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\TypeCombinator;
@@ -346,6 +349,61 @@ final class TracedFormShapes implements FormShapes
 	public function tracedBodies(): int
 	{
 		return $this->bodiesTraced;
+	}
+
+	/**
+	 * Runs the trace local(), script() and functionLocal() read for the body holding a dumpTrace() call, with the dump
+	 * attached; it counts toward no statistic of this process.
+	 */
+	public function traceForDump(Scope $scope, DumpedTrace $trace): bool
+	{
+		$hooks = $this->hooks();
+		$hooks->whenSpent(static function (): void {
+		});
+		$states = $trace->paths(
+			[new PathState([], new FormsTraceState(ComponentTreeState::empty()->withParent(ValueId::ENTRY)))],
+		);
+		$file = $scope->getFile();
+		$function = $scope->getFunction();
+		if ($function instanceof MethodReflection && $scope->isInClass()) {
+			$class = $scope->getClassReflection();
+			$composer = new Composer(
+				$this->reflectionProvider,
+				$this->summaries,
+				$this->calls,
+				$this->boundary,
+				$hooks,
+				$class,
+			);
+			$trace->attach($composer, $hooks);
+			$composer->invoke($class->getNativeReflection()->getMethod($function->getName()), $states);
+
+			return true;
+		}
+
+		$node = $function === null
+			? $this->summaries->scriptNode($file)
+			: $this->summaries->functionNode($file, $function->getName());
+		if ($node === null) {
+			return false; // @codeCoverageIgnore a body holding an analysed call is first-party and parsed
+		}
+
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			Composer::freeClass($this->reflectionProvider),
+		);
+		$trace->attach($composer, $hooks);
+		if ($function === null) {
+			$composer->invokeScript($node, $file, $file, $states);
+		} else {
+			$composer->invokeFunction($function->getName(), $file, $node, $states);
+		}
+
+		return true;
 	}
 
 	/**

@@ -325,9 +325,17 @@ Knowledge lost:
 
 `Origin` lists each object the value may be, `Events` each call made on it or handing it on, with how the call
 resolved and on which paths, `Knowledge lost` each point that makes an answer "possibly". At most 20 lines per section.
-The dump follows first-party bodies and models, reads no other vendor body, and changes no other finding. Label calls of
-your own tracing domain with a service implementing `OriPhpstan\Trace\Debug\TraceLabeller`, tagged
-`orisai.trace.traceLabeller`.
+A dump changes no other finding.
+
+To see why a form's shape is wrong or "possibly", dump the form, a container or a control: the dump then reads the trace
+the shapes come from (`dumpTrace($form) in the forms trace:`). Calls show what answered them (`modelled by the domain`,
+`answered by a tag of` for an `@orisai-nette-form-*` tag), `opens the answer: …` the point where the shape opened and
+why, and `Open at the call` the reasons still open there. Other values, and a form the forms trace does not hold at the
+call (a parameter), get a neutral trace, which follows first-party bodies and models and reads no other vendor body.
+
+For your own tracing domain, label calls with a service implementing `OriPhpstan\Trace\Debug\TraceLabeller` (tag
+`orisai.trace.traceLabeller`), and run the domain's own trace for a dump with one implementing
+`OriPhpstan\Trace\Debug\TraceDomain` (tag `orisai.trace.traceDomain`).
 
 ## Extending the analysis
 

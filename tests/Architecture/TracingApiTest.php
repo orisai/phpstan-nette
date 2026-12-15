@@ -22,6 +22,8 @@ use OriPhpstan\Trace\Compose\TraceHooks;
 use OriPhpstan\Trace\Compose\TraceRecorder;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Compose\Values;
+use OriPhpstan\Trace\Debug\DumpedTrace;
+use OriPhpstan\Trace\Debug\TraceDomain;
 use OriPhpstan\Trace\Debug\TraceLabeller;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Dispatch\DeclarationMemo;
@@ -115,6 +117,8 @@ final class TracingApiTest
 				Selector::classname(TraceRecorder::class),
 				Selector::classname(ValueId::class),
 				Selector::classname(Values::class),
+				Selector::classname(DumpedTrace::class),
+				Selector::classname(TraceDomain::class),
 				Selector::classname(TraceLabeller::class),
 				Selector::classname(CallResolver::class),
 				Selector::classname(DeclarationMemo::class),

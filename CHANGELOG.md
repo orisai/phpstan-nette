@@ -213,7 +213,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the call, where each came from, every call made on them or handed them on the paths reaching the call (how the trace
   resolved it, on every path or under which arms and loops) and every point where the trace lost sight of them; the
   forms and component-model domains label the calls in their words, your own domains through
-  `OriPhpstan\Trace\Debug\TraceLabeller` services (tag `orisai.trace.traceLabeller`)
+  `OriPhpstan\Trace\Debug\TraceLabeller` services (tag `orisai.trace.traceLabeller`); a form, a container or a control
+  is dumped from the forms trace itself, with what its models and tags answered and where and why its shape opened
 - Components: what test code adds counts as `component.adds.fromTests` says, by default in a library and not in a
   project, test code being `orisai.trace.testPaths` or the root package's `autoload-dev` paths
 - Component attachment (`component.enabled`): `getPresenter()`, `getForm()` and `lookupPath()` not nullable with the
