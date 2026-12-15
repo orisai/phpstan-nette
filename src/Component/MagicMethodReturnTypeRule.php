@@ -39,7 +39,7 @@ final class MagicMethodReturnTypeRule implements Rule
 		$classReflection = $scope->getClassReflection();
 
 		if ($classReflection === null) {
-			return [];
+			return []; // @codeCoverageIgnore PHPStan analyses a method only in the scope of its class
 		}
 
 		$methodName = $node->name->toString();

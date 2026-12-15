@@ -1482,36 +1482,6 @@
 			"at": "src/Component/Adds/UntypedScope.php:96-105"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Component\\Attachment\\ThrowingAccessorCall::throwsWhenDetached#20ec94c794",
-			"class": "unclassified",
-			"at": "src/Component/Attachment/ThrowingAccessorCall.php:39-39"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Attachment\\ThrowingAccessorCall::throwsWhenDetached#20ec94c794~2",
-			"class": "unclassified",
-			"at": "src/Component/Attachment/ThrowingAccessorCall.php:59-59"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Attachment\\ThrowingAccessorCall::throwsWhenDetached#20ec94c794~3",
-			"class": "unclassified",
-			"at": "src/Component/Attachment/ThrowingAccessorCall.php:67-67"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\ComponentExistenceRule::check#b3ba1c3316",
-			"class": "unclassified",
-			"at": "src/Component/ComponentExistenceRule.php:235-235"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\ComponentExistenceRule::classLevel#12dd6d68ee",
-			"class": "unclassified",
-			"at": "src/Component/ComponentExistenceRule.php:426-426"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\ComponentExistenceRule::containerClasses#f04764703f",
-			"class": "unclassified",
-			"at": "src/Component/ComponentExistenceRule.php:470-470"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Component\\ComponentExistenceRule::instance#f856e34621",
 			"class": "unclassified",
 			"at": "src/Component/ComponentExistenceRule.php:312-312"
@@ -1520,46 +1490,6 @@
 			"key": "OriPhpstan\\Nette\\Component\\ComponentExistenceRule::judged#fec84f3b7b",
 			"class": "unclassified",
 			"at": "src/Component/ComponentExistenceRule.php:295-295"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\DirectFactoryCallRule::processNode#bee9b63d13",
-			"class": "unclassified",
-			"at": "src/Component/DirectFactoryCallRule.php:89-89"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\DirectFactoryCallRule::report#ec79c7bb0e",
-			"class": "unclassified",
-			"at": "src/Component/DirectFactoryCallRule.php:213-213"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\DirectFactoryCallRule::staticReceiver#b3ced76185",
-			"class": "unclassified",
-			"at": "src/Component/DirectFactoryCallRule.php:182-182"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\DirectFactoryCallVisitor::argument#4773cdda60",
-			"class": "unclassified",
-			"at": "src/Component/DirectFactoryCallVisitor.php:89-89"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\ExistencePendingJudgement::judge#94321fed21",
-			"class": "unclassified",
-			"at": "src/Component/ExistencePendingJudgement.php:48-48"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\ExistencePendingJudgement::judge#94321fed21~2",
-			"class": "unclassified",
-			"at": "src/Component/ExistencePendingJudgement.php:66-66"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\MagicMethodReturnTypeRule::processNode#c033526761",
-			"class": "unclassified",
-			"at": "src/Component/MagicMethodReturnTypeRule.php:42-42"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\MagicMethodReturnTypeRule::processNode#d761ddc96b",
-			"class": "unclassified",
-			"at": "src/Component/MagicMethodReturnTypeRule.php:87-87"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Shape\\ComponentPath::argumentNames#e69aa20293",
@@ -1576,11 +1506,6 @@
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Component/Shape/ComponentPath.php:51-51"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Component\\Shape\\ExistenceGuard::caught#ce0f8966df",
-			"class": "unclassified",
-			"at": "src/Component/Shape/ExistenceGuard.php:63-63"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Component\\Tracing\\AttachmentTrace::holdsValueOf#642b861a11",
@@ -5546,11 +5471,6 @@
 			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplateExistenceVerdict::error#4ca8099d7a",
 			"class": "unclassified",
 			"at": "src/LatteComponent/TemplateExistenceVerdict.php:102-102"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\LatteComponent\\TemplatePendingJudgement::judge#64cab7cd1f",
-			"class": "unclassified",
-			"at": "src/LatteComponent/TemplatePendingJudgement.php:39-39"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroCollector::load#75c6fc6dc8",

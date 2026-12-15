@@ -60,7 +60,7 @@ final class ExistenceGuard
 		$thrown = $reflectionProvider->getClass(self::THROWN);
 		foreach ($caught as $catch) {
 			if (!$catch instanceof Catch_) {
-				continue;
+				continue; // @codeCoverageIgnore CaughtReadMarker stores only catch clauses
 			}
 
 			foreach ($catch->types as $class) {

@@ -296,6 +296,11 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		]);
 	}
 
+	public function testBailOuts(): void
+	{
+		$this->analyse([self::Fixtures . '/BailOutControl.php'], []);
+	}
+
 	public function testNumericNames(): void
 	{
 		$control = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\NumericNamesControl';

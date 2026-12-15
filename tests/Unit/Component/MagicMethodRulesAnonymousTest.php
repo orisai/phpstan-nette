@@ -44,4 +44,19 @@ final class MagicMethodRulesAnonymousTest extends RuleTestCase
 		);
 	}
 
+	public function testAnOverriddenFormatMethodAddsATip(): void
+	{
+		$this->analyse(
+			[dirname(__DIR__, 2) . '/Doubles/Component/OverriddenFormatPresenter.php'],
+			[
+				[
+					'Method Tests\\OriPhpstan\\Nette\\Doubles\\Component\\OverriddenFormatPresenter::actionDefault() must return void'
+						. ' or never.',
+					15,
+					'formatActionMethod() is overridden, this might be a false positive.',
+				],
+			],
+		);
+	}
+
 }

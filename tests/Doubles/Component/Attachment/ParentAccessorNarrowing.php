@@ -34,6 +34,14 @@ final class ParentAccessorNarrowing
 	}
 
 	/**
+	 * @param list<bool> $arguments
+	 */
+	public function aSpreadHidesTheThrowArgument(TextInput $input, array $arguments): void
+	{
+		assertType('Nette\Forms\Form|null', $input->getForm(...$arguments));
+	}
+
+	/**
 	 * Nette's own non-throwing overrides answer themselves and were never nullable to begin with.
 	 */
 	public function anOverrideThatAnswersItselfIsUntouched(FormsContainer $container): void

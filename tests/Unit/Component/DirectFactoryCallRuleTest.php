@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\DirectFactoryCallRule;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Doubles\Component\DirectFactory\DirectFactoryBailOuts;
 use Tests\OriPhpstan\Nette\Doubles\Component\DirectFactory\DirectFactoryControl;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
@@ -59,6 +60,21 @@ final class DirectFactoryCallRuleTest extends RuleTestCase
 		);
 	}
 
+	/**
+	 * A call whose class or receiver is unknown is not reported; a spread hides which argument addComponent() adds.
+	 */
+	public function testBailOuts(): void
+	{
+		$this->analyse(
+			[self::Fixtures . '/DirectFactoryBailOuts.php'],
+			[[
+				self::error('createComponentDatagrid', 'datagrid', DirectFactoryBailOuts::class),
+				26,
+				self::tip('datagrid'),
+			]],
+		);
+	}
+
 	public function testAClassThatIsNoContainerHasNoFactories(): void
 	{
 		$this->analyse([self::Fixtures . '/NotAContainer.php'], []);
@@ -80,12 +96,12 @@ final class DirectFactoryCallRuleTest extends RuleTestCase
 		);
 	}
 
-	private static function error(string $method, string $name): string
+	private static function error(string $method, string $name, string $class = DirectFactoryControl::class): string
 	{
 		return sprintf(
 			"Call to %s() creates a component %s does not hold; reading component '%s' creates another one.",
 			$method,
-			DirectFactoryControl::class,
+			$class,
 			$name,
 		);
 	}

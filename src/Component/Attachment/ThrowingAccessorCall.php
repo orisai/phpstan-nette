@@ -36,7 +36,7 @@ final class ThrowingAccessorCall
 		if ($accessor !== null) {
 			$receiver = $scope->getType($call->var);
 			if (!$receiver->hasMethod($accessor)->yes()) {
-				return false;
+				return false; // @codeCoverageIgnore the declaring class declares the accessor it calls
 			}
 
 			$called = $receiver->getMethod($accessor, $scope);
@@ -56,7 +56,7 @@ final class ThrowingAccessorCall
 		}
 
 		if ($call->isPartialFunctionApplication()) {
-			return false;
+			return false; // @codeCoverageIgnore PHPStan gives its extensions and rules no placeholder call
 		}
 
 		$argument = null;
