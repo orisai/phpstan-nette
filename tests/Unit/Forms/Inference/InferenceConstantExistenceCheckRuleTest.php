@@ -75,4 +75,9 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testASpreadNameAndAReplicatorRowAreNotJudged(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/ConstantExistenceCheckEdges.php'], []);
+	}
+
 }

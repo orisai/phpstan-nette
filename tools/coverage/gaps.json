@@ -3325,34 +3325,9 @@
 			"at": "src/Forms/Rule/Effects/Selection.php:125-125"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ExistenceCheckHop::declaresComponentFactory#3953688cd9",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ExistenceCheckHop.php:113-113"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ExistenceCheckHop::declaresComponentFactory#3953688cd9~2",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ExistenceCheckHop.php:118-118"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ExistenceCheckHop::presence#d992c1e57a",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ExistenceCheckHop.php:76-76"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ExistenceCheckHop::presence#d992c1e57a~2",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/ExistenceCheckHop.php:81-81"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormAddsAnnotationRule::processNodeUntracked#e963866447",
 			"class": "unclassified",
 			"at": "src/Forms/Rule/FormAddsAnnotationRule.php:78-78"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormExistenceCheckConstantRule::processNode#aa0c0c6b8f",
-			"class": "unclassified",
-			"at": "src/Forms/Rule/FormExistenceCheckConstantRule.php:87-87"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormExistencePendingJudgement::judge#8691cc41a1",

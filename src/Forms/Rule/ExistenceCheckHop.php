@@ -78,7 +78,7 @@ final class ExistenceCheckHop
 
 		$declaresFactory = $this->declaresComponentFactory($receiverType, $name, $scope);
 		if ($declaresFactory === null) {
-			return null;
+			return null; // @codeCoverageIgnore declaresComponentFactory() answers every shape and replicator
 		}
 
 		return [
@@ -110,12 +110,12 @@ final class ExistenceCheckHop
 	{
 		$classNames = $receiverType->getObjectClassNames();
 		if (count($classNames) !== 1) {
-			return null;
+			return null; // @codeCoverageIgnore a form shape and a replicator are each of one class
 		}
 
 		$scope->trackClassDependency($classNames[0]);
 		if (!$this->reflectionProvider->hasClass($classNames[0])) {
-			return null;
+			return null; // @codeCoverageIgnore a shape is built for a class PHPStan knows
 		}
 
 		return ContainerLazyRead::factoryOf(
