@@ -86,6 +86,34 @@ final class FilterClosureStubTest extends PHPStanTestCase
 		self::assertSame($expected, $stub === null ? null : $stub[0]);
 	}
 
+	/**
+	 * @return iterable<string, array{string}>
+	 */
+	public static function provideUnprintableSignatures(): iterable
+	{
+		yield 'parent parameter of a class without one' => ['function (parent $a): int { return 1; }'];
+		yield 'parent return type of a class without one' => ['function (int $a): parent { return $a; }'];
+		yield 'parent in a union of a class without one' => ['function (int|parent $a): int { return 1; }'];
+		yield 'negated expression default' => ['function (int $a = -PHP_INT_MAX): int { return $a; }'];
+		yield 'unpacked array default' => ['function (array $a = [...[1]]): int { return 1; }'];
+		yield 'array default of an expression' => ["function (array \$a = ['x' => PHP_INT_MAX]): int { return 1; }"];
+		yield 'parent constant default of a class without one' => ['function (int $a = parent::LEVEL): int { return $a; }'];
+		yield 'constant default of an unknown class' => ['function (int $a = \NoSuchClass::LEVEL): int { return $a; }'];
+		yield 'operation default' => ['function (int $a = 1 + 2): int { return $a; }'];
+	}
+
+	/**
+	 * @dataProvider provideUnprintableSignatures
+	 */
+	public function testAnUnprintableSignatureGivesNoStub(string $closure): void
+	{
+		self::assertNull(FilterClosureStub::of(
+			$this->closure($closure),
+			self::createReflectionProvider()->getClass(FilterHelpers::class),
+			self::createReflectionProvider(),
+		));
+	}
+
 	public function testFilterInfoFirstParameterIsContentAware(): void
 	{
 		$reflectionProvider = self::createReflectionProvider();

@@ -62,7 +62,7 @@ final class FilterClosureStub
 		$contentAware = false;
 		foreach ($function->getParams() as $index => $param) {
 			if (!$param->var instanceof Variable || !is_string($param->var->name)) {
-				return null;
+				return null; // @codeCoverageIgnore PHP's grammar names every parameter by a plain variable
 			}
 
 			$type = '';
@@ -167,10 +167,12 @@ final class FilterClosureStub
 				return '\\' . $name;
 			}
 
+			// @codeCoverageIgnoreStart PHPStan's parser resolves every class name, a bare identifier is a keyword
 			return $type instanceof Identifier ? $name : null;
 		}
 
 		return null;
+		// @codeCoverageIgnoreEnd
 	}
 
 	private static function relativeClassName(string $name, ClassReflection $declaringClass): ?string

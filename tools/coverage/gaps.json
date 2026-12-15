@@ -5700,66 +5700,6 @@
 			"at": "src/Latte/Bridge/Discovery/DiscoveryResolver.php:358-358"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::of#6f3261de71",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:65-65"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::of#6f3261de71~2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:72-72"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::of#6f3261de71~3",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:104-104"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::printType#2ef1f980d3",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:170-173"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::printType#8324bbf138",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:141-141"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::printType#8324bbf138~2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:158-158"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::qualifyDefault#81e500adbe",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:222-222"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::qualifyDefault#81e500adbe~2",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:232-232"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::qualifyDefault#81e500adbe~3",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:244-244"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::qualifyDefault#81e500adbe~4",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:263-263"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::qualifyDefault#81e500adbe~5",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:269-269"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\FilterClosureStub::qualifyDefault#81e500adbe~6",
-			"class": "unclassified",
-			"at": "src/Latte/Bridge/FilterClosureStub.php:280-280"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\LifecycleSiteFacts::of#8dafe9c56c",
 			"class": "missing-test",
 			"reason": "A control whose render() calls setView() on the presenter it is attached to through a call the trace follows into Presenter code, expected no view mutation and no views for the control; LifecycleSiteFactsTest (a typed local $presenter = $this->getPresenter() does not reach it)",
