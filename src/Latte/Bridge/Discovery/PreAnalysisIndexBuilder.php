@@ -238,9 +238,8 @@ final class PreAnalysisIndexBuilder
 	}
 
 	/**
-	 * Forked or spawned workers compute and store the facts of the units the store does not answer, for the serial
-	 * build to read; this process runs the readers of the files meanwhile, the storing ones after forked workers stored
-	 * their work.
+	 * Workers compute and store the units' facts the store lacks, forked ones the storing readers' work too; this
+	 * process runs the other readers meanwhile and the storing ones after, over what the workers stored.
 	 *
 	 * @param list<string> $units
 	 * @param list<string>|null $readerFiles
