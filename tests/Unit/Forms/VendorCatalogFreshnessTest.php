@@ -141,6 +141,30 @@ final class VendorCatalogFreshnessTest extends BaseTestCase
 		self::assertStringContainsString('declares no factory at all', $drifts[0]);
 	}
 
+	public function testARootWithoutTheGatedFilesReportsThemUnreadable(): void
+	{
+		$root = TempDirectory::path('forms-vendor-freshness');
+		$this->throwawayRoots[] = $root;
+		FileSystem::createDir($root);
+
+		$drifts = (new VendorCatalogFreshness($root, $root))->drifts();
+
+		self::assertCount(2, $drifts);
+		self::assertStringContainsString('Cannot read ' . VendorCatalogFreshness::STUB, $drifts[0]);
+		self::assertStringContainsString('Cannot read ' . VendorCatalogFreshness::CATALOG, $drifts[1]);
+	}
+
+	public function testAStubRedeclaringAClassVendorNoLongerDeclaresIsReported(): void
+	{
+		$root = $this->rootWithMutated(VendorCatalogFreshness::STUB, 'class TextArea', 'class TextAreaGone');
+
+		$drifts = (new VendorCatalogFreshness($root, $root . '/' . self::PACKAGE_COPY))->drifts();
+
+		self::assertCount(1, $drifts);
+		self::assertStringContainsString('redeclares Nette\\Forms\\Controls\\TextAreaGone', $drifts[0]);
+		self::assertStringContainsString(VendorCatalogFreshness::STUB_FIX_HINT, $drifts[0]);
+	}
+
 	/** A throwaway project root holding copies of everything the gate reads, one file mutated. */
 	private function rootWithMutated(string $relativePath, string $search, string $replace, bool $regex = false): string
 	{

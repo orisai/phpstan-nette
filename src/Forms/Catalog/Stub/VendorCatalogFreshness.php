@@ -267,7 +267,7 @@ final class VendorCatalogFreshness
 		$file = $reflection->getFileName();
 		$installed = self::installedPackageRoot();
 		if ($file === false || $installed === null) {
-			return null;
+			return null; // @codeCoverageIgnore the gated files declare no internal class and nette/forms is a required dependency
 		}
 
 		$prefix = $this->normalize($installed) . '/';
@@ -403,7 +403,7 @@ final class VendorCatalogFreshness
 			return is_array($token) ? $token[1] : '';
 		}
 
-		return '';
+		return ''; // @codeCoverageIgnore a parsable file names every class it declares
 	}
 
 	/**
@@ -488,7 +488,9 @@ final class VendorCatalogFreshness
 			}
 		}
 
-		return [$name, trim($returnType), $count];
+		return [$name, trim(
+			$returnType,
+		), $count]; // @codeCoverageIgnore a parsable file ends every method with a body or a semicolon
 	}
 
 }

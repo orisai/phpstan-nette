@@ -2926,46 +2926,6 @@
 			"at": "src/Forms/Analyzer/LocalVariableClassTracker.php:178-194"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\Stub\\VendorCatalogFreshness::catalogDrifts#0de3e10f20",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/Stub/VendorCatalogFreshness.php:156-162"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\Stub\\VendorCatalogFreshness::declarations#bbbe1f819f",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/Stub/VendorCatalogFreshness.php:297-297"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\Stub\\VendorCatalogFreshness::readMethod#70fff24c8b",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/Stub/VendorCatalogFreshness.php:491-491"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\Stub\\VendorCatalogFreshness::readName#a9229d11c6",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/Stub/VendorCatalogFreshness.php:406-406"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\Stub\\VendorCatalogFreshness::stubDrifts#06c56e1646",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/Stub/VendorCatalogFreshness.php:115-123"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\Stub\\VendorCatalogFreshness::stubDrifts#0bf71dedd2",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/Stub/VendorCatalogFreshness.php:108-108"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\Stub\\VendorCatalogFreshness::vendorFileOf#06678f09c9",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/Stub/VendorCatalogFreshness.php:270-270"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Catalog\\Stub\\VendorCatalogFreshness::vendorFileOf#dd7daea598",
-			"class": "unclassified",
-			"at": "src/Forms/Catalog/Stub/VendorCatalogFreshness.php:263-264"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Component\\ComponentAccessTypeResolver::getTypeUntracked#62e6c41cfc",
 			"class": "missing-test",
 			"reason": "a component read typed as the bare IComponent on an object other than `$this`, inside a named class (`$other['x']` of an ArrayAccess component-model container)",
