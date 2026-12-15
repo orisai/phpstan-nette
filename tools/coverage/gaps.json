@@ -3176,61 +3176,6 @@
 			"at": "src/Forms/Graph/PropertyFormAccess.php:139-140"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Index\\FileFactIndex::parseFile#b72ba81e73",
-			"class": "unclassified",
-			"at": "src/Forms/Index/FileFactIndex.php:168-169"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Index\\RegistrationIndex::componentMutationSites#66b1bd02a7",
-			"class": "unclassified",
-			"at": "src/Forms/Index/RegistrationIndex.php:133-133"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Index\\RegistrationIndex::currentFingerprint#d477214071",
-			"class": "unclassified",
-			"at": "src/Forms/Index/RegistrationIndex.php:174-175"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Index\\RegistrationIndex::fingerprint#feced6f174",
-			"class": "unclassified",
-			"at": "src/Forms/Index/RegistrationIndex.php:156-156"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Index\\RegistrationIndex::reKeyMutation#7b12c318db",
-			"class": "unclassified",
-			"at": "src/Forms/Index/RegistrationIndex.php:454-462"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Index\\RegistrationRecognizer::classTypedParamIndexes#1ab9312c97",
-			"class": "unclassified",
-			"at": "src/Forms/Index/RegistrationRecognizer.php:1004-1004"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Index\\RegistrationRecognizer::componentMutations#6a41dcce75",
-			"class": "unclassified",
-			"at": "src/Forms/Index/RegistrationRecognizer.php:368-368"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Index\\RegistrationRecognizer::eventReceiverRoot#5d3c7d9194",
-			"class": "unclassified",
-			"at": "src/Forms/Index/RegistrationRecognizer.php:219-219"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Index\\RegistrationRecognizer::eventReceiverRoot#77203cb8f5",
-			"class": "unclassified",
-			"at": "src/Forms/Index/RegistrationRecognizer.php:197-197"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Index\\RegistrationRecognizer::eventReceiverRoot#77203cb8f5~2",
-			"class": "unclassified",
-			"at": "src/Forms/Index/RegistrationRecognizer.php:214-214"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Index\\RegistrationRecognizer::paramMutationSites#10f624e764",
-			"class": "unclassified",
-			"at": "src/Forms/Index/RegistrationRecognizer.php:456-456"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::getValueType#092a5519e9",
 			"class": "missing-test",
 			"reason": "InferenceTypeInferenceTest: a read whose own resolution asks the scope for the type of the same node again (the trace typing the receiver through the read, as heldType()'s guard is reached), answered by the other resolvers instead of recursing; needs the user code that re-enters for this method.",
@@ -3316,7 +3261,10 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\FormExistencePendingJudgement::judge#8691cc41a1",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "InferenceUnknownRuleTest (with ComponentAddsJudgementRule and FormPendingExistenceCollector registered): a read of $this['form']['x'] where x is added only outside the factory, either inside a try catching what a missing component throws (no report) or with a first-party add making it present (HAPPENS, no report).",
+			"effort": "M",
+			"priority": 2,
 			"at": "src/Forms/Rule/FormExistencePendingJudgement.php:73-73"
 		},
 		{
@@ -3337,7 +3285,10 @@
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\GuardedClonePendingJudgement::judge#4d1942497a",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "InferenceFormCloneRuleTest: a guarded clone of $this whose pending entry is collected twice in one file with identical data (the same node analysed twice in one class context), judged once; no fixture found yet that makes PHPStan emit the same entry twice.",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Rule/GuardedClonePendingJudgement.php:47-47"
 		},
 		{

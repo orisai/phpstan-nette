@@ -9,12 +9,14 @@ use OriPhpstan\Nette\Forms\Index\FileFactIndex;
 use OriPhpstan\Nette\Forms\Index\RegistrationFact;
 use OriPhpstan\Nette\Forms\Index\RegistrationIndex;
 use OriPhpstan\Nette\Forms\Index\RegistrationRecognizer;
+use PhpParser\Error;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
 use PHPStan\File\FileFinder;
 use PHPStan\Parser\Parser;
+use PHPStan\Parser\ParserErrorsException;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestFileFinder;
@@ -192,6 +194,65 @@ final class RegistrationIndexTest extends BaseTestCase
 		);
 	}
 
+	public function testAFileThatDoesNotParseContributesNothing(): void
+	{
+		$dir = $this->makeDir();
+		$this->write($dir, 'Alpha.php', $this->alphaFixture());
+		$this->write($dir, 'Broken.php', "<?php\n\nclass {\n");
+
+		self::assertCount(1, $this->makeIndex([$dir])->handlerSites(self::NS . '\Alpha', 'orderSucceeded', 0));
+	}
+
+	public function testAPassThroughEdgeMovesTheFingerprintOfItsCallee(): void
+	{
+		$dir = $this->makeDir();
+		$this->write($dir, 'Alpha.php', $this->alphaFixture());
+
+		$key = InterproceduralShapeKey::forMethodParam(self::NS . '\Alpha', 'fillForm', 0);
+
+		self::assertNotSame(sha1(''), $this->makeIndex([$dir])->fingerprint($key));
+	}
+
+	public function testATraitMutationReKeysToTheUsingClass(): void
+	{
+		$dir = $this->makeDir();
+		$file = $this->write($dir, 'Mover.php', $this->traitMutationFixture());
+
+		$index = $this->makeIndex([$dir]);
+
+		$sites = $index->componentMutationSites('form');
+		self::assertSame($file, $sites[0]['file']);
+		self::assertSame(
+			[
+				[
+					'kind' => RegistrationFact::KIND_COMPONENT_MUTATION,
+					'mutatingClass' => self::NS . '\UsesMover',
+					'ownerScope' => 'self',
+					'ownerComponent' => '',
+					'mutatedComponent' => 'form',
+					'handOverCallee' => null,
+					'mutatingMethod' => 'move',
+					'via' => RegistrationFact::VIA_INDIRECT,
+				],
+			],
+			array_map(static fn (array $site): array => $site['fact']->toArray(), $sites),
+		);
+		self::assertSame([], $index->componentMutationSites(RegistrationFact::MUTATED_ANY));
+		self::assertNotSame(
+			sha1(''),
+			$index->currentFingerprint(InterproceduralShapeKey::forComponentMutation('form')),
+		);
+	}
+
+	public function testAUniverseThatCannotBeReadHasNoCurrentFingerprint(): void
+	{
+		$dir = $this->makeDir();
+
+		$index = $this->makeIndexWithOrder([$dir], [$dir . '/Missing.php']);
+
+		self::assertNull($index->currentFingerprint(InterproceduralShapeKey::forComponentMutation('form')));
+	}
+
 	/**
 	 * @param list<array{file: string, fact: RegistrationFact}> $sites
 	 * @return list<array{file: string, fact: array<string, mixed>}>
@@ -244,7 +305,11 @@ final class RegistrationIndexTest extends BaseTestCase
 			/** @return array<Stmt> */
 			public function parseString(string $sourceCode): array
 			{
-				$stmts = (new ParserFactory())->createForNewestSupportedVersion()->parse($sourceCode) ?? [];
+				try {
+					$stmts = (new ParserFactory())->createForNewestSupportedVersion()->parse($sourceCode) ?? [];
+				} catch (Error $e) {
+					throw new ParserErrorsException([$e], null);
+				}
 
 				$traverser = new NodeTraverser();
 				$traverser->addVisitor(new NameResolver());
@@ -381,6 +446,33 @@ class UsesChain
 {
 
 	use RegOuter;
+
+}
+
+PHP;
+	}
+
+	private function traitMutationFixture(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace RegIdxFx;
+
+trait TreeMover
+{
+
+	public function move(Container $child): void
+	{
+		$child->setParent($this['form']);
+	}
+
+}
+
+class UsesMover
+{
+
+	use TreeMover;
 
 }
 

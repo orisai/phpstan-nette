@@ -453,7 +453,7 @@ final class RegistrationRecognizer
 		$arrays = [];
 		foreach ($function->getParams() as $idx => $param) {
 			if (!$param->var instanceof Variable || !is_string($param->var->name)) {
-				continue;
+				continue; // @codeCoverageIgnore a parameter PHP parses is a named variable
 			}
 
 			if (self::mayBeComponentParam($param)) {
@@ -1001,7 +1001,7 @@ final class RegistrationRecognizer
 		$indexes = [];
 		foreach ($method->params as $idx => $param) {
 			if (!$param->var instanceof Variable || !is_string($param->var->name)) {
-				continue;
+				continue; // @codeCoverageIgnore a parameter PHP parses is a named variable
 			}
 
 			$type = $param->type;

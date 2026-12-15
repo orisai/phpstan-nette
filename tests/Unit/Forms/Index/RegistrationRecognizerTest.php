@@ -4,6 +4,10 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Index;
 
 use OriPhpstan\Nette\Forms\Index\RegistrationFact;
 use OriPhpstan\Nette\Forms\Index\RegistrationRecognizer;
+use PhpParser\Node;
+use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
@@ -130,6 +134,25 @@ class Sample
 	{
 		$name = 'order';
 		$this->fillForm($this[$name]);
+	}
+
+	public function clickOnThis()
+	{
+		$this['send']->onClick[] = [$this, 'sent'];
+	}
+
+	public function clickOnRebound()
+	{
+		$form = new Form();
+		$button = $form->addSubmit('a');
+		$button = $form->addSubmit('b');
+		$button->onClick[] = [$this, 'sent'];
+	}
+
+	public function clickOnCreated()
+	{
+		$button = new SubmitButton();
+		$button->onClick[] = [$this, 'sent'];
 	}
 
 }
@@ -449,6 +472,27 @@ PHP;
 
 		self::assertSame('formSite', $restored->getCallerOrigin());
 		self::assertSame(2, $restored->getCalleeParamIdx());
+	}
+
+	public function testAClickReceiverRootsAtALocalBoundOnceToAnythingButAChain(): void
+	{
+		$recognizer = new RegistrationRecognizer();
+		foreach (['clickOnThis' => null, 'clickOnRebound' => null, 'clickOnCreated' => 'button'] as $name => $root) {
+			$method = $this->method($name);
+			$assign = (new NodeFinder())->findFirst(
+				$method,
+				static fn (Node $node): bool => $node instanceof Assign && $node->var instanceof ArrayDimFetch,
+			);
+			self::assertInstanceOf(Assign::class, $assign);
+			self::assertInstanceOf(ArrayDimFetch::class, $assign->var);
+			self::assertInstanceOf(PropertyFetch::class, $assign->var->var);
+
+			self::assertSame(
+				$root,
+				$recognizer->eventReceiverRoot($assign->var->var->var, $method, ['form' => true]),
+				$name,
+			);
+		}
 	}
 
 	private function method(string $name): ClassMethod
