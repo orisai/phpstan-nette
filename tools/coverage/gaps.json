@@ -7189,14 +7189,6 @@
 			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:765-765"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::enclosingFrame#4e1bbd4f31",
-			"class": "missing-test",
-			"reason": "enclosingFrame(): a closure capturing a local inside a named function of a traced script (functionNodes)",
-			"effort": "M",
-			"priority": 2,
-			"at": "src/Latte/Bridge/Tracing/AssignedValueTyper.php:760-760"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\Tracing\\AssignedValueTyper::enclosingFrame#d573d066eb",
 			"class": "missing-test",
 			"reason": "enclosingFrame(): a closure nested in another closure capturing a local the outer closure binds",
