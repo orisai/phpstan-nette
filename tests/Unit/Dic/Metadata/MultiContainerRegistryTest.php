@@ -297,10 +297,12 @@ final class MultiContainerRegistryTest extends PHPStanTestCase
 		);
 	}
 
-	public function testTheParametersOfAContainerWithNumberedDynamicParametersStayAList(): void
+	public function testTheParametersOfAContainerWithNumberedDynamicParametersAreOpen(): void
 	{
 		InstalledVersionsGuard::requireNetteLine('nette/di', '>=3.1.10');
-		$registry = new MultiContainerRegistry(__DIR__ . '/../Fixtures/numbered-dynamic-parameters-container-loader.php');
+		$registry = new MultiContainerRegistry(
+			__DIR__ . '/../Fixtures/numbered-dynamic-parameters-container-loader.php',
+		);
 
 		self::assertSame('array', $registry->getMergedParametersType(['dynamic'])->describe(VerbosityLevel::precise()));
 	}
