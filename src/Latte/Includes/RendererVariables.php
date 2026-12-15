@@ -433,7 +433,7 @@ final class RendererVariables
 			}
 
 			if ($defining === null) {
-				continue;
+				continue; // @codeCoverageIgnore every name comes from the variables of a context
 			}
 
 			$resolved['vars'][$name] = $this->typeUnion()->ofKeys($types);
@@ -532,9 +532,11 @@ final class RendererVariables
 		if ($this->recordSource === null) {
 			$recordSource = $this->container->getService(self::RECORD_SOURCE_SERVICE_NAME);
 			if (!$recordSource instanceof DiscoveryRecordSource) {
+				// @codeCoverageIgnoreStart the extension wires the service to this class
 				throw new LogicException(
 					self::RECORD_SOURCE_SERVICE_NAME . ' must be a DiscoveryRecordSource service.',
 				);
+				// @codeCoverageIgnoreEnd
 			}
 
 			$this->recordSource = $recordSource;
@@ -548,7 +550,9 @@ final class RendererVariables
 		if ($this->judge === null) {
 			$judge = $this->container->getService(self::PAIRING_JUDGE_SERVICE_NAME);
 			if (!$judge instanceof PairingJudge) {
+				// @codeCoverageIgnoreStart the extension wires the service to this class
 				throw new LogicException(self::PAIRING_JUDGE_SERVICE_NAME . ' must be a PairingJudge service.');
+				// @codeCoverageIgnoreEnd
 			}
 
 			$this->judge = $judge;

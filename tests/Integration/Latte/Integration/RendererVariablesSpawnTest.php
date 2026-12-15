@@ -1391,6 +1391,70 @@ PHP);
 		);
 	}
 
+	public function testARendererStoringItselfOrDeclaringATemplateInterfaceLeavesTheVariablesOpen(): void
+	{
+		$this->project->write('src/StoredControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class StoredControl extends Nette\Application\UI\Control
+{
+
+	/** @var list<object> */
+	public static array $registry = [];
+
+	public function render(): void
+	{
+		self::$registry[] = $this;
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/stored.latte');
+		$template->this = 1;
+		$template->title = 'x';
+		$template->render();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/PageTemplate.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+interface PageTemplate extends Nette\Application\UI\Template
+{
+
+}
+
+PHP);
+		$this->project->write('src/UnknownTemplateControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read PageTemplate $template
+ */
+final class UnknownTemplateControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/unknown.latte');
+		$template->render();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/stored.latte', "{\$title}{\$other}\n");
+		$this->project->write('src/unknown.latte', "{\$other}\n");
+
+		self::assertSame(
+			[
+				'stored.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $other might not be defined. | Its renderer StoredControl stores itself where the trace does not follow it in StoredControl::render(), so the variables of this template are not known completely.',
+				'unknown.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $other might not be defined. | Its renderer UnknownTemplateControl declares the variables in PageTemplate, a class the analysis does not know while the template is analysed, so the variables of this template are not known completely.',
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testRenderParametersBoundFromTheCallsOfAMethod(): void
 	{
 		$this->project->write('src/Sheets.php', <<<'PHP'

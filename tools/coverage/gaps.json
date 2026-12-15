@@ -7494,42 +7494,12 @@
 			"at": "src/Latte/Includes/RenderTimeCustoms.php:453-479"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::aggregate#47b8fd42a0",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/RendererVariables.php:393-398"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::aggregate#b2e0b69eb7",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/RendererVariables.php:413-413"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::aggregate#b2e0b69eb7~2",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/RendererVariables.php:436-436"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::callerChecks#4450e50643",
 			"class": "missing-test",
 			"reason": "A caller of a generic render in an open project that opens the template's variables (`$this->template->setParameters($params)` with an unspelled array) before the call, so no caller check is made for it.",
 			"effort": "S",
 			"priority": 1,
 			"at": "src/Latte/Includes/RendererVariables.php:479-480"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::judge#5c9e695afe",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/RendererVariables.php:551-551"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::opening#11b5aeeb9d",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/RendererVariables.php:514-514"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Latte\\Includes\\RendererVariables::recordSource#c7b50f219b",
-			"class": "unclassified",
-			"at": "src/Latte/Includes/RendererVariables.php:535-537"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Latte\\Includes\\TagArgument::constantKey#3f6767574d",
