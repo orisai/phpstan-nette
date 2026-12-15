@@ -156,7 +156,7 @@ final class ClassNameScope
 		while (strtolower($class->getName()) !== strtolower($declaring->getName())) {
 			$parent = $class->getParentClass();
 			if ($parent === false) {
-				return [];
+				return []; // @codeCoverageIgnore the leaf is the declaring class or extends it
 			}
 
 			$scope = self::forClass($class, $bindings + self::templateTypesOf($class));
@@ -349,9 +349,9 @@ final class ClassNameScope
 
 		try {
 			$stmts = (new ParserFactory())->createForNewestSupportedVersion()->parse($code);
-		} catch (Error $e) {
+		} catch (Error $e) { // @codeCoverageIgnoreStart the file declares a loaded class, so it parses
 			return [];
-		}
+		} // @codeCoverageIgnoreEnd
 
 		$scopes = [];
 		self::collect($stmts ?? [], '', $scopes);

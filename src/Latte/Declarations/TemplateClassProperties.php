@@ -93,9 +93,9 @@ final class TemplateClassProperties
 			try {
 				/** @var class-string $class */
 				return $this->read[$class] = PropertyTypeResolver::resolveAllPublic($class);
-			} catch (ReflectionException $e) {
+			} catch (ReflectionException $e) { // @codeCoverageIgnoreStart the class was found loaded just above
 				return $this->read[$class] = null;
-			}
+			} // @codeCoverageIgnoreEnd
 		}
 
 		$reflection = $this->reflectionProvider()->getClass($class);

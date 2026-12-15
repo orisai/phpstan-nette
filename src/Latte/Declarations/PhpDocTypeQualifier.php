@@ -40,7 +40,7 @@ final class PhpDocTypeQualifier
 
 		$end = $node->getAttribute(Attribute::END_INDEX);
 		if (!is_int($end)) {
-			return $type;
+			return $type; // @codeCoverageIgnore the parser runs with indexes on
 		}
 
 		$visitor = new QualifyingTypeVisitor($scope);
