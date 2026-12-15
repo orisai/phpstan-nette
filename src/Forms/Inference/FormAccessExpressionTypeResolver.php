@@ -663,7 +663,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			return $this->getValuesType($expr, $method, $scope);
 		}
 
-		return null;
+		return null; // @codeCoverageIgnore answered() asks only for getValue() and the getValues() family
 	}
 
 	/**

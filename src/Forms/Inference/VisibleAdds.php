@@ -65,8 +65,8 @@ final class VisibleAdds
 		$file = $scope->getFile();
 		try {
 			$ast = $this->parser->parseFile($file);
-		} catch (Throwable $e) {
-			return null;
+		} catch (Throwable $e) { // @codeCoverageIgnore PHPStan parsed the file it analyses
+			return null; // @codeCoverageIgnore PHPStan parsed the file it analyses
 		}
 
 		[$key, $root] = $this->root($file, $ast, $receiverExpr->getStartFilePos());

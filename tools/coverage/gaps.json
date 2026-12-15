@@ -3231,89 +3231,44 @@
 			"at": "src/Forms/Index/RegistrationRecognizer.php:456-456"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\EventContextLocator::enclosingEventName#60143e03b3",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/EventContextLocator.php:43-43"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::declaredReturn#3329807a3c",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:428-428"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::getValueType#092a5519e9",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "InferenceTypeInferenceTest: a read whose own resolution asks the scope for the type of the same node again (the trace typing the receiver through the read, as heldType()'s guard is reached), answered by the other resolvers instead of recursing; needs the user code that re-enters for this method.",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:680-680"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::getValuesType#083e8fa6ee",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "InferenceTypeInferenceTest: $form->getValues('array', ['p']) typed by getValuesType()'s bail-out to the vendor answer; the ResolverBailOuts.php fixture types it array{p: string} without reaching the line, so the resolver is not asked for that call there.",
+			"effort": "S",
+			"priority": 3,
 			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:703-703"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::getValuesType#083e8fa6ee~2",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "InferenceTypeInferenceTest: a read whose own resolution asks the scope for the type of the same node again (the trace typing the receiver through the read, as heldType()'s guard is reached), answered by the other resolvers instead of recursing; needs the user code that re-enters for this method.",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:708-708"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::getValuesType#083e8fa6ee~3",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:733-733"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::heldType#0c7378df1f",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:500-500"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::markStored#0ae1dbcafe",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:218-219"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::methodCallType#786e59381d",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:666-666"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::offsetType#8d4540e649",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "InferenceTypeInferenceTest: a read whose own resolution asks the scope for the type of the same node again (the trace typing the receiver through the read, as heldType()'s guard is reached), answered by the other resolvers instead of recursing; needs the user code that re-enters for this method.",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:587-587"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::valuesPropertyType#acd074b78c",
-			"class": "unclassified",
+			"class": "missing-test",
+			"reason": "InferenceTypeInferenceTest: a read whose own resolution asks the scope for the type of the same node again (the trace typing the receiver through the read, as heldType()'s guard is reached), answered by the other resolvers instead of recursing; needs the user code that re-enters for this method.",
+			"effort": "M",
+			"priority": 3,
 			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:786-786"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormAccessExpressionTypeResolver::valuesPropertyType#acd074b78c~2",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/FormAccessExpressionTypeResolver.php:792-792"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\FormExistenceCheckTypeResolver::isDefinitelySet#e7f23305af",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/FormExistenceCheckTypeResolver.php:62-62"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\VisibleAdds::addsIn#cebc1ec0ae",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/VisibleAdds.php:194-205"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\VisibleAdds::joined#4e3da157b4",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/VisibleAdds.php:134-134"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\VisibleAdds::joined#79f609afd3",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/VisibleAdds.php:143-143"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Forms\\Inference\\VisibleAdds::typeOf#1e926d72ee",
-			"class": "unclassified",
-			"at": "src/Forms/Inference/VisibleAdds.php:68-69"
 		},
 		{
 			"key": "OriPhpstan\\Nette\\Forms\\Rule\\ChoicePartKeyRule::fieldName#8a0c8bfc60",
