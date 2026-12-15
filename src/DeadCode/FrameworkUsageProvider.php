@@ -166,7 +166,9 @@ final class FrameworkUsageProvider implements MemberUsageProvider
 		}
 
 		// shipmonk's collector passes its own analysis scope through under the plain Scope type.
+		// @codeCoverageIgnoreStart runs only in spawned analyses, which compile assertions out
 		assert($scope instanceof DependencyTracker);
+		// @codeCoverageIgnoreEnd
 		$scope->trackValueDependency(InjectionValueExtension::class, $class->getName());
 
 		return $this->injections->answerFor($class->getName());

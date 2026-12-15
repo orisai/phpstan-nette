@@ -2730,16 +2730,6 @@
 			"at": "src/Component/UnattachedParentAccessRule.php:112-112"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\DeadCode\\FrameworkUsageProvider::eventReads#0bbf6e4a98",
-			"class": "unclassified",
-			"at": "src/DeadCode/FrameworkUsageProvider.php:79-79"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\DeadCode\\FrameworkUsageProvider::injectionsOf#9e894761b7",
-			"class": "unclassified",
-			"at": "src/DeadCode/FrameworkUsageProvider.php:169-169"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\DicTracing\\ContainerEventHandlers::callable#3f5b6f4e99",
 			"class": "missing-test",
 			"reason": "callable(): an append that is not a 2-item [receiver, 'method'] array (`'$onStartup[]' = @handler` invokable, or a closure) in wired-events.neon",
@@ -10697,26 +10687,6 @@
 			"reason": "an open project reading a child on a first-party interface extending IContainer, with a concrete implementor that extends no class and declares no createComponent()/__construct()",
 			"priority": 2,
 			"at": "src/NetteTracing/SubclassUniverse.php:140-140"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Support\\ComponentModelPackages::__construct#f4423539cf",
-			"class": "unclassified",
-			"at": "src/Support/ComponentModelPackages.php:56-56"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Support\\ComponentModelPackages::fromProject#453dc10da3",
-			"class": "unclassified",
-			"at": "src/Support/ComponentModelPackages.php:113-113"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Support\\MagicProperties::setter#a204c139d2",
-			"class": "unclassified",
-			"at": "src/Support/MagicProperties.php:49-49"
-		},
-		{
-			"key": "OriPhpstan\\Nette\\Support\\MagicProperties::setter#fc75e35e2b",
-			"class": "unclassified",
-			"at": "src/Support/MagicProperties.php:66-66"
 		}
 	]
 }

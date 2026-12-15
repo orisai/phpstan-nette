@@ -79,6 +79,7 @@ final class EventUser
 		$source->onNeverFired[] = static function (): void {
 		};
 		$source->fire();
+		$source->{'fire'}();
 	}
 
 }

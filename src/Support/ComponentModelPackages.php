@@ -110,7 +110,7 @@ final class ComponentModelPackages
 			}
 		}
 
-		return new self([], '');
+		return new self([], ''); // @codeCoverageIgnore an install whose Composer loaders list no copy of this package
 	}
 
 	public function relates(string $package): bool

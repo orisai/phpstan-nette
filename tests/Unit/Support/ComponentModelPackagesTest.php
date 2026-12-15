@@ -111,6 +111,19 @@ final class ComponentModelPackagesTest extends BaseTestCase
 		);
 	}
 
+	public function testAnEntryWithoutAPackageNameIsSkipped(): void
+	{
+		FileSystem::write($this->dir . '/composer/installed.json', Json::encode(['packages' => [
+			'a/not-an-entry',
+			['version' => '1.0.0', 'require' => ['nette/component-model' => '^3.0']],
+			['name' => 'a/require', 'require' => ['nette/component-model' => '^3.0']],
+		]]));
+		$packages = ComponentModelPackages::fromInstalledJson($this->dir . '/composer/installed.json');
+
+		self::assertTrue($packages->relates('a/require'));
+		self::assertFalse($packages->relates('a/not-an-entry'));
+	}
+
 	/** A composer update that changes the relation changes the value the workers' facts depend on. */
 	public function testAnUpdateChangingTheRelationInvalidates(): void
 	{

@@ -37,4 +37,12 @@ final class MagicPropertiesTest extends PHPStanTestCase
 		));
 	}
 
+	public function testAPropertyNoTagDeclaresHasNoSetter(): void
+	{
+		self::assertNull(MagicProperties::setter(
+			self::createReflectionProvider()->getClass(Control::class),
+			'undeclared',
+		));
+	}
+
 }
