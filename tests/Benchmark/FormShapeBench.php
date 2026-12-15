@@ -14,6 +14,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Type\VerbosityLevel;
 use Tally\Attribute\Before;
 use Tally\Attribute\DataProvider;
+use Tally\Attribute\ExpectedFor;
 use Tally\ScratchDirectory;
 use function assert;
 use function error_reporting;
@@ -68,6 +69,8 @@ final class FormShapeBench
 	}
 
 	#[DataProvider('stores')]
+	#[ExpectedFor(dataSet: 'cold', instructions: '49.16B', cycles: '61.80B', memory: '248.3MiB')]
+	#[ExpectedFor(dataSet: 'warm', instructions: '14.79B', cycles: '19.03B', memory: '123.5MiB')]
 	public function benchShapes(bool $warm): int
 	{
 		if ($this->pass === null) {

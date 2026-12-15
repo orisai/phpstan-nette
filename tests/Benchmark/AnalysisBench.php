@@ -9,6 +9,7 @@ use PHPStan\Analyser\AnalyserResultFinalizer;
 use PHPStan\Analyser\Ignore\IgnoredErrorHelper;
 use Tally\Attribute\Before;
 use Tally\Attribute\DataProvider;
+use Tally\Attribute\ExpectedFor;
 use Tally\ScratchDirectory;
 use function count;
 use function error_reporting;
@@ -60,6 +61,10 @@ final class AnalysisBench
 	}
 
 	#[DataProvider('corpora')]
+	#[ExpectedFor(dataSet: 'F', instructions: '56.30B', cycles: '73.49B', memory: '278.6MiB')]
+	#[ExpectedFor(dataSet: 'F-forms-off', instructions: '38.23B', cycles: '49.22B', memory: '183.7MiB')]
+	#[ExpectedFor(dataSet: 'L', instructions: '17.24B', cycles: '21.82B', memory: '138.9MiB')]
+	#[ExpectedFor(dataSet: 'LF', instructions: '13.35B', cycles: '16.12B', memory: '114.3MiB')]
 	public function benchAnalyse(string $config): int
 	{
 		if ($this->analyse === null) {
