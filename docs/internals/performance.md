@@ -202,7 +202,10 @@ dependency for the analysed file and, outside its walk, for the scope's file as 
 (`ValueDependencyCollector::record()`), and the collector's context changes whenever that target does. So `track()`
 hands a key over once per context and side of the walk, as a repeat records nothing new, and decodes each key once per
 process; `record()` writes the innermost frame only, which `endFrame()` merges into the frame around it.
-`FormsDependencyTrackingTest` pins that a key handed over again records nothing that a fresh recorder would not.
+`FormsDependencyTrackingTest` pins that a key handed over again records nothing that a fresh recorder would not. A file
+also hands over its own source key inside the walk, redundant as a change of the file analyses it again; skipping it
+saves nothing measurable (`AnalysisBench@F` 54.93 B and 54.94 B instructions, together with the shared file hashes),
+so it is handed over.
 
 On the benchmark (forked, first run) the workers call `track()` about 2 M times on 4.3 k files; the tracker is handed
 157 k keys where one per call would be 4.1 M, and the recorder's time falls from about 7 s to under 4 s summed over 8

@@ -520,9 +520,6 @@ parameters:
 			identifiers: [phpstanApi.classConstant, phpstanApi.method]
 			path: ../tests/Unit/Forms/FormsDependencyTrackingTest.php
 		-
-			identifiers: [phpstanApi.classConstant, phpstanApi.method]
-			path: ../tests/Unit/Forms/Inference/AnalysedFileDependencyTest.php
-		-
 			identifier: phpstanApi.constructor
 			path: ../tests/Unit/Forms/Inference/InferenceDumpParityTest.php
 		-

@@ -163,7 +163,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 ## Performance
 
 - **Hash each file once per run** — `RegistrationIndex::contentHash()`, `DependencyRecorder::hash()`, `ComponentAddIndex` (`sha1_file`) and `SubclassUniverse` hash the same files again. Where to start: `src/Forms/Index/RegistrationIndex.php` `contentHash()` (line 562), `src/Forms/Cache/DependencyRecorder.php`, `src/Component/Adds/ComponentAddIndex.php` line 364; use the shared `orisai.trace.fileHashes` service.
-- **Skip the analysed file's own key in `DependencyRecorder::track()`** — it dedups only per context, so a file records itself. Where to start: `DependencyRecorder::track()`.
 - **Memoise vendor constructor effects for `@orisai-nette-form-adds` bodies** — the same vendor constructor is traced per form. Where to start: the vendor budget path of the forms trace; see performance.md#cold-and-warm-profile.
 - **Split the forked build's readers and record value dependencies exactly per lookup** — the forked pre-analysis build primes whole indexes. Where to start: `RegistrationIndex` priming, the realpath-normalised stub paths of `ResolvedAppendStore`, `ForkedRunner`.
 - **Keep a stored copy of the facts `LatteFormsRule` and `LatteTemplateGraphRule` reflect** — the warm main process reflects them again, and runs the discovery scan it could skip (part of the ≈1.6 s of 4.3 s warm main process time). Where to start: both rules' collected-data inputs.
