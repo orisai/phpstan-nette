@@ -47,6 +47,21 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testALoopRebindingTheLocalReadsEveryFormItMayHold(): void
+	{
+		$open = 'The form shape is open. Form shape opened by: unresolved_origin. Check it with isset() or'
+			. ' getComponent($name, false) first.';
+		$this->analyse([__DIR__ . '/Fixtures/Rule/LoopRebindReads.php'], [
+			["Form component 'b' may not exist.", 15, $open],
+			[
+				"Form component 'b' may not exist.",
+				27,
+				'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.',
+			],
+			["Form component 'b' may not exist.", 38, $open],
+		]);
+	}
+
 	public function testPositions(): void
 	{
 		$this->analyse(
