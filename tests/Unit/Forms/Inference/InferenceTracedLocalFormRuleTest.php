@@ -149,4 +149,14 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 		);
 	}
 
+	/** A name a callback run later or an event handler adds may be there for a read in another method. */
+	public function testANameAddedLaterIsPossibleInAnotherMethod(): void
+	{
+		$tip = 'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.';
+		$this->analyse([__DIR__ . '/Fixtures/Rule/LaterAddsReadElsewhere.php'], [
+			["Form component 'viaLater' may not exist.", 55, $tip],
+			["Form component 'viaHandler' may not exist.", 56, $tip],
+		]);
+	}
+
 }
