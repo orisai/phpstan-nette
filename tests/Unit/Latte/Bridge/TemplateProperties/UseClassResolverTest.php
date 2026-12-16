@@ -6,10 +6,13 @@ use Nette\Application\UI\Control;
 use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\FileUses;
 use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\UseClassResolver;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function strtolower;
 
 final class UseClassResolverTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testAMethodsResultIsTheClassItsReturnTypeDeclaresAndUnknownWhereTheMethodIsNotFound(): void
 	{
