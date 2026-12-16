@@ -49,6 +49,7 @@ final class LayeringTest
 					'Latte',
 					'LatteComponent',
 					'LatteForms',
+					'LatteLink',
 					'Forms',
 					'Dic',
 					'DicTracing',
@@ -103,6 +104,7 @@ final class LayeringTest
 				'Latte',
 				'LatteComponent',
 				'LatteForms',
+				'LatteLink',
 				'Link',
 				'NetteTracing',
 			))
@@ -131,6 +133,7 @@ final class LayeringTest
 					'Latte',
 					'LatteComponent',
 					'LatteForms',
+					'LatteLink',
 					'Link',
 					'NetteTracing',
 				),
@@ -144,7 +147,17 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\DicTracing'))
 			->shouldNot()->dependOn()
-			->classes(...self::areas('Component', 'Configuration', 'Forms', 'Latte', 'LatteComponent', 'LatteForms'))
+			->classes(
+				...self::areas(
+					'Component',
+					'Configuration',
+					'Forms',
+					'Latte',
+					'LatteComponent',
+					'LatteForms',
+					'LatteLink',
+				),
+			)
 			->because('the bridge reads the compiled containers for the Nette tracing; neither depends on the other');
 	}
 
@@ -162,6 +175,7 @@ final class LayeringTest
 					'Latte',
 					'LatteComponent',
 					'LatteForms',
+					'LatteLink',
 					'NetteTracing',
 				),
 			)
@@ -182,7 +196,7 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Forms\Tracing'))
 			->shouldNot()->dependOn()
-			->classes(...self::areas('Dic', 'DicTracing', 'Latte', 'LatteComponent', 'LatteForms'))
+			->classes(...self::areas('Dic', 'DicTracing', 'Latte', 'LatteComponent', 'LatteForms', 'LatteLink'))
 			->because('the forms domain extends the tracing core for forms only; the bridges read its answers');
 	}
 
@@ -203,7 +217,18 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Component'))
 			->shouldNot()->dependOn()
-			->classes(...self::areas('Dic', 'DicTracing', 'Forms', 'Latte', 'LatteComponent', 'LatteForms', 'Link'))
+			->classes(
+				...self::areas(
+					'Dic',
+					'DicTracing',
+					'Forms',
+					'Latte',
+					'LatteComponent',
+					'LatteForms',
+					'LatteLink',
+					'Link',
+				),
+			)
 			->because(
 				'forms are built on components and templates read them through the bridge, never the opposite way',
 			);
@@ -224,6 +249,7 @@ final class LayeringTest
 					'Latte',
 					'LatteComponent',
 					'LatteForms',
+					'LatteLink',
 					'NetteTracing',
 				),
 			)
@@ -232,6 +258,15 @@ final class LayeringTest
 				Selector::inNamespace(self::TRACE . '\Hierarchy'),
 			)
 			->because('links read only nette/application and the closed project\'s class hierarchy');
+	}
+
+	public function testTemplateLinksJoinOnlyLinksAndTheTemplates(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\LatteLink'))
+			->shouldNot()->dependOn()
+			->classes(...self::areas('Component', 'Dic', 'DicTracing', 'Forms', 'LatteForms', 'NetteTracing'))
+			->because('a template link is judged by the links area over the classes rendering the template');
 	}
 
 	public function testOnlyTheAttachmentDomainOfComponentsExtendsTheTracing(): Rule
@@ -308,7 +343,7 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Latte'))
 			->shouldNot()->dependOn()
-			->classes(...self::areas('Dic', 'DicTracing', 'Forms', 'LatteComponent', 'LatteForms'))
+			->classes(...self::areas('Dic', 'DicTracing', 'Forms', 'LatteComponent', 'LatteForms', 'LatteLink'))
 			->because('Latte is independent of forms and of the component model, the bridges build on both');
 	}
 
@@ -402,7 +437,7 @@ final class LayeringTest
 			->shouldNot()->dependOn()
 			->classes(
 				Selector::inNamespace(self::TRACE),
-				...self::areas('Dic', 'DicTracing', 'Forms', 'LatteForms', 'NetteTracing'),
+				...self::areas('Dic', 'DicTracing', 'Forms', 'LatteForms', 'LatteLink', 'NetteTracing'),
 			)
 			->excluding(Selector::inNamespace(self::TRACE . '\Support'))
 			->because('the bridge joins Latte templates and the component model only');
@@ -455,6 +490,7 @@ final class LayeringTest
 				'Latte',
 				'LatteComponent',
 				'LatteForms',
+				'LatteLink',
 				'NetteTracing',
 				'Support',
 			))

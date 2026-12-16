@@ -57,6 +57,14 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   its files tracked. A whole `getParameters()` does not: base presenters pass it on, and the check would be off for
   the whole application.
 
+## Templates
+
+- Latte compiles `{link}` and `n:href` to the control's `link()` and `{plink}` to the presenter's; the eliminator keeps
+  them apart as `Helpers::uiLink()` and `Helpers::uiPresenterLink()`.
+- The linking classes of a template link are the template's renderers of `$control` or `$presenter`; each is a reading
+  in its own context (presenter or component), so a finding of a shared template is certain only where every renderer
+  has it.
+
 ## Result cache
 
 - A link tracks the classes it reads (`trackClassDependency()`): an edited target method, persistent property or parent

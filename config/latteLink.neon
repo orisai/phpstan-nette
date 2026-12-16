@@ -1,0 +1,10 @@
+services:
+	# The link–Latte bridge (docs/internals/links.md#templates): a template's links, judged per class rendering it.
+	-
+		class: OriPhpstan\Nette\LatteLink\TemplateLinkRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			renderers: @latteComponentRenderers
+			readings: @orisai.nette.link.readings
+		tags:
+			- phpstan.rules.rule

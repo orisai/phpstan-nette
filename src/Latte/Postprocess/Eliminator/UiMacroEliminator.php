@@ -65,7 +65,12 @@ final class UiMacroEliminator extends EliminatorVisitor
 
 		if ($node instanceof MethodCall && $node->name instanceof Identifier && $node->name->toString() === 'link') {
 			if (GlobalPropertyFetchMatcher::matches($node->var, 'uiControl')) {
-				return new StaticCall(new FullyQualified(self::HELPERS_CLASS), new Identifier('uiLink'), $node->args);
+				return new StaticCall(
+					new FullyQualified(self::HELPERS_CLASS),
+					new Identifier('uiLink'),
+					$node->args,
+					$node->getAttributes(),
+				);
 			}
 
 			if (GlobalPropertyFetchMatcher::matches($node->var, 'uiPresenter')) {
@@ -73,6 +78,7 @@ final class UiMacroEliminator extends EliminatorVisitor
 					new FullyQualified(self::HELPERS_CLASS),
 					new Identifier('uiPresenterLink'),
 					$node->args,
+					$node->getAttributes(),
 				);
 			}
 		}

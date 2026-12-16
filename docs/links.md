@@ -1,13 +1,15 @@
 # Links
 
-Links made in PHP are checked against the presenters and signals they reach, the way the installed nette/application
-reads them. Needs `orisai.nette.link.enabled` (on by default); presenter destinations need
-[`orisai.nette.dic.containerLoader`](di.md#loader). Back to the [guide](README.md).
+Links made in PHP and in Latte templates are checked against the presenters and signals they reach, the way the
+installed nette/application reads them. Needs `orisai.nette.link.enabled` (on by default); presenter destinations need
+[`orisai.nette.dic.containerLoader`](di.md#loader); template links need [Latte discovery](latte.md). Back to the [guide](README.md).
 
 ## What is checked
 
 - `link()`, `lazyLink()`, `redirect()`, `redirectPermanent()`, `forward()`, `isLinkCurrent()` and `canonicalize()` of a
   presenter or a component, `LinkGenerator::link()`
+- `{link}` and `n:href` of a template through each control or presenter rendering it, `{plink}` through each presenter
+  rendering it
 - the destination: its syntax, the presenter class the presenter factory maps it to, the `@alias`
   (nette/application 3.2 and newer), the signal method `handle<Signal>()`, the page of the action
 - the arguments: their count, the required ones, the named ones and whether nette/application converts their types to
@@ -68,7 +70,8 @@ part outside the analysed paths.
 
 ## Limitations
 
-- Links in Latte templates are not checked yet.
+- A template link whose renderers are not known (a template no class renders, `{plink}` in a control's template) and
+  `{ifCurrent}` are not checked.
 - A destination passed through a variable, a parameter or a property is not followed: it is reported as
   `dynamicDestination`. Indirect calls (`call_user_func()`, a callable) are not checked.
 - A link of a component to a signal of its subcomponent (`'grid:sort!'`) and the persistent parameters of components

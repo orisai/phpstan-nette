@@ -10,6 +10,7 @@ includes:
 	- config/latteForms.neon
 	- config/dicTracing.neon
 	- config/link.neon
+	- config/latteLink.neon
 
 parametersSchema:
 	orisai: arrayOf(array(), string())
