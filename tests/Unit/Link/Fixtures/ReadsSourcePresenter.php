@@ -17,8 +17,9 @@ final class ReadsSourcePresenter extends Presenter
 	/**
 	 * @param mixed $explicit
 	 * @param array<mixed> $values
+	 * @param int|string $union
 	 */
-	public function actionMixed($explicit, $implicit, array $values, int|string $union): void
+	public function actionMixed($explicit, $implicit, array $values, $union): void
 	{
 		$this->link('Target:show', ['id' => $explicit]);
 		$this->link('Target:show', ['id' => $implicit]);

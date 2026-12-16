@@ -263,7 +263,7 @@ final class LinkCallRuleTest extends RuleTestCase
 					"Link destination 'Target:show': parameter \$id of %s expects int, int|string given, which nette/application may not convert.",
 					self::SHOW,
 				),
-				26,
+				27,
 				self::LOSSLESS,
 			],
 		]);
@@ -288,9 +288,9 @@ final class LinkCallRuleTest extends RuleTestCase
 	 */
 	public static function provideMixedLevels(): iterable
 	{
-		yield 'level 8' => [false, false, [26]];
-		yield 'level 9' => [true, false, [23, 25, 26]];
-		yield 'level 10' => [true, true, [23, 24, 25, 26]];
+		yield 'level 8' => [false, false, [27]];
+		yield 'level 9' => [true, false, [24, 26, 27]];
+		yield 'level 10' => [true, true, [24, 25, 26, 27]];
 	}
 
 	/**
@@ -305,7 +305,7 @@ final class LinkCallRuleTest extends RuleTestCase
 		$show = self::SHOW;
 		$expected = [];
 		foreach ($lines as $line) {
-			$given = $line === 26 ? 'int|string' : 'mixed';
+			$given = $line === 27 ? 'int|string' : 'mixed';
 			$expected[] = [
 				"Link destination 'Target:show': parameter \$id of $show expects int, $given given, which nette/application may not convert.",
 				$line,
