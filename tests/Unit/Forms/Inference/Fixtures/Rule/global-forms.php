@@ -14,3 +14,7 @@ $globalForm['c'];
 $globalForm['d'];
 replaceGlobal();
 $globalForm['e'];
+$globalForm = new Form();
+addAfterInner();
+$globalForm['z'];
+$globalForm['a'];

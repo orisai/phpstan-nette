@@ -21,3 +21,17 @@ function replaceGlobal(): void
 	$globalForm = new Form();
 	$globalForm->addText('e');
 }
+
+function addAfterInner(): void
+{
+	global $globalForm;
+	replaceInner();
+	$globalForm->addText('a');
+}
+
+function replaceInner(): void
+{
+	global $globalForm;
+	$globalForm = new Form();
+	$globalForm->addText('z');
+}
