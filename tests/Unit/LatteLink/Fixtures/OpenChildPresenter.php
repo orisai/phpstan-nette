@@ -5,8 +5,4 @@ namespace Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures;
 final class OpenChildPresenter extends OpenPresenter
 {
 
-	public function renderMissing(): void
-	{
-	}
-
 }
