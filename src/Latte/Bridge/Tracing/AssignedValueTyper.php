@@ -5,6 +5,10 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 use Closure as PhpClosure;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Facts\Reason;
+use OriPhpstan\Trace\Facts\Tier;
+use OriPhpstan\Trace\Facts\VariableEffect;
+use OriPhpstan\Trace\Facts\VariableEffects;
 use OriPhpstan\Trace\Summary\BodyNodes;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PhpParser\Node;
@@ -73,6 +77,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use WeakReference;
 use function array_key_exists;
+use function array_keys;
 use function array_merge;
 use function array_values;
 use function assert;
@@ -133,7 +138,7 @@ final class AssignedValueTyper
 	/** @var array<string, array{WeakReference<ClassMethod|Function_|Closure|ArrowFunction>, array<string, list<array{self::SOURCE_*, Expr, Type|null}>|null>}> */
 	private array $locals = [];
 
-	/** @var array<string, array{WeakReference<ClassMethod|Function_|Closure|ArrowFunction>, array<string, Type>}> */
+	/** @var array<string, array{WeakReference<ClassMethod|Function_|Closure|ArrowFunction>, array<string, list<array{Stmt, Type}>>}> */
 	private array $declared = [];
 
 	private ?FileTypeMapper $fileTypeMapper;
@@ -423,7 +428,7 @@ final class AssignedValueTyper
 			return $frame->isFree() ? null : new ObjectType($frame->getEntryClass()->getName());
 		}
 
-		$declared = $this->declaredOf($frame)[$variable->name] ?? null;
+		$declared = $this->declaredAt($variable, $frame);
 		if ($declared !== null) {
 			return $declared;
 		}
@@ -469,7 +474,12 @@ final class AssignedValueTyper
 	 */
 	private function isReassigned(string $name, Frame $frame): bool
 	{
-		foreach ($this->assignmentsOf($frame)[$name] ?? [] as [$kind]) {
+		$assignments = $this->assignmentsOf($frame);
+		if (array_key_exists($name, $assignments) && $assignments[$name] === null) {
+			return true;
+		}
+
+		foreach ($assignments[$name] ?? [] as [$kind]) {
 			if ($kind !== self::SOURCE_REFERENCE) {
 				return true;
 			}
@@ -720,9 +730,69 @@ final class AssignedValueTyper
 			}
 		}
 
+		foreach (self::otherwiseBound($node) as $name) {
+			$locals[$name] = null;
+		}
+
 		$this->locals[$key] = [WeakReference::create($node), $locals];
 
 		return $locals;
+	}
+
+	/**
+	 * The locals the body binds in a way the binders above do not read (a catch, an increment, unset(), a closure's
+	 * `use (&$x)`, a call writing by reference what it is not handed); every local of the body for a write of every
+	 * variable (extract(), `$$name`, eval, an include).
+	 *
+	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
+	 * @return list<string>
+	 */
+	private static function otherwiseBound($node): array
+	{
+		$effects = VariableEffects::of($node)->effects();
+		$bound = [];
+		$every = false;
+		foreach ($effects as $effect) {
+			$kind = $effect->getKind();
+			$reason = $effect->getReason();
+			$read = $kind === VariableEffect::READ
+				|| $kind === VariableEffect::GUARDED_READ
+				|| $kind === VariableEffect::WRITE_THROUGH
+				|| $kind === VariableEffect::STORE
+				|| $kind === VariableEffect::ANNOTATED
+				|| ($kind === VariableEffect::EXPOSED && !$reason->is(Reason::CLOSURE_USE, 'byReference'));
+			$modeled = ($kind === VariableEffect::WRITE && (
+					$reason->is(Reason::ASSIGN)
+					|| $reason->is(Reason::LIST)
+					|| $reason->is(Reason::FOREACH)
+					|| $reason->is(Reason::PARAMETER)
+					|| $reason->is(Reason::CLOSURE_USE, 'byValue')
+					|| $reason->is(Reason::ARROW_FUNCTION)
+				))
+				|| ($kind === VariableEffect::UPDATE && $reason->is(Reason::ASSIGN_OPERATOR))
+				|| ($kind === VariableEffect::MAY_WRITE && $reason->is(Reason::BY_REFERENCE) && $effect->getName() !== null);
+			if ($read || $modeled) {
+				continue;
+			}
+
+			$name = $effect->getName();
+			if ($name === null) {
+				$every = true;
+			} else {
+				$bound[$name] = true;
+			}
+		}
+
+		if ($every) {
+			foreach ($effects as $effect) {
+				$name = $effect->getName();
+				if ($name !== null) {
+					$bound[$name] = true;
+				}
+			}
+		}
+
+		return array_keys($bound);
 	}
 
 	/**
@@ -826,10 +896,40 @@ final class AssignedValueTyper
 	}
 
 	/**
-	 * The locals an inline `@var` of a statement of the body declares, as PHPStan reads them: the declaration wins over
-	 * what the body assigns.
+	 * The type an inline `@var` declares for the local where it is read: of a statement that ran on every path to the
+	 * read, the local not changed since.
+	 */
+	private function declaredAt(Variable $variable, Frame $frame): ?Type
+	{
+		$name = $variable->name;
+		assert(is_string($name));
+		$declarations = $this->declaredOf($frame)[$name] ?? [];
+		if ($declarations === []) {
+			return null;
+		}
+
+		$flow = VariableEffects::of($frame->getNode())->flow();
+		if (!$flow->knows($variable)) {
+			return null;
+		}
+
+		foreach ($declarations as [$stmt, $type]) {
+			if (
+				$flow->knows($stmt)
+				&& $flow->ranBefore($stmt, $variable) === Tier::CERTAIN
+				&& $flow->changedBetween($stmt, $variable, $name) === Tier::NEVER
+			) {
+				return $type;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * The locals an inline `@var` of a statement of the body declares, as PHPStan reads them, with the statement.
 	 *
-	 * @return array<string, Type>
+	 * @return array<string, list<array{Stmt, Type}>>
 	 */
 	private function declaredOf(Frame $frame): array
 	{
@@ -872,9 +972,7 @@ final class AssignedValueTyper
 					continue;
 				}
 
-				$declared[$name] = isset($declared[$name])
-					? TypeCombinator::union($declared[$name], $tag->getType())
-					: $tag->getType();
+				$declared[$name][] = [$stmt, $tag->getType()];
 			}
 		}
 

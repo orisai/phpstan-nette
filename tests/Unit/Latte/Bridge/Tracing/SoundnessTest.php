@@ -27,6 +27,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeTypingRow;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\StatementOrderControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\Suit;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\TemplatePathsControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\TypedLocalsControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\TypingControl;
 use function realpath;
 use function sort;
@@ -322,6 +323,15 @@ final class SoundnessTest extends PHPStanTestCase
 			ReassignedReceiverControl::class . '::render() Soundness/t.latte: ; open: filter:unread call, '
 				. 'function:unread call, tag:unread call, variable:unread call',
 		], $this->described(ReassignedReceiverControl::class));
+	}
+
+	/**
+	 * A receiver held by a local has the classes of every value that may reach the call: an inline `@var` types it only
+	 * after its statement, a catch and extract() bind it too.
+	 */
+	public function testAReceiverIsTypedByWhatMayReachTheCall(): void
+	{
+		self::assertSame([], $this->described(TypedLocalsControl::class));
 	}
 
 	/**
