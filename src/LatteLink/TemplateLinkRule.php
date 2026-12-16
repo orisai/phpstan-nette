@@ -17,6 +17,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use function array_values;
@@ -101,6 +102,7 @@ final class TemplateLinkRule implements Rule
 			return [];
 		}
 
+		/** @var array<string, array{LinkContext::*, ClassReflection|null}> $readers */
 		$readers = [];
 		foreach ($this->renderers->classesOf($scope, 'control') as $class) {
 			$reflection = $this->reflectionProvider->getClass($class);
@@ -118,7 +120,7 @@ final class TemplateLinkRule implements Rule
 				return [];
 			}
 
-			$readers[] = [LinkContext::PRESENTER, null];
+			$readers[''] = [LinkContext::PRESENTER, null];
 		}
 
 		return $this->readings->judge(
