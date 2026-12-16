@@ -25,9 +25,10 @@ use const PREG_SET_ORDER;
 
 /**
  * What one first-party file outside the render paths does with objects of the classes it names: the classes it creates
- * and exposes, and each use of a value with its receiver classes as far as the file declares them, `?` when it does not.
+ * and exposes, and each use of a value with its receiver classes as far as the file declares them, `?` when it does not;
+ * a template's use names the classes of the object owning it, none for the own template.
  *
- * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>, flow: 'attached'|'fresh'|'open'|null, fresh: string|null}
+ * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>, flow: 'attached'|'fresh'|'open'|null, fresh: string|null, owners: list<string>}
  * @phpstan-type Creation array{kind: 'new'|'class'|'static', class: string, line: int, inClass: string|null, method: string|null}
  */
 final class FileUses
@@ -41,6 +42,9 @@ final class FileUses
 
 	/** Methods of the component model selecting existing components by a class name, which creates no object. */
 	private const CLASS_FILTERS = ['getcomponents', 'lookup', 'lookuppath', 'monitor', 'unmonitor'];
+
+	/** The key prefix of a local's template owners among the variables of a body. */
+	private const OWNERS = '#owners:';
 
 	/** @var array<string, true> */
 	private array $named = [];
@@ -252,6 +256,10 @@ final class FileUses
 				if (is_string($use->var->name) && isset($outer[$use->var->name])) {
 					$variables[$use->var->name] = $outer[$use->var->name];
 				}
+
+				if (is_string($use->var->name) && isset($outer[self::OWNERS . $use->var->name])) {
+					$variables[self::OWNERS . $use->var->name] = $outer[self::OWNERS . $use->var->name];
+				}
 			}
 		}
 
@@ -309,6 +317,11 @@ final class FileUses
 				$classes = $this->classesOf($node->expr, $variables);
 				if ($classes !== [self::UNKNOWN]) {
 					$variables[$node->var->name] = self::union($variables[$node->var->name] ?? [], $classes);
+				}
+
+				if (in_array(self::TEMPLATE, $classes, true)) {
+					$owners = self::OWNERS . $node->var->name;
+					$variables[$owners] = self::union($variables[$owners] ?? [], $this->templateOwners($node->expr, $variables));
 				}
 			}
 
@@ -468,7 +481,52 @@ final class FileUses
 			'receivers' => $receivers ?? [],
 			'flow' => $flow,
 			'fresh' => $fresh,
+			'owners' => in_array(self::TEMPLATE, $classes, true) ? $this->templateOwners($node, $variables) : [],
 		];
+	}
+
+	/**
+	 * The classes of the object whose template property or getter gives the template, as a local holding it keeps them:
+	 * none for `$this`'s own and a created template, `?` for one of an object or a local of no known class.
+	 *
+	 * @param array<string, list<string>> $variables
+	 * @return list<string>
+	 */
+	private function templateOwners(Expr $node, array $variables): array
+	{
+		if ($node instanceof Expr\Variable) {
+			return is_string($node->name) ? $variables[self::OWNERS . $node->name] ?? [self::UNKNOWN] : [self::UNKNOWN];
+		}
+
+		if (
+			!$node instanceof Expr\PropertyFetch
+			&& !$node instanceof Expr\NullsafePropertyFetch
+			&& !$node instanceof Expr\MethodCall
+			&& !$node instanceof Expr\NullsafeMethodCall
+			&& !$node instanceof Expr\StaticCall
+			|| !$node->name instanceof Identifier
+		) {
+			return [self::UNKNOWN];
+		}
+
+		$name = $node->name->toLowerString();
+		if (
+			$name === 'createtemplate'
+			|| $node instanceof Expr\StaticCall
+				&& $node->class instanceof Name
+				&& in_array($node->class->toLowerString(), ['self', 'static', 'parent'], true)
+			|| !$node instanceof Expr\StaticCall && $node->var instanceof Expr\Variable && $node->var->name === 'this'
+		) {
+			return [];
+		}
+
+		if ($node instanceof Expr\StaticCall) {
+			return [self::UNKNOWN];
+		}
+
+		$owners = in_array($name, self::TEMPLATE_GETTERS, true) ? $this->classesOf($node->var, $variables) : [];
+
+		return $owners === [] ? [self::UNKNOWN] : $owners;
 	}
 
 	private static function handsOn(Expr\Variable $self, Node $parent): bool

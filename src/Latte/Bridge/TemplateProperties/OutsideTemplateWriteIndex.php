@@ -1,0 +1,150 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
+
+use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
+use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Trace\Support\OpenQuestions;
+use OriPhpstan\Trace\Support\TestCode;
+use OriPhpstan\Trace\Support\TokenFactsStore;
+use PHPStan\Parser\Parser;
+use PHPStan\Parser\ParserErrorsException;
+use PHPStan\Reflection\ReflectionProvider;
+use function ksort;
+use function serialize;
+use function sha1;
+use function sort;
+use function sprintf;
+use function strtolower;
+use const SORT_STRING;
+
+/**
+ * Reads every first-party file for the variables it writes on the template of an object other than `$this`, and gives
+ * them to each renderer the object may be: of the class of the value written through or a subclass. A value of no
+ * known class is given to none.
+ */
+final class OutsideTemplateWriteIndex
+{
+
+	private const FORMAT_VERSION = 1;
+
+	private OutsideTemplateWrites $store;
+
+	private TokenFactsStore $tokenFacts;
+
+	private Parser $parser;
+
+	private TestCode $testCode;
+
+	private LatteUniverse $universe;
+
+	private OpenQuestions $questions;
+
+	private ReflectionProvider $reflectionProvider;
+
+	private UseClassResolver $useClasses;
+
+	public function __construct(
+		OutsideTemplateWrites $store,
+		ReflectionProvider $reflectionProvider,
+		TokenFactsStore $tokenFacts,
+		Parser $parser,
+		TestCode $testCode,
+		LatteUniverse $universe,
+		OpenQuestions $questions
+	)
+	{
+		$this->store = $store;
+		$this->tokenFacts = $tokenFacts;
+		$this->parser = $parser;
+		$this->testCode = $testCode;
+		$this->universe = $universe;
+		$this->questions = $questions;
+		$this->reflectionProvider = $reflectionProvider;
+		$this->useClasses = new UseClassResolver($reflectionProvider);
+	}
+
+	/**
+	 * @param list<string> $files
+	 * @param list<string> $renderers the render-side classes of the build
+	 */
+	public function build(array $files, array $renderers): void
+	{
+		if (!$this->store->isEnabled()) {
+			return;
+		}
+
+		sort($files, SORT_STRING);
+		sort($renderers, SORT_STRING);
+		$digests = [];
+		foreach ($files as $file) {
+			$digests[$file] = [$this->tokenFacts->digestOf($file), $this->testCode->isExcluded($file)];
+		}
+
+		$key = sha1(serialize([self::FORMAT_VERSION, LatteCodeVersion::get(), $digests, $renderers]));
+		if ($this->store->key() === $key) {
+			return;
+		}
+
+		$this->questions->computing('outside template writes');
+		$byOwner = [];
+		foreach ($files as $file) {
+			if (
+				$this->testCode->isExcluded($file)
+				|| !$this->tokenFacts->mentions($file, 'template') && !$this->tokenFacts->mentions($file, 'gettemplate')
+			) {
+				continue;
+			}
+
+			try {
+				$ast = $this->parser->parseFile($file);
+			} catch (ParserErrorsException $e) {
+				continue;
+			}
+
+			$site = $this->universe->relativePath($file);
+			foreach (FileUses::of($ast)->uses() as $use) {
+				if ($use['kind'] !== 'write' || $use['member'] === null) {
+					continue;
+				}
+
+				foreach ($this->useClasses->resolved($use['owners']) as $owner) {
+					if ($owner !== FileUses::UNKNOWN) {
+						$byOwner[$owner][$use['member']] ??= sprintf('%s:%d', $site, $use['line']);
+					}
+				}
+			}
+		}
+
+		$this->store->replace($key, $byOwner === [] ? [] : $this->byRenderer($byOwner, $renderers));
+	}
+
+	/**
+	 * @param array<string, array<string, string>> $byOwner
+	 * @param list<string> $renderers
+	 * @return array<string, array<string, array{string, string}>>
+	 */
+	private function byRenderer(array $byOwner, array $renderers): array
+	{
+		$writes = [];
+		foreach ($renderers as $renderer) {
+			if (!$this->reflectionProvider->hasClass($renderer)) {
+				continue;
+			}
+
+			$reflection = $this->reflectionProvider->getClass($renderer);
+			foreach ([$reflection, ...$reflection->getAncestors()] as $class) {
+				foreach ($byOwner[strtolower($class->getName())] ?? [] as $variable => $site) {
+					$writes[$renderer][$variable] ??= [$class->getName(), $site];
+				}
+			}
+
+			if (isset($writes[$renderer])) {
+				ksort($writes[$renderer], SORT_STRING);
+			}
+		}
+
+		return $writes;
+	}
+
+}

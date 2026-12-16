@@ -676,6 +676,7 @@ services:
 			# Where this process cannot fork: subprocesses booting this configuration run latteDiscoveryPreAnalysisFactsJob.
 			spawnedRunner: @orisai.trace.spawnedRunner
 			job: @latteDiscoveryPreAnalysisFactsJob
+			outsideWrites: @latteOutsideTemplateWriteIndex
 		autowired: false
 
 	# A unit of the build computed ahead of it, by a forked or a spawned worker (PreAnalysisFactsJob).
@@ -685,6 +686,32 @@ services:
 			recordSource: @latteDiscoveryRecordSource
 			keptFiles: %cache.nodesByStringCountMax%
 		autowired: false
+
+	# What code writes on the template of another object (docs/internals/latte.md#template-variables-assigned-in-php).
+	latteOutsideTemplateWrites:
+		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWrites
+		arguments:
+			directory: @orisai.nette.configuration::get(latte.discovery.storePath)
+			latteEnabled: @orisai.nette.configuration::get(latte.enabled)
+			discoveryEnabled: @orisai.nette.configuration::get(latte.discovery.enabled)
+		autowired: false
+
+	latteOutsideTemplateWriteIndex:
+		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWriteIndex
+		arguments:
+			store: @latteOutsideTemplateWrites
+			tokenFacts: @orisai.trace.tokenFacts
+			parser: @orisai.trace.sharedRichParser
+			testCode: @orisai.nette.component.testCode
+			universe: @latteUniverse
+			questions: @orisai.trace.openQuestions
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWritesValueExtension
+		arguments:
+			writes: @latteOutsideTemplateWrites
+		tags: [phpstan.resultCacheValueExtension]
 
 	# Which typed template properties every render assigns (docs/internals/latte.md#template-properties).
 	latteTemplatePropertyStore:
@@ -938,6 +965,7 @@ services:
 			includeIsolation: @orisai.nette.configuration::get(latte.includeIsolation)
 			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
 			factoryProvidedVars: @latteFactoryProvidedVars
+			outsideWrites: @latteOutsideTemplateWrites
 		autowired: false
 
 	latteContextResolver:

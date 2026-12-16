@@ -15,6 +15,7 @@ use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
+use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWrites;
 use OriPhpstan\Nette\Latte\Bridge\TemplateParameterJoin;
 use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use PHPStan\DependencyInjection\Container;
@@ -34,7 +35,8 @@ use const SORT_STRING;
 
 /**
  * The template variables PHP code assigns before rendering a template, read off the renders of every renderer
- * reaching it directly or through an includer; a variable some renders do not assign is possibly undefined.
+ * reaching it directly or through an includer; a variable some renders do not assign, or only code outside the render
+ * paths writes on a renderer's template, is possibly undefined.
  *
  * @phpstan-type Resolved array{vars: array<string, string>, maybe: array<string, string>, late: array<string, string>, open: string|null}
  * @phpstan-type CallerCheck array{site: string, caller: string, method: string, vars: array<string, string|null>}
@@ -66,6 +68,8 @@ final class RendererVariables
 
 	private FactoryProvidedVars $factoryProvidedVars;
 
+	private OutsideTemplateWrites $outsideWrites;
+
 	/** @var array<string, Resolved> */
 	private array $memo = [];
 
@@ -78,9 +82,11 @@ final class RendererVariables
 		TemplateEdgeIndex $index,
 		bool $includeIsolation,
 		bool $enabled,
-		FactoryProvidedVars $factoryProvidedVars
+		FactoryProvidedVars $factoryProvidedVars,
+		OutsideTemplateWrites $outsideWrites
 	)
 	{
+		$this->outsideWrites = $outsideWrites;
 		$this->factoryProvidedVars = $factoryProvidedVars;
 		$this->container = $container;
 		$this->store = $store;
@@ -216,7 +222,7 @@ final class RendererVariables
 			static fn (array $a, array $b): int => [$a[0], $a[1]->getLabel()] <=> [$b[0], $b[1]->getLabel()],
 		);
 
-		$resolved = $this->aggregate($contexts);
+		$resolved = $this->withOutsideWrites($this->aggregate($contexts), $contexts);
 		$named = array_diff_key($selected, $byPattern);
 		if ($byPattern !== [] && $named === [] && $resolved['open'] === null) {
 			ksort($byPattern, SORT_STRING);
@@ -463,6 +469,37 @@ final class RendererVariables
 		}
 
 		ksort($resolved['late'], SORT_STRING);
+
+		return $resolved;
+	}
+
+	/**
+	 * Adds what code outside the render paths may write on the template of a renderer and no render assigns, as
+	 * possibly defined.
+	 *
+	 * @param Resolved $resolved
+	 * @param list<array{string, RenderContextFact}> $contexts
+	 * @return Resolved
+	 */
+	private function withOutsideWrites(array $resolved, array $contexts): array
+	{
+		foreach ($contexts as [$className]) {
+			foreach ($className === '' ? [] : $this->outsideWrites->writesOnto($className) as $name => [$owner, $site]) {
+				if (isset($resolved['vars'][$name]) || in_array($name, self::RESERVED, true)) {
+					continue;
+				}
+
+				$resolved['vars'][$name] = 'mixed';
+				$resolved['maybe'][$name] = sprintf(
+					'it is assigned on a template of %s in %s, outside the render paths the analysis follows',
+					$owner,
+					$site,
+				);
+				unset($resolved['late'][$name]);
+			}
+		}
+
+		ksort($resolved['vars'], SORT_STRING);
 
 		return $resolved;
 	}

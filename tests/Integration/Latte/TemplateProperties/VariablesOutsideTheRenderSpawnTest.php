@@ -9,6 +9,7 @@ use function array_filter;
 use function dirname;
 use function explode;
 use function implode;
+use function str_replace;
 use function strpos;
 
 /**
@@ -171,6 +172,139 @@ PHP,
 		);
 	}
 
+	public function testAWriteOnTheTemplateOfAControlFromOutsideItsRenderPathsIsPossiblyDefined(): void
+	{
+		$this->assertErrors(
+			[
+				'ChildControl.php' => <<<'PHP'
+final class ChildControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/child.latte');
+	}
+
+}
+PHP,
+				'TypoControl.php' => <<<'PHP'
+final class TypoControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/typo.latte');
+	}
+
+}
+PHP,
+				'SiblingControl.php' => <<<'PHP'
+final class SiblingControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/sibling.latte');
+	}
+
+}
+PHP,
+				'BaseCardControl.php' => <<<'PHP'
+abstract class BaseCardControl extends Control
+{
+
+}
+PHP,
+				'CardControl.php' => <<<'PHP'
+final class CardControl extends BaseCardControl
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/card.latte');
+	}
+
+}
+PHP,
+				'CardDecorator.php' => <<<'PHP'
+final class CardDecorator
+{
+
+	/**
+	 * @param mixed $any
+	 */
+	public function decorate(BaseCardControl $card, $any): void
+	{
+		$card->template->decorated = 1;
+		$any->template->fromAnything = 1;
+	}
+
+}
+PHP,
+				'HostPresenter.php' => <<<'PHP'
+final class HostPresenter extends Presenter
+{
+
+	public function renderDefault(): void
+	{
+		$this->template->fromOwn = 1;
+		$this->template->setFile(__DIR__ . '/host.latte');
+	}
+
+	protected function createComponentChild(): ChildControl
+	{
+		$child = new ChildControl();
+		$this->addComponent($child, 'child');
+		$child->template->fromFactory = 1;
+
+		return $child;
+	}
+
+	protected function createComponentTypo(): TypoControl
+	{
+		$typo = new TypoControl();
+		$typo->template->other = 1;
+
+		return $typo;
+	}
+
+	protected function createComponentSibling(): SiblingControl
+	{
+		$sibling = new SiblingControl();
+		$sibling->template->onSibling = 1;
+
+		return $sibling;
+	}
+
+}
+PHP,
+			],
+			[
+				'child.latte' => "{\$fromFactory + 1}\n{\$typo}\n{\$fromOwn}\n{\$onSibling}\n",
+				'typo.latte' => "{\$tpyo}\n",
+				'sibling.latte' => "{\$onSibling + 1}\n",
+				'host.latte' => "{\$fromOwn + 1}\n",
+				'card.latte' => "{\$decorated + 1}\n{\$fromAnything}\n",
+			],
+			[
+				'card.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $decorated might not be defined.'
+					. ' | It is assigned on a template of BaseCardControl in {dir}/CardDecorator.php:15, outside the render'
+					. ' paths the analysis follows.',
+				'card.latte:2 :: variable.undefined :: Undefined variable: $fromAnything',
+				'child.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromFactory might not be'
+					. ' defined. | It is assigned on a template of ChildControl in {dir}/HostPresenter.php:20, outside the'
+					. ' render paths the analysis follows.',
+				'child.latte:2 :: variable.undefined :: Undefined variable: $typo',
+				'child.latte:3 :: variable.undefined :: Undefined variable: $fromOwn',
+				'child.latte:4 :: variable.undefined :: Undefined variable: $onSibling',
+				'sibling.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $onSibling might not be'
+					. ' defined. | It is assigned on a template of SiblingControl in {dir}/HostPresenter.php:36, outside the'
+					. ' render paths the analysis follows.',
+				'typo.latte:1 :: variable.undefined :: Undefined variable: $tpyo',
+			],
+		);
+	}
+
 	/**
 	 * The errors without what nette/application 3.1 reports on its template property, `Template|stdClass`.
 	 */
@@ -234,7 +368,10 @@ PHP);
 			}
 
 			$run = $scenario->settle();
-			self::assertSame(implode("\n", $expected), self::relevant($run->getErrorText()));
+			self::assertSame(
+				str_replace('{dir}', dirname($scenario->projectRelative('x')), implode("\n", $expected)),
+				self::relevant($run->getErrorText()),
+			);
 			self::assertSame($run->getErrorText(), $scenario->cold()->getErrorText());
 			if ($laterClasses === []) {
 				return;

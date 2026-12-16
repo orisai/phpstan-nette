@@ -118,6 +118,8 @@ final class TemplatePropertyJudge
 
 	private ?string $applicationVersion;
 
+	private UseClassResolver $useClasses;
+
 	/** @var list<string> */
 	private array $files = [];
 
@@ -154,6 +156,7 @@ final class TemplatePropertyJudge
 		$this->parser = $parser;
 		$this->testCode = $testCode;
 		$this->applicationVersion = $installedVersions->getVersion('nette/application');
+		$this->useClasses = new UseClassResolver($reflectionProvider);
 	}
 
 	/**
@@ -983,56 +986,13 @@ final class TemplatePropertyJudge
 		foreach ($uses->uses() as $use) {
 			if (
 				in_array($use['kind'], ['call', 'attach', 'other'], true)
-				&& in_array($class, $this->resolved($use['classes']), true)
+				&& in_array($class, $this->useClasses->resolved($use['classes']), true)
 			) {
 				return true;
 			}
 		}
 
 		return false;
-	}
-
-	/**
-	 * The classes a use's value may be, a method's result ("class::method") resolved by its declared return type.
-	 *
-	 * @param list<string> $classes
-	 * @return list<string>
-	 */
-	private function resolved(array $classes): array
-	{
-		$resolved = [];
-		foreach ($classes as $class) {
-			$separator = strpos($class, '::');
-			if ($separator === false) {
-				$resolved[] = $class;
-
-				continue;
-			}
-
-			$owner = substr($class, 0, $separator);
-			$method = substr($class, $separator + 2);
-			if (
-				!$this->reflectionProvider->hasClass($owner)
-				|| !$this->reflectionProvider->getClass($owner)->hasNativeMethod($method)
-			) {
-				$resolved[] = FileUses::UNKNOWN;
-
-				continue;
-			}
-
-			$names = [];
-			foreach ($this->reflectionProvider->getClass($owner)->getNativeMethod($method)->getVariants() as $variant) {
-				foreach ($variant->getReturnType()->getObjectClassNames() as $returned) {
-					$names[] = strtolower($returned);
-				}
-			}
-
-			foreach ($names === [] ? [FileUses::UNKNOWN] : $names as $returned) {
-				$resolved[] = $returned;
-			}
-		}
-
-		return $resolved;
 	}
 
 	private function usesOf(string $file): FileUses
@@ -1846,12 +1806,12 @@ final class TemplatePropertyJudge
 				foreach ($uses->uses() as $use) {
 					if (
 						$use['kind'] !== 'attach'
-						|| !in_array($lower, $this->resolved($use['classes']), true)
+						|| !in_array($lower, $this->useClasses->resolved($use['classes']), true)
 					) {
 						continue;
 					}
 
-					foreach ($this->resolved($use['receivers']) as $receiver) {
+					foreach ($this->useClasses->resolved($use['receivers']) as $receiver) {
 						if ($receiver === FileUses::UNKNOWN || $receiver === FileUses::TEMPLATE) {
 							$unknown = true;
 						} else {
@@ -1861,7 +1821,7 @@ final class TemplatePropertyJudge
 				}
 
 				foreach ($uses->uses() as $use) {
-					if ($use['kind'] === 'attach' || !in_array($lower, $this->resolved($use['classes']), true)) {
+					if ($use['kind'] === 'attach' || !in_array($lower, $this->useClasses->resolved($use['classes']), true)) {
 						continue;
 					}
 
@@ -2098,7 +2058,7 @@ final class TemplatePropertyJudge
 					continue;
 				}
 
-				foreach ($this->resolved($use['classes']) as $class) {
+				foreach ($this->useClasses->resolved($use['classes']) as $class) {
 					if (isset($types[$class]) || $class === FileUses::UNKNOWN && $named) {
 						$sites[] = [$file, $use['line']];
 

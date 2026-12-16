@@ -63,6 +63,82 @@ PHP);
 		self::assertContains('app\made', array_column($uses->creations(), 'class'));
 	}
 
+	public function testAWriteOnATemplateNamesTheClassesOfTheObjectOwningIt(): void
+	{
+		$uses = $this->uses(<<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace App;
+
+final class Host
+{
+
+	private Child $child;
+
+	public function setUp(Child $given, object $any): void
+	{
+		$this->template->own = 1;
+		$given->template->given = 1;
+		$this->child->getTemplate()->held = 1;
+		(new Child())->template->created = 1;
+		$given->createTemplate()->fresh = 1;
+		$any->template->any = 1;
+		$template = $given->template;
+		$template->local = 1;
+		$own = $this->template;
+		$own->viaOwn = 1;
+		$created = $this->createTemplate();
+		$created->viaCreated = 1;
+		$handler = function () use ($template, $any): void {
+			$template->inClosure = 1;
+			$inner = $any->template;
+			$inner->viaAny = 1;
+		};
+	}
+
+	public function createTemplate(): object
+	{
+		$template = parent::createTemplate();
+		$template->viaParent = 1;
+
+		return $template;
+	}
+
+	public function fill(object $template): void
+	{
+		$template->viaParameter = 1;
+	}
+
+}
+
+PHP);
+
+		$owners = [];
+		foreach ($uses->uses() as $use) {
+			if ($use['kind'] === 'write' && $use['classes'] === [FileUses::TEMPLATE]) {
+				$owners[(string) $use['member']] = $use['owners'];
+			}
+		}
+
+		self::assertSame(
+			[
+				'own' => [],
+				'given' => ['app\\child'],
+				'held' => ['app\\child'],
+				'created' => ['app\\child'],
+				'fresh' => [],
+				'any' => [FileUses::UNKNOWN],
+				'local' => ['app\\child'],
+				'viaOwn' => [],
+				'viaCreated' => [],
+				'inClosure' => ['app\\child'],
+				'viaAny' => [FileUses::UNKNOWN],
+				'viaParent' => [],
+			],
+			$owners,
+		);
+	}
+
 	private function uses(string $code): FileUses
 	{
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');

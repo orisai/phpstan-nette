@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Rule;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWritesValueExtension;
 use OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension;
 use OriPhpstan\Nette\Latte\Cache\LatteTemplateValueExtension;
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
@@ -91,6 +92,7 @@ final class LatteDependencyRule implements Rule
 				LatteRenderFactsValueExtension::class,
 				LatteRenderFactsValueExtension::sitelessKey($rendererClass),
 			);
+			$scope->trackValueDependency(OutsideTemplateWritesValueExtension::class, $rendererClass);
 		}
 
 		// An includer's arguments reach every template below it, through any number of include hops.

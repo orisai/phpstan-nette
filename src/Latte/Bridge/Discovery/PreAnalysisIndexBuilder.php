@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Discovery;
 
 use Nette\Utils\Finder;
+use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWriteIndex;
 use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\TemplatePropertyJudge;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\OrphanTemplates;
@@ -78,6 +79,8 @@ final class PreAnalysisIndexBuilder
 
 	private ?TemplatePropertyJudge $templateProperties;
 
+	private ?OutsideTemplateWriteIndex $outsideWrites;
+
 	/**
 	 * @param list<string> $paths
 	 * @param list<FirstPartyFileReader> $readers
@@ -97,9 +100,11 @@ final class PreAnalysisIndexBuilder
 		?SpawnedRunner $spawnedRunner = null,
 		?SpawnedJob $job = null,
 		int $nonRenderingUnitsPerSpawnedWorker = self::NON_RENDERING_UNITS_PER_SPAWNED_WORKER,
-		int $walkedUnitsPerSpawnedWorker = self::WALKED_UNITS_PER_SPAWNED_WORKER
+		int $walkedUnitsPerSpawnedWorker = self::WALKED_UNITS_PER_SPAWNED_WORKER,
+		?OutsideTemplateWriteIndex $outsideWrites = null
 	)
 	{
+		$this->outsideWrites = $outsideWrites;
 		$this->templateProperties = $templateProperties;
 		$this->paths = $paths;
 		$this->store = $store;
@@ -187,6 +192,10 @@ final class PreAnalysisIndexBuilder
 		);
 		if ($this->templateProperties !== null) {
 			$this->templateProperties->build($renderers, $files);
+		}
+
+		if ($this->outsideWrites !== null) {
+			$this->outsideWrites->build($files, array_keys($renderers));
 		}
 
 		// The coordinator keeps none of the walks: the facts are cached, and its workers walk on their own.
