@@ -10,9 +10,8 @@ use function dirname;
 use function strpos;
 
 /**
- * A scanned subclass overriding a helper the constructor or a factory calls on `$this` or `static::`, or one of a class
- * calling more helpers than the walk follows, may take a child away; one overriding an unrelated helper, keeping the
- * parent's adds, or declaring the name of a private helper may not.
+ * A subclass overriding a helper the constructor or a factory calls, or of a class calling more than the walk follows,
+ * may take a child away; one overriding an unrelated helper, keeping the adds, or naming a private helper may not.
  */
 final class SubclassHelperOverrideSpawnTest extends BaseTestCase
 {
