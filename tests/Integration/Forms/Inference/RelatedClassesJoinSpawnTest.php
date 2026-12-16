@@ -129,7 +129,10 @@ PHP);
 			$findings[] = basename($message['file']) . ':' . $message['line'] . ' ' . $message['message'];
 		}
 
-		self::assertSame(['EitherControl.php:24 Call to an undefined method Nette\Application\UI\Form::named().'], $findings);
+		self::assertSame(
+			['EitherControl.php:24 Call to an undefined method Nette\Application\UI\Form::named().'],
+			$findings,
+		);
 	}
 
 }
