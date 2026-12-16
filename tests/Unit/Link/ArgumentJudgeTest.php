@@ -25,6 +25,7 @@ use PHPStan\Type\UnionType;
 use PHPStan\Type\VerbosityLevel;
 use stdClass;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_sum;
 use function count;
 use function explode;
@@ -40,6 +41,8 @@ use const PHP_INT_MAX;
  */
 final class ArgumentJudgeTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	private const TYPES = [
 		'string', 'int', 'float', 'bool', 'array', 'iterable', 'object', 'scalar', 'mixed', 'callable',

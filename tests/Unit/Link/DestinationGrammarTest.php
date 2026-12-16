@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Link\Destination\DestinationProblem;
 use OriPhpstan\Nette\Link\Destination\LinkContext;
 use PHPUnit\Framework\TestCase;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\DestinationCases;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
 /**
  * The grammar of every supported nette/application line, on the cases its runtime parity test runs against the
@@ -15,6 +16,8 @@ use Tests\OriPhpstan\Nette\Integration\Link\Parity\DestinationCases;
  */
 final class DestinationGrammarTest extends TestCase
 {
+
+	use VersionGroupGate;
 
 	/**
 	 * @return iterable<string, array{string, LinkContext::*, list<mixed>, string, string}>

@@ -249,7 +249,7 @@ final class LinkCallRule implements MultipleNodeTypesRule
 	private static function dynamic(Node $node, string $method): IdentifierRuleError
 	{
 		return RuleErrorBuilder::message(
-			sprintf('The destination of %s() is not a constant string, so the link is not checked.', $method),
+			sprintf('The destination of %s() is not a constant string: the link is not checked.', $method),
 		)
 			->identifier(self::PREFIX . LinkFinding::DYNAMIC_DESTINATION)
 			->line($node->getStartLine())

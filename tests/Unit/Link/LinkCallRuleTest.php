@@ -13,6 +13,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\AbstractPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ProbeControl;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\SourcePresenter;
@@ -25,6 +26,8 @@ use function sprintf;
  */
 final class LinkCallRuleTest extends RuleTestCase
 {
+
+	use VersionGroupGate;
 
 	private const FIXTURES = __DIR__ . '/Fixtures';
 
@@ -103,7 +106,7 @@ final class LinkCallRuleTest extends RuleTestCase
 			],
 			["Link destination 'Target:nowhere' passes parameter 'x', which $target does not declare.", 29, self::UNDECLARED],
 			[
-				'The destination of link() is not a constant string, so the link is not checked.',
+				'The destination of link() is not a constant string: the link is not checked.',
 				31,
 				'A destination passed in or read from a structure is not followed yet.',
 			],
