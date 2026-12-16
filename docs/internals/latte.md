@@ -1634,7 +1634,9 @@ assertions).
   so the union can only make a receiver unknown or wrong where PHPStan narrows.
 - **A template path held by a local** (`TemplatePathResolver`) is the union of the values of the writes reaching the
   read, when each is a plain `=`; any other write reaching it (`.=`, a `foreach`, `extract()`, an element written)
-  leaves the path unknown.
+  leaves the path unknown. A call taking the local by value by its callee's declaration (`file_exists($path)`) is no
+  write of it (`Support\PassedArguments`), for the paths and for the inline `@var` above; a parameter taken by
+  reference or a callee not known (a method of a receiver other than `$this`) may write it.
 
 **Joins.** A variable assigned on every joined path keeps `always` and the union of the assigned types; on some only,
 `maybe` with the first reason (`conditionally in Class::method()`, `in the signal handler …`, `in …, which no

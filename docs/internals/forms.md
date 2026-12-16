@@ -1079,7 +1079,10 @@ out of the validation scope of a button that may have submitted, an open shape).
 - **The values are recognised** by their type (`FormValuesObjectShapeType`, `FormMappedValuesType`), or as a
   variable whose only write reaching the read (the core's reaching writes) assigns `getValues()`, or the values
   parameter of a handler no write reaches past; anything else reaching it (a `foreach`, a `catch`, `extract()`, a
-  reference, a second assignment) leaves the values unknown.
+  reference, a second assignment) leaves the values unknown. A call taking the variable as a whole argument is no
+  write of it where its callee's declaration takes it by value at every position (`Support\PassedArguments`, by the
+  core's `ArgumentPassing`, here and for `changedBetween()` below); a parameter taken by reference or a callee not
+  known (a method of a receiver other than `$this`) may write it.
 - **Guards** are PHPStan's own narrowing of the read (`isset()`, `??`, `empty()`, `array_key_exists()`,
   `property_exists()`, a null check, before or around, an early return or throw) and `SubmitterContext` at the read.
 - **A guard of the control on the form the values come from** (`Rule\ControlExistence`) removes only the cause "the
