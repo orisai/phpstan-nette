@@ -62,6 +62,24 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 		]);
 	}
 
+	public function testAClosureCapturesWhereItIsCreated(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/CaptureAtCreation.php'], []);
+	}
+
+	public function testAnArrowFunctionCapturesWhereItIsCreated(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/ArrowCaptureAtCreation.php'], []);
+	}
+
+	public function testAFunctionReachesTheScriptsLocalsAsGlobals(): void
+	{
+		require_once __DIR__ . '/Fixtures/Rule/global-forms-functions.php';
+		$this->analyse([__DIR__ . '/Fixtures/Rule/global-forms.php'], [
+			["Form component 'd' does not exist.", 14],
+		]);
+	}
+
 	public function testPositions(): void
 	{
 		$this->analyse(
