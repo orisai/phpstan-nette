@@ -1071,9 +1071,10 @@ $this->getComponent('list', false); // SortedList (a factory child is never null
   (fixture `GetComponentPresence`). Otherwise the read keeps the nullability it was given, and a name the Forms shape
   proves absent keeps its `*ERROR*`.
 - A factory's returns are joined by the Forms shape too: every return outside a closure is an arm (one the walk cannot
-  read is an open shape of the declared class), and arms of unrelated classes join to their deepest common class, which
-  the tree narrows to the classes the returns create (fixture `TreeTypedChildren`). The tree only narrows, so a Forms
-  answer narrower than the truth stays: of a factory's returns of related classes the narrower arm is kept.
+  read is an open shape of the declared class), arms of related classes join to the wider one and arms of unrelated
+  classes to their deepest common class, which the tree narrows to the classes the returns create (fixture
+  `TreeTypedChildren`). A traced local an `instanceof` narrows takes the scope's subclass
+  (`FormAccessExpressionTypeResolver::narrowerClass()`).
 - `ComponentTreeParityTest` reads every literal `$this[…]`/`$this->getComponent(…)` read of the fixtures in one PHPStan
   process (primary profile, both project types) and pins where the type is not the tree's class: only a field the Forms
   shape proves absent at the read (`MCallbackInvocationTiming`).

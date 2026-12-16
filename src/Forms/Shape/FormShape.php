@@ -497,7 +497,7 @@ final class FormShape
 
 	/**
 	 * The class of two branches: the deepest common class of unrelated ones (the component tree narrows it to the
-	 * classes the branches create), the narrower of related ones.
+	 * classes the branches create), the wider of related ones.
 	 */
 	private function joinClassName(?string $other): ?string
 	{
