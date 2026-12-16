@@ -102,7 +102,18 @@ final class SubclassUniverse
 	 */
 	public function changingSubclassesOf(ClassReflection $class, array $methods): ?array
 	{
-		return $this->select($class, $this->withCalledHelpers($class, $methods));
+		$answer = $this->finality === null ? null : $this->finality->hierarchyOf($class, $class->getFileName());
+		if ($answer === null) {
+			return null;
+		}
+
+		foreach ($answer->getSubclasses() as $subclass) {
+			if ($subclass['methods'] !== []) {
+				return $this->select($class, $this->withCalledHelpers($class, $methods));
+			}
+		}
+
+		return $this->select($class, $methods);
 	}
 
 	/**
