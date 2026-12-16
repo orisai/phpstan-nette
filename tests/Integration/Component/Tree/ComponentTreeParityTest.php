@@ -66,6 +66,8 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/DynamicForm.php:411:items-5' => 'mixed -> Nette\\ComponentModel\\IComponent maybe',
 		// A child the reading method assigns itself (the `unset()` after a guard).
 		'Unit/Forms/Inference/Fixtures/Rule/FormCloneBranchOutcomes.php:160:plain' => '~Unit\\Forms\\Inference\\Fixtures\\Rule\\FormCloneHolding ->  maybe',
+		// A field an event handler adds: the Forms trace types it, the tree knows it only as possibly there.
+		'Unit/Forms/Inference/Fixtures/Rule/LaterAddsReadElsewhere.php:56:handled-viaHandler' => 'TextInput ->  maybe',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 
