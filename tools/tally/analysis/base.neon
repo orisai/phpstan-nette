@@ -16,6 +16,8 @@ parameters:
 			reportUnmatched: false
 	reportUnmatchedIgnoredErrors: false
 	orisai:
+		trace:
+			buildWorkers: 1
 		nette:
 			latte:
 				enabled: true

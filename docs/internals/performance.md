@@ -29,6 +29,10 @@ without Xdebug and PCOV, which Tally strips.
 | `AnalysisBench::benchAnalyse@L`, `@F1`, `@F2`, `@LF` | a whole in-process analysis of a corpus as `phpstan analyse --debug` runs it, with the configs in `tools/tally/analysis` (`L`: Latte `App` + `Fleet`, `F1` and `F2`: the two halves of Forms `DumpType`, `LF`: `LatteForms`): the pre-analysis hooks (Latte's discovery build), every file, the rules on collected data and the ignored errors; it reports the same errors the CLI does over the same config |
 | `AnalysisBench::benchAnalyse@F2-forms-off` | `F2` with Forms off: the cost of Forms reads off `F2` minus this |
 
+Every case runs in one process: `base.neon` sets `orisai.trace.buildWorkers: 1`, so the pre-analysis build runs in
+the process Tally counts. The work of forked workers would run under the simulation without being counted, and a
+regression in what they compute would not show.
+
 `DumpType` is analysed in two halves, as a whole it does not fit the time limit of one case: `F1` holds the files
 whose name starts with `M` or `m`, `F2` every other file, the subdirectories included (`excludePaths` in both
 configs). Each half reads the classes of the other as code outside its analysed paths, so their errors add up to
