@@ -626,6 +626,56 @@ final class PdfRenderer
 }
 
 PHP);
+		$this->project->write('src/MailRenderer.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class MailRenderer
+{
+
+	private Latte\Engine $latte;
+
+	public function __construct(Latte\Engine $latte)
+	{
+		$this->latte = $latte;
+	}
+
+	public function renderMail(string $type, string $language, int $version): string
+	{
+		return $this->latte->renderToString($this->mailFile($type, $language, $version), ['subject' => 'x']);
+	}
+
+	public function renderPage(string $name): string
+	{
+		return $this->latte->renderToString($this->pageFile($name), ['heading' => 'x']);
+	}
+
+	private function mailFile(string $type, string $language, int $version): string
+	{
+		$path = sprintf('%s/mail/%s-%s-%d.latte', __DIR__, $type, $language, $version);
+		if (!file_exists($path)) {
+			throw new RuntimeException('Missing template ' . $path);
+		}
+
+		return $path;
+	}
+
+	private function pageFile(string $name): string
+	{
+		$file = __DIR__ . '/page/page-' . $name . '.latte';
+		if (is_file($file)) {
+			return $file;
+		} elseif (is_file(__DIR__ . '/page/default.latte')) {
+			return __DIR__ . '/page/default.latte';
+		}
+
+		throw new RuntimeException('Missing page ' . $name);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/mail/order-cs-1.latte', "{\$subject->x}\n");
+		$this->project->write('src/page/page-about.latte', "{\$heading->x}\n");
 		foreach (['agreement-cs-1', 'agreement-sk-2'] as $name) {
 			$this->project->write(
 				"src/pdf/$name.latte",
@@ -640,6 +690,8 @@ PHP);
 		$conditionally = 'PdfRenderer::render() assigns it only conditionally.';
 		self::assertSame(
 			[
+				'mail/order-cs-1.latte:1 property.nonObject Cannot access property $x on string.',
+				'page/page-about.latte:1 property.nonObject Cannot access property $x on string.',
 				'pdf/agreement-cs-1.latte:2 property.nonObject Cannot access property $x on int.',
 				'pdf/agreement-cs-1.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $signature might not be defined. | ' . $conditionally,
 				'pdf/agreement-sk-2.latte:2 property.nonObject Cannot access property $x on int.',

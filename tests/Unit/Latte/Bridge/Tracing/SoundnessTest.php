@@ -70,7 +70,6 @@ final class SoundnessTest extends PHPStanTestCase
 			$class . '::renderClosureLocal() Soundness/t.latte: ',
 			$class . '::renderExtracted() : ',
 			$class . '::renderLastPart() : ',
-			$class . '::renderLocated() Soundness/t.latte: ',
 			$class . '::renderLooped() : ',
 			$class . '::renderPassedByReference() : ',
 			$class . '::renderPassedByValue() Soundness/t.latte: ',

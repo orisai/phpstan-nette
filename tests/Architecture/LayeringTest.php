@@ -104,8 +104,15 @@ final class LayeringTest
 				'LatteForms',
 				'NetteTracing',
 			))
-			->excluding(Selector::inNamespace(self::TRACE . '\Support'))
-			->because('support code is shared by every area');
+			->excluding(
+				Selector::inNamespace(self::TRACE . '\Support'),
+				Selector::inNamespace(self::TRACE . '\Facts'),
+				Selector::classname(self::TRACE . '\Dispatch\ArgumentPassing'),
+			)
+			->because(
+				'support code is shared by every area; it may ask the tracing core\'s facts of variables and what a call'
+					. ' does to its arguments',
+			);
 	}
 
 	public function testDicDependsOnNoOtherFeature(): Rule

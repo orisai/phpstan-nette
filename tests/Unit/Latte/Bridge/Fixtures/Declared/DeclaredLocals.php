@@ -33,6 +33,22 @@ final class DeclaredLocals
 		self::read($value);
 	}
 
+	public function passedByValue(): void
+	{
+		/** @var DeclaredLocals $value */
+		$value = self::other();
+		self::inspect($value);
+		self::read($value);
+	}
+
+	public function passedByReference(): void
+	{
+		/** @var DeclaredLocals $value */
+		$value = self::other();
+		self::rewrite($value);
+		self::read($value);
+	}
+
 	private static function other(): object
 	{
 		return new self();
@@ -40,6 +56,15 @@ final class DeclaredLocals
 
 	private static function read(object $value): void
 	{
+	}
+
+	private static function inspect(object $value): void
+	{
+	}
+
+	private static function rewrite(object &$value): void
+	{
+		$value = new stdClass();
 	}
 
 }

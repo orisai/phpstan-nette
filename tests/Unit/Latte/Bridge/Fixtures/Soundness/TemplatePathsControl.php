@@ -9,9 +9,7 @@ use function array_pop;
 use function explode;
 use function extract;
 use function file_exists;
-use function is_file;
 use function sprintf;
-use const DIRECTORY_SEPARATOR;
 
 /**
  * @property-read Template $template
@@ -71,13 +69,7 @@ final class TemplatePathsControl extends Control
 
 	public function renderChecked(): void
 	{
-		$this->template->render($this->checked('t'));
-	}
-
-	public function renderLocated(): void
-	{
-		$this->template->setFile($this->located('t'));
-		$this->template->render();
+		$this->template->render($this->checked());
 	}
 
 	public function renderPassedByValue(): void
@@ -101,26 +93,14 @@ final class TemplatePathsControl extends Control
 		$this->template->render($file);
 	}
 
-	private function checked(string $name): string
+	private function checked(): string
 	{
-		$path = sprintf('%s/%s.latte', __DIR__, $name);
+		$path = sprintf('%s/t.latte', __DIR__);
 		if (!file_exists($path)) {
 			throw new RuntimeException($path);
 		}
 
 		return $path;
-	}
-
-	private function located(string $name): ?string
-	{
-		$file = __DIR__ . DIRECTORY_SEPARATOR . $name . '.latte';
-		if (is_file($file)) {
-			return $file;
-		} elseif (is_file($name)) {
-			return $name;
-		}
-
-		return null;
 	}
 
 	private function inspect(string $file): void
