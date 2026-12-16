@@ -121,7 +121,7 @@ final class TagFiles
 			foreach ($finder->findInstanceOf($this->stubParser->parseFile($file), ClassLike::class) as $classLike) {
 				$className = DeclaredNames::ofClass($classLike);
 				if ($className === null) {
-					continue;
+					continue; // @codeCoverageIgnore only an anonymous class has no name, and a stub declares none
 				}
 
 				foreach ($classLike->getMethods() as $method) {

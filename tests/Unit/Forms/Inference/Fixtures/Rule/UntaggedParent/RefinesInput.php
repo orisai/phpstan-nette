@@ -37,10 +37,9 @@ final class RefinesInput extends PlainInput
 		return $this;
 	}
 
-	/** @orisai-nette-form-adds $name Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\UntaggedParent\PhoneInput */
-	public function addPhone(string $name): TextInput
+	/** @orisai-nette-form-modifier nullable */
+	private function hidden(): void
 	{
-		return new PhoneInput($name);
 	}
 
 }

@@ -85,7 +85,7 @@ final class InferenceUntaggedParentRuleTest extends InferenceRuleTest
 				'@orisai-nette-form-disabler of ' . $ns . 'RefinesContainer::freeze() is incompatible with ' . $ns
 					. 'PlainContainer::freeze(), which declares no @orisai-nette-form-disabler: a caller of the overridden'
 					. ' method reads every control in getValues().',
-				12,
+				15,
 				self::Tip,
 			],
 			[
@@ -107,14 +107,21 @@ final class InferenceUntaggedParentRuleTest extends InferenceRuleTest
 					. ' is incompatible with ' . $ns . 'PlainContainer::addCopies(), which declares no'
 					. ' @orisai-nette-form-replicator: the replicator must be ' . $ns . 'RowsContainer or its subclass,'
 					. ' the class the overridden method returns.',
-				23,
+				26,
 				self::Tip,
 			],
 			[
 				'@orisai-nette-form-disabler of ' . $ns . 'RefinesContainer::lock() is incompatible with ' . $ns
 					. 'Lockable::lock(), which declares no @orisai-nette-form-disabler: a caller of the overridden method'
 					. ' reads every control in getValues().',
-				29,
+				32,
+				self::Tip,
+			],
+			[
+				'@orisai-nette-form-disabler of ' . $ns . 'RefinesContainer::freezeAll() is incompatible with ' . $ns
+					. 'FreezesAll::freezeAll(), which declares no @orisai-nette-form-disabler: a caller of the overridden'
+					. ' method reads every control in getValues().',
+				53,
 				self::Tip,
 			],
 		];

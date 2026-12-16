@@ -27,9 +27,8 @@ class PlainInput extends TextInput
 		return $this;
 	}
 
-	public function addPhone(string $name): TextInput
+	private function hidden(): void
 	{
-		return new TextInput($name);
 	}
 
 }

@@ -16,4 +16,6 @@ interface Renders
 	/** @orisai-nette-latte-generic-render $template */
 	public function pass(Template $template): void;
 
+	public function display(Template $template): void;
+
 }

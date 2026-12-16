@@ -4,9 +4,12 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\UntaggedPare
 
 use Kdyby\Replicator\Container as Replicator;
 use Nette\Forms\Container;
+use Nette\Forms\Controls\TextInput;
 
 final class RefinesContainer extends PlainContainer implements Lockable
 {
+
+	use FreezesAll;
 
 	/** @orisai-nette-form-disabler */
 	public function freeze(): void
@@ -27,6 +30,27 @@ final class RefinesContainer extends PlainContainer implements Lockable
 
 	/** @orisai-nette-form-disabler */
 	public function lock(): void
+	{
+	}
+
+	/** @orisai-nette-form-disabler */
+	public function setOmitted(bool $omitted = true): void
+	{
+	}
+
+	/** @orisai-nette-form-read-by-arg plain=int */
+	public function setMode(string $mode): void
+	{
+	}
+
+	/** @orisai-nette-form-adds $name Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\UntaggedParent\PhoneInput */
+	public function addPhone(string $name): TextInput
+	{
+		return $this[$name] = new PhoneInput();
+	}
+
+	/** @orisai-nette-form-disabler */
+	public function freezeAll(): void
 	{
 	}
 
