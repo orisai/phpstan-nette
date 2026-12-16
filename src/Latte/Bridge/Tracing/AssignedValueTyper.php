@@ -740,9 +740,8 @@ final class AssignedValueTyper
 	}
 
 	/**
-	 * The locals the body binds in a way the binders above do not read (a catch, an increment, unset(), a closure's
-	 * `use (&$x)`, a call writing by reference what it is not handed); every local of the body for a write of every
-	 * variable (extract(), `$$name`, eval, an include).
+	 * The locals the body binds in a way assignmentsOf() does not read (a catch, `++`, unset(), `use (&$x)`); every
+	 * local for a write of every variable (extract(), `$$name`, eval, an include).
 	 *
 	 * @param ClassMethod|Function_|Closure|ArrowFunction $node
 	 * @return list<string>
