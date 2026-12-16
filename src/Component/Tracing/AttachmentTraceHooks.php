@@ -1358,7 +1358,7 @@ final class AttachmentTraceHooks implements
 	private function judge(Expr $call, Frame $frame, PathState $state): void
 	{
 		$domain = self::domain($state);
-		$position = $call->getStartFilePos();
+		$position = $call->getEndFilePos();
 		$verdict = $this->verdicts[$position] ?? new AttachmentVerdict();
 		$exact = $this->exactOf($call->var, $frame, $state, $domain);
 		if ($exact !== null) {

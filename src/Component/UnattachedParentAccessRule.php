@@ -100,7 +100,7 @@ final class UnattachedParentAccessRule implements MultipleNodeTypesRule
 			}
 		}
 
-		$verdict = $trace->verdictAt($node->getStartFilePos());
+		$verdict = $trace->verdictAt($node->getEndFilePos());
 		if ($verdict === null || !$verdict->isPossible()) {
 			return [];
 		}

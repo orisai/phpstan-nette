@@ -152,6 +152,9 @@ final class AttachmentTrace
 		return $this->refusedArms !== null && $this->refusedArms->holds($node);
 	}
 
+	/**
+	 * @param int $position the end offset of the call, which no other call of its chain shares
+	 */
 	public function verdictAt(int $position): ?AttachmentVerdict
 	{
 		return $this->verdicts[$position] ?? null;
