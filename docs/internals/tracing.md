@@ -165,7 +165,9 @@ Findings and persisted caches are identical in every row.
 
 A statement reaching the locals by other means than their names (`ScopeAccess`) or an include is handed to `exposed()`:
 the Latte domain opens what it reaches (by `include` for an included file or evaluated code, as stored otherwise), the
-attachment domain takes it as escaped and every local the include's answer names as possibly replaced (poisoned). The
+attachment domain takes it as escaped and every local the include's answer names as possibly replaced (poisoned). The core
+leaves a local holding an object of unknown origin besides its own where the statement may write it: an include whose
+answer names no files or whose files may write it, `eval()`, `extract()`, `parse_str()`, a variable variable. The
 include contract (`IncludeResolver`, tag `orisai.trace.includeResolver`) is the core's; every domain follows its
 exposure: the forms trace (a local form, a `createComponent<Name>()` form), the component tree (`$this` exposed in a
 constructor opens the tree), the Latte domain (`$this` reaches the renderer's own template), the attachment domain.

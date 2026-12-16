@@ -4938,7 +4938,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryInheritedOpaqueBase.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryInheritedOpaqueBase.php",
+            "%root%/vendor/composer/../nette/application/src/Application/UI/Template.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -5002,7 +5003,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryInheritedOpaqueBase.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryInheritedOpaqueControl.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryInheritedOpaqueControl.php",
+            "%root%/vendor/composer/../nette/application/src/Application/UI/Template.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -5529,7 +5531,8 @@
         "renderSites": [],
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoveryLocatorPresenter.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixturePresenterTemplateLocator.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/FixturePresenterTemplateLocator.php",
+            "%root%/vendor/composer/../nette/application/src/Application/Helpers.php"
         ],
         "templateClassCandidates": [],
         "views": {
@@ -7810,7 +7813,8 @@
         },
         "renderSites": [],
         "readSet": [
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoverySetFileOpaquePresenter.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/DiscoverySetFileOpaquePresenter.php",
+            "%root%/vendor/composer/../nette/application/src/Application/UI/Template.php"
         ],
         "templateClassCandidates": [],
         "views": {
@@ -14245,7 +14249,8 @@
         ],
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Menu/BasicMenuControl.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Menu/MenuBaseControl.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Menu/MenuBaseControl.php",
+            "%root%/vendor/composer/../nette/utils/src/Utils/Strings.php"
         ],
         "templateClassCandidates": [
             {
@@ -14542,7 +14547,8 @@
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Menu/BasicMenuControl.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Menu/MenuBaseControl.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Menu/PlainMenuControl.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Menu/PlainMenuControl.php",
+            "%root%/vendor/composer/../nette/utils/src/Utils/Strings.php"
         ],
         "templateClassCandidates": [
             {
@@ -14729,7 +14735,8 @@
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Menu/BasicMenuControl.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Menu/MenuBaseControl.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Menu/ProjectMenuControl.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Menu/ProjectMenuControl.php",
+            "%root%/vendor/composer/../nette/utils/src/Utils/Strings.php"
         ],
         "templateClassCandidates": [
             {
@@ -45249,12 +45256,14 @@
         ],
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiDescriptionHelper.php",
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiException.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiHelpPresenter.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiInput.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecurityUser.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiUserRepository.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiUserRepository.php",
+            "%root%/vendor/composer/../nette/security/src/Security/User.php"
         ],
         "templateClassCandidates": [],
         "views": {
@@ -45470,9 +45479,11 @@
         },
         "renderSites": [],
         "readSet": [
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiException.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiUserRepository.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiUserRepository.php",
+            "%root%/vendor/composer/../nette/security/src/Security/User.php"
         ],
         "templateClassCandidates": [],
         "views": [],
@@ -48896,7 +48907,8 @@
         ],
         "readSet": [
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/PrecisionPdfPresenter.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsidePdfResponse.php"
+            "%root%/tests/Unit/Latte/Bridge/Fixtures/Outside/OutsidePdfResponse.php",
+            "%root%/vendor/composer/../nette/application/src/Application/Responses/TextResponse.php"
         ],
         "templateClassCandidates": [],
         "views": {

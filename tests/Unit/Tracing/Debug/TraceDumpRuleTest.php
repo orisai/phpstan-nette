@@ -193,7 +193,7 @@ final class TraceDumpRuleTest extends RuleTestCase
 				[
 					self::text(
 						'dumpTrace($form) in the forms trace:',
-						'Origin: created at line 6 (Nette\\Forms\\Form)',
+						'Origin: created at line 6 (Nette\\Forms\\Form); or an object of unknown origin',
 						'Events:',
 						'  line 7: $form->addText(\'name\') [adds child \'name\' (TextInput)] -> modelled by the domain: Nette\\Forms\\Container::addText(); on every path',
 						'Knowledge lost:',

@@ -617,7 +617,8 @@ that no finding downgrades an add the read's own code proves, template reads thr
   non-literal name the shape opens.
 - A factory returning different forms on different paths is the join of them, a field of one path maybe-present.
 - An `include`/`require` exposes the locals its `IncludeResolver` answer names, every local and `$this` without an
-  answer ([tracing.md](tracing.md)); a form no named local reaches stays closed after it.
+  answer ([tracing.md](tracing.md)); a form no named local reaches stays closed after it. A local the include may
+  write (no answer, or a target file writing it) may hold another form after it: every field becomes maybe-present.
 
 ## Aliases, rebinds, pulled children and helpers
 

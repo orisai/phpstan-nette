@@ -400,9 +400,12 @@ final class RowsContainerModel
 
 ### What an include reaches
 
-After an `include` or `require` every form, component tree and template a local or `$this` holds is open, so a wrong
-name read there is only "may not exist". A package knowing the included files tells the analysis what an include may
-reach with a service implementing `OriPhpstan\Trace\Includes\IncludeResolver`, tagged `orisai.trace.includeResolver`:
+After an `include` or `require` every form, component tree and template a local or `$this` holds is open, and a local
+may hold another object, so a name read there is only "may not exist", even one added before the include. To keep the
+answers certain, resolve the includes: install a package that knows the included files (such as
+[orisai/phpstan-spaghetti](https://github.com/orisai/phpstan-spaghetti)), or write a service implementing
+`OriPhpstan\Trace\Includes\IncludeResolver`, tagged `orisai.trace.includeResolver`. A local stays the object it was
+unless a file the answer names may write it:
 
 - `resolve(IncludeSite $site): ?IncludeAnswer` – the files the include may run and the locals they may read or write
   (`IncludeAnswer::of($targets, $variables, $dependencies)`, `this` for `$this`, null for any); null leaves the site to

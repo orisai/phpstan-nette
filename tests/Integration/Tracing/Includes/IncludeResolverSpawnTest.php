@@ -18,8 +18,9 @@ use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 
 /**
- * An include exposes to every domain only the locals its IncludeResolver answer names; an unanswered include exposes
- * every local and `$this`.
+ * An include exposes to every domain only the locals its IncludeResolver answer names, and a local stays the same
+ * object unless a file it names may write it; an unanswered include exposes every local and `$this` and may replace
+ * every local.
  */
 final class IncludeResolverSpawnTest extends BaseTestCase
 {
@@ -44,7 +45,7 @@ final class IncludeResolverSpawnTest extends BaseTestCase
 			'Classes/IncludingPage.php:26 dump array{email: string}',
 			'Classes/IncludingPage.php:27 dump *ERROR*',
 			"Classes/IncludingPage.php:27 orisai.nette.component.noSuchComponent Form component 'nope' does not exist.",
-			'Classes/IncludingPage.php:35 dump array{email: string, ...<string, mixed>}',
+			'Classes/IncludingPage.php:35 dump array{email?: string, ...<string, mixed>}',
 			'Classes/IncludingPage.php:36 dump Nette\\ComponentModel\\IComponent',
 			"Classes/IncludingPage.php:36 orisai.nette.component.possiblyNoSuchComponent Form component 'nope' may not exist.",
 			'Classes/IncludingPage.php:59 dump array{email: string}',
@@ -75,7 +76,7 @@ final class IncludeResolverSpawnTest extends BaseTestCase
 			'Scripts/SeveralTargetsOneWrites.php:9 dump array{email: string, ...<string, mixed>}',
 			'Scripts/SeveralTargetsOneWrites.php:10 dump Nette\\ComponentModel\\IComponent',
 			"Scripts/SeveralTargetsOneWrites.php:10 orisai.nette.component.possiblyNoSuchComponent Form component 'nope' may not exist.",
-			'Scripts/Unresolved.php:9 dump array{email: string, ...<string, mixed>}',
+			'Scripts/Unresolved.php:9 dump array{email?: string, ...<string, mixed>}',
 			'Scripts/Unresolved.php:10 dump Nette\\ComponentModel\\IComponent',
 			"Scripts/Unresolved.php:10 orisai.nette.component.possiblyNoSuchComponent Form component 'nope' may not exist.",
 			'Scripts/WritesForm.php:9 dump Nette\\Forms\\Controls\\TextInput',
@@ -109,10 +110,12 @@ final class IncludeResolverSpawnTest extends BaseTestCase
 			'Classes/templates/includedThis.latte:1 orisai.nette.latte.possiblyUndefinedVariable',
 			'Scripts/ConditionalNothing.php:13 orisai.nette.component.possiblyNoSuchComponent',
 			'Scripts/ConditionalWrites.php:13 orisai.nette.component.possiblyNoSuchComponent',
+			'Scripts/ReadsNothing.php:10 orisai.nette.component.possiblyNoSuchComponent',
 			'Scripts/ReadsNothing.php:12 orisai.nette.component.possiblyNoSuchComponent',
 			'Scripts/SeveralTargetsNothing.php:10 orisai.nette.component.possiblyNoSuchComponent',
 			'Scripts/SeveralTargetsOneWrites.php:10 orisai.nette.component.possiblyNoSuchComponent',
 			'Scripts/Unresolved.php:10 orisai.nette.component.possiblyNoSuchComponent',
+			'Scripts/WritesForm.php:9 orisai.nette.component.possiblyNoSuchComponent',
 			'Scripts/WritesForm.php:11 orisai.nette.component.possiblyNoSuchComponent',
 		], $findings);
 	}
