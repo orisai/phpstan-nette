@@ -9,9 +9,11 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PHPStan\Analyser\Error;
 use PHPStan\Analyser\IgnoreErrorExtension;
 use PHPStan\Analyser\Scope;
+use PHPStan\Type\ObjectType;
 
 /**
- * Ignores PHPStan's missing offset error on a container that may be a replicator, whose rows are created on demand.
+ * Ignores PHPStan's missing offset error on a replicator typed by its class, or on a class a replicator may be (one of
+ * its ancestors): the rows are created on demand.
  */
 final class ReplicatorOffsetIgnoreExtension implements IgnoreErrorExtension
 {
@@ -40,12 +42,12 @@ final class ReplicatorOffsetIgnoreExtension implements IgnoreErrorExtension
 		}
 
 		foreach ($scope->getType($node->var)->getObjectClassReflections() as $class) {
-			if ($this->catalog->replicatorMetaForClass($class->getName()) !== null) {
+			if ($this->catalog->replicatorMetaForContainerType(new ObjectType($class->getName())) !== null) {
 				return true;
 			}
 
 			foreach ($replicators as $replicator) {
-				if ($replicator->is($class->getName()) || $class->is($replicator->getName())) {
+				if ($replicator->is($class->getName())) {
 					return true;
 				}
 			}
