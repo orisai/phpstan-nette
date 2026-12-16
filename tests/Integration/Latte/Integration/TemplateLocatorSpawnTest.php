@@ -153,6 +153,60 @@ PHP);
 		);
 	}
 
+	public function testAScriptIncludingAFileBeforeItsReceiverIsAssignedRendersWithTheCallsParameters(): void
+	{
+		$this->project->write('src/Services.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Services
+{
+
+	public static function getMailer(): Vendorlike\Mail\Postman
+	{
+		return new Vendorlike\Mail\Postman();
+	}
+
+}
+
+final class Recipient
+{
+
+}
+
+PHP);
+		foreach (['delete' => "require __DIR__ . '/init.php';\n", 'create' => ''] as $action => $include) {
+			$this->project->write("src/scripts/$action.php", <<<PHP
+<?php declare(strict_types = 1);
+
+{$include}\$mailer = Services::getMailer();
+\$user = new Recipient();
+\$agreements = [1, 2];
+if (\$argc > 1) {
+	\$message = \$mailer->createMessage('user-$action', ['recipient' => \$user, 'agreements' => \$agreements]);
+}
+
+PHP);
+			$this->project->write("src/scripts/mail/user-$action.latte", "{\$recipient->x}\n{\$agreements->x}\n");
+		}
+
+		$this->project->write('src/scripts/init.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+$initialized = true;
+
+PHP);
+
+		self::assertSame(
+			[
+				'scripts/mail/user-create.latte:1 property.notFound Access to an undefined property Recipient::$x.',
+				'scripts/mail/user-create.latte:2 property.nonObject Cannot access property $x on array<int, int>.',
+				'scripts/mail/user-delete.latte:1 property.notFound Access to an undefined property Recipient::$x.',
+				'scripts/mail/user-delete.latte:2 property.nonObject Cannot access property $x on array<int, int>.',
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testAFactoryVariableOneWaysTemplateClassLacksIsPossiblyUndefined(): void
 	{
 		$this->project->write('src/PlainControl.php', <<<'PHP'
