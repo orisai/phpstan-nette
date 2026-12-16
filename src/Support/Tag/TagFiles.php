@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Support\Tag;
 
 use PHPStan\Reflection\ClassReflection;
+use function array_key_exists;
 use function array_values;
 use function file_get_contents;
 use function strpos;
@@ -14,12 +15,17 @@ use function strpos;
 final class TagFiles
 {
 
+	private const Prefix = '@orisai-';
+
 	/** @var array<string, array<string, bool>> by needle, by class */
 	private array $classes = [];
 
-	/** @var array<string, string> */
-	private array $contents = [];
+	/** @var array<string, string|null> by file, its text only when it spells a tag at all */
+	private array $texts = [];
 
+	/**
+	 * @param string $needle a tag or the prefix of tags, starting with @orisai-
+	 */
 	public function mayWrite(ClassReflection $class, string $needle): bool
 	{
 		$name = $class->getName();
@@ -30,10 +36,7 @@ final class TagFiles
 		$this->classes[$needle][$name] = false;
 		$file = $class->getFileName();
 		$parent = $class->getParentClass();
-		$may = ($file !== null && strpos(
-			$this->contents[$file] ??= (string) file_get_contents($file),
-			$needle,
-		) !== false)
+		$may = ($file !== null && $this->spells($file, $needle))
 			|| ($parent !== null && $this->mayWrite($parent, $needle));
 		foreach ($may ? [] : [...array_values($class->getImmediateInterfaces()), ...array_values(
 			$class->getTraits(),
@@ -46,6 +49,18 @@ final class TagFiles
 		}
 
 		return $this->classes[$needle][$name] = $may;
+	}
+
+	private function spells(string $file, string $needle): bool
+	{
+		if (!array_key_exists($file, $this->texts)) {
+			$text = (string) file_get_contents($file);
+			$this->texts[$file] = strpos($text, self::Prefix) !== false ? $text : null;
+		}
+
+		$text = $this->texts[$file];
+
+		return $text !== null && strpos($text, $needle) !== false;
 	}
 
 }
