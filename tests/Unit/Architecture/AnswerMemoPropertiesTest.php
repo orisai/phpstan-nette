@@ -194,7 +194,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				'subclasses' => 'the build\'s concrete subclasses of a template class over its files, dropped when the build ends',
 			],
 			'Latte/Bridge/Tracing/AssignedValueTyper.php' => array_fill_keys(
-				['resolving', 'provisional', 'locals', 'declared'],
+				['resolving', 'provisional', 'assumed', 'locals', 'declared'],
 				self::PER_TRACE,
 			),
 			'Latte/Bridge/Tracing/LatteTraceHooks.php' => array_fill_keys(

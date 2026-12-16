@@ -9,10 +9,13 @@ use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\ParserFactory;
 use PHPStan\Testing\PHPStanTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 
 final class PassedArgumentsTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testTheFlowAnswersABodyAndANameOnce(): void
 	{
