@@ -7,6 +7,7 @@ use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\PagesModule\GuardedP
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\PagesModule\PagePresenter;
 use Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures\ForbiddingPresenter;
 use Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures\LoneOpenPresenter;
+use Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures\OtherParameterPresenter;
 use Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures\SelfLinkPresenter;
 
 final class ActionNotFoundRuleTest extends ActionNotFoundRuleTestCase
@@ -52,6 +53,13 @@ final class ActionNotFoundRuleTest extends ActionNotFoundRuleTestCase
 	{
 		$this->withPages = false;
 		$this->analyse([self::FIXTURES . '/SelfLinkPresenter.php'], []);
+	}
+
+	public function testAPresenterReadingTheActionIsNotJudged(): void
+	{
+		$this->analyse([self::FIXTURES . '/ActionReadLinks.php'], [
+			[self::message('Own:OtherParameter:export', 'export', OtherParameterPresenter::class), 17, self::TIP],
+		]);
 	}
 
 	public function testAPresenterWithSubclassesIsNotJudged(): void

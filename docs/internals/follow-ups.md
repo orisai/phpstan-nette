@@ -139,7 +139,7 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Links
 
-- **An action told apart other than by `$this->action` or `getAction()`** — a lifecycle step answering one action through `getParameter('action')` or the request leaves both arms to the trace, so `actionNotFound` reports a page a step sends — make `TemplateActionPages` open where a traced path reads the action's parameter, or give `NetteModel` the request's `action` parameter.
+- **The action read through the whole `getParameters()`** — `$params = $this->getParameters()` read at `'action'` later, or passed on, leaves both arms to the trace, so `actionNotFound` reports a page a step sends for one action — give `NetteModel` the request's `action` parameter, start at `NetteModel::lifecycleValue()`.
 
 ## Tracing
 

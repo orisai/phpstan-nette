@@ -75,7 +75,8 @@ part outside the analysed paths.
   are not checked.
 - A relative destination or an own signal of a class that may have subclasses is not checked; make the class final or
   use a closed project ([tracing options](README.md#tracing-options)).
-- A step of the lifecycle answering an action it tells apart other than by `$this->action` or `$this->getAction()`
-  (`getParameter('action')`) is taken to render the template for every action.
+- A presenter reading the `action` parameter by name (`getParameter('action')`, `getParameters()['action']`,
+  `ActionKey`) gets no `actionNotFound`. One reading it through the whole `getParameters()` passed on elsewhere is taken
+  to render the template for every action.
 - A custom presenter factory, a presenter overriding `formatActionMethod()`, `formatRenderMethod()` or
   `formatSignalMethod()`, and a loader that fails turn the affected checks off.

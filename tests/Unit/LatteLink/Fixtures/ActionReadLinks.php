@@ -1,0 +1,20 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures;
+
+use Nette\Application\LinkGenerator;
+
+final class ActionReadLinks
+{
+
+	public function links(LinkGenerator $generator): void
+	{
+		$generator->link('Own:ParameterAction:export');
+		$generator->link('Own:ParametersAction:export');
+		$generator->link('Own:RequestAction:export');
+		$generator->link('Own:ActionKey:export');
+		$generator->link('Own:ViewRead:export');
+		$generator->link('Own:OtherParameter:export');
+	}
+
+}

@@ -391,7 +391,12 @@ final class LinkJudge
 			return false;
 		}
 
-		return $this->pages->hasPage($class, $name, $action, $scope) === false;
+		[$readsAction, $files] = $this->reads->readsAction($class);
+		foreach ($files as $file) {
+			$scope->trackFileDependency($file);
+		}
+
+		return !$readsAction && $this->pages->hasPage($class, $name, $action, $scope) === false;
 	}
 
 	/**

@@ -51,7 +51,11 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   `tryCall()`, `sendTemplate()`, `completeTemplate()`, `findTemplateFile()`, the method name formatters), a
   `formatTemplateFiles()` without a formula, and one whose classes or traits lie outside the first-party paths or
   whose first ancestor outside them is not Nette's: the trace does not see their bodies.
-- The trace knows the action from `$this->action` and `getAction()` only.
+- The trace knows the action from `$this->action` and `getAction()`, the view from `$this->view` and `getView()`. A
+  class, parent or trait reading the `action` parameter by name (`ParameterReads::readsAction()`: `'action'` or
+  `ActionKey`/`ACTION_KEY` in `getParameter()` or an offset of `getParameters()`, any receiver) leaves the answer open,
+  its files tracked. A whole `getParameters()` does not: base presenters pass it on, and the check would be off for
+  the whole application.
 
 ## Result cache
 

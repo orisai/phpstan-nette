@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Link\Target;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
@@ -15,6 +16,7 @@ use PHPStan\Reflection\ClassReflection;
 use function array_merge;
 use function array_unique;
 use function array_values;
+use function in_array;
 use function strncmp;
 use function strtolower;
 
@@ -27,7 +29,7 @@ final class ParameterReads
 
 	private Parser $parser;
 
-	/** @var array<string, array{list<string>, bool}> */
+	/** @var array<string, array{list<string>, bool, bool}> */
 	private array $byClass = [];
 
 	public function __construct(Parser $parser)
@@ -44,23 +46,51 @@ final class ParameterReads
 		$names = [];
 		$open = false;
 		$files = [];
-		foreach ($this->hierarchy($class) as $member) {
-			if (strncmp($member->getName(), 'Nette\\', 6) === 0) {
-				continue;
-			}
-
-			$file = $member->getFileName();
-			if ($file === null) {
-				continue;
-			}
-
+		foreach ($this->members($class) as $file => $member) {
 			$files[] = $file;
 			[$memberNames, $memberOpen] = $this->ofClass($member, $file);
 			$names = array_merge($names, $memberNames);
 			$open = $open || $memberOpen;
 		}
 
-		return [$open ? null : array_values(array_unique($names)), array_values(array_unique($files))];
+		return [$open ? null : array_values(array_unique($names)), $files];
+	}
+
+	/**
+	 * Whether the class, its parents or its traits read the action parameter by name: `'action'` or `ActionKey`.
+	 *
+	 * @return array{bool, list<string>} whether they read it; the files the answer rests on
+	 */
+	public function readsAction(ClassReflection $class): array
+	{
+		$reads = false;
+		$files = [];
+		foreach ($this->members($class) as $file => $member) {
+			$files[] = $file;
+			$reads = $reads || $this->ofClass($member, $file)[2];
+		}
+
+		return [$reads, $files];
+	}
+
+	/**
+	 * @return array<string, ClassReflection> by the file declaring each
+	 */
+	private function members(ClassReflection $class): array
+	{
+		$members = [];
+		foreach ($this->hierarchy($class) as $member) {
+			if (strncmp($member->getName(), 'Nette\\', 6) === 0) {
+				continue;
+			}
+
+			$file = $member->getFileName();
+			if ($file !== null) {
+				$members[$file] ??= $member;
+			}
+		}
+
+		return $members;
 	}
 
 	/**
@@ -86,7 +116,7 @@ final class ParameterReads
 	}
 
 	/**
-	 * @return array{list<string>, bool}
+	 * @return array{list<string>, bool, bool} the names, whether a read is open, whether one names the action
 	 */
 	private function ofClass(ClassReflection $class, string $file): array
 	{
@@ -100,11 +130,12 @@ final class ParameterReads
 		$declaration = $finder->findFirst($statements, static fn (Node $node): bool => $node instanceof ClassLike
 			&& strtolower(DeclaredNames::ofClass($node) ?? '') === $key);
 		if (!$declaration instanceof ClassLike) {
-			return $this->byClass[$key] = [[], true]; // @codeCoverageIgnore the file PHPStan reflects a class from declares it
+			return $this->byClass[$key] = [[], true, false]; // @codeCoverageIgnore the file PHPStan reflects a class from declares it
 		}
 
 		$names = [];
 		$open = false;
+		$action = false;
 		$offsetReads = 0;
 		foreach ($finder->findInstanceOf($declaration->stmts, ArrayDimFetch::class) as $fetch) {
 			if (!$fetch->var instanceof MethodCall || !self::named($fetch->var, 'getparameters')) {
@@ -112,6 +143,7 @@ final class ParameterReads
 			}
 
 			$offsetReads++;
+			$action = $action || self::namesAction($fetch->dim);
 			if ($fetch->dim instanceof String_) {
 				$names[] = $fetch->dim->value;
 			} else {
@@ -125,6 +157,7 @@ final class ParameterReads
 				$wholeReads++;
 			} elseif (self::named($call, 'getparameter')) {
 				$argument = $call->getArgs()[0]->value ?? null;
+				$action = $action || self::namesAction($argument);
 				if ($argument instanceof String_) {
 					$names[] = $argument->value;
 				} else {
@@ -133,7 +166,17 @@ final class ParameterReads
 			}
 		}
 
-		return $this->byClass[$key] = [array_values(array_unique($names)), $open || $wholeReads > 0];
+		return $this->byClass[$key] = [array_values(array_unique($names)), $open || $wholeReads > 0, $action];
+	}
+
+	private static function namesAction(?Node $key): bool
+	{
+		return ($key instanceof String_ && $key->value === 'action')
+			|| (
+				$key instanceof ClassConstFetch
+				&& $key->name instanceof Identifier
+				&& in_array($key->name->toString(), ['ActionKey', 'ACTION_KEY'], true)
+			);
 	}
 
 	private static function named(MethodCall $call, string $name): bool
