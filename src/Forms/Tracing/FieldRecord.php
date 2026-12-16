@@ -675,6 +675,8 @@ final class FieldRecord
 			'omitted' => $this->omitted,
 			'written' => $keys($this->written),
 			'writtenUnknown' => $this->writtenUnknown,
+			'filtered' => $keys($this->filtered),
+			'filteredUnknown' => $this->filteredUnknown,
 			'items' => $keys($this->items),
 			'itemsUnknown' => $this->itemsUnknown,
 			'unchecked' => $this->unchecked,

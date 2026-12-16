@@ -6,6 +6,8 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Tracing\FieldRecord;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
+use PHPStan\Type\IntegerType;
+use PHPStan\Type\StringType;
 use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 
@@ -74,6 +76,18 @@ final class FieldRecordTest extends BaseTestCase
 		$joined = $record->joinedWith($record->withWritten(null));
 		self::assertTrue($joined->isWrittenUnknown());
 		self::assertSame([], $joined->getWritten());
+	}
+
+	public function testAFilterARecordDoesNotHoldIsNotCovered(): void
+	{
+		$record = FieldRecord::created(null, null, self::class);
+		$filtered = $record->withFiltered(new IntegerType());
+
+		self::assertTrue($filtered->covers($record));
+		self::assertFalse($record->covers($filtered));
+		self::assertFalse($filtered->covers($record->withFiltered(new StringType())));
+		self::assertFalse($filtered->covers($record->withFiltered(null)));
+		self::assertTrue($record->withFiltered(null)->covers($filtered));
 	}
 
 }
