@@ -115,7 +115,7 @@ final class TracedComponentChildren implements ComponentChildren
 	)
 	{
 		$this->finality = $finality;
-		$this->subclasses = new SubclassUniverse($finality);
+		$this->subclasses = new SubclassUniverse($finality, $summaries);
 		$this->questions = $questions ?? new OpenQuestions();
 		$this->reflectionProvider = $reflectionProvider;
 		$this->store = $store;

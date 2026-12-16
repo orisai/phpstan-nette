@@ -560,6 +560,7 @@ services:
 		class: OriPhpstan\Nette\NetteTracing\SubclassUniverse
 		arguments:
 			finality: @orisai.trace.finality
+			summaries: @orisai.trace.methodSummaries
 		autowired: false
 
 	-

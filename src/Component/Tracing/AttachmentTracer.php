@@ -50,6 +50,8 @@ final class AttachmentTracer
 
 	private MethodSummaries $summaries;
 
+	private ?SubclassUniverse $universe = null;
+
 	private CallResolver $calls;
 
 	private VendorBoundary $boundary;
@@ -418,7 +420,7 @@ final class AttachmentTracer
 	 */
 	public function concreteSubclassesOf(ClassReflection $class, ?array $methods): ?array
 	{
-		$universe = new SubclassUniverse($this->finality);
+		$universe = $this->universe ??= new SubclassUniverse($this->finality, $this->summaries);
 
 		return $methods === null
 			? $universe->concreteSubclassesOf($class)

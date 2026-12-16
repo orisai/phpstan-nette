@@ -2,9 +2,27 @@
 
 namespace OriPhpstan\Nette\NetteTracing;
 
+use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Hierarchy\HierarchyAnswer;
+use OriPhpstan\Trace\Summary\MethodSummaries;
+use PhpParser\Node;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\NodeFinder;
 use PHPStan\Reflection\ClassReflection;
+use function array_key_exists;
+use function array_keys;
+use function array_shift;
+use function assert;
+use function count;
+use function implode;
 use function in_array;
 use function sort;
 use function strtolower;
@@ -18,11 +36,19 @@ use function strtolower;
 final class SubclassUniverse
 {
 
+	private const HELPER_LIMIT = 64;
+
 	private ?Finality $finality;
 
-	public function __construct(?Finality $finality)
+	private ?MethodSummaries $summaries;
+
+	/** @var array<string, list<string>|null> */
+	private array $withHelpers = [];
+
+	public function __construct(?Finality $finality, ?MethodSummaries $summaries = null)
 	{
 		$this->finality = $finality;
+		$this->summaries = $summaries;
 	}
 
 	/**
@@ -77,7 +103,132 @@ final class SubclassUniverse
 	 */
 	public function changingSubclassesOf(ClassReflection $class, array $methods): ?array
 	{
-		return $this->select($class, $methods);
+		return $this->select($class, $this->withCalledHelpers($class, $methods));
+	}
+
+	/**
+	 * The methods and the ones their bodies, as the class resolves them, call on `$this`, transitively, which a subclass
+	 * may override.
+	 *
+	 * @param list<string> $methods lowercase
+	 * @return list<string>|null null where a body is not read or the walk is too long, for every subclass
+	 */
+	private function withCalledHelpers(ClassReflection $class, array $methods): ?array
+	{
+		if ($this->summaries === null) {
+			return $methods;
+		}
+
+		$key = strtolower($class->getName()) . "\0" . implode(',', $methods);
+		if (isset($this->withHelpers[$key]) || array_key_exists($key, $this->withHelpers)) {
+			return $this->withHelpers[$key];
+		}
+
+		$native = $class->getNativeReflection();
+		$result = [];
+		foreach ($methods as $method) {
+			$result[$method] = true;
+		}
+
+		$queue = $methods;
+		$seen = [];
+		while ($queue !== []) {
+			$name = array_shift($queue);
+			if (isset($seen[$name])) {
+				continue;
+			}
+
+			$seen[$name] = true;
+			$called = count($seen) > self::HELPER_LIMIT ? null : $this->calledOnThis($class, $name);
+			if ($called === null) {
+				return $this->withHelpers[$key] = null;
+			}
+
+			foreach ($called as $callee) {
+				$method = $native->getMethod($callee);
+				if (!$method->isPrivate() && !$method->isFinal()) {
+					$result[strtolower($callee)] = true;
+				}
+
+				$queue[] = strtolower($callee);
+			}
+		}
+
+		return $this->withHelpers[$key] = array_keys($result);
+	}
+
+	/**
+	 * The methods of the class the body of one of its methods calls on `$this` or `static`, or names in `[$this, 'name']`.
+	 *
+	 * @return list<string>|null null where the body is not read
+	 */
+	private function calledOnThis(ClassReflection $class, string $name): ?array
+	{
+		$native = $class->getNativeReflection();
+		if (!$native->hasMethod($name)) {
+			return [];
+		}
+
+		$method = $native->getMethod($name);
+		$file = $method->getFileName();
+		$line = $method->getStartLine();
+		if ($method->isAbstract() || $file === false || $line === false) {
+			return [];
+		}
+
+		assert($this->summaries !== null);
+		$node = $this->summaries->methodNode(
+			$file,
+			$line,
+			CallResolver::bodyName($method),
+			$method->getDeclaringClass()->getName(),
+		);
+		if ($node === null) {
+			return null;
+		}
+
+		$called = [];
+		foreach ((new NodeFinder())->find($node->stmts ?? [], static fn (Node $node): bool => true) as $found) {
+			$callee = self::calleeOnThis($found);
+			if ($callee !== null && $native->hasMethod($callee)) {
+				$called[] = $callee;
+			}
+		}
+
+		return $called;
+	}
+
+	private static function calleeOnThis(Node $node): ?string
+	{
+		if (
+			($node instanceof MethodCall || $node instanceof NullsafeMethodCall)
+			&& $node->var instanceof Variable
+			&& $node->var->name === 'this'
+			&& $node->name instanceof Identifier
+		) {
+			return $node->name->toString();
+		}
+
+		if (
+			$node instanceof StaticCall
+			&& $node->class instanceof Name
+			&& $node->class->toLowerString() === 'static'
+			&& $node->name instanceof Identifier
+		) {
+			return $node->name->toString();
+		}
+
+		if (
+			$node instanceof Array_
+			&& count($node->items) === 2
+			&& $node->items[0]->value instanceof Variable
+			&& $node->items[0]->value->name === 'this'
+			&& $node->items[1]->value instanceof String_
+		) {
+			return $node->items[1]->value->value;
+		}
+
+		return null;
 	}
 
 	/**
