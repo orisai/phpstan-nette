@@ -6,6 +6,8 @@ use Closure as PhpClosure;
 use OriPhpstan\Nette\Support\PassedArguments;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Includes\IncludeReach;
+use OriPhpstan\Trace\Facts\Assumptions;
 use OriPhpstan\Trace\Facts\Reason;
 use OriPhpstan\Trace\Facts\Tier;
 use OriPhpstan\Trace\Facts\VariableEffect;
@@ -31,6 +33,7 @@ use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Empty_;
 use PhpParser\Node\Expr\ErrorSuppress;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\Include_;
 use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\List_;
@@ -52,6 +55,7 @@ use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Global_;
@@ -83,6 +87,7 @@ use function array_merge;
 use function array_values;
 use function assert;
 use function count;
+use function in_array;
 use function is_int;
 use function is_string;
 use function ltrim;
@@ -437,6 +442,10 @@ final class AssignedValueTyper
 			return $declared;
 		}
 
+		if ($this->otherwiseBoundAt($variable, $frame, $readSet)) {
+			return null;
+		}
+
 		$node = $frame->getNode();
 		foreach ($node->params as $param) {
 			if ($param->var instanceof Variable && $param->var->name === $variable->name) {
@@ -734,13 +743,99 @@ final class AssignedValueTyper
 			}
 		}
 
-		foreach (self::otherwiseBound($node) as $name) {
-			$locals[$name] = null;
-		}
-
 		$this->locals[$key] = [WeakReference::create($node), $locals];
 
 		return $locals;
+	}
+
+	/**
+	 * Whether a binding assignmentsOf() does not read may be the last write of the local before its read: one of
+	 * otherwiseBound(), where the body's flow does not hold the read.
+	 *
+	 * @param list<string> $readSet
+	 */
+	private function otherwiseBoundAt(Variable $variable, Frame $frame, array &$readSet): bool
+	{
+		$name = $variable->name;
+		assert(is_string($name));
+		$node = $frame->getNode();
+		$effects = VariableEffects::of($node);
+		$flow = $effects->flow();
+		if (!$flow->knows($variable)) {
+			return in_array($name, self::otherwiseBound($node), true);
+		}
+
+		$writes = $flow->reachingWrites($variable, $name, $this->assumptions($effects, $name, $frame, $readSet));
+		if ($writes->getPartial() !== []) {
+			return true;
+		}
+
+		foreach ($writes->getEffects() as $effect) {
+			if (!self::modeled($effect)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * What the calls and includes of the body do to the local where their declarations and files are known: a call
+	 * taking it by value, an include of files that do not write it leave it.
+	 *
+	 * @param list<string> $readSet
+	 */
+	private function assumptions(VariableEffects $effects, string $name, Frame $frame, array &$readSet): Assumptions
+	{
+		$assumptions = $this->arguments->assumptions(
+			$effects,
+			$name,
+			$frame->isFree() ? null : $frame->getLexicalClass(),
+			static function (string $file) use (&$readSet): void {
+				$readSet[] = $file;
+			},
+		);
+		foreach ($effects->effectsOn($name) as $effect) {
+			$include = $effect->getPoint()->getNode();
+			if (!$include instanceof Include_) {
+				continue;
+			}
+
+			$reach = IncludeReach::of(new Expression($include), $frame, $this->summaries);
+			foreach ($reach->getDependencies() as $file) {
+				$readSet[] = $file;
+			}
+
+			if (!$reach->writes($name)) {
+				$assumptions = $assumptions->with($include, $name, Tier::NEVER);
+			}
+		}
+
+		return $assumptions;
+	}
+
+	/**
+	 * Whether assignmentsOf() reads the binding.
+	 */
+	private static function modeled(VariableEffect $effect): bool
+	{
+		$kind = $effect->getKind();
+		$reason = $effect->getReason();
+
+		return $reason->is(Reason::PARAMETER)
+			|| ($kind === VariableEffect::WRITE && (
+				$reason->is(Reason::ASSIGN)
+				|| $reason->is(Reason::LIST)
+				|| $reason->is(Reason::FOREACH)
+				|| $reason->is(Reason::CLOSURE_USE, 'byValue')
+				|| $reason->is(Reason::ARROW_FUNCTION)
+			))
+			|| ($kind === VariableEffect::UPDATE && $reason->is(Reason::ASSIGN_OPERATOR))
+			|| (
+				$kind === VariableEffect::MAY_WRITE
+				&& $effect->getName() !== null
+				&& $reason->is(Reason::BY_REFERENCE)
+			);
 	}
 
 	/**
@@ -764,21 +859,7 @@ final class AssignedValueTyper
 				|| $kind === VariableEffect::STORE
 				|| $kind === VariableEffect::ANNOTATED
 				|| ($kind === VariableEffect::EXPOSED && !$reason->is(Reason::CLOSURE_USE, 'byReference'));
-			$modeled = $reason->is(Reason::PARAMETER)
-				|| ($kind === VariableEffect::WRITE && (
-					$reason->is(Reason::ASSIGN)
-					|| $reason->is(Reason::LIST)
-					|| $reason->is(Reason::FOREACH)
-					|| $reason->is(Reason::CLOSURE_USE, 'byValue')
-					|| $reason->is(Reason::ARROW_FUNCTION)
-				))
-				|| ($kind === VariableEffect::UPDATE && $reason->is(Reason::ASSIGN_OPERATOR))
-				|| (
-					$kind === VariableEffect::MAY_WRITE
-					&& $effect->getName() !== null
-					&& $reason->is(Reason::BY_REFERENCE)
-				);
-			if ($read || $modeled) {
+			if ($read || self::modeled($effect)) {
 				continue;
 			}
 
@@ -923,14 +1004,7 @@ final class AssignedValueTyper
 			return null;
 		}
 
-		$assumptions = $this->arguments->assumptions(
-			$effects,
-			$name,
-			$frame->isFree() ? null : $frame->getLexicalClass(),
-			static function (string $file) use (&$readSet): void {
-				$readSet[] = $file;
-			},
-		);
+		$assumptions = $this->assumptions($effects, $name, $frame, $readSet);
 		foreach ($declarations as [$stmt, $type]) {
 			if (
 				$flow->knows($stmt)

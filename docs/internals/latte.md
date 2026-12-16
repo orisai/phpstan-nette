@@ -1629,9 +1629,11 @@ assertions).
   a template value: the receiver a call goes to, whether a value is a Latte engine, the constant strings naming a
   template a locator renders. A parameter the body reassigns holds what it is assigned too; an inline `@var` applies
   to a read its statement certainly ran before with the local unchanged since; locals are a flow-insensitive union of
-  every binding, a binding it does not read (a `catch`, `++`, `unset()`, `use (&$x)`, a by-reference write it is not
-  handed) makes the local unknown and a write of every variable (`extract()`, `$$`, `eval`, an include) every local,
-  so the union can only make a receiver unknown or wrong where PHPStan narrows.
+  every binding, so the union can only make a receiver unknown or wrong where PHPStan narrows. A binding it does not
+  read (a `catch`, `++`, `unset()`, `use (&$x)`, a by-reference write it is not handed, a reference) and a write of
+  every variable (`extract()`, `$$`, `eval`, an include) make the local unknown only where they may be the last write
+  before the read (the core's reaching writes; anywhere in the body for a read the body's flow does not hold); an
+  include whose files the core's include answers show not writing the local (`IncludeReach::writes()`) leaves it.
 - **A template path held by a local** (`TemplatePathResolver`) is the union of the values of the writes reaching the
   read, when each is a plain `=`; any other write reaching it (`.=`, a `foreach`, `extract()`, an element written)
   leaves the path unknown. A call taking the local by value by its callee's declaration (`file_exists($path)`) is no
