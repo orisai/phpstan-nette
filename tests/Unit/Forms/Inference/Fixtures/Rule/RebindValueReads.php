@@ -145,6 +145,50 @@ final class RebindValueReads
 		echo $values->nope;
 	}
 
+	public function passedByValue(string $dynamic): void
+	{
+		$form = self::open($dynamic);
+		$values = $form->getValues();
+		$this->inspect($values);
+		$this->inspect($form);
+		$form['nope'];
+		echo $values->nope;
+	}
+
+	public function passedByReference(string $dynamic): void
+	{
+		$form = self::open($dynamic);
+		$values = $form->getValues();
+		$this->rebind($values);
+		$form['nope'];
+		echo $values->nope;
+	}
+
+	public function passedToAnUnknownCallee(string $dynamic, object $inspector): void
+	{
+		$form = self::open($dynamic);
+		$values = $form->getValues();
+		$inspector->inspect($values);
+		$form['nope'];
+		echo $values->nope;
+	}
+
+	/**
+	 * @param mixed $value
+	 */
+	public function inspect($value): void
+	{
+	}
+
+	/**
+	 * @param mixed $value
+	 * @param-out mixed $value
+	 */
+	public function rebind(&$value): void
+	{
+		$value = null;
+	}
+
 	public static function mayThrow(): void
 	{
 		throw new RebindValueReadsException();

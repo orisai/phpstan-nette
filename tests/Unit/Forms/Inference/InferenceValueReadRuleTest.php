@@ -70,6 +70,8 @@ final class InferenceValueReadRuleTest extends InferenceRuleTest
 			[$message, 88, $open],
 			[$message, 105, $open],
 			[$message, 145, $open],
+			[$message, 155, $exists],
+			[$message, 173, $open],
 		]);
 	}
 

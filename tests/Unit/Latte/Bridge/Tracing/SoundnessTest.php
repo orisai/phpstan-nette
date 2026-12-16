@@ -66,10 +66,15 @@ final class SoundnessTest extends PHPStanTestCase
 		self::assertSame([
 			$class . '::renderAppended() : ',
 			$class . '::renderAssigned() Soundness/t.latte: ',
+			$class . '::renderChecked() Soundness/t.latte: ',
 			$class . '::renderClosureLocal() Soundness/t.latte: ',
 			$class . '::renderExtracted() : ',
 			$class . '::renderLastPart() : ',
+			$class . '::renderLocated() Soundness/t.latte: ',
 			$class . '::renderLooped() : ',
+			$class . '::renderPassedByReference() : ',
+			$class . '::renderPassedByValue() Soundness/t.latte: ',
+			$class . '::renderPassedToAnUnknownCallee() : ',
 		], $this->described($class));
 	}
 
