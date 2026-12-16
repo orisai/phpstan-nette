@@ -194,6 +194,17 @@ final class UnattachedParentAccessTracingRuleTest extends RuleTestCase
 		);
 	}
 
+	/** The form a call of the chain gives is not traced: the call asking for it is judged alone. */
+	public function testEachCallOfAChainIsJudgedOnItsOwnReceiver(): void
+	{
+		$this->analyse(
+			[self::Fixtures . '/ChainedAccessorAttachment.php'],
+			[
+				[self::certain('getForm'), 13, self::certainTip('getForm(false)')],
+			],
+		);
+	}
+
 	private static function certain(string $accessor): string
 	{
 		return "$accessor() always throws Nette\\InvalidStateException here.";
