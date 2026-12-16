@@ -249,6 +249,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				['handlers', 'files', 'complete', 'values'],
 				self::PER_TRACE,
 			),
+			'NetteTracing/SubclassUniverse.php' => ['withHelpers' => self::INPUT_ONLY],
 		];
 	}
 
