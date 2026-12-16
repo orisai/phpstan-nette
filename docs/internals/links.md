@@ -61,11 +61,12 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
 
 - Latte compiles `{link}` and `n:href` to the control's `link()` and `{plink}` to the presenter's; the eliminator keeps
   them apart as `Helpers::uiLink()` and `Helpers::uiPresenterLink()`.
-- The linking classes of a template link are the template's renderers of `$control` or `$presenter`, as the
-  component–Latte bridge resolves them (the link bridge needs it); each is a reading in its own context (presenter or
-  component), so a finding of a shared template is certain only where every renderer has it.
-- A presenter link of a template no presenter renders (a control's template) is read from an unknown presenter: an
-  absolute destination does not depend on it and is judged; a relative destination and a signal give no finding.
+- The linking classes of a template link are the template's renderers of `$control`, as the component–Latte bridge
+  resolves them (the link bridge needs it); each is a reading in its own context (presenter or component), so a finding
+  of a shared template is certain only where every renderer has it.
+- A presenter link is made by the rendering presenter; where a control renders the template, or no class is known to,
+  by an unknown presenter, even when the control's template declares `$presenter`: an absolute destination does not
+  depend on it and is judged; a relative destination and a signal give no finding.
 - `isLinkCurrent()` and `{ifCurrent}` are presenter links in Nette's `test` mode; `{ifCurrent}` keeps its arguments
   apart from the destination, so they are not judged.
 

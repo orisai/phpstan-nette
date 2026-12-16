@@ -83,6 +83,56 @@ final class TemplateLinksTest extends LatteInvalidationMatrixCase
 		);
 	}
 
+	public function testAPresenterLinkOfAControlIsMadeByItsPresenterNotByTheControl(): void
+	{
+		$this->setParameter('projectType', 'closed');
+		$this->assertScenario(
+			'template-control-presenter-links',
+			[],
+			static function (InvalidationScenario $scenario): void {
+				self::seedLoader($scenario);
+				$scenario->write('ScratchTargetPresenter.php', self::targetSource('int $id'));
+				$scenario->write('ScratchPanelTemplate.php', self::panelTemplateSource());
+				$scenario->write(
+					'ScratchPanel.php',
+					self::renderingControlSource('ScratchPanel', 'panel.latte', 'ScratchPanelTemplate'),
+				);
+				$scenario->write('panel.latte', <<<'LATTE'
+{templateType ScratchPanelTemplate}
+<a href="{plink :Target:show 5}">target</a>
+<a href="{plink :Missing:}">missing</a>
+<a href="{plink nope!}">relative</a>
+
+LATTE);
+				$scenario->write('ScratchBasePresenter.php', self::basePresenterSource());
+				$scenario->write('ScratchHomePresenter.php', self::presenterSource('ScratchHomePresenter', ''));
+				$scenario->write('ScratchShared.php', self::renderingControlSource(
+					'ScratchShared',
+					'page.latte',
+					'Nette\Bridges\ApplicationLatte\DefaultTemplate',
+				));
+				$scenario->write('page.latte', <<<'LATTE'
+<a href="{plink :Missing:}">missing</a>
+<a href="{plink nope!}">relative</a>
+
+LATTE);
+			},
+			[
+				self::UNUSED_TYPE,
+				'ScratchPanelTemplate.php:6 :: shipmonk.deadProperty.neverRead :: Property ScratchPanelTemplate::$presenter is '
+					. 'never read',
+				'ScratchPanelTemplate.php:6 :: shipmonk.deadProperty.neverWritten :: Property '
+					. 'ScratchPanelTemplate::$presenter is never written',
+				"page.latte:1 :: orisai.nette.link.presenterNotFound :: Link destination ':Missing:' names presenter "
+					. "'Missing', but class ScratchMissingPresenter does not exist.",
+				"page.latte:2 :: orisai.nette.link.possiblySignalNotFound :: Link destination 'nope!' names signal 'nope', "
+					. 'but ScratchHomePresenter has no public method handleNope().',
+				"panel.latte:3 :: orisai.nette.link.presenterNotFound :: Link destination ':Missing:' names presenter "
+					. "'Missing', but class ScratchMissingPresenter does not exist.",
+			],
+		);
+	}
+
 	public function testIfCurrentIsJudgedAgainstThePresenters(): void
 	{
 		InstalledVersionsGuard::requireNetteLine('nette/application', '<3.3');
@@ -253,6 +303,46 @@ PHP;
 final class $className extends ScratchBaseWidget
 {
 $members
+}
+
+PHP;
+	}
+
+	private static function panelTemplateSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class ScratchPanelTemplate extends Nette\Bridges\ApplicationLatte\Template
+{
+
+	public Nette\Application\UI\Presenter $presenter;
+
+}
+
+PHP;
+	}
+
+	private static function renderingControlSource(string $className, string $template, string $templateClass): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+final class $className extends Nette\\Application\\UI\\Control
+{
+
+	public function formatTemplateClass(): string
+	{
+		return $templateClass::class;
+	}
+
+	public function render(): void
+	{
+		\$template = \$this->getTemplate();
+		\$template->setFile(__DIR__ . '/$template');
+		\$template->render();
+	}
+
 }
 
 PHP;

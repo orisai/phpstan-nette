@@ -31,12 +31,12 @@ use function in_array;
 final class TemplateLinkRule implements Rule
 {
 
-	/** The helper each link tag is compiled to, with the template variable of its linking object. */
+	/** The helper each link tag is compiled to, with whether the presenter makes the link instead of the renderer. */
 	private const HELPERS = [
-		'uilink' => 'control',
-		'uipresenterlink' => 'presenter',
-		'presenterislinkcurrent' => 'presenter',
-		'uiislinkcurrent' => 'presenter',
+		'uilink' => false,
+		'uipresenterlink' => true,
+		'presenterislinkcurrent' => true,
+		'uiislinkcurrent' => true,
 	];
 
 	/** The helpers of `isLinkCurrent()` and `{ifCurrent}`, which only compare the link with the current request. */
@@ -86,9 +86,9 @@ final class TemplateLinkRule implements Rule
 		}
 
 		$helper = $node->name->toLowerString();
-		$variable = self::HELPERS[$helper] ?? null;
+		$ofPresenter = self::HELPERS[$helper] ?? null;
 		$arguments = array_values($node->getArgs());
-		if ($variable === null || $arguments === []) {
+		if ($ofPresenter === null || $arguments === []) {
 			return [];
 		}
 
@@ -102,15 +102,19 @@ final class TemplateLinkRule implements Rule
 		}
 
 		$readers = [];
-		foreach ($this->renderers->classesOf($scope, $variable) as $class) {
+		foreach ($this->renderers->classesOf($scope, 'control') as $class) {
 			$reflection = $this->reflectionProvider->getClass($class);
-			$readers[] = [$reflection->is(
-				Presenter::class,
-			) ? LinkContext::PRESENTER : LinkContext::COMPONENT, $reflection];
+			if ($reflection->is(Presenter::class)) {
+				$readers[$class] = [LinkContext::PRESENTER, $reflection];
+			} elseif ($ofPresenter) {
+				$readers[''] = [LinkContext::PRESENTER, null];
+			} else {
+				$readers[$class] = [LinkContext::COMPONENT, $reflection];
+			}
 		}
 
 		if ($readers === []) {
-			if ($variable !== 'presenter') {
+			if (!$ofPresenter) {
 				return [];
 			}
 
@@ -119,7 +123,7 @@ final class TemplateLinkRule implements Rule
 
 		return $this->readings->judge(
 			$node,
-			$readers,
+			array_values($readers),
 			$destinations,
 			$helper === 'uiislinkcurrent' ? LinkArguments::open() : LinkArgumentReader::component($arguments, $scope),
 			in_array($helper, self::TESTS, true),
