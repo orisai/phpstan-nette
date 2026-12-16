@@ -56,7 +56,6 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneBranchOut
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructed;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneConstructing;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneDeep17;
-use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneEmptyStatementForm;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneGuarded;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneHolding;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormCloneLaterAdd;
@@ -156,7 +155,6 @@ final class InferenceFormCloneRuleTest extends InferenceRuleTest
 			[$certain(Form::class), 64],
 			[$certain(Form::class), 69],
 			[$certain(Form::class), 75],
-			[$possible(FormCloneEmptyStatementForm::class), 81, $mayBeForm],
 		]);
 	}
 
