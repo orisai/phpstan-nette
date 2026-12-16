@@ -28,6 +28,7 @@ use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
 use OriPhpstan\Nette\Support\DeclaredNames;
+use OriPhpstan\Nette\Support\PassedArguments;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -50,6 +51,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\ErrorType;
@@ -111,14 +113,18 @@ final class ContainerModel
 
 	private ?string $currentFile = null;
 
+	private PassedArguments $passedArguments;
+
 	public function __construct(
 		Parser $parser,
 		FormShapeCache $cache,
 		ControlAnnotationValueTypeReader $catalogReader,
 		FormShapes $shapes,
-		OpenQuestions $questions
+		OpenQuestions $questions,
+		ReflectionProvider $reflectionProvider
 	)
 	{
+		$this->passedArguments = new PassedArguments($reflectionProvider);
 		$this->shapes = $shapes;
 		$this->questions = $questions;
 		$this->parser = $parser;
@@ -1226,6 +1232,11 @@ final class ContainerModel
 	public function fileStatements(Scope $scope): array
 	{
 		return $this->parser->parseFile($scope->getFile());
+	}
+
+	public function getPassedArguments(): PassedArguments
+	{
+		return $this->passedArguments;
 	}
 
 	public function enclosingFunctionAt(Expr $at, Scope $scope): ?FunctionLike

@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Component;
 
 use OriPhpstan\Nette\Forms\Shape\FormShape;
+use OriPhpstan\Trace\Facts\Assumptions;
 use OriPhpstan\Trace\Facts\Reason;
 use OriPhpstan\Trace\Facts\Tier;
 use OriPhpstan\Trace\Facts\VariableEffect;
@@ -140,7 +141,11 @@ final class ValuesOrigin
 			return null;
 		}
 
-		$writes = $body->flow()->reachingWrites($read, $variable->name);
+		$writes = $body->flow()->reachingWrites(
+			$read,
+			$variable->name,
+			self::assumptions($model, $body, $variable->name, $scope),
+		);
 
 		return $writes->getPartial() === [] && $writes->getUndefined() === Tier::NEVER ? $writes->getEffects() : null;
 	}
@@ -180,7 +185,15 @@ final class ValuesOrigin
 		}
 
 		$chain = $root !== $expr;
-		if ($flow->changedBetween($from, $to, $root->name, $chain) !== Tier::NEVER) {
+		if (
+			$flow->changedBetween(
+				$from,
+				$to,
+				$root->name,
+				$chain,
+				self::assumptions($model, $body, $root->name, $scope),
+			) !== Tier::NEVER
+		) {
 			return false;
 		}
 
@@ -198,6 +211,22 @@ final class ValuesOrigin
 		}
 
 		return true;
+	}
+
+	private static function assumptions(
+		ContainerModel $model,
+		VariableEffects $body,
+		string $name,
+		Scope $scope
+	): Assumptions
+	{
+		return $model->getPassedArguments()->assumptions(
+			$body,
+			$name,
+			$scope->getClassReflection(),
+			static function (): void {
+			},
+		);
 	}
 
 	/**

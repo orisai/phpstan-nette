@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use Closure as PhpClosure;
+use OriPhpstan\Nette\Support\PassedArguments;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Facts\Reason;
@@ -128,6 +129,8 @@ final class AssignedValueTyper
 
 	private ReflectionProvider $reflectionProvider;
 
+	private PassedArguments $arguments;
+
 	private TemplateRecognizer $recognizer;
 
 	private CallResolver $calls;
@@ -160,6 +163,7 @@ final class AssignedValueTyper
 		$this->summaries = $summaries;
 		$this->fileTypeMapper = $fileTypeMapper;
 		$this->reflectionProvider = $reflectionProvider;
+		$this->arguments = new PassedArguments($reflectionProvider);
 		$this->recognizer = $recognizer;
 		$this->calls = $calls;
 		$this->isFirstParty = $isFirstParty;
@@ -428,7 +432,7 @@ final class AssignedValueTyper
 			return $frame->isFree() ? null : new ObjectType($frame->getEntryClass()->getName());
 		}
 
-		$declared = $this->declaredAt($variable, $frame);
+		$declared = $this->declaredAt($variable, $frame, $readSet);
 		if ($declared !== null) {
 			return $declared;
 		}
@@ -901,8 +905,10 @@ final class AssignedValueTyper
 	/**
 	 * The type an inline `@var` declares for the local where it is read: of a statement that ran on every path to the
 	 * read, the local not changed since.
+	 *
+	 * @param list<string> $readSet
 	 */
-	private function declaredAt(Variable $variable, Frame $frame): ?Type
+	private function declaredAt(Variable $variable, Frame $frame, array &$readSet): ?Type
 	{
 		$name = $variable->name;
 		assert(is_string($name));
@@ -911,16 +917,25 @@ final class AssignedValueTyper
 			return null;
 		}
 
-		$flow = VariableEffects::of($frame->getNode())->flow();
+		$effects = VariableEffects::of($frame->getNode());
+		$flow = $effects->flow();
 		if (!$flow->knows($variable)) {
 			return null;
 		}
 
+		$assumptions = $this->arguments->assumptions(
+			$effects,
+			$name,
+			$frame->isFree() ? null : $frame->getLexicalClass(),
+			static function (string $file) use (&$readSet): void {
+				$readSet[] = $file;
+			},
+		);
 		foreach ($declarations as [$stmt, $type]) {
 			if (
 				$flow->knows($stmt)
 				&& $flow->ranBefore($stmt, $variable) === Tier::CERTAIN
-				&& $flow->changedBetween($stmt, $variable, $name) === Tier::NEVER
+				&& $flow->changedBetween($stmt, $variable, $name, false, $assumptions) === Tier::NEVER
 			) {
 				return $type;
 			}

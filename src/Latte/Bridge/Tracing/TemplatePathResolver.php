@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 
 use Nette\Utils\Strings;
+use OriPhpstan\Nette\Support\PassedArguments;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Facts\Reason;
@@ -76,6 +77,8 @@ final class TemplatePathResolver
 
 	private ReflectionProvider $reflectionProvider;
 
+	private PassedArguments $arguments;
+
 	private MethodSummaries $summaries;
 
 	private CallResolver $calls;
@@ -88,6 +91,7 @@ final class TemplatePathResolver
 		$this->reflectionProvider = $reflectionProvider;
 		$this->summaries = $summaries;
 		$this->calls = $calls;
+		$this->arguments = new PassedArguments($reflectionProvider);
 	}
 
 	/**
@@ -233,7 +237,7 @@ final class TemplatePathResolver
 		}
 
 		if ($expr instanceof Variable && is_string($expr->name)) {
-			$values = $this->assignedValues($node, $expr);
+			$values = $this->assignedValues($node, $expr, $lexicalClass);
 			if ($values === null) {
 				return [null];
 			}
@@ -370,7 +374,7 @@ final class TemplatePathResolver
 		}
 
 		$parts = [];
-		foreach ($this->assignedValues($node, $argument) ?? [] as $value) {
+		foreach ($this->assignedValues($node, $argument, $lexicalClass) ?? [] as $value) {
 			$separator = $value instanceof FuncCall && $value->name instanceof Name
 				&& strtolower($value->name->toString()) === 'explode'
 				? $value->getArgs()[0]->value ?? null
@@ -583,14 +587,22 @@ final class TemplatePathResolver
 	 * @param Node\Stmt\ClassMethod|Node\Stmt\Function_|Closure|ArrowFunction $node
 	 * @return list<Expr>|null
 	 */
-	private function assignedValues($node, Variable $variable): ?array
+	private function assignedValues($node, Variable $variable, ClassReflection $lexicalClass): ?array
 	{
-		$flow = VariableEffects::of($node)->flow();
+		$effects = VariableEffects::of($node);
+		$flow = $effects->flow();
 		if (!is_string($variable->name) || !$flow->knows($variable)) {
 			return null;
 		}
 
-		$writes = $flow->reachingWrites($variable, $variable->name, null, true);
+		$writes = $flow->reachingWrites(
+			$variable,
+			$variable->name,
+			$this->arguments->assumptions($effects, $variable->name, $lexicalClass, function (string $file): void {
+				$this->readSet[] = $file;
+			}),
+			true,
+		);
 		if ($writes->getPartial() !== [] || $writes->getUndefined() !== Tier::NEVER) {
 			return null;
 		}
