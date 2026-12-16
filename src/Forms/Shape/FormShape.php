@@ -507,14 +507,16 @@ final class FormShape
 
 		$thisClass = (new ObjectType(ltrim($this->className, '\\')))->getClassReflection();
 		$thatClass = (new ObjectType(ltrim($other, '\\')))->getClassReflection();
-		if (
-			$thisClass === null
-			|| $thatClass === null
-			|| $thisClass->getName() === $thatClass->getName()
-			|| $thisClass->isSubclassOfClass($thatClass)
-			|| $thatClass->isSubclassOfClass($thisClass)
-		) {
+		if ($thisClass === null || $thatClass === null || $thisClass->getName() === $thatClass->getName()) {
 			return $this->mergeClassName($other);
+		}
+
+		if ($thisClass->isSubclassOfClass($thatClass)) {
+			return $thatClass->getName();
+		}
+
+		if ($thatClass->isSubclassOfClass($thisClass)) {
+			return $thisClass->getName();
 		}
 
 		foreach ($thisClass->getParents() as $parent) {
