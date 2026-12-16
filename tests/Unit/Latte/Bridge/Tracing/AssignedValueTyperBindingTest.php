@@ -7,7 +7,6 @@ use OriPhpstan\Nette\Latte\Bridge\Tracing\AssignedValueTyper;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Dispatch\CallResolver;
-use OriPhpstan\Trace\Includes\IncludeResolvers;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
@@ -20,7 +19,6 @@ use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\VerbosityLevel;
 use ReflectionMethod;
-use Tests\OriPhpstan\Nette\Integration\Tracing\Includes\FixtureIncludeResolver;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Bound\BoundLocals;
 use function assert;
@@ -32,6 +30,14 @@ final class AssignedValueTyperBindingTest extends PHPStanTestCase
 	use VersionGroupGate;
 
 	private const File = __DIR__ . '/../Fixtures/Bound/BoundLocals.php';
+
+	/**
+	 * @return list<string>
+	 */
+	public static function getAdditionalConfigFiles(): array
+	{
+		return [__DIR__ . '/binding-includes.neon'];
+	}
 
 	/**
 	 * @return iterable<string, array{string, string}>
@@ -55,7 +61,10 @@ final class AssignedValueTyperBindingTest extends PHPStanTestCase
 	/**
 	 * @dataProvider provideBodies
 	 */
-	public function testABindingTheTyperDoesNotReadMattersOnlyBetweenTheWriteAndTheRead(string $method, string $type): void
+	public function testABindingTheTyperDoesNotReadMattersOnlyBetweenTheWriteAndTheRead(
+		string $method,
+		string $type
+	): void
 	{
 		self::assertSame($type, $this->typed($method));
 	}
@@ -65,13 +74,8 @@ final class AssignedValueTyperBindingTest extends PHPStanTestCase
 		$reflectionProvider = self::createReflectionProvider();
 		$parser = self::getContainer()->getService('currentPhpVersionRichParser');
 		assert($parser instanceof Parser);
-		$summaries = new MethodSummaries(
-			$parser,
-			null,
-			[],
-			null,
-			new IncludeResolvers([new FixtureIncludeResolver()]),
-		);
+		$summaries = self::getContainer()->getService('orisai.trace.methodSummaries');
+		assert($summaries instanceof MethodSummaries);
 		$typer = new AssignedValueTyper(
 			$reflectionProvider,
 			new TemplateRecognizer(
