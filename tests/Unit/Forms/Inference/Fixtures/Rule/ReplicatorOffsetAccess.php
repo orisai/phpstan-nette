@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 
+use Kdyby\Replicator\Container as Replicator;
+use Nette\Forms\Container;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
 
@@ -40,6 +42,34 @@ final class ReplicatorOffsetAccess
 	{
 		$arr = [1, 2, 3];
 		$arr[5];
+	}
+
+	public function constructedReplicator(): void
+	{
+		$rows = new Replicator(static function (Container $row): void {
+			$row->addText('x');
+		});
+		$rows[0];
+	}
+
+	public function attachedReplicator(): void
+	{
+		$form = new AppForm();
+		$rows = new Replicator(static function (Container $row): void {
+			$row->addText('x');
+		});
+		$form['rows'] = $rows;
+		$rows[0];
+	}
+
+	public function containerThatMayBeAReplicator(Container $container): void
+	{
+		$container[0];
+	}
+
+	public function formIsNoReplicator(AppForm $form): void
+	{
+		$form[0];
 	}
 
 }
