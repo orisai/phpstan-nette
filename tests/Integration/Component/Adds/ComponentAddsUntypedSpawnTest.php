@@ -743,10 +743,119 @@ PHP;
 	}
 
 	/**
+	 * A constructor's untyped parameter is what its calls pass in a project, passed on to another constructor too; in a
+	 * library any caller may pass a container.
+	 */
+	public function testAConstructorsUntypedParameterIsWhatItsCallsPass(): void
+	{
+		$this->project->writeCalls('src/calls.php', ['HopCaller' => ['run']]);
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+		$this->project->write('src/HopPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class HopPresenter extends Nette\Application\UI\Presenter
+{
+
+	public function actionDefault(): void
+	{
+		$this['one']->getName();
+		$this['two']->getName();
+		$this['none']->getName();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/OneHop.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class OneHop
+{
+
+	public function __construct($parent)
+	{
+		$parent['one'] = new Nette\Application\UI\Control();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/FirstHop.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class FirstHop
+{
+
+	public function __construct($parent)
+	{
+		new SecondHop($parent);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/SecondHop.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class SecondHop
+{
+
+	public function __construct($parent)
+	{
+		$parent['two'] = new Nette\Application\UI\Control();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/HopCaller.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class HopCaller
+{
+
+	public function run(HopPresenter $presenter): void
+	{
+		new OneHop($presenter);
+		new FirstHop($presenter);
+	}
+
+}
+
+PHP);
+
+		$possibly = static fn (int $line, string $name, string $adder): string => sprintf(
+			"HopPresenter.php:%d Component '%s' may not exist on HopPresenter. | The container may hold children the"
+				. " analysis does not name: %s::__construct() adds it. Check isset(\$container['%s']) before reading it.",
+			$line,
+			$name,
+			$adder,
+			$name,
+		);
+		$none = "HopPresenter.php:10 Component 'none' does not exist on HopPresenter. | No path holds it here, and"
+			. ' HopPresenter declares no createComponentNone().';
+		$expected = [$possibly(8, 'one', 'OneHop'), $possibly(9, 'two', 'SecondHop'), $none];
+		self::assertSame($expected, $this->findings([]));
+		self::assertSame($expected, $this->findings([], 'open'));
+		$this->project->writeCalls('src/calls.php', ['HopCaller' => []]);
+		self::assertSame($expected, $this->findings([], 'open'));
+	}
+
+	/**
 	 * @param list<string> $only
+	 * @param 'open'|'closed' $projectType
 	 * @return list<string>
 	 */
-	private function findings(array $only): array
+	private function findings(array $only, string $projectType = 'closed'): array
 	{
 		$result = $this->project->analyse(
 			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
@@ -755,7 +864,7 @@ PHP;
 					$this->project->path('src/autoload.php'),
 				],
 				'excludePaths' => [$this->project->path('src/autoload.php')],
-				'projectType' => 'closed',
+				'projectType' => $projectType,
 			],
 			['src'],
 			[],
