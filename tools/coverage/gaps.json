@@ -4733,14 +4733,6 @@
 			"at": "src/Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php:875-875"
 		},
 		{
-			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\UseClassResolver::resolved#e3eefefd9e",
-			"class": "missing-test",
-			"reason": "A receiver given as Class::method whose class is unknown or has no native method of that name, expected unknown; a TemplateProperties*SpawnTest scenario",
-			"effort": "S",
-			"priority": 3,
-			"at": "src/Latte/Bridge/TemplateProperties/UseClassResolver.php:42-44"
-		},
-		{
 			"key": "OriPhpstan\\Nette\\Latte\\Bridge\\TemplateProperties\\TemplatePropertyJudge::unattachedRenders#ea2c6b5cf1",
 			"class": "missing-test",
 			"reason": "An unattached render whose rejudged renderer has no missing properties, expected no unattached findings; a TemplateProperties*SpawnTest scenario",
