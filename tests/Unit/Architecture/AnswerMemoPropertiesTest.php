@@ -128,7 +128,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				self::PER_TRACE,
 			),
 			'Forms/Tracing/FieldRecord.php' => array_fill_keys(
-				['factories', 'written', 'items', 'rules', 'enums', 'variables', 'clicks', 'handlers', 'calls', 'someCalls'],
+				['factories', 'written', 'filtered', 'items', 'rules', 'enums', 'variables', 'clicks', 'handlers', 'calls', 'someCalls'],
 				'a value of the forms domain\'s state',
 			),
 			'Forms/Tracing/FiredHandlerArguments.php' => array_fill_keys(['arguments', 'readFiles'], self::PER_TRACE),
