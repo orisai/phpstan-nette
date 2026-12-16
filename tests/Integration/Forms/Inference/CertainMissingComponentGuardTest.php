@@ -163,6 +163,7 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:67' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Rule/UnknownAccess.php:79' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Type/CallResultOffset.php:34' => self::TRACED,
+		'Unit/Forms/Inference/Fixtures/Type/ChainedCallResults.php:18' => self::TRACED,
 		'Unit/Forms/Inference/Fixtures/Type/ComponentTypesOnlyOffset.php:70' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Type/ComponentTypesOnlyOffset.php:78' => self::BUILDER,
 		'Unit/Forms/Inference/Fixtures/Type/Offset.php:156' => self::BUILDER,
