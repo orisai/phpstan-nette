@@ -7,10 +7,12 @@ use Nette\Bridges\ApplicationDI\ApplicationExtension;
 use Nette\Bridges\ApplicationDI\RoutingExtension;
 use Nette\Bridges\HttpDI\HttpExtension;
 use Nette\DI\Compiler;
+use Nette\DI\Container;
 use Nette\DI\ContainerLoader;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\SourcePresenter;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
+use function assert;
 use function var_export;
 
 /**
@@ -43,11 +45,17 @@ final class InvalidLinkModeConfigurationParityTest extends LinkParityTestCase
 			},
 			['link-invalid-mode', var_export([$debugMode, $silentLinks], true), VendorDirectory::name()],
 		);
-		$container = new $class();
-		$presenter = $container->createService('presenter');
+		$presenter = self::container(new $class())->createService('presenter');
 		self::assertInstanceOf(SourcePresenter::class, $presenter);
 
 		self::assertSame($expected, $presenter->invalidLinkMode);
+	}
+
+	private static function container(object $container): Container
+	{
+		assert($container instanceof Container);
+
+		return $container;
 	}
 
 }
