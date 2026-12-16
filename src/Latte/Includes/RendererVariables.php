@@ -15,8 +15,8 @@ use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextSelection;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
-use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWrites;
 use OriPhpstan\Nette\Latte\Bridge\TemplateParameterJoin;
+use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWrites;
 use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\PhpDoc\TypeStringResolver;
@@ -35,8 +35,7 @@ use const SORT_STRING;
 
 /**
  * The template variables PHP code assigns before rendering a template, read off the renders of every renderer
- * reaching it directly or through an includer; a variable some renders do not assign, or only code outside the render
- * paths writes on a renderer's template, is possibly undefined.
+ * reaching it directly or through an includer; a variable some renders do not assign is possibly undefined.
  *
  * @phpstan-type Resolved array{vars: array<string, string>, maybe: array<string, string>, late: array<string, string>, open: string|null}
  * @phpstan-type CallerCheck array{site: string, caller: string, method: string, vars: array<string, string|null>}
@@ -484,7 +483,9 @@ final class RendererVariables
 	private function withOutsideWrites(array $resolved, array $contexts): array
 	{
 		foreach ($contexts as [$className]) {
-			foreach ($className === '' ? [] : $this->outsideWrites->writesOnto($className) as $name => [$owner, $site]) {
+			foreach ($className === '' ? [] : $this->outsideWrites->writesOnto(
+				$className,
+			) as $name => [$owner, $site]) {
 				if (isset($resolved['vars'][$name]) || in_array($name, self::RESERVED, true)) {
 					continue;
 				}

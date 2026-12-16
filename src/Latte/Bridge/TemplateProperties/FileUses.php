@@ -15,6 +15,7 @@ use function in_array;
 use function is_array;
 use function is_string;
 use function ltrim;
+use function preg_match;
 use function preg_match_all;
 use function spl_object_id;
 use function strncmp;
@@ -25,8 +26,7 @@ use const PREG_SET_ORDER;
 
 /**
  * What one first-party file outside the render paths does with objects of the classes it names: the classes it creates
- * and exposes, and each use of a value with its receiver classes as far as the file declares them, `?` when it does not;
- * a template's use names the classes of the object owning it, none for the own template.
+ * and exposes, and each use of a value with its receiver classes as far as the file declares them, `?` when it does not.
  *
  * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>, flow: 'attached'|'fresh'|'open'|null, fresh: string|null, owners: list<string>}
  * @phpstan-type Creation array{kind: 'new'|'class'|'static', class: string, line: int, inClass: string|null, method: string|null}
@@ -321,7 +321,10 @@ final class FileUses
 
 				if (in_array(self::TEMPLATE, $classes, true)) {
 					$owners = self::OWNERS . $node->var->name;
-					$variables[$owners] = self::union($variables[$owners] ?? [], $this->templateOwners($node->expr, $variables));
+					$variables[$owners] = self::union(
+						$variables[$owners] ?? [],
+						$this->templateOwners($node->expr, $variables),
+					);
 				}
 			}
 
@@ -524,9 +527,42 @@ final class FileUses
 			return [self::UNKNOWN];
 		}
 
-		$owners = in_array($name, self::TEMPLATE_GETTERS, true) ? $this->classesOf($node->var, $variables) : [];
+		$owners = [];
+		if (in_array($name, self::TEMPLATE_GETTERS, true)) {
+			$component = self::ownComponentName($node->var);
+			$owners = $component === null
+				? $this->classesOf($node->var, $variables)
+				: $this->methodReturns['createcomponent' . strtolower($component)] ?? [];
+		}
 
 		return $owners === [] ? [self::UNKNOWN] : $owners;
+	}
+
+	/**
+	 * The name of a component `$this['name']` or `$this->getComponent('name')` reads of the class's own, null for
+	 * another value.
+	 */
+	private static function ownComponentName(Expr $node): ?string
+	{
+		$name = null;
+		if ($node instanceof Expr\ArrayDimFetch && $node->dim instanceof Node\Scalar\String_) {
+			$name = $node->dim->value;
+		} elseif (
+			$node instanceof Expr\MethodCall
+			&& $node->name instanceof Identifier
+			&& $node->name->toLowerString() === 'getcomponent'
+			&& ($node->args[0] ?? null) instanceof Node\Arg
+			&& $node->args[0]->value instanceof Node\Scalar\String_
+		) {
+			$name = $node->args[0]->value->value;
+		}
+
+		return $name !== null
+			&& preg_match('~^\\w+$~', $name) === 1
+			&& $node->var instanceof Expr\Variable
+			&& $node->var->name === 'this'
+			? $name
+			: null;
 	}
 
 	private static function handsOn(Expr\Variable $self, Node $parent): bool

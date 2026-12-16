@@ -89,11 +89,19 @@ final class Host
 		$own->viaOwn = 1;
 		$created = $this->createTemplate();
 		$created->viaCreated = 1;
+		$this['child']->template->viaComponent = 1;
+		$this->getComponent('child')->template->viaGetComponent = 1;
+		$this['other']->template->viaUndeclared = 1;
 		$handler = function () use ($template, $any): void {
 			$template->inClosure = 1;
 			$inner = $any->template;
 			$inner->viaAny = 1;
 		};
+	}
+
+	protected function createComponentChild(): Child
+	{
+		return new Child();
 	}
 
 	public function createTemplate(): object
@@ -131,6 +139,9 @@ PHP);
 				'local' => ['app\\child'],
 				'viaOwn' => [],
 				'viaCreated' => [],
+				'viaComponent' => ['app\\child'],
+				'viaGetComponent' => ['app\\child'],
+				'viaUndeclared' => [FileUses::UNKNOWN],
 				'inClosure' => ['app\\child'],
 				'viaAny' => [FileUses::UNKNOWN],
 				'viaParent' => [],

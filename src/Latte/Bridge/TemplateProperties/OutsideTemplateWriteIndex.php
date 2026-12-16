@@ -19,9 +19,8 @@ use function strtolower;
 use const SORT_STRING;
 
 /**
- * Reads every first-party file for the variables it writes on the template of an object other than `$this`, and gives
- * them to each renderer the object may be: of the class of the value written through or a subclass. A value of no
- * known class is given to none.
+ * Reads first-party files for the variables they write on another object's template, given to each renderer class the
+ * object may be: the class of the value written through or a subclass, none for a value of no known class.
  */
 final class OutsideTemplateWriteIndex
 {

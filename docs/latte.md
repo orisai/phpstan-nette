@@ -136,6 +136,11 @@ public function actionDetail(int $id): void
   so are its filters, functions and tags.
 - A callback handed to a call may run there, later or never: what it assigns is possibly defined. A SmartObject event
   the renderer calls runs the handlers its own class appends.
+- What other code writes on the template of a control or presenter (`$child->template->x = …` in a component factory,
+  a service filling a control it is given) is possibly defined in the templates that class renders, naming the write.
+  The object must be of a known class (a typed parameter, property or local, an object you create, `$this['child']`
+  where `createComponentChild()` declares its return type); a write through a value of no known class (an untyped
+  parameter, a template passed in) is not counted.
 - A class rendering through a Latte engine of its own (a mailer, a PDF builder) is a renderer too: its render's
   parameters are the variables, the engine's filters count. A partly literal file path (`__DIR__ . '/pdf/' . $type .
   '.latte'`) links every existing template it matches (up to 64) as possibly rendered.

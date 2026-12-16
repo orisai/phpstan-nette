@@ -54,7 +54,6 @@ use function sha1;
 use function sort;
 use function sprintf;
 use function strncmp;
-use function strpos;
 use function strrpos;
 use function strtolower;
 use function substr;
@@ -1821,7 +1820,10 @@ final class TemplatePropertyJudge
 				}
 
 				foreach ($uses->uses() as $use) {
-					if ($use['kind'] === 'attach' || !in_array($lower, $this->useClasses->resolved($use['classes']), true)) {
+					if (
+						$use['kind'] === 'attach'
+						|| !in_array($lower, $this->useClasses->resolved($use['classes']), true)
+					) {
 						continue;
 					}
 

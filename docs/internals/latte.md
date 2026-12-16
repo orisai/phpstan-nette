@@ -1499,6 +1499,24 @@ whose parameters stay on the object for later renders, as `Template::render()` c
 child before the render and possibly defined where the read is conditional; every factory also runs in the signal step
 (which creates the child a signal goes to), so what a factory sets is possibly defined on every path.
 
+**Writes from outside the render paths.** A renderer's contexts come from its own lifecycle; what code of another
+class or a script writes on an object's template (`$child->template->x = …` in a parent's factory, a service filling a
+control it is given) is no step of them. `OutsideTemplateWriteIndex` reads every first-party file (not test code)
+mentioning `template` or `getTemplate` at the end of the discovery build, through `FileUses`: a write's `owners` are
+the classes of the object whose `template` property or `getTemplate()` gives the template (a local keeps what it was
+assigned from; `$this['name']` and `$this->getComponent('name')` the return type `createComponentName()` of the same
+class declares), none for `$this`'s own and a created template (`createTemplate()`), which the trace follows, `?` for a
+value of no known class. Each write goes to every render-side class of the build that is the owner class or a
+subclass of it (a first-party or a framework base class included) and is stored per renderer class
+(`OutsideTemplateWrites`, `outside-template-writes.ser` beside the discovery store, keyed by the token digests, the
+test-code exclusion of each file and the renderer classes). `RendererVariables` adds a variable such a write names and
+no render of the template assigns as possibly defined (`mixed`), with the tip `It is assigned on a template of X in
+path/File.php:N, outside the render paths the analysis follows.` A variable a render assigns keeps its answer: the
+write may run after the render or never. A write through a value of no known class (`?`) is given to no renderer, so
+it does not make every template's variable of that name possible (follow-ups). Pinned by
+`VariablesOutsideTheRenderSpawnTest` (a parent's factory, a sibling, a base class, a factory writing another variable,
+the parent's own template) and `OutsideTemplateWritesInvalidationTest`.
+
 **The renderer's template property.** The tracing core keeps `$this`'s fields, except a field whose read the Latte
 domain answers (the core's `Values::isNamed()`): the own template (`$this->template`, `TemplateTraceState::OWN`) and
 an engine property (`engine:property:<name>`), each one object in every method of the class, so what one way in
@@ -1722,7 +1740,10 @@ another action renders the template without it; the fix is an existence check.
 **Invalidation.** Messages name classes and methods, never lines, and the template tracks the facts without sites, so
 a line shift re-analyses only the renderer; types and reasons are part of the siteless facts, so a changed assignment,
 path or type source re-analyses the template (`RendererVariablesInvalidationTest`;
-`RendererVariablesWorkerAgreementTest` a single process against spawned workers).
+`RendererVariablesWorkerAgreementTest` a single process against spawned workers). The writes from outside the render
+paths name their site: a template tracks `OutsideTemplateWritesValueExtension` per renderer class of its component, the
+variables and sites given to that class, so a write added, removed or renamed, and a line shift above it, re-analyse
+the writing file and the templates of the classes it writes to (`OutsideTemplateWritesInvalidationTest`).
 
 **Creating a template.** A new analysed file makes PHPStan re-analyse every file with an error (an ignored one and a
 collected-data rule's included), since it may declare a symbol one of them misses. The generated classes — a compiled
@@ -2261,7 +2282,7 @@ reflection provider would leave the early load to the container loaders only.
 
 ## Known limitations
 
-Each misses findings or degrades to possibly; none invents a certain finding. Latte 3 compile limitations (textual
+Each misses findings or degrades to possibly; none invents a certain finding, unless the entry says so. Latte 3 compile limitations (textual
 pairing of unknown tags, the `getFile()` origin check, unmodelled sandbox policies) are in
 [latte-versions.md](latte-versions.md#known-limitations).
 
@@ -2403,8 +2424,11 @@ properties*); otherwise the gap stays.
 - **Callback renders are not entries**: callables writing the template other than the handlers of an event Nette fires
   in the lifecycle (`onStartup`, `onRender`, `onShutdown`, a control's `onAnchor`) are not followed, and what such a
   handler assigns is possibly defined. A handler declaring no parameter for the object the event passes opens the
-  renderer's variables (the core takes the argument as one the body may read through `func_get_args()`). A template
-  property written in one object and rendered by another is not linked.
+  renderer's variables (the core takes the argument as one the body may read through `func_get_args()`).
+- **A write on a template of an object of no known class is not counted**: an untyped parameter, a template handed
+  in as a parameter, `$this['child']` whose factory declares no return type or is inherited, a component of another
+  object give the write to no renderer, so a variable only such a write assigns is reported undefined — a certain
+  finding that may be wrong (follow-ups).
 
 ### The template factory's variables
 
