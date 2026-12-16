@@ -142,6 +142,8 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondLeftTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondRightTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondSharedTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondTraitControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\ConventionHelper;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\HelperConventionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\InheritedConventionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\LowercaseDispatchPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\FixtureFactoryDefaultTemplate;
@@ -1275,6 +1277,30 @@ final class RenderFactsAssemblerTest extends PHPStanTestCase
 		);
 		self::assertSame(
 			[$this->fileOf(InheritedConventionPresenter::class), $this->fileOf(OutsideConventionPresenter::class)],
+			$facts->getReadSet(),
+		);
+	}
+
+	/** A file a helper names by a method of its own is the helper's, not the one of the presenter's method of that name. */
+	public function testAConventionMethodIsTheOneOfTheClassHoldingTheSite(): void
+	{
+		$facts = $this->walk(null, 'Edges')->factsFor(HelperConventionPresenter::class);
+		$discovery = $facts->getDiscovery();
+		self::assertNotNull($discovery);
+
+		$candidates = [];
+		foreach ($discovery->getViewCandidates() as $view => $viewCandidates) {
+			foreach ($viewCandidates as $candidate) {
+				$candidates[$view][] = [$candidate->getPath(), $candidate->exists(), $candidate->getKind()];
+			}
+		}
+
+		self::assertSame(
+			['default' => [['App/discoveryStaticReturn.latte', true, CandidatePath::KIND_CONVENTION]]],
+			$candidates,
+		);
+		self::assertSame(
+			[$this->fileOf(ConventionHelper::class), $this->fileOf(HelperConventionPresenter::class)],
 			$facts->getReadSet(),
 		);
 	}
