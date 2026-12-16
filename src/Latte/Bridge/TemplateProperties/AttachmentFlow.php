@@ -102,9 +102,9 @@ final class AttachmentFlow
 				}
 			} elseif ($node instanceof Node\StaticVar) {
 				$this->pin($node->var);
-			} elseif ($node instanceof Expr\CallLike && !$node->isFirstClassCallable()) {
-				foreach ($node->getArgs() as $i => $arg) {
-					if ($i !== 0 || !self::isAttach($node)) {
+			} elseif ($node instanceof Expr\CallLike) {
+				foreach ($node->getRawArgs() as $i => $arg) {
+					if ($arg instanceof Node\Arg && ($i !== 0 || !self::isAttach($node))) {
 						$this->pin($arg->value);
 					}
 				}
@@ -426,7 +426,11 @@ final class AttachmentFlow
 		}
 
 		$attached = null;
-		foreach ($call->isFirstClassCallable() ? [] : $call->getArgs() as $i => $arg) {
+		foreach ($call->getRawArgs() as $i => $arg) {
+			if (!$arg instanceof Node\Arg) {
+				continue;
+			}
+
 			$value = $arg->value;
 			if ($i === 0 && self::isAttach($call)) {
 				$name = self::variableName($value);
