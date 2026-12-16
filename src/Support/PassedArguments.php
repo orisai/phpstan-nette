@@ -24,18 +24,61 @@ final class PassedArguments
 
 	private ArgumentPassing $passing;
 
+	private ?VariableEffects $body = null;
+
+	/** @var array<string, array{Assumptions, list<string>}> of the last body asked about, by class and name */
+	private array $answers = [];
+
 	public function __construct(ReflectionProvider $reflectionProvider)
 	{
 		$this->passing = new ArgumentPassing($reflectionProvider);
 	}
 
 	/**
-	 * The calls of the body that never write the variable, for the questions of its control flow.
+	 * The calls of the body that never write the variable, for the questions of its control flow; one instance per body
+	 * and name, so the control flow answers it once.
 	 *
 	 * @param ClassReflection|null $lexicalClass the class whose code the body is, null for a function or a top level
 	 * @param callable(string): void $read told the file of each declaration read
 	 */
 	public function assumptions(
+		VariableEffects $effects,
+		string $name,
+		?ClassReflection $lexicalClass,
+		callable $read
+	): Assumptions
+	{
+		if ($this->body !== $effects) {
+			$this->body = $effects;
+			$this->answers = [];
+		}
+
+		$key = ($lexicalClass === null ? '' : $lexicalClass->getName()) . '::$' . $name;
+		if (!isset($this->answers[$key])) {
+			$files = [];
+			$assumptions = $this->computed(
+				$effects,
+				$name,
+				$lexicalClass,
+				static function (string $file) use (&$files): void {
+					$files[] = $file;
+				},
+			);
+			$this->answers[$key] = [$assumptions, $files];
+		}
+
+		[$assumptions, $files] = $this->answers[$key];
+		foreach ($files as $file) {
+			$read($file);
+		}
+
+		return $assumptions;
+	}
+
+	/**
+	 * @param callable(string): void $read
+	 */
+	private function computed(
 		VariableEffects $effects,
 		string $name,
 		?ClassReflection $lexicalClass,
