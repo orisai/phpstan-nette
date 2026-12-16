@@ -101,6 +101,11 @@ final class InferenceUnannotatedRegistrarRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAReplicatorTagDeclaresTheRegistration(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/UnannotatedRegistrarReplicator.php'], []);
+	}
+
 	/**
 	 * The forward-looking rule is about OUR code, so the same declaration outside the analysed paths
 	 * is not asked for anything — there the tag's absence is answered by the shape opening instead.

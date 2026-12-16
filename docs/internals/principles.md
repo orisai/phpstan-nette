@@ -797,6 +797,22 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   reports `argument.type`); the coercion of a file without strict types is not modelled, the name stays dynamic.
 - Pinned by `MatrixAssertPhp81/EnumNames` and `ComponentNamesRuntimeParityTest`.
 
+## Method tags
+
+- **A method tag is inherited.** An override without the tag takes the tags of the methods it overrides: its parent
+  class's, its interfaces' and the abstract methods of its traits; a private method and a constructor override none, and parameters are matched by position (`Support\Tag\InheritedTags`).
+- **An override's own tag is in effect, and compatible with every tag it overrides.** A caller holding the overridden
+  method's class relies on its tag. Each tag lists its parts by direction (`MethodTag::getParts()`): what a caller reads
+  out an override may narrow, what a caller passes in it may widen, a part that is both it keeps; and
+  `MethodTag::incompatibility()` checks them. An incompatible own tag is reported, never dropped:
+  `TagOverrideRule` reports a contradiction (`<area>.incompatibleTagOverride`) and, without a tag of the override's
+  own, inherited tags that disagree (`<area>.conflictingInheritedTags`). The check stands at the override, whose file
+  depends on its ancestors, so a parent's edit re-analyses it.
+- **An invalid tag is reported once**: where it is written by the tag's own rule, at an override only where an
+  inherited tag valid where written does not fit it.
+- **Every tag the library reads is a method tag or is listed as none** (`EveryMethodTagIsCheckedTest`), so a new tag
+  states its compatibility.
+
 ## Soundness
 
 - **Every pattern is analysed, used or not.** A construct being unused in an application, or forbidden by another rule,

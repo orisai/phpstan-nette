@@ -18,6 +18,7 @@
 	<exclude-pattern>tests/Unit/Forms/Index/Fixtures/*</exclude-pattern>
 	<exclude-pattern>tests/Unit/Forms/Inference/Fixtures/*</exclude-pattern>
 	<exclude-pattern>tests/Unit/Forms/Support/*</exclude-pattern>
+	<exclude-pattern>tests/Unit/Support/Tag/Fixtures/*</exclude-pattern>
 	<exclude-pattern>tests/Unit/Forms/Component/Unit/Support/*</exclude-pattern>
 	<exclude-pattern>tests/Unit/Dic/Fixtures/*</exclude-pattern>
 	<exclude-pattern>tests/Unit/Dic/*/Fixtures/*</exclude-pattern>

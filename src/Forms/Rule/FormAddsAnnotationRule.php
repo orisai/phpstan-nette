@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Catalog\FormAddsViolation;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use PhpParser\Node;
 use PhpParser\Node\FunctionLike;
@@ -13,8 +14,8 @@ use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 
 /**
- * Reports every `@orisai-nette-form-adds` occurrence the reader refused, on any function-like, so a tag is either honoured by the
- * model or reported here, never both and never neither.
+ * Reports every `@orisai-nette-form-adds` occurrence the reader refused where written, and an inherited one valid there
+ * where it does not fit the override.
  *
  * @implements Rule<FunctionLike>
  */
@@ -56,11 +57,19 @@ final class FormAddsAnnotationRule implements Rule
 
 		$docComment = $node->getDocComment();
 		$text = $docComment === null ? null : $docComment->getText();
+		$classReflection = $scope->isInClass() ? $scope->getClassReflection() : null;
 		if (!$this->reader->declaresAdds($text)) {
-			return [];
+			return $node instanceof ClassMethod && $classReflection !== null
+				&& $classReflection->hasNativeMethod($node->name->toString())
+				? $this->errors(
+					$this->reader->inheritedAddsViolationsForMethod(
+						$classReflection->getNativeMethod($node->name->toString()),
+					),
+					$node,
+				)
+				: [];
 		}
 
-		$classReflection = $scope->isInClass() ? $scope->getClassReflection() : null;
 		if (!$node instanceof ClassMethod || $classReflection === null) {
 			return [
 				RuleErrorBuilder::message(
@@ -78,14 +87,24 @@ final class FormAddsAnnotationRule implements Rule
 			return []; // @codeCoverageIgnore PHPStan analyses only the trait methods the using class keeps
 		}
 
-		$errors = [];
-		foreach (
+		return $this->errors(
 			$this->reader->addsViolationsForMethod(
 				$text,
 				$classReflection->getNativeMethod($methodName),
 				!$classReflection->isTrait(),
-			) as $violation
-		) {
+			),
+			$node,
+		);
+	}
+
+	/**
+	 * @param list<FormAddsViolation> $violations
+	 * @return list<IdentifierRuleError>
+	 */
+	private function errors(array $violations, FunctionLike $node): array
+	{
+		$errors = [];
+		foreach ($violations as $violation) {
 			$builder = RuleErrorBuilder::message($violation->getMessage())
 				->identifier($violation->getIdentifier())
 				->line($node->getStartLine());

@@ -68,7 +68,7 @@ final class InferenceFormAddsRuleTest extends InferenceRuleTest
 					'The tag has no class to register.',
 				],
 				[
-					'@orisai-nette-form-adds is only valid on a method declared on a Nette\Forms\Container subclass, and '
+					'@orisai-nette-form-adds is only valid on a method declared on a Nette\Forms\Container subclass or an interface, and '
 						. 'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormAddsNotAContainer::addThing() '
 						. 'is not declared on one.',
 					79,
@@ -77,6 +77,38 @@ final class InferenceFormAddsRuleTest extends InferenceRuleTest
 					'@orisai-nette-form-adds is only valid on a method declared on a Nette\Forms\Container subclass, '
 						. 'and this is not a method of one.',
 					88,
+				],
+			],
+		);
+	}
+
+	/**
+	 * A tag invalid where written is reported there only; an inherited one valid there is reported at the override it
+	 * does not fit.
+	 */
+	public function testAnInheritedTagIsReportedOnlyWhereItDoesNotFit(): void
+	{
+		$namespace = 'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\FormAddsInherited\\';
+		$this->analyse(
+			[
+				__DIR__ . '/Fixtures/Rule/FormAddsInherited/Base.php',
+				__DIR__ . '/Fixtures/Rule/FormAddsInherited/Child.php',
+			],
+			[
+				[
+					'@orisai-nette-form-adds on ' . $namespace . 'Child::addField() (inherited from ' . $namespace
+						. 'Base::addField()) names control class Nette\Forms\Controls\TextInput, which is not a subtype of'
+						. ' the declared return type Nette\Forms\Controls\SelectBox.',
+					15,
+				],
+				[
+					'@orisai-nette-form-adds names $missing, which is not a parameter of ' . $namespace . 'Base::addBroken().',
+					20,
+				],
+				[
+					'@orisai-nette-form-adds is only valid on a method registering on its own container, and ' . $namespace
+						. 'Base::addStatic() is static.',
+					26,
 				],
 			],
 		);

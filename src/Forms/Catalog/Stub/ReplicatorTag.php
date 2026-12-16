@@ -1,0 +1,85 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Forms\Catalog\Stub;
+
+use OriPhpstan\Nette\Support\Tag\MethodTag;
+use OriPhpstan\Nette\Support\Tag\TagPart;
+use OriPhpstan\Nette\Support\Tag\TagValue;
+use OriPhpstan\Nette\Support\Tag\TextValue;
+use PHPStan\Reflection\MethodReflection;
+use PHPStan\Type\ObjectType;
+use function assert;
+use function explode;
+use function preg_match;
+
+/**
+ * `@orisai-nette-form-replicator <factory argument position> [class]` on a method: it registers a replicator; an
+ * override keeps the position and registers the class or a subclass.
+ */
+final class ReplicatorTag implements MethodTag
+{
+
+	private ControlAnnotationValueTypeReader $reader;
+
+	public function __construct(ControlAnnotationValueTypeReader $reader)
+	{
+		$this->reader = $reader;
+	}
+
+	public function getName(): string
+	{
+		return '@orisai-nette-form-replicator';
+	}
+
+	public function getIdentifierPrefix(): string
+	{
+		return 'orisai.nette.forms';
+	}
+
+	public function getParts(): array
+	{
+		return [
+			new TagPart('the position of the factory argument', TagPart::Invariant),
+			new TagPart('the class of the replicator it registers', TagPart::Output),
+		];
+	}
+
+	public function isWrittenIn(string $docComment): bool
+	{
+		return preg_match('/@orisai-nette-form-replicator\b/', $docComment) === 1;
+	}
+
+	public function valueOf(string $docComment, MethodReflection $writtenOn): ?TagValue
+	{
+		$meta = $this->reader->replicatorMetaWrittenOn($docComment, $writtenOn);
+
+		return $meta === null
+			? null
+			: new TextValue('#' . $meta->getFactoryArgPosition() . ' ' . ($meta->getContainerClass() ?? ''));
+	}
+
+	public function incompatibility(TagValue $override, TagValue $overridden): ?string
+	{
+		assert($override instanceof TextValue && $overridden instanceof TextValue);
+		[$ownPosition, $ownClass] = explode(' ', $override->getText(), 2);
+		[$position, $class] = explode(' ', $overridden->getText(), 2);
+		if ($ownPosition !== $position) {
+			return 'the factory argument must stay ' . $position;
+		}
+
+		if (
+			$class !== ''
+			&& (
+				$ownClass === ''
+				|| !(new ObjectType($class))->isSuperTypeOf(
+					new ObjectType($ownClass),
+				)->yes()
+			)
+		) {
+			return 'the replicator must be ' . $class . ' or its subclass';
+		}
+
+		return null;
+	}
+
+}

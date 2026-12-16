@@ -275,6 +275,16 @@ services:
 			- phpstan.rules.rule
 
 	-
+		class: OriPhpstan\Nette\Forms\Rule\FormsMethodTags
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+			reader: @formControlValueTypeReader
+		tags:
+			- orisai.nette.methodTags
+		autowired: false
+
+	-
 		class: OriPhpstan\Nette\Forms\Rule\FormAddsAnnotationRule
 		arguments:
 			guard: @orisai.nette.configurationGuard

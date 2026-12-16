@@ -121,12 +121,15 @@ final class UnannotatedRegistrarRule implements Rule
 
 	/**
 	 * Whether a tag already declares the adds: one written here, whatever it says (a refused one is reported by
-	 * FormAddsAnnotationRule), or a valid inherited one naming this parameter.
+	 * FormAddsAnnotationRule), a valid inherited one naming this parameter, or a replicator tag.
 	 */
 	private function alreadyDeclared(ClassMethod $node, MethodReflection $method, ?string $parameter): bool
 	{
 		$own = $node->getDocComment();
-		if ($this->reader->declaresAdds($own === null ? null : $own->getText())) {
+		if (
+			$this->reader->declaresAdds($own === null ? null : $own->getText())
+			|| $this->reader->declaresReplicator($method)
+		) {
 			return true;
 		}
 

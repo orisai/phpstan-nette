@@ -15,6 +15,19 @@ parametersSchema:
 	orisai: arrayOf(array(), string())
 
 services:
+	orisai.nette.tagFiles:
+		class: OriPhpstan\Nette\Support\Tag\TagFiles
+		autowired: false
+
+	# Method tags an override inherits and must keep compatible (docs/internals/principles.md#method-tags).
+	-
+		class: OriPhpstan\Nette\Support\Tag\TagOverrideRule
+		arguments:
+			areas: tagged(orisai.nette.methodTags)
+			files: @orisai.nette.tagFiles
+		tags:
+			- phpstan.rules.rule
+
 	-
 		class: OriPhpstan\Nette\NetteTracing\Model\NetteBodyModels
 		tags:

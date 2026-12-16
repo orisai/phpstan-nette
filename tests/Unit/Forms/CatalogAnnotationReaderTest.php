@@ -35,6 +35,7 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Support\AnnotatedCustomControl;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\AnnotatedReplicatorContainer;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\AnnotatedWizard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\CustomStepPrefixWizard;
+use Tests\OriPhpstan\Nette\Unit\Forms\Support\Inherited\InheritsTags;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\InheritedWizard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Support\InheritingAddsContainer;
 use function dirname;
@@ -388,6 +389,26 @@ final class CatalogAnnotationReaderTest extends PHPStanTestCase
 	{
 		self::assertSame([], $this->addsSpecs('addLookalike'));
 		self::assertSame([], $this->addsSpecs('addUntagged'));
+	}
+
+	public function testAnOverrideWithoutTheTagAnswersAsTheMethodItOverrides(): void
+	{
+		$reader = $this->reader();
+
+		self::assertTrue($reader->isFormDisabler(InheritsTags::class, 'disableAll'));
+		self::assertTrue($reader->isFormDisabler(InheritsTags::class, 'disableFromInterface'));
+		self::assertSame('nullable', $reader->modifierEffectForMethod(InheritsTags::class, 'makeNullable'));
+		self::assertSame('required', $reader->modifierEffectForMethod(InheritsTags::class, 'makeRequired'));
+		self::assertSame('int', $this->precise($reader->readTypeByArg(InheritsTags::class, 'setMode', 'plain')));
+		self::assertSame('string', $this->precise($reader->readTypeByArg(InheritsTags::class, 'setMode', 'other')));
+		$rows = $this->createReflectionProvider()->getClass(InheritsTags::class)->getNativeMethod('addRows');
+		$meta = $reader->replicatorMetaForMethod($rows);
+		self::assertNotNull($meta);
+		self::assertSame(
+			[1, 'Kdyby\Replicator\Container'],
+			[$meta->getFactoryArgPosition(), $meta->getContainerClass()],
+		);
+		self::assertTrue($reader->declaresReplicator($rows));
 	}
 
 	public function testUnknownClassAnswersNothing(): void

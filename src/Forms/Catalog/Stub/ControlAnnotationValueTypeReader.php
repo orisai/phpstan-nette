@@ -11,10 +11,14 @@ use OriPhpstan\Nette\Forms\Catalog\FormAddsViolation;
 use OriPhpstan\Nette\Forms\Catalog\ReplicatorMeta;
 use OriPhpstan\Nette\Forms\Catalog\RuleCastType;
 use OriPhpstan\Nette\Forms\Catalog\WizardMeta;
+use OriPhpstan\Nette\Support\Tag\InheritedTags;
+use OriPhpstan\Nette\Support\Tag\MethodTag;
+use OriPhpstan\Nette\Support\Tag\ResolvedTag;
+use OriPhpstan\Nette\Support\Tag\TagFiles;
+use OriPhpstan\Nette\Support\Tag\TextValue;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Reflection\ClassReflection;
-use PHPStan\Reflection\ExtendedMethodReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
@@ -31,7 +35,6 @@ use function preg_match_all;
 use function preg_replace;
 use function rtrim;
 use function strpos;
-use function strtolower;
 use function substr;
 use function trim;
 
@@ -48,9 +51,7 @@ final class ControlAnnotationValueTypeReader
 
 	private const WRITE_SPEC_TAG = '/@orisai-nette-form-write-spec\s+(\S+)/';
 
-	private const MODIFIER_TAG = '/@orisai-nette-form-modifier\s+(\S+)/';
-
-	private const READ_BY_ARG_TAG = '/@orisai-nette-form-read-by-arg\s+(.+)/';
+	public const READ_BY_ARG_TAG = '/@orisai-nette-form-read-by-arg\s+(.+)/';
 
 	private const READ_BY_ARG_DEFAULT = '*';
 
@@ -61,8 +62,6 @@ final class ControlAnnotationValueTypeReader
 	private const CHOICE_OPEN_TAG = '/@orisai-nette-form-choice-open\s+(\S+)/';
 
 	private const REPLICATOR_TAG = '/@orisai-nette-form-replicator\s+(\d+)(?:[^\S\n]+([\\\\\w]+))?/';
-
-	private const DISABLER_TAG = '/@orisai-nette-form-disabler\b/';
 
 	private const WIZARD_TAG = '/@orisai-nette-form-wizard(?:[^\S\n]+(\w+))?/';
 
@@ -83,8 +82,15 @@ final class ControlAnnotationValueTypeReader
 
 	private ?DependencyRecorder $recorder;
 
+	private ?AddsTag $addsTag = null;
+
+	private ?TagFiles $tagFiles = null;
+
 	/** @var array<string, list<string>> the files declaring each class and its traits */
 	private array $classFiles = [];
+
+	/** @var array<string, array{ResolvedTag, list<ClassReflection>}> */
+	private array $resolved = [];
 
 	private TypeStringResolver $typeStringResolver;
 
@@ -149,11 +155,6 @@ final class ControlAnnotationValueTypeReader
 		foreach ([$class, ...$class->getParents(), ...array_values($class->getInterfaces())] as $member) {
 			$this->recordClass($member);
 		}
-	}
-
-	private function recordMethod(ExtendedMethodReflection $method): void
-	{
-		$this->recordClass($method->getDeclaringClass());
 	}
 
 	/**
@@ -325,13 +326,14 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
-	 * The replicator an add method declares it creates with its own `@orisai-nette-form-replicator` tag (the class the tag names, or
-	 * the class it declares it returns).
+	 * The replicator an add method declares it creates with the `@orisai-nette-form-replicator` tag in effect on it (the
+	 * class the tag names, or the class it declares it returns).
 	 */
 	public function replicatorMetaForMethod(MethodReflection $method): ?ReplicatorMeta
 	{
 		$returned = ComponentClassName::of($method->getVariants()[0]->getReturnType());
-		$own = $this->replicatorMetaFromDoc($method->getDocComment(), $returned);
+		$effective = $this->resolve(new ReplicatorTag($this), $method)->getEffective();
+		$own = $effective === null ? null : $this->replicatorMetaFromDoc($effective->getDocComment(), $returned);
 		if ($own !== null) {
 			return $own;
 		}
@@ -339,6 +341,28 @@ final class ControlAnnotationValueTypeReader
 		$byClass = $returned === null ? null : $this->replicatorMetaForClass($returned);
 
 		return $byClass === null ? null : new ReplicatorMeta($byClass->getFactoryArgPosition(), $returned);
+	}
+
+	/**
+	 * Whether a valid `@orisai-nette-form-replicator` tag in effect on the method declares the replicator it registers.
+	 */
+	public function declaresReplicator(MethodReflection $method): bool
+	{
+		$effective = $this->resolve(new ReplicatorTag($this), $method)->getEffective();
+
+		return $effective !== null && $effective->getValue() !== null;
+	}
+
+	/**
+	 * The replicator a method's `@orisai-nette-form-replicator` tag declares, the class it returns where the tag names
+	 * none.
+	 */
+	public function replicatorMetaWrittenOn(string $docComment, MethodReflection $method): ?ReplicatorMeta
+	{
+		return $this->replicatorMetaFromDoc(
+			$docComment,
+			ComponentClassName::of($method->getVariants()[0]->getReturnType()),
+		);
 	}
 
 	public function replicatorMetaForClass(string $className): ?ReplicatorMeta
@@ -437,11 +461,10 @@ final class ControlAnnotationValueTypeReader
 			return null;
 		}
 
-		$method = $class->getNativeMethod($methodName);
-		$this->recordMethod($method);
-		$effect = $this->matchTagBy($method->getDocComment(), self::MODIFIER_TAG);
+		$effective = $this->resolve(new ModifierTag(), $class->getNativeMethod($methodName))->getEffective();
+		$value = $effective === null ? null : $effective->getValue();
 
-		return in_array($effect, [self::MODIFIER_NULLABLE, self::MODIFIER_REQUIRED], true) ? $effect : null;
+		return $value instanceof TextValue ? $value->getText() : null;
 	}
 
 	/**
@@ -459,11 +482,38 @@ final class ControlAnnotationValueTypeReader
 			return false;
 		}
 
-		$method = $class->getNativeMethod($methodName);
-		$this->recordMethod($method);
-		$doc = $method->getDocComment();
+		return $this->resolve(new DisablerTag(), $class->getNativeMethod($methodName))->getEffective() !== null;
+	}
 
-		return $doc !== null && preg_match(self::DISABLER_TAG, $doc) === 1;
+	private function resolve(MethodTag $tag, MethodReflection $method): ResolvedTag
+	{
+		$this->tagFiles ??= new TagFiles();
+		$declaring = $method->getDeclaringClass();
+		if (!$this->tagFiles->mayWrite($declaring, '@orisai-nette-form-')) {
+			$this->recordClass($declaring);
+
+			return new ResolvedTag($method, null, []);
+		}
+
+		$key = $tag->getName() . ' ' . $declaring->getName() . '::' . $method->getName();
+		if (!isset($this->resolved[$key])) {
+			$visited = [];
+			$resolved = InheritedTags::resolve(
+				$tag,
+				$method,
+				static function (ClassReflection $class) use (&$visited): void {
+					$visited[] = $class;
+				},
+			);
+			$this->resolved[$key] = [$resolved, $visited];
+		}
+
+		[$resolved, $visited] = $this->resolved[$key];
+		foreach ($visited as $class) {
+			$this->recordClass($class);
+		}
+
+		return $resolved;
 	}
 
 	public function isReadByArgModifier(string $controlClass, string $methodName): bool
@@ -482,9 +532,20 @@ final class ControlAnnotationValueTypeReader
 			return new MixedType();
 		}
 
+		$types = $this->readByArgTypes($raw);
+
+		return $types[$argLiteral] ?? $types[self::READ_BY_ARG_DEFAULT] ?? new MixedType();
+	}
+
+	/**
+	 * @param string $raw the operands of an `@orisai-nette-form-read-by-arg` tag
+	 * @return array<string, Type> the read type by argument literal, `*` for any other
+	 */
+	public function readByArgTypes(string $raw): array
+	{
 		$raw = rtrim(preg_replace('~\*/\s*$~', '', $raw) ?? $raw);
 
-		$default = null;
+		$types = [];
 		foreach (explode(';', $raw) as $entry) {
 			$pair = explode('=', $entry, 2);
 			if (count($pair) !== 2) {
@@ -492,19 +553,13 @@ final class ControlAnnotationValueTypeReader
 			}
 
 			$key = trim($pair[0]);
-			$typeString = trim($pair[1]);
-			if ($key === self::READ_BY_ARG_DEFAULT) {
-				$default = $typeString;
-
-				continue;
-			}
-
-			if ($this->matchKeyLiteral($key) === $argLiteral) {
-				return $this->typeStringResolver->resolve($typeString);
+			$literal = $key === self::READ_BY_ARG_DEFAULT ? $key : $this->matchKeyLiteral($key);
+			if ($literal !== null && !isset($types[$literal])) {
+				$types[$literal] = $this->typeStringResolver->resolve(trim($pair[1]));
 			}
 		}
 
-		return $default !== null ? $this->typeStringResolver->resolve($default) : new MixedType();
+		return $types;
 	}
 
 	private function readByArgTag(string $controlClass, string $methodName): ?string
@@ -526,10 +581,9 @@ final class ControlAnnotationValueTypeReader
 			return null;
 		}
 
-		$method = $class->getNativeMethod($methodName);
-		$this->recordMethod($method);
+		$effective = $this->resolve(new ReadByArgTag($this), $class->getNativeMethod($methodName))->getEffective();
 
-		return $this->matchTagBy($method->getDocComment(), self::READ_BY_ARG_TAG);
+		return $effective === null ? null : $this->matchTagBy($effective->getDocComment(), self::READ_BY_ARG_TAG);
 	}
 
 	private function matchKeyLiteral(string $key): ?string
@@ -563,68 +617,38 @@ final class ControlAnnotationValueTypeReader
 		return $this->matchAllTagBy($docComment, self::ADDS_TAG) !== [];
 	}
 
+	public function getAddsTag(): AddsTag
+	{
+		return $this->addsTag ??= new AddsTag($this);
+	}
+
 	/**
-	 * The valid adds-tag occurrences of the method, or of the nearest overridden method carrying the tag where the
-	 * method has none: an inherited occurrence valid where written, resolved against the override's parameters by position.
+	 * The adds tag in effect on the method: its own, else the one it inherits (InheritedTags).
+	 */
+	public function resolveAdds(MethodReflection $method): ResolvedTag
+	{
+		return $this->resolve($this->getAddsTag(), $method);
+	}
+
+	/**
+	 * The valid adds-tag occurrences in effect on the method; an inherited occurrence valid where written resolved
+	 * against the override's parameters by position.
 	 *
 	 * @return list<FormAddsSpec>
 	 */
 	public function addsSpecsForMethod(MethodReflection $method): array
 	{
-		$own = $method->getDocComment();
-		if ($this->declaresAdds($own)) {
-			return $this->analyseAddsTag($own, $method, true)['specs'];
+		$effective = $this->resolveAdds($method)->getEffective();
+		if ($effective === null) {
+			return [];
 		}
 
-		$overridden = $this->overriddenAddsDeclaration($method);
-		if ($overridden === null) {
-			return $this->analyseAddsTag($own, $method, true)['specs'];
-		}
-
-		$valid = [];
-		foreach ($this->analyseAddsTag($overridden->getDocComment(), $overridden, true)['specs'] as $spec) {
-			$valid[$spec->getParameterIndex()] = true;
-		}
-
-		$specs = [];
-		foreach ($this->analyseAddsTag($overridden->getDocComment(), $method, true, $overridden)['specs'] as $spec) {
-			if (isset($valid[$spec->getParameterIndex()])) {
-				$specs[] = $spec;
-			}
-		}
-
-		return $specs;
-	}
-
-	/**
-	 * The nearest method of a parent class the method overrides that carries the adds tag; a constructor overrides none.
-	 */
-	private function overriddenAddsDeclaration(MethodReflection $method): ?ExtendedMethodReflection
-	{
-		$name = $method->getName();
-		if (strtolower($name) === '__construct') {
-			return null;
-		}
-
-		for ($class = $method->getDeclaringClass()->getParentClass(); $class !== null; $class = $class->getParentClass()) {
-			$this->recordClass($class);
-			if (!$class->hasNativeMethod($name)) {
-				return null;
-			}
-
-			$overridden = $class->getNativeMethod($name);
-			if ($overridden->isPrivate()) {
-				return null;
-			}
-
-			if ($this->declaresAdds($overridden->getDocComment())) {
-				return $overridden;
-			}
-
-			$class = $overridden->getDeclaringClass();
-		}
-
-		return null;
+		return $this->analyseAddsTag(
+			$effective->getDocComment(),
+			$method,
+			true,
+			$effective->getMethod() === $method ? null : $effective->getMethod(),
+		)['specs'];
 	}
 
 	/**
@@ -643,12 +667,38 @@ final class ControlAnnotationValueTypeReader
 	}
 
 	/**
+	 * Why each occurrence the method inherits, valid where written, does not fit the method.
+	 *
+	 * @return list<FormAddsViolation>
+	 */
+	public function inheritedAddsViolationsForMethod(MethodReflection $method): array
+	{
+		$resolved = $this->resolveAdds($method);
+		$effective = $resolved->getEffective();
+		if ($resolved->getOwn() !== null || $effective === null) {
+			return [];
+		}
+
+		return $this->analyseAddsTag($effective->getDocComment(), $method, true, $effective->getMethod())['violations'];
+	}
+
+	/**
+	 * The valid occurrences of a docblock where it is written.
+	 *
+	 * @return list<FormAddsSpec>
+	 */
+	public function addsSpecsWrittenOn(string $docComment, MethodReflection $method): array
+	{
+		return $this->analyseAddsTag($docComment, $method, !$method->getDeclaringClass()->isTrait())['specs'];
+	}
+
+	/**
 	 * The whole `@orisai-nette-form-adds` contract of one method in one pass, so an occurrence is never both used and reported.
 	 *
 	 * @param MethodReflection|null $writtenOn the overridden method the docblock was written on, whose parameter names
 	 *     the tag uses; null for the method's own docblock
-	 * @return array{specs: list<FormAddsSpec>, violations: list<FormAddsViolation>} what the model may use, and what
-	 *     the rule must report
+	 * @return array{specs: list<FormAddsSpec>, violations: list<FormAddsViolation>, valid: list<int>} what the model
+	 *     may use, what the rule must report, and the ordinals of the valid occurrences
 	 */
 	private function analyseAddsTag(
 		?string $docComment,
@@ -660,19 +710,31 @@ final class ControlAnnotationValueTypeReader
 		$this->recordClass($method->getDeclaringClass());
 
 		if ($docComment === null || strpos($docComment, self::ADDS_TAG_NAME) === false) {
-			return ['specs' => [], 'violations' => []];
+			return ['specs' => [], 'violations' => [], 'valid' => []];
 		}
 
 		$occurrences = $this->matchAllTagBy($docComment, self::ADDS_TAG);
 		if ($occurrences === []) {
-			return ['specs' => [], 'violations' => []];
+			return ['specs' => [], 'violations' => [], 'valid' => []];
+		}
+
+		$validWhereWritten = null;
+		if ($writtenOn !== null) {
+			$validWhereWritten = $this->analyseAddsTag(
+				$docComment,
+				$writtenOn,
+				!$writtenOn->getDeclaringClass()->isTrait(),
+			)['valid'];
 		}
 
 		$declaringClass = $method->getDeclaringClass()->getName();
-		$origin = $declaringClass . '::' . $method->getName() . '()';
+		$origin = $declaringClass . '::' . $method->getName() . '()'
+			. ($writtenOn === null ? '' : ' (inherited from ' . $writtenOn->getDeclaringClass()->getName() . '::'
+				. $writtenOn->getName() . '())');
 
 		if (
 			$enforceContainerScope
+			&& !$method->getDeclaringClass()->isInterface()
 			&& !(new ObjectType(self::FORMS_CONTAINER))->isSuperTypeOf(new ObjectType($declaringClass))->yes()
 		) {
 			return [
@@ -681,9 +743,24 @@ final class ControlAnnotationValueTypeReader
 					new FormAddsViolation(
 						'orisai.nette.forms.outsideContainer',
 						self::ADDS_TAG_NAME . ' is only valid on a method declared on a '
-							. self::FORMS_CONTAINER . ' subclass, and ' . $origin . ' is not declared on one.',
+							. self::FORMS_CONTAINER . ' subclass or an interface, and ' . $origin . ' is not declared on one.',
 					),
 				],
+				'valid' => [],
+			];
+		}
+
+		if ($method->isStatic()) {
+			return [
+				'specs' => [],
+				'violations' => [
+					new FormAddsViolation(
+						'orisai.nette.forms.staticMethod',
+						self::ADDS_TAG_NAME . ' is only valid on a method registering on its own container, and '
+							. $origin . ' is static.',
+					),
+				],
+				'valid' => [],
 			];
 		}
 
@@ -703,7 +780,12 @@ final class ControlAnnotationValueTypeReader
 		$violations = [];
 		$seen = [];
 
-		foreach ($occurrences as $occurrence) {
+		$validOrdinals = [];
+		foreach ($occurrences as $ordinal => $occurrence) {
+			if ($validWhereWritten !== null && !in_array($ordinal, $validWhereWritten, true)) {
+				continue;
+			}
+
 			$operands = trim((string) preg_replace('~\*/\s*$~', '', $occurrence));
 			if (preg_match(self::ADDS_OPERANDS, $operands, $m) !== 1) {
 				$violations[] = new FormAddsViolation(
@@ -743,6 +825,7 @@ final class ControlAnnotationValueTypeReader
 			}
 
 			if ($valid) {
+				$validOrdinals[] = $ordinal;
 				// The class operand and the declared return type are two sources of one class, filled here so both
 				// spellings resolve identically.
 				$specs[] = new FormAddsSpec(
@@ -753,7 +836,7 @@ final class ControlAnnotationValueTypeReader
 			}
 		}
 
-		return ['specs' => $specs, 'violations' => $violations];
+		return ['specs' => $specs, 'violations' => $violations, 'valid' => $validOrdinals];
 	}
 
 	/**

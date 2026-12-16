@@ -82,7 +82,10 @@ $values[$name];                    // mixed, also on an ArrayHash
 | `getValues()` in `onError`, or in a handler also registered there | `orisai.nette.forms.getValuesInvalidForm`, `orisai.nette.forms.possiblyGetValuesInvalidForm` | warns on an invalid form; `onValidate` is the possible variant |
 | `createComponent*()` returning `Nette\Forms\Form` instead of a UI form | `orisai.nette.forms.createComponentNonUiForm` | signals and submission are lost |
 | Generic `add*` helper without `@orisai-nette-form-adds` | `orisai.nette.forms.unannotatedRegistrar` | `forms.reportUnannotatedRegistrars` |
-| `@orisai-nette-form-adds` outside a `Nette\Forms\Container` subclass | `orisai.nette.forms.outsideContainer` | |
+| `@orisai-nette-form-adds` outside a `Nette\Forms\Container` subclass or an interface | `orisai.nette.forms.outsideContainer` | |
+| `@orisai-nette-form-adds` on a static method | `orisai.nette.forms.staticMethod` | |
+| A tag of an override incompatible with the tag of a method it overrides | `orisai.nette.forms.incompatibleTagOverride` | a caller holding the parent relies on the parent's tag |
+| An override without the tag inheriting tags that disagree | `orisai.nette.forms.conflictingInheritedTags` | declare one compatible with each |
 | `@orisai-nette-form-adds` that does not parse | `orisai.nette.forms.malformed` | |
 | `@orisai-nette-form-adds` naming no parameter / a parameter twice | `orisai.nette.forms.unknownParameter`, `orisai.nette.forms.duplicateParameter` | |
 | `@orisai-nette-form-adds` class that does not exist / is no component | `orisai.nette.forms.unknownControlClass`, `orisai.nette.forms.invalidControlClass` | write it fully qualified |
@@ -104,7 +107,7 @@ are fully qualified (`use` statements do not apply).
 | `@orisai-nette-form-choice single\|multi <keyType>`, `@orisai-nette-form-choice-open <extraType>` | control class | a choice control; `setItems()` narrows to the keys, `-open` adds a type for free input |
 | `@orisai-nette-form-replicator <factoryArgument> [ContainerClass]` | container class, `add*` method | a replicator; the 0-based position of the row factory in the `add*` method; the method's body is not followed |
 | `@orisai-nette-form-disabler` | container method | disables every control: they are omitted from `getValues()` |
-| `@orisai-nette-form-adds $name [ControlClass]` | method of a `Nette\Forms\Container` subclass | a generic `add*` helper registering a component under the parameter; repeatable; without a class the return type |
+| `@orisai-nette-form-adds $name [ControlClass]` | method of a `Nette\Forms\Container` subclass or an interface | a generic `add*` helper registering a component under the parameter; repeatable; without a class the return type |
 | `@orisai-nette-form-wizard [stepPrefix]` | wizard class | `createStep1()`, … are steps; `getValues()` is keyed by step number |
 | `@orisai-nette-form-write-spec <spec>` | built-in catalog | the accepted-value spec of a Nette factory method; use `@orisai-nette-form-write-type` for your own control |
 
@@ -119,8 +122,18 @@ public function addPhone(string $name): TextInput
 An unannotated helper of your paths registering a component under a parameter is reported
 (`orisai.nette.forms.unannotatedRegistrar`): its body stops being read once the class moves into a package. A tag is
 checked against the signature, not the body, and a modifier the body calls (`setNullable()`) is not reflected.
-An override without an `@orisai-nette-form-adds` of its own inherits the tag of the parent method it overrides, its
-parameters matched by position.
+A method tag (`adds`, `replicator`, `modifier`, `read-by-arg`, `disabler`) may stand on an interface or abstract method.
+An override without the tag of its own inherits the tag of the method it overrides, its parameters matched by position;
+an inherited `adds` that does not fit the override (its class against the override's return type) is reported at the
+override. An override's own tag is in effect, and must keep every caller of the overridden method right
+(`orisai.nette.forms.incompatibleTagOverride`):
+
+| Tag | An override's own tag |
+|---|---|
+| `adds` | registers under the same parameters, each component of the class or a subclass |
+| `replicator` | keeps the factory argument, registers the class or a subclass |
+| `modifier` | may make `required` what the overridden method makes `nullable`, not the other way |
+| `read-by-arg` | reads for every argument a type within the overridden method's, its `*` included |
 
 ## Catalogs
 

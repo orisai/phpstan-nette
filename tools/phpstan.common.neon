@@ -36,6 +36,7 @@ parameters:
 			- ../tests/Unit/Dic/Rule/Fixtures
 			- ../tests/Unit/Dic/Type/Fixtures
 			- ../tests/Unit/Latte/Fixtures
+			- ../tests/Unit/Support/Tag/Fixtures
 			- ../tests/Unit/Latte/Bridge/Fixtures
 			- ../tests/Unit/Latte/Bridge/Discovery/Fixtures
 			- ../tests/Unit/Latte/Bridge/Pairing/Fixtures
