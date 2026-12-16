@@ -1,0 +1,47 @@
+# Links
+
+Links made in PHP are checked against the presenters and signals they reach, the way the installed nette/application
+reads them. Needs `orisai.nette.link.enabled` (on by default); presenter destinations need
+[`orisai.nette.dic.containerLoader`](di.md#loader). Back to the [guide](README.md).
+
+## What is checked
+
+- `link()`, `lazyLink()`, `redirect()`, `redirectPermanent()`, `forward()`, `isLinkCurrent()` and `canonicalize()` of a
+  presenter or a component, `LinkGenerator::link()`
+- the destination: its syntax, the presenter class the presenter factory maps it to, the `@alias`
+  (nette/application 3.2 and newer), the signal method `handle<Signal>()`
+- the arguments: their count, the required ones, the named ones and whether nette/application converts their types to
+  the parameter types of `action<Action>()`, `render<Action>()` or `handle<Signal>()`
+
+A presenter name is mapped by the presenter factory of every container the DI loader returns, a relative one within the
+module of the linking presenter.
+
+## Findings
+
+| What is reported | Identifier | Notes |
+|---|---|---|
+| A destination not built from constant strings | `orisai.nette.link.dynamicDestination` | the link is not checked; ignore the identifier where it is intended |
+| A destination nette/application refuses to parse | `orisai.nette.link.invalidDestination` | |
+| A component other than a presenter linking a presenter (`':Front:'`) | `orisai.nette.link.componentLinksPresenter` | link it through `$this->getPresenter()` or `{plink}` |
+| A presenter name the mapping gives no presenter class for | `orisai.nette.link.presenterNotFound` | a missing, abstract class or one that is no presenter |
+| An `@alias` the presenter factory does not define | `orisai.nette.link.aliasNotFound` | |
+| A signal without its `handle<Signal>()` method | `orisai.nette.link.signalNotFound` | |
+| More positional arguments than the method takes, or positional ones without a method to take them | `orisai.nette.link.tooManyArguments` | |
+| No value for a required parameter | `orisai.nette.link.missingArgument` | not where a persistent parameter of that name may fill it |
+| An argument nette/application does not convert to the parameter type | `orisai.nette.link.argumentType` | only where no value of the argument converts |
+| A named argument the target does not declare | `orisai.nette.link.undefinedParameter` | Nette passes it in the URL; declare it as a method parameter, a persistent or a `#[Parameter]` property |
+
+A finding that holds for some of the destinations a union gives, some classes of the linking object or some containers
+only is reported with the `possibly` variant of the identifier (`orisai.nette.link.possiblyMissingArgument`).
+
+## Limitations
+
+- Links in Latte templates are not checked yet.
+- A destination passed through a variable, a parameter or a property is not followed: it is reported as
+  `dynamicDestination`. Indirect calls (`call_user_func()`, a callable) are not checked.
+- A link of a component to a signal of its subcomponent (`'grid:sort!'`) and the persistent parameters of components
+  are not checked.
+- A relative destination or an own signal of a class that may have subclasses is not checked; make the class final or
+  use a closed project ([tracing options](README.md#tracing-options)).
+- A custom presenter factory, a presenter overriding `formatActionMethod()`, `formatRenderMethod()` or
+  `formatSignalMethod()`, and a loader that fails turn the affected checks off.

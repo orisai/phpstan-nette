@@ -17,6 +17,7 @@ Design rules, invariants and known limitations for someone changing the code. Ev
 | control names in templates (Latte–Forms bridge) | [latte-forms.md](latte-forms.md) |
 | component reads in templates (Latte–component bridge) | [component.md](component.md#reads-in-templates) |
 | DI registry, receivers, inject members, dead-code usages | [dic.md](dic.md) |
+| link destinations, presenter mapping, link arguments, `orisai.nette.link.*` rules | [links.md](links.md) |
 | method summaries, call resolution, vendor bodies, the Nette lifecycle on the tracing core | [tracing.md](tracing.md) |
 | a `spl_object_id()` call | [object-identity.md](object-identity.md) |
 | a store, a cache, a `ResultCacheValueExtension`, anything a warm run reads | [invalidation.md](invalidation.md), [phpstan-workarounds.md](phpstan-workarounds.md) |
@@ -46,6 +47,7 @@ in [principles.md](principles.md#architecture).
 | `Latte` | `Tracing`, `NetteTracing`, `Component\Shape`, `Configuration`, `Support` | `Forms`, `LatteForms`, `LatteComponent`, `Dic`, the rest of `Component` |
 | `LatteForms` (bridge) | the extension points of `Latte` and `Forms`, `Component\Shape`, `Configuration`, `Support` | `Dic`, the tracing, `LatteComponent`, any other class of `Latte` or `Forms` |
 | `LatteComponent` (bridge) | the extension points of `Latte` (`FactoryProvidedVars`, `LatteUniverse`, `TemplatePath`, `Helpers`), the answers of `Component` (`Component\Tree`, `Component\Shape`, `Component\Type`), `Configuration`, `Support` | `Dic`, `DicTracing`, `Forms`, `LatteForms`, the tracing, the rest of `Component` and `Latte`; nothing depends on it |
+| `Link` | the class hierarchy of `Tracing` (`Hierarchy`), `Configuration`, `Support` | `Component`, `Dic`, `DicTracing`, `Forms`, `Latte`, `LatteForms`, `LatteComponent`, `NetteTracing`, the rest of the tracing |
 | `DicTracing` (bridge) | `Dic`, `NetteTracing`, `Tracing`, `Support` | `Component`, `Configuration`, `Forms`, `Latte`, `LatteForms`, `LatteComponent`; nothing depends on it but the configuration wiring it as an `EventHandlerSource` |
 
 - What Forms and Latte share with components lives in `Component\Shape`: `Certainty` and the name syntax of

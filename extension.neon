@@ -9,6 +9,7 @@ includes:
 	- config/latte.neon
 	- config/latteForms.neon
 	- config/dicTracing.neon
+	- config/link.neon
 
 parametersSchema:
 	orisai: arrayOf(array(), string())

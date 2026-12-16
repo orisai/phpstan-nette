@@ -54,6 +54,7 @@ final class LayeringTest
 					'DicTracing',
 					'Configuration',
 					'Support',
+					'Link',
 				),
 			)
 			->because('the Nette tracing extends the core for nette/application only');
@@ -102,6 +103,7 @@ final class LayeringTest
 				'Latte',
 				'LatteComponent',
 				'LatteForms',
+				'Link',
 				'NetteTracing',
 			))
 			->excluding(
@@ -129,6 +131,7 @@ final class LayeringTest
 					'Latte',
 					'LatteComponent',
 					'LatteForms',
+					'Link',
 					'NetteTracing',
 				),
 			)
@@ -200,10 +203,35 @@ final class LayeringTest
 		return PHPat::rule()
 			->classes(Selector::inNamespace(self::ROOT . '\Component'))
 			->shouldNot()->dependOn()
-			->classes(...self::areas('Dic', 'DicTracing', 'Forms', 'Latte', 'LatteComponent', 'LatteForms'))
+			->classes(...self::areas('Dic', 'DicTracing', 'Forms', 'Latte', 'LatteComponent', 'LatteForms', 'Link'))
 			->because(
 				'forms are built on components and templates read them through the bridge, never the opposite way',
 			);
+	}
+
+	public function testLinksDependOnNoOtherFeature(): Rule
+	{
+		return PHPat::rule()
+			->classes(Selector::inNamespace(self::ROOT . '\Link'))
+			->shouldNot()->dependOn()
+			->classes(
+				Selector::inNamespace(self::TRACE),
+				...self::areas(
+					'Component',
+					'Dic',
+					'DicTracing',
+					'Forms',
+					'Latte',
+					'LatteComponent',
+					'LatteForms',
+					'NetteTracing',
+				),
+			)
+			->excluding(
+				Selector::inNamespace(self::TRACE . '\Support'),
+				Selector::inNamespace(self::TRACE . '\Hierarchy'),
+			)
+			->because('links read only nette/application and the closed project\'s class hierarchy');
 	}
 
 	public function testOnlyTheAttachmentDomainOfComponentsExtendsTheTracing(): Rule

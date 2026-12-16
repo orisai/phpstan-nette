@@ -1,0 +1,576 @@
+<?php declare(strict_types = 1);
+
+namespace OriPhpstan\Nette\Link;
+
+use Nette\Application\IPresenter;
+use Nette\Application\UI\Presenter;
+use OriPhpstan\Nette\Link\Destination\Destination;
+use OriPhpstan\Nette\Link\Destination\DestinationGrammar;
+use OriPhpstan\Nette\Link\Destination\DestinationProblem;
+use OriPhpstan\Nette\Link\Destination\LinkContext;
+use OriPhpstan\Nette\Link\Mapping\PresenterMapping;
+use OriPhpstan\Nette\Link\Target\ArgumentJudge;
+use OriPhpstan\Nette\Link\Target\LinkMethod;
+use OriPhpstan\Nette\Link\Target\LinkTargets;
+use OriPhpstan\Trace\Hierarchy\Finality;
+use OriPhpstan\Trace\Hierarchy\FinalityAnswer;
+use PHPStan\Analyser\DependencyTracker;
+use PHPStan\Analyser\Scope;
+use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
+use PHPStan\Type\VerbosityLevel;
+use ReflectionMethod;
+use function array_key_exists;
+use function count;
+use function in_array;
+use function ksort;
+use function sprintf;
+use function strpos;
+use function strrpos;
+use function substr;
+use function ucfirst;
+
+/**
+ * Judges one reading of a link: one destination, one linking class and one container's presenter mapping.
+ */
+final class LinkJudge
+{
+
+	/** Argument keys Nette reads itself, or that belong to a subcomponent. */
+	private const RESERVED = ['action', 'presenter', 'do', '#'];
+
+	private DestinationGrammar $grammar;
+
+	private LinkTargets $targets;
+
+	private ArgumentJudge $arguments;
+
+	private ReflectionProvider $reflectionProvider;
+
+	private ?Finality $finality;
+
+	public function __construct(
+		DestinationGrammar $grammar,
+		LinkTargets $targets,
+		ArgumentJudge $arguments,
+		ReflectionProvider $reflectionProvider,
+		?Finality $finality = null
+	)
+	{
+		$this->grammar = $grammar;
+		$this->targets = $targets;
+		$this->arguments = $arguments;
+		$this->reflectionProvider = $reflectionProvider;
+		$this->finality = $finality;
+	}
+
+	/**
+	 * @param LinkContext::* $context
+	 * @param ClassReflection|null $linking the presenter or component the link is made by, null for LinkGenerator
+	 * @param PresenterMapping|null $mapping null where the presenter mapping is not known
+	 * @param bool $test whether the link is only compared with the current request (isLinkCurrent())
+	 * @param Scope&DependencyTracker $scope
+	 * @return list<LinkFinding>|null null where this reading cannot be judged
+	 */
+	public function judge(
+		string $context,
+		?ClassReflection $linking,
+		string $destination,
+		LinkArguments $arguments,
+		?PresenterMapping $mapping,
+		bool $test,
+		Scope $scope
+	): ?array
+	{
+		$parsed = $this->grammar->parse($destination, $context);
+		if ($parsed instanceof DestinationProblem) {
+			return [$this->problem($parsed, $linking)];
+		}
+
+		if ($parsed->hasQuery()) {
+			$arguments = LinkArguments::open();
+		}
+
+		if ($parsed->getKind() === Destination::SIGNAL) {
+			return $linking === null ? null : $this->signal($destination, $parsed, $linking, $arguments, $test, $scope);
+		}
+
+		if ($parsed->getKind() === Destination::ALIAS) {
+			if ($mapping === null) {
+				return null;
+			}
+
+			$alias = (string) $parsed->getAlias();
+			$scope->trackValueDependency(LinkValueExtension::class, LinkValueExtension::aliasKey($alias));
+			$target = $mapping->alias($alias);
+			if ($target === null) {
+				return [new LinkFinding(
+					LinkFinding::ALIAS_NOT_FOUND,
+					sprintf(
+						'Link destination \'%s\' names alias \'%s\', which the presenter factory does not define.',
+						$destination,
+						$alias,
+					),
+				)];
+			}
+
+			$parsed = $this->grammar->parse(':' . $target, LinkContext::PRESENTER);
+			if (!$parsed instanceof Destination || $parsed->getKind() !== Destination::ACTION) {
+				return null;
+			}
+		}
+
+		return $this->action($destination, $parsed, $context, $linking, $arguments, $mapping, $test, $scope);
+	}
+
+	private function problem(DestinationProblem $problem, ?ClassReflection $linking): LinkFinding
+	{
+		if ($problem->getKind() === DestinationProblem::COMPONENT_LINKS_PRESENTER) {
+			return new LinkFinding(
+				LinkFinding::COMPONENT_LINKS_PRESENTER,
+				$problem->getMessage(),
+				sprintf(
+					'%s links its own signals; link a presenter with $this->getPresenter()->link() or {plink}.',
+					$linking === null ? 'A component' : $linking->getName(),
+				),
+			);
+		}
+
+		return new LinkFinding(LinkFinding::INVALID_DESTINATION, $problem->getMessage());
+	}
+
+	/**
+	 * @param Scope&DependencyTracker $scope
+	 * @return list<LinkFinding>|null
+	 */
+	private function signal(
+		string $destination,
+		Destination $parsed,
+		ClassReflection $linking,
+		LinkArguments $arguments,
+		bool $test,
+		Scope $scope
+	): ?array
+	{
+		$signal = (string) $parsed->getSignal();
+		if ($parsed->getComponentPath() !== '') {
+			return null;
+		}
+
+		if ($signal === 'this') {
+			return $arguments->getPositional() === []
+				? []
+				: [new LinkFinding(
+					LinkFinding::TOO_MANY_ARGUMENTS,
+					sprintf(
+						'Link destination \'%s\' passes positional arguments, which \'this!\' does not take.',
+						$destination,
+					),
+				)];
+		}
+
+		if (strpos($signal, '-') !== false) {
+			return [];
+		}
+
+		$tip = $this->runtimeClassTip($linking, $scope);
+		if ($tip === false) {
+			return null;
+		}
+
+		$scope->trackClassDependency($linking->getName());
+		$method = $this->targets->signalMethod($linking, $signal);
+		if ($method === false) {
+			return null;
+		}
+
+		if ($method === null) {
+			return [new LinkFinding(
+				LinkFinding::SIGNAL_NOT_FOUND,
+				sprintf(
+					'Link destination \'%s\' names signal \'%s\', but %s has no public method handle%s().',
+					$destination,
+					$signal,
+					$linking->getName(),
+					ucfirst($signal),
+				),
+				$tip,
+			)];
+		}
+
+		$presenter = $linking->is(Presenter::class);
+		[$persistent, $parameters] = $this->targets->declaredParameters($linking);
+		$fromRequest = $presenter ? [...$persistent, ...$parameters, ...self::actionParameterNames($linking)] : [];
+
+		return $this->arguments(
+			$destination,
+			$method,
+			$arguments,
+			$presenter && !$test ? $fromRequest : null,
+			[...$persistent, ...$parameters, ...$fromRequest],
+		);
+	}
+
+	/**
+	 * @param LinkContext::* $context
+	 * @param Scope&DependencyTracker $scope
+	 * @return list<LinkFinding>|null
+	 */
+	private function action(
+		string $destination,
+		Destination $parsed,
+		string $context,
+		?ClassReflection $linking,
+		LinkArguments $arguments,
+		?PresenterMapping $mapping,
+		bool $test,
+		Scope $scope
+	): ?array
+	{
+		$action = $parsed->getAction();
+		if ($action === null || $action === '*') {
+			return null;
+		}
+
+		$presenter = $parsed->getPresenter();
+		$tip = null;
+		if ($presenter === null) {
+			if ($linking === null) {
+				return null; // @codeCoverageIgnore the grammar refuses a LinkGenerator destination without a presenter
+			}
+
+			$tip = $this->runtimeClassTip($linking, $scope);
+			if ($tip === false) {
+				return null;
+			}
+
+			$class = $linking;
+		} else {
+			if ($mapping === null) {
+				return null;
+			}
+
+			$name = $this->presenterName($presenter, $context, $linking, $mapping, $scope);
+			if ($name === null) {
+				return null;
+			}
+
+			$scope->trackValueDependency(LinkValueExtension::class, LinkValueExtension::classKey($name));
+			$className = $mapping->classOf($name);
+			if ($className === null) {
+				return [new LinkFinding(
+					LinkFinding::PRESENTER_NOT_FOUND,
+					sprintf(
+						'Link destination \'%s\' names presenter \'%s\', which is not a valid presenter name.',
+						$destination,
+						$name,
+					),
+				)];
+			}
+
+			$scope->trackClassDependency($className);
+			$problem = $this->presenterClassProblem($className);
+			if ($problem !== null) {
+				return [new LinkFinding(
+					LinkFinding::PRESENTER_NOT_FOUND,
+					sprintf(
+						'Link destination \'%s\' names presenter \'%s\', but class %s %s.',
+						$destination,
+						$name,
+						$className,
+						$problem,
+					),
+				)];
+			}
+
+			$class = $this->reflectionProvider->getClass($className);
+		}
+
+		if (!$class->is(Presenter::class)) {
+			return [];
+		}
+
+		$scope->trackClassDependency($class->getName());
+		$action = $action === '' ? Presenter::DefaultAction : $action;
+		$method = $this->targets->actionMethod($class, $action);
+		if ($method === false) {
+			return null;
+		}
+
+		[$persistent, $parameters] = $this->targets->declaredParameters($class);
+		$fromState = $test ? null : ($context === LinkContext::GENERATOR ? [] : $persistent);
+		if ($method === null) {
+			$findings = [];
+			if ($arguments->getPositional() !== []) {
+				$findings[] = new LinkFinding(
+					LinkFinding::TOO_MANY_ARGUMENTS,
+					sprintf(
+						'Link destination \'%s\' passes positional arguments, but %s has neither action%s() nor render%s() to take them.',
+						$destination,
+						$class->getName(),
+						ucfirst($action),
+						ucfirst($action),
+					),
+					$tip,
+				);
+			}
+
+			return $arguments->isOpen()
+				? $findings
+				: [...$findings, ...$this->undefined(
+					$destination,
+					$class->getName(),
+					$arguments->getNamed(),
+					[...$persistent, ...$parameters],
+				)];
+		}
+
+		return $this->arguments($destination, $method, $arguments, $fromState, [...$persistent, ...$parameters], $tip);
+	}
+
+	/**
+	 * The absolute presenter name a destination names, relative ones resolved against the linking presenter's module.
+	 *
+	 * @param LinkContext::* $context
+	 * @param Scope&DependencyTracker $scope
+	 */
+	private function presenterName(
+		string $presenter,
+		string $context,
+		?ClassReflection $linking,
+		PresenterMapping $mapping,
+		Scope $scope
+	): ?string
+	{
+		if ($presenter[0] === ':') {
+			return substr($presenter, 1);
+		}
+
+		if ($context === LinkContext::GENERATOR) {
+			return $presenter;
+		}
+
+		if ($linking === null || $this->runtimeClassTip($linking, $scope) === false) {
+			return null; // @codeCoverageIgnore a presenter context always has the linking class
+		}
+
+		$scope->trackValueDependency(LinkValueExtension::class, LinkValueExtension::nameKey($linking->getName()));
+		$current = $mapping->nameOf($linking->getName());
+		if ($current === null) {
+			return null;
+		}
+
+		$separator = strrpos($current, ':');
+
+		return $separator === false ? $presenter : substr($current, 0, $separator) . ':' . $presenter;
+	}
+
+	private function presenterClassProblem(string $className): ?string
+	{
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return 'does not exist';
+		}
+
+		$class = $this->reflectionProvider->getClass($className);
+		if (!$class->implementsInterface(IPresenter::class)) {
+			return 'is no presenter';
+		}
+
+		return $class->isAbstract() ? 'is abstract' : null;
+	}
+
+	/**
+	 * Whether the linking class is the class of the object at runtime, and the tip of the closed project's answer.
+	 *
+	 * @param Scope&DependencyTracker $scope
+	 * @return string|false|null false where a subclass may be the object
+	 */
+	private function runtimeClassTip(ClassReflection $class, Scope $scope)
+	{
+		if ($class->isAbstract() || $class->isInterface()) {
+			return false;
+		}
+
+		if ($this->finality === null) {
+			return null;
+		}
+
+		$answer = $this->finality->ofClass($class, $scope->getFile(), $scope);
+		if ($answer->isFinal()) {
+			return $answer->getTip();
+		}
+
+		return $answer->getReason() === FinalityAnswer::LIBRARY ? null : false;
+	}
+
+	/**
+	 * @param list<string>|null $fromState names a missing value may come from besides the link, null where a missing
+	 *                                     value is not checked
+	 * @param list<string> $declared what the target declares besides the method's parameters
+	 * @return list<LinkFinding>
+	 */
+	private function arguments(
+		string $destination,
+		LinkMethod $method,
+		LinkArguments $arguments,
+		?array $fromState,
+		array $declared,
+		?string $tip = null
+	): array
+	{
+		if ($arguments->isOpen()) {
+			return [];
+		}
+
+		$positional = $arguments->getPositional();
+		$named = $arguments->getNamed();
+		$findings = [];
+		$index = 0;
+		$parameterNames = [];
+		foreach ($method->getParameters() as $parameter) {
+			$name = $parameter->getName();
+			$parameterNames[] = $name;
+			if (array_key_exists($index, $positional)) {
+				$value = $positional[$index];
+				$index++;
+			} else {
+				$value = $named[$name] ?? null;
+			}
+
+			$present = $value === null ? false : !$value->isNull()->yes();
+			if (!$present) {
+				if (
+					$parameter->isRequired()
+					&& $fromState !== null
+					&& !in_array($name, $fromState, true)
+				) {
+					$findings[] = new LinkFinding(
+						LinkFinding::MISSING_ARGUMENT,
+						sprintf(
+							'Link destination \'%s\' passes no value for $%s, which %s requires.',
+							$destination,
+							$name,
+							$method->describe(),
+						),
+						$tip,
+					);
+				}
+
+				continue;
+			}
+
+			$type = $parameter->getType();
+			if ($type === null) {
+				continue;
+			}
+
+			$argument = TypeCombinator::removeNull($value);
+			if ($this->arguments->judge($argument, $type) === ArgumentJudge::INCOMPATIBLE) {
+				$findings[] = new LinkFinding(
+					LinkFinding::ARGUMENT_TYPE,
+					sprintf(
+						'Link destination \'%s\' passes %s to $%s of %s, which nette/application does not convert to %s.',
+						$destination,
+						$argument->describe(VerbosityLevel::typeOnly()),
+						$name,
+						$method->describe(),
+						$type,
+					),
+					$tip,
+				);
+			}
+		}
+
+		if (array_key_exists($index, $positional)) {
+			$findings[] = new LinkFinding(
+				LinkFinding::TOO_MANY_ARGUMENTS,
+				sprintf(
+					'Link destination \'%s\' passes %s, but %s takes %d.',
+					$destination,
+					self::countPositional($positional) === 1 ? '1 positional argument' : self::countPositional(
+						$positional,
+					) . ' positional arguments',
+					$method->describe(),
+					count($method->getParameters()),
+				),
+				$tip,
+			);
+		}
+
+		return [
+			...$findings,
+			...$this->undefined($destination, $method->describe(), $named, [...$parameterNames, ...$declared]),
+		];
+	}
+
+	/**
+	 * @param array<string, Type> $named
+	 * @param list<string> $declared
+	 * @return list<LinkFinding>
+	 */
+	private function undefined(string $destination, string $target, array $named, array $declared): array
+	{
+		ksort($named);
+		$findings = [];
+		foreach ($named as $key => $value) {
+			if (
+				in_array($key, $declared, true)
+				|| in_array($key, self::RESERVED, true)
+				|| strpos($key, '-') !== false
+			) {
+				continue;
+			}
+
+			$findings[] = new LinkFinding(
+				LinkFinding::UNDEFINED_PARAMETER,
+				sprintf(
+					'Link destination \'%s\' passes parameter \'%s\', which %s does not declare.',
+					$destination,
+					$key,
+					$target,
+				),
+				'Nette passes it in the URL; declare it as a parameter of the method, a persistent property or a #[Parameter] property.',
+			);
+		}
+
+		return $findings;
+	}
+
+	/**
+	 * @param array<int, Type> $positional
+	 */
+	private static function countPositional(array $positional): int
+	{
+		$count = 0;
+		while (array_key_exists($count, $positional)) {
+			$count++;
+		}
+
+		return $count;
+	}
+
+	/**
+	 * The parameter names of the presenter's action and render methods, which the request may fill for a signal.
+	 *
+	 * @return list<string>
+	 */
+	private static function actionParameterNames(ClassReflection $presenter): array
+	{
+		$names = [];
+		foreach ($presenter->getNativeReflection()->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+			$name = $method->getName();
+			if (strpos($name, 'action') !== 0 && strpos($name, 'render') !== 0) {
+				continue;
+			}
+
+			foreach ($method->getParameters() as $parameter) {
+				$names[] = $parameter->getName();
+			}
+		}
+
+		return $names;
+	}
+
+}

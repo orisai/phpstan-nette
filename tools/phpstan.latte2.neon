@@ -25,7 +25,9 @@ parameters:
 		-
 			identifier: method.notFound
 			message: '#::setAliases\(\)\.$#'
-			path: ../tests/Integration/Link/Parity/AliasParityTest.php
+			paths:
+				- ../tests/Integration/Link/Parity/AliasParityTest.php
+				- ../tests/Integration/Link/Parity/DestinationModelParityTest.php
 			reportUnmatched: false
 		# PsrContainer exists since nette/di 3.2.7; the latte2 profile installs 3.1.
 		-

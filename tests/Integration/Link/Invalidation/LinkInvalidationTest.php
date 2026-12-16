@@ -1,0 +1,195 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Link\Invalidation;
+
+use Tests\OriPhpstan\Nette\Toolkit\AnalysisRun;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use function dirname;
+use function explode;
+use function preg_match;
+use function sprintf;
+
+/**
+ * A link in an unchanged file is judged again when its target's signature, the target's parent or the presenter
+ * mapping changes.
+ */
+final class LinkInvalidationTest extends BaseTestCase
+{
+
+	private const MISSING = 'Source.php:11 :: orisai.nette.link.missingArgument :: '
+		. "Link destination ':Target:show' passes no value for \$id, which LinkApp\\BasePresenter::actionShow() requires.";
+
+	private const NOT_FOUND = 'Source.php:11 :: orisai.nette.link.presenterNotFound :: '
+		. "Link destination ':Target:show' names presenter 'Target', but class LinkApp\\Moved\\TargetPresenter does not exist.";
+
+	/**
+	 * @return iterable<string, array{bool}>
+	 */
+	public static function provideWorkers(): iterable
+	{
+		yield 'forked workers' => [false];
+		yield 'spawned workers' => [true];
+	}
+
+	/**
+	 * @dataProvider provideWorkers
+	 */
+	public function testTheLinkFollowsItsTarget(bool $spawned): void
+	{
+		$scenario = InvalidationScenario::create(
+			dirname(__DIR__, 4),
+			'link-invalidation',
+			static fn (array $paths, string $tmpDir): string => IsolatedPhpstanConfig::create(
+				__DIR__ . '/link-invalidation.neon',
+				$paths,
+				$tmpDir,
+				['orisai.nette.dic.containerLoader' => $paths[0] . '/loader.php'],
+			)->getConfigPath(),
+		);
+		if ($spawned) {
+			$scenario->spawnWorkers();
+		}
+
+		try {
+			$scenario->write('loader.php', self::loader('LinkApp\*Presenter'));
+			$scenario->write('Source.php', self::source());
+			$scenario->write('Base.php', self::base('public function actionShow(int $id): void'));
+			$scenario->write('Target.php', self::target(''));
+			$scenario->write('Unrelated.php', self::unrelated('1'));
+			$first = $scenario->settle();
+			self::assertSame([self::MISSING], self::findings($first), $first->getErrorText());
+
+			$warm = $scenario->run();
+			self::assertSame(0, $warm->getReanalysedFiles(), $warm->getDiagnostics());
+
+			$scenario->write('Target.php', self::target('public function actionShow(int $id = 1): void {}'));
+			$signature = $scenario->run();
+			self::assertSame(['Source.php', 'Target.php'], $signature->getAnalysedFiles(), $signature->getDiagnostics());
+			self::assertSame([], self::findings($signature));
+
+			$scenario->write('Target.php', self::target(''));
+			$scenario->settle();
+			$scenario->write('Base.php', self::base('public function actionShow(?int $id): void'));
+			$parent = $scenario->run();
+			self::assertSame(
+				['Base.php', 'Source.php', 'Target.php'],
+				$parent->getAnalysedFiles(),
+				$parent->getDiagnostics(),
+			);
+			self::assertSame([], self::findings($parent));
+
+			$scenario->write('Base.php', self::base('public function actionShow(int $id): void'));
+			self::assertSame([self::MISSING], self::findings($scenario->settle()));
+
+			$scenario->write('loader.php', self::loader('LinkApp\Moved\*Presenter'));
+			$mapping = $scenario->run();
+			self::assertSame(['Source.php', 'loader.php'], $mapping->getAnalysedFiles(), $mapping->getDiagnostics());
+			self::assertSame([self::NOT_FOUND], self::findings($mapping));
+			self::assertSame(self::findings($mapping), self::findings($scenario->cold()));
+
+			$scenario->write('Unrelated.php', self::unrelated('2'));
+			$edited = $scenario->run();
+			self::assertSame(['Unrelated.php'], $edited->getAnalysedFiles());
+			self::assertSame([self::NOT_FOUND], self::findings($edited));
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function findings(AnalysisRun $run): array
+	{
+		$findings = [];
+		foreach (explode("\n", $run->getErrorText()) as $line) {
+			if (preg_match('~ :: orisai\.nette\.link\.~', $line) === 1) {
+				$findings[] = $line;
+			}
+		}
+
+		return $findings;
+	}
+
+	private static function loader(string $mapping): string
+	{
+		return sprintf(<<<'PHP'
+<?php declare(strict_types = 1);
+
+return new Tests\OriPhpstan\Nette\Unit\Link\Fixtures\LinkContainer('%s');
+
+PHP, $mapping);
+	}
+
+	private static function source(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace LinkApp;
+
+use Nette\Application\UI\Presenter;
+
+final class SourcePresenter extends Presenter
+{
+	public function actionDefault(): void
+	{
+		$this->link(':Target:show');
+	}
+}
+
+PHP;
+	}
+
+	private static function base(string $signature): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+namespace LinkApp;
+
+use Nette\Application\UI\Presenter;
+
+abstract class BasePresenter extends Presenter
+{
+	$signature
+	{
+	}
+}
+
+PHP;
+	}
+
+	private static function target(string $member): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+namespace LinkApp;
+
+final class TargetPresenter extends BasePresenter
+{
+	$member
+}
+
+PHP;
+	}
+
+	private static function unrelated(string $value): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+namespace LinkApp;
+
+final class Unrelated
+{
+	public const VALUE = $value;
+}
+
+PHP;
+	}
+
+}

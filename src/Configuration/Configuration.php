@@ -38,6 +38,7 @@ use function sprintf;
  *         reportAnyTypeWideningInVarType: bool,
  *     },
  *     dic: array{containerLoader: string|null},
+ *     link: array{enabled: bool},
  * }
  */
 final class Configuration
@@ -101,6 +102,9 @@ final class Configuration
 			])->required(),
 			'dic' => Expect::structure([
 				'containerLoader' => Expect::string()->nullable()->required(),
+			])->required(),
+			'link' => Expect::structure([
+				'enabled' => Expect::bool()->required(),
 			])->required(),
 		])->required();
 	}

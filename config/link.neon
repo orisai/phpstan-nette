@@ -1,0 +1,42 @@
+parameters:
+	orisai:
+		nette:
+			link:
+				enabled: true
+
+services:
+	# The presenter factories of the containers orisai.nette.dic.containerLoader builds, read for presenter destinations.
+	orisai.nette.link.mappings:
+		class: OriPhpstan\Nette\Link\Mapping\PresenterMappings
+		arguments:
+			loaderFile: @orisai.nette.configuration::get(dic.containerLoader)
+			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
+		autowired: false
+
+	orisai.nette.link.judge:
+		class: OriPhpstan\Nette\Link\LinkJudge
+		arguments:
+			grammar: OriPhpstan\Nette\Link\Destination\DestinationGrammar(OriPhpstan\Nette\Link\ApplicationVersion::get())
+			targets: OriPhpstan\Nette\Link\Target\LinkTargets()
+			arguments: OriPhpstan\Nette\Link\Target\ArgumentJudge(
+				enumsConvert: OriPhpstan\Nette\Link\ApplicationVersion::atLeast('3.3.0')
+			)
+			finality: @orisai.trace.finality
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\Link\LinkValueExtension
+		arguments:
+			mappings: @orisai.nette.link.mappings
+		tags:
+			- phpstan.resultCacheValueExtension
+
+	-
+		class: OriPhpstan\Nette\Link\Rule\LinkCallRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			judge: @orisai.nette.link.judge
+			mappings: @orisai.nette.link.mappings
+			unparsedDestinations: OriPhpstan\Nette\Link\ApplicationVersion::atLeast('3.2.0')
+		tags:
+			- phpstan.rules.rule

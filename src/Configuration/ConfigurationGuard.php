@@ -73,6 +73,11 @@ final class ConfigurationGuard
 		return $this->config['dic']['containerLoader'] !== null;
 	}
 
+	public function isLinkEnabled(): bool
+	{
+		return $this->config['link']['enabled'];
+	}
+
 	public function isBridgeEnabled(): bool
 	{
 		return $this->isFormsEnabled() && $this->isLatteEnabled();

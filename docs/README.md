@@ -16,6 +16,7 @@ them.
 - [Forms](forms.md) – form shapes, values, annotations, catalogs
 - [Components](components.md) – the component tree, attachment
 - [Latte](latte.md) – templates, their renderers, forms and components in templates
+- [Links](links.md) – link destinations and arguments
 
 ## Quick start
 
@@ -198,6 +199,18 @@ parameters:
   the [component rules](components.md)
 - `component.adds.fromTests` – whether what test code adds to a component counts; `null` counts it in a library and
   not in a project, `true`/`false` decides. A test modelling regular usage is treated like a probe
+
+### Link options
+
+```neon
+parameters:
+	orisai:
+		nette:
+			link:
+				enabled: true
+```
+
+- `link.enabled` – the [link rules](links.md); presenter destinations need `dic.containerLoader`
 
 ### Latte options
 

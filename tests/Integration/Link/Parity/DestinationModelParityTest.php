@@ -2,7 +2,6 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Link\Parity;
 
-use Nette\Application\UI\Control;
 use OriPhpstan\Nette\Link\Destination\Destination;
 use OriPhpstan\Nette\Link\Destination\DestinationGrammar;
 use OriPhpstan\Nette\Link\Destination\DestinationProblem;
@@ -12,12 +11,10 @@ use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Throwable;
 use function assert;
 use function is_string;
-use function method_exists;
 use function parse_str;
 use function parse_url;
 use function restore_error_handler;
 use function set_error_handler;
-use function sprintf;
 use function strtr;
 use function substr;
 use const PHP_URL_QUERY;
@@ -101,7 +98,7 @@ final class DestinationModelParityTest extends LinkParityTestCase
 	private function nette(string $destination, string $context, array $args): string
 	{
 		$factory = $this->presenterFactory();
-		if (method_exists($factory, 'setAliases')) {
+		if (InstalledVersionsGuard::satisfies('nette/application', '>=3.2')) {
 			$factory->setAliases(['home' => self::ALIAS_TARGET]);
 		}
 
@@ -112,7 +109,7 @@ final class DestinationModelParityTest extends LinkParityTestCase
 			} else {
 				$source = $this->current(new SourcePresenter(), 'Source', [], $factory);
 				$component = $context === LinkContext::COMPONENT ? $source->getComponent('probe') : $source;
-				assert($component instanceof Control);
+				// @phpstan-ignore orisai.nette.component.possiblyUnattachedParentAccess
 				$url = $component->link($destination, ...$args);
 			}
 		} catch (Throwable $e) {
@@ -121,11 +118,12 @@ final class DestinationModelParityTest extends LinkParityTestCase
 			restore_error_handler();
 		}
 
-		assert(is_string($url));
 		parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+		$presenter = $query['presenter'] ?? '?';
+		$action = $query['action'] ?? '?';
 		$do = $query['do'] ?? null;
 
-		return sprintf('%s:%s', $query['presenter'] ?? '?', $query['action'] ?? '?')
+		return (is_string($presenter) ? $presenter : '?') . ':' . (is_string($action) ? $action : '?')
 			. (is_string($do) ? ' do=' . $do : '');
 	}
 

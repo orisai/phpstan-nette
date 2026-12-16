@@ -144,6 +144,7 @@ final class TestGuard
 				'reportAnyTypeWideningInVarType' => true,
 			],
 			'dic' => ['containerLoader' => null],
+			'link' => ['enabled' => true],
 		];
 	}
 
