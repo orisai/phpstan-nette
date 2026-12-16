@@ -1067,7 +1067,10 @@ extension will not interpret — beyond a single static `return` — so it must 
   the declaring class to put in the config.
 - **A convention method whose body is a single static `return <path>;` needs no formula**: the string-literal/
   `__DIR__`/concatenation evaluation of a literal `setFile()` argument, `__DIR__` from the implementing method's file
-  (`RenderFactsAssembler::conventionReturnPath()`), resolved per entry class against the implementation it has (an
+  (`RenderFactsAssembler::conventionReturnPath()`), looked up on the class `$this` of the `setFile()` site is
+  (`conventionHolder()`: the entry class for its own body, an ancestor's or a trait's, the ancestor for its private
+  method, another class only where no subclass may override the method, none otherwise), resolved per entry class
+  against the implementation it has (an
   abstract `getFormTemplateFile()` implemented per subclass links each subclass to its template). An assigned formula
   wins; any other body is opaque. The implementing file joins the read set (it may be a trait or an ancestor the walk
   does not iterate). On the abstract class itself the resolver records `DiscoveryResolver::ABSTRACT_CONVENTION_REASON`

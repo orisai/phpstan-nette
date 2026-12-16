@@ -99,7 +99,7 @@ final class LifecycleSiteFacts
 	 * @param array<string, Site> $sites
 	 * @param list<EndState> $states
 	 * @param Closure(string): bool $isFirstParty
-	 * @param Closure(string): (string|null) $conventionPath
+	 * @param Closure(string, string, int): (string|null) $conventionPath
 	 */
 	public static function of(
 		bool $presenter,
@@ -402,7 +402,7 @@ final class LifecycleSiteFacts
 	 * @param list<EndState> $states
 	 * @param array<int, array{always: bool, live: bool, phases: array<MutationFact::PHASE_*, true>}> $runs
 	 * @param array<MutationFact::PHASE_*, int> $order
-	 * @param Closure(string): (string|null) $conventionPath
+	 * @param Closure(string, string, int): (string|null) $conventionPath
 	 * @param MutationFact::PHASE_* $phase
 	 */
 	private function fileSite(
@@ -545,7 +545,7 @@ final class LifecycleSiteFacts
 				'scopeView' => $group['view'],
 				'conventionMethod' => $target['conventionMethod'],
 				'conventionPath' => $target['kind'] === SetFileFact::KIND_CONVENTION && $target['conventionMethod'] !== null
-					? $conventionPath($target['conventionMethod'])
+					? $conventionPath($target['conventionMethod'], $site['file'], $site['line'])
 					: null,
 				'method' => $group['method'],
 				'unreachable' => $key !== 'class' && !isset($live[$key]),

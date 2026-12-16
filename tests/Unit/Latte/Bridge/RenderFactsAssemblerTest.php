@@ -138,11 +138,11 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnrelatedStaticCreateT
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\UnresolvableRhsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\VendorSurfaceDescendantFixture;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\WiringPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\ConventionHelper;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondLeftTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondRightTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondSharedTrait;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\DiamondTraitControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\ConventionHelper;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\HelperConventionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\InheritedConventionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Edges\LowercaseDispatchPresenter;

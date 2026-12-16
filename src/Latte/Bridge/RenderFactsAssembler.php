@@ -342,7 +342,13 @@ final class RenderFactsAssembler
 			$this->tracer->getLifecycleSites(),
 			$this->tracer->getLifecycleStates(),
 			static fn (string $file): bool => $boundary->isFirstParty($file),
-			fn (string $method): ?string => $this->conventionReturnPath($classReflection, $method, $readSet),
+			fn (string $method, string $file, int $line): ?string => $this->conventionReturnPath(
+				$classReflection,
+				$method,
+				$file,
+				$line,
+				$readSet,
+			),
 		);
 
 		foreach ($sites->getViews() as $view => $entry) {
@@ -1004,9 +1010,20 @@ final class RenderFactsAssembler
 	/**
 	 * @param list<string> $readSet
 	 */
-	private function conventionReturnPath(ClassReflection $entryClass, string $methodName, array &$readSet): ?string
+	private function conventionReturnPath(
+		ClassReflection $entryClass,
+		string $methodName,
+		string $siteFile,
+		int $siteLine,
+		array &$readSet
+	): ?string
 	{
-		$native = $entryClass->getNativeReflection();
+		$holder = $this->conventionHolder($entryClass, $methodName, $siteFile, $siteLine);
+		if ($holder === null) {
+			return null;
+		}
+
+		$native = $holder->getNativeReflection();
 		if (!$native->hasMethod($methodName)) {
 			return null;
 		}
@@ -1034,6 +1051,41 @@ final class RenderFactsAssembler
 		}
 
 		return $this->recognizer->resolveLiteralPath($return->expr, $file);
+	}
+
+	/**
+	 * The class `$this` of the `setFile()` site resolves the method on: the entry class where the site is its own body,
+	 * an ancestor's or a trait's, unless the ancestor's method is private; another class where no subclass of it may
+	 * override the method; null where the site's class is not known or a subclass may override the method.
+	 */
+	private function conventionHolder(
+		ClassReflection $entryClass,
+		string $methodName,
+		string $siteFile,
+		int $siteLine
+	): ?ClassReflection
+	{
+		$siteClass = null;
+		foreach ($this->summaries->methodNodes($siteFile) as [$node, $class]) {
+			if ($node->getStartLine() <= $siteLine && $siteLine <= $node->getEndLine()) {
+				$siteClass = $class;
+			}
+		}
+
+		if ($siteClass === null || !$this->reflectionProvider->hasClass($siteClass)) {
+			return null;
+		}
+
+		$site = $this->reflectionProvider->getClass($siteClass);
+		$private = $site->hasNativeMethod($methodName) && $site->getNativeMethod($methodName)->isPrivate();
+		if ($site->isTrait() || $site->getName() === $entryClass->getName() || $entryClass->isSubclassOfClass($site)) {
+			return $private && !$site->isTrait() ? $site : $entryClass;
+		}
+
+		$final = $site->isFinalByKeyword()
+			|| ($site->hasNativeMethod($methodName) && $site->getNativeMethod($methodName)->isFinalByKeyword()->yes());
+
+		return $private || $final ? $site : null;
 	}
 
 	private function isUnderAppRoot(string $file): bool
