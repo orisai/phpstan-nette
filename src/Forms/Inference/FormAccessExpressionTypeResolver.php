@@ -501,7 +501,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 			}
 
 			if ($this->catalog->replicatorMetaForContainerType($type) === null) {
-				return new FormShapeType($className, $shape, false, true);
+				return new FormShapeType(self::narrowerClass($className, $type), $shape, false, true);
 			}
 
 			// A replicator's offsets are rows its own children do not list: the row its parent builds, open where the row
@@ -516,6 +516,19 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 		} finally {
 			unset($this->resolving[$guardKey]);
 		}
+	}
+
+	/**
+	 * The class of the trace's answer, or the scope's where that is a subclass of it (a read an `instanceof` narrows).
+	 */
+	private static function narrowerClass(string $className, Type $type): string
+	{
+		$classNames = $type->getObjectClassNames();
+
+		return count($classNames) === 1
+			&& (new ObjectType(ltrim($className, '\\')))->isSuperTypeOf(new ObjectType($classNames[0]))->yes()
+			? $classNames[0]
+			: $className;
 	}
 
 	private function tracedLocal(Variable $expr, string $name, Scope $scope): ?LocalAnswer
