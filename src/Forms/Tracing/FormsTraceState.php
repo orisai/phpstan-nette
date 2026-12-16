@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Tracing;
 
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeHolder;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
+use OriPhpstan\Trace\Compose\ConvergingState;
 use OriPhpstan\Trace\Compose\DomainState;
 use function assert;
 
@@ -11,7 +12,7 @@ use function assert;
  * The forms domain on one path: the component tree and, by its identities, the record of each control and container
  * a modelled call changed; a join keeps the record of the paths holding its object.
  */
-final class FormsTraceState implements ComponentTreeHolder
+final class FormsTraceState implements ConvergingState, ComponentTreeHolder
 {
 
 	private ComponentTreeState $tree;
@@ -74,6 +75,26 @@ final class FormsTraceState implements ComponentTreeHolder
 		}
 
 		return new self($tree, $records);
+	}
+
+	public function covers(DomainState $other): bool
+	{
+		assert($other instanceof self);
+		if ($other === $this) {
+			return true;
+		}
+
+		if (!$this->tree->covers($other->tree)) {
+			return false;
+		}
+
+		foreach ($other->records as $id => $record) {
+			if (!isset($this->records[$id]) || !$this->records[$id]->covers($record)) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 }

@@ -9,9 +9,12 @@ use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 use function array_key_exists;
 use function array_keys;
+use function array_map;
 use function array_values;
 use function count;
 use function in_array;
+use function ksort;
+use function sort;
 use function spl_object_id;
 
 /**
@@ -584,6 +587,75 @@ final class FieldRecord
 		}
 
 		return $joined;
+	}
+
+	/**
+	 * Whether the record holds everything another one holds: joining it changes nothing.
+	 */
+	public function covers(self $other): bool
+	{
+		return $other === $this || $this->joinedWith($other)->signature() === $this->signature();
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	private function signature(): array
+	{
+		$keys = static function (array $values): array {
+			$keys = array_map('strval', array_keys($values));
+			sort($keys);
+
+			return $keys;
+		};
+		$scope = $this->scope;
+		if ($scope !== null) {
+			ksort($scope);
+		}
+
+		$rules = $this->rules;
+		ksort($rules);
+		$handlers = [];
+		foreach ($this->handlers as $event => $methods) {
+			$handlers[$event] = $keys($methods);
+		}
+
+		ksort($handlers);
+		$calls = $this->calls;
+		ksort($calls);
+		$someCalls = [];
+		foreach ($this->someCalls as $method => $arguments) {
+			$someCalls[$method] = $keys($arguments);
+		}
+
+		ksort($someCalls);
+
+		return [
+			'factories' => $keys($this->factories),
+			'required' => $this->required,
+			'nullable' => $this->nullable,
+			'disabled' => $this->disabled,
+			'omitted' => $this->omitted,
+			'written' => $keys($this->written),
+			'writtenUnknown' => $this->writtenUnknown,
+			'items' => $keys($this->items),
+			'itemsUnknown' => $this->itemsUnknown,
+			'unchecked' => $this->unchecked,
+			'rules' => $rules,
+			'enums' => $keys($this->enums),
+			'mappedType' => $this->mappedType,
+			'declaredClass' => $this->declaredClass,
+			'taggedClass' => $this->taggedClass,
+			'scope' => $scope,
+			'scopeUnknown' => $this->scopeUnknown,
+			'scopePartial' => $this->scopePartial,
+			'scopeLine' => $this->scopeLine,
+			'variables' => $keys($this->variables),
+			'clicks' => $keys($this->clicks),
+			'handlers' => $handlers,
+			'calls' => $calls,
+			'someCalls' => $someCalls,
+		];
 	}
 
 	public function writtenType(): ?Type
