@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
 use Nette\ComponentModel\IComponent;
 use OriPhpstan\Nette\Forms\Cache\DependencyRecorder;
+use OriPhpstan\Nette\Forms\Catalog\BuiltInModifiers;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceModel;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\FormAddsSpec;
@@ -35,6 +36,7 @@ use function preg_match_all;
 use function preg_replace;
 use function rtrim;
 use function strpos;
+use function strtolower;
 use function substr;
 use function trim;
 
@@ -463,7 +465,7 @@ final class ControlAnnotationValueTypeReader
 			return null;
 		}
 
-		$effective = $this->resolve(new ModifierTag(), $class->getNativeMethod($methodName))->getEffective();
+		$effective = $this->resolve(new ModifierTag($this), $class->getNativeMethod($methodName))->getEffective();
 		$value = $effective === null ? null : $effective->getValue();
 
 		return $value instanceof TextValue ? $value->getText() : null;
@@ -484,7 +486,7 @@ final class ControlAnnotationValueTypeReader
 			return false;
 		}
 
-		return $this->resolve(new DisablerTag(), $class->getNativeMethod($methodName))->getEffective() !== null;
+		return $this->resolve(new DisablerTag($this), $class->getNativeMethod($methodName))->getEffective() !== null;
 	}
 
 	private function resolve(MethodTag $tag, MethodReflection $method): ResolvedTag
@@ -515,6 +517,16 @@ final class ControlAnnotationValueTypeReader
 		}
 
 		return $resolved;
+	}
+
+	/**
+	 * Whether the analysis knows a method of this name by its name, whatever class declares it.
+	 */
+	public function modelsByName(string $methodName): bool
+	{
+		return isset(BuiltInModifiers::NAMES[strtolower($methodName)])
+			|| $this->catalogMethodDocComment(FormModifierCatalog::class, $methodName) !== null
+			|| $this->catalogMethodDocComment(FormReplicatorCatalog::class, $methodName) !== null;
 	}
 
 	public function isReadByArgModifier(string $controlClass, string $methodName): bool

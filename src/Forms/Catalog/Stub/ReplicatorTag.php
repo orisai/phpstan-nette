@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 
+use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Support\Tag\MethodTag;
 use OriPhpstan\Nette\Support\Tag\TagPart;
 use OriPhpstan\Nette\Support\Tag\TagValue;
@@ -80,6 +81,27 @@ final class ReplicatorTag implements MethodTag
 		}
 
 		return null;
+	}
+
+	public function untaggedIncompatibility(
+		TagValue $override,
+		MethodReflection $overriding,
+		MethodReflection $overridden
+	): ?string
+	{
+		assert($override instanceof TextValue);
+		[, $ownClass] = explode(' ', $override->getText(), 2);
+		$returned = ComponentClassName::of($overridden->getVariants()[0]->getReturnType());
+		if (
+			$returned === null
+			|| $ownClass === ''
+			|| $this->reader->modelsByName($overridden->getName())
+			|| (new ObjectType($returned))->isSuperTypeOf(new ObjectType($ownClass))->yes()
+		) {
+			return null;
+		}
+
+		return 'the replicator must be ' . $returned . ' or its subclass, the class the overridden method returns';
 	}
 
 }

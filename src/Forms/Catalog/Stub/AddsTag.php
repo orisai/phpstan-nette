@@ -83,4 +83,13 @@ final class AddsTag implements MethodTag
 		return null;
 	}
 
+	public function untaggedIncompatibility(
+		TagValue $override,
+		MethodReflection $overriding,
+		MethodReflection $overridden
+	): ?string
+	{
+		return null; // the override's own return type keeps the overridden one's, and its tag is checked against it
+	}
+
 }

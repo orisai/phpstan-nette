@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Support\Tag\TagPart;
 use OriPhpstan\Nette\Support\Tag\TagValue;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 use function array_keys;
 use function assert;
@@ -76,6 +77,31 @@ final class ReadByArgTag implements MethodTag
 						VerbosityLevel::precise(),
 					) . ', where a caller of the overridden'
 					. ' method reads ' . $parentType->describe(VerbosityLevel::precise());
+			}
+		}
+
+		return null;
+	}
+
+	public function untaggedIncompatibility(
+		TagValue $override,
+		MethodReflection $overriding,
+		MethodReflection $overridden
+	): ?string
+	{
+		assert($override instanceof ReadByArgValue);
+		$read = $this->reader->readTypeForClass($overriding->getDeclaringClass()->getName());
+		if ($read === null || $this->reader->modelsByName($overridden->getName())) {
+			return null;
+		}
+
+		$read = TypeCombinator::addNull($read);
+		foreach ($override->getTypes() as $argument => $type) {
+			if (!$read->isSuperTypeOf($type)->yes()) {
+				return 'for ' . ($argument === self::Default ? 'any other argument' : 'argument ' . $argument)
+					. ' it reads ' . $type->describe(VerbosityLevel::precise())
+					. ', where a caller of the overridden method reads '
+					. TypeCombinator::removeNull($read)->describe(VerbosityLevel::precise());
 			}
 		}
 

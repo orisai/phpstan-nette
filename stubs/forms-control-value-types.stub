@@ -126,6 +126,14 @@ class DateTimeControl
 	public function setValue($value)
 	{
 	}
+
+	/**
+	 * @orisai-nette-form-read-by-arg Nette\Forms\Controls\DateTimeControl::FormatTimestamp=int; Nette\Forms\Controls\DateTimeControl::FormatObject=DateTimeImmutable; *=string
+	 * @return static
+	 */
+	public function setFormat(string $format)
+	{
+	}
 }
 
 /**

@@ -20,6 +20,13 @@ final class ModifierTag implements MethodTag
 
 	private const Pattern = '/@orisai-nette-form-modifier\s+(\S+)/';
 
+	private ControlAnnotationValueTypeReader $reader;
+
+	public function __construct(ControlAnnotationValueTypeReader $reader)
+	{
+		$this->reader = $reader;
+	}
+
 	public function getName(): string
 	{
 		return '@orisai-nette-form-modifier';
@@ -58,6 +65,20 @@ final class ModifierTag implements MethodTag
 		return $override->getText() === ControlAnnotationValueTypeReader::MODIFIER_NULLABLE
 			&& $overridden->getText() === ControlAnnotationValueTypeReader::MODIFIER_REQUIRED
 			? 'a caller of the overridden method reads a value, never null'
+			: null;
+	}
+
+	public function untaggedIncompatibility(
+		TagValue $override,
+		MethodReflection $overriding,
+		MethodReflection $overridden
+	): ?string
+	{
+		assert($override instanceof TextValue);
+
+		return $override->getText() === ControlAnnotationValueTypeReader::MODIFIER_NULLABLE
+			&& !$this->reader->modelsByName($overridden->getName())
+			? 'a caller of the overridden method reads the value it had, never null'
 			: null;
 	}
 

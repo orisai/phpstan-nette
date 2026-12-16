@@ -43,4 +43,15 @@ interface MethodTag
 	 */
 	public function incompatibility(TagValue $override, TagValue $overridden): ?string;
 
+	/**
+	 * Why an override's value breaks a caller holding the class of an overridden method that has no such tag.
+	 *
+	 * @return string|null null where the override's value keeps what the overridden method promises without the tag
+	 */
+	public function untaggedIncompatibility(
+		TagValue $override,
+		MethodReflection $overriding,
+		MethodReflection $overridden
+	): ?string;
+
 }

@@ -76,4 +76,13 @@ final class GenericRenderTag implements MethodTag
 		return null;
 	}
 
+	public function untaggedIncompatibility(
+		TagValue $override,
+		MethodReflection $overriding,
+		MethodReflection $overridden
+	): ?string
+	{
+		return null; // an overridden method without the tag renders none of its parameters as passed
+	}
+
 }

@@ -32,7 +32,9 @@ final class FormsMethodTags implements MethodTags
 	public function getMethodTags(): array
 	{
 		return [
-			$this->reader->getAddsTag(), new DisablerTag(), new ModifierTag(), new ReadByArgTag($this->reader),
+			$this->reader->getAddsTag(), new DisablerTag($this->reader), new ModifierTag(
+				$this->reader,
+			), new ReadByArgTag($this->reader),
 			new ReplicatorTag($this->reader),
 		];
 	}

@@ -14,6 +14,7 @@ use function array_values;
 use function implode;
 use function sprintf;
 use function strpos;
+use function trim;
 
 /**
  * Reports a method tag of an override incompatible with a tag of a method it overrides, and an override without the
@@ -74,7 +75,12 @@ final class TagOverrideRule implements Rule
 				continue;
 			}
 
-			foreach ($this->check($tag, InheritedTags::resolve($tag, $method)) as $error) {
+			$resolved = InheritedTags::resolve($tag, $method);
+			foreach ($this->check($tag, $resolved) as $error) {
+				$errors[] = $error;
+			}
+
+			foreach ($this->checkUntagged($tag, $resolved) as $error) {
 				$errors[] = $error;
 			}
 		}
@@ -160,6 +166,41 @@ final class TagOverrideRule implements Rule
 			))
 				->identifier($tag->getIdentifierPrefix() . '.incompatibleTagOverride')
 				->tip(self::partsTip($tag))
+				->build();
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * @return list<IdentifierRuleError>
+	 */
+	private function checkUntagged(MethodTag $tag, ResolvedTag $resolved): array
+	{
+		$own = $resolved->getOwn();
+		$ownValue = $own === null ? null : $own->getValue();
+		if ($own === null || $ownValue === null) {
+			return [];
+		}
+
+		$errors = [];
+		foreach (InheritedTags::untaggedOverridden($tag, $resolved->getMethod()) as $overridden) {
+			$reason = $tag->untaggedIncompatibility($ownValue, $resolved->getMethod(), $overridden);
+			if ($reason === null) {
+				continue;
+			}
+
+			$errors[] = RuleErrorBuilder::message(sprintf(
+				'%s of %s is incompatible with %s::%s(), which declares no %s: %s.',
+				trim($tag->getName() . ' ' . $ownValue->describe()),
+				$own->describeMethod(),
+				$overridden->getDeclaringClass()->getName(),
+				$overridden->getName(),
+				$tag->getName(),
+				$reason,
+			))
+				->identifier($tag->getIdentifierPrefix() . '.incompatibleTagOverride')
+				->tip('Declare the tag on the overridden method, upstream or in a stub file.')
 				->build();
 		}
 

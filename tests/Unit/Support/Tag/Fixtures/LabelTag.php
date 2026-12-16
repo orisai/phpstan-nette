@@ -46,4 +46,13 @@ final class LabelTag implements MethodTag
 		return $override->equals($overridden) ? null : 'the label must stay ' . $overridden->describe();
 	}
 
+	public function untaggedIncompatibility(
+		TagValue $override,
+		MethodReflection $overriding,
+		MethodReflection $overridden
+	): ?string
+	{
+		return null;
+	}
+
 }

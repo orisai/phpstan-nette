@@ -30,6 +30,24 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Forms
 
+- **Class tags inherited and checked like method tags, with a bound (approved, not started)** — the class tags
+  (`read-type`, `write-type`, `choice`, `choice-open`, `replicator` on a class, `wizard`) resolve through
+  `Support\Tag` as method tags do (extend it, no second copy): inherited from parent classes and interfaces, an own tag
+  in effect, an incompatibility reported by one rule (`TagOverrideRule`), the own tag still in effect for the types.
+  Without a bound the read type is an output (a subclass may narrow it) and the write type an input (it may widen it).
+  A bound, `@orisai-nette-form-read-type <type> of <bound>` (also on `write-type`), lets a subclass specialise within
+  it: `IntInput extends TextInput` with `read-type int` is right because `TextInput` reads `string of mixed`; a
+  narrowed write type needs the subclass's own read type; a subclass's own `of` lies within its parent's bound. Our
+  stubs: `TextInput`, `TextArea`, `HiddenField` specialisable to any type; `SelectBox`, `MultiSelectBox`, `RadioList`,
+  `CheckboxList` with keys within `int|string`; `Checkbox`, `UploadControl`, `Button`, `DateTimeControl` fixed, no
+  bound. A malformed `of` (no type, unknown class, a type not within its own bound) is reported like other malformed
+  tags. Write the spec table as tests first, and check the stubs' tags against the installed nette/forms at run time
+  (what `getValue()` gives and `setValue()` takes), so a fixed control is fixed for a reason a test shows; document the
+  bound in `docs/forms.md` with the `IntInput` example and one wrong example — start at `Support\Tag\MethodTag`
+  (a class-tag counterpart), `ControlAnnotationValueTypeReader::classTagBy()` and `stubs/forms-control-value-types.stub`.
+- **An inherited tag against an untagged overridden method is not checked** — only an override's own tag is checked
+  against an overridden method without the tag; a tag inherited from an interface while the parent class declares
+  none is not — start at `TagOverrideRule::checkUntagged()`.
 - **Missing form values read in other methods** — a possibly missing field is judged (`FormValueReadRule`) only while the values keep their carrier type in the same function (the variable a `getValues()` call or a handler parameter was assigned to); passed to another method they take its parameter type and are not judged; an `ArrayHash` narrowed by `property_exists()` (an intersection) and nested container values of an array are not judged either — start from the core's per-field presence carried by a value (the core's follow-ups, "Composer"), then `FormValueReadRule`, `Component\ValuesOrigin`.
 - **Clone proofs the trace has no facts for** — a control's clone stays possible for: a callback other than the clone of the ancestor a forms container's attached handler receives (`$form->monitor(Presenter::class, function () { clone $this->getPresenter(); })`, a handler that is a method or first-class callable, a call before the clone in the handler; an ancestor through a longer chain needs the tree's children between it and the form); a guard on the attachment of a form the trace holds no object of (a parameter, `if ($form->getParent() === $this)`), of an ancestor (`lookup(X::class, false) === $c`), or a presence guard of a name on `$this` (open for what ran before the method); the life cycle (a signal handler of the form's own child, a presenter's `render*()` after `{control form}`); a clone inside another expression (`[clone $this]`, needs the core's order within a statement); a parameter or property the method holds no creation in (`function (Holding $c) { $c['form']; clone $c; }`) — start from `FormCloneRule`, `Component\Tree\ClonedChildren`, `AttachmentTraceHooks`; the core's two items are in its follow-ups, "Composer".
 - **The facts' side of a clone that always throws is not stated** — `Assumptions::withCall($clone, CallEffect::terminating(NotImplementedException::class))` where the forms rules read `flow()`, so `ReadPoint` still counts statements after such a clone (vacuous: they never run, and `ReadPoint` reads only `returnsIn()`'s stopping points); a clone of a property the path holds no creation in (a prototype assigned in the constructor, cloned in a factory the trace starts on its own) stays an open copy — start from `FormsTraceHooks::throwsAt()`, `Forms\Rule\ReadPoint`.

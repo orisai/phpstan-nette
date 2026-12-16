@@ -811,6 +811,10 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
 - **A tag in a stub file is written on the method it declares**, ours and a project's alike: PHPStan reflects the stub's
   docblock, and `Support\Tag\TagFiles` counts the stub files when it skips a class none of whose files spells a tag.
   A stub file added, changed or removed changes the result cache's meta, so everything is re-analysed.
+- **An overridden method without the tag promises what the analysis reads without it**
+  (`MethodTag::untaggedIncompatibility()`): no modifier, no disabler, the control's read type for every argument, the
+  class it returns; an own tag that breaks it is reported at the override, one that only narrows is not. A method the
+  analysis knows by its name promises nothing a tag could state.
 - **An invalid tag is reported once**: where it is written by the tag's own rule, at an override only where an
   inherited tag valid where written does not fit it.
 - **Every tag the library reads is a method tag or is listed as none** (`EveryMethodTagIsCheckedTest`), so a new tag

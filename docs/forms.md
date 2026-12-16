@@ -135,6 +135,11 @@ override. An override's own tag is in effect, and must keep every caller of the 
 | `modifier` | may make `required` what the overridden method makes `nullable`, not the other way |
 | `read-by-arg` | reads for every argument a type within the overridden method's, its `*` included |
 
+An override's own tag is also checked against an overridden method that has none: a `modifier nullable`, a
+`disabler`, a `read-by-arg` type outside the control's read type or a `replicator` class outside the overridden
+method's return type is reported. Declare the tag on the overridden method, upstream or in a stub file. A method the
+analysis knows by its name (`setRequired()`, `setNullable()`, a catalog's methods) is not judged so.
+
 ## Catalogs
 
 A catalog describes third-party controls and methods by method name: an interface, never implemented, whose method

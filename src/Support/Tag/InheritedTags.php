@@ -32,6 +32,57 @@ final class InheritedTags
 		return new ResolvedTag($method, self::declaredOn($tag, $method), array_values($inherited));
 	}
 
+	/**
+	 * The methods the method overrides directly that neither declare nor inherit the tag.
+	 *
+	 * @return list<MethodReflection>
+	 */
+	public static function untaggedOverridden(MethodTag $tag, MethodReflection $method): array
+	{
+		$name = $method->getName();
+		if ($method->isPrivate() || strtolower($name) === '__construct') {
+			return [];
+		}
+
+		$class = $method->getDeclaringClass();
+		$untagged = [];
+		$overridden = [];
+		$parent = $class->getParentClass();
+		if ($parent !== null && $parent->hasNativeMethod($name)) {
+			$overridden[] = $parent->getNativeMethod($name);
+		}
+
+		foreach ($class->getImmediateInterfaces() as $interface) {
+			if ($interface->hasNativeMethod($name)) {
+				$overridden[] = $interface->getNativeMethod($name);
+			}
+		}
+
+		foreach ($class->getTraits() as $trait) {
+			if (!$trait->hasNativeMethod($name)) {
+				continue;
+			}
+
+			$traitMethod = $trait->getNativeMethod($name);
+			$abstract = $traitMethod->isAbstract();
+			if (is_bool($abstract) ? $abstract : $abstract->yes()) {
+				$overridden[] = $traitMethod;
+			}
+		}
+
+		foreach ($overridden as $ancestorMethod) {
+			if (
+				!$ancestorMethod->isPrivate()
+				&& self::declaredOn($tag, $ancestorMethod) === null
+				&& self::inherited($tag, $ancestorMethod, null) === []
+			) {
+				$untagged[] = $ancestorMethod;
+			}
+		}
+
+		return $untagged;
+	}
+
 	private static function declaredOn(MethodTag $tag, MethodReflection $method): ?TagDeclaration
 	{
 		$docComment = $method->getDocComment();

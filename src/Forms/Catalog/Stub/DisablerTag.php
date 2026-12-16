@@ -17,6 +17,13 @@ final class DisablerTag implements MethodTag
 
 	public const Pattern = '/@orisai-nette-form-disabler\b/';
 
+	private ControlAnnotationValueTypeReader $reader;
+
+	public function __construct(ControlAnnotationValueTypeReader $reader)
+	{
+		$this->reader = $reader;
+	}
+
 	public function getName(): string
 	{
 		return '@orisai-nette-form-disabler';
@@ -45,6 +52,17 @@ final class DisablerTag implements MethodTag
 	public function incompatibility(TagValue $override, TagValue $overridden): ?string
 	{
 		return null; // @codeCoverageIgnore one value only, always equal
+	}
+
+	public function untaggedIncompatibility(
+		TagValue $override,
+		MethodReflection $overriding,
+		MethodReflection $overridden
+	): ?string
+	{
+		return $this->reader->modelsByName($overridden->getName())
+			? null
+			: 'a caller of the overridden method reads every control in getValues()';
 	}
 
 }

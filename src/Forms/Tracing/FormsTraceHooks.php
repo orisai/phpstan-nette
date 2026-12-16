@@ -13,6 +13,7 @@ use Nette\NotImplementedException;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
+use OriPhpstan\Nette\Forms\Catalog\BuiltInModifiers;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
@@ -83,23 +84,6 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 {
 
 	public const RULES_PREFIX = 'rules:';
-
-	private const MODIFIERS = [
-		'setrequired' => true,
-		'setnullable' => true,
-		'setdisabled' => true,
-		'setomitted' => true,
-		'setdefaultvalue' => true,
-		'setvalue' => true,
-		'setfixedvalue' => true,
-		'setitems' => true,
-		'checkdefaultvalue' => true,
-		'addrule' => true,
-		'setmappedtype' => true,
-		'setvalidationscope' => true,
-		'setdefaults' => true,
-		'setvalues' => true,
-	];
 
 	private const REPLICATOR_CLICKS = [
 		'addremoveonclick' => true,
@@ -1024,7 +1008,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			return $state->withDomain($domain);
 		}
 
-		if (!isset(self::MODIFIERS[$method]) || ($method === 'setfixedvalue' && !$this->hasFixedValue())) {
+		if (!isset(BuiltInModifiers::NAMES[$method]) || ($method === 'setfixedvalue' && !$this->hasFixedValue())) {
 			$argument = $call->getArgs()[0]->value ?? null;
 			$literal = null;
 			if ($argument !== null) {
