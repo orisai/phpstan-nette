@@ -83,6 +83,9 @@ final class ControlAnnotationValueTypeReader
 
 	private ?DependencyRecorder $recorder;
 
+	/** @var array<string, list<string>> the files declaring each class and its traits */
+	private array $classFiles = [];
+
 	private TypeStringResolver $typeStringResolver;
 
 	/** @var list<string> */
@@ -123,11 +126,21 @@ final class ControlAnnotationValueTypeReader
 			return;
 		}
 
-		foreach ([$class, ...array_values($class->getTraits(true))] as $declaring) {
-			$file = $declaring->getFileName();
-			if ($file !== null) {
-				$this->recorder->record($file);
+		$name = $class->getName();
+		if (!isset($this->classFiles[$name])) {
+			$files = [];
+			foreach ([$class, ...array_values($class->getTraits(true))] as $declaring) {
+				$file = $declaring->getFileName();
+				if ($file !== null) {
+					$files[] = $file;
+				}
 			}
+
+			$this->classFiles[$name] = $files;
+		}
+
+		foreach ($this->classFiles[$name] as $file) {
+			$this->recorder->record($file);
 		}
 	}
 
