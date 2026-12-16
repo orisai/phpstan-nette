@@ -181,7 +181,7 @@ PHP);
 {$include}\$mailer = Services::getMailer();
 \$user = new Recipient();
 \$agreements = [1, 2];
-if (\$argc > 1) {
+if (random_int(0, 1) === 1) {
 	\$message = \$mailer->createMessage('user-$action', ['recipient' => \$user, 'agreements' => \$agreements]);
 }
 
