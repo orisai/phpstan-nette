@@ -80,6 +80,17 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 		]);
 	}
 
+	public function testALoopReadsWhatAnEarlierRoundAdded(): void
+	{
+		$some = 'The form holds it on some paths only. Check it with isset() or getComponent($name, false) first.';
+		$this->analyse([__DIR__ . '/Fixtures/Rule/LoopAddReads.php'], [
+			["Form component 'a' may not exist.", 17, $some],
+			["Form component 'b' may not exist.", 27, $some],
+			["Form component 'c' may not exist.", 42, $some],
+			["Form component 'd' does not exist.", 54],
+		]);
+	}
+
 	public function testPositions(): void
 	{
 		$this->analyse(
