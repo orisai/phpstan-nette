@@ -100,9 +100,9 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 		[$parallel, $counts] = $this->build(self::CONFIG, $path, 3, 'kill');
 
 		self::assertSame(
-			2,
+			4,
 			$counts['failures'],
-			'the worker computing the renderer dies in the read-ahead and in the walks',
+			'the worker computing the renderer dies in both rounds of the read-ahead and of the walks',
 		);
 		self::assertGreaterThan(0, $counts['redone']);
 		self::assertSameStores($serial, $parallel);
