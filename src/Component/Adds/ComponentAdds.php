@@ -2852,6 +2852,10 @@ final class ComponentAdds implements ChildAdds
 			return $this->untypedEvidence($origin[1] ?? '*', $add);
 		}
 
+		if ($kind === 'param' && !$this->project && array_slice($origin, 2) === ['unknown']) {
+			return true;
+		}
+
 		$owner = $add->getClass();
 
 		return $owner !== null

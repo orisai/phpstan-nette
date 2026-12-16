@@ -744,8 +744,9 @@ fed through an untyped variable, a framework callback or reflection is not seen;
   the forms instance reads), so a fed add reaches each; the form shapes open on the hand-over site as before. The clone
   proof reads the removals, not the adds.
 - **One hop**: an untyped parameter passed on to another untyped parameter is not followed and the finding stays
-  certain, until a real project shows the need. A constructor's untyped parameter is followed through `passedTo()`; its
-  second hop is not.
+  certain, until a real project shows the need. A constructor's untyped parameter is followed through `passedTo()`, a
+  constructor passing it on to another constructor included; in a library it may be any container, since any caller
+  may construct the class (`componentContext()`).
 
 Pins (the differential of following call sites, so a change to the rule shows which expectations move):
 
