@@ -40,6 +40,7 @@ parameters:
 			- ../tests/Unit/Latte/Bridge/Discovery/Fixtures
 			- ../tests/Unit/Latte/Bridge/Pairing/Fixtures
 			- ../tests/Unit/Latte/Customs/Fixtures
+			- ../tests/Unit/Link/Fixtures
 			- ../tests/Unit/Latte/Customs/Latte3/Fixtures/__snapshots__
 			- ../tests/Unit/Latte/Declarations/Fixtures
 			- ../tests/Unit/Latte/Includes/Fixtures
@@ -198,6 +199,28 @@ parameters:
 			identifier: classConstant.deprecatedInterface
 			message: '#^(Access to constant on|Fetching class constant class of) deprecated interface Nette\\Bridges\\ApplicationLatte\\ILatteFactory:#'
 			path: ../src/Latte/Customs/EngineSource.php
+			reportUnmatched: false
+
+		# Links are judged by nette/application's own conversion and presenter mapping, which it keeps internal; the
+		# conversion lives in ParameterConverter since 3.2 and in ComponentReflection on 3.1.
+		-
+			identifiers: [classConstant.internalClass, staticMethod.internalClass, staticMethod.notFound, class.notFound]
+			path: ../src/Link/Target/NetteLinkRuntime.php
+			reportUnmatched: false
+		-
+			identifier: method.internal
+			message: '#PresenterFactory::formatPresenterClass\(\)#'
+			path: ../src/Link/Mapping/PresenterMapping.php
+		-
+			identifier: classConstant.internal
+			message: '#Presenter::DefaultAction#'
+			path: ../src/Link/LinkJudge.php
+			reportUnmatched: false
+
+		# The link parity tests make the wrong links nette/application refuses on purpose.
+		-
+			message: '#^(Link destination|Signal link|The destination of) #'
+			path: ../tests/Integration/Link/Parity/*
 			reportUnmatched: false
 
 		# A values crate field write is reported on PropertyAssignNode, the node the ignore extension has to read.
