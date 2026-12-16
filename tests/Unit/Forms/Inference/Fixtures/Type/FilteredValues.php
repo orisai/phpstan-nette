@@ -12,7 +12,7 @@ final class FilteredValues
 	public function filterRunByValidate(): void
 	{
 		$form = new AppForm();
-		$form->addText('x')->addFilter(static fn (string $value): int => 7);
+		$form->addText('x')->addFilter(static fn (string $value): int => (int) $value);
 		$form->addText('y');
 		$form->validate();
 		assertType('int|string', $form['x']->getValue());
@@ -23,7 +23,7 @@ final class FilteredValues
 	public function filterRunByFireEvents(): void
 	{
 		$form = new AppForm();
-		$form->addText('x')->addFilter(static fn (string $value): int => 7);
+		$form->addText('x')->addFilter(static fn (string $value): int => (int) $value);
 		$form->fireEvents();
 		assertType('int|string', $form['x']->getValue());
 	}
@@ -31,7 +31,7 @@ final class FilteredValues
 	public function filterInACondition(): void
 	{
 		$form = new AppForm();
-		$form->addText('x')->addCondition(Form::Filled)->addFilter(static fn (string $value): float => 1.0);
+		$form->addText('x')->addCondition(Form::Filled)->addFilter(static fn (string $value): float => (float) $value);
 		assertType('float|string', $form['x']->getValue());
 	}
 

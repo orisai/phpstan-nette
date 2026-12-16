@@ -19,6 +19,7 @@ final class BuiltInModifiers
 		'setitems' => true,
 		'checkdefaultvalue' => true,
 		'addrule' => true,
+		'addfilter' => true,
 		'setmappedtype' => true,
 		'setvalidationscope' => true,
 		'setdefaults' => true,

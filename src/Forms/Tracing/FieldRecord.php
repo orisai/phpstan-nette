@@ -50,6 +50,11 @@ final class FieldRecord
 
 	private bool $writtenUnknown = false;
 
+	/** @var array<string, Type> */
+	private array $filtered = [];
+
+	private bool $filteredUnknown = false;
+
 	/** @var array<int, array{Expr, bool, string}> */
 	private array $items = [];
 
@@ -216,6 +221,36 @@ final class FieldRecord
 	public function getWritten(): array
 	{
 		return array_values($this->written);
+	}
+
+	/**
+	 * A filter's result: the value validation may write back (null where the filter's result is not known).
+	 */
+	public function withFiltered(?Type $type): self
+	{
+		if ($this->filteredUnknown) {
+			return $this;
+		}
+
+		$copy = clone $this;
+		if ($type === null || count($this->filtered) >= self::MAX_WRITTEN) {
+			$copy->filteredUnknown = true;
+			$copy->filtered = [];
+		} else {
+			$copy->filtered[$type->describe(VerbosityLevel::cache())] = $type;
+		}
+
+		return $copy;
+	}
+
+	public function filteredType(): ?Type
+	{
+		return $this->filtered === [] ? null : TypeCombinator::union(...array_values($this->filtered));
+	}
+
+	public function isFilteredUnknown(): bool
+	{
+		return $this->filteredUnknown;
 	}
 
 	public function isWrittenUnknown(): bool
@@ -535,6 +570,8 @@ final class FieldRecord
 		$joined->writtenUnknown = $this->writtenUnknown || $other->writtenUnknown;
 		$joined->written = $joined->writtenUnknown ? [] : $this->written + $other->written;
 		$joined->boundWritten();
+		$joined->filteredUnknown = $this->filteredUnknown || $other->filteredUnknown;
+		$joined->filtered = $joined->filteredUnknown ? [] : $this->filtered + $other->filtered;
 		$joined->items = $this->items + $other->items;
 		$joined->itemsUnknown = $this->itemsUnknown || $other->itemsUnknown;
 		$joined->unchecked = self::join($this->unchecked, $other->unchecked);

@@ -57,11 +57,13 @@ use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\NodeFinder;
+use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use function assert;
 use function count;
@@ -379,6 +381,40 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		}
 
 		return $type instanceof MixedType ? null : $type;
+	}
+
+	/**
+	 * What a filter returns, by the callable's declared or inferred return type; null where it is not known.
+	 */
+	private function filterResult(Expr $filter, Frame $frame): ?Type
+	{
+		if ($this->types === null || !$this->firstParty($frame)) {
+			return null;
+		}
+
+		$read = [];
+		$type = $this->types->typeOf($filter, $frame, $read);
+		foreach ($read as $file) {
+			$this->typedFiles[] = $file;
+		}
+
+		if (!$type->isCallable()->yes()) {
+			return null;
+		}
+
+		$returns = [];
+		foreach ($type->getCallableParametersAcceptors(new OutOfClassScope()) as $acceptor) {
+			$returns[] = $acceptor->getReturnType();
+		}
+
+		$result = TypeCombinator::union(...$returns);
+
+		return $returns === [] || $result instanceof MixedType ? null : $result;
+	}
+
+	private function firstParty(Frame $frame): bool
+	{
+		return $this->boundary !== null && $this->boundary->isFirstParty($frame->getStandingFile());
 	}
 
 	public function leaf(Stmt $stmt, Frame $frame, PathState $state): PathState
@@ -1260,6 +1296,13 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 				return $enumClass !== null && $depth === 0
 					? $record->withEnum($enumClass)
 					: $record->withRule($rule, $depth > 0 || !$exact);
+			case 'addfilter':
+				if ($first instanceof Variable && !$this->firstParty($frame)) {
+					// nette/forms handing on the filter it was given, which the first-party call recorded
+					return $record;
+				}
+
+				return $record->withFiltered($first === null ? null : $this->filterResult($first, $frame));
 			case 'setmappedtype':
 				$class = $first === null ? null : $this->literals->stringOf($first, $frame);
 

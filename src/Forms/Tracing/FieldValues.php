@@ -250,13 +250,7 @@ final class FieldValues
 			&& in_array($resolution->getAcceptedSetSpec(), self::TEXT_SPECS, true)
 		) {
 			$written = $record->isWrittenUnknown() || $written === null
-				? TypeCombinator::union(
-					new StringType(),
-					new IntegerType(),
-					new FloatType(),
-					new BooleanType(),
-					new ObjectType(Stringable::class),
-				)
+				? self::anyWritable()
 				: TypeCombinator::removeNull($written);
 			$value = $resolution->getValueType();
 			if (
@@ -279,6 +273,20 @@ final class FieldValues
 			$extra = $resolution->getUnvalidatedExtra();
 			$resolution = $resolution->withUnvalidatedExtra(
 				$extra === null ? $written : TypeCombinator::union($extra, $written),
+			);
+		}
+
+		$filtered = $record->filteredType();
+		if (
+			($filtered !== null || $record->isFilteredUnknown())
+			&& in_array($resolution->getAcceptedSetSpec(), self::TEXT_SPECS, true)
+		) {
+			$result = $record->isFilteredUnknown() || $filtered === null
+				? self::anyWritable()
+				: TypeCombinator::removeNull($filtered);
+			$resolution = $this->withValue(
+				$resolution,
+				static fn (Type $value): Type => TypeCombinator::union($value, $result),
 			);
 		}
 
@@ -375,6 +383,20 @@ final class FieldValues
 		return $resolution->getKind() !== ControlValueResolution::KIND_VALUE
 			? $resolution
 			: $resolution->withValueType($cast->getReadType())->withAcceptedSetSpec($cast->getWriteSetSpec());
+	}
+
+	/**
+	 * What a text control's setValue() keeps: any scalar or Stringable.
+	 */
+	private static function anyWritable(): Type
+	{
+		return TypeCombinator::union(
+			new StringType(),
+			new IntegerType(),
+			new FloatType(),
+			new BooleanType(),
+			new ObjectType(Stringable::class),
+		);
 	}
 
 	/**
