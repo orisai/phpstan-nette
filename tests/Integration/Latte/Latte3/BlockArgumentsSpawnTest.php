@@ -60,4 +60,30 @@ final class BlockArgumentsSpawnTest extends BaseTestCase
 		], $findings);
 	}
 
+
+	public function testUnpackedListProvidesTheParameters(): void
+	{
+		$this->project->write(
+			'src/rows.latte',
+			"{define row, int \$first, string \$second}{\$first}{\$second}{/define}\n"
+			. "{include row, ...[5, 'x']}\n",
+		);
+
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'fileExtensions' => ['php', 'latte'],
+				'orisai' => ['nette' => ['latte' => ['enabled' => true]]],
+			],
+			['src'],
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+
+		$findings = [];
+		foreach ($result['messages'] as $message) {
+			$findings[] = basename($message['file']) . ':' . $message['line'] . ' ' . $message['message'];
+		}
+
+		self::assertSame([], $findings);
+	}
+
 }
