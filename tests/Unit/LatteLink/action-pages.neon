@@ -1,0 +1,11 @@
+parameters:
+	paths:
+		- ../../Integration/Link/Parity/Fixtures/PagesModule
+		- Fixtures/ActionLinks.php
+		- Fixtures/OutsideBasedPresenter.php
+		- Fixtures/OwnFilesPresenter.php
+		- Fixtures/SelfLinkPresenter.php
+		- Fixtures/TryCallPresenter.php
+
+includes:
+	- ../../Fixtures/Link/phpstan-test.neon

@@ -38,11 +38,29 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
 - `forward()` and `isLinkCurrent()` on 3.2 and newer hand the destination to the link generator without the URL
   parts: a destination with `//`, `?` or `#` is not judged there.
 
+## The page of an action
+
+- `Link` does not depend on Latte: `Target\ActionPages` asks whether a presenter renders a page for an action without
+  its methods, `LatteLink\TemplateActionPages` answers it; without an implementation `actionNotFound` is off.
+- The page exists where a file `DiscoveryResolver::viewTemplates()` lists for the presenter name and the action exists.
+  It certainly does not where none exists and the lifecycle of the action, traced on its own
+  (`RenderContextTracer::actionEnds()`), renders the presenter's own template with no file set and the action as the
+  view on a path that does not fail. A path that redirects, responds or sets another view does not count; the others
+  still reach the missing file, as a guest redirect in `startup()` leaves the other requests.
+- The answer is open for a presenter overriding a method that runs the action or finds its template (Nette's `run()`,
+  `tryCall()`, `sendTemplate()`, `completeTemplate()`, `findTemplateFile()`, the method name formatters), a
+  `formatTemplateFiles()` without a formula, and one whose classes or traits lie outside the first-party paths or
+  whose first ancestor outside them is not Nette's: the trace does not see their bodies.
+- The trace knows the action from `$this->action` and `getAction()` only.
+
 ## Result cache
 
 - A link tracks the classes it reads (`trackClassDependency()`): an edited target method, persistent property or parent
   class re-judges the links in unchanged files.
 - A link with named arguments tracks the files of the target class, its parents and its traits
   (`trackFileDependency()`): a read added to or removed from any method, private ones included, re-judges the link.
+- `LatteLink\ActionPageValueExtension` keys a page question (the presenter class, its name and the action) and values
+  it by the answer computed again: a template created or deleted, or a change the trace reads, re-judges the link. The
+  trace runs again only for an action whose template does not exist.
 - `LinkValueExtension` keys each mapping question (a presenter name, a class's name, an alias) and values it by every
   container's answer, so a mapping change re-judges only the links whose answer moved.

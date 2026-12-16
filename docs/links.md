@@ -9,7 +9,7 @@ reads them. Needs `orisai.nette.link.enabled` (on by default); presenter destina
 - `link()`, `lazyLink()`, `redirect()`, `redirectPermanent()`, `forward()`, `isLinkCurrent()` and `canonicalize()` of a
   presenter or a component, `LinkGenerator::link()`
 - the destination: its syntax, the presenter class the presenter factory maps it to, the `@alias`
-  (nette/application 3.2 and newer), the signal method `handle<Signal>()`
+  (nette/application 3.2 and newer), the signal method `handle<Signal>()`, the page of the action
 - the arguments: their count, the required ones, the named ones and whether nette/application converts their types to
   the parameter types of `action<Action>()`, `render<Action>()` or `handle<Signal>()`
 
@@ -25,6 +25,7 @@ module of the linking presenter.
 | A component other than a presenter linking a presenter (`':Front:'`) | `orisai.nette.link.componentLinksPresenter` | link it through `$this->getPresenter()` or `{plink}` |
 | A presenter name the mapping gives no presenter class for | `orisai.nette.link.presenterNotFound` | a missing, abstract class or one that is no presenter |
 | An `@alias` the presenter factory does not define | `orisai.nette.link.aliasNotFound` | |
+| An action with neither `action<Action>()`, `render<Action>()` nor a template, whose request ends with an error 404 | `orisai.nette.link.actionNotFound` | see [the page of an action](#the-page-of-an-action) |
 | A signal without its `handle<Signal>()` method | `orisai.nette.link.signalNotFound` | |
 | More positional arguments than the method takes, or positional ones without a method to take them | `orisai.nette.link.tooManyArguments` | |
 | No value for a required parameter | `orisai.nette.link.missingArgument` | not where a persistent parameter of that name may fill it |
@@ -53,9 +54,20 @@ are taken, although `'1.5'` does not convert to `int` and an integer beyond 2^53
 A finding that holds for some of the destinations a union gives, some classes of the linking object or some containers
 only is reported with the `possibly` variant of the identifier (`orisai.nette.link.possiblyMissingArgument`).
 
+## The page of an action
+
+nette/application makes a link to any action. The request of an action with neither its action nor its render method
+renders the template `formatTemplateFiles()` lists for it; without one it ends with an error 404, unless a step of the
+lifecycle (`startup()`, `beforeRender()`, ...) sets another view, sends a response or redirects.
+
+Such a link is reported where the presenter renders the template of the action on some path and the template file does
+not exist. The file decides, whether or not templates are analysed; creating or deleting it re-judges the link. Nothing
+is reported for a presenter that overrides `run()`, `tryCall()`, `sendTemplate()`, `completeTemplate()`,
+`findTemplateFile()` or `formatTemplateFiles()` (without a [formula](latte.md#discovery-formulas)), nor for one with a
+part outside the analysed paths.
+
 ## Limitations
 
-- An action without its method and template is not reported yet.
 - Links in Latte templates are not checked yet.
 - A destination passed through a variable, a parameter or a property is not followed: it is reported as
   `dynamicDestination`. Indirect calls (`call_user_func()`, a callable) are not checked.
@@ -63,5 +75,7 @@ only is reported with the `possibly` variant of the identifier (`orisai.nette.li
   are not checked.
 - A relative destination or an own signal of a class that may have subclasses is not checked; make the class final or
   use a closed project ([tracing options](README.md#tracing-options)).
+- A step of the lifecycle answering an action it tells apart other than by `$this->action` or `$this->getAction()`
+  (`getParameter('action')`) is taken to render the template for every action.
 - A custom presenter factory, a presenter overriding `formatActionMethod()`, `formatRenderMethod()` or
   `formatSignalMethod()`, and a loader that fails turn the affected checks off.

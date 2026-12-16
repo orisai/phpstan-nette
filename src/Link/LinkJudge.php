@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Link\Destination\DestinationGrammar;
 use OriPhpstan\Nette\Link\Destination\DestinationProblem;
 use OriPhpstan\Nette\Link\Destination\LinkContext;
 use OriPhpstan\Nette\Link\Mapping\PresenterMapping;
+use OriPhpstan\Nette\Link\Target\ActionPages;
 use OriPhpstan\Nette\Link\Target\ArgumentJudge;
 use OriPhpstan\Nette\Link\Target\LinkMethod;
 use OriPhpstan\Nette\Link\Target\LinkTargets;
@@ -56,6 +57,8 @@ final class LinkJudge
 
 	private ?Finality $finality;
 
+	private ?ActionPages $pages;
+
 	public function __construct(
 		DestinationGrammar $grammar,
 		LinkTargets $targets,
@@ -63,9 +66,11 @@ final class LinkJudge
 		ReflectionProvider $reflectionProvider,
 		bool $reportUndefinedParameters,
 		ParameterReads $reads,
-		?Finality $finality = null
+		?Finality $finality = null,
+		?ActionPages $pages = null
 	)
 	{
+		$this->pages = $pages;
 		$this->reads = $reads;
 		$this->reportUndefinedParameters = $reportUndefinedParameters;
 		$this->grammar = $grammar;
@@ -246,6 +251,7 @@ final class LinkJudge
 
 		$presenter = $parsed->getPresenter();
 		$tip = null;
+		$name = null;
 		if ($presenter === null) {
 			if ($linking === null) {
 				return null; // @codeCoverageIgnore the grammar refuses a LinkGenerator destination without a presenter
@@ -315,6 +321,21 @@ final class LinkJudge
 		$declared = $read === null ? null : [...$persistent, ...$parameters, ...$read];
 		if ($method === null) {
 			$findings = [];
+			if ($this->pageMissing($class, $name, $mapping, $action, $scope)) {
+				$findings[] = new LinkFinding(
+					LinkFinding::ACTION_NOT_FOUND,
+					sprintf(
+						'Link destination \'%s\' names action \'%s\', but %s has neither action%s(), render%s() nor a template for it.',
+						$destination,
+						$action,
+						$class->getName(),
+						ucfirst($action),
+						ucfirst($action),
+					),
+					$tip ?? 'nette/application makes the link, but the page it opens ends with an error 404.',
+				);
+			}
+
 			if ($arguments->getPositional() !== []) {
 				$findings[] = new LinkFinding(
 					LinkFinding::TOO_MANY_ARGUMENTS,
@@ -340,6 +361,37 @@ final class LinkJudge
 		}
 
 		return $this->arguments($destination, $method, $arguments, $fromState, $declared, $tip);
+	}
+
+	/**
+	 * Whether the presenter renders no page for the action, which has neither its action nor its render method.
+	 *
+	 * @param string|null $name the presenter name the destination names, null for the linking presenter
+	 * @param Scope&DependencyTracker $scope
+	 */
+	private function pageMissing(
+		ClassReflection $class,
+		?string $name,
+		?PresenterMapping $mapping,
+		string $action,
+		Scope $scope
+	): bool
+	{
+		if ($this->pages === null || $mapping === null) {
+			return false;
+		}
+
+		if ($name === null) {
+			$scope->trackValueDependency(LinkValueExtension::class, LinkValueExtension::nameKey($class->getName()));
+			$name = $mapping->nameOf($class->getName());
+			if ($name === null) {
+				return false;
+			}
+		} elseif ($this->runtimeClassTip($class, $scope) === false) {
+			return false;
+		}
+
+		return $this->pages->hasPage($class, $name, $action, $scope) === false;
 	}
 
 	/**

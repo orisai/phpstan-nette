@@ -8,13 +8,13 @@ use Nette\Application\Request;
 use Nette\Application\Responses\JsonResponse;
 use Nette\Application\Responses\RedirectResponse;
 use Nette\Application\Responses\TextResponse;
+use Nette\Application\Routers\SimpleRouter;
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Presenter;
 use Nette\Application\UI\Template;
 use Nette\Bridges\ApplicationLatte\LatteFactory;
 use Nette\Bridges\ApplicationLatte\TemplateFactory;
 use Nette\Http;
-use Nette\Application\Routers\SimpleRouter;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\PagesModule\ExportPresenter;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\PagesModule\GuardedPresenter;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\PagesModule\PagePresenter;
@@ -80,7 +80,10 @@ final class ActionPageParityTest extends LinkParityTestCase
 
 	public function testARedirectOfSomeRequestsLeavesTheOthersNotFound(): void
 	{
-		self::assertSame(RedirectResponse::class, $this->page(new GuardedPresenter(), 'Guarded', 'missing', ['guest' => 1]));
+		self::assertSame(
+			RedirectResponse::class,
+			$this->page(new GuardedPresenter(), 'Guarded', 'missing', ['guest' => 1]),
+		);
 		self::assertSame('404', $this->page(new GuardedPresenter(), 'Guarded', 'missing'));
 	}
 

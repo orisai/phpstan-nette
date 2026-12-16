@@ -508,52 +508,20 @@ final class RenderContextTracer
 		$this->lifecycleSites = [];
 		$this->callerFiles = [];
 		$this->uncalledRenders = [];
-		$native = $class->getNativeReflection();
-		$methods = $native->getMethods();
-		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
-			? $native->getMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
-			: null;
-		$effects = $this->effects();
-		$overrides = new HierarchyOverrides($this->finality, $this->boundary);
-		$hooks = new LatteTraceHooks(
-			$effects,
-			$this->nette,
-			$createTemplate,
-			$this->events,
-			new ComponentTreeModel($this->reflectionProvider, $overrides),
-			$overrides,
-		);
-		$composer = new Composer(
-			$this->reflectionProvider,
-			$this->summaries,
-			$this->calls,
-			$this->boundary,
-			$hooks,
-			$class,
-		);
-
-		$creation = TemplateRegistry::empty();
-		if ($createTemplate !== null) {
-			$built = new TemplateTraceState(
-				[TemplateTraceState::CREATED => TemplateRegistry::empty()],
-				TemplateRegistry::empty(),
-			);
-			$flow = $composer->invoke($createTemplate, [new PathState([], $built)]);
-			$this->lifecycleStatesOf(
-				$flow->states(Flow::NEXT),
-				[],
-				true,
-				TemplateRecognizer::CREATE_TEMPLATE_METHOD,
-				true,
-			);
-			$creation = self::created($flow, $class) ?? $creation;
-		}
-
-		$creation = $this->withPromoted($creation, $class);
-		$initialFile = LatteTraceHooks::initialFile($creation);
-		$initial = self::initial($creation, $initialFile);
-		$wired = $this->wiring->of($class);
-		$signals = $this->signalArms($composer, $methods, $wired['targets'], $wired['closures']);
+		[
+			'methods' => $methods,
+			'createTemplate' => $createTemplate,
+			'effects' => $effects,
+			'overrides' => $overrides,
+			'hooks' => $hooks,
+			'composer' => $composer,
+			'created' => $created,
+			'creation' => $creation,
+			'initialFile' => $initialFile,
+			'initial' => $initial,
+			'signals' => $signals,
+		] = $this->begin($class);
+		$this->lifecycleStatesOf($created, [], true, TemplateRecognizer::CREATE_TEMPLATE_METHOD, true);
 		$presenter = $class->is(UiPresenter::class);
 		$anywhere = null;
 		$failed = [];
@@ -744,6 +712,99 @@ final class RenderContextTracer
 		}
 
 		return $facts;
+	}
+
+	/**
+	 * Where the lifecycle paths of a presenter end for one action, traced on their own; the last traced class keeps
+	 * its states.
+	 *
+	 * @return list<array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, renders: list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>, fileSite: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}>
+	 */
+	public function actionEnds(ClassReflection $class, string $action): array
+	{
+		$kept = $this->lifecycleStates;
+		$this->lifecycleStates = [];
+		$begun = $this->begin($class);
+		$hooks = $begun['hooks'];
+		$composer = $begun['composer'];
+		$failed = [];
+		$final = Lifecycle::presenter(
+			$composer,
+			$begun['initial'],
+			[$action],
+			$begun['signals'],
+			PhpClosure::fromCallable([$hooks, 'sendTemplate']),
+			$failed,
+		);
+		$this->lifecycleStatesOf($final, $failed, false);
+		$this->bodiesEntered += $composer->getBodiesEntered();
+		$this->recordValueDependencies($hooks, $begun['overrides']);
+		$ends = $this->lifecycleStates;
+		$this->lifecycleStates = $kept;
+
+		return $ends;
+	}
+
+	/**
+	 * The trace of a class set up: its hooks and composer, the template its createTemplate() builds and the signals.
+	 *
+	 * @return array{methods: list<ReflectionMethod>, createTemplate: ReflectionMethod|null, effects: TemplateEffects, overrides: HierarchyOverrides, hooks: LatteTraceHooks, composer: Composer, created: list<PathState>, creation: TemplateRegistry, initialFile: string|null, initial: PathState, signals: list<SignalArm>}
+	 */
+	private function begin(ClassReflection $class): array
+	{
+		$native = $class->getNativeReflection();
+		$methods = $native->getMethods();
+		$createTemplate = $native->hasMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
+			? $native->getMethod(TemplateRecognizer::CREATE_TEMPLATE_METHOD)
+			: null;
+		$effects = $this->effects();
+		$overrides = new HierarchyOverrides($this->finality, $this->boundary);
+		$hooks = new LatteTraceHooks(
+			$effects,
+			$this->nette,
+			$createTemplate,
+			$this->events,
+			new ComponentTreeModel($this->reflectionProvider, $overrides),
+			$overrides,
+		);
+		$composer = new Composer(
+			$this->reflectionProvider,
+			$this->summaries,
+			$this->calls,
+			$this->boundary,
+			$hooks,
+			$class,
+		);
+
+		$created = [];
+		$creation = TemplateRegistry::empty();
+		if ($createTemplate !== null) {
+			$built = new TemplateTraceState(
+				[TemplateTraceState::CREATED => TemplateRegistry::empty()],
+				TemplateRegistry::empty(),
+			);
+			$flow = $composer->invoke($createTemplate, [new PathState([], $built)]);
+			$created = $flow->states(Flow::NEXT);
+			$creation = self::created($flow, $class) ?? $creation;
+		}
+
+		$creation = $this->withPromoted($creation, $class);
+		$initialFile = LatteTraceHooks::initialFile($creation);
+		$wired = $this->wiring->of($class);
+
+		return [
+			'methods' => $methods,
+			'createTemplate' => $createTemplate,
+			'effects' => $effects,
+			'overrides' => $overrides,
+			'hooks' => $hooks,
+			'composer' => $composer,
+			'created' => $created,
+			'creation' => $creation,
+			'initialFile' => $initialFile,
+			'initial' => self::initial($creation, $initialFile),
+			'signals' => $this->signalArms($composer, $methods, $wired['targets'], $wired['closures']),
+		];
 	}
 
 	/**

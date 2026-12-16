@@ -18,6 +18,8 @@ final class LinkFinding
 
 	public const ALIAS_NOT_FOUND = 'aliasNotFound';
 
+	public const ACTION_NOT_FOUND = 'actionNotFound';
+
 	public const SIGNAL_NOT_FOUND = 'signalNotFound';
 
 	public const TOO_MANY_ARGUMENTS = 'tooManyArguments';

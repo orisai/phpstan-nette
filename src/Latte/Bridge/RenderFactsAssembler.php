@@ -208,6 +208,32 @@ final class RenderFactsAssembler
 		}
 	}
 
+	/**
+	 * Where the lifecycle paths of a first-party presenter end for one action, traced on their own.
+	 *
+	 * @return list<array{entry: string, sent: string|null, responded: string|null, respondedAt: string|null, rendered: bool, renders: list<array{own: bool, view: string|null, entry: string|null, file: string|null, fileSite: string|null, conventional: bool}>, fileSite: string|null, failed: bool, external: bool, creation: bool, everyAction: bool, sites: array<string, bool>}>|null
+	 *   null for a presenter a class outside the first-party paths declares a part of
+	 */
+	public function actionEnds(ClassReflection $presenter, string $action): ?array
+	{
+		$chain = $this->appAncestorChain($presenter);
+		$beyond = $chain[count($chain) - 1]->getParentClass();
+		if ($beyond !== null && strncmp($beyond->getName(), 'Nette\\', 6) !== 0) {
+			return null;
+		}
+
+		foreach ($chain as $ancestor) {
+			foreach ([$ancestor, ...array_values(self::usedTraits($ancestor))] as $declaring) {
+				$file = $declaring->getFileName();
+				if ($file === null || !$this->isUnderAppRoot($file)) {
+					return null;
+				}
+			}
+		}
+
+		return $this->tracer->actionEnds($presenter, $action);
+	}
+
 	public function factsFor(string $className): PhpRenderFacts
 	{
 		$facts = $this->facts($className, true);

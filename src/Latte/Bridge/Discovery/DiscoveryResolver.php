@@ -319,6 +319,41 @@ final class DiscoveryResolver
 	}
 
 	/**
+	 * The files formatTemplateFiles() of the presenter lists for the view when it runs under the name.
+	 *
+	 * @return list<string>|null null where the presenter's formula is not known
+	 */
+	public function viewTemplates(ClassReflection $presenter, string $name, string $view): ?array
+	{
+		$classFile = $presenter->getFileName();
+		if ($classFile === null) {
+			return null; // @codeCoverageIgnore PHPStan reflects every class with a file
+		}
+
+		$opaques = [];
+		$formula = $this->recognizedFormula(
+			$presenter,
+			self::FORMAT_TEMPLATE_FILES_METHOD,
+			FormulaVocabulary::VENDOR_TWO_CANDIDATE,
+			FormulaVocabulary::VIEW_FORMULAS,
+			$opaques,
+		);
+		if ($formula === null) {
+			return null;
+		}
+
+		/** @var FormulaVocabulary::VENDOR_TWO_CANDIDATE|FormulaVocabulary::SAMEDIR_SINGLE $formula */
+		return FormulaVocabulary::viewCandidates(
+			$formula,
+			$classFile,
+			Helpers::splitName($name)[1],
+			$view,
+			static fn (string $path): bool => is_dir($path),
+			self::sameDirectoryTemplates(),
+		);
+	}
+
+	/**
 	 * The view names with the views of the template files where the presenter's formula would put them; unchanged
 	 * where every path rendering the own template renders a file a setFile() set.
 	 *

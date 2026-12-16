@@ -27,7 +27,23 @@ services:
 			reportUndefinedParameters: @orisai.nette.configuration::get(link.reportUndefinedParameters)
 			reads: OriPhpstan\Nette\Link\Target\ParameterReads(@orisai.trace.sharedRichParser)
 			finality: @orisai.trace.finality
+			pages: @orisai.nette.link.actionPages
 		autowired: false
+
+	# Whether a presenter renders a page for an action without its methods, from its templates and its Latte trace.
+	orisai.nette.link.actionPages:
+		class: OriPhpstan\Nette\LatteLink\TemplateActionPages
+		arguments:
+			discovery: @latteDiscoveryResolver
+			walk: @latteRenderFactsAssembler
+		autowired: false
+
+	-
+		class: OriPhpstan\Nette\LatteLink\ActionPageValueExtension
+		arguments:
+			pages: @orisai.nette.link.actionPages
+		tags:
+			- phpstan.resultCacheValueExtension
 
 	-
 		class: OriPhpstan\Nette\Link\LinkValueExtension
