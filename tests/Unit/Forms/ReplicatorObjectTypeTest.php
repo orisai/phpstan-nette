@@ -7,9 +7,12 @@ use OriPhpstan\Nette\Forms\Type\ReplicatorObjectType;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\IntegerType;
 use PHPStan\Type\ObjectType;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
 final class ReplicatorObjectTypeTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testAnIntegerOffsetIsARowAndTheTypeIsNoPlainObject(): void
 	{
