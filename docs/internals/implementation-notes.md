@@ -50,7 +50,7 @@ binds. Read the topic docs listed in [README.md](README.md) first; these notes o
 - A callee body is trusted as "adds nothing" only when it is fully visible: PHPStan's `CleaningParser` (used by
   `PathRoutingParser` for files outside the analysed set) rewrites a method body into synthesised `Expression`
   statements without a source position, so a top-level statement with a negative start position means a rewritten body,
-  and an empty statement list counts only when the source between the braces is empty too. The check reads the source
+  and an empty statement list counts only when the source between the braces holds nothing but empty statements (`;`). The check reads the source
   rather than trusting the parser wiring, so a wrong parser declines instead of manufacturing a shape.
   (`CalleeShapeResolver`)
 

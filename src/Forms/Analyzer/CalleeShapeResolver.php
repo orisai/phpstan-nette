@@ -138,12 +138,20 @@ final class CalleeShapeResolver
 				$depth++;
 			} elseif ($token === '}') {
 				$depth--;
-			} elseif ($depth > 0 && (!is_array($token) || !in_array($token[0], self::BLANK_TOKENS, true))) {
+			} elseif ($depth > 0 && !self::isBlank($token)) {
 				return false;
 			}
 		}
 
 		return true;
+	}
+
+	/**
+	 * @param array{int, string, int}|string $token
+	 */
+	private static function isBlank($token): bool
+	{
+		return $token === ';' || (is_array($token) && in_array($token[0], self::BLANK_TOKENS, true));
 	}
 
 	private function methodNode(string $file, ReflectionMethod $native): ?ClassMethod
