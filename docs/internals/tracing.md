@@ -664,9 +664,7 @@ running handed code is modelled or followed; every `add*()` of a container is a 
 of the receiver) and `FormFactoriesParityTest` (the real forms: each factory's class and name, also on a subclass; every
 claimed public method leaves the tree as it was and returns its receiver exactly where the model says).
 
-The add index reads a variable where the code reads it by the core's reaching writes
-(`ComponentAddExtractor::reachingOrigins()`) when every write that may reach the read is a plain `=`: the union of their
-right sides' origins. Otherwise (`computeVariableOrigins()`) it reads variable origins flow-insensitively over all
+The add index (`ComponentAddExtractor::computeVariableOrigins()`) reads variable origins flow-insensitively over all
 writes: `=`/`??=` the right side's origin; `=&`, `static`, `global`, destructuring, `use (&$x)` unknown; `foreach`
 `iter(expr)`; `catch` its type; `use ($x)` the outer origins; `clone` the original; `.=`, `++`, a foreach key and
 `unset` ignored; `extract()`, `$$`, include, `eval` and by-reference arguments "elsewhere" (unknown). The core's
