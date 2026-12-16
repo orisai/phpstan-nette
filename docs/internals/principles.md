@@ -808,6 +808,9 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   `TagOverrideRule` reports a contradiction (`<area>.incompatibleTagOverride`) and, without a tag of the override's
   own, inherited tags that disagree (`<area>.conflictingInheritedTags`). The check stands at the override, whose file
   depends on its ancestors, so a parent's edit re-analyses it.
+- **A tag in a stub file is written on the method it declares**, ours and a project's alike: PHPStan reflects the stub's
+  docblock, and `Support\Tag\TagFiles` counts the stub files when it skips a class none of whose files spells a tag.
+  A stub file added, changed or removed changes the result cache's meta, so everything is re-analysed.
 - **An invalid tag is reported once**: where it is written by the tag's own rule, at an override only where an
   inherited tag valid where written does not fit it.
 - **Every tag the library reads is a method tag or is listed as none** (`EveryMethodTagIsCheckedTest`), so a new tag

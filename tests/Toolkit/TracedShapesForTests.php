@@ -39,7 +39,11 @@ final class TracedShapesForTests
 		return new TracedFormShapes(
 			$reflectionProvider,
 			$summaries,
-			new ControlAnnotationValueTypeReader($reflectionProvider, $container->getByType(TypeStringResolver::class)),
+			new ControlAnnotationValueTypeReader(
+				$reflectionProvider,
+				$container->getByType(TypeStringResolver::class),
+				$container->getService('orisai.nette.tagFiles'),
+			),
 			$cache,
 			$parser,
 			new RegistrationIndex(

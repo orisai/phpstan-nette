@@ -8,11 +8,14 @@ use OriPhpstan\Nette\Latte\Rule\LatteMethodTags;
 use OriPhpstan\Nette\Support\Tag\TagFiles;
 use OriPhpstan\Nette\Support\Tag\TagOverrideRule;
 use PHPStan\Node\InClassMethodNode;
+use PHPStan\Parser\Parser;
+use PHPStan\PhpDoc\StubFilesProvider;
 use PHPStan\PhpDocParser\Lexer\Lexer;
 use PHPStan\PhpDocParser\Parser\PhpDocParser;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function assert;
 
 /**
  * An override inherits the tag of the method it overrides: reported where it does not fit the override, and an own
@@ -40,14 +43,17 @@ final class GenericRenderTagTest extends RuleTestCase
 	/** @return Rule<InClassMethodNode> */
 	protected function getRule(): Rule
 	{
+		$stubParser = self::getContainer()->getService('stubParser');
+		assert($stubParser instanceof Parser);
+		$files = new TagFiles(self::getContainer()->getByType(StubFilesProvider::class), $stubParser);
 		$renders = new GenericRenders(
 			self::getContainer()->getByType(Lexer::class),
 			self::getContainer()->getByType(PhpDocParser::class),
-			new TagFiles(),
+			$files,
 		);
 
 		return $this->override
-			? new TagOverrideRule([new LatteMethodTags(true, $renders)], new TagFiles())
+			? new TagOverrideRule([new LatteMethodTags(true, $renders)], $files)
 			: new GenericRenderAnnotationRule($renders);
 	}
 

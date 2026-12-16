@@ -1,0 +1,6 @@
+includes:
+	- phpstan-test.neon
+
+parameters:
+	stubFiles:
+		- Fixtures/Rule/StubTag/vendor-input.stub

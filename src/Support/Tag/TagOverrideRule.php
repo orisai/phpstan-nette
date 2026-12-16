@@ -62,7 +62,7 @@ final class TagOverrideRule implements Rule
 			return [];
 		}
 
-		$docComments = self::docCommentsAlong($class, $name);
+		$docComments = $this->docCommentsAlong($class, $name);
 		if ($docComments === []) {
 			return [];
 		}
@@ -168,15 +168,20 @@ final class TagOverrideRule implements Rule
 
 	/**
 	 * @return list<string> the docblocks spelling a tag of the method of this name on the class and every class it
-	 *     extends, implements or uses
+	 *     extends, implements or uses, in their files or in stub files
 	 */
-	private static function docCommentsAlong(ClassReflection $class, string $name): array
+	private function docCommentsAlong(ClassReflection $class, string $name): array
 	{
 		$docComments = [];
 		$related = [$class, ...$class->getParents(), ...array_values($class->getInterfaces()), ...array_values(
 			$class->getTraits(true),
 		)];
 		foreach ($related as $member) {
+			$stubDocComment = $this->files->stubDocComment($member, $name);
+			if ($stubDocComment !== null) {
+				$docComments[] = $stubDocComment;
+			}
+
 			$native = $member->getNativeReflection();
 			if (!$native->hasMethod($name)) {
 				continue;

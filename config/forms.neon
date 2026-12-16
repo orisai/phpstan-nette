@@ -83,6 +83,7 @@ services:
 		class: OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader
 		arguments:
 			reflectionProvider: @reflectionProvider
+			tagFiles: @orisai.nette.tagFiles
 			catalogs: @orisai.nette.configuration::get(forms.catalogs)
 			recorder: @formShapeDependencyRecorder
 

@@ -29,6 +29,7 @@ final class CatalogsExtensionTest extends PHPStanTestCase
 		return new ControlAnnotationValueTypeReader(
 			self::createReflectionProvider(),
 			self::getContainer()->getByType(TypeStringResolver::class),
+			self::getContainer()->getService('orisai.nette.tagFiles'),
 			$catalogs,
 		);
 	}

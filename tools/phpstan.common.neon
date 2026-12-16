@@ -231,6 +231,14 @@ parameters:
 			identifiers: [phpstanApi.class, phpstanApi.method]
 			path: ../src/Forms/Type/FormValuesWriteIgnoreExtension.php
 
+		# The method tags a stub file declares are read from PHPStan's own list of stub files.
+		-
+			identifier: phpstanApi.method
+			path: ../src/Support/Tag/TagFiles.php
+		-
+			identifier: phpstanApi.classConstant
+			path: ../tests/Unit/Latte/Rule/GenericRenderTagTest.php
+
 		# The analysed-paths universe walk reuses PHPStan's own file finder.
 		-
 			identifier: phpstanApi.method

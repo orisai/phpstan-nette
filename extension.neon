@@ -18,6 +18,8 @@ parametersSchema:
 services:
 	orisai.nette.tagFiles:
 		class: OriPhpstan\Nette\Support\Tag\TagFiles
+		arguments:
+			stubParser: @stubParser
 		autowired: false
 
 	# Method tags an override inherits and must keep compatible (docs/internals/principles.md#method-tags).

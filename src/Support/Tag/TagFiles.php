@@ -2,26 +2,44 @@
 
 namespace OriPhpstan\Nette\Support\Tag;
 
+use PhpParser\Node\Stmt\ClassLike;
+use PhpParser\NodeFinder;
+use PHPStan\Parser\Parser;
+use PHPStan\PhpDoc\StubFilesProvider;
 use PHPStan\Reflection\ClassReflection;
 use function array_key_exists;
 use function array_values;
 use function file_get_contents;
 use function strpos;
+use function strtolower;
 
 /**
- * Whether a file of a class or of a class it extends, implements or uses spells a tag at all, so a method of a class
- * none of whose files does is passed over.
+ * Whether a file of a class or of a class it extends, implements or uses spells a tag at all, its own file or a stub
+ * file declaring it, so a method of a class none of whose files does is passed over.
  */
 final class TagFiles
 {
 
 	private const Prefix = '@orisai-';
 
+	private StubFilesProvider $stubFilesProvider;
+
+	private Parser $stubParser;
+
 	/** @var array<string, array<string, bool>> by needle, by class */
 	private array $classes = [];
 
 	/** @var array<string, string|null> by file, its text only when it spells a tag at all */
 	private array $texts = [];
+
+	/** @var array<string, array<string, string>>|null by lowercased class and method name */
+	private ?array $stubDocComments = null;
+
+	public function __construct(StubFilesProvider $stubFilesProvider, Parser $stubParser)
+	{
+		$this->stubFilesProvider = $stubFilesProvider;
+		$this->stubParser = $stubParser;
+	}
 
 	/**
 	 * @param string $needle a tag or the prefix of tags, starting with @orisai-
@@ -37,6 +55,7 @@ final class TagFiles
 		$file = $class->getFileName();
 		$parent = $class->getParentClass();
 		$may = ($file !== null && $this->spells($file, $needle))
+			|| $this->stubSpells($name, $needle)
 			|| ($parent !== null && $this->mayWrite($parent, $needle));
 		foreach ($may ? [] : [...array_values($class->getImmediateInterfaces()), ...array_values(
 			$class->getTraits(),
@@ -51,6 +70,14 @@ final class TagFiles
 		return $this->classes[$needle][$name] = $may;
 	}
 
+	/**
+	 * The docblock a stub file gives the method of the class, when it spells a tag.
+	 */
+	public function stubDocComment(ClassReflection $class, string $method): ?string
+	{
+		return $this->stubDocComments()[strtolower($class->getName())][strtolower($method)] ?? null;
+	}
+
 	private function spells(string $file, string $needle): bool
 	{
 		if (!array_key_exists($file, $this->texts)) {
@@ -61,6 +88,53 @@ final class TagFiles
 		$text = $this->texts[$file];
 
 		return $text !== null && strpos($text, $needle) !== false;
+	}
+
+	private function stubSpells(string $class, string $needle): bool
+	{
+		foreach ($this->stubDocComments()[strtolower($class)] ?? [] as $docComment) {
+			if (strpos($docComment, $needle) !== false) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @return array<string, array<string, string>>
+	 */
+	private function stubDocComments(): array
+	{
+		if ($this->stubDocComments !== null) {
+			return $this->stubDocComments;
+		}
+
+		$docComments = [];
+		$finder = new NodeFinder();
+		foreach ($this->stubFilesProvider->getStubFiles() as $file) {
+			if (strpos((string) file_get_contents($file), self::Prefix) === false) {
+				continue;
+			}
+
+			foreach ($finder->findInstanceOf($this->stubParser->parseFile($file), ClassLike::class) as $classLike) {
+				if ($classLike->namespacedName === null) {
+					continue;
+				}
+
+				foreach ($classLike->getMethods() as $method) {
+					$docComment = $method->getDocComment();
+					if ($docComment === null || strpos($docComment->getText(), self::Prefix) === false) {
+						continue;
+					}
+
+					$docComments[strtolower($classLike->namespacedName->toString())][$method->name->toLowerString()]
+						= $docComment->getText();
+				}
+			}
+		}
+
+		return $this->stubDocComments = $docComments;
 	}
 
 }

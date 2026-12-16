@@ -4,7 +4,6 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Rule\FormsMethodTags;
-use OriPhpstan\Nette\Support\Tag\TagFiles;
 use OriPhpstan\Nette\Support\Tag\TagOverrideRule;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
@@ -33,7 +32,7 @@ final class InferenceTagOverrideRuleTest extends InferenceRuleTest
 				$this->enabled,
 				self::getContainer()->getByType(ControlAnnotationValueTypeReader::class),
 			),
-		], new TagFiles());
+		], self::getContainer()->getService('orisai.nette.tagFiles'));
 	}
 
 	public function testAnInterfaceMethodsTagIsChecked(): void

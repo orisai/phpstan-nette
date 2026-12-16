@@ -84,7 +84,7 @@ final class ControlAnnotationValueTypeReader
 
 	private ?AddsTag $addsTag = null;
 
-	private ?TagFiles $tagFiles = null;
+	private TagFiles $tagFiles;
 
 	/** @var array<string, list<string>> the files declaring each class and its traits */
 	private array $classFiles = [];
@@ -103,12 +103,14 @@ final class ControlAnnotationValueTypeReader
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		TypeStringResolver $typeStringResolver,
+		TagFiles $tagFiles,
 		array $catalogs = [],
 		?DependencyRecorder $recorder = null
 	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
 		$this->typeStringResolver = $typeStringResolver;
+		$this->tagFiles = $tagFiles;
 		$this->catalogs = $catalogs;
 		$this->recorder = $recorder;
 	}
@@ -487,7 +489,6 @@ final class ControlAnnotationValueTypeReader
 
 	private function resolve(MethodTag $tag, MethodReflection $method): ResolvedTag
 	{
-		$this->tagFiles ??= new TagFiles();
 		$declaring = $method->getDeclaringClass();
 		if (!$this->tagFiles->mayWrite($declaring, '@orisai-nette-form-')) {
 			$this->recordClass($declaring);
