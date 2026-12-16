@@ -7,10 +7,9 @@ use Nette\Application\UI\Component;
 use Nette\Application\UI\Presenter;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Link\Destination\LinkContext;
-use OriPhpstan\Nette\Link\LinkArguments;
+use OriPhpstan\Nette\Link\LinkArgumentReader;
 use OriPhpstan\Nette\Link\LinkFinding;
-use OriPhpstan\Nette\Link\LinkJudge;
-use OriPhpstan\Nette\Link\Mapping\PresenterMappings;
+use OriPhpstan\Nette\Link\LinkReadings;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\MethodCall;
@@ -18,20 +17,14 @@ use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
-use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
-use PHPStan\Type\Type;
-use function array_slice;
 use function count;
 use function in_array;
-use function is_int;
 use function preg_match;
 use function sprintf;
-use function strpos;
-use function ucfirst;
 
 /**
  * Judges the links PHP code makes through a presenter, a component or LinkGenerator.
@@ -40,8 +33,6 @@ use function ucfirst;
  */
 final class LinkCallRule implements MultipleNodeTypesRule
 {
-
-	private const PREFIX = 'orisai.nette.link.';
 
 	/** The methods taking a destination, with whether they only compare it with the current request. */
 	private const METHODS = [
@@ -60,9 +51,7 @@ final class LinkCallRule implements MultipleNodeTypesRule
 	/** The methods passing the destination to the link generator unparsed (nette/application 3.2 and newer). */
 	private const UNPARSED = ['forward', 'islinkcurrent'];
 
-	private LinkJudge $judge;
-
-	private PresenterMappings $mappings;
+	private LinkReadings $readings;
 
 	private bool $enabled;
 
@@ -73,14 +62,12 @@ final class LinkCallRule implements MultipleNodeTypesRule
 	 */
 	public function __construct(
 		ConfigurationGuard $guard,
-		LinkJudge $judge,
-		PresenterMappings $mappings,
+		LinkReadings $readings,
 		bool $unparsedDestinations
 	)
 	{
 		$guard->validate();
-		$this->judge = $judge;
-		$this->mappings = $mappings;
+		$this->readings = $readings;
 		$this->enabled = $guard->isLinkEnabled();
 		$this->unparsedDestinations = $unparsedDestinations;
 	}
@@ -163,87 +150,15 @@ final class LinkCallRule implements MultipleNodeTypesRule
 		}
 
 		$linkArguments = $context === LinkContext::GENERATOR
-			? self::generatorArguments($arguments, $scope)
-			: self::componentArguments($arguments, $scope);
+			? LinkArgumentReader::generator($arguments, $scope)
+			: LinkArgumentReader::component($arguments, $scope);
 
-		return $this->judgeAll(
-			$node,
-			$context,
-			$linking,
-			$destinations,
-			$linkArguments,
-			self::METHODS[$method],
-			$scope,
-		);
-	}
-
-	/**
-	 * @param LinkContext::* $context
-	 * @param list<ClassReflection|null> $linking
-	 * @param list<string> $destinations
-	 * @param Scope&DependencyTracker $scope
-	 * @return list<IdentifierRuleError>
-	 */
-	private function judgeAll(
-		Node $node,
-		string $context,
-		array $linking,
-		array $destinations,
-		LinkArguments $arguments,
-		bool $test,
-		Scope $scope
-	): array
-	{
-		$mappings = $this->mappings->get() ?? [null];
-		$readings = 0;
-		$kindCounts = [];
-		$findings = [];
-		foreach ($destinations as $destination) {
-			foreach ($linking as $class) {
-				foreach ($mappings as $mapping) {
-					$readings++;
-					$judged = $this->judge->judge($context, $class, $destination, $arguments, $mapping, $test, $scope);
-					$kinds = [];
-					foreach ($judged ?? [] as $finding) {
-						$findings[$finding->key()] ??= $finding;
-						$kinds[$finding->getKind()] = true;
-					}
-
-					foreach ($kinds as $kind => $true) {
-						$kindCounts[$kind] = ($kindCounts[$kind] ?? 0) + 1;
-					}
-				}
-			}
+		$readers = [];
+		foreach ($linking as $class) {
+			$readers[] = [$context, $class];
 		}
 
-		$errors = [];
-		foreach ($findings as $finding) {
-			$errors[] = self::error($node, $finding, ($kindCounts[$finding->getKind()] ?? 0) >= $readings);
-		}
-
-		return $errors;
-	}
-
-	private static function error(Node $node, LinkFinding $finding, bool $certain): IdentifierRuleError
-	{
-		$builder = RuleErrorBuilder::message($finding->getMessage())
-			->identifier(self::PREFIX . self::identifier($finding->getKind(), $certain))
-			->line($node->getStartLine());
-		$tip = $finding->getTip();
-		if (!$certain) {
-			$builder->tip('Not every destination, linking class or container the link may have reads it so.');
-		}
-
-		if ($tip !== null) {
-			$builder->tip($tip);
-		}
-
-		return $builder->build();
-	}
-
-	private static function identifier(string $kind, bool $certain): string
-	{
-		return $certain || strpos($kind, 'possibly') === 0 ? $kind : 'possibly' . ucfirst($kind);
+		return $this->readings->judge($node, $readers, $destinations, $linkArguments, self::METHODS[$method], $scope);
 	}
 
 	private static function dynamic(Node $node, string $method): IdentifierRuleError
@@ -251,7 +166,7 @@ final class LinkCallRule implements MultipleNodeTypesRule
 		return RuleErrorBuilder::message(
 			sprintf('The destination of %s() is not a constant string: the link is not checked.', $method),
 		)
-			->identifier(self::PREFIX . LinkFinding::DYNAMIC_DESTINATION)
+			->identifier(LinkReadings::PREFIX . LinkFinding::DYNAMIC_DESTINATION)
 			->line($node->getStartLine())
 			->tip('A destination passed in or read from a structure is not followed yet.')
 			->build();
@@ -299,84 +214,6 @@ final class LinkCallRule implements MultipleNodeTypesRule
 		}
 
 		return $ordered !== [] && $ordered[0]->unpack ? null : $ordered;
-	}
-
-	/**
-	 * Component::link() and its relatives take one array of arguments, or every argument after the destination.
-	 *
-	 * @param list<Arg> $arguments
-	 */
-	private static function componentArguments(array $arguments, Scope $scope): LinkArguments
-	{
-		$rest = array_slice($arguments, 1);
-		foreach ($rest as $argument) {
-			if ($argument->unpack) {
-				return LinkArguments::open();
-			}
-		}
-
-		if (count($rest) === 1) {
-			$type = $scope->getType($rest[0]->value);
-			$array = $type->isArray();
-			if ($array->yes()) {
-				return self::fromArray($type);
-			}
-
-			if ($array->maybe()) {
-				return LinkArguments::open();
-			}
-		}
-
-		$positional = [];
-		foreach ($rest as $argument) {
-			$positional[] = $scope->getType($argument->value);
-		}
-
-		return LinkArguments::known($positional, []);
-	}
-
-	/**
-	 * @param list<Arg> $arguments
-	 */
-	private static function generatorArguments(array $arguments, Scope $scope): LinkArguments
-	{
-		if (count($arguments) > 2) {
-			return LinkArguments::open();
-		}
-
-		if (!isset($arguments[1])) {
-			return LinkArguments::known([], []);
-		}
-
-		if ($arguments[1]->unpack) {
-			return LinkArguments::open();
-		}
-
-		$type = $scope->getType($arguments[1]->value);
-
-		return $type->isArray()->yes() ? self::fromArray($type) : LinkArguments::open();
-	}
-
-	private static function fromArray(Type $type): LinkArguments
-	{
-		$arrays = $type->getConstantArrays();
-		if (count($arrays) !== 1 || $arrays[0]->getOptionalKeys() !== []) {
-			return LinkArguments::open();
-		}
-
-		$positional = [];
-		$named = [];
-		$values = $arrays[0]->getValueTypes();
-		foreach ($arrays[0]->getKeyTypes() as $index => $key) {
-			$name = $key->getValue();
-			if (is_int($name)) {
-				$positional[$name] = $values[$index];
-			} else {
-				$named[$name] = $values[$index];
-			}
-		}
-
-		return LinkArguments::known($positional, $named);
 	}
 
 }

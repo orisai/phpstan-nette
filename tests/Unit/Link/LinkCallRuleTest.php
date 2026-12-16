@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Link;
 use OriPhpstan\Nette\Link\ApplicationVersion;
 use OriPhpstan\Nette\Link\Destination\DestinationGrammar;
 use OriPhpstan\Nette\Link\LinkJudge;
+use OriPhpstan\Nette\Link\LinkReadings;
 use OriPhpstan\Nette\Link\Mapping\PresenterMappings;
 use OriPhpstan\Nette\Link\Rule\LinkCallRule;
 use OriPhpstan\Nette\Link\Target\ArgumentJudge;
@@ -58,7 +59,7 @@ final class LinkCallRuleTest extends RuleTestCase
 
 		return new LinkCallRule(
 			TestGuard::of(self::getContainer()),
-			new LinkJudge(
+			new LinkReadings(new LinkJudge(
 				new DestinationGrammar(ApplicationVersion::get()),
 				new LinkTargets(),
 				new ArgumentJudge(
@@ -70,8 +71,7 @@ final class LinkCallRuleTest extends RuleTestCase
 				$reflectionProvider,
 				$this->reportUndefinedParameters,
 				new ParameterReads(self::getContainer()->getService('orisai.trace.sharedRichParser')),
-			),
-			new PresenterMappings($this->loader),
+			), new PresenterMappings($this->loader)),
 			ApplicationVersion::atLeast('3.2.0'),
 		);
 	}
