@@ -56,6 +56,8 @@ final class AssignedValueTyperBindingTest extends PHPStanTestCase
 		yield 'extract() between' => ['extractBetween', 'mixed'];
 		yield 'extract() in a branch that leaves' => ['extractInALeavingBranch', 'stdClass'];
 		yield 'extract() in a loop holding the read' => ['extractInALoop', 'mixed'];
+		yield 'a reference made to it' => ['referenced', 'mixed'];
+		yield 'a by-reference parameter' => ['referenceParameter', 'stdClass'];
 	}
 
 	/**

@@ -766,8 +766,10 @@ final class AssignedValueTyper
 		}
 
 		$writes = $flow->reachingWrites($variable, $name, $this->assumptions($effects, $name, $frame, $readSet));
-		if ($writes->getPartial() !== []) {
-			return true;
+		foreach ($writes->getPartial() as $reason) {
+			if (!$reason->is(Reason::REFERENCE) || self::referencedOtherwise($effects, $name)) {
+				return true;
+			}
 		}
 
 		foreach ($writes->getEffects() as $effect) {
@@ -812,6 +814,31 @@ final class AssignedValueTyper
 		}
 
 		return $assumptions;
+	}
+
+	/**
+	 * Whether the local may be a reference other than the by-reference parameter it is.
+	 */
+	private static function referencedOtherwise(VariableEffects $effects, string $name): bool
+	{
+		foreach ($effects->effectsOn($name) as $effect) {
+			$reason = $effect->getReason();
+			if (
+				($effect->getKind() === VariableEffect::BIND && !$reason->is(Reason::PARAMETER))
+				|| (
+					$effect->getKind() === VariableEffect::EXPOSED
+					&& (
+						$reason->is(Reason::GLOBAL)
+						|| $reason->is(Reason::STATIC)
+						|| $reason->is(Reason::CLOSURE_USE, Reason::BY_REFERENCE)
+					)
+				)
+			) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

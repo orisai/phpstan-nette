@@ -124,6 +124,18 @@ final class BoundLocals
 		}
 	}
 
+	public function referenced(): void
+	{
+		$value = new stdClass();
+		$alias = &$value;
+		self::read($value);
+	}
+
+	public function referenceParameter(stdClass &$value): void
+	{
+		self::read($value);
+	}
+
 	private static function read(object $value): void
 	{
 	}
