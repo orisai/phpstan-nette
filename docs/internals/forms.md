@@ -1194,6 +1194,11 @@ out of the validation scope of a button that may have submitted, an open shape).
   unknown row class is no row type: `$form['rep']` is the replicator's class alone (`ReplicatorObjectType`, which
   answers an integer offset as a row that exists, the row typed by the class). A type over an invented class would
   be worse, since PHPStan takes it literally and reports `class.notFound` on every later member.
+- **A replicator typed by its class alone** (a `new` of it, a parameter or property declared as a replicator class or
+  as an ancestor a replicator may be, `Nette\Forms\Container` among them) has no shape to type: PHPStan's
+  `offsetAccess.notFound` on it is ignored (`ReplicatorOffsetIgnoreExtension`), since its rows are created on demand. A
+  class no replicator descends from as far as the declarations tell (a form, a container subclass with no replicator
+  tag) keeps the error.
 - **A row factory the trace cannot resolve leaves the rows open, never missing** (a factory held in a property or a
   parameter, a non-constant callable, an interface method). Every name is a row (`$form['rows'][0]`,
   `['anything']`, `getContainers()`, `getComponents()`, `foreach`), typed as the open shape of the class
