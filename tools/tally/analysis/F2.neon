@@ -3,7 +3,6 @@ includes:
 parameters:
 	paths:
 		- ../../../tests/Unit/Forms/Component/Fixtures/DumpType
-	orisai:
-		nette:
-			forms:
-				enabled: false
+	excludePaths:
+		analyse:
+			- '../../../tests/Unit/Forms/Component/Fixtures/DumpType/[Mm]*'

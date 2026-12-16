@@ -1,0 +1,12 @@
+includes:
+	- base.neon
+parameters:
+	paths:
+		- ../../../tests/Unit/Forms/Component/Fixtures/DumpType
+	excludePaths:
+		analyse:
+			- '../../../tests/Unit/Forms/Component/Fixtures/DumpType/[Mm]*'
+	orisai:
+		nette:
+			forms:
+				enabled: false

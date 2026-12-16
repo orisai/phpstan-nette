@@ -31,8 +31,9 @@ jobs:
       github.event_name != 'pull_request'
       || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
 
-    # The suite takes about 37 CPU minutes under the simulation, its longest case about 9; tally run --shard balances
-    # the shards by the expected instructions, and Valgrind runs each case on one CPU.
+    # A case's counted run must end within the 40 minutes of tools/tally/tally.php; on this runner that is about
+    # 50 B instructions, so a corpus counting more is split into data sets. tally run --shard balances the shards by
+    # the expected instructions, and Valgrind runs each case on one CPU.
     strategy:
       fail-fast: false
       matrix:

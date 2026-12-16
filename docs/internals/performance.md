@@ -26,8 +26,13 @@ without Xdebug and PCOV, which Tally strips.
 | `RenderWalkBench::benchWalk@App`, `@Fleet` | the render walk of the tracing core (`RenderFactsAssembler` over `RenderContextTracer`, Latte's composition per class) over every class of the `App` (without `StressPresenter`) and `Fleet` fixture sets, without scope analysis; the warm-up call walks the same classes with a walk of its own, so files are parsed and classes reflected before the counted call |
 | `RenderWalkBench::benchWalk@StressPresenter` | the same for `StressPresenter` alone: forty actions sharing a deep `beforeRender()` |
 | `FormShapeBench::benchShapes@cold`, `@warm` | the scope analysis of the Forms `DumpType` corpus with every `dumpType()` argument resolved, without rules and collectors: the shapes Forms infers, with an empty shape store and with the store the same pass wrote |
-| `AnalysisBench::benchAnalyse@L`, `@F`, `@LF` | a whole in-process analysis of a corpus as `phpstan analyse --debug` runs it, with the configs in `tools/tally/analysis` (`L`: Latte `App` + `Fleet`, `F`: Forms `DumpType`, `LF`: `LatteForms`): the pre-analysis hooks (Latte's discovery build), every file, the rules on collected data and the ignored errors; it reports the same errors the CLI does over the same config |
-| `AnalysisBench::benchAnalyse@F-forms-off` | `F` with Forms off: the cost of Forms reads off `F` minus this |
+| `AnalysisBench::benchAnalyse@L`, `@F1`, `@F2`, `@LF` | a whole in-process analysis of a corpus as `phpstan analyse --debug` runs it, with the configs in `tools/tally/analysis` (`L`: Latte `App` + `Fleet`, `F1` and `F2`: the two halves of Forms `DumpType`, `LF`: `LatteForms`): the pre-analysis hooks (Latte's discovery build), every file, the rules on collected data and the ignored errors; it reports the same errors the CLI does over the same config |
+| `AnalysisBench::benchAnalyse@F2-forms-off` | `F2` with Forms off: the cost of Forms reads off `F2` minus this |
+
+`DumpType` is analysed in two halves, as a whole it does not fit the time limit of one case: `F1` holds the files
+whose name starts with `M` or `m`, `F2` every other file, the subdirectories included (`excludePaths` in both
+configs). Each half reads the classes of the other as code outside its analysed paths, so their errors add up to
+a few more than one analysis of the whole directory. `FormShapeBench` passes over the whole of it (`F`).
 
 A corpus is a fixture directory, so a fixture added to it moves the counts of its cases. A fixture only its own test
 needs goes to a sibling directory outside the corpora, such as Forms' `Fixtures/DumpTypeBailouts` beside
@@ -67,8 +72,6 @@ and then under the simulation, about 50 times slower. One run's counts there (lo
 | Case | Instructions | Cycles | Memory |
 |---|---:|---:|---:|
 | `AnalysisBench@L` | 20.08 B | 24.44 B | 99.90 MiB |
-| `AnalysisBench@F` | 31.13 B | 37.84 B | 95.16 MiB |
-| `AnalysisBench@F-forms-off` | 20.37 B | 24.73 B | 83.43 MiB |
 | `AnalysisBench@LF` | 11.38 B | 13.63 B | 84.09 MiB |
 | `FormShapeBench@cold` | 20.98 B | 25.29 B | 74.51 MiB |
 | `FormShapeBench@warm` | 8.027 B | 10.19 B | 57.59 MiB |

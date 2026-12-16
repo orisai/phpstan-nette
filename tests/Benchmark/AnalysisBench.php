@@ -44,8 +44,9 @@ final class AnalysisBench
 	public static function corpora(): iterable
 	{
 		yield 'L' => ['L'];
-		yield 'F' => ['F'];
-		yield 'F-forms-off' => ['F-forms-off'];
+		yield 'F1' => ['F1'];
+		yield 'F2' => ['F2'];
+		yield 'F2-forms-off' => ['F2-forms-off'];
 		yield 'LF' => ['LF'];
 	}
 
@@ -61,8 +62,6 @@ final class AnalysisBench
 	}
 
 	#[DataProvider('corpora')]
-	#[ExpectedFor(dataSet: 'F', instructions: '56.30B', cycles: '73.49B', memory: '278.6MiB')]
-	#[ExpectedFor(dataSet: 'F-forms-off', instructions: '38.23B', cycles: '49.22B', memory: '183.7MiB')]
 	#[ExpectedFor(dataSet: 'L', instructions: '17.24B', cycles: '21.82B', memory: '138.9MiB')]
 	#[ExpectedFor(dataSet: 'LF', instructions: '13.35B', cycles: '16.12B', memory: '114.3MiB')]
 	public function benchAnalyse(string $config): int
