@@ -5,8 +5,11 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\TemplateProperties;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use function array_filter;
 use function dirname;
+use function explode;
 use function implode;
+use function strpos;
 
 /**
  * A template variable the render path does not assign may be given to the template by something else: the template
@@ -169,6 +172,17 @@ PHP,
 	}
 
 	/**
+	 * The errors without what nette/application 3.1 reports on its template property, `Template|stdClass`.
+	 */
+	private static function relevant(string $errors): string
+	{
+		return implode("\n", array_filter(
+			explode("\n", $errors),
+			static fn (string $line): bool => strpos($line, ' :: method.nonObject :: ') === false,
+		));
+	}
+
+	/**
 	 * @param array<string, string> $classes
 	 * @param array<string, string> $templates
 	 * @param list<string> $expected
@@ -220,7 +234,7 @@ PHP);
 			}
 
 			$run = $scenario->settle();
-			self::assertSame(implode("\n", $expected), $run->getErrorText());
+			self::assertSame(implode("\n", $expected), self::relevant($run->getErrorText()));
 			self::assertSame($run->getErrorText(), $scenario->cold()->getErrorText());
 			if ($laterClasses === []) {
 				return;
@@ -231,7 +245,7 @@ PHP);
 			}
 
 			$run = $scenario->settle();
-			self::assertSame(implode("\n", $laterExpected), $run->getErrorText());
+			self::assertSame(implode("\n", $laterExpected), self::relevant($run->getErrorText()));
 			self::assertSame($run->getErrorText(), $scenario->cold()->getErrorText());
 		} finally {
 			$scenario->cleanup();
