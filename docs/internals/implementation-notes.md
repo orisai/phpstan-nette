@@ -290,8 +290,9 @@ binds. Read the topic docs listed in [README.md](README.md) first; these notes o
 - A context resolution that cut an edge (cycle or `DEPTH_CAP`) depends on the DFS entry point and is never memoised;
   depth-cap cuts are kept apart from cycle cuts so `orisai.nette.latte.includeCycle` does not depend on worker traversal
   order. (`ContextResolver`)
-- A block include with a positional argument drops the block's own params from its contract: params bind by position
-  (`BlockDispatchEliminator`), `ArgTyper::typeArgs()` sees only named arguments, and trusting a same-named ambient value
+- A block include with a positional argument, or an unpacked literal array with an item without a key or with an
+  integer key, drops the block's own params from its contract: params bind by position (`BlockDispatchEliminator`),
+  `ArgTyper::typeArgs()` sees only named arguments (such an item names no variable), and trusting a same-named ambient value
   would report a variable the block never receives that way. The drop runs after merging the body `{varType}`s, which
   would re-add an untyped param that has one. (`IncludeContractChecker::blockContract()`)
 - A block with at least one own param does not extract the other named arguments (`BlockMacros::extractMethod`, pinned

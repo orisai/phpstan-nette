@@ -180,7 +180,16 @@ final class ArgTyperTest extends BaseTestCase
 			),
 		);
 
-		foreach (["...['a' => 1, 2]", '...[A => 1]', "...['a' => 1, ...\$args]", "...['1' => 1]", '...f()', 'C::K => 1', '($i = 1) => 1', "...[\"a'\" => 1]"] as $args) {
+		self::assertSame(
+			['vars' => ['a' => 'int'], 'maybe' => [], 'open' => false, 'opener' => null],
+			self::typer()->typeArgs($this->siteWithArgs("...['a' => 1, 2, 3 => 4]"), $context),
+		);
+		self::assertTrue(self::typer()->hasPositionalArgs($this->siteWithArgs("...['a' => 1, 2]")));
+		self::assertTrue(self::typer()->hasPositionalArgs($this->siteWithArgs('...[3 => 4]')));
+		self::assertFalse(self::typer()->hasPositionalArgs($this->siteWithArgs("...['a' => 1, ...\$args]")));
+		self::assertFalse(self::typer()->hasPositionalArgs($this->siteWithArgs('...f()')));
+
+		foreach (['...[A => 1]', "...['a' => 1, ...\$args]", "...['1' => 1]", '...f()', 'C::K => 1', '($i = 1) => 1', "...[\"a'\" => 1]"] as $args) {
 			self::assertTrue(self::typer()->typeArgs($this->siteWithArgs($args), $context)['open'], $args);
 		}
 	}

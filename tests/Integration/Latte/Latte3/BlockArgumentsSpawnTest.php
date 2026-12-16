@@ -60,7 +60,6 @@ final class BlockArgumentsSpawnTest extends BaseTestCase
 		], $findings);
 	}
 
-
 	public function testUnpackedListProvidesTheParameters(): void
 	{
 		$this->project->write(

@@ -285,6 +285,32 @@ final class ArgTyper
 			if (!$arg->isSpread() && !$arg->isDynamicKey() && $arg->getName() === null) {
 				return true;
 			}
+
+			if (
+				$arg->isSpread()
+				&& $arg->getVariable() === null
+				&& self::hasListItem($this->parsed($arg->getSource()))
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Whether a literal array has an item without a key or with an integer key, which binds a block param by position.
+	 */
+	private static function hasListItem(?Expr $expr): bool
+	{
+		if (!$expr instanceof Array_) {
+			return false;
+		}
+
+		foreach ($expr->items as $item) {
+			if (!$item->unpack && ($item->key === null || $item->key instanceof Int_)) {
+				return true;
+			}
 		}
 
 		return false;
@@ -339,19 +365,28 @@ final class ArgTyper
 	 */
 	private function evaluated(string $source, TemplateContext $context, bool $key): ?string
 	{
+		$expr = $this->parsed($source);
+		if ($expr === null) {
+			return null;
+		}
+
+		return $key
+			? $this->keyType($expr, $context->getVars())
+			: $this->arrayType($expr, $context->getVars());
+	}
+
+	private function parsed(string $source): ?Expr
+	{
 		$this->parser ??= (new ParserFactory())->createForNewestSupportedVersion();
 		$errors = new Collecting();
 		$stmts = $this->parser->parse(
 			'<?php ' . preg_replace('~^\s*(?:\.\.\.|\(expand\))~', '', $source) . ';',
 			$errors,
 		);
-		if ($errors->hasErrors() || $stmts === null || count($stmts) !== 1 || !$stmts[0] instanceof Expression) {
-			return null;
-		}
 
-		return $key
-			? $this->keyType($stmts[0]->expr, $context->getVars())
-			: $this->arrayType($stmts[0]->expr, $context->getVars());
+		return $errors->hasErrors() || $stmts === null || count($stmts) !== 1 || !$stmts[0] instanceof Expression
+			? null
+			: $stmts[0]->expr;
 	}
 
 	/**
@@ -381,6 +416,10 @@ final class ArgTyper
 
 		$items = [];
 		foreach ($expr->items as $item) {
+			if (!$item->unpack && !$item->byRef && ($item->key === null || $item->key instanceof Int_)) {
+				continue;
+			}
+
 			if ($item->unpack || $item->byRef || !$item->key instanceof String_) {
 				return null;
 			}
