@@ -6,6 +6,7 @@ use OriPhpstan\Nette\LatteLink\TemplateActionPages;
 use OriPhpstan\Nette\Link\ApplicationVersion;
 use OriPhpstan\Nette\Link\Destination\DestinationGrammar;
 use OriPhpstan\Nette\Link\LinkJudge;
+use OriPhpstan\Nette\Link\LinkReadings;
 use OriPhpstan\Nette\Link\Mapping\PresenterMappings;
 use OriPhpstan\Nette\Link\Rule\LinkCallRule;
 use OriPhpstan\Nette\Link\Target\ArgumentJudge;
@@ -44,7 +45,7 @@ abstract class ActionNotFoundRuleTestCase extends RuleTestCase
 
 		return new LinkCallRule(
 			TestGuard::of($container),
-			new LinkJudge(
+			new LinkReadings(new LinkJudge(
 				new DestinationGrammar(ApplicationVersion::get()),
 				new LinkTargets(),
 				new ArgumentJudge($reflectionProvider, ApplicationVersion::atLeast('3.3.0'), false, false),
@@ -53,8 +54,7 @@ abstract class ActionNotFoundRuleTestCase extends RuleTestCase
 				new ParameterReads($container->getService('orisai.trace.sharedRichParser')),
 				$container->getService('orisai.trace.finality'),
 				$this->withPages ? $pages : null,
-			),
-			new PresenterMappings($this->loader),
+			), new PresenterMappings($this->loader)),
 			ApplicationVersion::atLeast('3.2.0'),
 		);
 	}
