@@ -235,8 +235,8 @@ a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
   walk's summaries, reflection, the probe memo): a unit's facts are a function of the files they read, checked by the
   cold-run invariant and the differential test.
 - The runner: workers take the next job of a shared queue, results go through files, a dead worker's jobs run once
-  more in a quarter of the workers and then in the main process, OPcache is off in every worker, a worker ends with SIGKILL to itself (no shutdown functions, no
-  destructors), and every worker is reaped.
+  more in a quarter of the workers and then in the main process, OPcache is off in every worker, a worker ends with
+  SIGKILL to itself (no shutdown functions, no destructors), and every worker is reaped.
 
 Measured on `tools/profiling/generate.php 120 200 60 120 2000`, 8 processes: the first-run build falls from
 14.8–21.5 s to 7.4–9.4 s wall, main-process CPU from 14.0–20.4 s to 5.9–7.4 s, peak from 1,229 to 961 MB; cold and
