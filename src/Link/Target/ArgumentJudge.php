@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Link\Target;
 
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\TrinaryLogic;
+use PHPStan\Type\BenevolentUnionType;
 use PHPStan\Type\Generic\TemplateMixedType;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
@@ -41,22 +42,28 @@ final class ArgumentJudge
 
 	private bool $checkImplicitMixed;
 
+	private bool $checkBenevolentUnionTypes;
+
 	/**
 	 * @param bool $enumsConvert whether a scalar converts to a backed enum case (nette/application 3.3)
 	 * @param bool $checkExplicitMixed PHPStan's parameter of the same name: an explicit mixed is judged, else it fits
 	 * @param bool $checkImplicitMixed PHPStan's parameter of the same name: an implicit mixed is judged, else it fits
+	 * @param bool $checkBenevolentUnionTypes PHPStan's parameter of the same name: a benevolent union is judged
+	 *                                        by all its members, else by its best one
 	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
 		bool $enumsConvert,
 		bool $checkExplicitMixed,
-		bool $checkImplicitMixed
+		bool $checkImplicitMixed,
+		bool $checkBenevolentUnionTypes = false
 	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
 		$this->enumsConvert = $enumsConvert;
 		$this->checkExplicitMixed = $checkExplicitMixed;
 		$this->checkImplicitMixed = $checkImplicitMixed;
+		$this->checkBenevolentUnionTypes = $checkBenevolentUnionTypes;
 	}
 
 	/**
@@ -70,6 +77,14 @@ final class ArgumentJudge
 		$verdicts = [];
 		foreach ($argument instanceof UnionType ? $argument->getTypes() : [$argument] as $part) {
 			$verdicts[] = $this->uncheckedMixed($part) ? self::COMPATIBLE : $this->member($part, $members);
+		}
+
+		if (
+			$argument instanceof BenevolentUnionType
+			&& !$this->checkBenevolentUnionTypes
+			&& in_array(self::COMPATIBLE, $verdicts, true)
+		) {
+			return self::COMPATIBLE;
 		}
 
 		if (!in_array(self::INCOMPATIBLE, $verdicts, true) && !in_array(self::POSSIBLE, $verdicts, true)) {

@@ -49,7 +49,8 @@ request:
 | no type and no default | anything but an array | an array |
 
 A `mixed` argument is judged from the levels on which PHPStan reports `mixed` arguments: an explicit `mixed` from level
-9 (`checkExplicitMixed`), an implicit one from level 10 (`checkImplicitMixed`); below them it is taken.
+9 (`checkExplicitMixed`), an implicit one from level 10 (`checkImplicitMixed`); below them it is taken. The key of an
+`array<string>` is judged as an `int` or a `string`, whichever fits, unless `checkBenevolentUnionTypes` is on.
 
 A constant argument is judged by its value. A `numeric-string` passed to `int` or `float` and an `int` passed to `float`
 are taken, although `'1.5'` does not convert to `int` and an integer beyond 2^53 not to `float`.

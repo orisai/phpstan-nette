@@ -23,6 +23,7 @@ services:
 				enumsConvert: OriPhpstan\Nette\Link\ApplicationVersion::atLeast('3.3.0')
 				checkExplicitMixed: %checkExplicitMixed%
 				checkImplicitMixed: %checkImplicitMixed%
+				checkBenevolentUnionTypes: %checkBenevolentUnionTypes%
 			)
 			reportUndefinedParameters: @orisai.nette.configuration::get(link.reportUndefinedParameters)
 			reads: OriPhpstan\Nette\Link\Target\ParameterReads(@orisai.trace.sharedRichParser)

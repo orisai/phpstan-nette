@@ -10,6 +10,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\Accessory\AccessoryNumericStringType;
 use PHPStan\Type\ArrayType;
+use PHPStan\Type\BenevolentUnionType;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\Constant\ConstantIntegerType;
 use PHPStan\Type\Constant\ConstantStringType;
@@ -174,6 +175,24 @@ final class ArgumentJudgeTest extends PHPStanTestCase
 		self::assertSame(
 			[ArgumentJudge::POSSIBLE, ArgumentJudge::POSSIBLE, ArgumentJudge::POSSIBLE],
 			self::verdicts(new ArgumentJudge($reflectionProvider, false, true, true), [$explicit, $implicit, $union]),
+		);
+	}
+
+	public function testABenevolentUnionFitsByItsBestMemberUnlessPhpstanChecksIt(): void
+	{
+		$reflectionProvider = self::getContainer()->getByType(ReflectionProvider::class);
+		$key = new BenevolentUnionType([new IntegerType(), new StringType()]);
+		$judge = new ArgumentJudge($reflectionProvider, false, true, true);
+
+		self::assertSame(ArgumentJudge::COMPATIBLE, $judge->judge($key, 'int'));
+		self::assertSame(ArgumentJudge::INCOMPATIBLE, $judge->judge($key, 'array'));
+		self::assertSame(
+			ArgumentJudge::POSSIBLE,
+			$judge->judge(new UnionType([new IntegerType(), new StringType()]), 'int'),
+		);
+		self::assertSame(
+			ArgumentJudge::POSSIBLE,
+			(new ArgumentJudge($reflectionProvider, false, true, true, true))->judge($key, 'int'),
 		);
 	}
 
