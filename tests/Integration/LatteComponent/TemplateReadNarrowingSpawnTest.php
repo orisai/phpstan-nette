@@ -151,7 +151,10 @@ final class TemplateReadNarrowingSpawnTest extends BaseTestCase
 		$extension = Neon::decode(FileSystem::read($root . '/extension.neon'));
 		$includes = [$root . '/' . VendorDirectory::name() . '/orisai/phpstan-trace/extension.neon'];
 		foreach ($extension['includes'] as $include) {
-			if (is_string($include) && $include !== 'config/latteComponent.neon') {
+			if (
+				is_string($include)
+				&& !in_array($include, ['config/latteComponent.neon', 'config/latteLink.neon'], true)
+			) {
 				$includes[] = $root . '/' . $include;
 			}
 		}

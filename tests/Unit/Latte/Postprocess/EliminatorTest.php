@@ -561,11 +561,11 @@ final class EliminatorTest extends BaseTestCase
 		self::assertNoFormsBridgeResidue($php);
 	}
 
-	public function testPlinkUsesUiLinkHelper(): void
+	public function testPlinkUsesUiPresenterLinkHelper(): void
 	{
 		$php = $this->process("<a href=\"{plink Foo:bar}\">x</a>\n");
 
-		self::assertStringContainsString('Helpers::uiLink(', $php);
+		self::assertStringContainsString('Helpers::uiPresenterLink(', $php);
 		self::assertStringContainsString('Foo:bar', $php);
 		self::assertStringNotContainsString('uiPresenter->link', $php);
 		self::assertStringNotContainsString('escapeHtmlAttr', $php);
