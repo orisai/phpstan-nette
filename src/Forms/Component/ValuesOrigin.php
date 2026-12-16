@@ -3,22 +3,25 @@
 namespace OriPhpstan\Nette\Forms\Component;
 
 use OriPhpstan\Nette\Forms\Shape\FormShape;
-use PhpParser\Node;
+use OriPhpstan\Trace\Facts\Reason;
+use OriPhpstan\Trace\Facts\Tier;
+use OriPhpstan\Trace\Facts\VariableEffect;
+use OriPhpstan\Trace\Facts\VariableEffects;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
-use PhpParser\Node\Expr\AssignOp;
-use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
-use PhpParser\NodeFinder;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Function_;
 use PHPStan\Analyser\Scope;
+use function count;
 use function in_array;
 use function is_string;
 
@@ -46,19 +49,21 @@ final class ValuesOrigin
 			return null;
 		}
 
-		$last = self::lastAssignBefore($this->model, $values, $read, $scope);
-		if ($last !== null) {
-			return self::isValuesCall($last->expr, $array)
-				? $this->model->resolveFormShapeFromExpression($last->expr->var, $scope)
+		$assign = self::assignAt($this->model, $values, $read, $scope);
+		if ($assign !== null) {
+			return self::isValuesCall($assign->expr, $array)
+				? $this->model->resolveFormShapeFromExpression($assign->expr->var, $scope)
 				: null;
 		}
 
-		return $this->model->resolveEventCallbackFormShape($values, $scope);
+		return self::parameterAt($this->model, $values, $read, $scope)
+			? $this->model->resolveEventCallbackFormShape($values, $scope)
+			: null;
 	}
 
 	/**
-	 * The form whose values a read reads, as the code spells it: the getValues() receiver, also through the variable it
-	 * was last assigned to, or the handler's first parameter; its variable is not written between the values and the read.
+	 * The form whose values a read reads, as the code spells it: the getValues() receiver, also through the variable
+	 * holding its result, or the handler's first parameter; its variable is not changed between the values and the read.
 	 */
 	public function formOf(Expr $values, Expr $read, Scope $scope): ?Expr
 	{
@@ -70,80 +75,129 @@ final class ValuesOrigin
 			return null;
 		}
 
-		$function = $this->model->enclosingFunctionAt($read, $scope);
-		if ($function === null) {
-			return null;
-		}
-
-		$last = self::lastAssignBefore($this->model, $values, $read, $scope);
-		if ($last !== null) {
-			return self::isAnyValuesCall($last->expr)
-				&& !self::writtenBetween($function, $last->expr->var, $last->getEndFilePos(), $read->getStartFilePos())
-				? $last->expr->var
+		$assign = self::assignAt($this->model, $values, $read, $scope);
+		if ($assign !== null) {
+			return self::isAnyValuesCall($assign->expr)
+				&& self::sameBetween($this->model, $assign->expr->var, $assign, $read, $scope)
+				? $assign->expr->var
 				: null;
 		}
 
-		$params = $function->getParams();
-		$first = $params[0]->var ?? null;
-		if (!$first instanceof Variable || !is_string($first->name) || $first->name === $values->name) {
+		$function = $this->model->enclosingFunctionAt($read, $scope);
+		$first = $function === null ? null : ($function->getParams()[0]->var ?? null);
+		if (
+			!$first instanceof Variable
+			|| !is_string($first->name)
+			|| $first->name === $values->name
+			|| !self::parameterAt($this->model, $values, $read, $scope)
+			|| !self::parameterAt($this->model, $first, $read, $scope)
+		) {
 			return null;
 		}
 
-		foreach ($params as $param) {
-			if (
-				$param->var instanceof Variable
-				&& $param->var->name === $values->name
-				&& !self::writtenBetween($function, $first, 0, $read->getStartFilePos())
-			) {
-				return $first;
-			}
-		}
-
-		return null;
+		return $first;
 	}
 
 	/**
-	 * Whether a write of the variable the expression is rooted at, in the function, ends between the two positions.
+	 * The assignment of the whole variable that is the only write of it that may reach the read.
 	 */
-	private static function writtenBetween(FunctionLike $function, Expr $expr, int $from, int $to): bool
+	public static function assignAt(ContainerModel $model, Variable $variable, Expr $read, Scope $scope): ?Assign
 	{
-		while ($expr instanceof ArrayDimFetch || $expr instanceof MethodCall || $expr instanceof PropertyFetch) {
-			$expr = $expr->var;
+		$writes = self::writesAt($model, $variable, $read, $scope);
+		if ($writes === null || count($writes) !== 1) {
+			return null;
 		}
 
-		if (!$expr instanceof Variable || !is_string($expr->name)) {
-			return true;
+		$node = $writes[0]->getPoint()->getNode();
+
+		return $writes[0]->getKind() === VariableEffect::WRITE
+			&& $writes[0]->getReason()->is(Reason::ASSIGN)
+			&& $node instanceof Assign
+			&& $node->var instanceof Variable
+			? $node
+			: null;
+	}
+
+	/**
+	 * Whether the variable certainly holds at the read what its parameter was given.
+	 */
+	public static function parameterAt(ContainerModel $model, Variable $variable, Expr $read, Scope $scope): bool
+	{
+		$writes = self::writesAt($model, $variable, $read, $scope);
+
+		return $writes !== null && count($writes) === 1 && $writes[0]->getReason()->is(Reason::PARAMETER);
+	}
+
+	/**
+	 * The writes of the variable that may be the last before the read, null when others may be too.
+	 *
+	 * @return list<VariableEffect>|null
+	 */
+	private static function writesAt(ContainerModel $model, Variable $variable, Expr $read, Scope $scope): ?array
+	{
+		$body = self::bodyAt($model, $read, $scope);
+		if ($body === null || !is_string($variable->name)) {
+			return null;
 		}
 
-		$name = $expr->name;
-		if ($name === 'this') {
+		$writes = $body->flow()->reachingWrites($read, $variable->name);
+
+		return $writes->getPartial() === [] && $writes->getUndefined() === Tier::NEVER ? $writes->getEffects() : null;
+	}
+
+	private static function bodyAt(ContainerModel $model, Expr $read, Scope $scope): ?VariableEffects
+	{
+		$function = $model->enclosingFunctionAt($read, $scope);
+		if (!$function instanceof ClassMethod && !$function instanceof Function_ && !$function instanceof Closure
+			&& !$function instanceof ArrowFunction) {
+			return null;
+		}
+
+		$body = VariableEffects::of($function);
+
+		return $body->flow()->knows($read) ? $body : null;
+	}
+
+	/**
+	 * Whether the expression gives the same object when $to runs as it gave when $from ran: its variable is not rebound
+	 * between them, and for a chain nothing writes through it and no call runs.
+	 */
+	public static function sameBetween(ContainerModel $model, Expr $expr, Expr $from, Expr $to, Scope $scope): bool
+	{
+		$body = self::bodyAt($model, $to, $scope);
+		$flow = $body === null ? null : $body->flow();
+		if ($flow === null || !$flow->knows($from)) {
 			return false;
 		}
 
-		return (new NodeFinder())->findFirst(
-			$function->getStmts() ?? [],
-			static fn (Node $node): bool => (
-				($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp)
-					&& !$node->var instanceof ArrayDimFetch
-					&& (new NodeFinder())->findFirst(
-						$node->var,
-						static fn (Node $inner): bool => $inner instanceof Variable && $inner->name === $name,
-					) !== null
-					&& $node->getEndFilePos() > $from
-					&& $node->getStartFilePos() < $to
-				) || ($node instanceof Closure && self::capturesByReference($node, $name)),
-		) !== null;
-	}
+		$root = $expr;
+		while ($root instanceof ArrayDimFetch || $root instanceof MethodCall || $root instanceof PropertyFetch) {
+			$root = $root->var;
+		}
 
-	private static function capturesByReference(Closure $closure, string $name): bool
-	{
-		foreach ($closure->uses as $use) {
-			if ($use->byRef && $use->var->name === $name) {
-				return true;
+		if (!$root instanceof Variable || !is_string($root->name)) {
+			return false;
+		}
+
+		$chain = $root !== $expr;
+		if ($flow->changedBetween($from, $to, $root->name, $chain) !== Tier::NEVER) {
+			return false;
+		}
+
+		if (!$chain) {
+			return true;
+		}
+
+		foreach ($body->calls() as $call) {
+			if (
+				$flow->reaches($from, $call->getNode()) !== Tier::NEVER
+				&& $flow->reaches($call->getNode(), $to) !== Tier::NEVER
+			) {
+				return false;
 			}
 		}
 
-		return false;
+		return true;
 	}
 
 	/**
@@ -154,36 +208,6 @@ final class ValuesOrigin
 		return $expr instanceof MethodCall
 			&& $expr->name instanceof Identifier
 			&& in_array($expr->name->toLowerString(), ['getvalues', 'getuntrustedvalues', 'getunsafevalues'], true);
-	}
-
-	/**
-	 * The last assignment to the variable that ends before the read, in the function holding the read.
-	 */
-	public static function lastAssignBefore(
-		ContainerModel $model,
-		Variable $variable,
-		Expr $read,
-		Scope $scope
-	): ?Assign
-	{
-		$function = $model->enclosingFunctionAt($read, $scope);
-		if ($function === null) {
-			return null;
-		}
-
-		$last = null;
-		foreach ((new NodeFinder())->findInstanceOf($function->getStmts() ?? [], Assign::class) as $assign) {
-			if (
-				$assign->var instanceof Variable
-				&& $assign->var->name === $variable->name
-				&& $assign->getEndFilePos() < $read->getStartFilePos()
-				&& ($last === null || $assign->getStartFilePos() > $last->getStartFilePos())
-			) {
-				$last = $assign;
-			}
-		}
-
-		return $last;
 	}
 
 	/**

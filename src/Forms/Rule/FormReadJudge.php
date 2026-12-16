@@ -249,7 +249,7 @@ final class FormReadJudge
 			return $shape;
 		}
 
-		$assign = ValuesOrigin::lastAssignBefore($this->model, $receiver, $read, $scope);
+		$assign = ValuesOrigin::assignAt($this->model, $receiver, $read, $scope);
 
 		return $assign === null ? null : $this->model->resolveFormShapeFromExpression($assign->expr, $scope);
 	}
@@ -597,7 +597,7 @@ final class FormReadJudge
 			|| !$function instanceof MethodReflection
 			|| ($function->getVariants()[0]->getParameters()[0] ?? null) === null
 			|| $function->getVariants()[0]->getParameters()[0]->getName() !== $receiver->name
-			|| ValuesOrigin::lastAssignBefore($this->model, $receiver, $read, $scope) !== null
+			|| !ValuesOrigin::parameterAt($this->model, $receiver, $read, $scope)
 		) {
 			return null;
 		}

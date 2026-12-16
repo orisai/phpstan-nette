@@ -52,6 +52,27 @@ final class InferenceValueReadRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAControlIsEstablishedOnlyOnTheFormTheValuesComeFrom(): void
+	{
+		$message = "Form field 'nope' may be missing from the values: reading it warns and gives null.";
+		$rest = 'the form shape is opened by: dynamic_name. Read it inside isset() or ??, or after a condition checking it.';
+		$exists = 'The control exists here, but the analysis does not know whether it is disabled, omitted or out of a'
+			. ' validation scope: ' . $rest;
+		$open = 'The form may have fields the analysis does not know, its shape is opened by: dynamic_name. Read it inside'
+			. ' isset() or ??, or after a condition checking it.';
+		$this->analyse([__DIR__ . '/Fixtures/Rule/RebindValueReads.php'], [
+			[$message, 26, $exists],
+			[$message, 35, $open],
+			[$message, 49, $open],
+			[$message, 58, $open],
+			[$message, 69, $exists],
+			[$message, 78, $exists],
+			[$message, 88, $open],
+			[$message, 105, $open],
+			[$message, 145, $open],
+		]);
+	}
+
 	public function testAValueReadOfANameTheShapeLacksIsAMissingValue(): void
 	{
 		$guard = ' Read it inside isset() or ??, or after a condition checking it.';

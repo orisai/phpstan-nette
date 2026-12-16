@@ -97,7 +97,9 @@ final class ControlExistence
 		return ReadPoint::readBefore(
 			$this->model->fileStatements($scope),
 			$read,
-			static fn (Expr $expr): bool => $nested($expr) && self::throws($expr),
+			fn (Expr $expr): bool => $nested($expr)
+				&& self::throws($expr)
+				&& ValuesOrigin::sameBetween($this->model, $form, $expr, $read, $scope),
 		);
 	}
 
