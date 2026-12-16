@@ -1054,9 +1054,9 @@ final class RenderFactsAssembler
 	}
 
 	/**
-	 * The class `$this` of the `setFile()` site resolves the method on: the entry class where the site is its own body,
-	 * an ancestor's or a trait's, unless the ancestor's method is private; another class where no subclass of it may
-	 * override the method; null where the site's class is not known or a subclass may override the method.
+	 * The class `$this` of the `setFile()` site resolves the method on.
+	 *
+	 * @return ClassReflection|null null where the site's class is not known or a subclass of it may override the method
 	 */
 	private function conventionHolder(
 		ClassReflection $entryClass,
