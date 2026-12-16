@@ -249,6 +249,25 @@ after 1.8 s and the pass after 7.3 s (`RegistrationFactsReader` 4.9 s, `MethodCa
 7.2 s, the main process's CPU in it 0.2 s instead of 7.1 s, the workers' 17.3 s instead of 8.6 s (load 24 and 34,
 interleaved), peak memory 947 instead of 1,062 MB; findings are unchanged.
 
+Memory, as the summed proportional set size (Pss) of every process, on the benchmark application (2,810 PHP files),
+first run:
+
+| processes | build phase | whole run | largest build worker | largest PHPStan worker |
+|---:|---:|---:|---:|---:|
+| 8 | 2.2 GB | 4.9 GB | 273 MB | 710 MB |
+| 16 | 2.4 GB | 5.9 GB | 165 MB | – |
+| 32 | 3.8–3.9 GB | 7.2–7.3 GB | 142–169 MB | 318 MB |
+
+- PHPStan's own workers hold most of the whole run's peak; the main process peaks at about 0.7 GB.
+- The build's workers are `orisai.trace.buildWorkers`, otherwise the fewest of the CPU cores and
+  `maximumNumberOfProcesses` (20 for `auto`).
+- With the file count (generated applications, 8 processes): 768 files 1.9 GB whole run, 1,500 files 3.0 GB, 2,810
+  files 4.9 GB.
+- The readers' work in the workers lowered the build phase (8 processes 2.5 → 2.2 GB, 32 processes 5.0–6.5 →
+  3.8–3.9 GB) and the main process (0.8–0.9 → 0.7 GB).
+- When every worker dies, the main process runs the whole build: on 1,500 files it grew from 0.5 to 0.8 GB and the
+  whole run from 3.0 to 4.2 GB.
+
 ### Pre-analysis without forks
 
 Without `pcntl`/`posix`, or with `pcntl_fork` disabled, the same two steps run `PreAnalysisFactsJob`
