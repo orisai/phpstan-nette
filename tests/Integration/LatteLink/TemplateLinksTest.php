@@ -102,9 +102,10 @@ LATTE);
 			},
 			[
 				self::UNUSED_TYPE,
+				...(InstalledVersionsGuard::latteMajor() === 3 ? [self::deprecated(1)] : []),
 				"page.latte:1 :: orisai.nette.link.presenterNotFound :: Link destination 'Missing:' names presenter "
 					. "'Missing', but class ScratchMissingPresenter does not exist.",
-				...(InstalledVersionsGuard::latteMajor() === 3 ? [self::deprecated(1), self::deprecated(2)] : []),
+				...(InstalledVersionsGuard::latteMajor() === 3 ? [self::deprecated(2)] : []),
 			],
 		);
 	}
