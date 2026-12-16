@@ -12,14 +12,17 @@ use function preg_match;
 use function sprintf;
 
 /**
- * A link in an unchanged file is judged again when its target's signature, the target's parent or the presenter
- * mapping changes.
+ * A link in an unchanged file is judged again when its target's signature, the target's parent, the parameters the
+ * target reads or the presenter mapping changes.
  */
 final class LinkInvalidationTest extends BaseTestCase
 {
 
 	private const MISSING = 'Source.php:11 :: orisai.nette.link.missingArgument :: '
 		. "Link destination ':Target:show' passes no value for \$id, which LinkApp\\BasePresenter::actionShow() requires.";
+
+	private const UNDECLARED = 'Source.php:11 :: orisai.nette.link.undefinedParameter :: '
+		. "Link destination ':Reader:show' passes parameter 'token', which LinkApp\\ReaderPresenter::actionShow() does not declare.";
 
 	private const NOT_FOUND = 'Source.php:11 :: orisai.nette.link.presenterNotFound :: '
 		. "Link destination ':Target:show' names presenter 'Target', but class LinkApp\\Moved\\TargetPresenter does not exist.";
@@ -103,6 +106,52 @@ final class LinkInvalidationTest extends BaseTestCase
 	}
 
 	/**
+	 * @dataProvider provideWorkers
+	 */
+	public function testTheLinkFollowsTheParametersItsTargetReads(bool $spawned): void
+	{
+		$scenario = InvalidationScenario::create(
+			dirname(__DIR__, 4),
+			'link-reads-invalidation',
+			static fn (array $paths, string $tmpDir): string => IsolatedPhpstanConfig::create(
+				__DIR__ . '/link-invalidation.neon',
+				$paths,
+				$tmpDir,
+				['orisai.nette.dic.containerLoader' => $paths[0] . '/loader.php'],
+			)->getConfigPath(),
+		);
+		if ($spawned) {
+			$scenario->spawnWorkers();
+		}
+
+		try {
+			$scenario->write('loader.php', self::loader('LinkApp\*Presenter'));
+			$scenario->write('Source.php', self::readerSource());
+			$scenario->write('Reader.php', self::reader('token'));
+			$scenario->write('Reads.php', self::reads('other'));
+			$first = $scenario->settle();
+			self::assertSame([], self::findings($first), $first->getErrorText());
+
+			$scenario->write('Reader.php', self::reader('other'));
+			$method = $scenario->run();
+			self::assertSame(['Reader.php', 'Source.php'], $method->getAnalysedFiles(), $method->getDiagnostics());
+			self::assertSame([self::UNDECLARED], self::findings($method));
+
+			$scenario->write('Reads.php', self::reads('token'));
+			$trait = $scenario->run();
+			self::assertSame(
+				['Reader.php', 'Reads.php', 'Source.php'],
+				$trait->getAnalysedFiles(),
+				$trait->getDiagnostics(),
+			);
+			self::assertSame([], self::findings($trait));
+			self::assertSame([], self::findings($scenario->cold()));
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
+	/**
 	 * @return list<string>
 	 */
 	private static function findings(AnalysisRun $run): array
@@ -176,6 +225,71 @@ namespace LinkApp;
 final class TargetPresenter extends BasePresenter
 {
 	$member
+}
+
+PHP;
+	}
+
+	private static function readerSource(): string
+	{
+		return <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace LinkApp;
+
+use Nette\Application\UI\Presenter;
+
+final class SourcePresenter extends Presenter
+{
+	public function actionDefault(): void
+	{
+		$this->link(':Reader:show', ['token' => 'a']);
+	}
+}
+
+PHP;
+	}
+
+	private static function reader(string $name): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+namespace LinkApp;
+
+use Nette\Application\UI\Presenter;
+
+final class ReaderPresenter extends Presenter
+{
+	use Reads;
+
+	public function actionShow(): void
+	{
+		\$this->read();
+	}
+
+	private function read(): void
+	{
+		\$this->getParameter('$name');
+	}
+}
+
+PHP;
+	}
+
+	private static function reads(string $name): string
+	{
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+namespace LinkApp;
+
+trait Reads
+{
+	private function readMore(): void
+	{
+		\$this->getParameter('$name');
+	}
 }
 
 PHP;

@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Link\Mapping\PresenterMappings;
 use OriPhpstan\Nette\Link\Rule\LinkCallRule;
 use OriPhpstan\Nette\Link\Target\ArgumentJudge;
 use OriPhpstan\Nette\Link\Target\LinkTargets;
+use OriPhpstan\Nette\Link\Target\ParameterReads;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
@@ -16,6 +17,8 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\AbstractPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ProbeControl;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ReadingControl;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\SourcePresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\TargetPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\WidgetPresenter;
@@ -32,7 +35,8 @@ final class LinkCallRuleTest extends RuleTestCase
 	private const FIXTURES = __DIR__ . '/Fixtures';
 
 	private const UNDECLARED = 'Nette passes it in the URL; declare it as a parameter of the method, a persistent property '
-		. 'or a #[Parameter] property, or turn the report off with orisai.nette.link.reportUndefinedParameters: false.';
+		. 'or a #[Parameter] property, or read it with getParameter(); '
+		. 'or turn the report off with orisai.nette.link.reportUndefinedParameters: false.';
 
 	private const POSSIBLY = 'Not every destination, linking class or container the link may have reads it so.';
 
@@ -44,6 +48,10 @@ final class LinkCallRuleTest extends RuleTestCase
 
 	private bool $reportUndefinedParameters = true;
 
+	private bool $checkExplicitMixed = false;
+
+	private bool $checkImplicitMixed = false;
+
 	protected function getRule(): Rule
 	{
 		$reflectionProvider = self::getContainer()->getByType(ReflectionProvider::class);
@@ -53,9 +61,15 @@ final class LinkCallRuleTest extends RuleTestCase
 			new LinkJudge(
 				new DestinationGrammar(ApplicationVersion::get()),
 				new LinkTargets(),
-				new ArgumentJudge($reflectionProvider, ApplicationVersion::atLeast('3.3.0')),
+				new ArgumentJudge(
+					$reflectionProvider,
+					ApplicationVersion::atLeast('3.3.0'),
+					$this->checkExplicitMixed,
+					$this->checkImplicitMixed,
+				),
 				$reflectionProvider,
 				$this->reportUndefinedParameters,
+				new ParameterReads(self::getContainer()->getService('orisai.trace.sharedRichParser')),
 			),
 			new PresenterMappings($this->loader),
 			ApplicationVersion::atLeast('3.2.0'),
@@ -69,7 +83,7 @@ final class LinkCallRuleTest extends RuleTestCase
 		$missing = $this->missingClass('MissingPresenter');
 		$expected = [
 			["Link destination 'Target:show' passes no value for \$id, which $show requires.", 17],
-			["Link destination 'Target:show' passes string to \$id of $show, which nette/application does not convert to int.", 18],
+			["Link destination 'Target:show': parameter \$id of $show expects int, string given, which nette/application does not convert.", 18],
 			["Link destination 'Target:show' passes 2 positional arguments, but $show takes 1.", 19],
 			["Link destination 'Target:show' passes parameter 'extra', which $show does not declare.", 20, self::UNDECLARED],
 			["Link destination 'Missing:show' names presenter 'Missing', but class $missing does not exist.", 21],
@@ -120,27 +134,27 @@ final class LinkCallRuleTest extends RuleTestCase
 			...$expected,
 			["Link destination 'Missing:show' names presenter 'Missing', but class $missing does not exist.", 37, self::POSSIBLY],
 			[
-				"Link destination 'Target:optional' passes string to \$page of $target::actionOptional(), "
-				. 'which nette/application does not convert to int.',
+				"Link destination 'Target:optional': parameter \$page of $target::actionOptional() "
+				. 'expects int, string given, which nette/application does not convert.',
 				40,
 			],
 			["Link destination 'Target:show' passes no value for \$id, which $show requires.", 43],
 			["Link destination 'Target:show' passes no value for \$id, which $show requires.", 44],
-			["Link destination 'Target:show' passes string to \$id of $show, which nette/application does not convert to int.", 47],
+			["Link destination 'Target:show': parameter \$id of $show expects int, string given, which nette/application does not convert.", 47],
 			["Link destination 'Target:show' passes no value for \$id, which $show requires.", 52],
 			["Link destination 'Target:show' passes no value for \$id, which $show requires.", 57],
-			["Link destination 'Target:show' passes string to \$id of $show, which nette/application does not convert to int.", 62],
+			["Link destination 'Target:show': parameter \$id of $show expects int, string given, which nette/application does not convert.", 62],
 			[
-				"Link destination 'Target:show' passes string to \$id of $show, which nette/application may not convert to int.",
+				"Link destination 'Target:show': parameter \$id of $show expects int, string given, which nette/application may not convert.",
 				70,
 				self::LOSSLESS,
 			],
 			[
-				"Link destination 'Target:show' passes float to \$id of $show, which nette/application may not convert to int.",
+				"Link destination 'Target:show': parameter \$id of $show expects int, float given, which nette/application may not convert.",
 				72,
 				self::LOSSLESS,
 			],
-			["Link destination 'Target:show' passes string to \$id of $show, which nette/application does not convert to int.", 74],
+			["Link destination 'Target:show': parameter \$id of $show expects int, string given, which nette/application does not convert.", 74],
 		];
 
 		$this->analyse([self::FIXTURES . '/SourcePresenter.php'], $expected);
@@ -156,7 +170,8 @@ final class LinkCallRuleTest extends RuleTestCase
 				"$control links its own signals; link a presenter with \$this->getPresenter()->link() or {plink}.",
 			],
 			[
-				"Link destination 'toggle' passes string to \$id of $control::handleToggle(), which nette/application does not convert to int.",
+				"Link destination 'toggle': parameter \$id of $control::handleToggle() expects int, string given, "
+				. 'which nette/application does not convert.',
 				20,
 			],
 			["Link destination 'nope' names signal 'nope', but $control has no public method handleNope().", 21],
@@ -202,8 +217,8 @@ final class LinkCallRuleTest extends RuleTestCase
 	{
 		$show = self::SHOW;
 		$this->analyse([self::FIXTURES . '/NamedArgumentsPresenter.php'], [
-			["Link destination 'Target:show' passes string to \$id of $show, which nette/application does not convert to int.", 12],
-			["Link destination 'Target:show' passes string to \$id of $show, which nette/application does not convert to int.", 13],
+			["Link destination 'Target:show': parameter \$id of $show expects int, string given, which nette/application does not convert.", 12],
+			["Link destination 'Target:show': parameter \$id of $show expects int, string given, which nette/application does not convert.", 13],
 		]);
 	}
 
@@ -218,7 +233,8 @@ final class LinkCallRuleTest extends RuleTestCase
 			],
 			[
 				sprintf(
-					"Link destination 'toggle' passes string to \$id of %s::handleToggle(), which nette/application does not convert to int.",
+					"Link destination 'toggle': parameter \$id of %s::handleToggle() expects int, string given, "
+					. 'which nette/application does not convert.',
 					ProbeControl::class,
 				),
 				20,
@@ -228,6 +244,85 @@ final class LinkCallRuleTest extends RuleTestCase
 				ProbeControl::class,
 			), 21],
 			["Link destination 'this' passes positional arguments, which 'this!' does not take.", 23],
+		]);
+	}
+
+	public function testAParameterTheTargetReadsIsDeclared(): void
+	{
+		$this->analyse([self::FIXTURES . '/ReadsSourcePresenter.php'], [
+			[
+				sprintf(
+					"Link destination 'Reading:show' passes parameter 'other', which %s::actionShow() does not declare.",
+					ReadingPresenter::class,
+				),
+				12,
+				self::UNDECLARED,
+			],
+			[
+				sprintf(
+					"Link destination 'Target:show': parameter \$id of %s expects int, int|string given, which nette/application may not convert.",
+					self::SHOW,
+				),
+				26,
+				self::LOSSLESS,
+			],
+		]);
+	}
+
+	public function testAComponentSignalReadsItsOwnParameters(): void
+	{
+		$this->analyse([self::FIXTURES . '/ReadingControl.php'], [
+			[
+				sprintf(
+					"Link destination 'go' passes parameter 'other', which %s::handleGo() does not declare.",
+					ReadingControl::class,
+				),
+				17,
+				self::UNDECLARED,
+			],
+		]);
+	}
+
+	/**
+	 * @return iterable<string, array{bool, bool, list<int>}>
+	 */
+	public static function provideMixedLevels(): iterable
+	{
+		yield 'level 8' => [false, false, [26]];
+		yield 'level 9' => [true, false, [23, 25, 26]];
+		yield 'level 10' => [true, true, [23, 24, 25, 26]];
+	}
+
+	/**
+	 * @param list<int> $lines
+	 *
+	 * @dataProvider provideMixedLevels
+	 */
+	public function testMixedIsJudgedFromTheLevelsThatCheckIt(bool $explicit, bool $implicit, array $lines): void
+	{
+		$this->checkExplicitMixed = $explicit;
+		$this->checkImplicitMixed = $implicit;
+		$show = self::SHOW;
+		$expected = [];
+		foreach ($lines as $line) {
+			$given = $line === 26 ? 'int|string' : 'mixed';
+			$expected[] = [
+				"Link destination 'Target:show': parameter \$id of $show expects int, $given given, which nette/application may not convert.",
+				$line,
+				self::LOSSLESS,
+			];
+		}
+
+		$this->analyse([self::FIXTURES . '/ReadsSourcePresenter.php'], [
+			[
+				sprintf(
+					"Link destination 'Reading:show' passes parameter 'other', which %s::actionShow() does not declare.",
+					ReadingPresenter::class,
+				),
+				12,
+				self::UNDECLARED,
+			],
+			...$expected,
 		]);
 	}
 

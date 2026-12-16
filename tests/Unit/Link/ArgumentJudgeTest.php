@@ -86,6 +86,8 @@ final class ArgumentJudgeTest extends PHPStanTestCase
 		$judge = new ArgumentJudge(
 			self::getContainer()->getByType(ReflectionProvider::class),
 			InstalledVersionsGuard::satisfies('nette/application', '>=3.3'),
+			true,
+			true,
 		);
 
 		foreach (self::TYPES as $type) {
@@ -130,7 +132,7 @@ final class ArgumentJudgeTest extends PHPStanTestCase
 	 */
 	public function testTheAcceptedValues(string $type, array $accepted, array $refused): void
 	{
-		$judge = new ArgumentJudge(self::getContainer()->getByType(ReflectionProvider::class), false);
+		$judge = new ArgumentJudge(self::getContainer()->getByType(ReflectionProvider::class), false, true, true);
 		foreach ($accepted as $value) {
 			$message = sprintf('%s into %s', var_export($value, true), $type);
 			self::assertTrue(NetteLinkRuntime::converts($value, $type), $message);
@@ -154,9 +156,30 @@ final class ArgumentJudgeTest extends PHPStanTestCase
 		}
 	}
 
+	public function testMixedFitsWhereTheLevelDoesNotCheckIt(): void
+	{
+		$reflectionProvider = self::getContainer()->getByType(ReflectionProvider::class);
+		$explicit = new MixedType(true);
+		$implicit = new MixedType();
+		$union = new UnionType([new IntegerType(), $explicit]);
+
+		self::assertSame(
+			[ArgumentJudge::COMPATIBLE, ArgumentJudge::COMPATIBLE, ArgumentJudge::COMPATIBLE],
+			self::verdicts(new ArgumentJudge($reflectionProvider, false, false, false), [$explicit, $implicit, $union]),
+		);
+		self::assertSame(
+			[ArgumentJudge::POSSIBLE, ArgumentJudge::COMPATIBLE, ArgumentJudge::POSSIBLE],
+			self::verdicts(new ArgumentJudge($reflectionProvider, false, true, false), [$explicit, $implicit, $union]),
+		);
+		self::assertSame(
+			[ArgumentJudge::POSSIBLE, ArgumentJudge::POSSIBLE, ArgumentJudge::POSSIBLE],
+			self::verdicts(new ArgumentJudge($reflectionProvider, false, true, true), [$explicit, $implicit, $union]),
+		);
+	}
+
 	public function testTheVerdicts(): void
 	{
-		$judge = new ArgumentJudge(self::getContainer()->getByType(ReflectionProvider::class), false);
+		$judge = new ArgumentJudge(self::getContainer()->getByType(ReflectionProvider::class), false, true, true);
 		$array = new ArrayType(new MixedType(), new MixedType());
 
 		self::assertSame(
@@ -194,6 +217,20 @@ final class ArgumentJudgeTest extends PHPStanTestCase
 
 		return ($argument->isInteger()->yes() && in_array('float', $members, true))
 			|| ($number && $argument->isNumericString()->yes() && $argument->getConstantStrings() === []);
+	}
+
+	/**
+	 * @param list<Type> $arguments
+	 * @return list<string>
+	 */
+	private static function verdicts(ArgumentJudge $judge, array $arguments): array
+	{
+		$verdicts = [];
+		foreach ($arguments as $argument) {
+			$verdicts[] = $judge->judge($argument, 'int');
+		}
+
+		return $verdicts;
 	}
 
 }

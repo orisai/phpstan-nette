@@ -12,6 +12,7 @@ use OriPhpstan\Nette\Link\Mapping\PresenterMapping;
 use OriPhpstan\Nette\Link\Target\ArgumentJudge;
 use OriPhpstan\Nette\Link\Target\LinkMethod;
 use OriPhpstan\Nette\Link\Target\LinkTargets;
+use OriPhpstan\Nette\Link\Target\ParameterReads;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Hierarchy\FinalityAnswer;
 use PHPStan\Analyser\DependencyTracker;
@@ -51,6 +52,8 @@ final class LinkJudge
 
 	private bool $reportUndefinedParameters;
 
+	private ParameterReads $reads;
+
 	private ?Finality $finality;
 
 	public function __construct(
@@ -59,9 +62,11 @@ final class LinkJudge
 		ArgumentJudge $arguments,
 		ReflectionProvider $reflectionProvider,
 		bool $reportUndefinedParameters,
+		ParameterReads $reads,
 		?Finality $finality = null
 	)
 	{
+		$this->reads = $reads;
 		$this->reportUndefinedParameters = $reportUndefinedParameters;
 		$this->grammar = $grammar;
 		$this->targets = $targets;
@@ -207,13 +212,14 @@ final class LinkJudge
 		$presenter = $linking->is(Presenter::class);
 		[$persistent, $parameters] = $this->targets->declaredParameters($linking);
 		$fromRequest = $presenter ? [...$persistent, ...$parameters, ...self::actionParameterNames($linking)] : [];
+		$read = $this->readParameters($linking, $arguments, $scope);
 
 		return $this->arguments(
 			$destination,
 			$method,
 			$arguments,
 			$presenter && !$test ? $fromRequest : null,
-			[...$persistent, ...$parameters, ...$fromRequest],
+			$read === null ? null : [...$persistent, ...$parameters, ...$fromRequest, ...$read],
 		);
 	}
 
@@ -305,6 +311,8 @@ final class LinkJudge
 
 		[$persistent, $parameters] = $this->targets->declaredParameters($class);
 		$fromState = $test ? null : ($context === LinkContext::GENERATOR ? [] : $persistent);
+		$read = $this->readParameters($class, $arguments, $scope);
+		$declared = $read === null ? null : [...$persistent, ...$parameters, ...$read];
 		if ($method === null) {
 			$findings = [];
 			if ($arguments->getPositional() !== []) {
@@ -327,11 +335,11 @@ final class LinkJudge
 					$destination,
 					$class->getName(),
 					$arguments->getNamed(),
-					[...$persistent, ...$parameters],
+					$declared,
 				)];
 		}
 
-		return $this->arguments($destination, $method, $arguments, $fromState, [...$persistent, ...$parameters], $tip);
+		return $this->arguments($destination, $method, $arguments, $fromState, $declared, $tip);
 	}
 
 	/**
@@ -412,7 +420,8 @@ final class LinkJudge
 	/**
 	 * @param list<string>|null $fromState names a missing value may come from besides the link, null where a missing
 	 *                                     value is not checked
-	 * @param list<string> $declared what the target declares besides the method's parameters
+	 * @param list<string>|null $declared what the target declares or reads besides the method's parameters, null
+	 *                                     where it reads parameters whose names cannot be told
 	 * @return list<LinkFinding>
 	 */
 	private function arguments(
@@ -420,7 +429,7 @@ final class LinkJudge
 		LinkMethod $method,
 		LinkArguments $arguments,
 		?array $fromState,
-		array $declared,
+		?array $declared,
 		?string $tip = null
 	): array
 	{
@@ -476,12 +485,12 @@ final class LinkJudge
 				$findings[] = new LinkFinding(
 					LinkFinding::ARGUMENT_TYPE,
 					sprintf(
-						'Link destination \'%s\' passes %s to $%s of %s, which nette/application does not convert to %s.',
+						'Link destination \'%s\': parameter $%s of %s expects %s, %s given, which nette/application does not convert.',
 						$destination,
-						$argument->describe(VerbosityLevel::typeOnly()),
 						$name,
 						$method->describe(),
 						$type,
+						$argument->describe(VerbosityLevel::typeOnly()),
 					),
 					$tip,
 				);
@@ -489,12 +498,12 @@ final class LinkJudge
 				$findings[] = new LinkFinding(
 					LinkFinding::POSSIBLY_ARGUMENT_TYPE,
 					sprintf(
-						'Link destination \'%s\' passes %s to $%s of %s, which nette/application may not convert to %s.',
+						'Link destination \'%s\': parameter $%s of %s expects %s, %s given, which nette/application may not convert.',
 						$destination,
-						$argument->describe(VerbosityLevel::typeOnly()),
 						$name,
 						$method->describe(),
 						$type,
+						$argument->describe(VerbosityLevel::typeOnly()),
 					),
 					$tip ?? 'nette/application converts a value only without loss: \'5\' to int, not \'05\' or \'1.5\'.',
 				);
@@ -519,18 +528,23 @@ final class LinkJudge
 
 		return [
 			...$findings,
-			...$this->undefined($destination, $method->describe(), $named, [...$parameterNames, ...$declared]),
+			...$this->undefined(
+				$destination,
+				$method->describe(),
+				$named,
+				$declared === null ? null : [...$parameterNames, ...$declared],
+			),
 		];
 	}
 
 	/**
 	 * @param array<string, Type> $named
-	 * @param list<string> $declared
+	 * @param list<string>|null $declared null where the target reads parameters whose names cannot be told
 	 * @return list<LinkFinding>
 	 */
-	private function undefined(string $destination, string $target, array $named, array $declared): array
+	private function undefined(string $destination, string $target, array $named, ?array $declared): array
 	{
-		if (!$this->reportUndefinedParameters) {
+		if (!$this->reportUndefinedParameters || $declared === null) {
 			return [];
 		}
 
@@ -554,7 +568,8 @@ final class LinkJudge
 					$target,
 				),
 				'Nette passes it in the URL; declare it as a parameter of the method, a persistent property or a #[Parameter] '
-					. 'property, or turn the report off with orisai.nette.link.reportUndefinedParameters: false.',
+					. 'property, or read it with getParameter(); '
+					. 'or turn the report off with orisai.nette.link.reportUndefinedParameters: false.',
 			);
 		}
 
@@ -572,6 +587,24 @@ final class LinkJudge
 		}
 
 		return $count;
+	}
+
+	/**
+	 * @param Scope&DependencyTracker $scope
+	 * @return list<string>|null
+	 */
+	private function readParameters(ClassReflection $class, LinkArguments $arguments, Scope $scope): ?array
+	{
+		if (!$this->reportUndefinedParameters || $arguments->isOpen() || $arguments->getNamed() === []) {
+			return [];
+		}
+
+		[$names, $files] = $this->reads->of($class);
+		foreach ($files as $file) {
+			$scope->trackFileDependency($file);
+		}
+
+		return $names;
 	}
 
 	/**

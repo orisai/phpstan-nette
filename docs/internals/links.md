@@ -29,7 +29,12 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   the check as Nette's `test` mode does; a component's own signal skips it, as the attaching presenter's state may fill
   it.
 - A named argument is undefined where neither the method, a persistent property nor a `#[Parameter]` property declares
-  it; `action`, `presenter`, `do`, `#` and keys of a subcomponent (`grid-x`) are Nette's.
+  it and the target does not read it; `action`, `presenter`, `do`, `#` and keys of a subcomponent (`grid-x`) are
+  Nette's. A read is a literal name in `getParameter()` or in an offset of `getParameters()` anywhere in the target
+  class, its parents below Nette's and its traits; for a signal the target is the component that handles it. A name
+  not known statically or `getParameters()` read whole leaves the target's named arguments unjudged.
+- A `mixed` argument is judged as PHPStan's `RuleLevelHelper` judges one: an explicit `mixed` only with
+  `checkExplicitMixed`, an implicit one only with `checkImplicitMixed`, a union member as well as a whole argument.
 - `forward()` and `isLinkCurrent()` on 3.2 and newer hand the destination to the link generator without the URL
   parts: a destination with `//`, `?` or `#` is not judged there.
 
@@ -37,5 +42,7 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
 
 - A link tracks the classes it reads (`trackClassDependency()`): an edited target method, persistent property or parent
   class re-judges the links in unchanged files.
+- A link with named arguments tracks the files of the target class, its parents and its traits
+  (`trackFileDependency()`): a read added to or removed from any method, private ones included, re-judges the link.
 - `LinkValueExtension` keys each mapping question (a presenter name, a class's name, an alias) and values it by every
   container's answer, so a mapping change re-judges only the links whose answer moved.

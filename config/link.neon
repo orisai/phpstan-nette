@@ -21,8 +21,11 @@ services:
 			targets: OriPhpstan\Nette\Link\Target\LinkTargets()
 			arguments: OriPhpstan\Nette\Link\Target\ArgumentJudge(
 				enumsConvert: OriPhpstan\Nette\Link\ApplicationVersion::atLeast('3.3.0')
+				checkExplicitMixed: %checkExplicitMixed%
+				checkImplicitMixed: %checkImplicitMixed%
 			)
 			reportUndefinedParameters: @orisai.nette.configuration::get(link.reportUndefinedParameters)
+			reads: OriPhpstan\Nette\Link\Target\ParameterReads(@orisai.trace.sharedRichParser)
 			finality: @orisai.trace.finality
 		autowired: false
 

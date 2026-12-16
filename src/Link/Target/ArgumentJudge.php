@@ -4,6 +4,8 @@ namespace OriPhpstan\Nette\Link\Target;
 
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\TrinaryLogic;
+use PHPStan\Type\Generic\TemplateMixedType;
+use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\UnionType;
@@ -35,13 +37,26 @@ final class ArgumentJudge
 
 	private bool $enumsConvert;
 
+	private bool $checkExplicitMixed;
+
+	private bool $checkImplicitMixed;
+
 	/**
 	 * @param bool $enumsConvert whether a scalar converts to a backed enum case (nette/application 3.3)
+	 * @param bool $checkExplicitMixed PHPStan's parameter of the same name: an explicit mixed is judged, else it fits
+	 * @param bool $checkImplicitMixed PHPStan's parameter of the same name: an implicit mixed is judged, else it fits
 	 */
-	public function __construct(ReflectionProvider $reflectionProvider, bool $enumsConvert)
+	public function __construct(
+		ReflectionProvider $reflectionProvider,
+		bool $enumsConvert,
+		bool $checkExplicitMixed,
+		bool $checkImplicitMixed
+	)
 	{
 		$this->reflectionProvider = $reflectionProvider;
 		$this->enumsConvert = $enumsConvert;
+		$this->checkExplicitMixed = $checkExplicitMixed;
+		$this->checkImplicitMixed = $checkImplicitMixed;
 	}
 
 	/**
@@ -54,7 +69,7 @@ final class ArgumentJudge
 		$members = explode('|', ltrim($type, '?'));
 		$verdicts = [];
 		foreach ($argument instanceof UnionType ? $argument->getTypes() : [$argument] as $part) {
-			$verdicts[] = $this->member($part, $members);
+			$verdicts[] = $this->uncheckedMixed($part) ? self::COMPATIBLE : $this->member($part, $members);
 		}
 
 		if (!in_array(self::INCOMPATIBLE, $verdicts, true) && !in_array(self::POSSIBLE, $verdicts, true)) {
@@ -64,6 +79,17 @@ final class ArgumentJudge
 		return in_array(self::COMPATIBLE, $verdicts, true) || in_array(self::POSSIBLE, $verdicts, true)
 			? self::POSSIBLE
 			: self::INCOMPATIBLE;
+	}
+
+	private function uncheckedMixed(Type $part): bool
+	{
+		if (!$part instanceof MixedType) {
+			return false;
+		}
+
+		return $part instanceof TemplateMixedType || $part->isExplicitMixed()
+			? !$this->checkExplicitMixed
+			: !$this->checkImplicitMixed;
 	}
 
 	/**

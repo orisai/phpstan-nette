@@ -30,7 +30,7 @@ module of the linking presenter.
 | No value for a required parameter | `orisai.nette.link.missingArgument` | not where a persistent parameter of that name may fill it |
 | An argument nette/application does not convert to the parameter type | `orisai.nette.link.argumentType` | no value of the argument converts |
 | An argument only some values of which convert (`string` to `int`) | `orisai.nette.link.possiblyArgumentType` | narrow the argument, e.g. to `numeric-string` or `int` |
-| A named argument the target does not declare | `orisai.nette.link.undefinedParameter` | Nette passes it in the URL; declare it as a method parameter, a persistent or a `#[Parameter]` property, or turn the report off with `link.reportUndefinedParameters: false` |
+| A named argument the target neither declares nor reads | `orisai.nette.link.undefinedParameter` | Nette passes it in the URL; declare it as a method parameter, a persistent or a `#[Parameter]` property, read it with `getParameter('name')`, or turn the report off with `link.reportUndefinedParameters: false` |
 
 nette/application converts an argument only without loss, the same way when it makes the link and when it reads the
 request:
@@ -43,6 +43,9 @@ request:
 | `string` | any scalar | an array, an object |
 | `array` | an array | anything else |
 | no type and no default | anything but an array | an array |
+
+A `mixed` argument is judged from the levels on which PHPStan reports `mixed` arguments: an explicit `mixed` from level
+9 (`checkExplicitMixed`), an implicit one from level 10 (`checkImplicitMixed`); below them it is taken.
 
 A constant argument is judged by its value. A `numeric-string` passed to `int` or `float` and an `int` passed to `float`
 are taken, although `'1.5'` does not convert to `int` and an integer beyond 2^53 not to `float`.
