@@ -1073,7 +1073,7 @@ final class RenderFactsAssembler
 		}
 
 		if ($siteClass === null || !$this->reflectionProvider->hasClass($siteClass)) {
-			return null;
+			return null; // @codeCoverageIgnore a convention site is a call on `$this`, which a method of a declared class holds
 		}
 
 		$site = $this->reflectionProvider->getClass($siteClass);

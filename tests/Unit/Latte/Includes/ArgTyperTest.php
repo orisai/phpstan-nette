@@ -189,7 +189,7 @@ final class ArgTyperTest extends BaseTestCase
 		self::assertFalse(self::typer()->hasPositionalArgs($this->siteWithArgs("...['a' => 1, ...\$args]")));
 		self::assertFalse(self::typer()->hasPositionalArgs($this->siteWithArgs('...f()')));
 
-		foreach (['...[A => 1]', "...['a' => 1, ...\$args]", "...['1' => 1]", '...f()', 'C::K => 1', '($i = 1) => 1', "...[\"a'\" => 1]"] as $args) {
+		foreach (['...[A => 1]', '...[a: 1]', "...['a' => 1, ...\$args]", "...['1' => 1]", '...f()', 'C::K => 1', '($i = 1) => 1', "...[\"a'\" => 1]"] as $args) {
 			self::assertTrue(self::typer()->typeArgs($this->siteWithArgs($args), $context)['open'], $args);
 		}
 	}

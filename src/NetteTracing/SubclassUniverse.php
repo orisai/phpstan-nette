@@ -20,7 +20,6 @@ use PHPStan\Reflection\ClassReflection;
 use function array_key_exists;
 use function array_keys;
 use function array_shift;
-use function assert;
 use function count;
 use function implode;
 use function in_array;
@@ -40,12 +39,12 @@ final class SubclassUniverse
 
 	private ?Finality $finality;
 
-	private ?MethodSummaries $summaries;
+	private MethodSummaries $summaries;
 
 	/** @var array<string, list<string>|null> */
 	private array $withHelpers = [];
 
-	public function __construct(?Finality $finality, ?MethodSummaries $summaries = null)
+	public function __construct(?Finality $finality, MethodSummaries $summaries)
 	{
 		$this->finality = $finality;
 		$this->summaries = $summaries;
@@ -115,10 +114,6 @@ final class SubclassUniverse
 	 */
 	private function withCalledHelpers(ClassReflection $class, array $methods): ?array
 	{
-		if ($this->summaries === null) {
-			return $methods;
-		}
-
 		$key = strtolower($class->getName()) . "\0" . implode(',', $methods);
 		if (isset($this->withHelpers[$key]) || array_key_exists($key, $this->withHelpers)) {
 			return $this->withHelpers[$key];
@@ -176,7 +171,6 @@ final class SubclassUniverse
 			return [];
 		}
 
-		assert($this->summaries !== null);
 		$node = $this->summaries->methodNode(
 			$file,
 			$line,
@@ -184,7 +178,7 @@ final class SubclassUniverse
 			$method->getDeclaringClass()->getName(),
 		);
 		if ($node === null) {
-			return null;
+			return null; // @codeCoverageIgnore the summaries name every method of a file but two of one name on one line
 		}
 
 		$called = [];
