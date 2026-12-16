@@ -26,6 +26,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeTypingContr
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeTypingRow;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\StatementOrderControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\Suit;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\TemplatePathsControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\TypingControl;
 use function realpath;
 use function sort;
@@ -53,6 +54,22 @@ final class SoundnessTest extends PHPStanTestCase
 			FirstClassCallableControl::class . '::renderInvoked() Soundness/t.latte: assigned',
 			FirstClassCallableControl::class . '::renderLater() Soundness/t.latte: ; late: late',
 		], $this->described(FirstClassCallableControl::class));
+	}
+
+	/**
+	 * A template path held by a local is the value the writes reaching the render give it.
+	 */
+	public function testATemplatePathIsTheValueReachingTheRender(): void
+	{
+		$class = TemplatePathsControl::class;
+		self::assertSame([
+			$class . '::renderAppended() : ',
+			$class . '::renderAssigned() Soundness/t.latte: ',
+			$class . '::renderClosureLocal() Soundness/t.latte: ',
+			$class . '::renderExtracted() : ',
+			$class . '::renderLastPart() : ',
+			$class . '::renderLooped() : ',
+		], $this->described($class));
 	}
 
 	/**

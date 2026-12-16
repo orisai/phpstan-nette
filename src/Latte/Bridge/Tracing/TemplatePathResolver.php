@@ -5,7 +5,10 @@ namespace OriPhpstan\Nette\Latte\Bridge\Tracing;
 use Nette\Utils\Strings;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Dispatch\CallResolver;
-use OriPhpstan\Trace\Summary\BodyNodes;
+use OriPhpstan\Trace\Facts\Reason;
+use OriPhpstan\Trace\Facts\Tier;
+use OriPhpstan\Trace\Facts\VariableEffect;
+use OriPhpstan\Trace\Facts\VariableEffects;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -230,7 +233,7 @@ final class TemplatePathResolver
 		}
 
 		if ($expr instanceof Variable && is_string($expr->name)) {
-			$values = $this->assignedValues($node, $expr->name);
+			$values = $this->assignedValues($node, $expr);
 			if ($values === null) {
 				return [null];
 			}
@@ -367,7 +370,7 @@ final class TemplatePathResolver
 		}
 
 		$parts = [];
-		foreach ($this->assignedValues($node, $argument->name) ?? [] as $value) {
+		foreach ($this->assignedValues($node, $argument) ?? [] as $value) {
 			$separator = $value instanceof FuncCall && $value->name instanceof Name
 				&& strtolower($value->name->toString()) === 'explode'
 				? $value->getArgs()[0]->value ?? null
@@ -574,17 +577,37 @@ final class TemplatePathResolver
 	}
 
 	/**
+	 * The values of the assignments that may be the last writes of the variable before it is read; null when another
+	 * write may be.
+	 *
 	 * @param Node\Stmt\ClassMethod|Node\Stmt\Function_|Closure|ArrowFunction $node
 	 * @return list<Expr>|null
 	 */
-	private function assignedValues($node, string $name): ?array
+	private function assignedValues($node, Variable $variable): ?array
 	{
-		$stmts = $node instanceof ArrowFunction ? [$node->expr] : ($node->stmts ?? []);
+		$flow = VariableEffects::of($node)->flow();
+		if (!is_string($variable->name) || !$flow->knows($variable)) {
+			return null;
+		}
+
+		$writes = $flow->reachingWrites($variable, $variable->name, null, true);
+		if ($writes->getPartial() !== [] || $writes->getUndefined() !== Tier::NEVER) {
+			return null;
+		}
+
 		$values = [];
-		foreach (BodyNodes::find($stmts, static fn (Node $node): bool => $node instanceof Assign) as $assign) {
-			if ($assign instanceof Assign && $assign->var instanceof Variable && $assign->var->name === $name) {
-				$values[] = $assign->expr;
+		foreach ($writes->getEffects() as $effect) {
+			$assign = $effect->getPoint()->getNode();
+			if (
+				$effect->getKind() !== VariableEffect::WRITE
+				|| !$effect->getReason()->is(Reason::ASSIGN)
+				|| !$assign instanceof Assign
+				|| !$assign->var instanceof Variable
+			) {
+				return null;
 			}
+
+			$values[] = $assign->expr;
 		}
 
 		return $values === [] ? null : $values;
