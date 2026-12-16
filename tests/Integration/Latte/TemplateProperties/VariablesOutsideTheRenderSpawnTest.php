@@ -182,6 +182,7 @@ final class ChildControl extends Control
 
 	public function render(): void
 	{
+		$this->template->both = 1;
 		$this->template->render(__DIR__ . '/child.latte');
 	}
 
@@ -256,6 +257,7 @@ final class HostPresenter extends Presenter
 		$child = new ChildControl();
 		$this->addComponent($child, 'child');
 		$child->template->fromFactory = 1;
+		$child->template->both = 'x';
 
 		return $child;
 	}
@@ -280,7 +282,7 @@ final class HostPresenter extends Presenter
 PHP,
 			],
 			[
-				'child.latte' => "{\$fromFactory + 1}\n{\$typo}\n{\$fromOwn}\n{\$onSibling}\n",
+				'child.latte' => "{\$fromFactory + 1}\n{\$typo}\n{\$fromOwn}\n{\$onSibling}\n{\$both + 1}\n",
 				'typo.latte' => "{\$tpyo}\n",
 				'sibling.latte' => "{\$onSibling + 1}\n",
 				'host.latte' => "{\$fromOwn + 1}\n",
@@ -298,7 +300,7 @@ PHP,
 				'child.latte:3 :: variable.undefined :: Undefined variable: $fromOwn',
 				'child.latte:4 :: variable.undefined :: Undefined variable: $onSibling',
 				'sibling.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $onSibling might not be'
-					. ' defined. | It is assigned on a template of SiblingControl in {dir}/HostPresenter.php:36, outside the'
+					. ' defined. | It is assigned on a template of SiblingControl in {dir}/HostPresenter.php:37, outside the'
 					. ' render paths the analysis follows.',
 				'typo.latte:1 :: variable.undefined :: Undefined variable: $tpyo',
 			],

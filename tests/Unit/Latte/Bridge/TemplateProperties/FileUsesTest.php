@@ -92,6 +92,7 @@ final class Host
 		$this['child']->template->viaComponent = 1;
 		$this->getComponent('child')->template->viaGetComponent = 1;
 		$this['other']->template->viaUndeclared = 1;
+		Registry::template()->viaStatic = 1;
 		$handler = function () use ($template, $any): void {
 			$template->inClosure = 1;
 			$inner = $any->template;
@@ -142,6 +143,7 @@ PHP);
 				'viaComponent' => ['app\\child'],
 				'viaGetComponent' => ['app\\child'],
 				'viaUndeclared' => [FileUses::UNKNOWN],
+				'viaStatic' => [FileUses::UNKNOWN],
 				'inClosure' => ['app\\child'],
 				'viaAny' => [FileUses::UNKNOWN],
 				'viaParent' => [],

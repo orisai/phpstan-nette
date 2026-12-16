@@ -13,7 +13,7 @@ use function touch;
 
 /**
  * A handler the compiled container appends to an event of a grid it creates runs where the grid fires it; a setup added
- * later reaches a warm run as a cold one.
+ * later reaches a warm run as a cold one. Without it, the handler's write is one outside the grid's render paths.
  */
 final class ContainerEventHandlersInvalidationTest extends LatteInvalidationMatrixCase
 {
@@ -22,16 +22,19 @@ final class ContainerEventHandlersInvalidationTest extends LatteInvalidationMatr
 
 	private const DEAD_RELOAD = 'ScratchDicHandler.php:6 :: shipmonk.deadMethod :: Unused ScratchDicHandler::reload';
 
-	private const OPENED = 'grid.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $loaded might not be defined. | '
-		. 'Its renderer ScratchDicGrid hands itself to code the trace does not read in ScratchDicGrid::handleReload(), '
-		. 'so the variables of this template are not known completely.';
-
 	private const POSSIBLY = 'grid.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $loaded might not be defined. | '
 		. 'ScratchDicGrid::render() assigns it only in a handler of ScratchDicGrid::handleReload(), '
 		. 'which the event may not run.';
 
 	public function testASetupAddedToTheContainerReachesAWarmRun(): void
 	{
+		$outside = static fn (InvalidationScenario $scenario): array => [
+			self::DEAD_EVENT,
+			self::DEAD_RELOAD,
+			'grid.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $loaded might not be defined. | It is'
+				. ' assigned on a template of ScratchDicGrid in ' . $scenario->projectRelative('ScratchDicHandler.php')
+				. ':8, outside the render paths the analysis follows.',
+		];
 		$this->assertScenario(
 			'container-event-handler',
 			[
@@ -41,7 +44,7 @@ final class ContainerEventHandlersInvalidationTest extends LatteInvalidationMatr
 				],
 				[
 					'mutate' => fn (InvalidationScenario $scenario) => $this->writeConfig($scenario, false),
-					'expect' => [self::DEAD_EVENT, self::DEAD_RELOAD, self::OPENED],
+					'expect' => $outside,
 				],
 			],
 			function (InvalidationScenario $scenario): void {
@@ -51,7 +54,7 @@ final class ContainerEventHandlersInvalidationTest extends LatteInvalidationMatr
 				$this->writeLoader($scenario);
 				$this->writeConfig($scenario, false);
 			},
-			[self::DEAD_EVENT, self::DEAD_RELOAD, self::OPENED],
+			$outside,
 		);
 	}
 

@@ -39,11 +39,6 @@ final class OutsideTemplateWrites
 		$this->enabled = $latteEnabled && $discoveryEnabled;
 	}
 
-	public function isEnabled(): bool
-	{
-		return $this->enabled;
-	}
-
 	public function key(): ?string
 	{
 		return $this->load()['key'];

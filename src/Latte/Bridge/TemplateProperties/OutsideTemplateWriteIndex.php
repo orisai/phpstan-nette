@@ -69,10 +69,6 @@ final class OutsideTemplateWriteIndex
 	 */
 	public function build(array $files, array $renderers): void
 	{
-		if (!$this->store->isEnabled()) {
-			return;
-		}
-
 		sort($files, SORT_STRING);
 		sort($renderers, SORT_STRING);
 		$digests = [];
@@ -97,9 +93,9 @@ final class OutsideTemplateWriteIndex
 
 			try {
 				$ast = $this->parser->parseFile($file);
-			} catch (ParserErrorsException $e) {
+			} catch (ParserErrorsException $e) { // @codeCoverageIgnoreStart a file that does not parse ends the analysis with its parse error alone
 				continue;
-			}
+			} // @codeCoverageIgnoreEnd
 
 			$site = $this->universe->relativePath($file);
 			foreach (FileUses::of($ast)->uses() as $use) {
@@ -128,7 +124,7 @@ final class OutsideTemplateWriteIndex
 		$writes = [];
 		foreach ($renderers as $renderer) {
 			if (!$this->reflectionProvider->hasClass($renderer)) {
-				continue;
+				continue; // @codeCoverageIgnore a render-side class of the build is one declared in an analysed file
 			}
 
 			$reflection = $this->reflectionProvider->getClass($renderer);

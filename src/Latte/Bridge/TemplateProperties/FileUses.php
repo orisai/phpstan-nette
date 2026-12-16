@@ -509,7 +509,7 @@ final class FileUses
 			&& !$node instanceof Expr\StaticCall
 			|| !$node->name instanceof Identifier
 		) {
-			return [self::UNKNOWN];
+			return [self::UNKNOWN]; // @codeCoverageIgnore classesOf() gives a template only for a named fetch or call
 		}
 
 		$name = $node->name->toLowerString();
