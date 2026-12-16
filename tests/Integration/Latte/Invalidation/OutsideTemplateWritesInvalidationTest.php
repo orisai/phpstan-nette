@@ -71,7 +71,9 @@ final class $child extends \\Nette\\Application\\UI\\Control
 
 	public function render(): void
 	{
-		\$this->template->render(__DIR__ . '/child.latte');
+		\$template = \$this->getTemplate();
+		\$template->setFile(__DIR__ . '/child.latte');
+		\$template->render();
 	}
 
 }

@@ -10,6 +10,7 @@ use OriPhpstan\Trace\Support\TokenFactsStore;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ReflectionProvider;
+use function array_values;
 use function ksort;
 use function serialize;
 use function sha1;
@@ -128,7 +129,7 @@ final class OutsideTemplateWriteIndex
 			}
 
 			$reflection = $this->reflectionProvider->getClass($renderer);
-			foreach ([$reflection, ...$reflection->getAncestors()] as $class) {
+			foreach ([$reflection, ...array_values($reflection->getAncestors())] as $class) {
 				foreach ($byOwner[strtolower($class->getName())] ?? [] as $variable => $site) {
 					$writes[$renderer][$variable] ??= [$class->getName(), $site];
 				}
