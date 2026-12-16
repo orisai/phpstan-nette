@@ -234,8 +234,8 @@ a run with kept stores forks and walks nothing (`PreAnalysisParallelBuildTest`).
 - Workers inherit no per-unit state that changes a result beyond what the serial build carries between units (the
   walk's summaries, reflection, the probe memo): a unit's facts are a function of the files they read, checked by the
   cold-run invariant and the differential test.
-- The runner: workers take the next job of a shared queue, results go through files, a failed worker's jobs run again
-  in the main process, OPcache is off in every worker, a worker ends with SIGKILL to itself (no shutdown functions, no
+- The runner: workers take the next job of a shared queue, results go through files, a dead worker's jobs run once
+  more in a quarter of the workers and then in the main process, OPcache is off in every worker, a worker ends with SIGKILL to itself (no shutdown functions, no
   destructors), and every worker is reaped.
 
 Measured on `tools/profiling/generate.php 120 200 60 120 2000`, 8 processes: the first-run build falls from
