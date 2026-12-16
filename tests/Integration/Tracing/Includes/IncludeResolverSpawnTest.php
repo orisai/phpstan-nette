@@ -18,9 +18,8 @@ use const JSON_THROW_ON_ERROR;
 use const PHP_BINARY;
 
 /**
- * An include exposes to every domain only the locals its IncludeResolver answer names, and a local stays the same
- * object unless a file it names may write it; an unanswered include exposes every local and `$this` and may replace
- * every local.
+ * An include exposes only the locals its IncludeResolver answer names and replaces only those its files may write;
+ * an unanswered include exposes every local and `$this` and may replace every local.
  */
 final class IncludeResolverSpawnTest extends BaseTestCase
 {
