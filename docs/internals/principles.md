@@ -143,8 +143,10 @@ A read in class C of name X (components and forms alike):
 - Row 6's open half holds where the return type's class defines nothing (a `Form` defines no field) or what its own
   constructor adds; reading through a deeper factory chain of the return type's class is not built.
 - **Implementation.** `TracedComponentChildren` and `TracedFormShapes` join a class's answer with those of its concrete
-  scanned subclasses declaring the path's factory, `createComponent()` or a constructor (themselves or through a class
-  between; `SubclassUniverse` over the core's `HierarchyAnswer::getConcreteSubclasses()`). In an open project each
+  scanned subclasses declaring the path's factory, `createComponent()`, a constructor or a method those bodies call on
+  `$this` (`$this->m()`, `static::m()`, `[$this, 'm']`, transitively, private and final ones excepted), themselves or
+  through a class between (`SubclassUniverse` over the core's `HierarchyAnswer::getConcreteSubclasses()`; a body not
+  read or a walk past 64 methods joins every concrete subclass). In an open project each
   subclass may only take a name away (`FormShape::restrictedTo()`; a tree presence `HAPPENS` becomes `MAYBE`, never the
   reverse). A closed abstract class answers the join of its concrete subclasses alone; an open one its own answer, open
   for a subclass elsewhere (`UnknownReason::SUBCLASS`). An override a scanned subclass proves is read strictly in an
