@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing\Fixtures\Declared;
+namespace Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Declared;
 
 use stdClass;
 

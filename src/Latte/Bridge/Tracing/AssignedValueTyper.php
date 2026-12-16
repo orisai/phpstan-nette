@@ -770,7 +770,11 @@ final class AssignedValueTyper
 					|| $reason->is(Reason::ARROW_FUNCTION)
 				))
 				|| ($kind === VariableEffect::UPDATE && $reason->is(Reason::ASSIGN_OPERATOR))
-				|| ($kind === VariableEffect::MAY_WRITE && $reason->is(Reason::BY_REFERENCE) && $effect->getName() !== null);
+				|| (
+					$kind === VariableEffect::MAY_WRITE
+					&& $effect->getName() !== null
+					&& $reason->is(Reason::BY_REFERENCE)
+				);
 			if ($read || $modeled) {
 				continue;
 			}
@@ -955,6 +959,7 @@ final class AssignedValueTyper
 			$node->stmts ?? [],
 			static fn (Node $candidate): bool => $candidate instanceof Stmt && $candidate->getDocComment() !== null,
 		) as $stmt) {
+			assert($stmt instanceof Stmt);
 			$doc = $stmt->getDocComment();
 			if ($doc === null || strpos($doc->getText(), '@var') === false) {
 				continue;

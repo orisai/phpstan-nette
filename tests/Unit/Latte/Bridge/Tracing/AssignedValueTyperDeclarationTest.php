@@ -19,7 +19,7 @@ use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Tracing\Fixtures\Declared\DeclaredLocals;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Declared\DeclaredLocals;
 use function assert;
 
 /** An inline `@var` types a local where its statement ran on every path before the read and nothing changed it since. */
@@ -28,7 +28,7 @@ final class AssignedValueTyperDeclarationTest extends PHPStanTestCase
 
 	use VersionGroupGate;
 
-	private const File = __DIR__ . '/Fixtures/Declared/DeclaredLocals.php';
+	private const File = __DIR__ . '/../Fixtures/Declared/DeclaredLocals.php';
 
 	public function testADeclarationTypesOnlyTheReadsAfterIt(): void
 	{
