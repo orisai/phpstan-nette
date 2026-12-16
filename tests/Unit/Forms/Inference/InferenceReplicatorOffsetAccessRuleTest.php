@@ -27,7 +27,15 @@ final class InferenceReplicatorOffsetAccessRuleTest extends InferenceRuleTest
 			[
 				[
 					'Offset 5 does not exist on array{1, 2, 3}.',
-					42,
+					45,
+				],
+				[
+					'Offset 0 does not exist on Tests\\OriPhpstan\\Nette\\Doubles\\Forms\\Form\\AppForm.',
+					73,
+				],
+				[
+					'Offset 0 does not exist on Tests\\OriPhpstan\\Nette\\Doubles\\Forms\\Form\\FormContainer.',
+					83,
 				],
 			],
 		);

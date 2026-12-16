@@ -6,6 +6,7 @@ use Kdyby\Replicator\Container as Replicator;
 use Nette\Forms\Container;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
+use Tests\OriPhpstan\Nette\Unit\Forms\Support\AnnotatedReplicatorContainer;
 
 final class ReplicatorOffsetAccess
 {
@@ -70,6 +71,16 @@ final class ReplicatorOffsetAccess
 	public function formIsNoReplicator(AppForm $form): void
 	{
 		$form[0];
+	}
+
+	public function taggedReplicator(AnnotatedReplicatorContainer $rows): void
+	{
+		$rows[0];
+	}
+
+	public function containerSubclassIsNoReplicator(FormContainer $container): void
+	{
+		$container[0];
 	}
 
 }
