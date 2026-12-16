@@ -2,10 +2,15 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\Callers;
 
+use OriPhpstan\Nette\Support\Tag\InheritedTags;
+use OriPhpstan\Nette\Support\Tag\TagDeclaration;
+use OriPhpstan\Nette\Support\Tag\TagFiles;
 use PHPStan\PhpDocParser\Ast\PhpDoc\GenericTagValueNode;
 use PHPStan\PhpDocParser\Lexer\Lexer;
 use PHPStan\PhpDocParser\Parser\PhpDocParser;
 use PHPStan\PhpDocParser\Parser\TokenIterator;
+use PHPStan\Reflection\MethodReflection;
+use function array_keys;
 use function in_array;
 use function is_string;
 use function preg_match;
@@ -24,10 +29,13 @@ final class GenericRenders
 
 	private PhpDocParser $parser;
 
-	public function __construct(Lexer $lexer, PhpDocParser $parser)
+	private TagFiles $files;
+
+	public function __construct(Lexer $lexer, PhpDocParser $parser, TagFiles $files)
 	{
 		$this->lexer = $lexer;
 		$this->parser = $parser;
+		$this->files = $files;
 	}
 
 	/**
@@ -57,11 +65,54 @@ final class GenericRenders
 	}
 
 	/**
-	 * @param string|false|null $docComment
+	 * The tags in effect on the method: its own, else the ones it inherits, named by its own parameters.
+	 *
+	 * @return list<string|null> as tagsOf()
 	 */
-	public function names($docComment, string $parameter): bool
+	public function effectiveTagsOf(MethodReflection $method): array
 	{
-		return in_array($parameter, $this->tagsOf($docComment), true);
+		if (!$this->files->mayWrite($method->getDeclaringClass(), self::TAG)) {
+			return [];
+		}
+
+		$resolved = InheritedTags::resolve(new GenericRenderTag($this), $method);
+		$own = $resolved->getOwn();
+		if ($own !== null) {
+			return $this->tagsOf($own->getDocComment());
+		}
+
+		$effective = $resolved->getEffective();
+		$value = $effective === null ? null : $effective->getValue();
+		if (!$value instanceof GenericRenderValue) {
+			return [];
+		}
+
+		$parameters = $method->getVariants()[0]->getParameters();
+		$names = [];
+		foreach (array_keys($value->getParameters()) as $position) {
+			$names[] = isset($parameters[$position]) ? $parameters[$position]->getName() : null;
+		}
+
+		return $names;
+	}
+
+	/**
+	 * The declaration the method inherits its tags from, where it has none of its own.
+	 */
+	public function inheritedFrom(MethodReflection $method): ?TagDeclaration
+	{
+		if (!$this->files->mayWrite($method->getDeclaringClass(), self::TAG)) {
+			return null;
+		}
+
+		$resolved = InheritedTags::resolve(new GenericRenderTag($this), $method);
+
+		return $resolved->getOwn() === null ? $resolved->getEffective() : null;
+	}
+
+	public function names(MethodReflection $method, string $parameter): bool
+	{
+		return in_array($parameter, $this->effectiveTagsOf($method), true);
 	}
 
 }

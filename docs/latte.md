@@ -172,6 +172,9 @@ public function show(Template $t): void
 - A tag naming no parameter, a parameter that is no template, or one the method neither renders nor passes on is
   `orisai.nette.latte.genericRender`; a promoted constructor parameter is not covered. A coding standard restricting
   annotations needs the tag allowed.
+- The tag may stand on an interface or abstract method. An override without a tag of its own inherits it, its
+  parameters matched by position, and is reported where it does not render the template; an override's own tag must
+  render at least the parameters of the method it overrides (`orisai.nette.latte.incompatibleTagOverride`).
 
 ## Typed template properties
 
@@ -376,6 +379,7 @@ Open at the call:
 | Variable assigned in PHP on some paths only, by a dynamic name, or a factory variable that may be unset | `orisai.nette.latte.possiblyUndefinedVariable` | names a path lacking it; discovery |
 | Variable a caller of a generic render does not assign | `orisai.nette.latte.callerUndefinedVariable`, `orisai.nette.latte.callerPossiblyUndefinedVariable` | at the call; [generic renders](#generic-renders) |
 | Malformed `@orisai-nette-latte-generic-render` | `orisai.nette.latte.genericRender` | |
+| A generic-render tag of an override dropping a parameter the overridden method renders | `orisai.nette.latte.incompatibleTagOverride` | |
 | Typed template property not assigned on any / on some render paths (PHP) | `orisai.nette.latte.templatePropertyUninitialized`, `orisai.nette.latte.templatePropertyPossiblyUninitialized` | `checkUninitializedProperties`; discovery |
 | Typed template property rejecting a factory variable before nette/application 3.2.7 (PHP) | `orisai.nette.latte.templatePropertyFactoryTypeError` | |
 | Template object the analysis cannot follow (PHP) | `orisai.nette.latte.templatePropertiesNotFollowed` | a note |

@@ -55,13 +55,19 @@ final class GenericRenderAnnotationRule implements Rule
 	public function processNode(Node $node, Scope $scope): array
 	{
 		$method = $node->getOriginalNode();
-		$tags = $this->renders->tagsOf($method->getDocComment() === null ? null : $method->getDocComment()->getText());
-		if ($tags === []) {
-			return [];
-		}
-
 		$reflection = $node->getMethodReflection();
 		$label = $reflection->getDeclaringClass()->getDisplayName() . '::' . $reflection->getName() . '()';
+		$tags = $this->renders->tagsOf($method->getDocComment() === null ? null : $method->getDocComment()->getText());
+		if ($tags === []) {
+			$inheritedFrom = $this->renders->inheritedFrom($reflection);
+			if ($inheritedFrom === null) {
+				return [];
+			}
+
+			$tags = $this->renders->effectiveTagsOf($reflection);
+			$label .= ' (inherited from ' . $inheritedFrom->describeMethod() . ')';
+		}
+
 		$parameters = [];
 		foreach ($reflection->getVariants()[0]->getParameters() as $parameter) {
 			$parameters[$parameter->getName()] = $parameter->getType();
@@ -102,7 +108,7 @@ final class GenericRenderAnnotationRule implements Rule
 						$name,
 						$parameters[$name]->describe(VerbosityLevel::typeOnly()),
 					);
-				} elseif (!self::rendersOrPasses($method->stmts ?? [], $name)) {
+				} elseif ($method->stmts !== null && !self::rendersOrPasses($method->stmts, $name)) {
 					$message = sprintf(
 						'%s of %s names $%s, which it neither renders nor passes on.',
 						GenericRenders::TAG,

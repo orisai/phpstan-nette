@@ -1373,7 +1373,10 @@ final class RenderContextTracer
 
 		$through = $this->throughRelays($sites, false, []);
 
-		return $through !== $sites || $this->genericRenders->names($method->getDocComment(), $parameter[2])
+		return $through !== $sites || $this->genericRenders->names(
+			$class->getNativeMethod($parameter[1]),
+			$parameter[2],
+		)
 			? $through
 			: null;
 	}
@@ -1424,7 +1427,7 @@ final class RenderContextTracer
 		assert($this->possibleCallers !== null); // @codeCoverageIgnore assertions are off in the spawned PHPStan
 		if (
 			array_filter(
-				$this->genericRenders->tagsOf($method->getDocComment()),
+				$this->genericRenders->effectiveTagsOf($class->getNativeMethod($name)),
 				static fn (?string $name): bool => $name !== null,
 			) === []
 			|| (

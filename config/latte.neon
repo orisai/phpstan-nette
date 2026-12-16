@@ -341,6 +341,15 @@ services:
 		tags: [phpstan.rules.rule]
 
 	-
+		class: OriPhpstan\Nette\Latte\Rule\LatteMethodTags
+		arguments:
+			enabled: @orisai.nette.configuration::get(latte.enabled)
+			renders: @latteGenericRenders
+		tags:
+			- orisai.nette.methodTags
+		autowired: false
+
+	-
 		class: OriPhpstan\Nette\Latte\Rule\GenericRenderAnnotationRule
 		arguments:
 			renders: @latteGenericRenders
@@ -483,6 +492,8 @@ services:
 
 	latteGenericRenders:
 		class: OriPhpstan\Nette\Latte\Bridge\Callers\GenericRenders
+		arguments:
+			files: @orisai.nette.tagFiles
 		autowired: false
 
 	# Template values typed by a per-body PHPStan scope pass, kept per body under the configuration's salt

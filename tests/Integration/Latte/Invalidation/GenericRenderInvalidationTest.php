@@ -21,6 +21,8 @@ final class GenericRenderInvalidationTest extends LatteInvalidationMatrixCase
 		. ' defined. | It is assigned when ScratchCaller::render() renders this template, but not when ScratchShow::show()'
 		. ' does.';
 
+	private const BASE_UNUSED = 'ScratchBase.php:7 :: shipmonk.deadMethod :: Unused ScratchBase::show';
+
 	public function testAnAnnotationAddedACallerMovedAndAssigning(): void
 	{
 		$this->assertScenario(
@@ -82,6 +84,40 @@ final class GenericRenderInvalidationTest extends LatteInvalidationMatrixCase
 		);
 	}
 
+	public function testAnAnnotationInheritedFromAParentMethod(): void
+	{
+		$this->assertScenario(
+			'generic-render',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchBase.php',
+						self::base(true),
+					),
+					'expect' => static fn (InvalidationScenario $scenario): array => self::expect(
+						[self::BASE_UNUSED, self::POSSIBLY, self::atCaller($scenario, 9)],
+					),
+					'reanalysed' => ['ScratchBase.php', 'ScratchCaller.php', 'ScratchShow.php', 'shown.latte'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						'ScratchBase.php',
+						self::base(false),
+					),
+					'expect' => self::expect([self::BASE_UNUSED, self::POSSIBLY]),
+					'reanalysed' => ['ScratchBase.php', 'ScratchCaller.php', 'ScratchShow.php', 'shown.latte'],
+				],
+			],
+			static function (InvalidationScenario $scenario): void {
+				$scenario->write('ScratchBase.php', self::base(false));
+				$scenario->write('ScratchShow.php', self::show(false, 'extends ScratchBase'));
+				$scenario->write('ScratchCaller.php', self::caller(false));
+				$scenario->write('shown.latte', "{\$a}\n");
+			},
+			self::expect([self::BASE_UNUSED, self::POSSIBLY]),
+		);
+	}
+
 	/**
 	 * @param list<string> $findings
 	 * @return list<string>
@@ -99,14 +135,14 @@ final class GenericRenderInvalidationTest extends LatteInvalidationMatrixCase
 			. ' when this call renders ' . $scenario->projectRelative('shown.latte') . '.';
 	}
 
-	private static function show(bool $generic): string
+	private static function show(bool $generic, string $extends = ''): string
 	{
 		$doc = $generic ? '/** @orisai-nette-latte-generic-render $t */' : '';
 
 		return <<<PHP
 <?php declare(strict_types = 1);
 
-final class ScratchShow
+final class ScratchShow {$extends}
 {
 
 	{$doc}
@@ -115,6 +151,24 @@ final class ScratchShow
 		\$t->setFile(__DIR__ . '/shown.latte');
 		\$t->render();
 	}
+
+}
+
+PHP;
+	}
+
+	private static function base(bool $generic): string
+	{
+		$doc = $generic ? '/** @orisai-nette-latte-generic-render $t */' : '';
+
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+abstract class ScratchBase
+{
+
+	{$doc}
+	abstract public function show(Nette\\Application\\UI\\Template \$t): void;
 
 }
 

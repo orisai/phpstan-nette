@@ -32,7 +32,6 @@ final class EveryMethodTagIsCheckedTest extends PHPStanTestCase
 	/** Tags that are no method tag an override inherits, and why. */
 	private const NOT_METHOD_TAGS = [
 		'@orisai-nette-form' => 'the prefix of every forms tag',
-		'@orisai-nette-latte-generic-render' => 'not inherited yet',
 		'@orisai-nette-form-read-type' => 'a class tag, and a catalog method tag the catalogs keep flat',
 		'@orisai-nette-form-write-type' => 'a class tag',
 		'@orisai-nette-form-write-spec' => 'a tag of the built-in catalog only',
