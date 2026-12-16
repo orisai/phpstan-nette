@@ -3,9 +3,11 @@
 namespace Tests\OriPhpstan\Nette\Fixtures\Tracing\Debug\Latte;
 
 use Nette\Application\UI\Presenter;
+use Nette\Bridges\ApplicationLatte\DefaultTemplate;
 use function OriPhpstan\Trace\Testing\dumpTrace;
 use function strtoupper;
 
+/** @property-read DefaultTemplate $template */
 final class ShowPresenter extends Presenter
 {
 
