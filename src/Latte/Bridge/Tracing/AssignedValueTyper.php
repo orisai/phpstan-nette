@@ -136,6 +136,11 @@ final class AssignedValueTyper
 
 	private PassedArguments $arguments;
 
+	private ?VariableEffects $assumedBody = null;
+
+	/** @var array<string, array{Assumptions, list<string>}> of the last body asked about, by file, class and local */
+	private array $assumed = [];
+
 	private TemplateRecognizer $recognizer;
 
 	private CallResolver $calls;
@@ -788,6 +793,30 @@ final class AssignedValueTyper
 	 * @param list<string> $readSet
 	 */
 	private function assumptions(VariableEffects $effects, string $name, Frame $frame, array &$readSet): Assumptions
+	{
+		if ($this->assumedBody !== $effects) {
+			$this->assumedBody = $effects;
+			$this->assumed = [];
+		}
+
+		$key = $frame->getFile() . "\0" . ($frame->isFree() ? '' : $frame->getLexicalClass()->getName()) . "\0" . $name;
+		if (!isset($this->assumed[$key])) {
+			$files = [];
+			$this->assumed[$key] = [$this->assumedFor($effects, $name, $frame, $files), $files];
+		}
+
+		[$assumptions, $files] = $this->assumed[$key];
+		foreach ($files as $file) {
+			$readSet[] = $file;
+		}
+
+		return $assumptions;
+	}
+
+	/**
+	 * @param list<string> $readSet
+	 */
+	private function assumedFor(VariableEffects $effects, string $name, Frame $frame, array &$readSet): Assumptions
 	{
 		$assumptions = $this->arguments->assumptions(
 			$effects,
