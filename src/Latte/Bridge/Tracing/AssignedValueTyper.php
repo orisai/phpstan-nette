@@ -760,11 +760,11 @@ final class AssignedValueTyper
 				|| $kind === VariableEffect::STORE
 				|| $kind === VariableEffect::ANNOTATED
 				|| ($kind === VariableEffect::EXPOSED && !$reason->is(Reason::CLOSURE_USE, 'byReference'));
-			$modeled = ($kind === VariableEffect::WRITE && (
+			$modeled = $reason->is(Reason::PARAMETER)
+				|| ($kind === VariableEffect::WRITE && (
 					$reason->is(Reason::ASSIGN)
 					|| $reason->is(Reason::LIST)
 					|| $reason->is(Reason::FOREACH)
-					|| $reason->is(Reason::PARAMETER)
 					|| $reason->is(Reason::CLOSURE_USE, 'byValue')
 					|| $reason->is(Reason::ARROW_FUNCTION)
 				))
