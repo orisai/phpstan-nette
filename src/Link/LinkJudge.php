@@ -49,6 +49,8 @@ final class LinkJudge
 
 	private ReflectionProvider $reflectionProvider;
 
+	private bool $reportUndefinedParameters;
+
 	private ?Finality $finality;
 
 	public function __construct(
@@ -56,9 +58,11 @@ final class LinkJudge
 		LinkTargets $targets,
 		ArgumentJudge $arguments,
 		ReflectionProvider $reflectionProvider,
+		bool $reportUndefinedParameters,
 		?Finality $finality = null
 	)
 	{
+		$this->reportUndefinedParameters = $reportUndefinedParameters;
 		$this->grammar = $grammar;
 		$this->targets = $targets;
 		$this->arguments = $arguments;
@@ -467,7 +471,8 @@ final class LinkJudge
 			}
 
 			$argument = TypeCombinator::removeNull($value);
-			if ($this->arguments->judge($argument, $type) === ArgumentJudge::INCOMPATIBLE) {
+			$verdict = $this->arguments->judge($argument, $type);
+			if ($verdict === ArgumentJudge::INCOMPATIBLE) {
 				$findings[] = new LinkFinding(
 					LinkFinding::ARGUMENT_TYPE,
 					sprintf(
@@ -479,6 +484,19 @@ final class LinkJudge
 						$type,
 					),
 					$tip,
+				);
+			} elseif ($verdict === ArgumentJudge::POSSIBLE) {
+				$findings[] = new LinkFinding(
+					LinkFinding::POSSIBLY_ARGUMENT_TYPE,
+					sprintf(
+						'Link destination \'%s\' passes %s to $%s of %s, which nette/application may not convert to %s.',
+						$destination,
+						$argument->describe(VerbosityLevel::typeOnly()),
+						$name,
+						$method->describe(),
+						$type,
+					),
+					$tip ?? 'nette/application converts a value only without loss: \'5\' to int, not \'05\' or \'1.5\'.',
 				);
 			}
 		}
@@ -512,6 +530,10 @@ final class LinkJudge
 	 */
 	private function undefined(string $destination, string $target, array $named, array $declared): array
 	{
+		if (!$this->reportUndefinedParameters) {
+			return [];
+		}
+
 		ksort($named);
 		$findings = [];
 		foreach ($named as $key => $value) {
@@ -531,7 +553,8 @@ final class LinkJudge
 					$key,
 					$target,
 				),
-				'Nette passes it in the URL; declare it as a parameter of the method, a persistent property or a #[Parameter] property.',
+				'Nette passes it in the URL; declare it as a parameter of the method, a persistent property or a #[Parameter] '
+					. 'property, or turn the report off with orisai.nette.link.reportUndefinedParameters: false.',
 			);
 		}
 

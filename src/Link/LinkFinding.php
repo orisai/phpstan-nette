@@ -26,6 +26,8 @@ final class LinkFinding
 
 	public const ARGUMENT_TYPE = 'argumentType';
 
+	public const POSSIBLY_ARGUMENT_TYPE = 'possiblyArgumentType';
+
 	public const UNDEFINED_PARAMETER = 'undefinedParameter';
 
 	/** @var self::* */

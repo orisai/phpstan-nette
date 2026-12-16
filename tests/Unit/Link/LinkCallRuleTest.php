@@ -28,14 +28,18 @@ final class LinkCallRuleTest extends RuleTestCase
 
 	private const FIXTURES = __DIR__ . '/Fixtures';
 
-	private const UNDECLARED = 'Nette passes it in the URL; '
-		. 'declare it as a parameter of the method, a persistent property or a #[Parameter] property.';
+	private const UNDECLARED = 'Nette passes it in the URL; declare it as a parameter of the method, a persistent property '
+		. 'or a #[Parameter] property, or turn the report off with orisai.nette.link.reportUndefinedParameters: false.';
 
 	private const POSSIBLY = 'Not every destination, linking class or container the link may have reads it so.';
 
 	private const SHOW = TargetPresenter::class . '::actionShow()';
 
+	private const LOSSLESS = 'nette/application converts a value only without loss: \'5\' to int, not \'05\' or \'1.5\'.';
+
 	private string $loader = self::FIXTURES . '/container-loader.php';
+
+	private bool $reportUndefinedParameters = true;
 
 	protected function getRule(): Rule
 	{
@@ -48,6 +52,7 @@ final class LinkCallRuleTest extends RuleTestCase
 				new LinkTargets(),
 				new ArgumentJudge($reflectionProvider, ApplicationVersion::atLeast('3.3.0')),
 				$reflectionProvider,
+				$this->reportUndefinedParameters,
 			),
 			new PresenterMappings($this->loader),
 			ApplicationVersion::atLeast('3.2.0'),
@@ -122,6 +127,17 @@ final class LinkCallRuleTest extends RuleTestCase
 			["Link destination 'Target:show' passes no value for \$id, which $show requires.", 52],
 			["Link destination 'Target:show' passes no value for \$id, which $show requires.", 57],
 			["Link destination 'Target:show' passes string to \$id of $show, which nette/application does not convert to int.", 62],
+			[
+				"Link destination 'Target:show' passes string to \$id of $show, which nette/application may not convert to int.",
+				70,
+				self::LOSSLESS,
+			],
+			[
+				"Link destination 'Target:show' passes float to \$id of $show, which nette/application may not convert to int.",
+				72,
+				self::LOSSLESS,
+			],
+			["Link destination 'Target:show' passes string to \$id of $show, which nette/application does not convert to int.", 74],
 		];
 
 		$this->analyse([self::FIXTURES . '/SourcePresenter.php'], $expected);
@@ -185,6 +201,30 @@ final class LinkCallRuleTest extends RuleTestCase
 		$this->analyse([self::FIXTURES . '/NamedArgumentsPresenter.php'], [
 			["Link destination 'Target:show' passes string to \$id of $show, which nette/application does not convert to int.", 12],
 			["Link destination 'Target:show' passes string to \$id of $show, which nette/application does not convert to int.", 13],
+		]);
+	}
+
+	public function testUndefinedParametersMayBeAllowed(): void
+	{
+		$this->reportUndefinedParameters = false;
+		$this->analyse([self::FIXTURES . '/ProbeControl.php'], [
+			[
+				"Link destination ':Target:show' names a presenter, but a component other than a presenter links only signals.",
+				16,
+				ProbeControl::class . ' links its own signals; link a presenter with $this->getPresenter()->link() or {plink}.',
+			],
+			[
+				sprintf(
+					"Link destination 'toggle' passes string to \$id of %s::handleToggle(), which nette/application does not convert to int.",
+					ProbeControl::class,
+				),
+				20,
+			],
+			[sprintf(
+				"Link destination 'nope' names signal 'nope', but %s has no public method handleNope().",
+				ProbeControl::class,
+			), 21],
+			["Link destination 'this' passes positional arguments, which 'this!' does not take.", 23],
 		]);
 	}
 

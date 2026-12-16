@@ -208,9 +208,12 @@ parameters:
 		nette:
 			link:
 				enabled: true
+				reportUndefinedParameters: true
 ```
 
 - `link.enabled` – the [link rules](links.md); presenter destinations need `dic.containerLoader`
+- `link.reportUndefinedParameters` – reports a named link argument the target does not declare, which Nette passes in
+  the URL
 
 ### Latte options
 

@@ -38,7 +38,7 @@ use function sprintf;
  *         reportAnyTypeWideningInVarType: bool,
  *     },
  *     dic: array{containerLoader: string|null},
- *     link: array{enabled: bool},
+ *     link: array{enabled: bool, reportUndefinedParameters: bool},
  * }
  */
 final class Configuration
@@ -105,6 +105,7 @@ final class Configuration
 			])->required(),
 			'link' => Expect::structure([
 				'enabled' => Expect::bool()->required(),
+				'reportUndefinedParameters' => Expect::bool()->required(),
 			])->required(),
 		])->required();
 	}

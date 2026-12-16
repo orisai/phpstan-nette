@@ -28,14 +28,31 @@ module of the linking presenter.
 | A signal without its `handle<Signal>()` method | `orisai.nette.link.signalNotFound` | |
 | More positional arguments than the method takes, or positional ones without a method to take them | `orisai.nette.link.tooManyArguments` | |
 | No value for a required parameter | `orisai.nette.link.missingArgument` | not where a persistent parameter of that name may fill it |
-| An argument nette/application does not convert to the parameter type | `orisai.nette.link.argumentType` | only where no value of the argument converts |
-| A named argument the target does not declare | `orisai.nette.link.undefinedParameter` | Nette passes it in the URL; declare it as a method parameter, a persistent or a `#[Parameter]` property |
+| An argument nette/application does not convert to the parameter type | `orisai.nette.link.argumentType` | no value of the argument converts |
+| An argument only some values of which convert (`string` to `int`) | `orisai.nette.link.possiblyArgumentType` | narrow the argument, e.g. to `numeric-string` or `int` |
+| A named argument the target does not declare | `orisai.nette.link.undefinedParameter` | Nette passes it in the URL; declare it as a method parameter, a persistent or a `#[Parameter]` property, or turn the report off with `link.reportUndefinedParameters: false` |
+
+nette/application converts an argument only without loss, the same way when it makes the link and when it reads the
+request:
+
+| Parameter type | Takes | Refuses |
+|---|---|---|
+| `int` | `int`, `bool`, a float without a fraction, `'5'`, `'-5'` | `'05'`, `'+5'`, `' 5'`, `'1.5'`, `'1e3'`, `''`, `'true'` |
+| `float` | `int`, `float`, `bool`, `'5'`, `'1.5'`, `'1.0'` | `'1.50'`, `'05'`, `'1e3'`, `''` |
+| `bool` | `bool`, `0`, `1`, `'0'`, `'1'` | other numbers, `''`, `'true'`, `'false'` |
+| `string` | any scalar | an array, an object |
+| `array` | an array | anything else |
+| no type and no default | anything but an array | an array |
+
+A constant argument is judged by its value. A `numeric-string` passed to `int` or `float` and an `int` passed to `float`
+are taken, although `'1.5'` does not convert to `int` and an integer beyond 2^53 not to `float`.
 
 A finding that holds for some of the destinations a union gives, some classes of the linking object or some containers
 only is reported with the `possibly` variant of the identifier (`orisai.nette.link.possiblyMissingArgument`).
 
 ## Limitations
 
+- An action without its method and template is not reported yet.
 - Links in Latte templates are not checked yet.
 - A destination passed through a variable, a parameter or a property is not followed: it is reported as
   `dynamicDestination`. Indirect calls (`call_user_func()`, a callable) are not checked.

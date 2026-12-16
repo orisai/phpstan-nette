@@ -66,7 +66,11 @@ final class LinkInvalidationTest extends BaseTestCase
 
 			$scenario->write('Target.php', self::target('public function actionShow(int $id = 1): void {}'));
 			$signature = $scenario->run();
-			self::assertSame(['Source.php', 'Target.php'], $signature->getAnalysedFiles(), $signature->getDiagnostics());
+			self::assertSame(
+				['Source.php', 'Target.php'],
+				$signature->getAnalysedFiles(),
+				$signature->getDiagnostics(),
+			);
 			self::assertSame([], self::findings($signature));
 
 			$scenario->write('Target.php', self::target(''));

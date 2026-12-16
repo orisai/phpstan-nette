@@ -3,6 +3,7 @@ parameters:
 		nette:
 			link:
 				enabled: true
+				reportUndefinedParameters: true
 
 services:
 	# The presenter factories of the containers orisai.nette.dic.containerLoader builds, read for presenter destinations.
@@ -21,6 +22,7 @@ services:
 			arguments: OriPhpstan\Nette\Link\Target\ArgumentJudge(
 				enumsConvert: OriPhpstan\Nette\Link\ApplicationVersion::atLeast('3.3.0')
 			)
+			reportUndefinedParameters: @orisai.nette.configuration::get(link.reportUndefinedParameters)
 			finality: @orisai.trace.finality
 		autowired: false
 

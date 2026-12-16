@@ -62,6 +62,19 @@ final class SourcePresenter extends Presenter
 		$this->redirectPermanent('Target:show', ['id' => 'abc']);
 	}
 
+	/**
+	 * @param numeric-string $numeric
+	 */
+	public function actionTypes(string $text, string $numeric, float $float, int $int, bool $flag): void
+	{
+		$this->link('Target:show', $text);
+		$this->link('Target:show', $numeric);
+		$this->link('Target:show', $float);
+		$this->link('Target:show', $flag);
+		$this->link('Target:show', '05');
+		$this->link('Target:show', $int);
+	}
+
 	public function handleClick(int $n): void
 	{
 	}

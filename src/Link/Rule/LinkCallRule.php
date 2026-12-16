@@ -30,6 +30,7 @@ use function in_array;
 use function is_int;
 use function preg_match;
 use function sprintf;
+use function strpos;
 use function ucfirst;
 
 /**
@@ -226,7 +227,7 @@ final class LinkCallRule implements MultipleNodeTypesRule
 	private static function error(Node $node, LinkFinding $finding, bool $certain): IdentifierRuleError
 	{
 		$builder = RuleErrorBuilder::message($finding->getMessage())
-			->identifier(self::PREFIX . ($certain ? $finding->getKind() : 'possibly' . ucfirst($finding->getKind())))
+			->identifier(self::PREFIX . self::identifier($finding->getKind(), $certain))
 			->line($node->getStartLine());
 		$tip = $finding->getTip();
 		if (!$certain) {
@@ -238,6 +239,11 @@ final class LinkCallRule implements MultipleNodeTypesRule
 		}
 
 		return $builder->build();
+	}
+
+	private static function identifier(string $kind, bool $certain): string
+	{
+		return $certain || strpos($kind, 'possibly') === 0 ? $kind : 'possibly' . ucfirst($kind);
 	}
 
 	private static function dynamic(Node $node, string $method): IdentifierRuleError

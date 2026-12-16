@@ -149,11 +149,20 @@ final class ArgumentJudge
 			return self::COMPATIBLE;
 		}
 
-		$same = $name === 'int'
-			? $argument->isInteger()
-			: ($name === 'bool' ? $argument->isBoolean() : TrinaryLogic::createNo());
+		$number = $name === 'int' || $name === 'float';
+		if ($argument->isBoolean()->yes()) {
+			return $number || $name === 'bool' ? self::COMPATIBLE : self::POSSIBLE;
+		}
 
-		return $same->yes() ? self::COMPATIBLE : self::POSSIBLE;
+		if ($argument->isInteger()->yes()) {
+			return $number ? self::COMPATIBLE : self::POSSIBLE;
+		}
+
+		if ($argument->isFloat()->yes()) {
+			return $name === 'float' ? self::COMPATIBLE : self::POSSIBLE;
+		}
+
+		return $number && $argument->isNumericString()->yes() ? self::COMPATIBLE : self::POSSIBLE;
 	}
 
 	/**

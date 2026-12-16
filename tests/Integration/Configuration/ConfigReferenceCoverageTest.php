@@ -49,6 +49,7 @@ final class ConfigReferenceCoverageTest extends BaseTestCase
 		'latte.templateFactoryContainerLoader',
 		'latte.templateTypeRequired',
 		'link.enabled',
+		'link.reportUndefinedParameters',
 	];
 
 	public function testDocumentedKeysMatchSchema(): void
