@@ -25,9 +25,11 @@ use OriPhpstan\Trace\Compose\Values;
 use OriPhpstan\Trace\Debug\DumpedTrace;
 use OriPhpstan\Trace\Debug\TraceDomain;
 use OriPhpstan\Trace\Debug\TraceLabeller;
+use OriPhpstan\Trace\Dispatch\ArgumentPassing;
 use OriPhpstan\Trace\Dispatch\CallResolver;
 use OriPhpstan\Trace\Dispatch\DeclarationMemo;
 use OriPhpstan\Trace\Dispatch\DeclaredClasses;
+use OriPhpstan\Trace\Facts\Assumptions;
 use OriPhpstan\Trace\Facts\Call;
 use OriPhpstan\Trace\Facts\Declaration;
 use OriPhpstan\Trace\Facts\NodeScopeWalk;
@@ -120,6 +122,7 @@ final class TracingApiTest
 				Selector::classname(DumpedTrace::class),
 				Selector::classname(TraceDomain::class),
 				Selector::classname(TraceLabeller::class),
+				Selector::classname(ArgumentPassing::class),
 				Selector::classname(CallResolver::class),
 				Selector::classname(DeclarationMemo::class),
 				Selector::classname(DeclaredClasses::class),
@@ -161,6 +164,7 @@ final class TracingApiTest
 				Selector::classname(TestCode::class),
 				Selector::classname(TokenFactsStore::class),
 				Selector::classname(VendorBoundary::class),
+				Selector::classname(Assumptions::class),
 				Selector::classname(Call::class),
 				Selector::classname(Declaration::class),
 				Selector::classname(Reason::class),
