@@ -847,7 +847,7 @@ final class TracedFormShapes implements FormShapes
 				continue;
 			}
 
-			$at = $call->getStartFilePos();
+			$at = $call->getEndFilePos();
 			$value['reads'][FormShapes::RESULT][$at] = $read;
 			$rows = $keep($rows);
 			if ($rows !== null) {

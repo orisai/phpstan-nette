@@ -383,7 +383,7 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 
 		return $type === null ? null : $this->heldType($expr, $type, $scope, fn (): ?LocalAnswer => $this->tracedRead(
 			FormShapes::RESULT,
-			$expr->getStartFilePos(),
+			$expr->getEndFilePos(),
 			$scope,
 		));
 	}

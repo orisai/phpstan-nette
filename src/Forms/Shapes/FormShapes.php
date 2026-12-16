@@ -8,7 +8,7 @@ namespace OriPhpstan\Nette\Forms\Shapes;
 interface FormShapes
 {
 
-	/** The variable name local() answers a call's result under, at the call's offset (`$this->create()['x']`). */
+	/** The variable name local() answers a call's result under, at the call's end offset (`$this->create()['x']`). */
 	public const RESULT = "\0result";
 
 	/**
