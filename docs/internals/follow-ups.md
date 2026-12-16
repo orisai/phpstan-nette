@@ -131,6 +131,14 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Latte
 
+- **A render whose path is unknown counts for nothing beside a known render of the same template** (a wrong certain
+  answer) — `KnownRenderer::show()` renders `t/shared.latte` with `['a' => 1]`, `OpenRenderer::show()` renders
+  `$this->file` (a path from a property, unknown) with `['a' => 1, 'b' => 2]`; `{$b}` in `t/shared.latte` is the
+  certain `Undefined variable: $b` though `OpenRenderer` may render it with `$b`, and the open render reports nothing
+  (no `fileDiscoveryOpaque` for an engine's `renderToString()`); a template no known render reaches is an orphan and
+  loses its variable findings, as the orphan rules say. Counting an open render as possibly rendering every template
+  makes every template's variables possibly undefined in a project holding one — a decision for the maintainer;
+  start at `RenderFactsAssembler::withRenderTargets()` (the `UNKNOWN` alternatives) and `ContextResolver`.
 - **A template parameter beyond one hop** — a chain of methods passing the template stays open where a relay has no `@orisai-nette-latte-generic-render`, as does a parameter handed on by a constructor or `new` (`new Helper($template)`), a variadic template parameter (its context is an orphan: the trace runs no variadic item, `TemplateParameterSpawnTest`), and a call by the receiver's type rather than the name — record per context the whole chain of call sites and require, for each method of it, that its call sites be covered by contexts with that method as their outermost entry (`RenderContextFact::getPassedAt()`, `TemplateParameterJoin`, `RenderContextTracer::callers()`).
 - **Uncalled methods: receivers outside methods** — a receiver at a script's top level is any object and keeps every same-named method alive; templates outside the analysed paths are not read for calls; a script's functions stay ways in because functions are not indexed — index script top-level receivers and functions (`MethodCallIndex`, `MethodCallsReader`, `ReceiverTypes`, `PossibleCallers`).
 - **An orphan in a directory holding a convention candidate keeps its findings** — the per-file reachability verdict counts every template of such a directory as possibly rendered by the convention — narrow it to the names the convention may build (`rendered-roots.php` writer in `PreAnalysisIndexBuilder`, layout reachability).
