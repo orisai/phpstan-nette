@@ -8,9 +8,12 @@ use OriPhpstan\Nette\LatteLink\TemplateActionPages;
 use PHPStan\Testing\PHPStanTestCase;
 use stdClass;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\PagesModule\PagePresenter;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 
 final class ActionPageValueExtensionTest extends PHPStanTestCase
 {
+
+	use VersionGroupGate;
 
 	public function testTheValueIsTheAnswer(): void
 	{

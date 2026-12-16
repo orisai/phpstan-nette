@@ -15,6 +15,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function sprintf;
 use function ucfirst;
 
@@ -23,6 +24,8 @@ use function ucfirst;
  */
 abstract class ActionNotFoundRuleTestCase extends RuleTestCase
 {
+
+	use VersionGroupGate;
 
 	protected const FIXTURES = __DIR__ . '/Fixtures';
 
