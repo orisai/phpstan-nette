@@ -2423,8 +2423,7 @@ properties*); otherwise the gap stays.
   configured directory and a cross-object receiver. Declare their variables in the template.
 - **Callback renders are not entries**: callables writing the template other than the handlers of an event Nette fires
   in the lifecycle (`onStartup`, `onRender`, `onShutdown`, a control's `onAnchor`) are not followed, and what such a
-  handler assigns is possibly defined. A handler declaring no parameter for the object the event passes opens the
-  renderer's variables (the core takes the argument as one the body may read through `func_get_args()`).
+  handler assigns is possibly defined.
 - **A write on a template of an object of no known class is not counted**: an untyped parameter, a template handed
   in as a parameter, `$this['child']` whose factory declares no return type or is inherited, a component of another
   object give the write to no renderer, so a variable only such a write assigns is reported undefined — a certain

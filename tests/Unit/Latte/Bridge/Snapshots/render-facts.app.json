@@ -18212,47 +18212,9 @@
         },
         "createTemplateControl": "self",
         "filters": [],
-        "openFilterSites": [
-            {
-                "file": "",
-                "line": -1,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onStartup()",
-                "reason": "renderer in unread call"
-            },
-            {
-                "file": "",
-                "line": -1,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onRender()",
-                "reason": "renderer in unread call"
-            },
-            {
-                "file": "",
-                "line": -1,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onShutdown()",
-                "reason": "renderer in unread call"
-            }
-        ],
+        "openFilterSites": [],
         "functions": [],
-        "openFunctionSites": [
-            {
-                "file": "",
-                "line": -1,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onStartup()",
-                "reason": "renderer in unread call"
-            },
-            {
-                "file": "",
-                "line": -1,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onRender()",
-                "reason": "renderer in unread call"
-            },
-            {
-                "file": "",
-                "line": -1,
-                "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onShutdown()",
-                "reason": "renderer in unread call"
-            }
-        ],
+        "openFunctionSites": [],
         "renderContexts": [
             {
                 "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter",
@@ -18261,68 +18223,7 @@
                 "conventional": true,
                 "filters": [],
                 "functions": [],
-                "openings": [
-                    {
-                        "type": "filter",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onRender()"
-                    },
-                    {
-                        "type": "filter",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onShutdown()"
-                    },
-                    {
-                        "type": "filter",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onStartup()"
-                    },
-                    {
-                        "type": "function",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onRender()"
-                    },
-                    {
-                        "type": "function",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onShutdown()"
-                    },
-                    {
-                        "type": "function",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onStartup()"
-                    },
-                    {
-                        "type": "tag",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onRender()"
-                    },
-                    {
-                        "type": "tag",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onShutdown()"
-                    },
-                    {
-                        "type": "tag",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onStartup()"
-                    },
-                    {
-                        "type": "variable",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onRender()"
-                    },
-                    {
-                        "type": "variable",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onShutdown()"
-                    },
-                    {
-                        "type": "variable",
-                        "reason": "renderer in unread call",
-                        "method": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Paths\\LifecycleEventsPresenter::onStartup()"
-                    }
-                ],
+                "openings": [],
                 "lateFilters": [],
                 "lateFunctions": [],
                 "variables": {
