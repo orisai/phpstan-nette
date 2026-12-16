@@ -1628,8 +1628,13 @@ assertions).
 - **The scope-free typer** (`AssignedValueTyper`) still types what the trace needs a class or a constant of rather than
   a template value: the receiver a call goes to, whether a value is a Latte engine, the constant strings naming a
   template a locator renders. A parameter the body reassigns holds what it is assigned too; an inline `@var` applies
-  to every read of the local in the body; locals are a flow-insensitive union, which can only make a receiver unknown
-  or wrong where PHPStan narrows.
+  to a read its statement certainly ran before with the local unchanged since; locals are a flow-insensitive union of
+  every binding, a binding it does not read (a `catch`, `++`, `unset()`, `use (&$x)`, a by-reference write it is not
+  handed) makes the local unknown and a write of every variable (`extract()`, `$$`, `eval`, an include) every local,
+  so the union can only make a receiver unknown or wrong where PHPStan narrows.
+- **A template path held by a local** (`TemplatePathResolver`) is the union of the values of the writes reaching the
+  read, when each is a plain `=`; any other write reaching it (`.=`, a `foreach`, `extract()`, an element written)
+  leaves the path unknown.
 
 **Joins.** A variable assigned on every joined path keeps `always` and the union of the assigned types; on some only,
 `maybe` with the first reason (`conditionally in Class::method()`, `in the signal handler …`, `in …, which no

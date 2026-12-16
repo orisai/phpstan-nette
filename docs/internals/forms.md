@@ -1073,8 +1073,10 @@ out of the validation scope of a button that may have submitted, an open shape).
   `missingValue`/`possiblyMissingValue` identifiers and the one message family ("Form value 'x' does not exist"), once
   per read; component reads keep the component identifiers. A dynamic read is what its carrier allows: `mixed` for an
   array or an `ArrayHash` offset, PHP's own dynamic property typing for a mapped object.
-- **The values are recognised** by their type (`FormValuesObjectShapeType`, `FormMappedValuesType`), or as the
-  variable last assigned from `getValues()` or the values parameter of a handler in the same function.
+- **The values are recognised** by their type (`FormValuesObjectShapeType`, `FormMappedValuesType`), or as a
+  variable whose only write reaching the read (the core's reaching writes) assigns `getValues()`, or the values
+  parameter of a handler no write reaches past; anything else reaching it (a `foreach`, a `catch`, `extract()`, a
+  reference, a second assignment) leaves the values unknown.
 - **Guards** are PHPStan's own narrowing of the read (`isset()`, `??`, `empty()`, `array_key_exists()`,
   `property_exists()`, a null check, before or around, an early return or throw) and `SubmitterContext` at the read.
 - **A guard of the control on the form the values come from** (`Rule\ControlExistence`) removes only the cause "the
@@ -1082,7 +1084,9 @@ out of the validation scope of a button that may have submitted, an open shape).
   `getComponent('x', false)`, an early return when it is missing, a throwing read of it in a statement that certainly
   ran before (also in a `try` whose every `catch` leaves, `ReadPoint::readBefore()`). The form is what
   `ValuesOrigin::formOf()` names: the receiver of the `getValues()` call (also through its variable), or a handler's
-  first parameter where the values are a later one, unwritten between the values and the read. A known control with no
+  first parameter where the values are a later one, not changed between the values and the read (the core's
+  `changedBetween()`; a receiver chain also no write through its variable and no call in between); a throwing read
+  counts only on that same object, its variable not changed between it and the read. A known control with no
   other cause is then not reported; a name an open shape does not know stays possible, the tip saying the control
   exists but its disabled, omitted or scoped-out state is unknown. A name a closed shape lacks stays certain (the guard
   is never true there, `constantExistenceCheck`). A guard in another method or on another variable's form is not read.
