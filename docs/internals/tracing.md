@@ -399,6 +399,10 @@ end, which is left exactly `Leaf::getCompleted()` (the root assignment); a state
 - Pinned by `StatementOrderAttachment` in the attachment soundness test and `StatementOrderControl` in the Latte
   bridge's.
 
+An answer kept for one call (an accessor's attachment verdict, a call's traced result) is keyed by the call's end
+offset: the calls of a chain (`$a->b()->c()`) all start where it starts, no two end at one offset
+(`ChainedAccessorAttachment`, `ChainedCallResults`).
+
 ## No answer depends on which ran first
 
 No answer, stored entry or finding depends on which process or which question ran first. The stores share the core's
