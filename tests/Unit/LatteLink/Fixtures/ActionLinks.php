@@ -24,6 +24,7 @@ final class ActionLinks
 		$generator->link('Own:OutsideBased:missing');
 		$generator->link('Pages:Page:missing', [1]);
 		$generator->link('Nette:Micro:');
+		$generator->link('Own:Forbidding:missing');
 	}
 
 }

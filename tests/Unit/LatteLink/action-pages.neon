@@ -2,10 +2,16 @@ parameters:
 	paths:
 		- ../../Integration/Link/Parity/Fixtures/PagesModule
 		- Fixtures/ActionLinks.php
+		- Fixtures/ForbiddingPresenter.php
+		- Fixtures/LoneOpenPresenter.php
+		- Fixtures/OpenChildPresenter.php
+		- Fixtures/OpenLinks.php
+		- Fixtures/OpenPresenter.php
 		- Fixtures/OutsideBasedPresenter.php
 		- Fixtures/OwnFilesPresenter.php
 		- Fixtures/SelfLinkPresenter.php
 		- Fixtures/TryCallPresenter.php
+		- Fixtures/Unmapped/UnmappedPresenter.php
 
 includes:
 	- ../../Fixtures/Link/phpstan-test.neon
