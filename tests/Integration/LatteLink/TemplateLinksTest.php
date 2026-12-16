@@ -104,8 +104,15 @@ LATTE);
 				self::UNUSED_TYPE,
 				"page.latte:1 :: orisai.nette.link.presenterNotFound :: Link destination 'Missing:' names presenter "
 					. "'Missing', but class ScratchMissingPresenter does not exist.",
+				...(InstalledVersionsGuard::latteMajor() === 3 ? [self::deprecated(1), self::deprecated(2)] : []),
 			],
 		);
+	}
+
+	private static function deprecated(int $line): string
+	{
+		return "page.latte:$line :: orisai.nette.latte.deprecated :: Tag {ifCurrent} is deprecated, use "
+			. "{if isLinkCurrent('...')} instead (on line $line)";
 	}
 
 	/**

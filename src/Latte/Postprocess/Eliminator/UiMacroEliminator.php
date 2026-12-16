@@ -158,6 +158,7 @@ final class UiMacroEliminator extends EliminatorVisitor
 			new FullyQualified(self::HELPERS_CLASS),
 			new Identifier('uiIsLinkCurrent'),
 			[new Arg($destExpr)],
+			$stmt->cond->getAttributes(),
 		);
 		$result[] = $stmt;
 

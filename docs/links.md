@@ -8,8 +8,9 @@ installed nette/application reads them. Needs `orisai.nette.link.enabled` (on by
 
 - `link()`, `lazyLink()`, `redirect()`, `redirectPermanent()`, `forward()`, `isLinkCurrent()` and `canonicalize()` of a
   presenter or a component, `LinkGenerator::link()`
-- `{link}` and `n:href` of a template through each control or presenter rendering it, `{plink}` through each presenter
-  rendering it
+- `{link}` and `n:href` of a template through each control or presenter rendering it; `{plink}`, `isLinkCurrent()` and
+  `{ifCurrent}` through each presenter rendering it, in a control's template through any presenter: an absolute
+  destination (`:Admin:Dash:`) is checked, a relative one is not
 - the destination: its syntax, the presenter class the presenter factory maps it to, the `@alias`
   (nette/application 3.2 and newer), the signal method `handle<Signal>()`, the page of the action
 - the arguments: their count, the required ones, the named ones and whether nette/application converts their types to
@@ -70,8 +71,8 @@ part outside the analysed paths.
 
 ## Limitations
 
-- A template link whose renderers are not known (a template no class renders, `{plink}` in a control's template) and
-  `{ifCurrent}` are not checked.
+- A template link whose renderers are not known (a template no class renders) is not checked; nor are the arguments of
+  `{ifCurrent}`.
 - A destination passed through a variable, a parameter or a property is not followed: it is reported as
   `dynamicDestination`. Indirect calls (`call_user_func()`, a callable) are not checked.
 - A link of a component to a signal of its subcomponent (`'grid:sort!'`) and the persistent parameters of components

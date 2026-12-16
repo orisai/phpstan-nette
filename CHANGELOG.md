@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Added
 
 - Links: `link()`, `lazyLink()`, `redirect()`, `redirectPermanent()`, `forward()`, `isLinkCurrent()`,
-  `canonicalize()`, `LinkGenerator::link()` and the links of templates (`{link}`, `n:href`, `{plink}`, judged per class
+  `canonicalize()`, `LinkGenerator::link()` and the links of templates (`{link}`, `n:href`, `{plink}`, `{ifCurrent}`, judged per class
   rendering the template) are checked as the installed nette/application reads them: the destination, the presenter the
   presenter factory maps it to, the alias, the signal method, the page of the action, the count, presence, names and
   types of the arguments (`orisai.nette.link.*`, options `link.enabled` and `link.reportUndefinedParameters`)
