@@ -209,7 +209,7 @@ PHP;
 
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			if (strpos((string) $message['message'], 'Dumped type') !== 0) {
+			if (strpos($message['message'], 'Dumped type') !== 0) {
 				continue;
 			}
 
