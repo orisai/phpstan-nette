@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Support\Tag;
 
+use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
@@ -118,7 +119,8 @@ final class TagFiles
 			}
 
 			foreach ($finder->findInstanceOf($this->stubParser->parseFile($file), ClassLike::class) as $classLike) {
-				if ($classLike->namespacedName === null) {
+				$className = DeclaredNames::ofClass($classLike);
+				if ($className === null) {
 					continue;
 				}
 
@@ -128,7 +130,7 @@ final class TagFiles
 						continue;
 					}
 
-					$docComments[strtolower($classLike->namespacedName->toString())][$method->name->toLowerString()]
+					$docComments[strtolower($className)][$method->name->toLowerString()]
 						= $docComment->getText();
 				}
 			}
