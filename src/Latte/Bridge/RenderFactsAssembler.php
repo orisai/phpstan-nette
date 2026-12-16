@@ -165,6 +165,7 @@ final class RenderFactsAssembler
 			$genericRenders,
 		);
 		$this->templateClasses = new TemplateClassCandidates(
+			$reflectionProvider,
 			$this->recognizer,
 			$this->calls,
 			$this->summaries,

@@ -990,7 +990,10 @@ stale.
 ### Channels
 
 - **Runtime-authoritative** (class level, creation decides): `convention` — the `::class` return of the class's own
-  resolved `getTemplateClass()`/`formatTemplateClass()` hook; `new` — the class's own `createTemplate()` override's
+  resolved `getTemplateClass()`/`formatTemplateClass()` hook, or for a control (not a presenter) inheriting
+  `formatTemplateClass()`, `checkTemplateClass()` and `createTemplate()` from `Control`, the `<Name>Template` Nette's
+  hook gives (`Control` suffix dropped) where that class exists and implements `Nette\Application\UI\Template`; it is
+  the same in nette/application 3.1, 3.2 and 3.3, pinned by `TemplateClassCandidatesTest`; `new` — the class's own `createTemplate()` override's
   creation (a direct `return new X` or its trusted factory call).
 - **Declaration side** (class level): `phpdoc` — the `@property`/`@property-read` override on `$template`;
   `genericBinding` — the reflection-resolved template surface (a generic `@extends Base<X>` argument included). A

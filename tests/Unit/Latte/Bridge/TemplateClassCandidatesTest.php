@@ -11,7 +11,10 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Candidates\CandidatesConventionControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Candidates\CandidatesConventionTemplate;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Candidates\CandidatesOddStatementsControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Candidates\CandidatesOwnHookControl;
 use function array_map;
 use function dirname;
 use function realpath;
@@ -29,6 +32,29 @@ final class TemplateClassCandidatesTest extends PHPStanTestCase
 			static fn (TemplateClassFact $candidate): array => [$candidate->getChannel(), $candidate->getClassName()],
 			$facts->getTemplateClassCandidates(),
 		));
+	}
+
+	public function testAControlIsPairedWithTheTemplateClassNettesConventionGivesIt(): void
+	{
+		$candidates = array_map(
+			static fn (TemplateClassFact $candidate): array => [$candidate->getChannel(), $candidate->getClassName()],
+			$this->walk()->factsFor(CandidatesConventionControl::class)->getTemplateClassCandidates(),
+		);
+
+		self::assertSame([[TemplateClassFact::CHANNEL_CONVENTION, CandidatesConventionTemplate::class]], $candidates);
+		self::assertSame(
+			CandidatesConventionTemplate::class,
+			(new CandidatesConventionControl())->formatTemplateClass(),
+		);
+	}
+
+	public function testAControlOverridingTheConventionHookIsPairedByItsOwnHookOnly(): void
+	{
+		self::assertSame([[TemplateClassFact::CHANNEL_CONVENTION, CandidatesConventionTemplate::class]], array_map(
+			static fn (TemplateClassFact $candidate): array => [$candidate->getChannel(), $candidate->getClassName()],
+			$this->walk()->factsFor(CandidatesOwnHookControl::class)->getTemplateClassCandidates(),
+		));
+		self::assertSame(CandidatesConventionTemplate::class, (new CandidatesOwnHookControl())->formatTemplateClass());
 	}
 
 	private function walk(): RenderFactsAssembler

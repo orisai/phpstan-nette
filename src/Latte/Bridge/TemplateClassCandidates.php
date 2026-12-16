@@ -29,11 +29,13 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Return_;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use function array_key_exists;
 use function in_array;
 use function ltrim;
+use function preg_replace;
 use function strtolower;
 
 /**
@@ -79,7 +81,10 @@ final class TemplateClassCandidates
 
 	private TemplateClassSites $sites;
 
+	private ReflectionProvider $reflectionProvider;
+
 	public function __construct(
+		ReflectionProvider $reflectionProvider,
 		TemplateRecognizer $recognizer,
 		CallResolver $calls,
 		MethodSummaries $summaries,
@@ -87,6 +92,7 @@ final class TemplateClassCandidates
 		TemplateFactoryDefaultResolver $templateFactoryDefault
 	)
 	{
+		$this->reflectionProvider = $reflectionProvider;
 		$this->recognizer = $recognizer;
 		$this->calls = $calls;
 		$this->summaries = $summaries;
@@ -138,6 +144,17 @@ final class TemplateClassCandidates
 
 		foreach ($bodies as [$node, $declaringClass]) {
 			$this->observeBody($node, $entryClass, $declaringClass, $candidates, $controlShapes);
+		}
+
+		$convention = $this->conventionTemplateClass($entryClass);
+		if ($convention !== null) {
+			self::recordTemplateClassCandidate(
+				$candidates,
+				TemplateClassFact::CHANNEL_CONVENTION,
+				$convention,
+				Certainty::HAPPENS,
+				null,
+			);
 		}
 
 		return [
@@ -700,6 +717,31 @@ final class TemplateClassCandidates
 		}
 
 		return $joined;
+	}
+
+	/**
+	 * The class Nette's own Control::formatTemplateClass() gives a control's template, `<Name>Template` where it is a
+	 * template class; null for a presenter and for a control overriding a method that chooses the class.
+	 */
+	private function conventionTemplateClass(ClassReflection $entryClass): ?string
+	{
+		if (!$entryClass->is(UiControl::class) || $entryClass->is(UiPresenter::class)) {
+			return null;
+		}
+
+		foreach ([...self::CONVENTION_HOOK_METHODS, 'checkTemplateClass', self::CREATE_TEMPLATE_METHOD] as $method) {
+			$resolved = $this->calls->nativeMethodOn($entryClass, $method);
+			if ($resolved !== null && $resolved->getDeclaringClass()->getName() !== UiControl::class) {
+				return null;
+			}
+		}
+
+		$className = (string) preg_replace('#Control$#', '', $entryClass->getName()) . 'Template';
+
+		return $this->recognizer->hasClass($className)
+			&& $this->reflectionProvider->getClass($className)->is(UiTemplate::class)
+			? $className
+			: null;
 	}
 
 	private function inheritsVendorCreateTemplate(ClassReflection $entryClass): bool

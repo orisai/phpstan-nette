@@ -1,0 +1,167 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Latte\TemplateProperties;
+
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
+use function dirname;
+use function implode;
+
+/**
+ * A template variable the render path does not assign is defined by what else gives it to the template: the template
+ * class Nette picks by its naming convention.
+ */
+final class VariablesOutsideTheRenderSpawnTest extends BaseTestCase
+{
+
+	private const CONFIG = __DIR__ . '/template-properties.neon';
+
+	private const HEAD = "<?php declare(strict_types = 1);\n\nuse Nette\\Application\\UI\\Control;\n"
+		. "use Nette\\Application\\UI\\Presenter;\nuse Nette\\Bridges\\ApplicationLatte\\Template;\n\n";
+
+	public function testTheTemplateClassOfNettesNamingConventionDeclaresVariables(): void
+	{
+		$this->assertErrors(
+			[
+				'ConventionControl.php' => <<<'PHP'
+final class ConventionControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/convention.latte');
+	}
+
+}
+PHP,
+				'ConventionTemplate.php' => <<<'PHP'
+final class ConventionTemplate extends Template
+{
+
+	public int $count = 1;
+
+	public string $heading;
+
+}
+PHP,
+				'UnpairedControl.php' => <<<'PHP'
+final class UnpairedControl extends Control
+{
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/unpaired.latte');
+	}
+
+}
+PHP,
+				'HostPresenter.php' => <<<'PHP'
+final class HostPresenter extends Presenter
+{
+
+	protected function createComponentConvention(): ConventionControl
+	{
+		return new ConventionControl();
+	}
+
+	protected function createComponentUnpaired(): UnpairedControl
+	{
+		return new UnpairedControl();
+	}
+
+}
+PHP,
+			],
+			[
+				'convention.latte' => "{\$count + 1}\n{\$heading|upper}\n{\$nope}\n",
+				'unpaired.latte' => "{\$count}\n",
+			],
+			[
+				'ConventionControl.php:12 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' ConventionTemplate::$heading is not assigned on any render path of ConventionControl.',
+				'convention.latte:3 :: variable.undefined :: Undefined variable: $nope',
+				'unpaired.latte:1 :: variable.undefined :: Undefined variable: $count',
+			],
+			[
+				'UnpairedTemplate.php' => "final class UnpairedTemplate extends Template\n{\n\n\tpublic int \$count = 1;\n\n}",
+			],
+			[
+				'ConventionControl.php:12 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
+					. ' ConventionTemplate::$heading is not assigned on any render path of ConventionControl.',
+				'convention.latte:3 :: variable.undefined :: Undefined variable: $nope',
+			],
+		);
+	}
+
+	/**
+	 * @param array<string, string> $classes
+	 * @param array<string, string> $templates
+	 * @param list<string> $expected
+	 * @param array<string, string> $laterClasses written after the first run
+	 * @param list<string> $laterExpected
+	 */
+	private function assertErrors(
+		array $classes,
+		array $templates,
+		array $expected,
+		array $laterClasses = [],
+		array $laterExpected = []
+	): void
+	{
+		$root = dirname(__DIR__, 4);
+		$scenario = InvalidationScenario::create(
+			$root,
+			'variables-outside-the-render',
+			static fn (array $paths, string $tmpDir): string => IsolatedPhpstanConfig::create(
+				self::CONFIG,
+				$paths,
+				$tmpDir,
+				[
+					'orisai.nette.latte.discovery.storePath' => $tmpDir . '/discovery',
+					'projectType' => 'closed',
+					'fileExtensions' => ['php', 'latte'],
+					'bootstrapFiles' => [$root . '/tests/autoload.php', $paths[0] . '/autoload.php'],
+					'excludePaths' => [$paths[0] . '/autoload.php'],
+				],
+			)->getConfigPath(),
+		);
+		try {
+			$scenario->write('autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+			foreach ($classes as $file => $body) {
+				$scenario->write($file, self::HEAD . $body . "\n");
+			}
+
+			foreach ($templates as $file => $contents) {
+				$scenario->write($file, $contents);
+			}
+
+			$run = $scenario->settle();
+			self::assertSame(implode("\n", $expected), $run->getErrorText());
+			self::assertSame($run->getErrorText(), $scenario->cold()->getErrorText());
+			if ($laterClasses === []) {
+				return;
+			}
+
+			foreach ($laterClasses as $file => $body) {
+				$scenario->write($file, self::HEAD . $body . "\n");
+			}
+
+			$run = $scenario->settle();
+			self::assertSame(implode("\n", $laterExpected), $run->getErrorText());
+			self::assertSame($run->getErrorText(), $scenario->cold()->getErrorText());
+		} finally {
+			$scenario->cleanup();
+		}
+	}
+
+}
