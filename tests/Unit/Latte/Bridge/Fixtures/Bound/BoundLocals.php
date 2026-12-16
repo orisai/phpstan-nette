@@ -29,6 +29,14 @@ final class BoundLocals
 		self::read($value);
 	}
 
+	public function resolvedIncludeReadTwice(): void
+	{
+		$value = new stdClass();
+		include __DIR__ . '/parts/other.php'; // include-targets: parts/other.php
+		self::read($value);
+		self::read($value);
+	}
+
 	public function resolvedIncludeWriting(): void
 	{
 		$value = new stdClass();
