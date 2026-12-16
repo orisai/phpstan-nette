@@ -82,7 +82,8 @@ final class LinkJudge
 
 	/**
 	 * @param LinkContext::* $context
-	 * @param ClassReflection|null $linking the presenter or component the link is made by, null for LinkGenerator
+	 * @param ClassReflection|null $linking the presenter or component the link is made by, null for LinkGenerator and for a
+	 *                                     presenter not known
 	 * @param PresenterMapping|null $mapping null where the presenter mapping is not known
 	 * @param bool $test whether the link is only compared with the current request (isLinkCurrent())
 	 * @param Scope&DependencyTracker $scope
@@ -254,7 +255,7 @@ final class LinkJudge
 		$name = null;
 		if ($presenter === null) {
 			if ($linking === null) {
-				return null; // @codeCoverageIgnore the grammar refuses a LinkGenerator destination without a presenter
+				return null;
 			}
 
 			$tip = $this->runtimeClassTip($linking, $scope);
@@ -422,7 +423,7 @@ final class LinkJudge
 		}
 
 		if ($linking === null || $this->runtimeClassTip($linking, $scope) === false) {
-			return null; // @codeCoverageIgnore a presenter context always has the linking class
+			return null;
 		}
 
 		$scope->trackValueDependency(LinkValueExtension::class, LinkValueExtension::nameKey($linking->getName()));

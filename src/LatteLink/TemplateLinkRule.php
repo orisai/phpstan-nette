@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\LatteComponent\TemplateRenderers;
 use OriPhpstan\Nette\Link\Destination\LinkContext;
 use OriPhpstan\Nette\Link\LinkArgumentReader;
+use OriPhpstan\Nette\Link\LinkArguments;
 use OriPhpstan\Nette\Link\LinkReadings;
 use PhpParser\Node;
 use PhpParser\Node\Expr\StaticCall;
@@ -19,6 +20,7 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use function array_values;
+use function in_array;
 
 /**
  * Judges the links of a template per class rendering it: `{link}` and `n:href` through the control, `{plink}` through
@@ -30,7 +32,15 @@ final class TemplateLinkRule implements Rule
 {
 
 	/** The helper each link tag is compiled to, with the template variable of its linking object. */
-	private const HELPERS = ['uilink' => 'control', 'uipresenterlink' => 'presenter'];
+	private const HELPERS = [
+		'uilink' => 'control',
+		'uipresenterlink' => 'presenter',
+		'presenterislinkcurrent' => 'presenter',
+		'uiislinkcurrent' => 'presenter',
+	];
+
+	/** The helpers of `isLinkCurrent()` and `{ifCurrent}`, which only compare the link with the current request. */
+	private const TESTS = ['presenterislinkcurrent', 'uiislinkcurrent'];
 
 	private TemplateRenderers $renderers;
 
@@ -75,7 +85,8 @@ final class TemplateLinkRule implements Rule
 			return [];
 		}
 
-		$variable = self::HELPERS[$node->name->toLowerString()] ?? null;
+		$helper = $node->name->toLowerString();
+		$variable = self::HELPERS[$helper] ?? null;
 		$arguments = array_values($node->getArgs());
 		if ($variable === null || $arguments === []) {
 			return [];
@@ -99,15 +110,19 @@ final class TemplateLinkRule implements Rule
 		}
 
 		if ($readers === []) {
-			return [];
+			if ($variable !== 'presenter') {
+				return [];
+			}
+
+			$readers[] = [LinkContext::PRESENTER, null];
 		}
 
 		return $this->readings->judge(
 			$node,
 			$readers,
 			$destinations,
-			LinkArgumentReader::component($arguments, $scope),
-			false,
+			$helper === 'uiislinkcurrent' ? LinkArguments::open() : LinkArgumentReader::component($arguments, $scope),
+			in_array($helper, self::TESTS, true),
 			$scope,
 		);
 	}
