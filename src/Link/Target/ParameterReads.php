@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Link\Target;
 
+use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\MethodCall;
@@ -11,11 +12,9 @@ use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
-use Throwable;
 use function array_merge;
 use function array_unique;
 use function array_values;
-use function spl_object_id;
 use function strncmp;
 use function strtolower;
 
@@ -96,29 +95,23 @@ final class ParameterReads
 			return $this->byClass[$key];
 		}
 
-		try {
-			$statements = $this->parser->parseFile($file);
-		} catch (Throwable $e) {
-			return $this->byClass[$key] = [[], true];
-		}
-
+		$statements = $this->parser->parseFile($file);
 		$finder = new NodeFinder();
 		$declaration = $finder->findFirst($statements, static fn (Node $node): bool => $node instanceof ClassLike
-			&& $node->namespacedName !== null
-			&& strtolower($node->namespacedName->toString()) === $key);
+			&& strtolower(DeclaredNames::ofClass($node) ?? '') === $key);
 		if (!$declaration instanceof ClassLike) {
-			return $this->byClass[$key] = [[], true];
+			return $this->byClass[$key] = [[], true]; // @codeCoverageIgnore the file PHPStan reflects a class from declares it
 		}
 
 		$names = [];
 		$open = false;
-		$fetched = [];
+		$offsetReads = 0;
 		foreach ($finder->findInstanceOf($declaration->stmts, ArrayDimFetch::class) as $fetch) {
 			if (!$fetch->var instanceof MethodCall || !self::named($fetch->var, 'getparameters')) {
 				continue;
 			}
 
-			$fetched[spl_object_id($fetch->var)] = true;
+			$offsetReads++;
 			if ($fetch->dim instanceof String_) {
 				$names[] = $fetch->dim->value;
 			} else {
@@ -126,9 +119,10 @@ final class ParameterReads
 			}
 		}
 
+		$wholeReads = -$offsetReads;
 		foreach ($finder->findInstanceOf($declaration->stmts, MethodCall::class) as $call) {
-			if (self::named($call, 'getparameters') && !isset($fetched[spl_object_id($call)])) {
-				$open = true;
+			if (self::named($call, 'getparameters')) {
+				$wholeReads++;
 			} elseif (self::named($call, 'getparameter')) {
 				$argument = $call->getArgs()[0]->value ?? null;
 				if ($argument instanceof String_) {
@@ -139,7 +133,7 @@ final class ParameterReads
 			}
 		}
 
-		return $this->byClass[$key] = [array_values(array_unique($names)), $open];
+		return $this->byClass[$key] = [array_values(array_unique($names)), $open || $wholeReads > 0];
 	}
 
 	private static function named(MethodCall $call, string $name): bool
