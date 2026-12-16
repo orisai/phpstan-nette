@@ -104,7 +104,10 @@ final class FormShapeProjector
 		if (isset($replicators[$name])) {
 			$replicator = $replicators[$name];
 
-			return self::replicatorType($shape, $name, $replicator) ?? self::classlessChild($shape, $name);
+			$class = $shape->getComponentTypes()[$name] ?? null;
+
+			return self::replicatorType($shape, $name, $replicator)
+				?? ($class === null ? new MixedType() : new ReplicatorObjectType($class));
 		}
 
 		return self::unknownLeaf($shape);

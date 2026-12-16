@@ -1191,7 +1191,8 @@ out of the validation scope of a button that may have submitted, an open shape).
   matching an own child is that child's type (never the row, never `ErrorType`), anything else what the wrapped class
   answers. `hasOffsetValueType()` is `isInteger()->or(parent::hasOffsetValueType())`.
 - **The row class is the row factory's declared parameter type.** A factory declaring none leaves it unknown, and an
-  unknown row class is no row type: `$form['rep']` is the replicator's class alone. A type over an invented class would
+  unknown row class is no row type: `$form['rep']` is the replicator's class alone (`ReplicatorObjectType`, which
+  answers an integer offset as a row that exists, the row typed by the class). A type over an invented class would
   be worse, since PHPStan takes it literally and reports `class.notFound` on every later member.
 - **A row factory the trace cannot resolve leaves the rows open, never missing** (a factory held in a property or a
   parameter, a non-constant callable, an interface method). Every name is a row (`$form['rows'][0]`,

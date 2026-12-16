@@ -27,6 +27,7 @@ use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
 use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\Forms\Type\FormShapeType;
 use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
+use OriPhpstan\Nette\Forms\Type\ReplicatorObjectType;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use OriPhpstan\Nette\Support\PassedArguments;
 use OriPhpstan\Trace\Support\OpenQuestions;
@@ -821,6 +822,8 @@ final class ContainerModel
 						return $replicatorType;
 					}
 				}
+
+				return new ReplicatorObjectType($componentTypes[$leaf]);
 			}
 
 			return new ObjectType($componentTypes[$leaf]);
