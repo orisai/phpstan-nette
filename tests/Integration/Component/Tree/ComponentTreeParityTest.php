@@ -69,6 +69,13 @@ final class ComponentTreeParityTest extends BaseTestCase
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 
+	private const CLOSED_DIFFERENCES = [
+		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
+		// A child possibly there already, added by a call on a parameter that may be the same object.
+		'Doubles/Component/DirectFactory/DirectFactoryControl.php:43:copy' => 'Nette\\ComponentModel\\IComponent -> Nette\\ComponentModel\\Container,Nette\\ComponentModel\\IComponent maybe',
+		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
+	];
+
 	/**
 	 * @dataProvider dataProjectTypes
 	 */
@@ -142,7 +149,9 @@ final class ComponentTreeParityTest extends BaseTestCase
 		}
 
 		ksort($differences);
-		self::assertSame(self::DIFFERENCES, $differences);
+		$expected = self::DIFFERENCES + ($projectType === 'closed' ? self::CLOSED_DIFFERENCES : []);
+		ksort($expected);
+		self::assertSame($expected, $differences);
 	}
 
 	/**

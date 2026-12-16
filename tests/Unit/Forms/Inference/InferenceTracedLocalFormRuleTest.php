@@ -122,4 +122,20 @@ final class InferenceTracedLocalFormRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testAnArmWithoutAKnownObjectMayBeAnyForm(): void
+	{
+		$openTip = 'The form shape is open. Form shape opened by: unresolved_origin. Check it with isset() or'
+			. ' getComponent($name, false) first.';
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/UnidentifiedArms.php'],
+			[
+				["Form component 'q' may not exist.", 15, $openTip],
+				["Form component 'q' may not exist.", 23, $openTip],
+				["Form component 'q' may not exist.", 34, $openTip],
+				["Form component 'q' may not exist.", 46, $openTip],
+				["Form component 'q' does not exist.", 54],
+			],
+		);
+	}
+
 }

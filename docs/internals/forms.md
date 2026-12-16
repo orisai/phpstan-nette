@@ -304,6 +304,9 @@ installs component-model 3.2 with forms 3.3, so that row is untested. `CmGetComp
   only a captured local, with the form where the body is left; the target of a statement-level `=`/`=&` or an
   `offsetSet()` receiver also with the form where the body is left (`writtenAt()`); any other occurrence with the
   core's ids at the reached statement (`BodyPositions::at()`).
+- **A local that may hold an object the body did not create is open** (`UNRESOLVED_ORIGIN`): a parameter or an
+  arm of a ternary, a coalesce or a match the trace knows no object of holds the core's `ValueId::UNKNOWN`, so
+  `$flag ? $other : $form` with a parameter `$other` reads every name as possible (`UnidentifiedArms`).
 - **The answer is the projection of the identities the local holds at the read**, not a copy, so a later add through
   any reference to the same object is in it. A clone is a new identity (an add through either object does not reach
   the other).
