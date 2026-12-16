@@ -9,8 +9,8 @@ use function dirname;
 use function implode;
 
 /**
- * A template variable the render path does not assign is defined by what else gives it to the template: the template
- * class Nette picks by its naming convention.
+ * A template variable the render path does not assign may be given to the template by something else: the template
+ * class Nette picks by its naming convention, a handler of an event Nette fires before the render.
  */
 final class VariablesOutsideTheRenderSpawnTest extends BaseTestCase
 {
@@ -90,6 +90,80 @@ PHP,
 				'ConventionControl.php:12 :: orisai.nette.latte.templatePropertyUninitialized :: Template property'
 					. ' ConventionTemplate::$heading is not assigned on any render path of ConventionControl.',
 				'convention.latte:3 :: variable.undefined :: Undefined variable: $nope',
+			],
+		);
+	}
+
+	public function testWhatAHandlerNetteFiresBeforeTheRenderAssignsIsDefined(): void
+	{
+		$this->assertErrors(
+			[
+				'AnchoredControl.php' => <<<'PHP'
+final class AnchoredControl extends Control
+{
+
+	public function __construct()
+	{
+		$this->onAnchor[] = function (): void {
+			$this->template->fromHandler = 1;
+		};
+	}
+
+	public function render(): void
+	{
+		$this->template->render(__DIR__ . '/anchored.latte');
+	}
+
+}
+PHP,
+				'EventsPresenter.php' => <<<'PHP'
+final class EventsPresenter extends Presenter
+{
+
+	public function __construct()
+	{
+		parent::__construct();
+		$this->onStartup[] = function (): void {
+			$this->template->fromStartup = 1;
+		};
+		$this->onRender[] = function (): void {
+			$this->template->fromRender = 1;
+		};
+		$this->onShutdown[] = function (): void {
+			$this->template->fromShutdown = 1;
+		};
+	}
+
+	public function renderDefault(): void
+	{
+		$this->template->setFile(__DIR__ . '/events.latte');
+	}
+
+	protected function createComponentAnchored(): AnchoredControl
+	{
+		return new AnchoredControl();
+	}
+
+}
+PHP,
+			],
+			[
+				'anchored.latte' => "{\$fromHandler + 1}\n",
+				'events.latte' => "{\$fromStartup + 1}{\$fromRender + 1}\n{\$fromShutdown}\n",
+			],
+			[
+				'anchored.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromHandler might not be'
+					. ' defined. | AnchoredControl::render() assigns it only in a handler of AnchoredControl::onAnchor(),'
+					. ' which the event may not run.',
+				'events.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromRender might not be'
+					. " defined. | Action 'default' of EventsPresenter assigns it only in a handler of"
+					. ' EventsPresenter::onRender(), which the event may not run.',
+				'events.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromStartup might not be'
+					. " defined. | Action 'default' of EventsPresenter assigns it only in a handler of"
+					. ' EventsPresenter::onStartup(), which the event may not run.',
+				'events.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromShutdown might not be'
+					. " defined. | Action 'default' of EventsPresenter assigns it only in a handler of"
+					. ' EventsPresenter::onShutdown(), which the event may not run.',
 			],
 		);
 	}

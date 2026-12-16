@@ -2400,8 +2400,11 @@ properties*); otherwise the gap stays.
 - **Templates rendered by name through a library are not traced**: a mail library resolving `<configured
   directory>/<name>.latte` behind `is_file()` and rendering a template object it keeps crosses a vendor boundary at a
   configured directory and a cross-object receiver. Declare their variables in the template.
-- **Event and callback renders are not entries**: handlers on `onAnchor[]`/`onRender[]` and other callables writing
-  the template are not followed; a template property written in one object and rendered by another is not linked.
+- **Callback renders are not entries**: callables writing the template other than the handlers of an event Nette fires
+  in the lifecycle (`onStartup`, `onRender`, `onShutdown`, a control's `onAnchor`) are not followed, and what such a
+  handler assigns is possibly defined. A handler declaring no parameter for the object the event passes opens the
+  renderer's variables (the core takes the argument as one the body may read through `func_get_args()`). A template
+  property written in one object and rendered by another is not linked.
 
 ### The template factory's variables
 

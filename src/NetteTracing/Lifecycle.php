@@ -192,8 +192,8 @@ final class Lifecycle
 	}
 
 	/**
-	 * Presenter::run() fires onStartup before startup(), onRender after beforeRender() and onShutdown before
-	 * shutdown(), with the presenter (and the response for onShutdown, which the trace does not know).
+	 * Fires an event the way Nette does, with the object (and for onShutdown the response, which the trace does not
+	 * know); the internal docs name where each event fires.
 	 *
 	 * @param list<PathState> $states
 	 * @return list<PathState>
@@ -271,7 +271,11 @@ final class Lifecycle
 				$final,
 				$failed,
 			);
-			$live = self::maybeInjected($composer, $live, $injects, $final, $failed);
+			$live = self::fired(
+				$composer,
+				'onAnchor',
+				self::maybeInjected($composer, $live, $injects, $final, $failed),
+			);
 			$flow = self::signal($signals, self::inPhase($live, self::PHASE_SIGNAL));
 			self::collect($flow, $final, $failed);
 			$flow = $composer->invokeNamed($method, self::inPhase($flow->states(Flow::NEXT), self::PHASE_RENDER));

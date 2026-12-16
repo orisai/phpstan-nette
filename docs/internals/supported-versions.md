@@ -397,7 +397,10 @@ with their package.
 - The trace follows at most 5 `switch()` hops (`Lifecycle::MAX_SWITCHES`) where 3.3 allows 20 at runtime: the limit
   guards the loop of `switch()`, which re-dispatches the same presenter instance with its state; `forward()` creates a
   new presenter and is not followed.
-- `onStartup`, `onRender` and `onShutdown` handlers run where `run()` fires them, bound to the fired arguments;
+- `onStartup`, `onRender` and `onShutdown` handlers run where `run()` fires them, bound to the fired arguments; a
+  control's `onAnchor` handlers run after its constructor and inject methods, before its signal and render
+  (`Lifecycle::control()`), as a step the path may skip: Nette fires the event only when the control is attached to a
+  presenter;
   handlers wired in the DI container come through the DI bridge (`DicTracing\ContainerEventHandlers`, an
   `EventHandlerSource`). A handler appended to an `on*` event of any class using `Nette\SmartObject` runs where the
   owning class fires the event, when the trace sees the fire; otherwise it stays a possible later arm. The AJAX
