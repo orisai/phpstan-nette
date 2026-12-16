@@ -569,6 +569,13 @@ services:
 			- phpstan.ignoreErrorExtension
 
 	-
+		class: OriPhpstan\Nette\Forms\Type\ReplicatorOffsetIgnoreExtension
+		arguments:
+			catalog: @formControlValueTypeReader
+		tags:
+			- phpstan.ignoreErrorExtension
+
+	-
 		class: OriPhpstan\Nette\Forms\Tracing\FormsTraceLabeller
 		tags:
 			- orisai.trace.traceLabeller
