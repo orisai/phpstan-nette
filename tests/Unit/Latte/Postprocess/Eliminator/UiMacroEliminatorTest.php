@@ -52,7 +52,7 @@ PHP);
         \OriPhpstan\Nette\Latte\Runtime\Helpers::component($obj);
         [1, 'a' => 2];
         echo \Latte\Runtime\HtmlHelpers::escapeAttr(\OriPhpstan\Nette\Latte\Runtime\Helpers::uiLink(':Admin::Foo:bar', [1]));
-        echo \OriPhpstan\Nette\Latte\Runtime\Helpers::uiLink('Foo:bar');
+        echo \OriPhpstan\Nette\Latte\Runtime\Helpers::uiPresenterLink('Foo:bar');
         if (\isLinkCurrent('Foo:bar')) {
             echo 'c';
         }

@@ -48,8 +48,8 @@ final class UiMacroEliminator extends EliminatorVisitor
 	{
 		return '{control}/{control $obj:part} $_tmp = getComponent(...)/<dynamicComponent> shell + '
 			. 'instanceof Renderable redrawControl guard + render*(...) call -> Helpers::component(<name expr>); '
-			. 'render*(...) call args kept as analyzed statements; {link}/{plink}/n:href uiControl|uiPresenter->link(...) '
-			. '(already unwrapped of its escapeHtmlAttr(...) by EscapingEliminator) -> Helpers::uiLink(<dest>, [<args>]); '
+			. 'render*(...) call args kept as analyzed statements; {link}/n:href uiControl->link(...) and {plink} uiPresenter->link(...) '
+			. '(already unwrapped of its escapeHtmlAttr(...) by EscapingEliminator) -> Helpers::uiLink|uiPresenterLink(<dest>, [<args>]); '
 			. '{ifCurrent dest[, args]}/{ifCurrent} if ($this->global->uiPresenter->isLinkCurrent(<dest>[, <args>])'
 			. '|getLastCreatedRequestFlag("current")) {body} -> if (Helpers::uiIsLinkCurrent(<dest>|null)) {body}, '
 			. '<args> (if present) kept analyzed via a preceding Helpers::analyzed(<args>) statement: '
@@ -63,8 +63,14 @@ final class UiMacroEliminator extends EliminatorVisitor
 	{
 		self::normalizeStatementList($node, fn (array $stmts): array => $this->normalizeStmts($stmts));
 
-		if ($node instanceof MethodCall && $this->isUiLinkCall($node)) {
-			return new StaticCall(new FullyQualified(self::HELPERS_CLASS), new Identifier('uiLink'), $node->args);
+		if ($node instanceof MethodCall && $node->name instanceof Identifier && $node->name->toString() === 'link') {
+			if (GlobalPropertyFetchMatcher::matches($node->var, 'uiControl')) {
+				return new StaticCall(new FullyQualified(self::HELPERS_CLASS), new Identifier('uiLink'), $node->args);
+			}
+
+			if (GlobalPropertyFetchMatcher::matches($node->var, 'uiPresenter')) {
+				return new StaticCall(new FullyQualified(self::HELPERS_CLASS), new Identifier('uiPresenterLink'), $node->args);
+			}
 		}
 
 		return null;
@@ -403,18 +409,6 @@ final class UiMacroEliminator extends EliminatorVisitor
 		}
 
 		return $result;
-	}
-
-	private function isUiLinkCall(MethodCall $node): bool
-	{
-		if (!$node->name instanceof Identifier || $node->name->toString() !== 'link') {
-			return false;
-		}
-
-		return GlobalPropertyFetchMatcher::matches($node->var, 'uiControl') || GlobalPropertyFetchMatcher::matches(
-			$node->var,
-			'uiPresenter',
-		);
 	}
 
 	private function isFuncCallNamed(FuncCall $node, string $name): bool

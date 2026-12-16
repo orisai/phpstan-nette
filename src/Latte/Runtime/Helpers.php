@@ -56,6 +56,15 @@ final class Helpers
 	}
 
 	/**
+	 * @param string $destination
+	 * @param array<mixed> $args
+	 */
+	public static function uiPresenterLink($destination, array $args = []): string
+	{
+		throw new LogicException('never executed');
+	}
+
+	/**
 	 * @param mixed $destination
 	 */
 	public static function uiIsLinkCurrent($destination): bool

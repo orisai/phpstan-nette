@@ -20,7 +20,7 @@ final class LatteTpl_fixtures_ui_macros_latte_1e9a68ee extends \Latte\Runtime\Te
         echo '">this</a>
 
 <a href="';
-        echo \OriPhpstan\Nette\Latte\Runtime\Helpers::uiLink("Foo:bar");
+        echo \OriPhpstan\Nette\Latte\Runtime\Helpers::uiPresenterLink("Foo:bar");
         echo '">bar</a>
 
 <a href="';
