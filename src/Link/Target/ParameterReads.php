@@ -46,14 +46,14 @@ final class ParameterReads
 		$names = [];
 		$open = false;
 		$files = [];
-		foreach ($this->members($class) as $file => $member) {
+		foreach ($this->members($class) as [$member, $file]) {
 			$files[] = $file;
 			[$memberNames, $memberOpen] = $this->ofClass($member, $file);
 			$names = array_merge($names, $memberNames);
 			$open = $open || $memberOpen;
 		}
 
-		return [$open ? null : array_values(array_unique($names)), $files];
+		return [$open ? null : array_values(array_unique($names)), array_values(array_unique($files))];
 	}
 
 	/**
@@ -65,16 +65,16 @@ final class ParameterReads
 	{
 		$reads = false;
 		$files = [];
-		foreach ($this->members($class) as $file => $member) {
+		foreach ($this->members($class) as [$member, $file]) {
 			$files[] = $file;
 			$reads = $reads || $this->ofClass($member, $file)[2];
 		}
 
-		return [$reads, $files];
+		return [$reads, array_values(array_unique($files))];
 	}
 
 	/**
-	 * @return array<string, ClassReflection> by the file declaring each
+	 * @return list<array{ClassReflection, string}> each with the file declaring it
 	 */
 	private function members(ClassReflection $class): array
 	{
@@ -86,7 +86,7 @@ final class ParameterReads
 
 			$file = $member->getFileName();
 			if ($file !== null) {
-				$members[$file] ??= $member;
+				$members[] = [$member, $file];
 			}
 		}
 
