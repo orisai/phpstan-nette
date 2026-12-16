@@ -139,7 +139,31 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Links
 
-- **The action read through the whole `getParameters()`** — `$params = $this->getParameters()` read at `'action'` later, or passed on, leaves both arms to the trace, so `actionNotFound` reports a page a step sends for one action — give `NetteModel` the request's `action` parameter, start at `NetteModel::lifecycleValue()`.
+- **The action read through the whole `getParameters()`** — `$params = $this->getParameters()` read at `'action'` later,
+  or passed on, leaves both arms to the trace, so `actionNotFound` reports a page a step sends for one action — give
+  `NetteModel` the request's `action` parameter; start at `NetteModel::lifecycleValue()`.
+- **`getParameters()` of another object silences the undefined-parameter check** — `ParameterReads` takes any
+  `->getParameters()` call in the target's class as a read of the request's parameters, so
+  `$this->getContext()->getParameters()` (the DI container's parameters) leaves the target's named arguments unjudged —
+  count only the receivers that read the request: `$this`, `$this->getPresenter()`, `$this->getRequest()`; start at
+  `ParameterReads::ofClass()`.
+- **Parameters read by other classes** — a presenter's parameter read by a helper class it calls
+  (`$presenter->getParameter('x')` in a service) is not a read of the target, so the named argument is reported as
+  undeclared — follow the calls of the target's methods that receive `$this`, or read literal `getParameter()` calls on
+  receivers typed as the target; start at `ParameterReads`.
+- **Abstract and open linking classes** — a relative destination or an own signal in an abstract presenter (or an open
+  one, per `Finality`) gives no finding, as the class it runs as is not known; in a closed project each concrete
+  subclass is a reading, so a destination wrong for all of them is certain (a base presenter's `redirect('Sign:in')`
+  without a `SignPresenter`) — pass the concrete subclasses from the class hierarchy as readings to `LinkReadings`;
+  start at `LinkJudge::runtimeClassTip()`.
+- **Destinations passed through a variable or a parameter** — `$this->redirect($action)` of a private method is reported
+  as `dynamicDestination` — read the constant strings the callers pass (the trace's argument values of the method's
+  call sites) as several destinations; start at `LinkCallRule::processNode()`.
+- **The arguments of `{ifCurrent}`** — the eliminator moves them out of `Helpers::uiIsLinkCurrent()`, so they are not
+  judged — keep them as its second argument; start at `UiMacroEliminator::tryMatchIfCurrentShell()`.
+- **The presenters of a control's template** — `{plink}` with a relative destination in a control's template is not
+  judged, as no presenter renders the template — the presenters the control is attached to (the component tree's
+  attachment answers) could be the readings; start at `TemplateLinkRule`.
 
 ## Tracing
 

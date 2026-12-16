@@ -10,10 +10,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Added
 
 - Links: `link()`, `lazyLink()`, `redirect()`, `redirectPermanent()`, `forward()`, `isLinkCurrent()`,
-  `canonicalize()`, `LinkGenerator::link()` and the links of templates (`{link}`, `n:href`, `{plink}`, `{ifCurrent}`, judged per class
-  rendering the template) are checked as the installed nette/application reads them: the destination, the presenter the
-  presenter factory maps it to, the alias, the signal method, the page of the action, the count, presence, names and
-  types of the arguments (`orisai.nette.link.*`, options `link.enabled` and `link.reportUndefinedParameters`)
+  `canonicalize()`, `LinkGenerator::link()` and the links of templates (`{link}`, `n:href`, `{plink}`,
+  `isLinkCurrent()`, `{ifCurrent}`, judged per class rendering the template) are checked as the installed
+  nette/application reads them: the destination, the presenter the presenter factory maps it to, the alias, the signal
+  method, the page of the action, the count, presence, names and types of the arguments (`orisai.nette.link.*`, options
+  `link.enabled` and `link.reportUndefinedParameters`)
 - Forms: a clone of a form, a container of one or a Kdyby replicator (`clone $form`, PHP 8.5's `clone($form, [...])`) is
   reported, as nette/forms throws `Nette\NotImplementedException` from `Container::__clone()`
   (`orisai.nette.forms.cloneNotSupported`); a value that may be one, or a control whose factories may attach a form (in a
