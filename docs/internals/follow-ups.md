@@ -29,6 +29,12 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Forms
 
+- **The `forms.defaultContainerClass` option may go** — its only reader is the row class of a replicator whose
+  factory has no container type on its first parameter (`TracedFormShapes`, `$rowClass`); every other container's class
+  is read from the `add*` method or the factory. Removing it from a consumer application with its own container class
+  changed no finding. Read the row class from what the code states instead (the replicator's own container class
+  property or constructor argument, the `callable(X)` type of the factory parameter), fall back to
+  `Nette\Forms\Container`, then remove the option, its part of `FormsCodeVersion` and its lines in the user guide.
 - **Class tags inherited and checked like method tags, with a bound (approved, not started)** — the class tags
   (`read-type`, `write-type`, `choice`, `choice-open`, `replicator` on a class, `wizard`) resolve through
   `Support\Tag` as method tags do (extend it, no second copy): inherited from parent classes and interfaces, an own tag
