@@ -138,6 +138,18 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Latte
 
+- **Templates a component library includes by a path handed to it** (`ublaboo/datagrid`: `DataGrid::setTemplateFile()`,
+  `setItemsDetail()`, `Filter::setTemplate()`, `Column::setTemplate()`, `ItemDetail::setTemplate()`) — each such file
+  is `orisai.nette.latte.orphanTemplate` today. A template locator of the application for those calls resolves the
+  findings (tried on a consumer application: 10 orphans gone), with three gaps in the extension point:
+  `getStringArgument()` answers literals only, so `__DIR__ . '/x.latte'` must be rebuilt from `getArgument()` and
+  `getCallerFile()` (answer from the argument's constant string type instead); added variables carry names without
+  types (`{if $outer}` is `mixed`; let a locator state a type per variable); variables a later call on the returned
+  object adds (`setItemsDetail()->setTemplateParameters([...])`, a column's template variables) cannot be stated.
+  The files are included by the grid's own template, not rendered: they inherit its variables and providers, which
+  `factoryDefaults: true` only approximates. A model of the data grid in the library (the grid template's variables
+  typed, the include sites of `datagrid.latte`, `{extends $originalTemplate}`) would cover it without application
+  code.
 - **A render whose path is unknown counts for nothing beside a known render of the same template** (a wrong certain
   answer) — `KnownRenderer::show()` renders `t/shared.latte` with `['a' => 1]`, `OpenRenderer::show()` renders
   `$this->file` (a path from a property, unknown) with `['a' => 1, 'b' => 2]`; `{$b}` in `t/shared.latte` is the
