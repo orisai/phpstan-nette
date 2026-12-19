@@ -29,6 +29,16 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Forms
 
+- **The renderer of a form is not tracked** — `Form::getRenderer()` declares the `FormRenderer` interface, whose only
+  method is `render(Form $form)`, so every direct call is a finding: `{$form->getRenderer()->renderPair($form['x'])}`
+  (`method.notFound`), `$form->getRenderer()->wrappers[...]` (`property.notFound`), `$form->render('begin')` of a
+  renderer taking a mode (`arguments.count`). A consumer application has 30 such findings. The renderer is set by
+  `setRenderer(new X(...))` on the form after its creation (in a form factory or a component factory), by a `Form`
+  subclass (in its constructor or by overriding `getRenderer()`), by a `setup` of the service in DI, or not at all
+  (`DefaultFormRenderer`, created by the first `getRenderer()`). The form trace already follows a form from its
+  factory to the template: record the argument type of `setRenderer()` as a fact of the form (set on every path: that
+  class; on some: the union with the default; an argument of unknown class: the interface) and answer
+  `getRenderer()` with it, in PHP and in the template.
 - **The `forms.defaultContainerClass` option may go** — its only reader is the row class of a replicator whose
   factory has no container type on its first parameter (`TracedFormShapes`, `$rowClass`); every other container's class
   is read from the `add*` method or the factory. Removing it from a consumer application with its own container class
@@ -138,6 +148,16 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Latte
 
+- **Template locator calls the trace does not match** — measured on a mail locator of a consumer application
+  (`createMessage($name, $parameters)`), each leaves the named templates `orisai.nette.latte.orphanTemplate`: a
+  receiver held in a local variable (`$mailer = clone $this->mailer; $mailer->createMessage('a')`; the same call on
+  `$this->mailer` is located) and a name of several constant strings (`createMessage($x ? 'a' : 'b')`:
+  `getStringArgument()` answers one literal only, see the item below).
+- **`templateMissing` is hosted on a template the view does not render** — line 1 of the renderer's first linked
+  template, for a presenter usually its layout. Host it on the renderer's `action<View>()`/`render<View>()` method
+  (the class when the view has neither); that also removes the whole-store host choice and reports a renderer
+  linking no template, whose known false positive (a concrete base control never instantiated) is listed under
+  *Known limitations* of the Latte internals.
 - **Templates a component library includes by a path handed to it** (`ublaboo/datagrid`: `DataGrid::setTemplateFile()`,
   `setItemsDetail()`, `Filter::setTemplate()`, `Column::setTemplate()`, `ItemDetail::setTemplate()`) — each such file
   is `orisai.nette.latte.orphanTemplate` today. A template locator of the application for those calls resolves the
