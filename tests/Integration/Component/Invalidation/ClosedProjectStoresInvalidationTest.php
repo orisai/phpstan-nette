@@ -394,7 +394,7 @@ PHP);
 				$readers,
 				$certain,
 				[
-					'card.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $badge might not be defined. |'
+					'card.latte:2 :: variable.undefined :: Variable $badge might not be defined. |'
 					. ' Its renderer Holder hands itself to code the trace does not read in Holder::render(), so the'
 					. ' variables of this template are not known completely.',
 				],
@@ -458,7 +458,7 @@ PHP);
 			['Holder.php', 'card.latte'],
 			['card.latte:2 :: variable.undefined :: Undefined variable: $badge'],
 			[
-				'card.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $badge might not be defined. |'
+				'card.latte:2 :: variable.undefined :: Variable $badge might not be defined. |'
 				. ' Holder::render() assigns it on some of its renders reaching this template only.',
 			],
 		];

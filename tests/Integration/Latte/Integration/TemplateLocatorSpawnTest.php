@@ -143,10 +143,10 @@ PHP);
 					. MailTemplateLocator::class . ' for Vendorlike\\Mail\\Postman::createMessage().',
 				'Notifier.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
 					. MailTemplateLocator::class . ' for Vendorlike\\Mail\\Postman::createRaw() could not locate the template of the call.',
-				'mail/lonely.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $lonely might not be defined. | Only Notifier::any(), naming no file of its own, reaches this template, so its other renderers are not known.',
-				'mail/reset.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $name might not be defined. | It is assigned when Notifier::any() renders this template, but not when Notifier::reset() does.',
-				'mail/reset.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $token might not be defined. | It is assigned when Notifier::reset() renders this template, but not when Notifier::any() does.',
+				'mail/lonely.latte:1 variable.undefined Variable $lonely might not be defined. | Only Notifier::any(), naming no file of its own, reaches this template, so its other renderers are not known.',
 				'mail/reset.latte:1 property.nonObject Cannot access property $x on int.',
+				'mail/reset.latte:1 variable.undefined Variable $name might not be defined. | It is assigned when Notifier::any() renders this template, but not when Notifier::reset() does.',
+				'mail/reset.latte:1 variable.undefined Variable $token might not be defined. | It is assigned when Notifier::reset() renders this template, but not when Notifier::any() does.',
 				'mail/welcome.latte:1 property.nonObject Cannot access property $x on string.',
 			],
 			$this->analyse(),
@@ -259,7 +259,7 @@ PHP);
 
 		self::assertSame(
 			[
-				'shared.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $baseUrl might not be defined. | The template class OwnTemplate of OwnControl does not declare it.',
+				'shared.latte:1 variable.undefined Variable $baseUrl might not be defined. | The template class OwnTemplate of OwnControl does not declare it.',
 			],
 			$this->analyse(),
 		);

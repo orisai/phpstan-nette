@@ -38,7 +38,6 @@ use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryVendorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingAgreeExactPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Includes\Fixtures\FixtureTemplateTypeContainer;
 use function realpath;
@@ -53,10 +52,6 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 	use VersionGroupGate;
 
 	private const PairingFixtureDir = __DIR__ . '/../Bridge/Pairing/Fixtures/App';
-
-	private const DiscoveryFixtureRoot = __DIR__ . '/../Bridge/Fixtures';
-
-	private const MappingLoaderFile = __DIR__ . '/../Bridge/Fixtures/presenter-mapping-container-loader.php';
 
 	/**
 	 * @group latte2
@@ -231,22 +226,6 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 		}
 	}
 
-	public function testAViewSentWithoutATemplateFileIsReportedMissing(): void
-	{
-		$dir = $this->discoveryCorpus();
-
-		try {
-			$reported = $this->discoveryRule($dir)->processNode(
-				$this->collectedDataNode(['page.latte']),
-				$this->scope(),
-			);
-			self::assertCount(1, $reported);
-			self::assertSame(TemplateTypeChecker::MISSING_IDENTIFIER, $reported[0]->getIdentifier());
-		} finally {
-			FileSystem::delete($dir);
-		}
-	}
-
 	/**
 	 * @param list<string> $markerRels
 	 * @param list<list<array{class: string, name: string}>> $conventionNameCalls
@@ -317,54 +296,6 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 		);
 	}
 
-	private function discoveryRule(string $dir): LatteTemplateGraphRule
-	{
-		$projectRoot = realpath(self::DiscoveryFixtureRoot);
-		self::assertNotFalse($projectRoot);
-
-		$store = new DiscoveryStore($dir . '/store');
-		$store->replaceWith(
-			[
-				'page.latte' => [
-					[
-						'class' => DiscoveryVendorPresenter::class,
-						'view' => 'default',
-						'kind' => CandidatePath::KIND_FORMULA,
-						'certainty' => Certainty::HAPPENS,
-					],
-				],
-			],
-			[],
-			[],
-		);
-
-		$reflectionProvider = self::createReflectionProvider();
-		$universe = new LatteUniverse([$dir], $dir);
-
-		$checker = new TemplateTypeChecker(
-			new FixtureTemplateTypeContainer(
-				$this->recordSource(
-					$dir,
-					self::DiscoveryFixtureRoot . '/App',
-					$projectRoot,
-					self::MappingLoaderFile,
-				),
-				new PairingJudge($reflectionProvider),
-				$reflectionProvider,
-			),
-			$store,
-			new TemplateEdgeIndex($universe, TestAdapter::accessor(), null, $store, true),
-			$universe,
-			// No template lives under this path, so the orphan half contributes nothing here.
-			[$dir . '/__no_app_scope__'],
-			true,
-			true,
-			false,
-		);
-
-		return new LatteTemplateGraphRule(TestGuard::latte(true, false, true), $checker);
-	}
-
 	private function recordSource(
 		string $dir,
 		?string $appRootDir = null,
@@ -392,14 +323,6 @@ final class LatteTemplateGraphRuleTest extends PHPStanTestCase
 				ScopeValueTypers::create(self::getContainer()),
 			),
 		);
-	}
-
-	private function discoveryCorpus(): string
-	{
-		$dir = TempDirectory::path('latte-graphrule-missing-test');
-		FileSystem::write($dir . '/page.latte', "body\n");
-
-		return $dir;
 	}
 
 	private function corpus(): string

@@ -314,9 +314,6 @@ binds. Read the topic docs listed in [README.md](README.md) first; these notes o
   never a discovery record: an over-approximated root can only silence an orphan finding, while a record feeds
   chosen-selection, pairing and `templateMissing`, which need the opposite bias. The shared-fallback formula's fixed
   second candidate is not rewritten. (`TemplateTypeChecker::conventionNameRoots()`)
-- `templateMissing` is hosted on the renderer's first linked template in the store's order; the host choice is a
-  whole-store read, which is why it is answered in the aggregate: the template that stops being the first linked one
-  loses the finding in the same run the new host gains it. (`TemplateTypeChecker::missingByHost()`)
 - Factory variables are not gated on the template-class creation channel: `TemplateClassFact::CHANNEL_NEW` is recorded
   both for `return new X` and for a trusted factory call inside a `createTemplate()` override, so refusing them there
   would report factory-created templates' variables undefined; manual construction is handled by `certaintyOf()`

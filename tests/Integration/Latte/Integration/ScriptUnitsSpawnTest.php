@@ -101,9 +101,9 @@ PHP);
 		self::assertSame(
 			[
 				'box.latte:1 property.nonObject Cannot access property $x on int.',
-				'box.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $plural might not be defined. | BoxControl::render() assigns it only conditionally in Helpers\fill().',
+				'box.latte:2 variable.undefined Variable $plural might not be defined. | BoxControl::render() assigns it only conditionally in Helpers\fill().',
 				'box.latte:3 property.nonObject Cannot access property $x on string.',
-				'box.latte:4 orisai.nette.latte.possiblyUndefinedVariable Variable $stamped might not be defined. | BoxControl::render() assigns it only conditionally.',
+				'box.latte:4 variable.undefined Variable $stamped might not be defined. | BoxControl::render() assigns it only conditionally.',
 				'box.latte:5 variable.undefined Undefined variable: $never',
 			],
 			$this->analyse(),
@@ -164,8 +164,8 @@ PHP);
 		self::assertSame(
 			[
 				'mail.latte:2 property.notFound Access to an undefined property Article::$x.',
-				'mail.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $sender might not be defined. | It is assigned when src/scripts/send.php renders this template, but not when Mailer::send() does.',
 				'mail.latte:3 property.nonObject Cannot access property $x on string.',
+				'mail.latte:3 variable.undefined Variable $sender might not be defined. | It is assigned when src/scripts/send.php renders this template, but not when Mailer::send() does.',
 			],
 			$this->analyse(),
 		);
@@ -192,7 +192,7 @@ PHP);
 		self::assertSame(
 			[
 				'page.latte:1 property.nonObject Cannot access property $x on int.',
-				'page.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $set might not be defined. | Its renderer src/scripts/page.php includes a file the trace does not follow in src/scripts/page.php, so the variables of this template are not known completely.',
+				'page.latte:2 variable.undefined Variable $set might not be defined. | Its renderer src/scripts/page.php includes a file the trace does not follow in src/scripts/page.php, so the variables of this template are not known completely.',
 			],
 			$this->analyse(),
 		);
@@ -243,8 +243,8 @@ PHP);
 
 		self::assertSame(
 			[
-				'changed.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $a might not be defined. | Its renderer Sheet passes template variables in an array it does not spell out in Sheet::byReference(), so the variables of this template are not known completely.',
-				'changed.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $b might not be defined. | Its renderer Sheet passes template variables in an array it does not spell out in Sheet::byReference(), so the variables of this template are not known completely.',
+				'changed.latte:1 variable.undefined Variable $a might not be defined. | Its renderer Sheet passes template variables in an array it does not spell out in Sheet::byReference(), so the variables of this template are not known completely.',
+				'changed.latte:2 variable.undefined Variable $b might not be defined. | Its renderer Sheet passes template variables in an array it does not spell out in Sheet::byReference(), so the variables of this template are not known completely.',
 				'kept.latte:1 property.nonObject Cannot access property $x on int.',
 				'kept.latte:2 variable.undefined Undefined variable: $b',
 			],

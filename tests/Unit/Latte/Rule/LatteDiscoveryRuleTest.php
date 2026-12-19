@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\PhpFactsCache;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Bridge\TemplateFactoryDefaultResolver;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
+use OriPhpstan\Nette\Latte\Includes\TemplateTypeChecker;
 use OriPhpstan\Nette\Latte\Rule\LatteDiscoveryRule;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use PHPStan\Parser\Parser;
@@ -318,6 +319,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 				24,
 				'Tried: App/templates/DiscoveryMissingWrites/phantom.latte, App/templates/DiscoveryMissingWrites.phantom.latte.',
 			],
+			[
+				'No template file found for Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryMissingWritesPresenter::methodOnly (tried: App/templates/DiscoveryMissingWrites/methodOnly.latte, App/templates/DiscoveryMissingWrites.methodOnly.latte).',
+				34,
+			],
 		]);
 	}
 
@@ -411,9 +416,43 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		]);
 	}
 
-	public function testResolvedVendorFormulaDiscoveryIsSilent(): void
+	/** A resolved formula is no opaque; the view whose every candidate is missing is reported on its render method. */
+	public function testAViewWhoseCandidatesAllFailExistenceIsReportedOnItsMethod(): void
 	{
-		$this->analyse([self::FixtureDir . '/DiscoveryVendorPresenter.php'], []);
+		$this->analyse([self::FixtureDir . '/DiscoveryVendorPresenter.php'], [
+			[
+				'No template file found for Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryVendorPresenter::detail (tried: App/templates/DiscoveryVendor/detail.latte, App/templates/DiscoveryVendor.detail.latte).',
+				14,
+			],
+		]);
+	}
+
+	/** A renderer none of whose view or layout candidates exists may be a base class or a container nothing renders. */
+	public function testARendererWithoutAnyTemplateIsNeverReportedMissing(): void
+	{
+		$this->analyse([self::FixtureDir . '/SubModule/DiscoveryDeepPresenter.php'], []);
+	}
+
+	public function testAnActionRespondingOnEveryPathIsNeverReportedMissing(): void
+	{
+		$this->analyse([self::FixtureDir . '/DiscoveryRespondingActionPresenter.php'], []);
+	}
+
+	public function testARenderMethodRedirectingOnEveryPathIsNeverReportedMissing(): void
+	{
+		$this->analyse([self::FixtureDir . '/DiscoveryRedirectingRenderPresenter.php'], []);
+	}
+
+	public function testAnAbstractRendererIsNeverReportedMissing(): void
+	{
+		$this->analyse([self::FixtureDir . '/DiscoveryAbstractViewPresenter.php'], []);
+	}
+
+	public function testAnOpenViewSetIsNeverReportedMissing(): void
+	{
+		foreach ($this->gatherAnalyserErrors([self::FixtureDir . '/DynamicViewPresenter.php']) as $error) {
+			self::assertNotSame(TemplateTypeChecker::MISSING_IDENTIFIER, $error->getIdentifier());
+		}
 	}
 
 	public function testAssignedAppLocatorFormulaIsSilent(): void

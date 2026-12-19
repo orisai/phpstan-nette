@@ -33,7 +33,7 @@ final class OrphanTemplateIgnoreExtension implements IgnoreErrorExtension
 
 	public const VARIABLE_IDENTIFIERS = [
 		PathVariableRule::UNDEFINED,
-		PathVariableRule::POSSIBLY_UNDEFINED,
+		PathVariableRule::UNDEFINED,
 		'isset.variable',
 		'empty.variable',
 		'nullCoalesce.variable',

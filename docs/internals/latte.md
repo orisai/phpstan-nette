@@ -391,7 +391,7 @@ What an item provides is what its type proves:
 
 - A possibly provided name the target declares without default is `includePossiblyMissingVariable`, the tip naming the
   item; an undeclared one is possibly undefined in the target, and an open set makes every undefined variable of the
-  target `possiblyUndefinedVariable`, naming the site.
+  target possibly undefined, naming the site.
 - A block's own parameters take a key by name (Latte binds `$ʟ_args[N] ?? $ʟ_args['name']`), so a shape provides them
   as well; an integer key would bind one by position, so a shape with one opens the set.
 - The rows are pinned at runtime per Latte line by `UnpackedArgumentsParityTest`. Below PHP 8.1 unpacking string keys
@@ -471,11 +471,11 @@ project can accept the weaker class wholesale ([principles.md](principles.md#fin
 | Provider when every renderer proves no control | `providerUnavailable` |
 | Provider when renderers prove `self`, `other` or nothing, or only includes reach the template | silent: nothing proves a path without it |
 | Template variable no context defines / some branch defines | PHPStan's `variable.undefined` / "might not be defined" |
-| Template variable a renderer assigns in PHP on some paths reaching the template only (a branch, a signal handler, another action, another renderer, a method no path calls) | `possiblyUndefinedVariable`, naming a path lacking it; still typed |
+| Template variable a renderer assigns in PHP on some paths reaching the template only (a branch, a signal handler, another action, another renderer, a method no path calls) | `variable.undefined` "might not be defined", naming a path lacking it; still typed |
 | Template variable a renderer assigns only after the render | `variable.undefined`, naming the render |
-| Template variable no renderer assigns while one assigns names the trace cannot read (`$template->$name = …`, `setParameters($array)`, `render($file, $array)`) | `possiblyUndefinedVariable`, naming the assignment; an `isset()`/`??`/`{ifset}` of it is not reported |
+| Template variable no renderer assigns while one assigns names the trace cannot read (`$template->$name = …`, `setParameters($array)`, `render($file, $array)`) | `variable.undefined` "might not be defined", naming the assignment; an `isset()`/`??`/`{ifset}` of it is not reported |
 | Factory variable whose dependency may be unwired | as the factory section says (nullable or possibly undefined) |
-| Open include edge (an argument whose type proves no names) | declared variables `mixed`; a declared one not written `includePossiblyMissingVariable`; the target's other undefined variables `possiblyUndefinedVariable` |
+| Open include edge (an argument whose type proves no names) | declared variables `mixed`; a declared one not written `includePossiblyMissingVariable`; the target's other undefined variables "might not be defined" |
 | Include target variable an unpacked shape or a key's constant string type provides on some values only | `includePossiblyMissingVariable` (declared) or possibly undefined in the target, naming the argument |
 | Unknown tag or `n:` attribute | `unknownMacro` when no way registers it; known when every way registers it on its engine before the render; `possiblyUnknownMacro` when only some do or a way registers tags the trace cannot read; the message names a registration made only after the render |
 | Tag, provider, filter or function of the configured engine on a way rendering through a `Latte\Engine` of its own that lacks it | the possibly identifier when another way has it, the certain one when none does |
@@ -1243,8 +1243,8 @@ rebuild. No setup, no init target, no freshness gate.
   row, since the defaults would violate it (`testDiscoveryWithoutLatteIsInert`). Off means no store read or write
   anywhere (every consumer short-circuits, the directory load is lazy, the build never runs) and no
   `fileDiscoveryOpaque`.
-- **Until the store has links, the four store-consuming diagnostics** (`orphanTemplate`, `templateMissing`,
-  `templateTypeMismatch`, `templateTypeRequired`) **stay silent**: a run finding no link (no renderers, or files
+- **Until the store has links, the three store-consuming diagnostics** (`orphanTemplate`, `templateTypeMismatch`,
+  `templateTypeRequired`) **stay silent**: a run finding no link (no renderers, or files
   without records) reports nothing rather than declare every template unreachable. The precondition is phrased on the
   link set, never on the directory.
 
@@ -1276,8 +1276,7 @@ The last two keep it from false-closing on a presenter picking its template dyna
 never instantiated, API presenters responding with JSON or redirects). `orphanTemplate` needs one surviving edge; the
 zero-incoming-edges block exemption applies only to a layout that dropped to zero. The gate is a false-positive-safety
 property, not only a detection one: `FactoryProvidedVars::intersect()` folds `$presenter`'s type over exactly the
-renderers a template links, so a wrongly dropped link moves that type and could invent findings. Its cost for
-`templateMissing`: under *Known limitations*.
+renderers a template links, so a wrongly dropped link moves that type and could invent findings.
 
 ### Store location
 
@@ -1315,10 +1314,13 @@ guide; the rules:
 - **`templateTypeMismatch`** (template side): checked against every linked renderer separately; a declaration may
   widen (the agreement rule); an opaque or `*dynamic*` verdict skips. A conflict between two renderers of one file is
   two independent findings.
-- **`templateMissing`** (template side, hosted on line 1 of the renderer's first linked template): every candidate
-  missing for a view reaching file resolution — an explicit `setFile`/convention write, or a traced path sending the
-  view's template with no file set; an action or render method redirecting or sending another response on every path
-  sends none. Opaque discovery, an open view set and abstract renderers skip.
+- **`templateMissing`** (PHP side, on the view's `render<View>()` or `action<View>()` method declared in the file,
+  else on the class): every candidate missing for a view reaching file resolution — a `setFile` no certain
+  `unsentTemplateSetup` covers, or a traced path sending the view's template with no file set; an action or render
+  method redirecting or sending another response on every path sends none. Views sharing one tried list (a file set
+  for every view) are one finding on the class; a view `viewMissing` or `actionMissing` names is not repeated. Opaque
+  discovery, an open view set, abstract renderers and a renderer none of whose view or layout candidates exists skip
+  (`LatteDiscoveryRule::missingViews()`).
 - **`templateTypeRequired`** (template side, opt-in, default off): a linked template without `{templateType}` whose
   renderer pairs the default class — a migration nudge, not a defect.
 - **`orphanTemplate`** (template side, advisory, never auto-fixable): a reachability fixpoint over the template graph —
@@ -1733,8 +1735,9 @@ one `extract()` of an optional-key shape make each variable maybe without mergin
 variables read, not their square (a branch per variable kept every earlier scope alive); the reasons are constant
 strings of their own locals (a constant array of more than 256 entries would be generalised and lose them).
 `PathVariableRule` reports a read of a maybe-defined variable a marker names — once per read, not per context clone —
-as `possiblyUndefinedVariable` (the reason as tip), a never-defined late one as `variable.undefined` naming the render,
-and a never-defined name in a method whose marker carries an opening as `possiblyUndefinedVariable` with the opening;
+as "might not be defined" (the reason as tip), a never-defined late one as "Undefined variable" naming the render,
+and a never-defined name in a method whose marker carries an opening as "might not be defined" with the opening,
+all three under PHPStan's `variable.undefined`;
 `PathVariableIgnoreExtension` drops PHPStan's own `variable.undefined` for exactly those reads, and for an open set
 PHPStan's `isset.variable`, `empty.variable` and `nullCoalesce.variable` "is never defined". Template-side guards are
 unrelated to the paths: `{if $presenter->getAction() === 'add'}{$forcedUser}{/if}` still reports `$forcedUser` when
@@ -2472,11 +2475,7 @@ properties*); otherwise the gap stays.
   (`fileDiscoveryOpaque`) and close the per-view checks of their class.
 - **Layout discovery models the vendor walk only**: an override of `formatLayoutTemplateFiles()` needs
   `vendor-layout-walk` assigned or its layout channel is opaque.
-- **`templateMissing` cannot fire for a renderer that links no template.** `TemplateTypeChecker::missingByHost()`
-  iterates `firstLinkedTemplates()`, so a renderer whose only candidate is missing — a control with no layout channel,
-  or a presenter with `renderFoo()` and no `foo.latte` whose layout link layout reachability drops — hosts nothing,
-  although `missingDiagnostics()` fires for it and `resolvesATemplateFile()` answers true off a live `render<View>`
-  hook alone. Hosting on the renderer's `.php` file would close the hole, but its first real case is a false positive:
-  a concrete-but-never-instantiated base control deriving a template that does not exist; suppressing that needs
-  effectively-abstract detection, dead-code territory left to shipmonk/dead-code-detector. A silent miss ranks better
-  than a false positive on correct code.
+- **`templateMissing` cannot fire for a renderer without any existing template.** A control whose only candidate is
+  missing reports nothing: its first real cases are a concrete base control nothing instantiates and a container
+  control nothing renders, and telling them from a used class needs effectively-abstract detection, dead-code
+  territory left to shipmonk/dead-code-detector. A silent miss ranks better than a false positive on correct code.

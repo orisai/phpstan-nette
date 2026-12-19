@@ -184,7 +184,7 @@ final class RendererEditInvalidationTest extends LatteInvalidationMatrixCase
 	public function testRenderMethodAddedItsTemplateCreatedRenamedAndTheMethodRemoved(): void
 	{
 		$missing = static fn (InvalidationScenario $scenario): array => [
-			'templates/ScratchProbe/default.latte:1 :: orisai.nette.latte.templateMissing :: No template file found for'
+			'ScratchProbePresenter.php:10 :: orisai.nette.latte.templateMissing :: No template file found for'
 			. ' ScratchProbePresenter::missing (tried: ' . $scenario->projectRelative(
 				'templates/ScratchProbe/missing.latte',
 			)

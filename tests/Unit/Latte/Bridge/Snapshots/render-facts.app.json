@@ -6922,6 +6922,20 @@
         "hasOpenViewSet": false,
         "discovery": {
             "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/templates/DiscoveryRedirectingRender/default.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/DiscoveryRedirectingRender.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
                 "detail": [
                     {
                         "path": "App/templates/DiscoveryRedirectingRender/detail.latte",
@@ -6984,10 +6998,15 @@
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRedirectingRender",
                     "kind": "listing",
-                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                    "result": "e5af4fecb911f433c437eea1e66174c9403b1f29"
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRedirectingRender.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRedirectingRender.default.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -7000,6 +7019,11 @@
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRedirectingRender/@layout.latte",
                     "kind": "file",
                     "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRedirectingRender/default.latte",
+                    "kind": "file",
+                    "result": true
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRedirectingRender/detail.latte",
@@ -7019,7 +7043,30 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryRedirectingRenderPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
         "lifecycleTraced": true,
@@ -7058,6 +7105,20 @@
         "hasOpenViewSet": false,
         "discovery": {
             "viewCandidates": {
+                "default": [
+                    {
+                        "path": "App/templates/DiscoveryRespondingAction/default.latte",
+                        "exists": true,
+                        "chosen": true,
+                        "kind": "formula"
+                    },
+                    {
+                        "path": "App/templates/DiscoveryRespondingAction.default.latte",
+                        "exists": false,
+                        "chosen": false,
+                        "kind": "formula"
+                    }
+                ],
                 "detail": [
                     {
                         "path": "App/templates/DiscoveryRespondingAction/detail.latte",
@@ -7120,10 +7181,15 @@
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRespondingAction",
                     "kind": "listing",
-                    "result": "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+                    "result": "e5af4fecb911f433c437eea1e66174c9403b1f29"
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRespondingAction.@layout.latte",
+                    "kind": "file",
+                    "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRespondingAction.default.latte",
                     "kind": "file",
                     "result": false
                 },
@@ -7136,6 +7202,11 @@
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRespondingAction/@layout.latte",
                     "kind": "file",
                     "result": false
+                },
+                {
+                    "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRespondingAction/default.latte",
+                    "kind": "file",
+                    "result": true
                 },
                 {
                     "path": "%root%/tests/Unit/Latte/Bridge/Fixtures/App/templates/DiscoveryRespondingAction/detail.latte",
@@ -7155,7 +7226,30 @@
         "openFilterSites": [],
         "functions": [],
         "openFunctionSites": [],
-        "renderContexts": [],
+        "renderContexts": [
+            {
+                "label": "action 'default' of Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryRespondingActionPresenter",
+                "view": "default",
+                "file": null,
+                "conventional": true,
+                "filters": [],
+                "functions": [],
+                "openings": [],
+                "lateFilters": [],
+                "lateFunctions": [],
+                "variables": [],
+                "lateVariables": [],
+                "alternatives": [],
+                "engine": false,
+                "tags": [],
+                "lateTags": [],
+                "own": true,
+                "site": {
+                    "action": "default"
+                },
+                "creations": []
+            }
+        ],
         "renderTargetOpeners": [],
         "endContexts": [],
         "lifecycleTraced": true,

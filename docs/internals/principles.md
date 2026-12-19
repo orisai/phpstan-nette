@@ -835,7 +835,8 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   suppress real findings.
 - **Unknown is reported, not silenced.** A name that may be undefined (filter, function, variable, macro, block,
   provider, component, …) is reported under a separate, weaker identifier than the certainly-undefined one, as calling
-  `$object->$variableMethod()` is. An open or unknown set is no reason to stay silent: a component name present only on
+  `$object->$variableMethod()` is. A template variable is the exception: PHPStan reports both under
+  `variable.undefined`, told apart by the message, and so does the extension. An open or unknown set is no reason to stay silent: a component name present only on
   some paths, and a child set that is open, are `orisai.nette.component.possiblyNoSuchComponent`.
 - **Cross-class event handlers are maybe arms.** A handler appended to another object's `on<Event>[]` runs as a maybe
   arm of the step that fires the event, an over-approximation.

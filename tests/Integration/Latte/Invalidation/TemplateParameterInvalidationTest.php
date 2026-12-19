@@ -48,7 +48,7 @@ final class TemplateParameterInvalidationTest extends LatteInvalidationMatrixCas
 					'expect' => self::expect(
 						['ScratchFirstCaller.php:11', 'ScratchSecondCaller.php:8'],
 						[
-							'shower.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $a might not be defined. | It is assigned when ScratchFirstCaller::render() renders this template, but not when ScratchSecondCaller::render() does.',
+							'shower.latte:1 :: variable.undefined :: Variable $a might not be defined. | It is assigned when ScratchFirstCaller::render() renders this template, but not when ScratchSecondCaller::render() does.',
 							self::UNDEFINED,
 						],
 					),

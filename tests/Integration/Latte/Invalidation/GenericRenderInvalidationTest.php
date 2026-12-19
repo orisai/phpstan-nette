@@ -13,11 +13,11 @@ use function str_replace;
 final class GenericRenderInvalidationTest extends LatteInvalidationMatrixCase
 {
 
-	private const POSSIBLY = 'shown.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $a might not be'
+	private const POSSIBLY = 'shown.latte:1 :: variable.undefined :: Variable $a might not be'
 		. ' defined. | Its renderer ScratchShow renders a template the trace does not see created in ScratchShow::show(), so'
 		. ' the variables of this template are not known completely.';
 
-	private const ASSIGNED = 'shown.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $a might not be'
+	private const ASSIGNED = 'shown.latte:1 :: variable.undefined :: Variable $a might not be'
 		. ' defined. | It is assigned when ScratchCaller::render() renders this template, but not when ScratchShow::show()'
 		. ' does.';
 

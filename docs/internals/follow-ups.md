@@ -153,11 +153,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   receiver held in a local variable (`$mailer = clone $this->mailer; $mailer->createMessage('a')`; the same call on
   `$this->mailer` is located) and a name of several constant strings (`createMessage($x ? 'a' : 'b')`:
   `getStringArgument()` answers one literal only, see the item below).
-- **`templateMissing` is hosted on a template the view does not render** — line 1 of the renderer's first linked
-  template, for a presenter usually its layout. Host it on the renderer's `action<View>()`/`render<View>()` method
-  (the class when the view has neither); that also removes the whole-store host choice and reports a renderer
-  linking no template, whose known false positive (a concrete base control never instantiated) is listed under
-  *Known limitations* of the Latte internals.
 - **Templates a component library includes by a path handed to it** (`ublaboo/datagrid`: `DataGrid::setTemplateFile()`,
   `setItemsDetail()`, `Filter::setTemplate()`, `Column::setTemplate()`, `ItemDetail::setTemplate()`) — each such file
   is `orisai.nette.latte.orphanTemplate` today. A template locator of the application for those calls resolves the

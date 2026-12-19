@@ -57,7 +57,7 @@ final class PathVariableIgnoreExtension implements IgnoreErrorExtension
 	}
 
 	/**
-	 * @return array{string, string}|null identifier and reason
+	 * @return array{bool, string}|null whether it is undefined on every path, and the reason
 	 */
 	public static function verdict(Variable $node, Scope $scope): ?array
 	{
@@ -69,7 +69,7 @@ final class PathVariableIgnoreExtension implements IgnoreErrorExtension
 		if ($defined->maybe()) {
 			$reason = PathVariableReasons::of($node, $scope, PathVariables::MAYBE_PREFIX);
 
-			return $reason === null ? null : [PathVariableRule::POSSIBLY_UNDEFINED, $reason];
+			return $reason === null ? null : [false, $reason];
 		}
 
 		if (!$defined->no()) {
@@ -78,12 +78,12 @@ final class PathVariableIgnoreExtension implements IgnoreErrorExtension
 
 		$late = PathVariableReasons::of($node, $scope, PathVariables::LATE_PREFIX);
 		if ($late !== null) {
-			return [PathVariableRule::UNDEFINED, $late];
+			return [true, $late];
 		}
 
 		$open = PathVariableReasons::of($node, $scope, PathVariables::OPEN_KEY);
 
-		return $open === null ? null : [PathVariableRule::POSSIBLY_UNDEFINED, $open];
+		return $open === null ? null : [false, $open];
 	}
 
 }

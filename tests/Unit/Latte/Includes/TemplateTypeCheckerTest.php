@@ -26,16 +26,9 @@ use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryAbstractViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyPathControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryRedirectingRenderPresenter;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryRespondingActionPresenter;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoverySetFileOpaquePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryTwoTemplateControl;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryVendorPresenter;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DynamicViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixtureLegacyPathControlBase;
-use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\SubModule\DiscoveryDeepPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingAgreeExactPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingBaseTemplateReplica;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingChildTemplateReplica;
@@ -257,83 +250,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 		);
 	}
 
-	// === orisai.nette.latte.templateMissing ===
-
-	public function testViewWhoseCandidatesAllFailExistenceIsReported(): void
-	{
-		$this->assertDiscoveryDiagnostics(
-			['page.latte' => [DiscoveryVendorPresenter::class]],
-			'page.latte',
-			[
-				[
-					TemplateTypeChecker::MISSING_IDENTIFIER,
-					'No template file found for ' . DiscoveryVendorPresenter::class . '::detail (tried: '
-					. 'App/templates/DiscoveryVendor/detail.latte, App/templates/DiscoveryVendor.detail.latte).',
-					1,
-				],
-			],
-		);
-	}
-
-	/** The finding belongs to the renderer and anchors on its lexicographically first linked template. */
-	public function testMissingViewIsReportedOnceOnTheFirstLinkedTemplate(): void
-	{
-		$records = [
-			'a-page.latte' => [DiscoveryVendorPresenter::class],
-			'z-page.latte' => [DiscoveryVendorPresenter::class],
-		];
-
-		$this->assertDiscoveryDiagnostics($records, 'z-page.latte', []);
-		self::assertCount(1, $this->discoveryDiagnostics($records, 'a-page.latte'));
-	}
-
-	/**
-	 * A path sending the view's template with no file set needs a formula candidate, from an action, a render method or
-	 * none.
-	 */
-	public function testAnActionWhosePathsSendTheConventionTemplateIsReportedMissing(): void
-	{
-		$this->assertDiscoveryDiagnostics(
-			['page.latte' => [DiscoveryDeepPresenter::class]],
-			'page.latte',
-			[
-				[
-					TemplateTypeChecker::MISSING_IDENTIFIER,
-					'No template file found for ' . DiscoveryDeepPresenter::class . '::detail (tried: '
-					. 'App/templates/DiscoveryDeep/detail.latte, App/templates/DiscoveryDeep.detail.latte).',
-					1,
-				],
-			],
-		);
-	}
-
-	public function testAnActionRespondingOnEveryPathIsNeverReportedMissing(): void
-	{
-		$this->assertDiscoveryDiagnostics(
-			['page.latte' => [DiscoveryRespondingActionPresenter::class]],
-			'page.latte',
-			[],
-		);
-	}
-
-	public function testARenderMethodRedirectingOnEveryPathIsNeverReportedMissing(): void
-	{
-		$this->assertDiscoveryDiagnostics(
-			['page.latte' => [DiscoveryRedirectingRenderPresenter::class]],
-			'page.latte',
-			[],
-		);
-	}
-
-	public function testAbstractRendererIsNeverReportedMissing(): void
-	{
-		$this->assertDiscoveryDiagnostics(
-			['page.latte' => [DiscoveryAbstractViewPresenter::class]],
-			'page.latte',
-			[],
-		);
-	}
-
 	/** Liveness seeds from the existing candidates too, not only the chosen ones the store records. */
 	public function testExistingButUnchosenCandidatesAreLiveRoots(): void
 	{
@@ -424,16 +340,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 		} finally {
 			FileSystem::delete($dir);
 		}
-	}
-
-	public function testOpaqueDiscoveryIsNeverReportedMissing(): void
-	{
-		$this->assertDiscoveryDiagnostics(['page.latte' => [DiscoverySetFileOpaquePresenter::class]], 'page.latte', []);
-	}
-
-	public function testOpenViewSetIsNeverReportedMissing(): void
-	{
-		$this->assertDiscoveryDiagnostics(['page.latte' => [DynamicViewPresenter::class]], 'page.latte', []);
 	}
 
 	/**
@@ -734,44 +640,6 @@ final class TemplateTypeCheckerTest extends PHPStanTestCase
 				'page.latte',
 				[$this->declaration('page.latte', $source)],
 			)));
-		} finally {
-			FileSystem::delete($dir);
-		}
-	}
-
-	/**
-	 * @param array<string, list<string>> $records
-	 * @param list<array{string, string, int}> $expected
-	 */
-	private function assertDiscoveryDiagnostics(
-		array $records,
-		string $rel,
-		array $expected
-	): void
-	{
-		self::assertSame($expected, $this->tuples($this->discoveryDiagnostics($records, $rel)));
-	}
-
-	/**
-	 * @param array<string, list<string>> $records
-	 * @return list<Diagnostic>
-	 */
-	private function discoveryDiagnostics(array $records, string $rel): array
-	{
-		$templates = [];
-		foreach ($records as $templateRel => $classes) {
-			$templates[$templateRel] = "body\n";
-		}
-
-		$dir = $this->corpus($templates);
-
-		try {
-			return $this->aggregate(
-				$this->discoveryChecker($dir, $records, $dir . '/__no_app_scope__'),
-				$dir,
-				array_keys($templates),
-				$rel,
-			);
 		} finally {
 			FileSystem::delete($dir);
 		}

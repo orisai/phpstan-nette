@@ -21,8 +21,6 @@ use function ucfirst;
 final class PathVariableRule implements Rule
 {
 
-	public const POSSIBLY_UNDEFINED = 'orisai.nette.latte.possiblyUndefinedVariable';
-
 	public const UNDEFINED = 'variable.undefined';
 
 	private string $file = '';
@@ -53,9 +51,9 @@ final class PathVariableRule implements Rule
 			return [];
 		}
 
-		[$identifier, $reason] = $verdict;
+		[$certain, $reason] = $verdict;
 		$name = $node->name;
-		$message = $identifier === self::UNDEFINED
+		$message = $certain
 			? sprintf('Undefined variable: $%s', $name)
 			: sprintf('Variable $%s might not be defined.', $name);
 		$tip = ucfirst($reason) . '.';
@@ -75,7 +73,7 @@ final class PathVariableRule implements Rule
 
 		return [
 			RuleErrorBuilder::message($message)
-				->identifier($identifier)
+				->identifier(self::UNDEFINED)
 				->tip($tip)
 				->build(),
 		];

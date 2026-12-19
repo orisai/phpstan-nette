@@ -22,7 +22,7 @@ final class ContainerEventHandlersInvalidationTest extends LatteInvalidationMatr
 
 	private const DEAD_RELOAD = 'ScratchDicHandler.php:6 :: shipmonk.deadMethod :: Unused ScratchDicHandler::reload';
 
-	private const POSSIBLY = 'grid.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $loaded might not be defined. | '
+	private const POSSIBLY = 'grid.latte:1 :: variable.undefined :: Variable $loaded might not be defined. | '
 		. 'ScratchDicGrid::render() assigns it only in a handler of ScratchDicGrid::handleReload(), '
 		. 'which the event may not run.';
 
@@ -31,7 +31,7 @@ final class ContainerEventHandlersInvalidationTest extends LatteInvalidationMatr
 		$outside = static fn (InvalidationScenario $scenario): array => [
 			self::DEAD_EVENT,
 			self::DEAD_RELOAD,
-			'grid.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $loaded might not be defined. | It is'
+			'grid.latte:1 :: variable.undefined :: Variable $loaded might not be defined. | It is'
 				. ' assigned on a template of ScratchDicGrid in ' . $scenario->projectRelative('ScratchDicHandler.php')
 				. ':8, outside the render paths the analysis follows.',
 		];

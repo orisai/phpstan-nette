@@ -129,26 +129,26 @@ LATTE);
 		$witness = "it is assigned when action 'default' of ArticlePresenter renders this template, but not when action 'edit' of ArticlePresenter (view 'default') does.";
 		self::assertSame(
 			[
-				'templates/@layout.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be defined. | '
+				'templates/@layout.latte:3 variable.undefined Variable $count might not be defined. | '
 					. ucfirst($witness),
 				'templates/Article/default.latte:10 identical.alwaysTrue Strict comparison using === between \'x\' and \'x\' will always evaluate to true.',
-				'templates/Article/default.latte:10 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be defined. | ' . ucfirst(
+				'templates/Article/default.latte:10 variable.undefined Variable $count might not be defined. | ' . ucfirst(
 					$witness,
 				),
-				'templates/Article/default.latte:10 orisai.nette.latte.possiblyUndefinedVariable Variable $extra might not be defined. | ' . ucfirst(
+				'templates/Article/default.latte:10 variable.undefined Variable $extra might not be defined. | ' . ucfirst(
 					$witness,
 				),
-				'templates/Article/default.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be defined. | ' . ucfirst(
-					$witness,
-				),
-				'templates/Article/default.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be defined. | ' . ucfirst(
+				'templates/Article/default.latte:2 variable.undefined Variable $count might not be defined. | ' . ucfirst(
 					$witness,
 				),
 				'templates/Article/default.latte:3 property.nonObject Cannot access property $value on int.',
-				'templates/Article/default.latte:4 orisai.nette.latte.possiblyUndefinedVariable Variable $extra might not be defined. | ' . ucfirst(
+				'templates/Article/default.latte:3 variable.undefined Variable $count might not be defined. | ' . ucfirst(
 					$witness,
 				),
-				'templates/Article/default.latte:7 orisai.nette.latte.possiblyUndefinedVariable Variable $refreshed might not be defined. | Action \'default\' of ArticlePresenter assigns it only in the signal handler ArticlePresenter::handleRefresh(), which not every request runs.',
+				'templates/Article/default.latte:4 variable.undefined Variable $extra might not be defined. | ' . ucfirst(
+					$witness,
+				),
+				'templates/Article/default.latte:7 variable.undefined Variable $refreshed might not be defined. | Action \'default\' of ArticlePresenter assigns it only in the signal handler ArticlePresenter::handleRefresh(), which not every request runs.',
 				'templates/Article/default.latte:9 variable.undefined Undefined variable: $nobody',
 			],
 			$this->analyse(),
@@ -241,10 +241,10 @@ PHP);
 			[
 				'bag.latte:1 property.nonObject Cannot access property $x on int.',
 				'box.latte:3 ternary.alwaysTrue Ternary operator condition is always true.',
-				'box.latte:4 orisai.nette.latte.possiblyUndefinedVariable Variable $wide might not be defined. | BoxControl::render() assigns it only conditionally.',
+				'box.latte:4 variable.undefined Variable $wide might not be defined. | BoxControl::render() assigns it only conditionally.',
 				'box.latte:5 variable.undefined Undefined variable: $afterwards | BoxControl::render() assigns it only after rendering the template.',
 				'box.latte:6 property.nonObject Cannot access property $x on string.',
-				'open.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $unknown might not be defined. | Its renderer OpenControl assigns template variables with a dynamic name in OpenControl::render(), so the variables of this template are not known completely.',
+				'open.latte:2 variable.undefined Variable $unknown might not be defined. | Its renderer OpenControl assigns template variables with a dynamic name in OpenControl::render(), so the variables of this template are not known completely.',
 			],
 			$this->analyse(),
 		);
@@ -344,7 +344,7 @@ PHP);
 				'card.latte:2 variable.undefined Undefined variable: $assigned',
 				"page.latte:2 orisai.nette.latte.includePossiblyMissingVariable Include target 'src/needs.latte' requires variable"
 					. ' $heading (string) that might not be provided. | This include passes it only when it is defined - PageControl::render() assigns it only conditionally, and it has no default.',
-				'part.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $heading might not be defined. | PageControl::render() assigns it only conditionally.',
+				'part.latte:2 variable.undefined Variable $heading might not be defined. | PageControl::render() assigns it only conditionally.',
 				'templates/File/default.latte:2 variable.undefined Undefined variable: $special',
 				'typed.latte:3 variable.undefined Undefined variable: $body',
 			],
@@ -383,7 +383,7 @@ PHP);
 
 		self::assertSame(
 			[
-				'templates/@layout.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $p1v1 might not be defined. | It is assigned when action \'default\' of P1Presenter renders this template, but not when action \'default\' of P10Presenter does.',
+				'templates/@layout.latte:2 variable.undefined Variable $p1v1 might not be defined. | It is assigned when action \'default\' of P1Presenter renders this template, but not when action \'default\' of P10Presenter does.',
 			],
 			$this->analyse([], ['--memory-limit=512M']),
 		);
@@ -499,14 +499,14 @@ PHP));
 		$witness = "it is assigned when action 'default' of AppPresenter renders this template, but not when action 'default' of DevPresenter does.";
 		self::assertSame(
 			[
-				'templates/@layout.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $hideMenu might not be defined. | '
-					. ucfirst($witness),
 				'templates/@layout.latte:2 ternary.alwaysTrue Ternary operator condition is always true.',
+				'templates/@layout.latte:2 variable.undefined Variable $hideMenu might not be defined. | '
+					. ucfirst($witness),
 				'templates/@layout.latte:3 property.nonObject Cannot access property $x on int.',
-				'templates/lonely.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $tag might not be defined. | MovedPresenter assigns it only elsewhere, as no lifecycle path of MovedPresenter renders this template.',
-				'templates/part.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $hideMenu might not be defined. | It is assigned when action \'default\' of AppPresenter renders this template, but not when PartControl::render() does.',
+				'templates/lonely.latte:1 variable.undefined Variable $tag might not be defined. | MovedPresenter assigns it only elsewhere, as no lifecycle path of MovedPresenter renders this template.',
 				'templates/part.latte:2 ternary.alwaysTrue Ternary operator condition is always true.',
-				'templates/row.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $total might not be defined. | TwiceControl::render() assigns it on some of its renders reaching this template only.',
+				'templates/part.latte:2 variable.undefined Variable $hideMenu might not be defined. | It is assigned when action \'default\' of AppPresenter renders this template, but not when PartControl::render() does.',
+				'templates/row.latte:1 variable.undefined Variable $total might not be defined. | TwiceControl::render() assigns it on some of its renders reaching this template only.',
 				'templates/shared.latte:1 property.nonObject Cannot access property $x on int.',
 			],
 			$this->analyse(),
@@ -565,8 +565,8 @@ PHP));
 				'templates/Typed/default.latte:4 property.nonObject Cannot access property $x on int.',
 				'templates/Typed/default.latte:5 property.nonObject Cannot access property $x on float|int.',
 				'templates/Typed/default.latte:6 property.nonObject Cannot access property $x on string.',
-				'templates/Typed/default.latte:7 orisai.nette.latte.possiblyUndefinedVariable Variable $index might not be defined. | Action \'default\' of TypedPresenter assigns it only conditionally in TypedPresenter::actionDefault().',
 				'templates/Typed/default.latte:7 property.nonObject Cannot access property $x on int<0, max>.',
+				'templates/Typed/default.latte:7 variable.undefined Variable $index might not be defined. | Action \'default\' of TypedPresenter assigns it only conditionally in TypedPresenter::actionDefault().',
 			],
 			$this->analyse(),
 		);
@@ -693,9 +693,9 @@ PHP);
 				'mail/order-cs-1.latte:1 property.nonObject Cannot access property $x on string.',
 				'page/page-about.latte:1 property.nonObject Cannot access property $x on string.',
 				'pdf/agreement-cs-1.latte:2 property.nonObject Cannot access property $x on int.',
-				'pdf/agreement-cs-1.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $signature might not be defined. | ' . $conditionally,
+				'pdf/agreement-cs-1.latte:3 variable.undefined Variable $signature might not be defined. | ' . $conditionally,
 				'pdf/agreement-sk-2.latte:2 property.nonObject Cannot access property $x on int.',
-				'pdf/agreement-sk-2.latte:3 orisai.nette.latte.possiblyUndefinedVariable Variable $signature might not be defined. | ' . $conditionally,
+				'pdf/agreement-sk-2.latte:3 variable.undefined Variable $signature might not be defined. | ' . $conditionally,
 				'pdf/contract-cs.latte:1 property.nonObject Cannot access property $x on string.',
 				'pdf/unrelated.latte:1 orisai.nette.latte.orphanTemplate No analysable render, include or layout path reaches this template file.',
 			],
@@ -821,7 +821,7 @@ PHP);
 		self::assertSame(
 			[
 				'closed.latte:10 variable.undefined Undefined variable: $row',
-				'open.latte:10 orisai.nette.latte.possiblyUndefinedVariable Variable $row ' . $open,
+				'open.latte:10 variable.undefined Variable $row ' . $open,
 			],
 			self::withoutOrphan($this->analyse()),
 		);
@@ -889,7 +889,7 @@ PHP);
 		self::assertSame(
 			[
 				'followed.latte:2 variable.undefined Undefined variable: $missing',
-				'shared.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $elsewhere might not be defined. | Its renderer ShareControl hands the template to code the trace does not read in ShareControl::render(), so the variables of this template are not known completely.',
+				'shared.latte:2 variable.undefined Variable $elsewhere might not be defined. | Its renderer ShareControl hands the template to code the trace does not read in ShareControl::render(), so the variables of this template are not known completely.',
 			],
 			self::withoutOrphan($this->analyse(['scanDirectories' => [$this->project->path('vendorlike')]])),
 		);
@@ -938,8 +938,8 @@ PHP);
 		$this->project->write('src/part.latte', "{\$n->x}\n");
 
 		self::assertSame([
-			'layout.latte:2 orisai.nette.latte.possiblyUndefinedVariable Variable $count might not be defined. | It is assigned when PageControl::render() renders this template, but not when PageControl::renderOther() does.',
 			'layout.latte:2 property.nonObject Cannot access property $x on int.',
+			'layout.latte:2 variable.undefined Variable $count might not be defined. | It is assigned when PageControl::render() renders this template, but not when PageControl::renderOther() does.',
 			'page.latte:2 property.nonObject Cannot access property $x on int.',
 			'page.latte:3 property.nonObject Cannot access property $x on int.',
 			'part.latte:1 property.nonObject Cannot access property $x on int.',
@@ -1364,9 +1364,9 @@ PHP);
 
 		self::assertSame(
 			[
-				'both.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $user might not be defined. | Mailer::shared() renders this template through a Latte\Engine without it, and no template factory sets it up there.',
 				'both.latte:1 property.notFound Access to an undefined property Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Includes\\Fixtures\\App\\FactoryVarsUserReplica::$name.',
-				'open.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $user might not be defined. | Its renderer Mailer passes template variables in an array it does not spell out in Mailer::open(), so the variables of this template are not known completely.',
+				'both.latte:1 variable.undefined Variable $user might not be defined. | Mailer::shared() renders this template through a Latte\Engine without it, and no template factory sets it up there.',
+				'open.latte:1 variable.undefined Variable $user might not be defined. | Its renderer Mailer passes template variables in an array it does not spell out in Mailer::open(), so the variables of this template are not known completely.',
 				'spelled.latte:1 property.nonObject Cannot access property $name on string.',
 				'union.latte:1 property.nonObject Cannot access property $name on string|Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Includes\\Fixtures\\App\\FactoryVarsUserReplica.',
 			],
@@ -1433,9 +1433,9 @@ PHP);
 
 		self::assertSame(
 			[
-				'open.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $user might not be defined. | Mailer::open() renders this template through a Latte\\Engine with variables it does not spell out.',
-				'sometimes.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $user might not be defined. | Mailer::sometimes() assigns it only conditionally.',
+				'open.latte:1 variable.undefined Variable $user might not be defined. | Mailer::open() renders this template through a Latte\\Engine with variables it does not spell out.',
 				'sometimes.latte:1 property.nonObject Cannot access property $name on string|Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Includes\\Fixtures\\App\\FactoryVarsUserReplica.',
+				'sometimes.latte:1 variable.undefined Variable $user might not be defined. | Mailer::sometimes() assigns it only conditionally.',
 			],
 			$this->analyse(['orisai' => ['nette' => ['latte' => [
 				'templateFactoryContainerLoader' => __DIR__ . '/../../../Unit/Latte/Includes/Fixtures/factory-vars-wired-container-loader.php',
@@ -1500,8 +1500,8 @@ PHP);
 
 		self::assertSame(
 			[
-				'stored.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $other might not be defined. | Its renderer StoredControl stores itself where the trace does not follow it in StoredControl::render(), so the variables of this template are not known completely.',
-				'unknown.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $other might not be defined. | Its renderer UnknownTemplateControl declares the variables in PageTemplate, a class the analysis does not know while the template is analysed, so the variables of this template are not known completely.',
+				'stored.latte:1 variable.undefined Variable $other might not be defined. | Its renderer StoredControl stores itself where the trace does not follow it in StoredControl::render(), so the variables of this template are not known completely.',
+				'unknown.latte:1 variable.undefined Variable $other might not be defined. | Its renderer UnknownTemplateControl declares the variables in PageTemplate, a class the analysis does not know while the template is analysed, so the variables of this template are not known completely.',
 			],
 			$this->analyse(),
 		);
@@ -1607,14 +1607,14 @@ PHP);
 
 		self::assertSame(
 			[
-				'exposed.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $id might not be defined. | It is assigned when Sheets::exposedInside() renders this template, but not when Sheets::exposed() does.',
 				'exposed.latte:1 property.nonObject Cannot access property $x on int.',
+				'exposed.latte:1 variable.undefined Variable $id might not be defined. | It is assigned when Sheets::exposedInside() renders this template, but not when Sheets::exposed() does.',
 				'job.latte:1 property.nonObject Cannot access property $x on int.',
-				'listener.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $id might not be defined. | It is assigned when Job::execute() renders this template, but not when Job::listener() does.',
 				'listener.latte:1 property.nonObject Cannot access property $x on int.',
-				'sheet.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $name might not be defined. | It is assigned when Sheets::both() renders this template, but not when Sheets::nested() does.',
+				'listener.latte:1 variable.undefined Variable $id might not be defined. | It is assigned when Job::execute() renders this template, but not when Job::listener() does.',
 				'sheet.latte:1 property.nonObject Cannot access property $x on int|string.',
 				'sheet.latte:1 property.nonObject Cannot access property $x on string.',
+				'sheet.latte:1 variable.undefined Variable $name might not be defined. | It is assigned when Sheets::both() renders this template, but not when Sheets::nested() does.',
 			],
 			$this->analyse(),
 		);
@@ -1651,8 +1651,8 @@ PHP);
 
 		self::assertSame(
 			[
-				'listener.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $id might not be defined. | It is assigned when OneLineJob::execute() renders this template, but not when OneLineJob::listener() does.',
 				'listener.latte:1 property.nonObject Cannot access property $x on int.',
+				'listener.latte:1 variable.undefined Variable $id might not be defined. | It is assigned when OneLineJob::execute() renders this template, but not when OneLineJob::listener() does.',
 			],
 			$this->analyse(),
 		);

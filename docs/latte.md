@@ -124,8 +124,9 @@ public function actionDetail(int $id): void
 
 - Read are `$template->x = …`, `??=`, element writes, `setParameters([...])`, `add('x', …)` and the parameters of
   `render($file, [...])`/`renderToString($file, [...])`, along the same paths as render-time filters.
-- Assigned on every path: defined, typed as the union. On some paths only: `orisai.nette.latte.possiblyUndefinedVariable`,
-  naming a path lacking it; check it with `{ifset}`, `isset()` or `??`. Only after the render: `variable.undefined`.
+- Assigned on every path: defined, typed as the union. On some paths only: `variable.undefined`
+  "might not be defined", naming a path lacking it; check it with `{ifset}`, `isset()` or `??`. Only after the
+  render: `variable.undefined` "Undefined variable".
   A dynamic name (`$template->$name = …`, `setParameters($values)`) makes an undefined variable possibly undefined.
 - Types are PHPStan's types in the assigning method, with literal types and narrowing (`$this->template->wide = true`
   makes a condition on it always true). A method inherited from a parent is typed in the parent.
@@ -376,7 +377,7 @@ Open at the call:
 | Unknown filter, or engine function without a declaration | `orisai.nette.latte.unknownFilter` | |
 | Filter or function registered on some paths only, or by a dynamic name | `orisai.nette.latte.possiblyUnknownFilter`, `orisai.nette.latte.possiblyUnknownFunction` | names the path or the registration; discovery |
 | Tag on the engine of some paths only, or of the configured engine missing on an engine of its own | `orisai.nette.latte.possiblyUnknownMacro` | discovery |
-| Variable assigned in PHP on some paths only, by a dynamic name, or a factory variable that may be unset | `orisai.nette.latte.possiblyUndefinedVariable` | names a path lacking it; discovery |
+| Variable assigned in PHP on some paths only, by a dynamic name, or a factory variable that may be unset | `variable.undefined` ("might not be defined") | names a path lacking it; discovery |
 | Variable a caller of a generic render does not assign | `orisai.nette.latte.callerUndefinedVariable`, `orisai.nette.latte.callerPossiblyUndefinedVariable` | at the call; [generic renders](#generic-renders) |
 | Malformed `@orisai-nette-latte-generic-render` | `orisai.nette.latte.genericRender` | |
 | A generic-render tag of an override dropping a parameter the overridden method renders | `orisai.nette.latte.incompatibleTagOverride` | |
@@ -402,7 +403,7 @@ Open at the call:
 | Template file not resolvable (PHP) | `orisai.nette.latte.fileDiscoveryOpaque` | [formulas](#discovery-formulas) |
 | `setView()` or another template write without effect (PHP) | `orisai.nette.latte.ineffectiveTemplateMutation` | |
 | `{templateType}` other than the renderer's template class | `orisai.nette.latte.templateTypeMismatch` | discovery |
-| View without a template file | `orisai.nette.latte.templateMissing` | discovery |
+| View without a template file (PHP) | `orisai.nette.latte.templateMissing` | on the view's render or action method, else the class; discovery |
 | `setView()` / `changeAction()` naming a view or action without a template (PHP) | `orisai.nette.latte.viewMissing`, `orisai.nette.latte.actionMissing` | literal names only |
 | Template setup only on paths that redirect or send another response (PHP) | `orisai.nette.latte.unsentTemplateSetup`, `orisai.nette.latte.possiblyUnsentTemplateSetup` | at the write |
 | Linked template without `{templateType}` | `orisai.nette.latte.templateTypeRequired` | `templateTypeRequired` |
@@ -474,7 +475,8 @@ factory, and a name some renderers lack is reported:
   factory's template class gets no factory variables. A `templateClass` configured in the `latte:` section is not known
   without `templateFactoryContainerLoader`.
 - In a `{templateType}` property's `@var`, type aliases are not resolved and only the first line is read.
-- `templateMissing` is not reported for a renderer linking no template; `unsentTemplateSetup` not for a write in a trait.
+- `templateMissing` is not reported for a renderer none of whose templates exists; `unsentTemplateSetup` not for a
+  write in a trait.
 - Sandbox policies are not modelled. A `#[TemplateVariable]` property counts as present even when never initialized.
 - On Latte 3 an unknown tag is paired when its closing tag (or any `{/}`) appears anywhere; `{else}` and similar inside
   it pass through unanalysed. Latte 2's `$iterations` counters stay where `$iterations` is read anywhere.

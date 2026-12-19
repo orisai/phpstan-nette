@@ -148,12 +148,30 @@ final class LatteDiscoveryRule implements Rule
 			}
 
 			if ($discovery->getOpaques() === [] && !$facts->hasOpenViewSet() && !$classReflection->isAbstract()) {
+				$written = [];
 				foreach (self::missingWrites($classReflection, $facts, $discovery) as $missing) {
+					$written[$missing['view']] = true;
 					$errors[] = RuleErrorBuilder::message($missing['message'])
 						->identifier($missing['identifier'])
 						->tip($missing['tip'])
 						->line(
 							$missing['site']['file'] === $scope->getFile() ? $missing['site']['line'] : $node->getStartLine(),
+						)
+						->build();
+				}
+
+				foreach (self::missingViews($facts, $discovery, $written) as $tried => $views) {
+					$view = count($views) === 1 && $views[0] !== '' ? $views[0] : null;
+					$errors[] = RuleErrorBuilder::message(sprintf(
+						'No template file found for %s (tried: %s).',
+						$view === null ? $className : $className . '::' . $view,
+						$tried,
+					))
+						->identifier(TemplateTypeChecker::MISSING_IDENTIFIER)
+						->line(
+							$view === null
+								? $node->getStartLine()
+								: self::viewLine($classReflection, $view, $scope->getFile()) ?? $node->getStartLine(),
 						)
 						->build();
 				}
@@ -266,7 +284,7 @@ final class LatteDiscoveryRule implements Rule
 	 * Literal setView() calls naming a view with no template file, and changeAction() calls naming an action with no
 	 * action<Name>() or render<Name>() method and no template file: both fail the request at the render.
 	 *
-	 * @return list<array{identifier: string, message: string, tip: string, site: array{file: string, line: int}}>
+	 * @return list<array{identifier: string, message: string, tip: string, site: array{file: string, line: int}, view: string}>
 	 */
 	private static function missingWrites(
 		ClassReflection $class,
@@ -310,6 +328,7 @@ final class LatteDiscoveryRule implements Rule
 						'message' => sprintf("Call to setView() names view '%s', which has no template file.", $name),
 						'tip' => sprintf('Tried: %s.', $tried),
 						'site' => $site,
+						'view' => $name,
 					];
 				} elseif (
 					$source->getKind() === MutationFact::KIND_SET_ACTION
@@ -324,12 +343,109 @@ final class LatteDiscoveryRule implements Rule
 						),
 						'tip' => sprintf('Tried: %s.', $tried),
 						'site' => $site,
+						'view' => $name,
 					];
 				}
 			}
 		}
 
 		return array_values($missing);
+	}
+
+	/**
+	 * Views of a renderer with a template that reach the template file resolution with every candidate missing.
+	 *
+	 * @param array<string, true> $written views a setView() or changeAction() finding covers
+	 * @return array<string, list<string>> tried paths => views
+	 */
+	private static function missingViews(PhpRenderFacts $facts, DiscoveryFact $discovery, array $written): array
+	{
+		if (!self::hasATemplate($discovery)) {
+			return [];
+		}
+
+		$unsent = [];
+		foreach ($facts->getUnsentSetups() as $setup) {
+			if ($setup['kind'] === 'setFile' && $setup['certainty'] === Certainty::HAPPENS) {
+				foreach ($setup['actions'] as $action) {
+					$unsent[$action] = true;
+				}
+			}
+		}
+
+		$missing = [];
+		foreach ($discovery->getViewCandidates() as $view => $candidates) {
+			$view = (string) $view;
+			if ($candidates === [] || isset($written[$view])) {
+				continue;
+			}
+
+			$resolves = false;
+			foreach ($candidates as $candidate) {
+				if ($candidate->exists()) {
+					continue 2;
+				}
+
+				$resolves = $resolves
+					|| ($candidate->getKind() !== CandidatePath::KIND_FORMULA && !isset($unsent[$view]));
+			}
+
+			foreach ($facts->getRenderContexts() as $context) {
+				$resolves = $resolves || ($context->getView() === $view && $context->isConventional());
+			}
+
+			if ($resolves) {
+				$missing[implode(
+					', ',
+					array_map(static fn (CandidatePath $candidate): string => $candidate->getPath(), $candidates),
+				)][] = $view;
+			}
+		}
+
+		return $missing;
+	}
+
+	/**
+	 * Whether a view or layout candidate of the renderer exists: one with none may be a base class or a container
+	 * nothing renders.
+	 */
+	private static function hasATemplate(DiscoveryFact $discovery): bool
+	{
+		$candidates = $discovery->getLayoutCandidates();
+		foreach ($discovery->getViewCandidates() as $ofView) {
+			foreach ($ofView as $candidate) {
+				$candidates[] = $candidate;
+			}
+		}
+
+		foreach ($candidates as $candidate) {
+			if ($candidate->exists()) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Line of the view's render or action method declared in the file, null when it has none there.
+	 */
+	private static function viewLine(ClassReflection $class, string $view, string $file): ?int
+	{
+		$native = $class->getNativeReflection();
+		foreach (['render', 'action'] as $prefix) {
+			if (!$native->hasMethod($prefix . $view)) {
+				continue;
+			}
+
+			$method = $native->getMethod($prefix . $view);
+			$line = $method->getStartLine();
+			if ($method->getFileName() === $file && $line !== false) {
+				return $line;
+			}
+		}
+
+		return null;
 	}
 
 	/**

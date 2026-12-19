@@ -14,7 +14,7 @@ final class OwnTip
 
 	private const EXPLAINED = [
 		'variable.undefined',
-		'orisai.nette.latte.possiblyUndefinedVariable',
+		'variable.undefined',
 		'orisai.nette.latte.possiblyUnknownFilter',
 		'orisai.nette.latte.possiblyUnknownFunction',
 		'orisai.nette.latte.possiblyUnknownMacro',

@@ -246,18 +246,18 @@ PHP);
 
 		self::assertSame(
 			[
-				'conditional-view.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $b might not be defined.'
+				'conditional-view.latte:1 variable.undefined Variable $b might not be defined.'
 					. ' | Conditional::render() assigns it only conditionally in Conditional::prepareTemplate().',
-				'constructed-sometimes-view.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $a might not'
+				'constructed-sometimes-view.latte:1 variable.undefined Variable $a might not'
 					. ' be defined. | ConstructedSometimes::render() assigns it on some of its renders reaching this'
 					. ' template only.',
-				'filled-view.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $a might not be defined. |'
+				'filled-view.latte:1 variable.undefined Variable $a might not be defined. |'
 					. ' Its renderer Filled stores the template where the trace does not follow it in'
 					. ' Filled::__construct(), so the variables of this template are not known completely.',
-				'plain-prepared-view.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $a might not be'
+				'plain-prepared-view.latte:1 variable.undefined Variable $a might not be'
 					. ' defined. | PlainPrepared::render() assigns it only in PlainPrepared::prepare(), which a caller may'
 					. ' run before.',
-				'prepared-view.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $a might not be defined. |'
+				'prepared-view.latte:1 variable.undefined Variable $a might not be defined. |'
 					. ' Prepared::render() assigns it only in Prepared::prepare(), which no lifecycle path of Prepared'
 					. ' calls.',
 			],
@@ -450,37 +450,37 @@ PHP);
 
 		self::assertSame(
 			[
-				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $late might not be defined. |'
+				'plain-entries.latte:1 variable.undefined Undefined variable: $nobody',
+				'plain-entries.latte:1 variable.undefined Variable $late might not be defined. |'
 					. ' PlainBase::render() assigns it only in PlainEntries::renderTwice(), which a caller may run before.',
-				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $other might not be'
+				'plain-entries.latte:1 variable.undefined Variable $other might not be'
 					. ' defined. | PlainBase::render() assigns it only in PlainEntries::fill(), which a caller may run'
 					. ' before.',
-				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $parent might not be'
+				'plain-entries.latte:1 variable.undefined Variable $parent might not be'
 					. ' defined. | PlainBase::render() assigns it only in PlainBase::fillFromParent(), which a caller may'
 					. ' run before.',
-				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $private might not be'
+				'plain-entries.latte:1 variable.undefined Variable $private might not be'
 					. ' defined. | PlainBase::render() assigns it only in PlainEntries::fill(), which a caller may run'
 					. ' before.',
-				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $sometimes might not be'
+				'plain-entries.latte:1 variable.undefined Variable $sometimes might not be'
 					. ' defined. | PlainBase::render() assigns it only conditionally in PlainBase::__construct().',
-				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $static might not be'
+				'plain-entries.latte:1 variable.undefined Variable $static might not be'
 					. ' defined. | PlainBase::render() assigns it only in PlainEntries::create(), which a caller may run'
 					. ' before.',
-				'plain-entries.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $trait might not be'
+				'plain-entries.latte:1 variable.undefined Variable $trait might not be'
 					. ' defined. | PlainBase::render() assigns it only in PlainEntries::fillFromTrait(), which a caller may'
 					. ' run before.',
-				'plain-entries.latte:1 variable.undefined Undefined variable: $nobody',
-				'plain-recreated.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $always might not be'
+				'plain-recreated.latte:1 variable.undefined Undefined variable: $nobody',
+				'plain-recreated.latte:1 variable.undefined Variable $always might not be'
 					. ' defined. | PlainBase::render() assigns it only before PlainRecreated::reset() replaces the'
 					. ' template, which a caller may run before.',
-				'plain-recreated.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $fresh might not be'
+				'plain-recreated.latte:1 variable.undefined Variable $fresh might not be'
 					. ' defined. | PlainBase::render() assigns it only in PlainRecreated::reset(), which a caller may run'
 					. ' before.',
-				'plain-recreated.latte:1 variable.undefined Undefined variable: $nobody',
-				'plain-replaced.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $always might not be'
+				'plain-replaced.latte:1 variable.undefined Variable $always might not be'
 					. ' defined. | PlainBase::render() assigns it only before PlainReplaced::setTemplate() replaces the'
 					. ' template, which a caller may run before.',
-				'plain-replaced.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $nobody might not be'
+				'plain-replaced.latte:1 variable.undefined Variable $nobody might not be'
 					. ' defined. | Its renderer PlainReplaced replaces its template with one the trace does not follow in'
 					. ' PlainReplaced::setTemplate(), so the variables of this template are not known completely.',
 			],
@@ -638,7 +638,7 @@ PHP,
 			));
 			$this->project->write('src/' . $file . '.latte', "{\$a}{\$b}\n");
 			$expected[] = in_array($class, ['ServiceLocator', 'Loose', 'Made', 'ParamTemplate'], true)
-				? $file . '.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $b might not be defined. | Its'
+				? $file . '.latte:1 variable.undefined Variable $b might not be defined. | Its'
 					. ' renderer ' . $class . ' renders a template the trace does not see created in ' . $class . '::'
 					. ($shape[1] === '' ? 'show' : '__construct') . '(), so the variables of this template are not known'
 					. ' completely.'
@@ -740,11 +740,11 @@ PHP);
 				'adopted-sometimes.latte:1 variable.undefined Undefined variable: $b',
 				'adopted-then-set.latte:1 variable.undefined Undefined variable: $b',
 				'adopted-then-set.latte:1 variable.undefined Undefined variable: $o',
-				'adopted-unrendered.latte:1 orisai.nette.latte.possiblyUndefinedVariable Variable $a might not be defined.'
-					. ' | AdoptedThenSet assigns it only elsewhere, as no lifecycle path of AdoptedThenSet renders this'
-					. ' template.',
 				'adopted-unrendered.latte:1 variable.undefined Undefined variable: $b',
 				'adopted-unrendered.latte:1 variable.undefined Undefined variable: $o',
+				'adopted-unrendered.latte:1 variable.undefined Variable $a might not be defined.'
+					. ' | AdoptedThenSet assigns it only elsewhere, as no lifecycle path of AdoptedThenSet renders this'
+					. ' template.',
 			],
 			$this->analyse(),
 		);

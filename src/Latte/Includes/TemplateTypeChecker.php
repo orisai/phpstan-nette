@@ -8,16 +8,13 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryRecordSource;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingJudge;
 use OriPhpstan\Nette\Latte\Bridge\Pairing\PairingVerdict;
-use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
-use OriPhpstan\Nette\Latte\Bridge\ScriptUnit;
 use OriPhpstan\Nette\Latte\Bridge\TemplateClassFact;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use PHPStan\DependencyInjection\Container;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_key_exists;
 use function array_keys;
-use function array_map;
 use function array_merge;
 use function basename;
 use function count;
@@ -90,9 +87,6 @@ final class TemplateTypeChecker
 	/** @var array<string, true>|null */
 	private ?array $liveTemplates = null;
 
-	/** @var array<string, string>|null */
-	private ?array $firstLinkedTemplates = null;
-
 	/** @var array<string, list<string>>|null */
 	private ?array $uncalledRenders = null;
 
@@ -146,7 +140,6 @@ final class TemplateTypeChecker
 
 		$this->conventionNameSites = $conventionNameSites;
 		$this->liveTemplates = null;
-		$this->firstLinkedTemplates = null;
 		$this->uncalledRenders = null;
 
 		// Collected data arrives in the order the workers finished in.
@@ -162,15 +155,9 @@ final class TemplateTypeChecker
 			$declarationsByPath[$declaration['path']] = $declaration;
 		}
 
-		$missingByHost = $this->missingByHost();
-
 		$findings = [];
 		foreach (array_keys($templates) as $relPath) {
 			$file = $this->universe->projectRoot() . '/' . $relPath;
-
-			foreach ($missingByHost[$relPath] ?? [] as $diagnostic) {
-				$findings[] = ['file' => $file, 'diagnostic' => $diagnostic];
-			}
 
 			$declaration = $declarationsByPath[$relPath] ?? null;
 			if ($declaration !== null) {
@@ -286,110 +273,6 @@ final class TemplateTypeChecker
 				1,
 			),
 		];
-	}
-
-	/**
-	 * The missing-template findings of every renderer, each hosted once, on the renderer's first linked template.
-	 *
-	 * @return array<string, list<Diagnostic>> host template => findings
-	 */
-	private function missingByHost(): array
-	{
-		$classNames = array_keys($this->firstLinkedTemplates());
-		sort($classNames, SORT_STRING);
-
-		$byHost = [];
-		foreach ($classNames as $className) {
-			$facts = $this->recordSource()->factsFor($className);
-
-			if (!Qualification::qualifies($facts)) {
-				continue;
-			}
-
-			foreach ($this->missingDiagnostics($className, $facts) as $diagnostic) {
-				$byHost[$this->firstLinkedTemplates()[$className]][] = $diagnostic;
-			}
-		}
-
-		return $byHost;
-	}
-
-	/**
-	 * @return list<Diagnostic>
-	 */
-	private function missingDiagnostics(string $className, PhpRenderFacts $facts): array
-	{
-		$discovery = $facts->getDiscovery();
-
-		// An opaque locator or a non-literal setView() leaves the candidate set unknown, not empty.
-		if ($discovery === null || $discovery->getOpaques() !== [] || $facts->hasOpenViewSet()) {
-			return [];
-		}
-
-		// An abstract renderer never runs; its concrete descendants report on their own.
-		$reflectionProvider = $this->reflectionProvider();
-		if (
-			!ScriptUnit::is($className)
-			&& $reflectionProvider->hasClass($className)
-			&& $reflectionProvider->getClass($className)->isAbstract()
-		) {
-			return [];
-		}
-
-		$diagnostics = [];
-		foreach ($discovery->getViewCandidates() as $view => $candidates) {
-			if (
-				$candidates === []
-				|| !self::resolvesATemplateFile($facts, (string) $view, $candidates)
-			) {
-				continue;
-			}
-
-			foreach ($candidates as $candidate) {
-				if ($candidate->exists()) {
-					continue 2;
-				}
-			}
-
-			$diagnostics[] = new Diagnostic(
-				self::MISSING_IDENTIFIER,
-				sprintf(
-					'No template file found for %s::%s (tried: %s).',
-					$className,
-					$view,
-					implode(', ', array_map(
-						static fn ($candidate): string => $candidate->getPath(),
-						$candidates,
-					)),
-				),
-				1,
-			);
-		}
-
-		return $diagnostics;
-	}
-
-	/**
-	 * Whether the view reaches the template file resolution: the renderer wrote a file for it, or a traced path sends
-	 * its template with no file set.
-	 *
-	 * @param list<CandidatePath> $candidates
-	 */
-	private static function resolvesATemplateFile(PhpRenderFacts $facts, string $view, array $candidates): bool
-	{
-		foreach ($candidates as $candidate) {
-			if ($candidate->getKind() !== CandidatePath::KIND_FORMULA) {
-				return true;
-			}
-		}
-
-		foreach ($facts->getRenderContexts() as $context) {
-			if ($context->getView() === $view && $context->isConventional()) {
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	/**
@@ -661,29 +544,6 @@ final class TemplateTypeChecker
 		}
 
 		return array_keys($classNames);
-	}
-
-	/**
-	 * @return array<string, string>
-	 */
-	private function firstLinkedTemplates(): array
-	{
-		if ($this->firstLinkedTemplates === null) {
-			$firstLinked = [];
-			foreach ($this->store->allLinkedTemplates() as $relPath) {
-				foreach ($this->store->recordsForTemplate($relPath) as $record) {
-					if (array_key_exists($record['class'], $firstLinked)) {
-						continue;
-					}
-
-					$firstLinked[$record['class']] = $relPath;
-				}
-			}
-
-			$this->firstLinkedTemplates = $firstLinked;
-		}
-
-		return $this->firstLinkedTemplates;
 	}
 
 	private function recordSource(): DiscoveryRecordSource

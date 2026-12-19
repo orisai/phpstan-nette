@@ -29,7 +29,7 @@ final class CrossClassEventHandlersInvalidationTest extends LatteInvalidationMat
 
 	private const UNDEFINED = 'grid.latte:1 :: variable.undefined :: Undefined variable: $loaded';
 
-	private const POSSIBLY = 'grid.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $loaded might not be defined. | '
+	private const POSSIBLY = 'grid.latte:1 :: variable.undefined :: Variable $loaded might not be defined. | '
 		. 'ScratchEventGrid::render() assigns it only in a handler of ScratchEventGrid::handleReload(), '
 		. 'which the event may not run.';
 

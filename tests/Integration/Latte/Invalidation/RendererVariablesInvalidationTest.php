@@ -189,7 +189,7 @@ PHP);
 
 	private static function flagFinding(): string
 	{
-		return 'templates/ScratchArticle/default.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $flag'
+		return 'templates/ScratchArticle/default.latte:2 :: variable.undefined :: Variable $flag'
 			. " might not be defined. | Action 'default' of " . self::PRESENTER . ' assigns it only conditionally in '
 			. self::PRESENTER . '::actionDefault().';
 	}

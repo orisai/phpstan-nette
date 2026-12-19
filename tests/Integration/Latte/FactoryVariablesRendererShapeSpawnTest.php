@@ -104,7 +104,7 @@ final class FactoryVariablesRendererShapeSpawnTest extends BaseTestCase
 			'%s.latte:%d %s Variable $%s might not be defined. | %s',
 			$template,
 			$line,
-			PathVariableRule::POSSIBLY_UNDEFINED,
+			PathVariableRule::UNDEFINED,
 			$name,
 			$tip,
 		);
@@ -153,7 +153,7 @@ final class FactoryVariablesRendererShapeSpawnTest extends BaseTestCase
 			foreach ($result['messages'] as $message) {
 				if (!in_array(
 					$message['identifier'],
-					[PathVariableRule::UNDEFINED, PathVariableRule::POSSIBLY_UNDEFINED],
+					[PathVariableRule::UNDEFINED, PathVariableRule::UNDEFINED],
 					true,
 				)) {
 					continue;

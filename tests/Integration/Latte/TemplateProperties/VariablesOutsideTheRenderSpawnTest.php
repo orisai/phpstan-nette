@@ -156,16 +156,16 @@ PHP,
 				'events.latte' => "{\$fromStartup + 1}{\$fromRender + 1}\n{\$fromShutdown}\n",
 			],
 			[
-				'anchored.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromHandler might not be'
+				'anchored.latte:1 :: variable.undefined :: Variable $fromHandler might not be'
 					. ' defined. | AnchoredControl::render() assigns it only in a handler of AnchoredControl::onAnchor(),'
 					. ' which the event may not run.',
-				'events.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromRender might not be'
+				'events.latte:1 :: variable.undefined :: Variable $fromRender might not be'
 					. " defined. | Action 'default' of EventsPresenter assigns it only in a handler of"
 					. ' EventsPresenter::onRender(), which the event may not run.',
-				'events.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromStartup might not be'
+				'events.latte:1 :: variable.undefined :: Variable $fromStartup might not be'
 					. " defined. | Action 'default' of EventsPresenter assigns it only in a handler of"
 					. ' EventsPresenter::onStartup(), which the event may not run.',
-				'events.latte:2 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromShutdown might not be'
+				'events.latte:2 :: variable.undefined :: Variable $fromShutdown might not be'
 					. " defined. | Action 'default' of EventsPresenter assigns it only in a handler of"
 					. ' EventsPresenter::onShutdown(), which the event may not run.',
 			],
@@ -289,17 +289,17 @@ PHP,
 				'card.latte' => "{\$decorated + 1}\n{\$fromAnything}\n",
 			],
 			[
-				'card.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $decorated might not be defined.'
+				'card.latte:1 :: variable.undefined :: Variable $decorated might not be defined.'
 					. ' | It is assigned on a template of BaseCardControl in {dir}/CardDecorator.php:15, outside the render'
 					. ' paths the analysis follows.',
 				'card.latte:2 :: variable.undefined :: Undefined variable: $fromAnything',
-				'child.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromFactory might not be'
+				'child.latte:1 :: variable.undefined :: Variable $fromFactory might not be'
 					. ' defined. | It is assigned on a template of ChildControl in {dir}/HostPresenter.php:20, outside the'
 					. ' render paths the analysis follows.',
 				'child.latte:2 :: variable.undefined :: Undefined variable: $typo',
 				'child.latte:3 :: variable.undefined :: Undefined variable: $fromOwn',
 				'child.latte:4 :: variable.undefined :: Undefined variable: $onSibling',
-				'sibling.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $onSibling might not be'
+				'sibling.latte:1 :: variable.undefined :: Variable $onSibling might not be'
 					. ' defined. | It is assigned on a template of SiblingControl in {dir}/HostPresenter.php:37, outside the'
 					. ' render paths the analysis follows.',
 				'typo.latte:1 :: variable.undefined :: Undefined variable: $tpyo',

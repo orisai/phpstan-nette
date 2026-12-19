@@ -19,7 +19,7 @@ final class OutsideTemplateWritesInvalidationTest extends LatteInvalidationMatri
 	{
 		$undefined = 'child.latte:1 :: variable.undefined :: Undefined variable: $fromFactory';
 		$possibly = static fn (InvalidationScenario $scenario): array => [
-			'child.latte:1 :: orisai.nette.latte.possiblyUndefinedVariable :: Variable $fromFactory might not be defined.'
+			'child.latte:1 :: variable.undefined :: Variable $fromFactory might not be defined.'
 				. ' | It is assigned on a template of ' . self::CHILD . ' in '
 				. $scenario->projectRelative(
 					self::HOST . '.php',
