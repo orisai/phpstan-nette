@@ -1053,7 +1053,7 @@ extension will not interpret — beyond a single static `return` — so it must 
 | `vendor-two-candidate` | `<dir>/templates/<Presenter>/<view>.latte`, then `<dir>/templates/<Presenter>.<view>.latte` (the vendor `formatTemplateFiles()`, `<dir>` ascending once when the class's own directory has no `templates/`; from nette/application 3.2.3, `<dir>/<view>.latte` when its parent has none either) |
 | `vendor-layout-walk` | the vendor `formatLayoutTemplateFiles()` ascent: `<dir>/templates/<Presenter>/@layout.latte`, `<dir>/templates/<Presenter>.@layout.latte`, then `templates/@layout.latte` at each level upwards, one per module part; from 3.2.3 with no `templates/` in reach, `<dir>/@layout.latte` and `@layout.latte` upwards |
 | `samedir-single` | `<dir>/<Presenter>.<view>.latte` |
-| `dirname-lcfirst` | `<dir>/<lcfirst class name>.latte` |
+| `dirname-lcfirst` | `<dir>/<lcfirst class name>.latte`; with a `nameProperty` holding a non-empty string, `<dir>/<lcfirst of it>.latte` |
 | `dirname-templates-lcfirst` | `<dir>/templates/<lcfirst class name>.latte` |
 | `dirname-templates-lcfirst-fallback` | the above, plus one fixed `is_file`-gated shared fallback (`sharedFallback`: the derived path when it exists, else the shared file, else the derived path) |
 | `dirname-property-lcfirst` | `<dir>/<nameProperty default>.latte`; when the default is `null`, `<dir>/<lcfirst directory basename>.latte` — the derived half names the directory, not the class |
@@ -1062,7 +1062,9 @@ extension will not interpret — beyond a single static `return` — so it must 
   using class as declaring class, so the resolver re-attributes it by file — the key of a trait-declared locator is
   the trait's FQCN. Recognition looks only at the resolved method; a dead overridden ancestor body never contributes.
 - `sharedFallback` (DI-escaped `'@@grid.latte'` for a leading `@`) belongs only to the fallback formula,
-  `nameProperty` only (and required) to `dirname-property-lcfirst`; a key on another formula, an unknown formula or a
+  `nameProperty` only to `dirname-property-lcfirst` (required) and `dirname-lcfirst` (optional), read off the entry
+  class as its default or the string literal its constructor assigns in its own statements (another value there is
+  opaque); a key on another formula, an unknown formula or a
   formula on the wrong axis is an opaque entry, never guessed. An unassigned override is opaque; the diagnostic names
   the declaring class to put in the config.
 - **A convention method whose body is a single static `return <path>;` needs no formula**: the string-literal/
@@ -1318,9 +1320,9 @@ guide; the rules:
   else on the class): every candidate missing for a view reaching file resolution — a `setFile` no certain
   `unsentTemplateSetup` covers, or a traced path sending the view's template with no file set; an action or render
   method redirecting or sending another response on every path sends none. Views sharing one tried list (a file set
-  for every view) are one finding on the class; a view `viewMissing` or `actionMissing` names is not repeated. Opaque
-  discovery, an open view set, abstract renderers and a renderer none of whose view or layout candidates exists skip
-  (`LatteDiscoveryRule::missingViews()`).
+  for every view) are one finding on the class; a view `viewMissing` or `actionMissing` names is not repeated. A render
+  entered only by a protected or private method of an ancestor is no path: nothing outside calls it and the class does
+  not. Opaque discovery, an open view set and abstract renderers skip (`LatteDiscoveryRule::missingViews()`).
 - **`templateTypeRequired`** (template side, opt-in, default off): a linked template without `{templateType}` whose
   renderer pairs the default class — a migration nudge, not a defect.
 - **`orphanTemplate`** (template side, advisory, never auto-fixable): a reachability fixpoint over the template graph —
@@ -2475,7 +2477,7 @@ properties*); otherwise the gap stays.
   (`fileDiscoveryOpaque`) and close the per-view checks of their class.
 - **Layout discovery models the vendor walk only**: an override of `formatLayoutTemplateFiles()` needs
   `vendor-layout-walk` assigned or its layout channel is opaque.
-- **`templateMissing` cannot fire for a renderer without any existing template.** A control whose only candidate is
-  missing reports nothing: its first real cases are a concrete base control nothing instantiates and a container
-  control nothing renders, and telling them from a used class needs effectively-abstract detection, dead-code
-  territory left to shipmonk/dead-code-detector. A silent miss ranks better than a false positive on correct code.
+- **`templateMissing` fires for a concrete renderer nothing creates or renders.** A concrete base control deriving
+  a template that does not exist, and a container control with an inherited public `render()` nothing calls, are
+  reported: telling them from a used class needs effectively-abstract detection, dead-code territory left to
+  shipmonk/dead-code-detector. A base class is to be declared `abstract`.

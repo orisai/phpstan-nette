@@ -32,6 +32,9 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryInheritedBase
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryInheritedChildPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryInheritedParentPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLayoutsPresenter;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyComputedControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyConstructedControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyNamedControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLegacyPathControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryLocatorPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryMethodlessPresenter;
@@ -74,6 +77,10 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 	use VersionGroupGate;
 
 	private const MappingLoaderFile = __DIR__ . '/../Fixtures/presenter-mapping-container-loader.php';
+
+	private const NamedLegacyFormulas = [
+		FixtureLegacyPathControlBase::class => ['formula' => 'dirname-lcfirst', 'nameProperty' => 'file'],
+	];
 
 	private const AssignedFormulas = [
 		FixturePresenterTemplateLocator::class => 'samedir-single',
@@ -229,6 +236,43 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 		);
 		self::assertSame([], $discovery->getLayoutCandidates());
 		self::assertSame([], $discovery->getOpaques());
+	}
+
+	/**
+	 * @dataProvider provideNamedByTheProperty
+	 */
+	public function testDirnameLcfirstNamesTheTemplateByItsNameProperty(string $class, string $path): void
+	{
+		$discovery = $this->discoveryFor($class, self::MappingLoaderFile, self::NamedLegacyFormulas);
+
+		self::assertSame(
+			[[$path, false, true, CandidatePath::KIND_CONVENTION]],
+			self::tuples($discovery->getViewCandidates()['']),
+		);
+		self::assertSame([], $discovery->getOpaques());
+	}
+
+	/**
+	 * @return iterable<string, array{string, string}>
+	 */
+	public static function provideNamedByTheProperty(): iterable
+	{
+		yield 'no default: the class name' => [DiscoveryLegacyPathControl::class, 'App/discoveryLegacyPathControl.latte'];
+		yield 'the default of the rendered class' => [DiscoveryLegacyNamedControl::class, 'App/shared.latte'];
+		yield 'a literal the constructor assigns' => [DiscoveryLegacyConstructedControl::class, 'App/built.latte'];
+	}
+
+	public function testANamePropertyTheConstructorAssignsNoLiteralYieldsOpaque(): void
+	{
+		$discovery = $this->discoveryFor(
+			DiscoveryLegacyComputedControl::class,
+			self::MappingLoaderFile,
+			self::NamedLegacyFormulas,
+		);
+
+		self::assertSame(['' => []], $discovery->getViewCandidates());
+		self::assertCount(1, $discovery->getOpaques());
+		self::assertStringContainsString('no string literal in the constructor', $discovery->getOpaques()[0]['reason']);
 	}
 
 	public function testDirnameTemplatesLcfirstConventionOnControlDescendant(): void
@@ -1157,7 +1201,7 @@ final class DiscoveryResolverTest extends PHPStanTestCase
 			new MethodSummaries($parser),
 			[$appRoot],
 			new TemplateFactoryDefaultResolver(null),
-			new DiscoveryResolver($mappingLoaderFile, $formulas, self::fixturesRoot()),
+			new DiscoveryResolver($mappingLoaderFile, $formulas, self::fixturesRoot(), null, $parser),
 			ScopeValueTypers::create(self::getContainer()),
 		);
 	}

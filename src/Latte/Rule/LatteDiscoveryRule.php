@@ -27,6 +27,7 @@ use function array_map;
 use function array_values;
 use function count;
 use function implode;
+use function preg_match;
 use function sprintf;
 use function strpos;
 
@@ -160,7 +161,7 @@ final class LatteDiscoveryRule implements Rule
 						->build();
 				}
 
-				foreach (self::missingViews($facts, $discovery, $written) as $tried => $views) {
+				foreach (self::missingViews($classReflection, $facts, $discovery, $written) as $tried => $views) {
 					$view = count($views) === 1 && $views[0] !== '' ? $views[0] : null;
 					$errors[] = RuleErrorBuilder::message(sprintf(
 						'No template file found for %s (tried: %s).',
@@ -353,17 +354,18 @@ final class LatteDiscoveryRule implements Rule
 	}
 
 	/**
-	 * Views of a renderer with a template that reach the template file resolution with every candidate missing.
+	 * Views a traced path renders with every candidate of their template file missing.
 	 *
 	 * @param array<string, true> $written views a setView() or changeAction() finding covers
 	 * @return array<string, list<string>> tried paths => views
 	 */
-	private static function missingViews(PhpRenderFacts $facts, DiscoveryFact $discovery, array $written): array
+	private static function missingViews(
+		ClassReflection $class,
+		PhpRenderFacts $facts,
+		DiscoveryFact $discovery,
+		array $written
+	): array
 	{
-		if (!self::hasATemplate($discovery)) {
-			return [];
-		}
-
 		$unsent = [];
 		foreach ($facts->getUnsentSetups() as $setup) {
 			if ($setup['kind'] === 'setFile' && $setup['certainty'] === Certainty::HAPPENS) {
@@ -380,18 +382,23 @@ final class LatteDiscoveryRule implements Rule
 				continue;
 			}
 
-			$resolves = false;
+			$fileSet = false;
 			foreach ($candidates as $candidate) {
 				if ($candidate->exists()) {
 					continue 2;
 				}
 
-				$resolves = $resolves
+				$fileSet = $fileSet
 					|| ($candidate->getKind() !== CandidatePath::KIND_FORMULA && !isset($unsent[$view]));
 			}
 
+			$resolves = false;
 			foreach ($facts->getRenderContexts() as $context) {
-				$resolves = $resolves || ($context->getView() === $view && $context->isConventional());
+				if (self::entersByAnInheritedNonPublicMethod($class, $context->getLabel())) {
+					continue;
+				}
+
+				$resolves = $resolves || $fileSet || ($context->getView() === $view && $context->isConventional());
 			}
 
 			if ($resolves) {
@@ -406,25 +413,21 @@ final class LatteDiscoveryRule implements Rule
 	}
 
 	/**
-	 * Whether a view or layout candidate of the renderer exists: one with none may be a base class or a container
-	 * nothing renders.
+	 * Whether the render is entered by a protected or private method of an ancestor: nothing outside may call it and
+	 * the class does not.
 	 */
-	private static function hasATemplate(DiscoveryFact $discovery): bool
+	private static function entersByAnInheritedNonPublicMethod(ClassReflection $class, string $label): bool
 	{
-		$candidates = $discovery->getLayoutCandidates();
-		foreach ($discovery->getViewCandidates() as $ofView) {
-			foreach ($ofView as $candidate) {
-				$candidates[] = $candidate;
-			}
+		if (preg_match('~^(?<class>[\\w\\\\]+)::(?<method>\\w+)\\(\\)$~', $label, $match) !== 1) {
+			return false;
 		}
 
-		foreach ($candidates as $candidate) {
-			if ($candidate->exists()) {
-				return true;
-			}
+		$native = $class->getNativeReflection();
+		if ($match['class'] === $class->getName() || !$native->hasMethod($match['method'])) {
+			return false;
 		}
 
-		return false;
+		return !$native->getMethod($match['method'])->isPublic();
 	}
 
 	/**

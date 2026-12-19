@@ -22,6 +22,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryDynamicReturn
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryUnassignedPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryUnmappedAbstractRenderer;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\DiscoveryUnmappedEndpoint;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixtureLegacyPathControlBase;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\FixturePresenterTemplateLocator;
 use function is_dir;
 use function realpath;
@@ -43,6 +44,7 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 	private const EdgesMappingLoaderFile = __DIR__ . '/../Bridge/Fixtures/edges-mapping-container-loader.php';
 
 	private const AssignedFormulas = [
+		FixtureLegacyPathControlBase::class => 'dirname-lcfirst',
 		FixturePresenterTemplateLocator::class => 'samedir-single',
 	];
 
@@ -289,6 +291,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 			[self::FixtureDir . '/ConstructorViewPresenter.php'],
 			[
 				[
+					'No template file found for Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\ConstructorViewPresenter (tried: App/constructor-view.latte).',
+					11,
+				],
+				[
 					'Call to setView() has no effect at this point of the presenter lifecycle.',
 					17,
 					'The request sets the action and the view after the constructor and the inject methods run.',
@@ -344,6 +350,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 				"Every path of action 'export' running it redirects or sends another response.",
 			],
 			[
+				'No template file found for Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnsentSetupPresenter::leave (tried: App/templates/UnsentSetup/leave.latte, App/templates/UnsentSetup.leave.latte).',
+				38,
+			],
+			[
 				'Template variable $leaving is assigned on paths that send no template.',
 				41,
 				"Every path of action 'leave' running it redirects or sends another response.",
@@ -352,6 +362,10 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 				'Template variable $other might be assigned on paths that send no template.',
 				56,
 				"Every path of action 'other' running it redirects or sends a response, which may not be this template.",
+			],
+			[
+				'No template file found for Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\UnsentSetupPresenter::shown (tried: App/templates/UnsentSetup/shown.latte, App/templates/UnsentSetup.shown.latte).',
+				60,
 			],
 			[
 				'Template variable $prepared is assigned on paths that send no template.',
@@ -395,10 +409,18 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		self::assertTrue($errors[0]->canBeIgnored(), 'ineffective mutations must stay baselineable');
 	}
 
-	/** setFile has no too-late window in a full render, so a shutdown-phase setFile is effective and silent. */
-	public function testEffectiveMutationsIncludingAShutdownSetFileAreSilent(): void
+	/**
+	 * setFile has no too-late window in a full render, so a shutdown-phase setFile is effective; files set for every
+	 * view are reported missing once, on the class.
+	 */
+	public function testEffectiveMutationsIncludingAShutdownSetFileAreNoIneffectiveMutation(): void
 	{
-		$this->analyse([self::FixtureDir . '/SetFilePhasePresenter.php'], []);
+		$this->analyse([self::FixtureDir . '/SetFilePhasePresenter.php'], [
+			[
+				'No template file found for Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SetFilePhasePresenter (tried: App/phase-before.latte, App/phase-shutdown.latte).',
+				8,
+			],
+		]);
 	}
 
 	/**
@@ -427,10 +449,26 @@ final class LatteDiscoveryRuleTest extends RuleTestCase
 		]);
 	}
 
-	/** A renderer none of whose view or layout candidates exists may be a base class or a container nothing renders. */
-	public function testARendererWithoutAnyTemplateIsNeverReportedMissing(): void
+	/** A renderer none of whose templates exists is reported as any other. */
+	public function testARendererWithoutAnyTemplateIsReportedMissing(): void
 	{
-		$this->analyse([self::FixtureDir . '/SubModule/DiscoveryDeepPresenter.php'], []);
+		$this->analyse([self::FixtureDir . '/SubModule/DiscoveryDeepPresenter.php'], [
+			[
+				'No template file found for Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\SubModule\\DiscoveryDeepPresenter::detail (tried: App/templates/DiscoveryDeep/detail.latte, App/templates/DiscoveryDeep.detail.latte).',
+				10,
+			],
+		]);
+	}
+
+	/** Nothing outside calls a protected method; the class declaring it is reported, a descendant not calling it is not. */
+	public function testARenderEnteredByAnInheritedNonPublicMethodIsNeverReportedMissing(): void
+	{
+		$this->analyse([self::FixtureDir . '/DiscoveryLegacyUnrenderedControl.php'], []);
+		$errors = $this->gatherAnalyserErrors([self::FixtureDir . '/DiscoveryLegacyProtectedRenderControl.php']);
+
+		self::assertCount(1, $errors);
+		self::assertSame(TemplateTypeChecker::MISSING_IDENTIFIER, $errors[0]->getIdentifier());
+		self::assertSame(5, $errors[0]->getLine());
 	}
 
 	public function testAnActionRespondingOnEveryPathIsNeverReportedMissing(): void

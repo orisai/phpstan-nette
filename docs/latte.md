@@ -319,12 +319,12 @@ For a presenter `app/Ui/Admin/UserPresenter.php` (view `edit`) and a control `ap
 | `vendor-two-candidate` | `<dir>/templates/<Presenter>/<view>.latte`, then `<dir>/templates/<Presenter>.<view>.latte`; `<dir>` one level up without `templates/`; with neither, `<dir>/<view>.latte` (nette/application 3.2.3+) | `app/Ui/Admin/templates/User/edit.latte` |
 | `vendor-layout-walk` | `@layout.latte` and every literal `setLayout()`: `<dir>/templates/<Presenter>/@layout.latte`, `<dir>/templates/<Presenter>.@layout.latte`, then `templates/@layout.latte` upwards; without `templates/`, `<dir>/@layout.latte` upwards (3.2.3+) | `app/Ui/Admin/templates/User/@layout.latte` |
 | `samedir-single` | `<dir>/<Presenter>.<view>.latte` | `app/Ui/Admin/User.edit.latte` |
-| `dirname-lcfirst` | `<dir>/<lcfirst class name>.latte` | `app/Ui/userGrid.latte` |
+| `dirname-lcfirst` | `<dir>/<lcfirst class name>.latte`; with `nameProperty`, the lcfirst string that property holds instead, when it holds one | `app/Ui/userGrid.latte` |
 | `dirname-templates-lcfirst` | `<dir>/templates/<lcfirst class name>.latte` | `app/Ui/templates/userGrid.latte` |
 | `dirname-templates-lcfirst-fallback` | as above, or `<declaring dir>/templates/<sharedFallback>` when that does not exist | `app/Ui/templates/@grid.latte` |
 | `dirname-property-lcfirst` | `<dir>/<default of the nameProperty property>.latte`; for `null`, `<dir>/<lcfirst directory name>.latte` | `app/Ui/default.latte` |
 
-A leading `@` in a value is written `@@`. `nameProperty` is read from the rendered class. A method whose whole body is
+A leading `@` in a value is written `@@`. `nameProperty` is read from the rendered class: its default, or the string literal its constructor assigns. A method whose whole body is
 `return <path>;` with a static path (literals, `__DIR__`, concatenation) needs no formula. An override without either is
 `orisai.nette.latte.fileDiscoveryOpaque` and never guessed (an abstract method is not reported, its implementations
 are).
@@ -475,8 +475,8 @@ factory, and a name some renderers lack is reported:
   factory's template class gets no factory variables. A `templateClass` configured in the `latte:` section is not known
   without `templateFactoryContainerLoader`.
 - In a `{templateType}` property's `@var`, type aliases are not resolved and only the first line is read.
-- `templateMissing` is not reported for a renderer none of whose templates exists; `unsentTemplateSetup` not for a
-  write in a trait.
+- `templateMissing` is reported for a concrete class nothing creates too: declare a base class `abstract`.
+  `unsentTemplateSetup` is not reported for a write in a trait.
 - Sandbox policies are not modelled. A `#[TemplateVariable]` property counts as present even when never initialized.
 - On Latte 3 an unknown tag is paired when its closing tag (or any `{/}`) appears anywhere; `{else}` and similar inside
   it pass through unanalysed. Latte 2's `$iterations` counters stay where `$iterations` is read anywhere.

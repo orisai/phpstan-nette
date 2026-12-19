@@ -20,7 +20,7 @@ use const SORT_STRING;
 
 /**
  * The template paths of every known discovery formula, mirrored from its origin, with the runtime-only inputs at their
- * static defaults (the resolved view, the default layout, no `$this->file` override).
+ * static defaults (the resolved view, the default layout, the name property at its declared default).
  */
 final class FormulaVocabulary
 {
@@ -48,6 +48,11 @@ final class FormulaVocabulary
 		self::DIRNAME_LCFIRST,
 		self::DIRNAME_TEMPLATES_LCFIRST,
 		self::DIRNAME_TEMPLATES_LCFIRST_FALLBACK,
+		self::DIRNAME_PROPERTY_LCFIRST,
+	];
+
+	public const NAME_PROPERTY_FORMULAS = [
+		self::DIRNAME_LCFIRST,
 		self::DIRNAME_PROPERTY_LCFIRST,
 	];
 

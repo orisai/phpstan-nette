@@ -12,6 +12,17 @@ use OriPhpstan\Nette\Latte\Bridge\MutationFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
+use PhpParser\Node;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Expression;
+use PhpParser\NodeFinder;
+use PHPStan\Parser\Parser;
+use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionClass;
 use ReflectionProperty;
@@ -61,6 +72,8 @@ final class DiscoveryResolver
 
 	private ?BootstrapFilesLoader $bootstrapFilesLoader;
 
+	private ?Parser $parser;
+
 	/** @var array<string, string|array<string, string>> */
 	private array $formulas;
 
@@ -78,9 +91,11 @@ final class DiscoveryResolver
 		?string $containerLoaderFile,
 		array $formulas,
 		string $projectRootPath,
-		?BootstrapFilesLoader $bootstrapFilesLoader = null
+		?BootstrapFilesLoader $bootstrapFilesLoader = null,
+		?Parser $parser = null
 	)
 	{
+		$this->parser = $parser;
 		$this->containerLoaderFile = $containerLoaderFile;
 		$this->formulas = $formulas;
 		$this->bootstrapFilesLoader = $bootstrapFilesLoader;
@@ -643,7 +658,7 @@ final class DiscoveryResolver
 
 		if (
 			$assignment['nameProperty'] !== null
-			&& $assigned !== FormulaVocabulary::DIRNAME_PROPERTY_LCFIRST
+			&& !in_array($assigned, FormulaVocabulary::NAME_PROPERTY_FORMULAS, true)
 		) {
 			$opaques[] = [
 				'reason' => "formula $assigned assigned to $identity does not take a nameProperty",
@@ -744,7 +759,7 @@ final class DiscoveryResolver
 		}
 
 		$nameProperty = $assignment['nameProperty'];
-		if ($nameProperty !== null && $assigned !== FormulaVocabulary::DIRNAME_PROPERTY_LCFIRST) {
+		if ($nameProperty !== null && !in_array($assigned, FormulaVocabulary::NAME_PROPERTY_FORMULAS, true)) {
 			$opaques[] = [
 				'reason' => "formula $assigned assigned to $identity does not take a nameProperty",
 				'line' => $line,
@@ -800,16 +815,16 @@ final class DiscoveryResolver
 			];
 		}
 
-		if ($assigned === FormulaVocabulary::DIRNAME_PROPERTY_LCFIRST) {
-			if ($nameProperty === null) {
-				$opaques[] = [
-					'reason' => "formula $assigned assigned to $identity requires a nameProperty",
-					'line' => $line,
-				];
+		if ($assigned === FormulaVocabulary::DIRNAME_PROPERTY_LCFIRST && $nameProperty === null) {
+			$opaques[] = [
+				'reason' => "formula $assigned assigned to $identity requires a nameProperty",
+				'line' => $line,
+			];
 
-				return $none;
-			}
+			return $none;
+		}
 
+		if ($nameProperty !== null) {
 			// Off the entry class: a subclass overriding the default while inheriting the method names its own template.
 			$native = $entryClass->getNativeReflection();
 			if (!$native->hasProperty($nameProperty)) {
@@ -845,10 +860,28 @@ final class DiscoveryResolver
 				return $none;
 			}
 
-			return [
-				'path' => FormulaVocabulary::conventionPropertyCandidate($classFile, $name),
-				'fallbackPath' => null,
-			];
+			if ($assigned === FormulaVocabulary::DIRNAME_PROPERTY_LCFIRST) {
+				return [
+					'path' => FormulaVocabulary::conventionPropertyCandidate($classFile, $name),
+					'fallbackPath' => null,
+				];
+			}
+
+			$inConstructor = $this->constructorName($entryClass, $nameProperty);
+			if ($inConstructor === false) {
+				$opaques[] = [
+					'reason' => "name property $nameProperty on " . $entryClass->getName()
+						. ' is assigned a value that is no string literal in the constructor',
+					'line' => $line,
+				];
+
+				return $none;
+			}
+
+			$name = $inConstructor ?? $name;
+			if ($name !== null && $name !== '') {
+				$shortName = $name;
+			}
 		}
 
 		/** @var FormulaVocabulary::DIRNAME_LCFIRST|FormulaVocabulary::DIRNAME_TEMPLATES_LCFIRST $assigned */
@@ -856,6 +889,58 @@ final class DiscoveryResolver
 			'path' => FormulaVocabulary::conventionCandidate($assigned, $classFile, $shortName),
 			'fallbackPath' => null,
 		];
+	}
+
+	/**
+	 * The string literal the constructor assigns to the property in its own statements.
+	 *
+	 * @return string|false|null false for an assignment of another value, null for none
+	 */
+	private function constructorName(ClassReflection $class, string $property)
+	{
+		$constructor = $class->getNativeReflection()->getConstructor();
+		$file = $constructor === null ? false : $constructor->getFileName();
+		if ($this->parser === null || $constructor === null || $file === false) {
+			return null;
+		}
+
+		try {
+			$nodes = $this->parser->parseFile($file);
+		} catch (ParserErrorsException $exception) {
+			return null;
+		}
+
+		$line = $constructor->getStartLine();
+		$method = (new NodeFinder())->findFirst(
+			$nodes,
+			static fn (Node $node): bool => $node instanceof ClassMethod
+				&& $node->name->toLowerString() === '__construct'
+				&& $node->getStartLine() === $line,
+		);
+
+		$name = null;
+		foreach ($method instanceof ClassMethod ? $method->stmts ?? [] : [] as $statement) {
+			if (
+				!$statement instanceof Expression
+				|| !$statement->expr instanceof Assign
+				|| !$statement->expr->var instanceof PropertyFetch
+				|| !$statement->expr->var->var instanceof Variable
+				|| $statement->expr->var->var->name !== 'this'
+				|| !$statement->expr->var->name instanceof Identifier
+				|| $statement->expr->var->name->name !== $property
+			) {
+				continue;
+			}
+
+			$value = $statement->expr->expr;
+			if (!$value instanceof String_) {
+				return false;
+			}
+
+			$name = $value->value;
+		}
+
+		return $name;
 	}
 
 	/**

@@ -451,6 +451,7 @@ services:
 			formulas: @orisai.nette.configuration::get(latte.discovery.formulas)
 			projectRootPath: %currentWorkingDirectory%
 			bootstrapFilesLoader: @orisai.trace.bootstrapFilesLoader
+			parser: @orisai.trace.sharedRichParser
 		autowired: false
 
 	# Per-class render-fact extraction (SP1); template values are typed by latteScopeValueTyper. reflectionProvider is
