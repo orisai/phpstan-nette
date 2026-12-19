@@ -2,7 +2,6 @@
 
 namespace OriPhpstan\Nette\Latte\Rule;
 
-use OriPhpstan\Nette\Latte\FixSupport;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Postprocess\FilterRewriter;
 use OriPhpstan\Nette\Latte\TemplatePath;
@@ -66,7 +65,7 @@ final class LatteProvenanceTipRule implements Rule
 			return $errors;
 		}
 
-		if (FixSupport::supportsFixes($scope)) {
+		if (!TemplatePath::is($scope->getFile())) {
 			foreach ($errors as $i => $error) {
 				if (self::fixReachesTemplate($error)) {
 					$errors[$i] = self::rebuild($error, null, $scope);
@@ -164,7 +163,7 @@ final class LatteProvenanceTipRule implements Rule
 	}
 
 	/**
-	 * The error without its fix, which a template cannot take (several PHPStan core rules do not consult FixSupport),
+	 * The error without its fix, which a template cannot take,
 	 * and with the tip appended; the error itself where there is neither.
 	 */
 	private static function rebuild(

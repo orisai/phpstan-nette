@@ -8,7 +8,6 @@ use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
-use OriPhpstan\Nette\Latte\FixSupport;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use OriPhpstan\Nette\Latte\TemplatePath;
@@ -213,11 +212,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 				$read->getVariable(),
 				$line,
 				$partials,
-				FixSupport::supportsFixes($scope) ? null : LatteProvenanceTipRule::tipOf(
-					$node,
-					$scope,
-					$this->edges,
-				),
+				LatteProvenanceTipRule::tipOf($node, $scope, $this->edges),
 				$caught,
 			]);
 

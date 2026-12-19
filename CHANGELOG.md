@@ -449,8 +449,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   renders, with a missing located file reported
 - Latte: debugging functions `dumpLatteIncluders()`, `dumpLatteVarOrigin()`, `dumpLatteCustoms()`,
   `dumpLatteRenderFacts()`, `dumpLattePairing()`, `dumpLatteDiscovery()`
-- Latte: fixes of any rule aimed at template code are dropped (`FixSupport::supportsFixes()` for your own rules), and
-  variables Latte binds by itself are hidden from PHPStan's unused-variable rules
+- Latte: fixes of any rule aimed at template code are dropped, and variables Latte binds by itself are hidden from
+  PHPStan's unused-variable rules
 - Bridges: `{form}` types `$form` with its shape and `{input}`, `{label}`, `n:name` and `{formContainer}` their
   control; unknown controls and forms, containers used as controls and the reverse (each typed as an error exactly
   where reported, so PHPStan adds nothing beside the finding), and labels of label-less controls

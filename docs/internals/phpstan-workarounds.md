@@ -334,8 +334,7 @@ oracle at every step; B diverges from the include edit on, and of the tests only
   `orisai.nette.latte.enabled`); the error itself stays. Testing the scope file alone leaves a `CollectedDataNode`
   rule's error reported in a template, or a fix a PHP-scope rule aims at a template, unstripped
   (`LatteFixStrippingCollectedDataTest`, `LatteFixStrippingCrossFileTest`). It returns early when the inner rule
-  returned no error. `FixSupport::supportsFixes()` is the scope test for rules that want to skip building a fix. See
-  the user guide's rules with fixes.
+  returned no error. See the user guide's rules with fixes.
 - **Because.** A rule's error carries `NodeFix{node, callback, file}`s (`RuleErrorBuilder::fixNode()`/`removeNode()`,
   the non-API `FixableNodeRuleError`). `RuleErrorTransformer::transform()` gets the analysed file's nodes from
   `FileAnalyser`'s `defaultAnalysisParser` (for a template, the compiled AST; `AnalyserResultFinalizer` passes none for
@@ -741,7 +740,7 @@ Ordered by value to this library.
 | 1 | Analyse provider-supplied statements in a borrowing scope with origin-file errors (or a post-collect re-analysis pass) | the narrowing store and its multi-run lifecycle, `narrowingStoreChanged`, the slice dependencies, `LatteReflectionCacheBypass` |
 | 2 | A supported source-file-kind seam (parser + class locator + cache identity, a parser-level simplified-AST query for `FileTypeMapper`); discussed in phpstan/phpstan#15444 (file-content provider, provider-declared cache inputs, virtual files mapped to source lines) | the four service replacements and their hand-copied definitions, `RichAttributeDecorator`, `SimplifiedAstNameScopeCache`, most `phpstanApi.*` ignores |
 | 3 | A non-deprecated pre-analysis hook, run once in the main process after `bootstrapFiles`, before `restore()` | the meta extensions, `BootstrapFilesLoader`, `PhpstanRuntimeStubs` |
-| 4 | A per-file fix veto (`FixableFileExtension`), consulted before the file is re-parsed | `FixSupport`, the fix-stripping registry and rule |
+| 4 | A per-file fix veto (`FixableFileExtension`), consulted before the file is re-parsed | the fix-stripping registry and rule |
 | 5 | A `DependencyTracker` for parsers | `LatteDependencyRule` |
 | 6 | Offset narrowing that asks `offsetGet()` return type extensions | `ComponentAccessTypeResolver::offsetGetType()`, the `??` limitation |
 | 7 | A volatile marker for `CollectedDataNode` rules | `RerunValueExtension`, the class values computed after the rerun rules |

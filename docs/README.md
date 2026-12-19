@@ -433,8 +433,7 @@ A resolver is trusted: a variable it leaves out that the included code touches g
 ### Rules with fixes
 
 Code analysed from a `.latte` file has no source to rewrite: fixes on template code, on an error reported in a
-`.latte` file or on a fixed node naming one are dropped, the error stays. Skip building them with
-`OriPhpstan\Nette\Latte\FixSupport::supportsFixes($scope)`.
+`.latte` file or on a fixed node naming one are dropped, the error stays. Your own rules need nothing for it.
 
 ## For maintainers
 

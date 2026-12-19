@@ -22,8 +22,8 @@ does a container hold a child of a name. Everything is switched by `orisai.nette
 - `FormsCodeVersion` digests `src/Component/Model/` and `src/Component/Shape/` with `src/Forms/`, and
   `LatteCodeVersion` salts `src/Component/Shape/`, so an edit there rotates the Forms shape cache and the Latte
   analysis cache (`CodeVersionSaltReachTest` derives which areas each salt must cover).
-- Code outside the library reads three things: `FixSupport` (`src/Latte/`, the only public helper) and the node
-  attribute constants of `OriPhpstan\Nette\Component\NullComparisonParentVisitor` and
+- Code outside the library reads the node attribute constants of
+  `OriPhpstan\Nette\Component\NullComparisonParentVisitor` and
   `OriPhpstan\Nette\Component\StatementExpressionVisitor`, which a consuming application's own rules may read. Treat
   those constants as an internal contract: renaming one breaks such a rule without any error in this library.
 
