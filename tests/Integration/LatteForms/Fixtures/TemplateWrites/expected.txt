@@ -1,0 +1,4 @@
+WritesControl.latte:2 Form field 'count' (~IntInput) accepts int|null, string given.
+WritesControl.latte:4 Form field 'go' (Nette\Forms\Controls\Button) reads int back as written, which its read type does not allow.
+WritesControl.latte:5 Form field 'count' (~IntInput) accepts int|null, string given.
+WritesControl.latte:5 Form field 'go' (Nette\Forms\Controls\Button) reads true back as written, which its read type does not allow.
