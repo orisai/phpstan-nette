@@ -152,9 +152,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   what the head assigned (`$this->params` is set to the head's variables before the layout renders); a certain wrong
   finding, also for a template declaring `{parameters}` — start from `DeclarationInjector::applyBlockParams()` and the
   extender's `TemplateFacts::getTopLevelVars()`.
-- **A default of `{parameters}` is no default for the include contract** — `{parameters string $q = 'a'}` included
-  without `q` reports `includeMissingVariable` "has no default"; `IncludeContractChecker::defaultNamesFor()` reads only
-  the top-level `{default}`s — add the parameters with an explicit default.
 - **A layout above a template declaring `{parameters}` joins its renderers' variables** — the edge gives it only the
   parameters and the head's locals, but `RendererVariables` still reaches it through the template's renderers, so a
   layout reading a renderer's variable misses the finding (latte.md, known limitations) — drop the renderers' layer

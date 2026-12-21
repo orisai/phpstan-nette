@@ -640,11 +640,19 @@ final class IncludeContractChecker
 	}
 
 	/**
-	 * @return list<string> the names of the top-level `{default}`s, as a nested one does not guarantee the variable
+	 * @return list<string> the names of the top-level `{default}`s, as a nested one does not guarantee the variable, and
+	 *   of the `{parameters}` with a default
 	 */
 	private function defaultNamesFor(string $absoluteFile): array
 	{
-		return $this->index->factsFor($absoluteFile)->getTopLevelDefaults();
+		$names = $this->index->factsFor($absoluteFile)->getTopLevelDefaults();
+		foreach ($this->index->declarationsFor($absoluteFile)->getParameters() ?? [] as [, $name, $default]) {
+			if ($default !== null) {
+				$names[] = $name;
+			}
+		}
+
+		return $names;
 	}
 
 	/**

@@ -119,6 +119,21 @@ final class ParametersEdgeSpawnTest extends BaseTestCase
 		self::assertSame(['card.latte:2 variable.undefined Undefined variable: $o'], $this->analyse());
 	}
 
+	public function testAParameterWithADefaultIsNotRequired(): void
+	{
+		$p = $this->project;
+		$p->write('src/page.latte', "{include 'card.latte'}\n");
+		$p->write('src/card.latte', "{parameters string \$y = 'a', int \$n}\n{\$y}{\$n}\n");
+
+		self::assertSame(
+			[
+				"page.latte:1 orisai.nette.latte.includeMissingVariable Include target 'src/card.latte' requires variable"
+					. ' $n (int) that is not provided and has no default.',
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testATemplateTypeDoesNotRestrict(): void
 	{
 		$p = $this->project;
