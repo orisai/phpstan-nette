@@ -2114,7 +2114,13 @@ final class ContainerModel
 		}
 
 		$current = $scope->getVariableType($node->name);
-		$class = $this->handlerParamClass($node->name, $current, $scope);
+		$class = $this->handlerParamClass(
+			$scope->getClassReflection()->getName(),
+			$scope->getFunctionName(),
+			$node->name,
+			$current,
+			$scope,
+		);
 		if ($class === null || !ValuesOrigin::parameterAt($this, $node, $node, $scope)) {
 			return null;
 		}
@@ -2124,7 +2130,13 @@ final class ContainerModel
 		return $narrowed instanceof NeverType || $narrowed->equals($current) ? null : $narrowed;
 	}
 
-	private function handlerParamClass(string $name, Type $current, Scope $scope): ?string
+	private function handlerParamClass(
+		string $ownerFqcn,
+		string $methodName,
+		string $name,
+		Type $current,
+		Scope $scope
+	): ?string
 	{
 		$formType = new ObjectType(NetteForm::class);
 		$containerType = new ObjectType(NetteContainer::class);
@@ -2132,9 +2144,6 @@ final class ContainerModel
 		if (!$formType->isSuperTypeOf($object)->yes() && !$containerType->isSuperTypeOf($object)->yes()) {
 			return null;
 		}
-
-		$ownerFqcn = $scope->getClassReflection()->getName();
-		$methodName = $scope->getFunctionName();
 
 		$pair = $this->ownerAndEnclosing($scope);
 		if ($pair === null) {

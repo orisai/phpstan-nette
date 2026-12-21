@@ -22,9 +22,8 @@ use function array_reverse;
 use function count;
 
 /**
- * Reports an `isset($form['x'])` whose answer the shape already knows: always where the child is held or buildable by
- * a createComponent<Name>() factory, never where it is neither; a Maybe is silent. The left side of a `??` is reported
- * where it never exists.
+ * Reports an `isset($form['x'])` whose answer the shape already knows (held or buildable by a factory: always,
+ * neither: never), and the left side of a `??` that never exists.
  *
  * @implements MultipleNodeTypesRule<Expr>
  */
