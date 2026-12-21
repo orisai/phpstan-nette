@@ -372,6 +372,8 @@ after `...$args` wins and before it loses.
 What an item provides is what its type proves:
 
 - a lone variable: the includer context's type;
+- a lone literal: its kind (`true` is `bool`, `'a'` is `string`), as one template is often included with different
+  literals and a constant type would judge each site's branches as always taken or never;
 - an expression reading nothing but literals and the context's variables: the type PHP evaluates it to
   (`ArgTyper::evaluated()`) — an array literal with constant string keys a sealed shape (values typed as written
   arguments are, a repeated key taking the last value), a string literal that string, an assignment its value, a
@@ -1284,6 +1286,9 @@ include sites, not rendered by a renderer.
 - `DiscoveryStore::recordsForTemplate()` leaves binding records out — the class is no renderer of the template for
   pairing, factory variables or forms; `bindingsForTemplate()` gives them to the edge index, the neighbourhood digest
   and the reference classes.
+- A literal a site passes is typed by its kind, as a written argument is. Both filter sites give `$outer` as `bool`:
+  which of them renders a filter depends on the grid's configuration, and a template handed to a filter is written for
+  both.
 - `TemplateEdgeIndex` reads each vendor template as an outside template and adds an incoming edge per dynamic include
   whose raw target matches, carrying the provided variables (`IncludeTarget::getProvided()`, which `ArgTyper` returns
   as is). Such an edge keeps the template live for the orphan check. A vendor template outside the project root gives

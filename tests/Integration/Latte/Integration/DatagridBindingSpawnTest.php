@@ -108,13 +108,40 @@ PHP);
 				'detail.latte:1 :: method.nonObject :: Cannot call method foo() on string.',
 				'detail.latte:1 :: variable.undefined :: Variable $nope might not be defined.'
 					. $open,
-				'filter.latte:1 :: method.nonObject :: Cannot call method foo() on false.',
-				'filter.latte:1 :: method.nonObject :: Cannot call method foo() on true.',
+				'filter.latte:1 :: method.nonObject :: Cannot call method foo() on bool.',
+				'filter.latte:1 :: method.nonObject :: Cannot call method foo() on bool.',
 				'filter.latte:1 :: variable.undefined :: Variable $nope might not be defined.'
 					. $open,
 			]),
 			$this->errors(),
 		);
+	}
+
+	public function testAFilterTemplateRenderedInsideAndOutsideTheHeader(): void
+	{
+		$this->writePhp('GridPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class GridPresenter extends \Nette\Application\UI\Presenter
+{
+
+	protected function createComponentGrid(): GRID
+	{
+		$grid = new GRID();
+		$grid->addFilterDate('date', 'Date')->setTemplate(__DIR__ . '/filter-date.latte');
+
+		return $grid;
+	}
+
+}
+
+PHP);
+		$this->scenario->write(
+			'filter-date.latte',
+			"{if \$outer}\n{\$filter->getKey()}\n{else}\n{\$input}\n{/if}\n{\$outer ? 'a' : 'b'}\n",
+		);
+
+		self::assertSame('(no errors)', $this->errors());
 	}
 
 	public function testAMissingFileAndAPathNotKnown(): void

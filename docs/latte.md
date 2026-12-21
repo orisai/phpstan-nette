@@ -234,7 +234,8 @@ reported.
 A template handed to the grid by its path is checked as the grid's templates include it, with nothing to configure:
 
 - `Column::setTemplate($file, $variables)` on a column or an action gets `$row`, `$item` and the variables;
-  `Filter::setTemplate()` gets `$filter`, `$input` and `$outer`; `setItemsDetail($file)` and `ItemDetail::setTemplate()`
+  `Filter::setTemplate()` gets `$filter`, `$input` and `$outer` (a `bool`, as the grid renders the filter outside or
+  inside its header); `setItemsDetail($file)` and `ItemDetail::setTemplate()`
   get `$item`, `$_form`, possibly `$items_detail_form`, and the variables of `setTemplateParameters()` chained on the
   returned object.
 - Every other variable is possibly defined: the grid's own template passes them, which is not modelled.

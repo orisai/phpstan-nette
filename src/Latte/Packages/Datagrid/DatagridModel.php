@@ -181,14 +181,14 @@ final class DatagridModel
 	}
 
 	/**
-	 * What a site of the kind passes, by name with a PHPDoc type or `TYPE_RECEIVER`.
+	 * What a site of the kind passes, by name with a PHPDoc type or `TYPE_RECEIVER`, a literal typed by its kind.
 	 *
 	 * @param self::SITE_* $site
 	 * @return array{before: array<string, string>, after: array<string, string>, maybe: array<string, string>} the
 	 *         names the variables bound with the file override, the names overriding those, and the names passed on
 	 *         some renders only
 	 */
-	public function argumentsOf(string $site, string $target): array
+	public function argumentsOf(string $site): array
 	{
 		$row = '\\' . $this->getRowClass();
 		switch ($site) {
@@ -201,7 +201,7 @@ final class DatagridModel
 					'before' => [
 						'filter' => self::TYPE_RECEIVER,
 						'input' => 'mixed',
-						'outer' => $target === '$f->getTemplate()' ? 'true' : 'false',
+						'outer' => 'bool',
 					],
 					'after' => [],
 					'maybe' => [],

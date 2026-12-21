@@ -182,7 +182,7 @@ final class DatagridModelParityTest extends BaseTestCase
 				'column' => ['before' => ['row' => $row, 'item' => 'mixed'], 'after' => [], 'maybe' => []],
 				'action' => ['before' => ['item' => 'mixed'], 'after' => ['row' => $row], 'maybe' => []],
 				'filter' => [
-					'before' => ['filter' => DatagridModel::TYPE_RECEIVER, 'input' => 'mixed', 'outer' => 'true'],
+					'before' => ['filter' => DatagridModel::TYPE_RECEIVER, 'input' => 'mixed', 'outer' => 'bool'],
 					'after' => [],
 					'maybe' => [],
 				],
@@ -195,15 +195,11 @@ final class DatagridModelParityTest extends BaseTestCase
 				],
 			],
 			[
-				'column' => $model->argumentsOf(DatagridModel::SITE_COLUMN, '$column->getTemplate()'),
-				'action' => $model->argumentsOf(DatagridModel::SITE_ACTION, '$action->getTemplate()'),
-				'filter' => $model->argumentsOf(DatagridModel::SITE_FILTER, '$f->getTemplate()'),
-				'itemDetail' => $model->argumentsOf(DatagridModel::SITE_ITEM_DETAIL, '$itemsDetail->getTemplate()'),
+				'column' => $model->argumentsOf(DatagridModel::SITE_COLUMN),
+				'action' => $model->argumentsOf(DatagridModel::SITE_ACTION),
+				'filter' => $model->argumentsOf(DatagridModel::SITE_FILTER),
+				'itemDetail' => $model->argumentsOf(DatagridModel::SITE_ITEM_DETAIL),
 			],
-		);
-		self::assertSame(
-			'false',
-			$model->argumentsOf(DatagridModel::SITE_FILTER, '$filters[$key]->getTemplate()')['before']['outer'],
 		);
 	}
 

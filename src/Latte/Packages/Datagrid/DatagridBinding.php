@@ -52,7 +52,7 @@ final class DatagridBinding
 					'template' => $templates . '/' . $include['template'],
 					'target' => $include['target'],
 					'provided' => self::provided(
-						$model->argumentsOf($site, $include['target']),
+						$model->argumentsOf($site),
 						$receiver,
 						$variables,
 						$call,
