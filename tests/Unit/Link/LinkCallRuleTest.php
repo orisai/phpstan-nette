@@ -19,6 +19,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\AbstractPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ContainerReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ProbeControl;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\PropertyReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ReadingControl;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\SourcePresenter;
@@ -270,7 +271,7 @@ final class LinkCallRuleTest extends RuleTestCase
 		]);
 	}
 
-	public function testOnlyAReceiverThatMayHoldTheRequestReadsItsParameters(): void
+	public function testTheReadsOfTheRequestAreTheReceiversThatMayHoldItItsPropertyAndLoadState(): void
 	{
 		$target = ContainerReadingPresenter::class . '::actionShow()';
 		$this->analyse([self::FIXTURES . '/ReceiverReadsSourcePresenter.php'], [
@@ -282,6 +283,14 @@ final class LinkCallRuleTest extends RuleTestCase
 			[
 				"Link destination 'ContainerReading:show' passes parameter 'other', which $target does not declare.",
 				12,
+				self::UNDECLARED,
+			],
+			[
+				sprintf(
+					"Link destination 'PropertyReading:show' passes parameter 'other', which %s::actionShow() does not declare.",
+					PropertyReadingPresenter::class,
+				),
+				14,
 				self::UNDECLARED,
 			],
 		]);

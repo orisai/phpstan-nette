@@ -10,6 +10,7 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
@@ -147,12 +148,12 @@ final class ParameterReads
 		$files = [];
 		$offsetReads = 0;
 		foreach ($finder->findInstanceOf($declaration->stmts, ArrayDimFetch::class) as $fetch) {
-			if (!$fetch->var instanceof MethodCall || !self::named($fetch->var, 'getparameters')) {
+			if (!self::isParameters($fetch->var, null, $files)) {
 				continue;
 			}
 
 			$action = $action || self::namesAction($fetch->dim);
-			if (!self::readsRequest($fetch->var->var, $class, $files)) {
+			if (!self::isParameters($fetch->var, $class, $files)) {
 				continue;
 			}
 
@@ -165,15 +166,16 @@ final class ParameterReads
 		}
 
 		$wholeReads = -$offsetReads;
-		foreach ($finder->findInstanceOf($declaration->stmts, MethodCall::class) as $call) {
-			if (self::named($call, 'getparameters')) {
-				if (self::readsRequest($call->var, $class, $files)) {
-					$wholeReads++;
-				}
-			} elseif (self::named($call, 'getparameter')) {
-				$argument = $call->getArgs()[0]->value ?? null;
+		foreach ($finder->findInstanceOf($declaration->stmts, Expr::class) as $expression) {
+			if (self::isParameters($expression, $class, $files)) {
+				$wholeReads++;
+			} elseif (
+				($expression instanceof MethodCall || $expression instanceof NullsafeMethodCall)
+				&& self::named($expression, 'getparameter')
+			) {
+				$argument = $expression->getArgs()[0]->value ?? null;
 				$action = $action || self::namesAction($argument);
-				if (!self::readsRequest($call->var, $class, $files)) {
+				if (!self::readsRequest($expression->var, $class, $files)) {
 					continue;
 				}
 
@@ -185,12 +187,48 @@ final class ParameterReads
 			}
 		}
 
+		foreach ($declaration->getMethods() as $method) {
+			$state = $method->getParams()[0]->var ?? null;
+			if ($method->name->toLowerString() !== 'loadstate' || !$state instanceof Variable) {
+				continue;
+			}
+
+			$open = true;
+			foreach ($finder->findInstanceOf($method->stmts ?? [], ArrayDimFetch::class) as $fetch) {
+				$action = $action || (
+					$fetch->var instanceof Variable
+					&& $fetch->var->name === $state->name
+					&& self::namesAction($fetch->dim)
+				);
+			}
+		}
+
 		return $this->byClass[$key] = [
 			array_values(array_unique($names)),
 			$open || $wholeReads > 0,
 			$action,
 			array_values(array_unique($files)),
 		];
+	}
+
+	/**
+	 * Whether an expression gives the parameters of a request: `getParameters()` of a receiver that may hold one, or
+	 * `$this->params`; with no class, of any receiver.
+	 *
+	 * @param list<string> $files
+	 */
+	private static function isParameters(Expr $expression, ?ClassReflection $class, array &$files): bool
+	{
+		if ($expression instanceof PropertyFetch) {
+			return $expression->var instanceof Variable
+				&& $expression->var->name === 'this'
+				&& $expression->name instanceof Identifier
+				&& $expression->name->toString() === 'params';
+		}
+
+		return ($expression instanceof MethodCall || $expression instanceof NullsafeMethodCall)
+			&& self::named($expression, 'getparameters')
+			&& ($class === null || self::readsRequest($expression->var, $class, $files));
 	}
 
 	/**
@@ -258,7 +296,10 @@ final class ParameterReads
 			);
 	}
 
-	private static function named(MethodCall $call, string $name): bool
+	/**
+	 * @param MethodCall|NullsafeMethodCall $call
+	 */
+	private static function named(Expr $call, string $name): bool
 	{
 		return $call->name instanceof Identifier && $call->name->toLowerString() === $name;
 	}

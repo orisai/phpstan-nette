@@ -11,6 +11,9 @@ final class ReceiverReadsSourcePresenter extends Presenter
 	{
 		$this->link('ContainerReading:show', ['key' => 'a', 'fromPresenter' => 1, 'debugMode' => 1, 'other' => 1]);
 		$this->link('HelperReading:show', ['other' => 1]);
+		$this->link('PropertyReading:show', ['nullsafe' => 1, 'fromProperty' => 1, 'other' => 1]);
+		$this->link('WholePropertyReading:show', ['other' => 1]);
+		$this->link('StateReading:show', ['fromState' => 1]);
 	}
 
 }

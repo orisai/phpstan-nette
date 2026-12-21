@@ -30,9 +30,10 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   it.
 - A named argument is undefined where neither the method, a persistent property nor a `#[Parameter]` property declares
   it and the target does not read it; `action`, `presenter`, `do`, `#` and keys of a subcomponent (`grid-x`) are
-  Nette's. A read is a literal name in `getParameter()` or in an offset of `getParameters()` anywhere in the target
-  class, its parents below Nette's and its traits; for a signal the target is the component that handles it. A name
-  not known statically or `getParameters()` read whole leaves the target's named arguments unjudged. A receiver
+  Nette's. A read is a literal name in `getParameter()` or in an offset of `getParameters()` or `$this->params`
+  (nullsafe calls too) anywhere in the target class, its parents below Nette's and its traits; for a signal the target
+  is the component that handles it. A name not known statically, `getParameters()` or `$this->params` read whole and an
+  own `loadState()` leave the target's named arguments unjudged. A receiver
   `$this->m()` or `$this->p` whose declared type can be neither a component nor a `Request` (the DI container) reads no
   request, and its type's files are tracked; any other receiver, one the syntax cannot type included, reads it.
 - A `mixed` argument is judged as PHPStan's `RuleLevelHelper` judges one: an explicit `mixed` only with
@@ -56,7 +57,8 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   whose first ancestor outside them is not Nette's: the trace does not see their bodies.
 - The trace knows the action from `$this->action` and `getAction()`, the view from `$this->view` and `getView()`. A
   class, parent or trait reading the `action` parameter by name (`ParameterReads::readsAction()`: `'action'` or
-  `ActionKey`/`ACTION_KEY` in `getParameter()` or an offset of `getParameters()`, any receiver) leaves the answer open,
+  `ActionKey`/`ACTION_KEY` in `getParameter()` or an offset of `getParameters()` of any receiver, of `$this->params`
+  or of the parameter of an own `loadState()`) leaves the answer open,
   its files tracked. A whole `getParameters()` does not: base presenters pass it on, and the check would be off for
   the whole application.
 

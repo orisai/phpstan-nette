@@ -8,6 +8,9 @@ use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ContainerReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\OneFilePresenter;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\PropertyActionPresenter;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\StateActionPresenter;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\StateReadingPresenter;
 use function realpath;
 
 final class ParameterReadsTest extends PHPStanTestCase
@@ -24,6 +27,28 @@ final class ParameterReadsTest extends PHPStanTestCase
 
 		self::assertSame([['action', 'token'], [realpath(self::FILE)]], $reads->of($class));
 		self::assertSame([true, [realpath(self::FILE)]], $reads->readsAction($class));
+	}
+
+	/**
+	 * @return iterable<string, array{class-string, bool}>
+	 */
+	public static function provideActionReads(): iterable
+	{
+		yield 'an offset of $this->params' => [PropertyActionPresenter::class, true];
+		yield 'an offset of the parameter of loadState()' => [StateActionPresenter::class, true];
+		yield 'another offset of the parameter of loadState()' => [StateReadingPresenter::class, false];
+	}
+
+	/**
+	 * @param class-string $className
+	 *
+	 * @dataProvider provideActionReads
+	 */
+	public function testTheActionIsReadByName(string $className, bool $reads): void
+	{
+		$class = self::createReflectionProvider()->getClass($className);
+
+		self::assertSame($reads, (new ParameterReads(self::getParser()))->readsAction($class)[0]);
 	}
 
 	public function testAReceiverTypedAsNoComponentNorRequestIsNoReadAndItsClassFileIsTracked(): void
