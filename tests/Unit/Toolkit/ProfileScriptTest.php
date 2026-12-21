@@ -63,7 +63,7 @@ final class ProfileScriptTest extends BaseTestCase
 		);
 		$merged = Json::decode($this->runProfileScript(['php74', '--stdout']), Json::FORCE_ARRAY);
 
-		self::assertNotEmpty($profile['audit-ignore']);
+		self::assertArrayHasKey('PKSA-pjvd-fdby-4byp', $profile['audit-ignore']);
 		self::assertSame($profile['audit-ignore'], $merged['config']['audit']['ignore']);
 		self::assertArrayNotHasKey('audit-ignore', $merged);
 	}
