@@ -37,11 +37,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   joins a `FieldRecord` the other branch lacks with `withRendererUnsetJoined()`; the other facets of such a record
   (disabled, nullable, written values) keep the one side's answer — check whether a facet set on one branch of a lazily
   created record reads as certain, start at `FormsTraceState::joinedWith()`.
-- **A replicator's `$containerClass` written outside the traced code is not seen** — the row class is the one the
-  trace saw written (or the declared `class-string<X>`), as a `setFactory()` outside it is not seen either; a write
-  from another method before the rows are created (`$form['rows']->containerClass = Other::class`) gives rows of
-  another class than the shape says — decide whether such a write opens the row class to the declared one, start from
-  `ReplicatorRowClass::ofReplicator()` and the outside adds (`ComponentAdds`).
 - **An `ImageButton` inherits the read type `string|null`** — a submission gives it `array{int, int}|null`
   (`ImageButton::loadHttpData()`); no read uses the tag (the button is omitted), but a subclass declaring its true
   read type is reported incompatible with `Button`'s, which has no bound — decide how the stub states an
@@ -279,14 +274,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **Per-process memo of traced bodies** — at most about 2 % of a first run; the design and what the core must offer are in [performance.md](performance.md#reuse-of-traced-bodies).
 - **A merged owner walk** — at most 1.1 % of a first run ([performance.md](performance.md#reuse-of-traced-bodies)).
 - **Model `Replicator\Container` from `@orisai-nette-form-replicator` tags** — the body models are hand-written per package; tags would let a user's own replicator be modelled. Where to start: `models/KdybyReplicatorContainer.php`, `NetteBodyModels`.
-
-## Dependencies
-
-- **shipmonk/dead-code-detector 1.6.1** is installed by the primary set and not reviewed (`make tests-releases`);
-  review it as [supported-versions.md](supported-versions.md#checking-for-new-releases) describes.
-- **A PHPStan patch release changing behaviour a test pins still fails the required test jobs**: the jobs install the
-  newest patch release. Keeping it to the `Newest releases` workflow would need CI to install a set of checked
-  releases (a lock of their own) instead of the newest one.
 
 ## Blocked on upstream
 

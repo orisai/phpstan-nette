@@ -10,15 +10,17 @@ that the library follows, and the procedure to check a new release.
 ## Versions
 
 One row per line of a package: the lowest release the library supports and the newest release whose changes were
-reviewed against the library, with the day of that review. A line is the `major.minor` series that receives releases
-on its own. `composer.json` allows exactly these lines, each from its lowest supported release (`~3.1.4` for the 3.1
-line), so a new minor is not installed until it is reviewed and added, while its patch releases are. A package the
-library does not require (the optional integrations) gets the same set through a `conflict` with every other release,
-as `require-dev` does not reach a user's install; nikic/php-parser is the exception, its runtime copy is the one the
-PHPStan phar bundles. PHP is checked per minor version: its patch releases are not reviewed, so its rows name the
-minor as the newest checked and the check compares the minor only; CI runs every checked minor (7.4, 8.3 – 8.6,
-`php-next` for 8.5 and 8.6). `–` marks a PHP minor `composer.json` allows but no profile installs and nobody reviewed:
-running on it fails the check of the installed releases.
+reviewed against the library, with the day of that review. A line is the `major.minor` series that receives releases on
+its own. `composer.json` allows exactly these lines, each from its lowest supported release (`~3.1.4` for the 3.1 line),
+so a new minor is not installed until it is reviewed and added, while its patch releases are. CI installs the newest
+patch releases as a user does, not a lock of the checked ones: a patch release that breaks the library shows as a
+failing job or a user's report, and users are not held back from it meanwhile. A package the library does not require
+(the optional integrations) gets the same set through a `conflict` with every other release, as `require-dev` does not
+reach a user's install; nikic/php-parser is the exception, its runtime copy is the one the PHPStan phar bundles. PHP is
+checked per minor version: its patch releases are not reviewed, so its rows name the minor as the newest checked and the
+check compares the minor only; CI runs every checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6). `–` marks a PHP
+minor `composer.json` allows but no profile installs and nobody reviewed: running on it fails the check of the installed
+releases.
 
 | Package | Line | Lowest supported | Newest checked | Checked on |
 |---|---|---|---|---|
@@ -61,7 +63,7 @@ running on it fails the check of the installed releases.
 | `shipmonk/dead-code-detector` | 0.15 | 0.15.0 | 0.15.1 | 2026-11-18 |
 | `shipmonk/dead-code-detector` | 1.4 | 1.4.2 | 1.4.2 | 2026-11-18 |
 | `shipmonk/dead-code-detector` | 1.5 | 1.5.0 | 1.5.0 | 2026-12-05 |
-| `shipmonk/dead-code-detector` | 1.6 | 1.6.0 | 1.6.0 | 2026-12-07 |
+| `shipmonk/dead-code-detector` | 1.6 | 1.6.0 | 1.6.1 | 2026-12-21 |
 
 Not listed: `symfony/polyfill-php80` (a polyfill, nothing modelled), `orisai/phpstan-trace` (the tracing core, a
 sibling library), `composer-runtime-api` (`InstalledVersions`, the install data), and the packages the library only
@@ -515,3 +517,6 @@ with their package.
 - 1.6: requires PHPStan 2.3.6; `DeadCodeRule` reads the collected data with `CollectedDataNode::iterate()` and streams
   it into a usage graph, still a `Rule<CollectedDataNode>` with the same identifiers, messages and
   `findDefinerKeys()`; the provider API is unchanged.
+- 1.6.1: `BuiltinUsageProvider` no longer marks a constructor used because it overrides a builtin one (a
+  `SplFileInfo` subclass's still is), and `VendorUsageProvider` follows traits used by traits; the provider API,
+  `DeadCodeRule` and the classes the library names are unchanged.

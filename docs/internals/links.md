@@ -31,6 +31,9 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   findings of the judged readings; it still counts as a reading, so those are `possibly`. A destination not built from
   constant strings (a non-constant string, `mixed`, an unpacked destination) is `dynamicDestination`, in PHP and in
   templates.
+- Every unjudged reading and every `dynamicDestination` is reported, each wherever it applies: no option turns one off
+  and none is narrowed to fewer links. Where the analysis learns to judge such a link, it stops being unjudged; a
+  project that accepts a kind ignores its identifier.
 - `null` stays where nothing can be wrong or the user configured the check off: `this` and `Presenter:*` (the
   presenter of `*` is not judged), an abstract class no concrete subclass extends in a closed project (no object
   runs the link), an unknown or failing DI loader, a presenter factory other than Nette's, a presenter overriding

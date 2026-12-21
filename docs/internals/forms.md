@@ -976,7 +976,8 @@ reported: that is a feature request, and the control degrades meanwhile.
   `ImageButton` are omitted and claim no read type a write could break. A `Button` omits itself from nette/forms 3.2
   (its constructor calls `setOmitted()`): `new Button()` by its traced constructor, the one a vendor factory such as
   `addButton()` creates by `FormsTraceHooks::created()` reading the installed version, which `FormsCodeVersion` salts
-  the shape store with.
+  the shape store with. The version decides, as for the other per-version facts, not a reading of the installed
+  `Button::__construct()`.
 
 **Tags read by the trace.** A tag's class is written fully qualified (a docblock tag is not resolved against `use`).
 `@orisai-nette-form-adds` is valid only on a method declared on a `Nette\Forms\Container` subclass; an invalid
@@ -1269,6 +1270,8 @@ out of the validation scope of a button that may have submitted, an open shape).
   written to `$containerClass` on every path, otherwise its declared `class-string<X>` (a default value alone proves
   nothing, the property is public); where a subclass overrides `createContainer()`, the class it declares. A write on
   some paths only or of an unknown class leaves the declared class, and code stating nothing `Nette\Forms\Container`.
+  A write outside the traced code (`$form['rows']->containerClass = Other::class` from another method) is not seen and
+  does not open the row class: such a write is not expected in an application.
   A replicator with no `createContainer()` states no row class, and an unknown row class is no row type:
   `$form['rep']` is the replicator's class alone (`ReplicatorObjectType`, which answers an integer offset as a row
   that exists, the row typed by the class). A type over an invented class would be worse, since PHPStan takes it
