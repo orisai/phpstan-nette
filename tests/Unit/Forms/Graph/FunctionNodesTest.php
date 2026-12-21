@@ -81,12 +81,7 @@ PHP) ?? [];
 		$method->stmts[] = $counted;
 
 		$recognizer = new RegistrationRecognizer();
-		foreach ($recognizer->returnedVariableNames($method) as $name => $true) {
-			$recognizer->eventRegistrations($method, 'C', $name);
-		}
-
-		$recognizer->arrayCallableRegistrations($method, 'C');
-		$recognizer->passThroughEdges($method, 'C');
+		$recognizer->returnedVariableNames($method);
 		$recognizer->componentMutations($method, 'C', []);
 		$recognizer->paramMutations($method, 'C');
 		self::assertSame(1, $counted->walks);

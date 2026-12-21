@@ -404,9 +404,9 @@ final class FormShapeCacheTest extends BaseTestCase
 
 	public function testACorruptRegistrationIndexEntryIsFoldedAgain(): void
 	{
-		$index = ['h' => [], 'p' => [], 'm' => []];
+		$index = ['m' => []];
 		(new FormShapeCache($this->dir))->rememberRegistrationIndex('manifest', static fn (): array => $index);
-		FileSystem::write($this->entryFile(sha1('regidx|manifest')), serialize(['h' => []]));
+		FileSystem::write($this->entryFile(sha1('regidx|manifest')), serialize(['m' => 'not a map']));
 
 		$folded = 0;
 		(new FormShapeCache($this->dir))->rememberRegistrationIndex(
@@ -423,7 +423,7 @@ final class FormShapeCacheTest extends BaseTestCase
 
 	public function testAStoreThatCannotBeWrittenStillFoldsTheRegistrationIndex(): void
 	{
-		$index = ['h' => [], 'p' => [], 'm' => []];
+		$index = ['m' => []];
 		FileSystem::createDir($this->dir);
 		chmod($this->dir, 0555);
 		try {

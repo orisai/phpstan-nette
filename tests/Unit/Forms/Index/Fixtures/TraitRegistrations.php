@@ -12,12 +12,9 @@ trait NotificationFormTrait
 
 	use NotificationLogTrait;
 
-	public function createComponentNotification()
+	public function attached(): void
 	{
-		$form = new Form();
-		$form->onSuccess[] = [$this, 'notificationSucceeded'];
-
-		return $form;
+		$this['notification']->addText('note');
 	}
 
 }

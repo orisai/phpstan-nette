@@ -21,8 +21,8 @@ use function sort;
 use function strcmp;
 
 /**
- * The order-independent fold over the registration facts of every file of the declared paths: the sites contributing
- * to each interprocedural key, and a fingerprint of each contributor set.
+ * The order-independent fold over the registration facts of every file of the declared paths: the sites mutating a
+ * component of each name from outside its builder, and a fingerprint of each such set.
  */
 class RegistrationIndex implements FingerprintValidator
 {
@@ -41,18 +41,6 @@ class RegistrationIndex implements FingerprintValidator
 	private FileHashes $fileHashes;
 
 	private bool $built = false;
-
-	/** @var array<string, list<array{file: string, fact: RegistrationFact}>> */
-	private array $handlerContrib = [];
-
-	/** @var array<string, list<array{file: string, fact: RegistrationFact}>> */
-	private array $passThroughContrib = [];
-
-	/** @var list<array{file: string, fact: RegistrationFact}> */
-	private array $pendingHandler = [];
-
-	/** @var list<array{file: string, fact: RegistrationFact}> */
-	private array $pendingPassThrough = [];
 
 	/** @var array<string, list<array{file: string, fact: RegistrationFact}>> */
 	private array $mutationContrib = [];
@@ -99,29 +87,6 @@ class RegistrationIndex implements FingerprintValidator
 	}
 
 	/**
-	 * @return list<array{file: string, fact: RegistrationFact}>
-	 */
-	public function handlerSites(string $class, string $method, int $paramIdx): array
-	{
-		$this->build();
-
-		return $this->handlerContrib[InterproceduralShapeKey::forMethodParam($class, $method, $paramIdx)] ?? [];
-	}
-
-	/**
-	 * Pass-through edges keyed by the class the call textually sits in, before the analysed-paths gate the reader applies
-	 * on the callee's declaring file.
-	 *
-	 * @return list<array{file: string, fact: RegistrationFact}>
-	 */
-	public function passThroughEdgesInto(string $class, string $method, int $paramIdx): array
-	{
-		$this->build();
-
-		return $this->passThroughContrib[InterproceduralShapeKey::forMethodParam($class, $method, $paramIdx)] ?? [];
-	}
-
-	/**
 	 * Every site that mutates a component tree through an access to a component of this name, the wildcard sites
 	 * included; the owner is carried on the fact for the caller to resolve.
 	 *
@@ -149,14 +114,6 @@ class RegistrationIndex implements FingerprintValidator
 			foreach ($this->componentMutationSites($mutatedName) as $entry) {
 				$ids[$this->contributorId($entry)] = true;
 			}
-		}
-
-		foreach ($this->handlerContrib[$ipKey] ?? [] as $entry) {
-			$ids[$this->contributorId($entry)] = true;
-		}
-
-		foreach ($this->passThroughContrib[$ipKey] ?? [] as $entry) {
-			$ids[$this->contributorId($entry)] = true;
 		}
 
 		$keys = array_keys($ids);
@@ -255,8 +212,6 @@ class RegistrationIndex implements FingerprintValidator
 			? $this->fold($hashes)
 			: $this->cache->rememberRegistrationIndex($this->manifest($hashes), fn (): array => $this->fold($hashes));
 
-		$this->handlerContrib = $this->hydrate($maps['h']);
-		$this->passThroughContrib = $this->hydrate($maps['p']);
 		$this->mutationContrib = $this->hydrate($maps['m']);
 	}
 
@@ -276,7 +231,7 @@ class RegistrationIndex implements FingerprintValidator
 
 	/**
 	 * @param array<string, string> $hashes file => content hash, in enumeration order
-	 * @return array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>}
+	 * @return array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>}
 	 */
 	private function fold(array $hashes): array
 	{
@@ -287,30 +242,6 @@ class RegistrationIndex implements FingerprintValidator
 		foreach ($hashes as $file => $hash) {
 			foreach ($this->facts->factsFor($file, $hash) as $fact) {
 				$this->collect($file, $fact);
-			}
-		}
-
-		$handler = [];
-		foreach ($this->pendingHandler as $entry) {
-			$fact = $entry['fact'];
-			foreach ($this->targetClasses($fact->getRegisteringClass()) as $class) {
-				$key = $fact->getEventProperty() === RegistrationRecognizer::BUTTON_EVENT
-					? InterproceduralShapeKey::forButtonHandlerForm($class, $fact->getHandlerMethod())
-					: InterproceduralShapeKey::forMethodParam($class, $fact->getHandlerMethod(), 0);
-				$handler[$key][] = ['file' => $entry['file'], 'fact' => $this->reKeyHandler($fact, $class)];
-			}
-		}
-
-		$passThrough = [];
-		foreach ($this->pendingPassThrough as $entry) {
-			$fact = $entry['fact'];
-			foreach ($this->targetClasses($fact->getCalleeClass()) as $class) {
-				$key = InterproceduralShapeKey::forMethodParam(
-					$class,
-					$fact->getCalleeMethod(),
-					$fact->getCalleeParamIdx(),
-				);
-				$passThrough[$key][] = ['file' => $entry['file'], 'fact' => $this->reKeyPassThrough($fact, $class)];
 			}
 		}
 
@@ -332,11 +263,7 @@ class RegistrationIndex implements FingerprintValidator
 			}
 		}
 
-		return [
-			'h' => $this->finalize($handler),
-			'p' => $this->finalize($passThrough),
-			'm' => $this->finalize($mutation),
-		];
+		return ['m' => $this->finalize($mutation)];
 	}
 
 	/**
@@ -364,14 +291,6 @@ class RegistrationIndex implements FingerprintValidator
 			case RegistrationFact::KIND_TRAIT_USE:
 				$this->traitUsers[$fact->getTraitName()][] = $fact->getClassName();
 				$this->traitNames[$fact->getTraitName()] = true;
-
-				break;
-			case RegistrationFact::KIND_EVENT_HANDLER:
-				$this->pendingHandler[] = ['file' => $file, 'fact' => $fact];
-
-				break;
-			case RegistrationFact::KIND_PARAM_PASS_THROUGH:
-				$this->pendingPassThrough[] = ['file' => $file, 'fact' => $fact];
 
 				break;
 			case RegistrationFact::KIND_COMPONENT_MUTATION:
@@ -454,22 +373,6 @@ class RegistrationIndex implements FingerprintValidator
 		return array_keys($concrete);
 	}
 
-	private function reKeyHandler(RegistrationFact $fact, string $class): RegistrationFact
-	{
-		if ($fact->getRegisteringClass() === $class && $fact->getHandlerClass() === $class) {
-			return $fact;
-		}
-
-		return RegistrationFact::eventHandlerRegistration(
-			$class,
-			$fact->getRegisteringMethod(),
-			$fact->getFormVar(),
-			$class,
-			$fact->getHandlerMethod(),
-			$fact->getEventProperty(),
-		);
-	}
-
 	private function reKeyMutation(RegistrationFact $fact, string $class): RegistrationFact
 	{
 		if ($fact->getMutatingClass() === $class) {
@@ -484,22 +387,6 @@ class RegistrationIndex implements FingerprintValidator
 			$fact->getHandOverCallee(),
 			$fact->getMutatingMethod(),
 			$fact->isDirectMutation() ? RegistrationFact::VIA_DIRECT : RegistrationFact::VIA_INDIRECT,
-		);
-	}
-
-	private function reKeyPassThrough(RegistrationFact $fact, string $class): RegistrationFact
-	{
-		if ($fact->getCallerClass() === $class && $fact->getCalleeClass() === $class) {
-			return $fact;
-		}
-
-		return RegistrationFact::paramPassThrough(
-			$class,
-			$fact->getCallerMethod(),
-			$fact->getCallerOrigin(),
-			$class,
-			$fact->getCalleeMethod(),
-			$fact->getCalleeParamIdx(),
 		);
 	}
 

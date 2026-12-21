@@ -12,7 +12,6 @@ use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Php\PhpVersion;
-use function array_keys;
 use function array_map;
 
 final class FileFactIndex
@@ -141,20 +140,6 @@ final class FileFactIndex
 			}
 
 			foreach ($classLike->getMethods() as $method) {
-				foreach (array_keys($this->recognizer->returnedVariableNames($method)) as $returnedVarName) {
-					foreach ($this->recognizer->eventRegistrations($method, $className, $returnedVarName) as $fact) {
-						$facts[] = $fact;
-					}
-				}
-
-				foreach ($this->recognizer->arrayCallableRegistrations($method, $className) as $fact) {
-					$facts[] = $fact;
-				}
-
-				foreach ($this->recognizer->passThroughEdges($method, $className) as $fact) {
-					$facts[] = $fact;
-				}
-
 				foreach ($this->recognizer->componentMutations($method, $className, $dispatchProperties) as $fact) {
 					$facts[] = $fact;
 				}

@@ -80,7 +80,7 @@ PHP);
 		self::assertSame(1, $counter->count, 'a warm hit on the cached empty result must not re-parse');
 	}
 
-	public function testExtractsEventAndPassThroughFactsOnly(): void
+	public function testExtractsTheMutationsOutsideABuilderAndTheParameterHandOvers(): void
 	{
 		[$index] = $this->makeIndex($this->dir);
 
@@ -89,31 +89,14 @@ PHP);
 		self::assertSame(
 			[
 				[
-					'kind' => RegistrationFact::KIND_EVENT_HANDLER,
-					'registeringClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\AllKinds',
-					'registeringMethod' => 'createComponentOrder',
-					'formVar' => 'form',
-					'handlerClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\AllKinds',
-					'handlerMethod' => 'orderSucceeded',
-					'eventProperty' => 'onSuccess',
-				],
-				[
-					'kind' => RegistrationFact::KIND_EVENT_HANDLER,
-					'registeringClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\AllKinds',
-					'registeringMethod' => 'createComponentOrder',
-					'formVar' => 'form',
-					'handlerClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\AllKinds',
-					'handlerMethod' => 'orderSucceeded',
-					'eventProperty' => 'onSuccess',
-				],
-				[
-					'kind' => RegistrationFact::KIND_PARAM_PASS_THROUGH,
-					'callerClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\AllKinds',
-					'callerMethod' => 'passesFormParam',
-					'callerOrigin' => 0,
-					'calleeClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\AllKinds',
-					'calleeMethod' => 'fillForm',
-					'calleeParamIdx' => 0,
+					'kind' => RegistrationFact::KIND_COMPONENT_MUTATION,
+					'mutatingClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\AllKinds',
+					'ownerScope' => RegistrationFact::OWNER_SELF,
+					'ownerComponent' => '',
+					'mutatedComponent' => 'order',
+					'handOverCallee' => null,
+					'mutatingMethod' => 'attached',
+					'via' => RegistrationFact::VIA_DIRECT,
 				],
 				[
 					'kind' => RegistrationFact::KIND_PARAM_MUTATION,
@@ -124,13 +107,12 @@ PHP);
 				],
 			],
 			array_map(static fn (RegistrationFact $fact): array => $fact->toArray(), $facts),
-			'the event overlap pair, the pass-through edge and the hand-over of that same parameter'
-			. ' (fillForm is what decides whether the hand-over registers anything), and nothing from'
-			. ' the plain form-returning method (buildsFormDirectly contributes no fold fact)',
+			'the mutation outside the builder and the hand-over of the parameter (fillForm decides whether the'
+			. ' hand-over registers anything), nothing from the builder or the plain form-returning method',
 		);
 	}
 
-	public function testTraitDeclaredRegistrationsAreTraitKeyedAndTraitUseEdgesEmitted(): void
+	public function testTraitDeclaredMutationsAreTraitKeyedAndTraitUseEdgesEmitted(): void
 	{
 		[$index] = $this->makeIndex($this->dir);
 
@@ -144,22 +126,14 @@ PHP);
 					'traitName' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\NotificationLogTrait',
 				],
 				[
-					'kind' => RegistrationFact::KIND_EVENT_HANDLER,
-					'registeringClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\NotificationFormTrait',
-					'registeringMethod' => 'createComponentNotification',
-					'formVar' => 'form',
-					'handlerClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\NotificationFormTrait',
-					'handlerMethod' => 'notificationSucceeded',
-					'eventProperty' => 'onSuccess',
-				],
-				[
-					'kind' => RegistrationFact::KIND_EVENT_HANDLER,
-					'registeringClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\NotificationFormTrait',
-					'registeringMethod' => 'createComponentNotification',
-					'formVar' => 'form',
-					'handlerClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\NotificationFormTrait',
-					'handlerMethod' => 'notificationSucceeded',
-					'eventProperty' => 'onSuccess',
+					'kind' => RegistrationFact::KIND_COMPONENT_MUTATION,
+					'mutatingClass' => 'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\NotificationFormTrait',
+					'ownerScope' => RegistrationFact::OWNER_SELF,
+					'ownerComponent' => '',
+					'mutatedComponent' => 'notification',
+					'handOverCallee' => null,
+					'mutatingMethod' => 'attached',
+					'via' => RegistrationFact::VIA_DIRECT,
 				],
 				[
 					'kind' => RegistrationFact::KIND_TRAIT_USE,
@@ -168,16 +142,16 @@ PHP);
 				],
 			],
 			array_map(static fn (RegistrationFact $fact): array => $fact->toArray(), $facts),
-			'trait-declared registrations keyed by the trait itself; traitUse edges from trait and class alike',
+			'trait-declared mutations keyed by the trait itself; traitUse edges from trait and class alike',
 		);
 
 		self::assertSame(
 			'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\UsesNotificationForm',
-			$facts[3]->getClassName(),
+			$facts[2]->getClassName(),
 		);
 		self::assertSame(
 			'Tests\OriPhpstan\Nette\Unit\Forms\Index\Fixtures\NotificationFormTrait',
-			$facts[3]->getTraitName(),
+			$facts[2]->getTraitName(),
 		);
 	}
 

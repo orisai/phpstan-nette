@@ -13,6 +13,11 @@ class AllKinds
 		return $form;
 	}
 
+	public function attached(): void
+	{
+		$this['order']->addText('note');
+	}
+
 	public function passesFormParam(Form $form): void
 	{
 		$this->fillForm($form);

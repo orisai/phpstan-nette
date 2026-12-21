@@ -212,11 +212,11 @@ final class FormShapeCache
 	}
 
 	/**
-	 * The RegistrationIndex's built reverse maps, content-addressed by a universe manifest hash; one process folds them
+	 * The RegistrationIndex's built map of mutation sites, content-addressed by a universe manifest hash; one process folds them
 	 * under an exclusive lock, peers reaching the same manifest wait and load its result.
 	 *
-	 * @param callable(): array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>} $compute
-	 * @return array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>}
+	 * @param callable(): array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>} $compute
+	 * @return array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>}
 	 */
 	public function rememberRegistrationIndex(string $manifest, callable $compute): array
 	{
@@ -245,7 +245,7 @@ final class FormShapeCache
 	}
 
 	/**
-	 * @return array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>}|null
+	 * @return array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>}|null
 	 */
 	private function readRegistrationIndexEntry(string $key): ?array
 	{
@@ -257,15 +257,13 @@ final class FormShapeCache
 		$entry = unserialize($cached);
 		if (
 			!is_array($entry)
-			|| !isset($entry['h'], $entry['p'], $entry['m'])
-			|| !is_array($entry['h'])
-			|| !is_array($entry['p'])
+			|| !isset($entry['m'])
 			|| !is_array($entry['m'])
 		) {
 			return null;
 		}
 
-		/** @var array{h: array<string, list<array{file: string, fact: array<string, mixed>}>>, p: array<string, list<array{file: string, fact: array<string, mixed>}>>, m: array<string, list<array{file: string, fact: array<string, mixed>}>>} $entry */
+		/** @var array{m: array<string, list<array{file: string, fact: array<string, mixed>}>>} $entry */
 		return $entry;
 	}
 

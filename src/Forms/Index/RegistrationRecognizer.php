@@ -5,7 +5,6 @@ namespace OriPhpstan\Nette\Forms\Index;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Graph\FunctionNodes;
 use OriPhpstan\Nette\Forms\Graph\RegisteringMethodName;
-use OriPhpstan\Nette\Forms\Inference\EventPropertyName;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
@@ -35,7 +34,6 @@ use function count;
 use function in_array;
 use function is_string;
 use function spl_object_id;
-use function strncmp;
 
 final class RegistrationRecognizer
 {
@@ -45,140 +43,6 @@ final class RegistrationRecognizer
 	private ?FunctionLike $nodesFunction = null;
 
 	private ?FunctionNodes $nodes = null;
-
-	/**
-	 * @return list<RegistrationFact>
-	 */
-	public function eventRegistrations(ClassMethod $method, string $className, string $returnedVarName): array
-	{
-		$nodes = $this->nodesOf($method);
-		$registeringMethod = $method->name->toString();
-		$closureInnerIds = $nodes->innerIds;
-
-		$facts = [];
-		foreach ($nodes->assigns as $assign) {
-			if (isset($closureInnerIds[spl_object_id($assign)])) {
-				continue;
-			}
-
-			$lhs = $assign->var;
-			if ($lhs instanceof ArrayDimFetch) {
-				$lhs = $lhs->var;
-			}
-
-			if (!$lhs instanceof PropertyFetch || !$lhs->name instanceof Identifier) {
-				continue;
-			}
-
-			if (!$lhs->var instanceof Variable || $lhs->var->name !== $returnedVarName) {
-				continue;
-			}
-
-			$propName = $lhs->name->toString();
-			if (!EventPropertyName::matches($propName)) {
-				continue;
-			}
-
-			if (!$assign->expr instanceof Array_ || count($assign->expr->items) !== 2) {
-				continue;
-			}
-
-			$itemThis = $assign->expr->items[0];
-			$itemMethod = $assign->expr->items[1];
-			if (
-				!$itemThis->value instanceof Variable
-				|| $itemThis->value->name !== 'this'
-				|| !$itemMethod->value instanceof String_
-			) {
-				continue;
-			}
-
-			$facts[] = RegistrationFact::eventHandlerRegistration(
-				$className,
-				$registeringMethod,
-				$returnedVarName,
-				$className,
-				$itemMethod->value->value,
-				$propName,
-			);
-		}
-
-		return $facts;
-	}
-
-	/**
-	 * Array-callable event handlers assigned on the variable a createComponent* method returns, gated scope-free.
-	 *
-	 * @return list<RegistrationFact>
-	 */
-	public function arrayCallableRegistrations(ClassMethod $method, string $className): array
-	{
-		$registeringMethod = $method->name->toString();
-		if (strncmp($registeringMethod, 'createComponent', 15) !== 0) {
-			return [];
-		}
-
-		$nodes = $this->nodesOf($method);
-		$closureInnerIds = $nodes->innerIds;
-		$returnedVars = self::returnedVariableNamesOf($nodes);
-
-		$facts = [];
-		foreach ($nodes->assigns as $assign) {
-			if (isset($closureInnerIds[spl_object_id($assign)])) {
-				continue;
-			}
-
-			$lhs = $assign->var;
-			if ($lhs instanceof ArrayDimFetch) {
-				$lhs = $lhs->var;
-			}
-
-			if (!$lhs instanceof PropertyFetch || !$lhs->name instanceof Identifier) {
-				continue;
-			}
-
-			$propName = $lhs->name->toString();
-			if (!EventPropertyName::matches($propName)) {
-				continue;
-			}
-
-			$receiverVar = $propName === self::BUTTON_EVENT
-				? $this->eventReceiverRoot($lhs->var, $method, $returnedVars)
-				: ($lhs->var instanceof Variable && is_string($lhs->var->name) ? $lhs->var->name : null);
-			if ($receiverVar === null) {
-				continue;
-			}
-
-			if (!$assign->expr instanceof Array_ || count($assign->expr->items) !== 2) {
-				continue;
-			}
-
-			$itemThis = $assign->expr->items[0];
-			$itemMethod = $assign->expr->items[1];
-			if (
-				!$itemThis->value instanceof Variable
-				|| $itemThis->value->name !== 'this'
-				|| !$itemMethod->value instanceof String_
-			) {
-				continue;
-			}
-
-			if (!isset($returnedVars[$receiverVar])) {
-				continue;
-			}
-
-			$facts[] = RegistrationFact::eventHandlerRegistration(
-				$className,
-				$registeringMethod,
-				$receiverVar,
-				$className,
-				$itemMethod->value->value,
-				$propName,
-			);
-		}
-
-		return $facts;
-	}
 
 	/**
 	 * The variable an event receiver hangs off through `add*` calls, literal offsets, literal getComponent() hops and
@@ -246,83 +110,6 @@ final class RegistrationRecognizer
 
 			return null;
 		}
-	}
-
-	/**
-	 * A class-typed parameter of the method passed as an argument of a `$this-><literalName>(...)` call; the precise
-	 * Form/Container gate and the analysed-paths containment are left to the reader.
-	 *
-	 * @return list<RegistrationFact>
-	 */
-	public function passThroughEdges(ClassMethod $method, string $className): array
-	{
-		$nodes = $this->nodesOf($method);
-		$callerMethod = $method->name->toString();
-		$closureInnerIds = $nodes->innerIds;
-		$paramIndexes = $this->classTypedParamIndexes($method);
-
-		$edges = [];
-		foreach ($nodes->methodCalls as $call) {
-			if (isset($closureInnerIds[spl_object_id($call)])) {
-				continue;
-			}
-
-			if (!$call->name instanceof Identifier) {
-				continue;
-			}
-
-			if (!$call->var instanceof Variable || $call->var->name !== 'this') {
-				continue;
-			}
-
-			// A first-class callable passes no argument; its later invocation is the walk's argument pass.
-			if ($call->isPartialFunctionApplication()) {
-				continue;
-			}
-
-			$calleeMethod = $call->name->toString();
-			foreach ($call->getArgs() as $argIdx => $arg) {
-				$value = $arg->value;
-
-				// A `$this[<literal>]` component read passed as an argument: the string origin is the component name.
-				if (
-					$value instanceof ArrayDimFetch
-					&& $value->var instanceof Variable
-					&& $value->var->name === 'this'
-					&& $value->dim instanceof String_
-				) {
-					$edges[] = RegistrationFact::paramPassThrough(
-						$className,
-						$callerMethod,
-						$value->dim->value,
-						$className,
-						$calleeMethod,
-						(int) $argIdx,
-					);
-
-					continue;
-				}
-
-				if (!$value instanceof Variable || !is_string($value->name) || $value->name === 'this') {
-					continue;
-				}
-
-				if (!isset($paramIndexes[$value->name])) {
-					continue;
-				}
-
-				$edges[] = RegistrationFact::paramPassThrough(
-					$className,
-					$callerMethod,
-					$paramIndexes[$value->name],
-					$className,
-					$calleeMethod,
-					(int) $argIdx,
-				);
-			}
-		}
-
-		return $edges;
 	}
 
 	/**
@@ -991,32 +778,6 @@ final class RegistrationRecognizer
 		}
 
 		return RegisteringMethodName::matches($name);
-	}
-
-	/**
-	 * @return array<string, int>
-	 */
-	private function classTypedParamIndexes(ClassMethod $method): array
-	{
-		$indexes = [];
-		foreach ($method->params as $idx => $param) {
-			if (!$param->var instanceof Variable || !is_string($param->var->name)) {
-				continue; // @codeCoverageIgnore a parameter PHP parses is a named variable
-			}
-
-			$type = $param->type;
-			if ($type instanceof NullableType) {
-				$type = $type->type;
-			}
-
-			if (!$type instanceof Name) {
-				continue;
-			}
-
-			$indexes[$param->var->name] = (int) $idx;
-		}
-
-		return $indexes;
 	}
 
 }

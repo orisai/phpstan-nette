@@ -1595,7 +1595,7 @@ the frame becomes a value dependency of the analysed file (`FormsValueExtension`
   by a digest of its token stream with whitespace and `//`/`#`/`/* */` comments dropped and doc-comment whitespace
   collapsed (a PHP 8 attribute PHP 7.4 lexes as a `#` comment stays in), so a reformat or a comment in a builder
   re-analyses only the builder;
-- a **contributor fingerprint** (a handler, pass-through or external-mutation key the registration index answered),
+- a **contributor fingerprint** (the external-mutation key of a name the registration index answered),
   keyed `FormsValueExtension::contributorsKey()` and valued by `RegistrationIndex::fingerprint()`, so a registration
   appearing in or leaving any file of the universe re-analyses the readers of that key;
 - a **missing class**, handed to PHPStan as `trackClassDependency()`, whose value moves when the class is created.
@@ -1609,7 +1609,7 @@ keep that complete across files:
   file. Every read using an entry, in-memory hits included, replays; writes and existence checks do not;
 - a cached class or AST lookup records its file on every read, not only on a miss (`CalleeShapeResolver::fileClasses()`).
 
-**The registration facts.** The per-file facts the folds read are content-addressed store entries
+**The registration facts.** The per-file facts the fold reads are content-addressed store entries
 (`Index\FileFactIndex::factsFor()`). The main process's Latte discovery build reads them in its pass over the first-party
 files ([tracing.md](tracing.md), parses) through `RegistrationFactsReader` and `RegistrationIndex::prime()`, in the
 fold's order, from the parse the pass holds; a file the pass does not reach (a `.latte` of the universe) is read by the

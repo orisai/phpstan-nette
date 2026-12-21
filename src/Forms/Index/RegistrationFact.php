@@ -9,10 +9,6 @@ use function is_string;
 final class RegistrationFact
 {
 
-	public const KIND_EVENT_HANDLER = 'eventHandler';
-
-	public const KIND_PARAM_PASS_THROUGH = 'paramPassThrough';
-
 	public const KIND_TRAIT_USE = 'traitUse';
 
 	public const KIND_COMPONENT_MUTATION = 'componentMutation';
@@ -55,47 +51,6 @@ final class RegistrationFact
 	{
 		$this->kind = $kind;
 		$this->fields = $fields;
-	}
-
-	public static function eventHandlerRegistration(
-		string $registeringClass,
-		string $registeringMethod,
-		string $formVar,
-		string $handlerClass,
-		string $handlerMethod,
-		string $eventProperty
-	): self
-	{
-		return new self(self::KIND_EVENT_HANDLER, [
-			'registeringClass' => $registeringClass,
-			'registeringMethod' => $registeringMethod,
-			'formVar' => $formVar,
-			'handlerClass' => $handlerClass,
-			'handlerMethod' => $handlerMethod,
-			'eventProperty' => $eventProperty,
-		]);
-	}
-
-	/**
-	 * @param int|string $callerOrigin caller param index (int) or local var site id (string)
-	 */
-	public static function paramPassThrough(
-		string $callerClass,
-		string $callerMethod,
-		$callerOrigin,
-		string $calleeClass,
-		string $calleeMethod,
-		int $calleeParamIdx
-	): self
-	{
-		return new self(self::KIND_PARAM_PASS_THROUGH, [
-			'callerClass' => $callerClass,
-			'callerMethod' => $callerMethod,
-			'callerOrigin' => $callerOrigin,
-			'calleeClass' => $calleeClass,
-			'calleeMethod' => $calleeMethod,
-			'calleeParamIdx' => $calleeParamIdx,
-		]);
 	}
 
 	/**
@@ -177,75 +132,6 @@ final class RegistrationFact
 	public function getKind(): string
 	{
 		return $this->kind;
-	}
-
-	public function getRegisteringClass(): string
-	{
-		return $this->stringField('registeringClass');
-	}
-
-	public function getRegisteringMethod(): string
-	{
-		return $this->stringField('registeringMethod');
-	}
-
-	public function getFormVar(): string
-	{
-		return $this->stringField('formVar');
-	}
-
-	public function getHandlerClass(): string
-	{
-		return $this->stringField('handlerClass');
-	}
-
-	public function getHandlerMethod(): string
-	{
-		return $this->stringField('handlerMethod');
-	}
-
-	public function getEventProperty(): string
-	{
-		return $this->stringField('eventProperty');
-	}
-
-	public function getCallerClass(): string
-	{
-		return $this->stringField('callerClass');
-	}
-
-	public function getCallerMethod(): string
-	{
-		return $this->stringField('callerMethod');
-	}
-
-	/**
-	 * @return int|string
-	 */
-	public function getCallerOrigin()
-	{
-		$value = $this->fields['callerOrigin'] ?? null;
-		assert(is_int($value) || is_string($value));
-
-		return $value;
-	}
-
-	public function getCalleeClass(): string
-	{
-		return $this->stringField('calleeClass');
-	}
-
-	public function getCalleeMethod(): string
-	{
-		return $this->stringField('calleeMethod');
-	}
-
-	public function getCalleeParamIdx(): int
-	{
-		$value = $this->fields['calleeParamIdx'] ?? null;
-		assert(is_int($value));
-
-		return $value;
 	}
 
 	public function getMutatingClass(): string

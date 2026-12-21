@@ -43,7 +43,7 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 	{
 		$recorder = new DependencyRecorder();
 		$tracker = new RecordingDependencyTracker();
-		$ipKey = InterproceduralShapeKey::forMethodParam('App\\Presenter', 'handle', 0);
+		$ipKey = InterproceduralShapeKey::forComponentMutation('form');
 
 		$recorder->track($tracker, static function () use ($recorder, $ipKey): void {
 			$recorder->record(__FILE__);
@@ -70,7 +70,7 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 	public function testAContributorFingerprintIsValidOnlyWhileTheValidatorFoldsTheSameOne(): void
 	{
 		$recorder = new DependencyRecorder();
-		$ipKey = InterproceduralShapeKey::forMethodParam('App\\Presenter', 'handle', 0);
+		$ipKey = InterproceduralShapeKey::forComponentMutation('form');
 		[, $dependencies] = $recorder->capture(static function () use ($recorder, $ipKey): void {
 			$recorder->recordFingerprint($ipKey, 'fingerprint');
 		});
@@ -213,7 +213,7 @@ final class FormsDependencyTrackingTest extends PHPStanTestCase
 
 	public function testAContributorKeyIsValuedByTheCurrentFingerprint(): void
 	{
-		$ipKey = InterproceduralShapeKey::forMethodParam('App\\Nowhere', 'handle', 0);
+		$ipKey = InterproceduralShapeKey::forComponentMutation('nowhere');
 		$index = $this->registrationIndex();
 
 		self::assertSame(

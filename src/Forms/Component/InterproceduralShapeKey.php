@@ -2,22 +2,11 @@
 
 namespace OriPhpstan\Nette\Forms\Component;
 
-use function ltrim;
 use function strncmp;
 use function substr;
 
 final class InterproceduralShapeKey
 {
-
-	public static function forMethodParam(string $declaringFqcn, string $methodName, int $paramIndex): string
-	{
-		return 'mp:' . ltrim($declaringFqcn, '\\') . '::' . $methodName . '#' . $paramIndex;
-	}
-
-	public static function forButtonHandlerForm(string $declaringFqcn, string $methodName): string
-	{
-		return 'bf:' . ltrim($declaringFqcn, '\\') . '::' . $methodName;
-	}
 
 	public static function forComponentMutation(string $componentName): string
 	{
