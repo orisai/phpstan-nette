@@ -36,7 +36,7 @@ final class ContainerValueExtensionTest extends PHPStanTestCase
 		$registry = new MultiContainerRegistry(self::LoaderFile);
 		$tracker = new RecordingDependencyTracker();
 
-		$registry->resolveProfiles(new ObjectType(Container::class), $tracker);
+		$registry->resolveReceiver(new ObjectType(Container::class), $tracker);
 		$registry->getServiceExistence('sharedName', true, self::All, $tracker);
 		$registry->getResolvedServiceMethodName('sharedName', false, self::All, $tracker);
 		$registry->getServiceType('sharedName', false, self::All, $tracker);
@@ -49,7 +49,7 @@ final class ContainerValueExtensionTest extends PHPStanTestCase
 		self::assertSame(
 			[
 				[ContainerValueExtension::class, ContainerValueExtension::key(
-					'resolveProfilesFor',
+					'resolveReceiverFor',
 					[[Container::class], true],
 				)],
 				[ContainerValueExtension::class, ContainerValueExtension::key(
@@ -101,7 +101,7 @@ final class ContainerValueExtensionTest extends PHPStanTestCase
 
 	public function testAProfileSetChangeMovesTheReceiverResolution(): void
 	{
-		$key = ContainerValueExtension::key('resolveProfilesFor', [[Container::class], true]);
+		$key = ContainerValueExtension::key('resolveReceiverFor', [[Container::class], true]);
 
 		self::assertNotSame(
 			$this->extension(self::LoaderFile)->getValue($key),

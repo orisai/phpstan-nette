@@ -96,9 +96,9 @@ final class ContainerValueExtension implements ResultCacheValueExtension
 		[$query, $arguments] = $decoded;
 
 		switch ($query) {
-			case 'resolveProfilesFor':
+			case 'resolveReceiverFor':
 				return self::resolution(
-					$this->registry->resolveProfilesFor(
+					$this->registry->resolveReceiverFor(
 						self::strings($arguments[0] ?? null),
 						($arguments[1] ?? null) === true,
 					),

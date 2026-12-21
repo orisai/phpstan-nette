@@ -48,7 +48,7 @@ requirement (`NoConfigurationTest::testOutOfTheBoxPhpstanNetteShadowsFormsTyping
 - **Each file depends on the answers it got.** Every `MultiContainerRegistry` query takes the caller's
   `DependencyTracker` (the scope) and declares `ContainerValueExtension::key($query, $arguments)`; the value extension
   values a key by the answer the current containers give: a type by its precise description, an existence map, a
-  lookup's autowired and all names, a receiver's resolved profile list. `resolveProfiles()` is keyed by the receiver's
+  lookup's autowired and all names, a receiver's resolved profile list. `resolveReceiver()` is keyed by the receiver's
   class names and whether it covers the base `Container`, the only parts of the receiver type its answer depends on.
   So a service removed from NEON re-flags exactly its call sites, and a rebuild answering every question alike (a
   comment-only edit, nette/di 3.2's random class suffix `Container_3c4ef1ebb9_80c80a31`) re-analyses nothing.
@@ -76,7 +76,7 @@ requirement (`NoConfigurationTest::testOutOfTheBoxPhpstanNetteShadowsFormsTyping
 ## Receiver classes
 
 A compiled container is regenerated on every change and never hand-edited, so its class name identifies exactly one
-snapshot. `MultiContainerRegistry::resolveProfiles()` classifies a receiver by its object class names:
+snapshot. `MultiContainerRegistry::resolveReceiver()` classifies a receiver by its object class names:
 
 1. **A registry-known generated class**: every query is answered from that profile alone. Messages name only it
    (`… not registered in any analysed container (alpha).`), `hasService()` reports are single-container statements,

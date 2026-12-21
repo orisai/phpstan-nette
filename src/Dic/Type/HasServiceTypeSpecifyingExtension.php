@@ -69,7 +69,7 @@ final class HasServiceTypeSpecifyingExtension implements MethodTypeSpecifyingExt
 
 		// Narrowing is only meaningful for base-class receivers; a known-class receiver
 		// answers existence exactly and an unknown container has an unknown service universe.
-		$resolution = $this->registry->resolveProfiles($receiverType, $scope);
+		$resolution = $this->registry->resolveReceiver($receiverType, $scope);
 
 		if ($resolution === null || !$resolution->isBase()) {
 			return new SpecifiedTypes([], []);

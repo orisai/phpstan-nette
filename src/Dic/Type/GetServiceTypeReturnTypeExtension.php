@@ -49,7 +49,7 @@ final class GetServiceTypeReturnTypeExtension implements DynamicMethodReturnType
 			return null;
 		}
 
-		$resolution = $this->registry->resolveProfiles($scope->getType($methodCall->var), $scope);
+		$resolution = $this->registry->resolveReceiver($scope->getType($methodCall->var), $scope);
 		if ($resolution === null) {
 			return null;
 		}

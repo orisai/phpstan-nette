@@ -97,7 +97,7 @@ final class MultiContainerRegistry
 		return $paths;
 	}
 
-	public function resolveProfiles(Type $receiverType, ?DependencyTracker $tracker = null): ?ReceiverResolution
+	public function resolveReceiver(Type $receiverType, ?DependencyTracker $tracker = null): ?ReceiverResolution
 	{
 		$classNames = $receiverType->getObjectClassNames();
 
@@ -110,15 +110,15 @@ final class MultiContainerRegistry
 		$coversBase = in_array(Container::class, $classNames, true)
 			&& $receiverType->isSuperTypeOf(new ObjectType(Container::class))->yes();
 
-		$this->track($tracker, 'resolveProfilesFor', [$classNames, $coversBase]);
+		$this->track($tracker, 'resolveReceiverFor', [$classNames, $coversBase]);
 
-		return $this->resolveProfilesFor($classNames, $coversBase);
+		return $this->resolveReceiverFor($classNames, $coversBase);
 	}
 
 	/**
 	 * @param list<string> $classNames
 	 */
-	public function resolveProfilesFor(array $classNames, bool $coversBase): ?ReceiverResolution
+	public function resolveReceiverFor(array $classNames, bool $coversBase): ?ReceiverResolution
 	{
 		$profilesByClassName = [];
 

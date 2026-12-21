@@ -56,7 +56,7 @@ final class PsrContainerGetReturnTypeExtension implements DynamicMethodReturnTyp
 			return null;
 		}
 
-		$resolution = $this->registry->resolveProfiles(new ObjectType(Container::class), $scope);
+		$resolution = $this->registry->resolveReceiver(new ObjectType(Container::class), $scope);
 		$ids = $scope->getType($args[0]->value)->getConstantStrings();
 		if ($resolution === null || $ids === []) {
 			return null;

@@ -47,7 +47,7 @@ final class ParametersPropertyTypeExtension implements ExpressionTypeResolverExt
 			return null;
 		}
 
-		$resolution = $this->registry->resolveProfiles($varType, $scope);
+		$resolution = $this->registry->resolveReceiver($varType, $scope);
 		if ($resolution === null) {
 			return null;
 		}

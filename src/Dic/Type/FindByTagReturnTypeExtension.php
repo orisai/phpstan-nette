@@ -52,7 +52,7 @@ final class FindByTagReturnTypeExtension implements DynamicMethodReturnTypeExten
 			return null;
 		}
 
-		$resolution = $this->registry->resolveProfiles($scope->getType($methodCall->var), $scope);
+		$resolution = $this->registry->resolveReceiver($scope->getType($methodCall->var), $scope);
 		if ($resolution === null) {
 			return null;
 		}

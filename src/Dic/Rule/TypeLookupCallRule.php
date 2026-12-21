@@ -70,7 +70,7 @@ final class TypeLookupCallRule implements Rule
 			return [];
 		}
 
-		$resolution = $this->registry->resolveProfiles($receiverType, $scope);
+		$resolution = $this->registry->resolveReceiver($receiverType, $scope);
 
 		if ($resolution === null) {
 			return [];

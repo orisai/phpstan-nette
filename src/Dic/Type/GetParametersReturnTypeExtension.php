@@ -48,7 +48,7 @@ final class GetParametersReturnTypeExtension implements DynamicMethodReturnTypeE
 			return null;
 		}
 
-		$resolution = $this->registry->resolveProfiles($scope->getType($methodCall->var), $scope);
+		$resolution = $this->registry->resolveReceiver($scope->getType($methodCall->var), $scope);
 		if ($resolution === null) {
 			return null;
 		}

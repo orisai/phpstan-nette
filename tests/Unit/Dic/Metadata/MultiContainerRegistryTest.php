@@ -320,44 +320,44 @@ final class MultiContainerRegistryTest extends PHPStanTestCase
 	{
 		$registry = self::registry();
 
-		self::assertResolution(true, self::All, $registry->resolveProfiles(new ObjectType(Container::class)));
+		self::assertResolution(true, self::All, $registry->resolveReceiver(new ObjectType(Container::class)));
 		self::assertResolution(
 			false,
 			['alpha'],
-			$registry->resolveProfiles(new ObjectType(FixtureContainerFactory::className('alpha'))),
+			$registry->resolveReceiver(new ObjectType(FixtureContainerFactory::className('alpha'))),
 		);
 		self::assertResolution(
 			false,
 			['beta'],
-			$registry->resolveProfiles(new ObjectType(FixtureContainerFactory::className('beta'))),
+			$registry->resolveReceiver(new ObjectType(FixtureContainerFactory::className('beta'))),
 		);
-		self::assertResolution(false, self::All, $registry->resolveProfiles(TypeCombinator::union(
+		self::assertResolution(false, self::All, $registry->resolveReceiver(TypeCombinator::union(
 			new ObjectType(FixtureContainerFactory::className('alpha')),
 			new ObjectType(FixtureContainerFactory::className('beta')),
 		)));
-		self::assertResolution(true, self::All, $registry->resolveProfiles(TypeCombinator::union(
+		self::assertResolution(true, self::All, $registry->resolveReceiver(TypeCombinator::union(
 			new ObjectType(Container::class),
 			new ObjectType(FixtureContainerFactory::className('alpha')),
 		)));
-		self::assertNull($registry->resolveProfiles(TypeCombinator::union(
+		self::assertNull($registry->resolveReceiver(TypeCombinator::union(
 			new ObjectType(FixtureContainerFactory::className('alpha')),
 			new ObjectType(CustomContainer::class),
 		)));
-		self::assertNull($registry->resolveProfiles(new ObjectType(CustomContainer::class)));
-		self::assertNull($registry->resolveProfiles(new ObjectType('Container_abcdef1234')));
-		self::assertNull($registry->resolveProfiles(new ObjectType('stdClass')));
-		self::assertNull($registry->resolveProfiles(new MixedType()));
+		self::assertNull($registry->resolveReceiver(new ObjectType(CustomContainer::class)));
+		self::assertNull($registry->resolveReceiver(new ObjectType('Container_abcdef1234')));
+		self::assertNull($registry->resolveReceiver(new ObjectType('stdClass')));
+		self::assertNull($registry->resolveReceiver(new MixedType()));
 
 		self::assertResolution(
 			true,
 			self::All,
-			$registry->resolveProfiles(new ContainerMissingServicesType(['createServiceFoo'])),
+			$registry->resolveReceiver(new ContainerMissingServicesType(['createServiceFoo'])),
 		);
-		self::assertResolution(true, self::All, $registry->resolveProfiles(TypeCombinator::intersect(
+		self::assertResolution(true, self::All, $registry->resolveReceiver(TypeCombinator::intersect(
 			new ObjectType(Container::class),
 			new HasMethodType('createServiceFoo'),
 		)));
-		self::assertResolution(false, ['alpha'], $registry->resolveProfiles(TypeCombinator::intersect(
+		self::assertResolution(false, ['alpha'], $registry->resolveReceiver(TypeCombinator::intersect(
 			new ObjectType(FixtureContainerFactory::className('alpha')),
 			new ContainerMissingServicesType(['createServiceBetaOnly']),
 		)));
