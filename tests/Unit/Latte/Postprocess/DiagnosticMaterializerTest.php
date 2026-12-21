@@ -128,39 +128,6 @@ final class DiagnosticMaterializerTest extends BaseTestCase
 		self::assertSame($original, $result[1]);
 	}
 
-	public function testDiagnosticLandsInFirstContextCloneWhenPlainMainWasReplaced(): void
-	{
-		// DeclarationInjector removes latteMain entirely once contexts are non-empty, replacing it
-		// with N latteMain_ctx{i} clones; diagnostics must still land once, in the first (ctx0) clone.
-		$existing = new Nop();
-		$ctx0 = new ClassMethod('latteMain_ctx0', ['stmts' => [$existing]]);
-		$ctx1 = new ClassMethod('latteMain_ctx1', ['stmts' => []]);
-		$class = new Class_('LatteTpl_probe', ['stmts' => [$ctx0, $ctx1]]);
-
-		$diagnostic = new Diagnostic('orisai.nette.latte.unknownFilter', "Unknown Latte filter 'x'.", 5);
-
-		$result = (new DiagnosticMaterializer())->materialize([$class], [$diagnostic], 'LatteTpl_probe');
-
-		/** @var Class_ $resultClass */
-		$resultClass = $result[0];
-		/** @var ClassMethod $resultCtx0 */
-		$resultCtx0 = $resultClass->stmts[0];
-		/** @var ClassMethod $resultCtx1 */
-		$resultCtx1 = $resultClass->stmts[1];
-
-		self::assertSame('latteMain_ctx0', $resultCtx0->name->toString());
-		self::assertNotNull($resultCtx0->stmts);
-		self::assertCount(2, $resultCtx0->stmts);
-		self::assertSame(
-			$existing,
-			$resultCtx0->stmts[1],
-			'original body statements are preserved after the diagnostic',
-		);
-
-		self::assertNotNull($resultCtx1->stmts);
-		self::assertCount(0, $resultCtx1->stmts, 'diagnostics land once, never duplicated into other clones');
-	}
-
 	public function testClassWithUnrenamedMainFallsBackToTopLevelStatements(): void
 	{
 		// DeclarationInjector renames main() to latteMain() before this ever runs; a class that

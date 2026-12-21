@@ -172,8 +172,8 @@ factory's (*The template factory's variables*); every other variable is undefine
   it: the declared type, else the literal's kind (`DeclarationInjector::withHeadVariables()`, `HeadVariablesSpawnTest`).
 - **`{parameters T $a = default, ...}`**: the extraction becomes a typed parameter list with defaults, checked like a
   function signature. It replaces the extraction of every variable on both Latte lines (`$a = $this->params['a'] ??
-  …`), so the main body of such a template sees the parameters only, from every edge and every render: each
-  `latteMain_ctx` clone takes its context restricted to them (`TemplateContext::restrictedTo()`), known completely. A
+  …`), so the main body of such a template sees the parameters only, from every edge and every render: `latteMain`
+  takes its context restricted to them (`TemplateContext::restrictedTo()`), known completely. A
   block still extracts `$this->params`, every variable the template was given, except where the template extends a
   layout: Latte then sets `$this->params` to what the head extracted, so the blocks get the parameters only under the
   template's own static `{layout}`/`{extends}`, the other variables possibly where a presenter's layout extends it
@@ -286,17 +286,31 @@ anchor assigns — a port of PHPStan's `VarTagTypeRuleHelper` with both knobs:
   declarations of one variable on one line: each with its own anchor pair one-to-one in source order; a run of
   declarations on one statement (`{varType int $x}{varType string $x}{var $x = 1}`, already core's
   `variable.overwrite`) compares only the first. The pairing cursor restarts per traversal, so the answer is a pure
-  function of the template's bytes and never depends on how many include contexts clone the method.
+  function of the template's bytes.
 - A declaration matches only inside the compiled method it was written in (main body vs a `{block}`/`{define}`/
   `{snippet}`/`{snippetArea}` method), so a block written on the declaration's line never cross-matches the main
   body's declaration.
 
 ## Cross-file model — includes, layout, import, embed
 
-Every included, extended or imported file is analysed once per distinct incoming context it is reached with
-(includer's effective scope plus explicit arguments), never as one generic "included from somewhere" shape. Contexts
-dedupe by canonical hash; each becomes one method clone in the included file's own compiled class, so every error is
-on that file's own lines.
+Every included, extended or imported file is analysed once, in one context: per variable the union of the types its
+include sites pass, each site's includer context plus its explicit arguments (`ContextResolver::union()`, joined by
+`TypeDescriptionUnion`). Every error is on that file's own lines.
+
+- A variable some site does not pass is possibly undefined in the file, the reason naming a site that leaves it out
+  and one that passes it. An open argument set at one site opens the file.
+- A `{include block from file}` site joins only the context of the block it names
+  (`ContextResolver::blockContextsFor()`); the file's main body takes its whole-file edges, or every edge when it has
+  none of those.
+- The file's own include sites, and the contract checks of them, see the union of every way reaching it
+  (`ContextResolver::outgoingContextFor()`).
+- Which variables one site passes together is not kept: a file reading `$b` only where `$a` exists judges each read
+  on its own. A declaration is the way to state what a file expects of every site.
+- A variable no declaration covers, read without a check of its existence (`{ifset}`, `isset()` and `??` are checks),
+  that some site does not pass is "might not be defined" at the read and `includeMissingVariable` at each site leaving
+  it out, the tip naming the read (`IncludeSiteVariableCollector`, `IncludeSiteVariableRule`). The sites travel with
+  the variable through every hop (`TemplateContext::getOmitted()`), so a layout's read reports the view's include
+  site that left it out. A read with a check reports nothing.
 
 What each construct passes to its target, pinned against the real runtime of every line by paired execute-and-compare
 tests (`tests/Integration/Latte/RuntimeParity/`, `IncludeSemanticsParityTest`):
@@ -315,13 +329,14 @@ tests (`tests/Integration/Latte/RuntimeParity/`, `IncludeSemanticsParityTest`):
 | `{sandbox file}`                             | explicit args only                                                                              |
 
 **Declarations are a checked contract.** A file's `{templateType}`/`{varType}`/`{parameters}` are optional, but every
-edge into the file is checked against them, reporting only definite violations: a mismatch must hold across all
-contexts reaching the edge.
+edge into the file is checked against them, reporting only definite violations: a mismatch must hold for every type
+the site may pass. A declaration is the file's boundary: inside it the declared type stands whatever the sites pass,
+and only the site is reported.
 
 - a provided type not assignable to the declared one → `includeTypeMismatch` at the include site;
 - a declared, defaultless variable the edge does not provide → `includeMissingVariable`;
-- one provided by some contexts of the includer only, or by some values of the arguments, or arguments that may
-  provide any name → `includePossiblyMissingVariable`;
+- one the includer has only possibly (some site reaching the includer does not pass it), or provided by some values
+  of the arguments, or arguments that may provide any name → `includePossiblyMissingVariable`;
 - inside the file the declared types govern the body, so a fully declared partial analyses identically from every
   compatible caller (one instantiation, not one per caller).
 
@@ -484,7 +499,7 @@ project can accept the weaker class wholesale ([principles.md](principles.md#fin
 | Engine-harvested callable with no referenceable declaration (Latte 2 instance-bound, invokable object, unreflectable), a loader-answered callable that cannot be referenced | known, untyped |
 | Filter loaders not asked because the template scan failed | `possiblyUnknownFilter`, naming the reason (`HarvestedCustoms::getUnaskedFilterLoaders()`, a harvested fact in the salt) |
 | Block of an unreached template or an `@` layout | `possiblyUnknownBlock` |
-| Include target variable provided by some contexts of the includer only, or the includer has only possibly | `includePossiblyMissingVariable`, naming why |
+| Include target variable the includer has only possibly (a site reaching the includer does not pass it) | `includePossiblyMissingVariable`, naming why |
 | Include target variable of a param-less same-file block, maybe provided by the includer's loop locals | silent: ambient block-local scope is not modelled, so a report would be blind |
 | Include target variable provided by none | `includeMissingVariable` |
 | Include argument type overlapping the declaration only partly | silent: a type question, not an undefined name |
@@ -492,6 +507,7 @@ project can accept the weaker class wholesale ([principles.md](principles.md#fin
 | Provider when every renderer proves no control | `providerUnavailable` |
 | Provider when renderers prove `self`, `other` or nothing, or only includes reach the template | silent: nothing proves a path without it |
 | Template variable no context defines / some branch defines | PHPStan's `variable.undefined` / "might not be defined" |
+| Undeclared template variable some include site does not pass | "might not be defined" at a read without a check, naming the site; `includeMissingVariable` at the site |
 | Template variable a renderer assigns in PHP on some paths reaching the template only (a branch, a signal handler, another action, another renderer, a method no path calls) | `variable.undefined` "might not be defined", naming a path lacking it; still typed |
 | Template variable a renderer assigns only after the render | `variable.undefined`, naming the render |
 | Template variable no renderer assigns while one assigns names the trace cannot read (`$template->$name = …`, `setParameters($array)`, `render($file, $array)`) | `variable.undefined` "might not be defined", naming the assignment; an `isset()`/`??`/`{ifset}` of it is not reported |
@@ -557,14 +573,12 @@ creates the directory with its first write.
 
 ### Where captures are taken
 
-An edge anchor is a statement `EdgeAnchorInjector` splices right before the include's statement, in the
-`latteMain_ctx{i}` clone of the context it records. A file include inside a `{block}`/`{define}`/`{snippet}` body is
-in the block's own method, so the anchor goes there, one per context. Block params are the union of the contexts'
-types (`DeclarationInjector::unionType()`: PHPStan's union of the parsed types, `TypeDescriptionUnion`, so a member
-another holds — `0` beside `int` — is not repeated; declared through `@phpstan-param`, as it is the analysis's union,
-not the author's, and PHPDoc style rules such as shipmonk's `nonNormalizedType` read only `@param`). Such an anchor is
-emitted only when every context declares the same type for each name it would record; otherwise the per-context edge
-type beats anything the block scope could prove and the anchor is skipped — a missed capture, the safe direction.
+An edge anchor is a statement `EdgeAnchorInjector` splices right before the include's statement in `latteMain`, keyed
+by the includer, the line and the target (`SiteScopeStore::key()`). A file include inside a `{block}`/`{define}`/
+`{snippet}` body is in the block's own method, so the anchor goes there. A type the include sites join is declared
+through `@phpstan-param` (PHPStan's union of the parsed types, `TypeDescriptionUnion`, so a member another holds — `0`
+beside `int` — is not repeated), as it is the analysis's union, not the author's, and PHPDoc style rules such as
+shipmonk's `nonNormalizedType` read only `@param`.
 
 ### One-run capture lag and convergence
 
@@ -925,8 +939,8 @@ signatures.
   registration on every line.
 - **Scoping diverges from runtime on purpose.** `processParams()` mutates the shared engine, so after a template first
   renders its customs leak into every template rendered afterwards, in render order. The analysis never models that
-  leak: a per-template custom is visible only to templates whose own `{templateType}` is the exact declaring class
-  (and that file's context clones); an unrelated template calling the name reports `unknownFilter`/function not found.
+  leak: a per-template custom is visible only to templates whose own `{templateType}` is the exact declaring class;
+  an unrelated template calling the name reports `unknownFilter`/function not found.
 - **Invalidation.** Every `.latte` file gets a direct dependency edge to every `{templateType}` class reachable
   anywhere in its transitive include graph (`{include}`/`{layout}`/`{extends}`/`{embed}`/`{import}`, cycle-safe), not
   only its own: PHPStan's propagation is single-hop from a file whose content changed, so without the direct edge an
@@ -1772,20 +1786,19 @@ includes, its main body takes the parameters only. Only names the template can r
 (`MentionedVariables`: every `$name` its source and the sources it includes, embeds, imports or extends spell,
 transitively; a variable variable, `${…}`, `get_defined_vars()`, `extract()` or `compact()` means any name). An include
 edge drops what the includer's renderers assign (`renderer:php` provenance) unless the site passes it: the target
-joins those over every way reaching it instead, so contexts carry the same layer and do not multiply per includer —
-without this, a layout every view extends carried the union of every presenter's variables in one context per view,
-and on a real application PHPStan ran out of 2 GB on it
+joins those over every way reaching it instead, so the include sites carry the same layer — without this, a layout
+every view extends carried every presenter's variables once per view, and on a real application PHPStan ran out of
+2 GB on it
 (`RendererVariablesSpawnTest::testASharedLayoutOfManyPresentersAssigningManyVariables`: sixty presenters assigning
 forty variables each, within 512 MB). `TemplateContext` carries the possibly undefined names with their reasons, the
-late names and the open reason, part of its canonical hash only when present (the narrowing store is keyed by it). An
+late names and the open reason. An
 include edge hands the target the includer's possibly undefined names other than the renderers' (not those the site
 passes or the target declares); `IncludeContractChecker` reports a declared, defaultless target variable the includer
 has only possibly as `includePossiblyMissingVariable`.
 
 **In the compiled template** (`DeclarationInjector::prependPathPrologue()`). A defined variable is a typed parameter.
-A possibly undefined one is not: the method (each `latteMain_ctx` clone, and every block method for the names possibly
-undefined in any context — in a clone too, for a variable the renderers assign, so an existence check is not redundant
-in the renders assigning it) starts with
+A possibly undefined one is not: the method (`latteMain`, and every block method for the names possibly undefined in
+its context) starts with
 
 ```php
 $ʟ_pathMaybe_x = 'reason';
@@ -1802,7 +1815,7 @@ Only the variables the method names are written (none when it names one dynamica
 one `extract()` of an optional-key shape make each variable maybe without merging branches, so the cost grows with the
 variables read, not their square (a branch per variable kept every earlier scope alive); the reasons are constant
 strings of their own locals (a constant array of more than 256 entries would be generalised and lose them).
-`PathVariableRule` reports a read of a maybe-defined variable a marker names — once per read, not per context clone —
+`PathVariableRule` reports a read of a maybe-defined variable a marker names
 as "might not be defined" (the reason as tip), a never-defined late one as "Undefined variable" naming the render,
 and a never-defined name in a method whose marker carries an opening as "might not be defined" with the opening,
 all three under PHPStan's `variable.undefined`;
@@ -2407,8 +2420,8 @@ properties*); otherwise the gap stays.
   reconstruction cannot see. Mismatch checking stays live for a name passed explicitly; only the missing dimension of
   a block with zero own params is exempt.
 - **A file reached from PHP and via layout stays ambiguous.** A discovery edge carries no variables while a layout edge
-  carries the child's finished main scope, so a template both rendered directly and reached as a layout analyses
-  under the union of a variable-less context and variable-carrying ones.
+  carries the child's finished main scope, so in a template both rendered directly and reached as a layout the
+  child's variables are possibly undefined.
 - **A layout above a template declaring `{parameters}` still joins its renderers' variables.** The edge from the
   template gives the layout the parameters and the top-level locals only, but the variables the renderers assign reach
   the layout through its own join (`RendererVariables`), so a layout reading one misses the finding.
@@ -2481,11 +2494,7 @@ properties*); otherwise the gap stays.
 - The scope-free typer reads no flow: a local's type is the union of everything assigned to it in the method (a
   captured one: in the enclosing body), a local bound by reference, a list or a closure parameter is `mixed`, a literal
   array `array<mixed>` without its shape, a closure `mixed`. Vendor declarations are not in the read set.
-- Block methods take the union of the contexts, so a variable possibly undefined in one context is possibly undefined
-  in every block.
 - Callables (`Closure`, `callable` without a signature) assigned to a template are `mixed`.
-- The compiled template grows with the variables read times the contexts (960 variables over 25 contexts took about
-  11 s before the join over the ways kept a shared layout's contexts at their count).
 - Joining over every way loses per-way precision: a variable one extending view's presenter always assigns is
   possibly undefined in the shared layout once another extender's presenter does not
   (`RendererVariablesSpawnTest::testEveryWayReachingATemplateDecidesItsDefinedness`).

@@ -159,8 +159,7 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **Blocks of a `{parameters}` template under a presenter's layout are only possibly restricted** — the auto-layout
   applies on the presenter's renders, not where the template is included or rendered by a control, so a variable
   other than the parameters is possibly undefined in its blocks; certain where every way is a presenter render with
-  the layout — per context once the blocks are typed per context, or with the renderer classes of the auto-layout edges
-  (`DeclarationInjector::layoutBlockParams()`).
+  the layout — with the renderer classes of the auto-layout edges (`DeclarationInjector::layoutBlockParams()`).
 
 - **One context per template: the union of the include sites, replacing the analysis per site** — a proposal.
   - *Where contexts come from.* Only include edges multiply them: `ContextResolver::resolveContextsTracked()` builds one

@@ -44,7 +44,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 
 	public function testTypeMismatchReportedAtSite(): void
 	{
-		$diagnostics = $this->checker()->check($this->rel('other-root.latte'), $this->contextsFor('other-root.latte'));
+		$diagnostics = $this->checker()->check($this->rel('other-root.latte'), $this->contextFor('other-root.latte'));
 		$ids = array_map(static fn (Diagnostic $d): string => $d->getIdentifier(), $diagnostics);
 
 		self::assertContains('orisai.nette.latte.includeTypeMismatch', $ids);
@@ -54,7 +54,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 	{
 		$ids = array_map(
 			static fn (Diagnostic $d): string => $d->getIdentifier(),
-			$this->checker()->check($this->rel('root.latte'), $this->contextsFor('root.latte')),
+			$this->checker()->check($this->rel('root.latte'), $this->contextFor('root.latte')),
 		);
 
 		self::assertNotContains('orisai.nette.latte.includeTypeMismatch', $ids);
@@ -116,7 +116,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 
 			// Matches how LatteRoutingParser actually drives resolution: the deepest target's
 			// incoming-edge walk pulls the recursion through every ancestor, discovering the cut.
-			$resolver->contextsFor('chain-19.latte');
+			$resolver->contextFor('chain-19.latte');
 
 			self::assertNotSame([], $resolver->depthCapCuts());
 			self::assertSame([], $resolver->cutCycleEdges());
@@ -125,7 +125,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 				$rel = 'chain-' . $i . '.latte';
 				$ids = array_map(
 					static fn (Diagnostic $d): string => $d->getIdentifier(),
-					$checker->check($rel, $resolver->contextsFor($rel)),
+					$checker->check($rel, $resolver->outgoingContextFor($rel)),
 				);
 
 				self::assertNotContains(
@@ -168,7 +168,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 
 	private function unknownIncludeMessageFor(string $basename): string
 	{
-		$diagnostics = $this->checker()->check($this->rel($basename), $this->contextsFor($basename));
+		$diagnostics = $this->checker()->check($this->rel($basename), $this->contextFor($basename));
 		$unknownInclude = array_values(array_filter(
 			$diagnostics,
 			static fn (Diagnostic $d): bool => $d->getIdentifier() === 'orisai.nette.latte.unknownInclude',
@@ -272,7 +272,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 	{
 		$diagnostics = $this->checker()->check(
 			$this->rel('embed-block-includer.latte'),
-			$this->contextsFor('embed-block-includer.latte'),
+			$this->contextFor('embed-block-includer.latte'),
 		);
 		$unknownBlockDiagnostics = array_values(array_filter(
 			$diagnostics,
@@ -310,10 +310,9 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 
 		try {
 			$rel = $this->rel('maybe-mismatch-includer.latte');
-			$context = $this->contextsFor('maybe-mismatch-includer.latte')[0];
 			$site = $this->index()->outgoingSites($rel)[0];
 
-			$key = SiteScopeStore::key($rel, $site->getLatteLine(), $site->getRawTarget(), $context->canonicalHash());
+			$key = SiteScopeStore::key($rel, $site->getLatteLine(), $site->getRawTarget());
 			$sha = (string) sha1_file($this->treeDir() . '/maybe-mismatch-includer.latte');
 
 			$store = new SiteScopeStore($scratchDir . '/store.php');
@@ -335,7 +334,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 
 			$ids = array_map(
 				static fn (Diagnostic $d): string => $d->getIdentifier(),
-				$checker->check($rel, $resolver->contextsFor($rel)),
+				$checker->check($rel, $resolver->outgoingContextFor($rel)),
 			);
 
 			self::assertContains('orisai.nette.latte.includeTypeMismatch', $ids);
@@ -749,7 +748,7 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 	{
 		return array_map(
 			static fn (Diagnostic $d): string => $d->getIdentifier(),
-			$this->checker()->check($this->rel($basename), $this->contextsFor($basename)),
+			$this->checker()->check($this->rel($basename), $this->contextFor($basename)),
 		);
 	}
 
@@ -786,15 +785,12 @@ final class IncludeContractCheckerTest extends PHPStanTestCase
 			$capturedOverlay,
 		);
 
-		return $checker->check($basename, $resolver->contextsFor($basename));
+		return $checker->check($basename, $resolver->outgoingContextFor($basename));
 	}
 
-	/**
-	 * @return list<TemplateContext>
-	 */
-	private function contextsFor(string $basename): array
+	private function contextFor(string $basename): TemplateContext
 	{
-		return $this->resolver()->contextsFor($this->rel($basename));
+		return $this->resolver()->outgoingContextFor($this->rel($basename));
 	}
 
 	private function checker(): IncludeContractChecker

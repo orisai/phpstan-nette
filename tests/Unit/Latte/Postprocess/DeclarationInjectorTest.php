@@ -9,10 +9,6 @@ use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Runtime\PathVariables;
 use OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner;
 use OriPhpstan\Nette\Latte\Version\Latte2\LatteCompiler;
-use PhpParser\Node\Stmt;
-use PhpParser\Node\Stmt\Class_;
-use PhpParser\Node\Stmt\ClassMethod;
-use PhpParser\NodeFinder;
 use PHPStan\PhpDoc\TypeStringResolver;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\ClosureType;
@@ -167,36 +163,28 @@ final class DeclarationInjectorTest extends BaseTestCase
 		self::assertStringContainsString('function latteMain()', $php);
 	}
 
-	public function testTwoContextsProduceTwoMainClones(): void
+	public function testAContextTypesTheOneMain(): void
 	{
-		$contexts = [
-			new TemplateContext(['x' => 'int'], []),
-			new TemplateContext(['x' => 'string'], []),
-		];
-		$php = $this->processWithContexts("{\$x}\n", $contexts);
+		$php = $this->processWithContext(
+			"{\$x}\n",
+			new TemplateContext(['x' => 'int|string'], [], [], [], [], null, ['x' => true]),
+		);
 
-		self::assertStringContainsString('function latteMain_ctx0($x)', $php);
-		self::assertStringContainsString('function latteMain_ctx1($x)', $php);
-		self::assertStringNotContainsString('function latteMain(', $php);
-		self::assertSame(1, substr_count($php, '@param int $x'));
-		self::assertStringContainsString('@param string $x', $php);
+		self::assertSame(1, substr_count($php, 'function latteMain($x)'));
+		self::assertStringContainsString('@phpstan-param int|string $x', $php);
 	}
 
-	public function testEmptyContextsPreservePlanABehavior(): void
+	public function testNoContextKeepsTheDeclaredMain(): void
 	{
 		$php = $this->process("{varType int \$n}\n{\$n}\n");
 
 		self::assertStringContainsString('function latteMain($n)', $php);
-		self::assertStringNotContainsString('latteMain_ctx', $php);
 	}
 
-	public function testBlockParamsUseContextUnionJoin(): void
+	public function testBlockParamsUseTheJoinedContextType(): void
 	{
-		$contexts = [
-			new TemplateContext(['u' => 'int'], []),
-			new TemplateContext(['u' => 'string', 'v' => 'bool'], []),
-		];
-		$php = $this->processWithContexts("{block b}{\$u}{\$v}{/block}\n", $contexts);
+		$context = new TemplateContext(['u' => 'int|string', 'v' => 'bool'], [], [], [], [], null, ['u' => true]);
+		$php = $this->processWithContext("{block b}{\$u}{\$v}{/block}\n", $context);
 
 		self::assertStringContainsString('@phpstan-param int|string $u', $php);
 		self::assertStringContainsString('@param bool $v', $php);
@@ -214,51 +202,6 @@ final class DeclarationInjectorTest extends BaseTestCase
 		self::assertStringContainsString('function blockB($p)', $php);
 	}
 
-	public function testContextCloneOrderIsDeterministicRegardlessOfConstructionOrder(): void
-	{
-		$intFirst = new TemplateContext(['x' => 'int'], []);
-		$stringSecond = new TemplateContext(['x' => 'string'], []);
-
-		$forward = $this->processWithContexts("{\$x}\n", [$intFirst, $stringSecond]);
-		$swapped = $this->processWithContexts("{\$x}\n", [$stringSecond, $intFirst]);
-
-		self::assertSame(
-			$forward,
-			$swapped,
-			'clone index assignment must be ordered by canonicalHash, never by construction order',
-		);
-	}
-
-	public function testMainCloneDeepIndependenceAcrossClones(): void
-	{
-		// Same vars/types on purpose: this isolates object-identity independence (proving a real
-		// deep clone, not a shallow one sharing child nodes) from any content difference between
-		// the two contexts.
-		$contexts = [
-			new TemplateContext(['x' => 'int'], []),
-			new TemplateContext(['x' => 'int'], []),
-		];
-		$stmts = $this->processStmtsWithContexts("{\$x}\n", $contexts);
-
-		$class = (new NodeFinder())->findFirstInstanceOf($stmts, Class_::class);
-		self::assertInstanceOf(Class_::class, $class);
-
-		$ctx0 = $this->findClassMethod($class, 'latteMain_ctx0');
-		$ctx1 = $this->findClassMethod($class, 'latteMain_ctx1');
-		self::assertNotNull($ctx0);
-		self::assertNotNull($ctx1);
-		self::assertNotSame($ctx0, $ctx1);
-
-		self::assertNotNull($ctx0->stmts);
-		self::assertNotNull($ctx1->stmts);
-		self::assertNotSame([], $ctx0->stmts);
-		self::assertNotSame([], $ctx1->stmts);
-
-		self::assertNotSame($ctx0->params[0], $ctx1->params[0]);
-		self::assertNotSame($ctx0->stmts[0], $ctx1->stmts[0]);
-		self::assertSame($ctx0->stmts[0]->getStartLine(), $ctx1->stmts[0]->getStartLine());
-	}
-
 	public function testVarTypeThisNeverBecomesAParameter(): void
 	{
 		$php = $this->process("{layout 'parent.latte'}\n{varType App\\Foo\\Bar \$this}\n<p>static</p>\n");
@@ -270,10 +213,12 @@ final class DeclarationInjectorTest extends BaseTestCase
 
 	public function testContextVarNamedThisNeverBecomesAParameter(): void
 	{
-		$contexts = [TemplateContext::root(['this' => 'App\Foo\Bar', 'x' => 'int'])];
-		$php = $this->processWithContexts("{layout 'parent.latte'}\n{\$x}\n", $contexts);
+		$php = $this->processWithContext(
+			"{layout 'parent.latte'}\n{\$x}\n",
+			TemplateContext::root(['this' => 'App\Foo\Bar', 'x' => 'int']),
+		);
 
-		self::assertStringContainsString('function latteMain_ctx0($x)', $php);
+		self::assertStringContainsString('function latteMain($x)', $php);
 		self::assertStringContainsString('function lattePrepare($x)', $php);
 		self::assertSame(2, substr_count($php, '@param'));
 	}
@@ -288,16 +233,16 @@ final class DeclarationInjectorTest extends BaseTestCase
 
 	public function testDynamicallyNamedVariableKeepsEveryPossiblyUndefinedVariableOfTheContext(): void
 	{
-		$contexts = [new TemplateContext(['x' => 'int'], [], [], ['x' => 'assigned on some renders only'])];
-		$php = $this->processWithContexts("{\${'x'}}\n", $contexts);
+		$context = new TemplateContext(['x' => 'int'], [], [], ['x' => 'assigned on some renders only']);
+		$php = $this->processWithContext("{\${'x'}}\n", $context);
 
 		self::assertStringContainsString(PathVariables::MAYBE_PREFIX . "x = 'assigned on some renders only'", $php);
 	}
 
 	public function testLateVariableOfTheContextReachesTheBlockPrologue(): void
 	{
-		$contexts = [new TemplateContext([], [], [], [], ['x' => 'assigned after the render'])];
-		$php = $this->processWithContexts("{define foo}{\$x}{/define}\n", $contexts);
+		$context = new TemplateContext([], [], [], [], ['x' => 'assigned after the render']);
+		$php = $this->processWithContext("{define foo}{\$x}{/define}\n", $context);
 
 		$block = explode('function blockFoo(', $php, 2)[1] ?? '';
 		self::assertSame(1, substr_count($block, PathVariables::LATE_PREFIX . "x = 'assigned after the render'"));
@@ -317,8 +262,10 @@ final class DeclarationInjectorTest extends BaseTestCase
 
 	public function testDefineOwnParamWinsOverCollidingContextVar(): void
 	{
-		$contexts = [TemplateContext::root(['shared' => 'int'])];
-		$php = $this->processWithContexts("{define block1, string \$shared}{\$shared}{/define}\n", $contexts);
+		$php = $this->processWithContext(
+			"{define block1, string \$shared}{\$shared}{/define}\n",
+			TemplateContext::root(['shared' => 'int']),
+		);
 
 		self::assertStringContainsString('function blockBlock1($shared)', $php);
 		self::assertStringNotContainsString('function blockBlock1($shared, $shared)', $php);
@@ -329,14 +276,13 @@ final class DeclarationInjectorTest extends BaseTestCase
 		$latte = "{varType int \$count}\n{\$count}\n";
 
 		$planA = $this->process($latte);
-		$withContext = $this->processWithContexts($latte, [TemplateContext::root(['count' => 'int'])]);
+		$withContext = $this->processWithContext($latte, TemplateContext::root(['count' => 'int']));
 
 		self::assertStringContainsString('function latteMain($count)', $planA);
 		self::assertStringContainsString('@param int $count', $planA);
 
-		self::assertStringContainsString('function latteMain_ctx0($count)', $withContext);
+		self::assertStringContainsString('function latteMain($count)', $withContext);
 		self::assertStringContainsString('@param int $count', $withContext);
-		self::assertStringNotContainsString('latteMain_ctx1', $withContext);
 	}
 
 	public function testUntypedBlockParamConsumesCapturedArgTypeFromSingleSite(): void
@@ -354,12 +300,11 @@ final class DeclarationInjectorTest extends BaseTestCase
 					'wrap.latte',
 					$site->getLatteLine(),
 					'wrap',
-					$context,
 					['inner' => 'non-falsy-string'],
 				),
 			]);
 
-			$php = $this->dumpWithStore($dir, $store, $latte, [$context], 'wrap.latte');
+			$php = $this->dumpWithStore($dir, $store, $latte, $context, 'wrap.latte');
 
 			self::assertStringContainsString('@param non-falsy-string $inner', $php);
 		} finally {
@@ -379,35 +324,11 @@ final class DeclarationInjectorTest extends BaseTestCase
 			self::assertCount(2, $sites, 'fixture must declare two block-dispatch sites');
 
 			$store = $this->seededStore($dir, [
-				$this->entryFor($dir, 'wrap.latte', $sites[0]->getLatteLine(), 'wrap', $context, ['inner' => 'Foo']),
-				$this->entryFor($dir, 'wrap.latte', $sites[1]->getLatteLine(), 'wrap', $context, ['inner' => 'Bar']),
+				$this->entryFor($dir, 'wrap.latte', $sites[0]->getLatteLine(), 'wrap', ['inner' => 'Foo']),
+				$this->entryFor($dir, 'wrap.latte', $sites[1]->getLatteLine(), 'wrap', ['inner' => 'Bar']),
 			]);
 
-			$php = $this->dumpWithStore($dir, $store, $latte, [$context], 'wrap.latte');
-
-			self::assertStringContainsString('@param Bar|Foo $inner', $php);
-		} finally {
-			FileSystem::delete($dir);
-		}
-	}
-
-	public function testUntypedBlockParamUnionsCapturedTypesAcrossContexts(): void
-	{
-		$dir = $this->isolatedDir('multi-context');
-		$latte = "{define wrap, \$inner}{\$inner}{/define}\n{include #wrap, 'a'}\n";
-		FileSystem::write($dir . '/wrap.latte', $latte);
-
-		try {
-			$contextA = TemplateContext::root(['p' => 'int']);
-			$contextB = TemplateContext::root(['p' => 'string']);
-			$site = PipelineFactory::createTemplateEdgeIndex($dir)->outgoingSites('wrap.latte')[0];
-
-			$store = $this->seededStore($dir, [
-				$this->entryFor($dir, 'wrap.latte', $site->getLatteLine(), 'wrap', $contextA, ['inner' => 'Foo']),
-				$this->entryFor($dir, 'wrap.latte', $site->getLatteLine(), 'wrap', $contextB, ['inner' => 'Bar']),
-			]);
-
-			$php = $this->dumpWithStore($dir, $store, $latte, [$contextA, $contextB], 'wrap.latte');
+			$php = $this->dumpWithStore($dir, $store, $latte, $context, 'wrap.latte');
 
 			self::assertStringContainsString('@param Bar|Foo $inner', $php);
 		} finally {
@@ -431,7 +352,6 @@ final class DeclarationInjectorTest extends BaseTestCase
 					'wrap.latte',
 					$sites[0]->getLatteLine(),
 					'wrap',
-					$context,
 					['inner' => 'non-falsy-string'],
 				),
 				$this->entryFor(
@@ -439,12 +359,11 @@ final class DeclarationInjectorTest extends BaseTestCase
 					'wrap.latte',
 					$sites[1]->getLatteLine(),
 					'wrap',
-					$context,
 					['inner' => 'non-falsy-string'],
 				),
 			]);
 
-			$php = $this->dumpWithStore($dir, $store, $latte, [$context], 'wrap.latte');
+			$php = $this->dumpWithStore($dir, $store, $latte, $context, 'wrap.latte');
 
 			self::assertStringContainsString('@param non-falsy-string $inner', $php);
 			self::assertStringNotContainsString('non-falsy-string|non-falsy-string', $php);
@@ -471,7 +390,6 @@ final class DeclarationInjectorTest extends BaseTestCase
 					'wrap.latte',
 					$sites[0]->getLatteLine(),
 					'wrap',
-					$context,
 					['inner' => 'stdClass|null'],
 				),
 				$this->entryFor(
@@ -479,12 +397,11 @@ final class DeclarationInjectorTest extends BaseTestCase
 					'wrap.latte',
 					$sites[1]->getLatteLine(),
 					'wrap',
-					$context,
 					['inner' => 'null|stdClass'],
 				),
 			]);
 
-			$php = $this->dumpWithStore($dir, $store, $latte, [$context], 'wrap.latte');
+			$php = $this->dumpWithStore($dir, $store, $latte, $context, 'wrap.latte');
 
 			self::assertStringContainsString('@param stdClass|null $inner', $php);
 		} finally {
@@ -512,13 +429,12 @@ final class DeclarationInjectorTest extends BaseTestCase
 					'wrap.latte',
 					$sites[0]->getLatteLine(),
 					'wrap',
-					$context,
 					['inner' => 'Closure(): int'],
 				),
-				$this->entryFor($dir, 'wrap.latte', $sites[1]->getLatteLine(), 'wrap', $context, ['inner' => 'Foo']),
+				$this->entryFor($dir, 'wrap.latte', $sites[1]->getLatteLine(), 'wrap', ['inner' => 'Foo']),
 			]);
 
-			$php = $this->dumpWithStore($dir, $store, $latte, [$context], 'wrap.latte');
+			$php = $this->dumpWithStore($dir, $store, $latte, $context, 'wrap.latte');
 
 			self::assertStringContainsString('@param (Closure(): int)|Foo $inner', $php);
 
@@ -554,10 +470,10 @@ final class DeclarationInjectorTest extends BaseTestCase
 			$context = TemplateContext::root([]);
 			$site = PipelineFactory::createTemplateEdgeIndex($dir)->outgoingSites('wrap.latte')[0];
 			$store = $this->seededStore($dir, [
-				$this->entryFor($dir, 'wrap.latte', $site->getLatteLine(), 'wrap', $context, ['inner' => 'array']),
+				$this->entryFor($dir, 'wrap.latte', $site->getLatteLine(), 'wrap', ['inner' => 'array']),
 			]);
 
-			$php = $this->dumpWithStore($dir, $store, $latte, [$context], 'wrap.latte');
+			$php = $this->dumpWithStore($dir, $store, $latte, $context, 'wrap.latte');
 
 			self::assertSame(1, substr_count($php, '@param string $inner'));
 			self::assertStringNotContainsString('@param array $inner', $php);
@@ -582,10 +498,10 @@ final class DeclarationInjectorTest extends BaseTestCase
 			$context = TemplateContext::root([]);
 			$site = PipelineFactory::createTemplateEdgeIndex($dir)->outgoingSites('wrap.latte')[0];
 			$store = $this->seededStore($dir, [
-				$this->entryFor($dir, 'wrap.latte', $site->getLatteLine(), 'wrap', $context, ['inner' => 'array']),
+				$this->entryFor($dir, 'wrap.latte', $site->getLatteLine(), 'wrap', ['inner' => 'array']),
 			]);
 
-			$php = $this->dumpWithStore($dir, $store, $latte, [$context], 'wrap.latte');
+			$php = $this->dumpWithStore($dir, $store, $latte, $context, 'wrap.latte');
 
 			self::assertSame(1, substr_count($php, '@param Foo $inner'));
 			self::assertStringNotContainsString('@param array $inner', $php);
@@ -628,7 +544,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 			$php = PipelineFactory::create($dir)->dump(
 				$compiled,
 				$declarations,
-				[TemplateContext::root([])],
+				TemplateContext::root([]),
 				'wrap.latte',
 			);
 
@@ -647,12 +563,12 @@ final class DeclarationInjectorTest extends BaseTestCase
 		try {
 			$context = TemplateContext::root([]);
 			$site = PipelineFactory::createTemplateEdgeIndex($dir)->outgoingSites('wrap.latte')[0];
-			$key = SiteScopeStore::key('wrap.latte', $site->getLatteLine(), 'wrap', $context->canonicalHash());
+			$key = SiteScopeStore::key('wrap.latte', $site->getLatteLine(), 'wrap');
 			$store = $this->seededStore($dir, [
 				[$key, ['sha' => '0000000000000000000000000000000000dead', 'vars' => [], 'args' => ['inner' => 'Foo']]],
 			]);
 
-			$php = $this->dumpWithStore($dir, $store, $latte, [$context], 'wrap.latte');
+			$php = $this->dumpWithStore($dir, $store, $latte, $context, 'wrap.latte');
 
 			self::assertStringNotContainsString('@param', $php);
 		} finally {
@@ -732,8 +648,11 @@ final class DeclarationInjectorTest extends BaseTestCase
 		FileSystem::write($dir . '/main.latte', "{import 'lib.latte'}\n{include b, x: 'explicit-arg'}\n");
 
 		try {
-			$contexts = PipelineFactory::createContextResolver($dir)->contextsFor('lib.latte');
-			$php = $this->dumpFile($dir, 'lib.latte', $contexts);
+			$php = $this->dumpFile(
+				$dir,
+				'lib.latte',
+				PipelineFactory::createContextResolver($dir)->contextFor('lib.latte'),
+			);
 
 			self::assertStringContainsString('@param string $x', $php);
 			self::assertStringContainsString('function blockB($x)', $php);
@@ -848,10 +767,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 		}
 	}
 
-	/**
-	 * @param list<TemplateContext> $contexts
-	 */
-	private function dumpFile(string $dir, string $relativePath, array $contexts = []): string
+	private function dumpFile(string $dir, string $relativePath, ?TemplateContext $context = null): string
 	{
 		// Force universe enumeration so cross-file targets (imports/includes) actually resolve
 		// before the dump - matches EdgeAnchorInjectorTest::processIncluder's own preamble.
@@ -861,7 +777,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 		$compiled = (new LatteCompiler())->compile($source, 'LatteTpl_test');
 		$declarations = (new DeclarationScanner())->scan($source);
 
-		return PipelineFactory::create($dir)->dump($compiled, $declarations, $contexts, $relativePath);
+		return PipelineFactory::create($dir)->dump($compiled, $declarations, $context, $relativePath);
 	}
 
 	/**
@@ -873,11 +789,10 @@ final class DeclarationInjectorTest extends BaseTestCase
 		string $file,
 		int $latteLine,
 		string $rawTarget,
-		TemplateContext $context,
 		array $args
 	): array
 	{
-		$key = SiteScopeStore::key($file, $latteLine, $rawTarget, $context->canonicalHash());
+		$key = SiteScopeStore::key($file, $latteLine, $rawTarget);
 
 		return [$key, ['sha' => (string) sha1_file($dir . '/' . $file), 'vars' => [], 'args' => $args]];
 	}
@@ -902,21 +817,18 @@ final class DeclarationInjectorTest extends BaseTestCase
 		return $store;
 	}
 
-	/**
-	 * @param list<TemplateContext> $contexts
-	 */
 	private function dumpWithStore(
 		string $dir,
 		SiteScopeStore $store,
 		string $latte,
-		array $contexts,
+		TemplateContext $context,
 		string $relativePath
 	): string
 	{
 		$compiled = (new LatteCompiler())->compile($latte, 'LatteTpl_test');
 		$declarations = (new DeclarationScanner())->scan($latte);
 
-		return PipelineFactory::create($dir, $store)->dump($compiled, $declarations, $contexts, $relativePath);
+		return PipelineFactory::create($dir, $store)->dump($compiled, $declarations, $context, $relativePath);
 	}
 
 	private function isolatedDir(string $prefix): string
@@ -946,38 +858,12 @@ final class DeclarationInjectorTest extends BaseTestCase
 		return $pipeline->getDiagnostics();
 	}
 
-	/**
-	 * @param list<TemplateContext> $contexts
-	 */
-	private function processWithContexts(string $latte, array $contexts): string
+	private function processWithContext(string $latte, TemplateContext $context): string
 	{
 		$compiled = (new LatteCompiler())->compile($latte, 'LatteTpl_test');
 		$declarations = (new DeclarationScanner())->scan($latte);
 
-		return PipelineFactory::create()->dump($compiled, $declarations, $contexts);
-	}
-
-	/**
-	 * @param list<TemplateContext> $contexts
-	 * @return array<Stmt>
-	 */
-	private function processStmtsWithContexts(string $latte, array $contexts): array
-	{
-		$compiled = (new LatteCompiler())->compile($latte, 'LatteTpl_test');
-		$declarations = (new DeclarationScanner())->scan($latte);
-
-		return PipelineFactory::create()->process($compiled, $declarations, $contexts);
-	}
-
-	private function findClassMethod(Class_ $class, string $name): ?ClassMethod
-	{
-		foreach ($class->stmts as $stmt) {
-			if ($stmt instanceof ClassMethod && $stmt->name->toString() === $name) {
-				return $stmt;
-			}
-		}
-
-		return null;
+		return PipelineFactory::create()->dump($compiled, $declarations, $context);
 	}
 
 }

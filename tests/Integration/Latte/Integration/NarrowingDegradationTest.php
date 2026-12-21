@@ -78,12 +78,7 @@ final class NarrowingDegradationTest extends BaseTestCase
 		try {
 			SiteScopeStore::bootstrap($storeDir, ["$relSrc/narrow-includer.latte", "$relSrc/narrow-target.latte"]);
 			$store = new SiteScopeStore($storeDir);
-			$key = SiteScopeStore::key(
-				"$relSrc/narrow-includer.latte",
-				3,
-				"'narrow-target.latte'",
-				'stale-context-hash-that-cannot-match',
-			);
+			$key = SiteScopeStore::key("$relSrc/narrow-includer.latte", 3, "'narrow-target.latte'");
 			$store->replaceForIncluders(
 				["$relSrc/narrow-includer.latte"],
 				[

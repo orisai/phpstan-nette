@@ -49,8 +49,6 @@ use PhpParser\Node\Stmt\PropertyProperty;
 use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Unset_;
 use PhpParser\NodeFinder;
-use PhpParser\NodeTraverser;
-use PhpParser\NodeVisitor\CloningVisitor;
 use PHPStan\Parser\Parser;
 use PHPStan\PhpDocParser\Ast\Type\ArrayShapeNode;
 use PHPStan\PhpDocParser\Ast\Type\ArrayTypeNode;
@@ -93,8 +91,6 @@ final class DeclarationInjector
 	private const L_ARGS = "\u{29F}_args";
 
 	private const THIS = 'this';
-
-	private const RENDERER_PROVENANCE = 'renderer:php';
 
 	/**
 	 * Template methods renamed so that no generated class overrides the parent's own.
@@ -146,15 +142,17 @@ final class DeclarationInjector
 
 	/**
 	 * @param array<Stmt> $stmts
-	 * @param list<TemplateContext> $contexts
+	 * @param array<string, TemplateContext> $blockContexts block name => the context of a block an
+	 *   `{include block from file}` renders
 	 * @return list<Diagnostic>
 	 */
 	public function inject(
 		array $stmts,
 		Declarations $declarations,
 		ShapeFamily $family,
-		array $contexts = [],
-		string $relativePath = ''
+		?TemplateContext $context = null,
+		string $relativePath = '',
+		array $blockContexts = []
 	): array
 	{
 		$class = (new NodeFinder())->findFirstInstanceOf($stmts, Class_::class);
@@ -164,20 +162,9 @@ final class DeclarationInjector
 
 		$latte2Layout = $family->latteLine === ShapeFamily::LATTE_2;
 
-		if ($contexts !== []) {
-			// The clone index latteMain_ctx{i} must depend on the context set only, as in LatteDebugDumpRule.
-			$contexts = TemplateContext::sortByHash($contexts);
-		}
-
 		[$headerParams, $diagnostics] = $this->buildHeaderParams($declarations);
 		$parameters = $declarations->getParameters();
-		$unionParams = $contexts !== [] ? $this->buildUnionParams($contexts) : [];
-		$effectiveHeaderParams = $contexts !== [] ? $unionParams : $headerParams;
-		$this->blockPathVariables = self::unionPathVariables($contexts);
 		$parameterNames = $declarations->getParameterNames();
-		if ($parameterNames !== null) {
-			$effectiveHeaderParams = $this->layoutBlockParams($relativePath, $parameterNames, $effectiveHeaderParams);
-		}
 
 		$head = $latte2Layout ? null : $this->absorbPrepare($class, $parameters);
 
@@ -195,10 +182,10 @@ final class DeclarationInjector
 				}
 			}
 
-			if ($contexts !== []) {
-				// main() is typed per clone below.
+			if ($context !== null) {
+				// main() is typed by the context below.
 				if ($methodName === 'prepare') {
-					$this->applyNamedParams($method, $unionParams);
+					$this->applyNamedParams($method, $this->contextParams($context));
 				}
 
 				continue;
@@ -211,13 +198,19 @@ final class DeclarationInjector
 			}
 		}
 
-		$effectiveHeaderParams = $this->withHeadVariables(
-			$effectiveHeaderParams,
-			$headerParams,
-			$head ?? $this->latte2Head($class),
-			$declarations,
-			$relativePath,
-		);
+		$head ??= $this->latte2Head($class);
+		$scope = $this->blockScope($context, $headerParams, $parameterNames, $head, $declarations, $relativePath);
+		$blockScopes = [];
+		foreach ($blockContexts as $blockName => $blockContext) {
+			$blockScopes[BlockMethodName::of($blockName)] = $this->blockScope(
+				$blockContext,
+				$headerParams,
+				$parameterNames,
+				$head,
+				$declarations,
+				$relativePath,
+			);
+		}
 
 		$defineMethodMap = $this->buildDefineMethodMap($declarations->getDefineParams());
 		$blockNameMap = $this->buildBlockNameMap($declarations->getDefineParams());
@@ -230,17 +223,61 @@ final class DeclarationInjector
 			$methodName = $stmt->name->toString();
 			$ownParams = $defineMethodMap[$methodName] ?? [];
 			$blockName = $blockNameMap[$methodName] ?? null;
-			$this->applyBlockParams($stmt, $effectiveHeaderParams, $ownParams, $blockName, $relativePath, $contexts);
+			[$blockParams, $this->blockPathVariables] = $blockScopes[$methodName] ?? $scope;
+			$this->applyBlockParams($stmt, $blockParams, $ownParams, $blockName, $relativePath);
 		}
 
 		$this->applyDeclaredScope($class, $declarations);
 		$this->renameOverridingMethods($class);
 
-		if ($contexts !== []) {
-			$this->cloneMainPerContext($class, $contexts, $parameterNames);
+		if ($context !== null) {
+			$main = $this->findMethod($class, self::METHOD_RENAMES['main']);
+			if ($main !== null) {
+				$this->applyContextParams(
+					$main,
+					$parameterNames === null ? $context : $context->restrictedTo($parameterNames),
+				);
+			}
 		}
 
 		return $diagnostics;
+	}
+
+	/**
+	 * The parameters and the possibly undefined variables of the blocks a context reaches.
+	 *
+	 * @param array<int, array{string, string|null}> $headerParams
+	 * @param array<string, true>|null $parameterNames
+	 * @param list<Stmt> $head
+	 * @return array{array<int, array{string, string|null}>, array{maybe: array<string, string>, late: array<string, string>, open: string|null}}
+	 */
+	private function blockScope(
+		?TemplateContext $context,
+		array $headerParams,
+		?array $parameterNames,
+		array $head,
+		Declarations $declarations,
+		string $relativePath
+	): array
+	{
+		$params = $headerParams;
+		$this->blockPathVariables = ['maybe' => [], 'late' => [], 'open' => null];
+		if ($context !== null) {
+			$params = $this->contextParams($context);
+			$this->blockPathVariables = [
+				'maybe' => $context->getMaybe(),
+				'late' => $context->getLate(),
+				'open' => $context->getOpen(),
+			];
+		}
+
+		if ($parameterNames !== null) {
+			$params = $this->layoutBlockParams($relativePath, $parameterNames, $params);
+		}
+
+		$params = $this->withHeadVariables($params, $headerParams, $head, $declarations, $relativePath);
+
+		return [$params, $this->blockPathVariables];
 	}
 
 	/**
@@ -282,70 +319,12 @@ final class DeclarationInjector
 		return $headerParams;
 	}
 
-	/**
-	 * @param list<TemplateContext> $contexts
-	 * @param array<string, true>|null $parameterNames the `{parameters}`, the only variables Latte extracts into main()
-	 */
-	private function cloneMainPerContext(Class_ $class, array $contexts, ?array $parameterNames): void
-	{
-		$main = $this->findMethod($class, self::METHOD_RENAMES['main']);
-		if ($main === null) {
-			return; // @codeCoverageIgnore a compiled template declares main()
-		}
-
-		$position = null;
-		$cursor = 0;
-		foreach ($class->stmts as $stmt) {
-			if ($stmt === $main) {
-				$position = $cursor;
-
-				break;
-			}
-
-			$cursor++;
-		}
-
-		if ($position === null) {
-			return; // @codeCoverageIgnore findMethod() found main() among these statements
-		}
-
-		$clones = [];
-		foreach ($contexts as $i => $context) {
-			$clone = $this->deepCloneMethod($main);
-			$clone->name = new Identifier(self::METHOD_RENAMES['main'] . '_ctx' . $i);
-			$this->applyContextParams(
-				$clone,
-				$parameterNames === null ? $context : $context->restrictedTo($parameterNames),
-			);
-			$clones[] = $clone;
-		}
-
-		array_splice($class->stmts, $position, 1, $clones);
-	}
-
-	private function deepCloneMethod(ClassMethod $method): ClassMethod
-	{
-		$traverser = new NodeTraverser();
-		$traverser->addVisitor(new CloningVisitor());
-
-		/** @var list<ClassMethod> $cloned */
-		$cloned = $traverser->traverse([$method]);
-
-		return $cloned[0];
-	}
-
 	private function applyContextParams(ClassMethod $method, TemplateContext $context): void
 	{
 		$headerParams = [];
 		$maybe = [];
-		$provenance = $context->getProvenance();
 		foreach ($context->getVars() as $name => $type) {
-			// A variable the renderers assign is possibly undefined in every render of the template once one render
-			// lacks it, so a check of its existence is not redundant in the renders that do assign it.
-			$reason = $context->getMaybe()[$name]
-				?? (($provenance[$name] ?? '') === self::RENDERER_PROVENANCE
-					? $this->blockPathVariables['maybe'][$name] ?? null
-					: null);
+			$reason = $context->getMaybe()[$name] ?? null;
 			if ($reason !== null) {
 				$maybe[$name] = [$type, $reason];
 
@@ -353,6 +332,9 @@ final class DeclarationInjector
 			}
 
 			$headerParams[] = [$name, $type];
+			if (isset($context->getJoined()[$name])) {
+				$this->contextUnions[$type] = true;
+			}
 		}
 
 		[$params, $docLines] = $this->buildParamsAndDocs($headerParams);
@@ -473,25 +455,6 @@ final class DeclarationInjector
 		}
 
 		return $read;
-	}
-
-	/**
-	 * @param list<TemplateContext> $contexts
-	 * @return array{maybe: array<string, string>, late: array<string, string>, open: string|null}
-	 */
-	private static function unionPathVariables(array $contexts): array
-	{
-		$union = ['maybe' => [], 'late' => [], 'open' => null];
-		foreach (TemplateContext::sortByHash($contexts) as $context) {
-			$union['maybe'] += $context->getMaybe();
-			$union['late'] += $context->getLate();
-			$union['open'] ??= $context->getOpen();
-		}
-
-		ksort($union['maybe'], SORT_STRING);
-		ksort($union['late'], SORT_STRING);
-
-		return $union;
 	}
 
 	/**
@@ -674,41 +637,19 @@ final class DeclarationInjector
 	}
 
 	/**
-	 * @param list<TemplateContext> $contexts
 	 * @return array<int, array{string, string|null}>
 	 */
-	private function buildUnionParams(array $contexts): array
+	private function contextParams(TemplateContext $context): array
 	{
-		/** @var array<string, array<string, true>> $typesByName */
-		$typesByName = [];
-		foreach ($contexts as $context) {
-			foreach ($context->getVars() as $name => $type) {
-				$typesByName[$name][$type] = true;
+		$params = [];
+		foreach ($context->getVars() as $name => $type) {
+			$params[] = [$name, $type];
+			if (isset($context->getJoined()[$name])) {
+				$this->contextUnions[$type] = true;
 			}
 		}
 
-		ksort($typesByName);
-
-		$params = [];
-		foreach ($typesByName as $name => $types) {
-			$params[] = [$name, count($types) === 1 ? $this->typeUnion->ofKeys($types) : $this->unionType($types)];
-		}
-
 		return $params;
-	}
-
-	/**
-	 * The context types as one flat union, recorded to be declared through `@phpstan-param`, which PHPDoc style rules
-	 * leave alone.
-	 *
-	 * @param array<array-key, true> $types
-	 */
-	private function unionType(array $types): string
-	{
-		$union = $this->typeUnion->ofKeys($types);
-		$this->contextUnions[$union] = true;
-
-		return $union;
 	}
 
 	/**
@@ -1014,15 +955,13 @@ final class DeclarationInjector
 	/**
 	 * @param array<int, array{string, string|null}> $headerParams
 	 * @param array<int, array{string|null, string}> $ownParams
-	 * @param list<TemplateContext> $contexts
 	 */
 	private function applyBlockParams(
 		ClassMethod $method,
 		array $headerParams,
 		array $ownParams,
 		?string $blockName,
-		string $relativePath,
-		array $contexts
+		string $relativePath
 	): void
 	{
 		// A {define}'s own typed param wins over a header variable of the same name: two same-named params are a
@@ -1067,7 +1006,7 @@ final class DeclarationInjector
 			: [];
 
 		$capturedTypes = $blockName !== null
-			? $this->capturedBlockArgTypes($blockName, $relativePath, $contexts, $bodyVarTypes)
+			? $this->capturedBlockArgTypes($blockName, $relativePath, $bodyVarTypes)
 			: [];
 
 		$position = 0;
@@ -1111,18 +1050,12 @@ final class DeclarationInjector
 
 	/**
 	 * Types of the untyped own params of a block: per name, the union of the captures at every anchored dispatch site
-	 * targeting it, in every context.
+	 * targeting it.
 	 *
-	 * @param list<TemplateContext> $contexts
 	 * @param array<string, string> $declaredNames the variables the block body declares by {varType}, never typed here
 	 * @return array<string, string>
 	 */
-	private function capturedBlockArgTypes(
-		string $blockName,
-		string $relativePath,
-		array $contexts,
-		array $declaredNames = []
-	): array
+	private function capturedBlockArgTypes(string $blockName, string $relativePath, array $declaredNames = []): array
 	{
 		if ($relativePath === '') {
 			return [];
@@ -1140,27 +1073,23 @@ final class DeclarationInjector
 		}
 
 		$includerAbsolute = $this->absoluteFor($relativePath);
-		$effectiveContexts = $contexts !== [] ? $contexts : [TemplateContext::root([])];
 
 		/** @var array<string, array<string, true>> $typesByName */
 		$typesByName = [];
 		foreach ($sites as $site) {
-			foreach ($effectiveContexts as $context) {
-				$slice = $this->capturedOverlay->getSlice(
-					$relativePath,
-					$includerAbsolute,
-					$site->getLatteLine(),
-					$site->getRawTarget(),
-					$context->canonicalHash(),
-					$declaredNames,
-				);
-				if ($slice === null) {
-					continue;
-				}
+			$slice = $this->capturedOverlay->getSlice(
+				$relativePath,
+				$includerAbsolute,
+				$site->getLatteLine(),
+				$site->getRawTarget(),
+				$declaredNames,
+			);
+			if ($slice === null) {
+				continue;
+			}
 
-				foreach ($slice['args'] as $name => $type) {
-					$typesByName[$name][$type] = true;
-				}
+			foreach ($slice['args'] as $name => $type) {
+				$typesByName[$name][$type] = true;
 			}
 		}
 

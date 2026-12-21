@@ -161,7 +161,7 @@ feeds back into `main()`.
 **Hoisting.** `DeclarationInjector` keys on `ShapeFamily::latteLine`. For a Latte 3 family it drops main's prologue,
 drops prepare's own prolog (`extract($this->params)` or the `{parameters}` assignments and their `unset($ʟ_args)`) and
 its `return get_defined_vars()`, moves the remaining head statements in front of main's body and removes `prepare()`.
-The result is the Latte 2 layout, so `latteMain`/`latteMain_ctx{i}` and the `block*` methods carry the same typed
+The result is the Latte 2 layout, so `latteMain` and the `block*` methods carry the same typed
 parameters on every line, head `{var}`/`{default}` are typed in place as on Latte 2, and a Latte 3 compiled class
 never has a `lattePrepare` method. `{default}` is matched in both spellings (Latte 2's `extract([...], EXTR_SKIP)`,
 Latte 3's `$x ??= array_key_exists('x', get_defined_vars()) ? null : …`). The `@return array{}` doc follows the native

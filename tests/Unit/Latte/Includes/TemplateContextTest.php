@@ -8,7 +8,7 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 final class TemplateContextTest extends BaseTestCase
 {
 
-	public function testIdenticalVarMapsInADifferentInsertionOrderAreOneContext(): void
+	public function testVariablesAreSortedByName(): void
 	{
 		$forward = new TemplateContext(
 			['user' => 'App\User', 'basePath' => 'string', 'flashes' => 'array'],
@@ -21,7 +21,6 @@ final class TemplateContextTest extends BaseTestCase
 
 		self::assertSame(['basePath' => 'string', 'flashes' => 'array', 'user' => 'App\User'], $forward->getVars());
 		self::assertSame($forward->getVars(), $backward->getVars());
-		self::assertSame($forward->canonicalHash(), $backward->canonicalHash());
 	}
 
 }

@@ -6,7 +6,6 @@ use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
-use function in_array;
 
 final class MainMethodFinder
 {
@@ -25,12 +24,8 @@ final class MainMethodFinder
 			return null;
 		}
 
-		// With contexts, DeclarationInjector replaces latteMain by latteMain_ctx{i} clones; the first stands in for it.
 		foreach ($class->stmts as $stmt) {
-			if (
-				$stmt instanceof ClassMethod
-				&& in_array($stmt->name->toString(), ['latteMain', 'latteMain_ctx0'], true)
-			) {
+			if ($stmt instanceof ClassMethod && $stmt->name->toString() === 'latteMain') {
 				return $stmt;
 			}
 		}

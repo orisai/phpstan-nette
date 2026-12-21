@@ -325,6 +325,21 @@ services:
 		class: OriPhpstan\Nette\Latte\Rule\PathVariableIgnoreExtension
 		tags: [phpstan.ignoreErrorExtension]
 
+	# An include site leaving out a variable the template reads unchecked, reported at the site
+	# (docs/internals/latte.md#cross-file-model--includes-layout-import-embed).
+	-
+		class: OriPhpstan\Nette\Latte\Rule\IncludeSiteVariableCollector
+		arguments:
+			contextResolver: @latteContextResolver
+			universe: @latteUniverse
+		tags: [phpstan.collector]
+
+	-
+		class: OriPhpstan\Nette\Latte\Rule\IncludeSiteVariableRule
+		arguments:
+			universe: @latteUniverse
+		tags: [phpstan.rules.rule]
+
 	# A render passing a template to a method rendering what its callers pass, reported at its call
 	# (docs/internals/latte.md#generic-renders).
 	-
@@ -990,6 +1005,7 @@ services:
 			factoryProvidedVars: @latteFactoryProvidedVars
 			rendererVariables: @latteRendererVariables
 			orphans: @latteOrphanTemplates
+			typeUnion: OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion()
 		autowired: false
 
 	# typeStringResolver is deliberately not listed: PHPStan\PhpDoc\TypeStringResolver is a core

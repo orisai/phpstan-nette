@@ -11,7 +11,8 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function dirname;
-use function strpos;
+use function strlen;
+use function substr;
 use const PHP_BINARY;
 
 /**
@@ -62,7 +63,7 @@ final class LatteSiteScopeCaptureIntegrationTest extends BaseTestCase
 				'spawn must produce a valid store slice: ' . $process->getOutput() . $process->getErrorOutput(),
 			);
 
-			$narrowedEntry = $this->findEntry($store, $raw, '#narrowed-target.latte#');
+			$narrowedEntry = $this->findEntry($store, $raw, '#narrowed-target.latte');
 			self::assertNotNull($narrowedEntry, 'file-form anchor must be captured: ' . $process->getOutput());
 			self::assertSame(
 				'stdClass',
@@ -70,7 +71,7 @@ final class LatteSiteScopeCaptureIntegrationTest extends BaseTestCase
 				'the {if $x !== null} guard must narrow the manifest-captured var from stdClass|null to stdClass',
 			);
 
-			$wrapEntry = $this->findEntry($store, $raw, '#wrap#');
+			$wrapEntry = $this->findEntry($store, $raw, '#wrap');
 			self::assertNotNull($wrapEntry, 'untyped-param block anchor must be captured');
 			self::assertSame(
 				'non-falsy-string',
@@ -132,7 +133,7 @@ final class LatteSiteScopeCaptureIntegrationTest extends BaseTestCase
 	private function findEntry(SiteScopeStore $store, array $raw, string $rawTargetFragment): ?array
 	{
 		foreach ($raw as $key => $entry) {
-			if (strpos($key, $rawTargetFragment) === false) {
+			if (substr($key, -strlen($rawTargetFragment)) !== $rawTargetFragment) {
 				continue;
 			}
 

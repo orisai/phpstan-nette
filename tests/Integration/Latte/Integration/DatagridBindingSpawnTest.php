@@ -109,7 +109,6 @@ PHP);
 				'detail.latte:1 :: variable.undefined :: Variable $nope might not be defined.'
 					. $open,
 				'filter.latte:1 :: method.nonObject :: Cannot call method foo() on bool.',
-				'filter.latte:1 :: method.nonObject :: Cannot call method foo() on bool.',
 				'filter.latte:1 :: variable.undefined :: Variable $nope might not be defined.'
 					. $open,
 			]),
@@ -168,8 +167,6 @@ PHP);
 		self::assertSame(
 			implode("\n", [
 				'filter.latte:2 :: variable.undefined :: Undefined variable: $input',
-				'filter.latte:2 :: variable.undefined :: Undefined variable: $input',
-				'filter.latte:2 :: variable.undefined :: Undefined variable: $nope',
 				'filter.latte:2 :: variable.undefined :: Undefined variable: $nope',
 			]),
 			$this->errors(),

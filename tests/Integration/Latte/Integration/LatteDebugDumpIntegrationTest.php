@@ -17,7 +17,6 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingChildTe
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingNarrowerDeclarationPresenter;
 use function dirname;
 use function str_replace;
-use function usort;
 use const PHP_BINARY;
 
 /**
@@ -81,7 +80,7 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 		}
 	}
 
-	public function testDumpIncludersListsEachIncomingEdgeWithItsIncluderContextCount(): void
+	public function testDumpIncludersListsEachIncomingEdge(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
 		$scratch = $this->createScratchDir();
@@ -98,17 +97,14 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 			$messages = $this->dumpMessages($projectRoot, $srcDir, $scratch . '/pstmp');
 
 			self::assertCount(1, $messages);
-			self::assertSame("$relSrc/includer.latte:1 (include) - 1 context(s)", $messages[0]['message']);
+			self::assertSame("$relSrc/includer.latte:1 (include)", $messages[0]['message']);
 		} finally {
 			FileSystem::delete($scratch);
 		}
 	}
 
-	/**
-	 * Two includers passing $x of different classes into one target: one error per context clone, each with the same
-	 * union summary.
-	 */
-	public function testDumpVarOriginReportsOneErrorPerContextPlusAUnionSummary(): void
+	/** Two includers passing $x of different classes into one target: one error, with the union of what they pass. */
+	public function testDumpVarOriginReportsTheUnionOfTheIncludeSites(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
 		$scratch = $this->createScratchDir();
@@ -131,24 +127,15 @@ final class LatteDebugDumpIntegrationTest extends BaseTestCase
 
 			$messages = $this->dumpMessages($projectRoot, $srcDir, $scratch . '/pstmp');
 
-			usort($messages, static fn (array $a, array $b): int => $a['message'] <=> $b['message']);
-
-			self::assertCount(2, $messages);
+			self::assertCount(1, $messages);
 			self::assertSame(
-				"\$x: Exception\nchain: $relSrc/includer-a.latte\n"
+				"\$x: Exception\nincluders: $relSrc/includer-a.latte, $relSrc/includer-b.latte\n"
 				. "provenance: arg:$relSrc/includer-a.latte#2\n"
-				. 'union: RuntimeException|Exception across 2 contexts',
+				. 'context: Exception',
 				$messages[0]['message'],
-			);
-			self::assertSame(
-				"\$x: RuntimeException\nchain: $relSrc/includer-b.latte\n"
-				. "provenance: arg:$relSrc/includer-b.latte#2\n"
-				. 'union: RuntimeException|Exception across 2 contexts',
-				$messages[1]['message'],
 			);
 			self::assertSame('orisai.nette.latte.debugDump', $messages[0]['identifier']);
 			self::assertFalse($messages[0]['ignorable']);
-			self::assertFalse($messages[1]['ignorable']);
 		} finally {
 			FileSystem::delete($scratch);
 		}

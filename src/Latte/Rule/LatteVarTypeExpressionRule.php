@@ -213,7 +213,7 @@ final class LatteVarTypeExpressionRule implements MultipleNodeTypesRule
 		return $this->checker->check($scope, $placement->getName(), $expr, $declared, $placement->getLine());
 	}
 
-	/** The compiled method being traversed: each context clone re-visits the same statements, so the cursor restarts. */
+	/** The compiled method being traversed, so the cursor restarts per method. */
 	private function traversalKey(Scope $scope): string
 	{
 		$function = $scope->getFunction();

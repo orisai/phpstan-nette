@@ -187,7 +187,7 @@ final class EdgeScopeIsolationTest extends PHPStanTestCase
 
 		return array_map(
 			static fn (Diagnostic $diagnostic): string => $diagnostic->getIdentifier(),
-			$checker->check('includer.latte', $resolver->contextsFor('includer.latte')),
+			$checker->check('includer.latte', $resolver->outgoingContextFor('includer.latte')),
 		);
 	}
 

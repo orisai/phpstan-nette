@@ -622,9 +622,8 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		$dir = $this->corpus([self::TemplateRel => "<p>body</p>\n"]);
 
 		try {
-			$contexts = $this->contexts($dir, [FactoryVarsVendorDefaultPresenter::class]);
+			$context = $this->context($dir, [FactoryVarsVendorDefaultPresenter::class]);
 
-			self::assertCount(1, $contexts);
 			self::assertSame(
 				self::typedDefaultTemplate()
 					? [
@@ -643,7 +642,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 						'presenter' => '\Nette\Application\UI\Presenter|null',
 						'user' => '\Nette\Security\User|null',
 					],
-				$contexts[0]->getVars(),
+				$context->getVars(),
 			);
 			$factory = 'factory:' . DefaultTemplate::class;
 			self::assertSame(
@@ -655,7 +654,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 					'control' => $factory,
 					'presenter' => $factory,
 				],
-				$contexts[0]->getProvenance(),
+				$context->getProvenance(),
 			);
 		} finally {
 			FileSystem::delete($dir);
@@ -672,7 +671,7 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		]);
 
 		try {
-			$vars = $this->contexts($dir, [FactoryVarsVendorDefaultPresenter::class])[0]->getVars();
+			$vars = $this->context($dir, [FactoryVarsVendorDefaultPresenter::class])->getVars();
 
 			self::assertSame(FactoryVarsUserReplica::class, $vars['user']);
 			self::assertSame(self::typedDefaultTemplate() ? 'string' : 'string|null', $vars['baseUrl']);
@@ -695,12 +694,11 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		]);
 
 		try {
-			$contexts = $this->contexts($dir, [FactoryVarsVendorDefaultPresenter::class], 'partial.latte');
+			$context = $this->context($dir, [FactoryVarsVendorDefaultPresenter::class], 'partial.latte');
 
-			self::assertCount(1, $contexts);
-			self::assertSame('\stdClass[]', $contexts[0]->getVars()['flashes']);
+			self::assertSame('\stdClass[]', $context->getVars()['flashes']);
 			if (!self::typedDefaultTemplate()) {
-				self::assertSame('\Nette\Security\User|null', $contexts[0]->getVars()['user']);
+				self::assertSame('\Nette\Security\User|null', $context->getVars()['user']);
 			}
 		} finally {
 			FileSystem::delete($dir);
@@ -731,10 +729,8 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 			SiteScopeStore::bootstrap($dir . '/sitescope', ['a.latte', 'b.latte', 'p.latte']);
 			$entries = [];
 			foreach ($records as $rel => $class) {
-				$includerContexts = $plain->contextsFor($rel);
-				self::assertCount(1, $includerContexts);
-				self::assertSame('\\' . $class, $includerContexts[0]->getVars()['control']);
-				$entries[SiteScopeStore::key($rel, 1, 'p.latte', $includerContexts[0]->canonicalHash())] = [
+				self::assertSame('\\' . $class, $plain->contextFor($rel)->getVars()['control']);
+				$entries[SiteScopeStore::key($rel, 1, 'p.latte')] = [
 					'sha' => sha1(FileSystem::read($dir . '/templates/' . $rel)),
 					'vars' => ['control' => $class, 'presenter' => $class],
 					'args' => [],
@@ -750,11 +746,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 				false,
 				$this->source($dir, [], null, true, $store),
 			);
-			$contexts = $resolver->contextsFor('p.latte');
+			$context = $resolver->contextFor('p.latte');
 
-			self::assertCount(1, $contexts);
-			self::assertArrayNotHasKey('control', $contexts[0]->getVars());
-			self::assertArrayNotHasKey('presenter', $contexts[0]->getVars());
+			self::assertArrayNotHasKey('control', $context->getVars());
+			self::assertArrayNotHasKey('presenter', $context->getVars());
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -773,11 +768,11 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 		]);
 
 		try {
-			$includer = $this->contexts($dir, [FactoryVarsPresenterRenderer::class])[0]->getVars();
+			$includer = $this->context($dir, [FactoryVarsPresenterRenderer::class])->getVars();
 			self::assertArrayHasKey('presenter', $includer);
 			self::assertArrayHasKey('control', $includer);
 
-			$vars = $this->contexts($dir, [FactoryVarsPresenterRenderer::class], 'partial.latte')[0]->getVars();
+			$vars = $this->context($dir, [FactoryVarsPresenterRenderer::class], 'partial.latte')->getVars();
 
 			self::assertArrayNotHasKey('presenter', $vars);
 			self::assertArrayNotHasKey('control', $vars);
@@ -823,12 +818,12 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 			$index = $this->index($dir, [FactoryVarsVendorDefaultPresenter::class]);
 
 			self::assertEquals(
-				$this->resolver($dir, $index, null)->contextsFor(self::TemplateRel),
+				$this->resolver($dir, $index, null)->contextFor(self::TemplateRel),
 				(new ContextResolver(
 					$index,
 					$this->universe($dir),
 					$this->capturedOverlay($dir),
-				))->contextsFor(self::TemplateRel),
+				))->contextFor(self::TemplateRel),
 			);
 		} finally {
 			FileSystem::delete($dir);
@@ -976,13 +971,12 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 
 	/**
 	 * @param list<string> $rendererClasses
-	 * @return list<TemplateContext>
 	 */
-	private function contexts(string $dir, array $rendererClasses, string $rel = self::TemplateRel): array
+	private function context(string $dir, array $rendererClasses, string $rel = self::TemplateRel): TemplateContext
 	{
 		$index = $this->index($dir, $rendererClasses);
 
-		return $this->resolver($dir, $index, $this->source($dir, $rendererClasses))->contextsFor($rel);
+		return $this->resolver($dir, $index, $this->source($dir, $rendererClasses))->contextFor($rel);
 	}
 
 	/**

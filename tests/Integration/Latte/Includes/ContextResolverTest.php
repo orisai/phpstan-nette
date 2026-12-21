@@ -10,7 +10,6 @@ use OriPhpstan\Nette\Latte\Includes\CapturedOverlay;
 use OriPhpstan\Nette\Latte\Includes\ContextResolver;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
-use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Version\Latte2\DeclarationScanner;
 use OriPhpstan\Nette\Latte\Version\Latte2\LatteCompiler;
@@ -20,8 +19,8 @@ use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
+use function array_keys;
 use function array_map;
-use function array_unique;
 use function dirname;
 use function preg_match;
 use function sha1_file;
@@ -34,95 +33,73 @@ use const PHP_BINARY;
 final class ContextResolverTest extends BaseTestCase
 {
 
-	public function testSharedPartialGetsTwoContextsDedupedByVars(): void
+	public function testASharedPartialGetsTheUnionOfItsIncludeSites(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('partial.latte'));
+		$context = $this->resolver()->contextFor($this->rel('partial.latte'));
 
-		self::assertCount(2, $contexts);
-		$varsA = $contexts[0]->getVars();
-		$varsB = $contexts[1]->getVars();
-		self::assertNotSame($varsA, $varsB);
-		// partial.latte declares `{varType int $extra}`, so the target's declared type wins on
-		// every edge (see testTargetDeclaredTypeOverridesProvidedType) - both contexts show
-		// extra: 'int', even though other-root.latte provides it as a string. The two contexts
-		// stay distinct because root.latte/third-root.latte also carry count/title, while
-		// other-root.latte carries only extra.
-		self::assertSame('int', $varsA['extra']);
-		self::assertSame('int', $varsB['extra']);
+		// partial.latte declares `{varType int $extra}`, so the declared type wins on every edge, though
+		// other-root.latte provides it as a string; count and title only root.latte and third-root.latte pass.
+		self::assertSame(['count' => 'int', 'extra' => 'int', 'title' => 'string'], $context->getVars());
+		self::assertSame(['count', 'title'], array_keys($context->getMaybe()));
+		self::assertSame(
+			[
+				'count' => [[$this->rel('other-root.latte'), 2, $this->rel('partial.latte')]],
+				'title' => [[$this->rel('other-root.latte'), 2, $this->rel('partial.latte')]],
+			],
+			$context->getOmitted(),
+		);
 	}
 
 	public function testRootContextForUnincludedFile(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('root.latte'));
+		$context = $this->resolver()->contextFor($this->rel('root.latte'));
 
-		self::assertCount(1, $contexts);
-		self::assertSame(['count' => 'int', 'title' => 'string'], $contexts[0]->getVars());
+		self::assertSame(['count' => 'int', 'title' => 'string'], $context->getVars());
 	}
 
 	public function testLayoutSeesChildParamsAndTopLevelVars(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('@layout.latte'));
+		$context = $this->resolver()->contextFor($this->rel('@layout.latte'));
 
-		self::assertCount(1, $contexts);
-		self::assertArrayHasKey('childVar', $contexts[0]->getVars());
+		self::assertArrayHasKey('childVar', $context->getVars());
 	}
 
 	public function testCycleTerminates(): void
 	{
-		// contextsFor() is statically typed to always return a list<TemplateContext>, so the
-		// meaningful assertion is that resolution actually terminates (returns at all, rather
-		// than recursing forever) with the cut edge recorded.
-		$contexts = $this->resolver()->contextsFor($this->rel('cycle-a.latte'));
+		$resolver = $this->resolver();
+		$resolver->contextFor($this->rel('cycle-a.latte'));
 
-		self::assertCount(1, $contexts);
-	}
-
-	public function testIdenticalContextsDedupe(): void
-	{
-		$contexts = $this->resolver()->contextsFor($this->rel('partial.latte'));
-		$hashes = array_map(static fn (TemplateContext $c): string => $c->canonicalHash(), $contexts);
-
-		self::assertSame($hashes, array_unique($hashes));
+		self::assertNotSame([], $resolver->cutCycleEdges());
 	}
 
 	public function testSandboxOnlySeesExplicitArgsNotIncluderVars(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('blocks.latte'));
+		$context = $this->resolver()->contextFor($this->rel('blocks.latte'));
 
-		$withLabel = null;
-		foreach ($contexts as $context) {
-			if (isset($context->getVars()['label'])) {
-				$withLabel = $context;
-			}
-		}
-
-		self::assertNotNull($withLabel);
-		self::assertSame('string', $withLabel->getVars()['label']);
-		self::assertArrayNotHasKey('secret', $withLabel->getVars());
+		self::assertSame('string', $context->getVars()['label']);
+		self::assertArrayNotHasKey('secret', $context->getVars());
 	}
 
 	public function testIncludeDoesNotLeakIncluderTopLevelVars(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('leak-check-target.latte'));
+		$context = $this->resolver()->contextFor($this->rel('leak-check-target.latte'));
 
-		self::assertCount(1, $contexts);
-		self::assertArrayNotHasKey('localOnly', $contexts[0]->getVars());
+		self::assertArrayNotHasKey('localOnly', $context->getVars());
 	}
 
 	public function testExpandOpensContextFillingUnprovidedDeclaredVarsAsMixed(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('expand-target.latte'));
+		$context = $this->resolver()->contextFor($this->rel('expand-target.latte'));
 
-		self::assertCount(1, $contexts);
-		self::assertSame('int', $contexts[0]->getVars()['known']);
-		self::assertSame('mixed', $contexts[0]->getVars()['other']);
+		self::assertSame('int', $context->getVars()['known']);
+		self::assertSame('mixed', $context->getVars()['other']);
 	}
 
 	public function testChainProvenanceRecorded(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('@layout.latte'));
+		$context = $this->resolver()->contextFor($this->rel('@layout.latte'));
 
-		self::assertSame([$this->rel('child.latte')], $contexts[0]->getChain());
+		self::assertSame([$this->rel('child.latte')], $context->getChain());
 	}
 
 	public function testDeepChainIsCutAtDepthCapAndRecorded(): void
@@ -144,9 +121,8 @@ final class ContextResolverTest extends BaseTestCase
 			new CapturedOverlay(new SiteScopeStore($dir . '/__absent_sitescope_store__'), true),
 		);
 
-		$contexts = $resolver->contextsFor('chain-19.latte');
+		$resolver->contextFor('chain-19.latte');
 
-		self::assertNotSame([], $contexts);
 		// A straight, non-cyclic chain: the cut belongs in depthCapCuts(), never cutCycleEdges()
 		// (see Important 3 - a depth-cap cut reported as orisai.nette.latte.includeCycle would be
 		// worker/traversal-order-dependent).
@@ -159,11 +135,11 @@ final class ContextResolverTest extends BaseTestCase
 	public function testCycleMemberContextsAreCallOrderIndependent(): void
 	{
 		$resolverA = $this->resolver();
-		$resolverA->contextsFor($this->rel('cycle-a.latte'));
-		$viaAFirst = $resolverA->contextsFor($this->rel('cycle-b.latte'));
+		$resolverA->contextFor($this->rel('cycle-a.latte'));
+		$viaAFirst = $resolverA->contextFor($this->rel('cycle-b.latte'));
 
 		$resolverB = $this->resolver();
-		$viaFresh = $resolverB->contextsFor($this->rel('cycle-b.latte'));
+		$viaFresh = $resolverB->contextFor($this->rel('cycle-b.latte'));
 
 		self::assertEquals($viaFresh, $viaAFirst);
 	}
@@ -171,20 +147,16 @@ final class ContextResolverTest extends BaseTestCase
 	public function testCutCycleEdgesStableAcrossRepeatedCalls(): void
 	{
 		$resolver = $this->resolver();
-		$resolver->contextsFor($this->rel('cycle-a.latte'));
+		$resolver->contextFor($this->rel('cycle-a.latte'));
 		$first = $resolver->cutCycleEdges();
-		$resolver->contextsFor($this->rel('cycle-a.latte'));
+		$resolver->contextFor($this->rel('cycle-a.latte'));
 
 		self::assertSame($first, $resolver->cutCycleEdges());
 	}
 
 	public function testTargetDeclaredTypeOverridesProvidedType(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('partial.latte'));
-
-		foreach ($contexts as $context) {
-			self::assertSame('int', $context->getVars()['extra']);
-		}
+		self::assertSame('int', $this->resolver()->contextFor($this->rel('partial.latte'))->getVars()['extra']);
 	}
 
 	// Provenance (consumed by dumpLatteVarOrigin) tests below - each pins one label the resolver
@@ -193,11 +165,10 @@ final class ContextResolverTest extends BaseTestCase
 
 	public function testDeclaredVarTypeProvenanceRecordsTheDeclaringLine(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('root.latte'));
+		$context = $this->resolver()->contextFor($this->rel('root.latte'));
 
-		self::assertCount(1, $contexts);
-		self::assertSame('declared:varType@2', $contexts[0]->getProvenance()['count']);
-		self::assertSame('declared:varType@3', $contexts[0]->getProvenance()['title']);
+		self::assertSame('declared:varType@2', $context->getProvenance()['count']);
+		self::assertSame('declared:varType@3', $context->getProvenance()['title']);
 	}
 
 	public function testClosedIncludeDeclaredTargetVarProvenanceWinsOverProvidedArg(): void
@@ -205,46 +176,34 @@ final class ContextResolverTest extends BaseTestCase
 		// partial.latte declares {varType int $extra} at line 3 AND receives it as an arg from
 		// root.latte - testTargetDeclaredTypeOverridesProvidedType above pins that the declared
 		// type wins; this pins that its provenance says so too, never "arg:...".
-		$contexts = $this->resolver()->contextsFor($this->rel('partial.latte'));
+		$context = $this->resolver()->contextFor($this->rel('partial.latte'));
 
-		foreach ($contexts as $context) {
-			self::assertSame('declared:varType@3', $context->getProvenance()['extra']);
-		}
+		self::assertSame('declared:varType@3', $context->getProvenance()['extra']);
 	}
 
 	public function testOpenIncludeProvenanceDistinguishesNamedArgFromDefaultMixed(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('expand-target.latte'));
+		$context = $this->resolver()->contextFor($this->rel('expand-target.latte'));
 
-		self::assertCount(1, $contexts);
 		// 'known' is named at the call site (expand-site.latte: `known => 1`) - the open branch's
 		// own declared-type-wins rule applies, so its provenance is the target's OWN declaration,
 		// not an "arg:" label.
-		self::assertSame('declared:varType@2', $contexts[0]->getProvenance()['known']);
-		self::assertSame('default:mixed', $contexts[0]->getProvenance()['other']);
+		self::assertSame('declared:varType@2', $context->getProvenance()['known']);
+		self::assertSame('default:mixed', $context->getProvenance()['other']);
 	}
 
 	public function testLayoutInheritsChildsTopLevelVarProvenance(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('@layout.latte'));
+		$context = $this->resolver()->contextFor($this->rel('@layout.latte'));
 
-		self::assertCount(1, $contexts);
-		self::assertSame('topLevel:' . $this->rel('child.latte'), $contexts[0]->getProvenance()['childVar']);
+		self::assertSame('topLevel:' . $this->rel('child.latte'), $context->getProvenance()['childVar']);
 	}
 
 	public function testSandboxArgProvenanceRecordsIncluderAndLine(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('blocks.latte'));
+		$context = $this->resolver()->contextFor($this->rel('blocks.latte'));
 
-		$withLabel = null;
-		foreach ($contexts as $context) {
-			if (isset($context->getVars()['label'])) {
-				$withLabel = $context;
-			}
-		}
-
-		self::assertNotNull($withLabel);
-		self::assertSame('arg:' . $this->rel('sandbox-parent.latte') . '#3', $withLabel->getProvenance()['label']);
+		self::assertSame('arg:' . $this->rel('sandbox-parent.latte') . '#3', $context->getProvenance()['label']);
 	}
 
 	public function testTemplateTypePropertyProvenance(): void
@@ -256,11 +215,10 @@ final class ContextResolverTest extends BaseTestCase
 		);
 
 		try {
-			$contexts = $this->isolatedResolver($dir, $this->emptyStore($dir))->contextsFor('root.latte');
+			$context = $this->isolatedResolver($dir, $this->emptyStore($dir))->contextFor('root.latte');
 
-			self::assertCount(1, $contexts);
-			self::assertSame('declared:templateType', $contexts[0]->getProvenance()['title']);
-			self::assertSame('declared:templateType', $contexts[0]->getProvenance()['count']);
+			self::assertSame('declared:templateType', $context->getProvenance()['title']);
+			self::assertSame('declared:templateType', $context->getProvenance()['count']);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -272,27 +230,20 @@ final class ContextResolverTest extends BaseTestCase
 		FileSystem::write($dir . '/target.latte', "{parameters string \$name}\n{\$name}\n");
 
 		try {
-			$contexts = $this->isolatedResolver($dir, $this->emptyStore($dir))->contextsFor('target.latte');
+			$context = $this->isolatedResolver($dir, $this->emptyStore($dir))->contextFor('target.latte');
 
-			self::assertSame('declared:parameters@1', $contexts[0]->getProvenance()['name']);
+			self::assertSame('declared:parameters@1', $context->getProvenance()['name']);
 		} finally {
 			FileSystem::delete($dir);
 		}
 	}
 
-	public function testMultiHopChainOrderedRootToNearest(): void
+	public function testTheChainNamesTheIncludersOfEveryHop(): void
 	{
-		$contexts = $this->resolver()->contextsFor($this->rel('blocks.latte'));
+		$chain = $this->resolver()->contextFor($this->rel('blocks.latte'))->getChain();
 
-		$expectedChain = [$this->rel('deep-root.latte'), $this->rel('importer.latte')];
-		$withChain = null;
-		foreach ($contexts as $context) {
-			if ($context->getChain() === $expectedChain) {
-				$withChain = $context;
-			}
-		}
-
-		self::assertNotNull($withChain);
+		self::assertContains($this->rel('deep-root.latte'), $chain);
+		self::assertContains($this->rel('importer.latte'), $chain);
 	}
 
 	public function testIncluderOfUnknownTemplateTypeFileGetsNoUnknownTypeDiagnostic(): void
@@ -319,15 +270,14 @@ final class ContextResolverTest extends BaseTestCase
 
 		try {
 			$store = $this->emptyStore($dir);
-			$includerContext = $this->isolatedResolver($dir, $store)->contextsFor('includer.latte')[0];
-			$this->seedSoleSiteEntry($store, $dir, 'includer.latte', $includerContext, ['x' => 'stdClass'], []);
+			$this->seedSoleSiteEntry($store, $dir, 'includer.latte', ['x' => 'stdClass'], []);
 
-			$targetContexts = $this->isolatedResolver($dir, $store)->contextsFor('target.latte');
+			$targetContext = $this->isolatedResolver($dir, $store)->contextFor('target.latte');
 
-			self::assertSame('stdClass', $targetContexts[0]->getVars()['x']);
+			self::assertSame('stdClass', $targetContext->getVars()['x']);
 			self::assertSame(
 				'captured:includer.latte#2',
-				$targetContexts[0]->getProvenance()['x'],
+				$targetContext->getProvenance()['x'],
 				'the store overlay must relabel provenance too, not just the type',
 			);
 		} finally {
@@ -343,15 +293,14 @@ final class ContextResolverTest extends BaseTestCase
 
 		try {
 			$store = $this->emptyStore($dir);
-			$includerContext = $this->isolatedResolver($dir, $store)->contextsFor('includer.latte')[0];
 			// A deliberately wrong captured type: even an entry that disagrees with the target's
 			// own declaration must never win - declarations are pinned per variable by construction
 			// (the overlay runs strictly before the declared-target merge in buildEdgeContext).
-			$this->seedSoleSiteEntry($store, $dir, 'includer.latte', $includerContext, ['x' => 'array'], []);
+			$this->seedSoleSiteEntry($store, $dir, 'includer.latte', ['x' => 'array'], []);
 
-			$targetContexts = $this->isolatedResolver($dir, $store)->contextsFor('target.latte');
+			$targetContext = $this->isolatedResolver($dir, $store)->contextFor('target.latte');
 
-			self::assertSame('stdClass', $targetContexts[0]->getVars()['x']);
+			self::assertSame('stdClass', $targetContext->getVars()['x']);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -368,22 +317,20 @@ final class ContextResolverTest extends BaseTestCase
 
 		try {
 			$store = $this->emptyStore($dir);
-			$includerContext = $this->isolatedResolver($dir, $store)->contextsFor('includer.latte')[0];
 			$this->seedSoleSiteEntry(
 				$store,
 				$dir,
 				'includer.latte',
-				$includerContext,
 				[],
 				['name' => 'non-falsy-string'],
 			);
 
-			$targetContexts = $this->isolatedResolver($dir, $store)->contextsFor('target.latte');
+			$targetContext = $this->isolatedResolver($dir, $store)->contextFor('target.latte');
 
 			// {parameters}'s own declared type wins - the captured arg never reaches the body as an
 			// override, exactly as it never did for a plain {varType} declaration (see
 			// testDeclaredVarNotOverriddenByStorePerVariablePin above).
-			self::assertSame('string', $targetContexts[0]->getVars()['name']);
+			self::assertSame('string', $targetContext->getVars()['name']);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -401,24 +348,22 @@ final class ContextResolverTest extends BaseTestCase
 		try {
 			$store = $this->emptyStore($dir);
 			$resolverBefore = $this->isolatedResolver($dir, $store);
-			$includerContext = $resolverBefore->contextsFor('includer.latte')[0];
 			// Baseline: $y . '!' is a compound expression (not a single token), so ArgTyper
 			// classifies it 'mixed' - confirm that BEFORE seeding the store, to prove what follows
 			// is really an override rather than a coincidence.
-			self::assertSame('mixed', $resolverBefore->contextsFor('target.latte')[0]->getVars()['name']);
+			self::assertSame('mixed', $resolverBefore->contextFor('target.latte')->getVars()['name']);
 
 			$this->seedSoleSiteEntry(
 				$store,
 				$dir,
 				'includer.latte',
-				$includerContext,
 				[],
 				['name' => 'non-falsy-string'],
 			);
 
-			$targetContexts = $this->isolatedResolver($dir, $store)->contextsFor('target.latte');
+			$targetContext = $this->isolatedResolver($dir, $store)->contextFor('target.latte');
 
-			self::assertSame('non-falsy-string', $targetContexts[0]->getVars()['name']);
+			self::assertSame('non-falsy-string', $targetContext->getVars()['name']);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -432,20 +377,18 @@ final class ContextResolverTest extends BaseTestCase
 
 		try {
 			$store = $this->emptyStore($dir);
-			$includerContext = $this->isolatedResolver($dir, $store)->contextsFor('includer.latte')[0];
 			$this->seedSoleSiteEntry(
 				$store,
 				$dir,
 				'includer.latte',
-				$includerContext,
 				['x' => 'stdClass'],
 				[],
 				'0000000000000000000000000000000000dead',
 			);
 
-			$targetContexts = $this->isolatedResolver($dir, $store)->contextsFor('target.latte');
+			$targetContext = $this->isolatedResolver($dir, $store)->contextFor('target.latte');
 
-			self::assertSame('stdClass|null', $targetContexts[0]->getVars()['x']);
+			self::assertSame('stdClass|null', $targetContext->getVars()['x']);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -459,12 +402,10 @@ final class ContextResolverTest extends BaseTestCase
 
 		try {
 			$store = $this->emptyStore($dir);
-			$includerContext = $this->isolatedResolver($dir, $store)->contextsFor('includer.latte')[0];
 			$this->seedSoleSiteEntry(
 				$store,
 				$dir,
 				'includer.latte',
-				$includerContext,
 				['x' => '~~~not a valid type~~~'],
 				[],
 			);
@@ -474,9 +415,9 @@ final class ContextResolverTest extends BaseTestCase
 			// finally turned into a Type object (verified separately: DeclarationInjector's
 			// PHPDoc-emission path degrades via PHPStan's own tolerant @param tag parser, never a
 			// crash).
-			$targetContexts = $this->isolatedResolver($dir, $store)->contextsFor('target.latte');
+			$targetContext = $this->isolatedResolver($dir, $store)->contextFor('target.latte');
 
-			self::assertSame('~~~not a valid type~~~', $targetContexts[0]->getVars()['x']);
+			self::assertSame('~~~not a valid type~~~', $targetContext->getVars()['x']);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -486,12 +427,11 @@ final class ContextResolverTest extends BaseTestCase
 	{
 		// Parity check: an empty store must reproduce testExpandOpensContextFillingUnprovidedDeclaredVarsAsMixed's
 		// result exactly, proving the overlay is a true no-op absent any capture.
-		$contexts = $this->resolverWithStore($this->emptyStore($this->treeDir()))
-			->contextsFor($this->rel('expand-target.latte'));
+		$context = $this->resolverWithStore($this->emptyStore($this->treeDir()))
+			->contextFor($this->rel('expand-target.latte'));
 
-		self::assertCount(1, $contexts);
-		self::assertSame('int', $contexts[0]->getVars()['known']);
-		self::assertSame('mixed', $contexts[0]->getVars()['other']);
+		self::assertSame('int', $context->getVars()['known']);
+		self::assertSame('mixed', $context->getVars()['other']);
 	}
 
 	public function testOpenContextArgOverlaidWhenCaptureExists(): void
@@ -505,18 +445,16 @@ final class ContextResolverTest extends BaseTestCase
 
 		try {
 			$store = $this->emptyStore($dir);
-			$includerContext = $this->isolatedResolver($dir, $store)->contextsFor('includer.latte')[0];
 			$this->seedSoleSiteEntry(
 				$store,
 				$dir,
 				'includer.latte',
-				$includerContext,
 				[],
 				['name' => 'non-falsy-string'],
 			);
 
-			$targetContexts = $this->isolatedResolver($dir, $store)->contextsFor('target.latte');
-			$vars = $targetContexts[0]->getVars();
+			$targetContext = $this->isolatedResolver($dir, $store)->contextFor('target.latte');
+			$vars = $targetContext->getVars();
 
 			self::assertSame('non-falsy-string', $vars['name'], 'captured arg must overlay namedKeys under $open too');
 			// 'known' is declared but never named at the call site - the $open branch's own
@@ -527,7 +465,7 @@ final class ContextResolverTest extends BaseTestCase
 		}
 	}
 
-	public function testStoreKeyRoundTripsThroughInjectorsOwnCanonicalHash(): void
+	public function testStoreKeyRoundTripsThroughTheInjectorsAnchor(): void
 	{
 		$dir = $this->isolatedDir('narrow-roundtrip');
 		FileSystem::write($dir . '/includer.latte', "{varType stdClass|null \$x}\n{include 'target.latte'}\n");
@@ -537,15 +475,15 @@ final class ContextResolverTest extends BaseTestCase
 			$source = FileSystem::read($dir . '/includer.latte');
 			$compiled = (new LatteCompiler())->compile($source, 'LatteTpl_roundtrip_test');
 			$declarations = (new DeclarationScanner())->scan($source);
-			$contexts = PipelineFactory::createContextResolver($dir)->contextsFor('includer.latte');
+			$context = PipelineFactory::createContextResolver($dir)->contextFor('includer.latte');
 
-			$dump = PipelineFactory::create($dir)->dump($compiled, $declarations, $contexts, 'includer.latte');
+			$dump = PipelineFactory::create($dir)->dump($compiled, $declarations, $context, 'includer.latte');
 
 			// The anchor EdgeAnchorInjector actually emits, not a hand-derived guess - proves
-			// ContextResolver's consume-side key construction (includerRel#latteLine#rawTarget#
-			// context->canonicalHash()) is byte-identical to what the injector embeds at capture time.
+			// ContextResolver's consume-side key construction (includerRel#latteLine#rawTarget) is byte-identical to
+			// what the injector embeds at capture time.
 			if (preg_match(
-				'~Helpers::edgeScope\(\'(includer\.latte#\d+#target\.latte#[0-9a-f]{40})\'~',
+				'~Helpers::edgeScope\(\'(includer\.latte#\d+#target\.latte)\'~',
 				$dump,
 				$m,
 			) !== 1) {
@@ -559,9 +497,9 @@ final class ContextResolverTest extends BaseTestCase
 				[$m[1] => ['sha' => $sha, 'vars' => ['x' => 'stdClass'], 'args' => []]],
 			);
 
-			$targetContexts = PipelineFactory::createContextResolver($dir, $store)->contextsFor('target.latte');
+			$targetContext = PipelineFactory::createContextResolver($dir, $store)->contextFor('target.latte');
 
-			self::assertSame('stdClass', $targetContexts[0]->getVars()['x']);
+			self::assertSame('stdClass', $targetContext->getVars()['x']);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -674,7 +612,6 @@ final class ContextResolverTest extends BaseTestCase
 		SiteScopeStore $store,
 		string $dir,
 		string $includerBasename,
-		TemplateContext $includerContext,
 		array $vars,
 		array $args,
 		?string $sha = null
@@ -686,12 +623,7 @@ final class ContextResolverTest extends BaseTestCase
 		self::assertNotSame([], $sites, 'fixture must declare at least one outgoing site');
 		$site = $sites[0];
 
-		$key = SiteScopeStore::key(
-			$includerBasename,
-			$site->getLatteLine(),
-			$site->getRawTarget(),
-			$includerContext->canonicalHash(),
-		);
+		$key = SiteScopeStore::key($includerBasename, $site->getLatteLine(), $site->getRawTarget());
 		$actualSha = $sha ?? (string) sha1_file($dir . '/' . $includerBasename);
 
 		$store->replaceForIncluders(
@@ -708,10 +640,8 @@ final class ContextResolverTest extends BaseTestCase
 		$source = FileSystem::read($this->treeDir() . '/' . $basename);
 		$compiled = (new LatteCompiler())->compile($source, 'LatteTpl_test');
 		$declarations = (new DeclarationScanner())->scan($source);
-		$contexts = $this->resolver()->contextsFor($this->rel($basename));
-
 		$pipeline = PipelineFactory::create();
-		$pipeline->process($compiled, $declarations, $contexts);
+		$pipeline->process($compiled, $declarations, $this->resolver()->contextFor($this->rel($basename)));
 
 		return array_map(static fn (Diagnostic $d): string => $d->getIdentifier(), $pipeline->getDiagnostics());
 	}

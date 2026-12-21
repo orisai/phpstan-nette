@@ -21,6 +21,7 @@ final class OwnTip
 		'orisai.nette.latte.unknownFilter',
 		'orisai.nette.latte.unknownMacro',
 		'orisai.nette.latte.possiblyUnknownBlock',
+		'orisai.nette.latte.includeMissingVariable',
 		'orisai.nette.latte.includePossiblyMissingVariable',
 		'orisai.nette.latte.providerUnavailable',
 		'orisai.nette.latte.providerPossiblyUnavailable',

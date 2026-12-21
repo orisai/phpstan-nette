@@ -371,9 +371,9 @@ Call the functions bare in a template, all reporting `orisai.nette.latte.debugDu
 ```
 
 - `dumpLatteIncluders()` – every `{include}`, `{extends}`, `{import}`, `{embed}` and `{sandbox}` site reaching the
-  template, with its number of contexts
-- `dumpLatteVarOrigin($var)` – the variable's type in every context and where it comes from (`declared`, `arg`,
-  `captured`, `topLevel`, `default`)
+  template
+- `dumpLatteVarOrigin($var)` – the variable's type, the templates including this one, the type they pass together and
+  where it comes from (`declared`, `arg`, `captured`, `topLevel`, `default`)
 - `dumpLatteCustoms()` – the filters, functions and tags of your engine, its loaders and the `{templateType}`
 - `dumpLatteRenderFacts(Foo::class)`, `dumpLattePairing(Foo::class)`, `dumpLatteDiscovery(Foo::class)` – what a
   renderer assigns, sets and registers on each render path; the template class it renders with and why; its views,

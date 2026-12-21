@@ -17,8 +17,8 @@ final class SiteScopeStoreTest extends BaseTestCase
 	public function testKeyFormatIsHashJoinedFields(): void
 	{
 		self::assertSame(
-			'a.latte#12#b.latte#ctxabc',
-			SiteScopeStore::key('a.latte', 12, 'b.latte', 'ctxabc'),
+			'a.latte#12#b.latte',
+			SiteScopeStore::key('a.latte', 12, 'b.latte'),
 		);
 	}
 
@@ -50,7 +50,7 @@ final class SiteScopeStoreTest extends BaseTestCase
 
 		try {
 			$storeDir = $dir . '/store';
-			$key = SiteScopeStore::key('a.latte', 1, 'b.latte', 'ctx1');
+			$key = SiteScopeStore::key('a.latte', 1, 'b.latte');
 			$entry = $this->entry('sha-a', ['x' => 'string'], []);
 
 			$store = new SiteScopeStore($storeDir);
@@ -95,7 +95,7 @@ final class SiteScopeStoreTest extends BaseTestCase
 			$brokenFile = $storeDir . '/' . SliceClassName::forPath('broken.latte') . '.php';
 			FileSystem::write($brokenFile, "<?php declare(strict_types = 1);\n\nthis is not valid php {{{\n");
 
-			$key = SiteScopeStore::key('healthy.latte', 1, 'target.latte', 'ctx1');
+			$key = SiteScopeStore::key('healthy.latte', 1, 'target.latte');
 			$healthyEntry = $this->entry('sha-healthy', ['x' => 'string'], []);
 			(new SiteScopeStore($storeDir))->replaceForIncluders(['healthy.latte'], [$key => $healthyEntry]);
 
@@ -119,7 +119,7 @@ final class SiteScopeStoreTest extends BaseTestCase
 	{
 		$dir = $this->scratchDir();
 		$storeDir = $dir . '/store';
-		$valid = SiteScopeStore::key('a.latte', 1, 'x.latte', 'ctx');
+		$valid = SiteScopeStore::key('a.latte', 1, 'x.latte');
 		FileSystem::write($storeDir . '/LatteSlice_scalar.php', "<?php\n\nreturn 'not an array';\n");
 		FileSystem::write($storeDir . '/LatteSlice_entries.php', '<?php
 
@@ -188,7 +188,7 @@ return [
 
 		try {
 			$path = $dir . '/store';
-			$key = SiteScopeStore::key('a.latte', 3, 'b.latte', 'ctx1');
+			$key = SiteScopeStore::key('a.latte', 3, 'b.latte');
 			$entry = $this->entry('sha-a', ['x' => 'string'], ['y' => 'int']);
 
 			$store = new SiteScopeStore($path);
@@ -227,7 +227,7 @@ return [
 
 		try {
 			$path = $dir . '/store';
-			$key = SiteScopeStore::key('a.latte', 3, 'b.latte', 'ctx1');
+			$key = SiteScopeStore::key('a.latte', 3, 'b.latte');
 			$entry = $this->entry('sha-a', ['x' => 'string'], []);
 
 			$store = new SiteScopeStore($path);
@@ -248,8 +248,8 @@ return [
 			$storeDirA = $dir . '/store-a';
 			$storeDirB = $dir . '/store-b';
 
-			$keyA = SiteScopeStore::key('a.latte', 1, 'x.latte', 'ctx1');
-			$keyB = SiteScopeStore::key('b.latte', 2, 'y.latte', 'ctx2');
+			$keyA = SiteScopeStore::key('a.latte', 1, 'x.latte');
+			$keyB = SiteScopeStore::key('b.latte', 2, 'y.latte');
 
 			$entryAOrder1 = $this->entry('sha-a', ['x' => 'string', 'y' => 'int'], ['p' => 'bool']);
 			$entryAOrder2 = $this->entry('sha-a', ['y' => 'int', 'x' => 'string'], ['p' => 'bool']);
@@ -288,9 +288,9 @@ return [
 		try {
 			$path = $dir . '/store';
 
-			$keyA1 = SiteScopeStore::key('a.latte', 1, 'x.latte', 'ctx1');
-			$keyA2 = SiteScopeStore::key('a.latte', 2, 'x.latte', 'ctx1');
-			$keyC1 = SiteScopeStore::key('c.latte', 1, 'x.latte', 'ctx1');
+			$keyA1 = SiteScopeStore::key('a.latte', 1, 'x.latte');
+			$keyA2 = SiteScopeStore::key('a.latte', 2, 'x.latte');
+			$keyC1 = SiteScopeStore::key('c.latte', 1, 'x.latte');
 
 			$store = new SiteScopeStore($path);
 			$store->replaceForIncluders(['a.latte', 'c.latte'], [
@@ -301,7 +301,7 @@ return [
 
 			// a.latte re-analyzed: keyA2's site is gone this run, only keyA1 survives with a new sha.
 			// c.latte was NOT analyzed this run, so its entry must be left untouched.
-			$keyA1New = SiteScopeStore::key('a.latte', 1, 'x.latte', 'ctx1');
+			$keyA1New = SiteScopeStore::key('a.latte', 1, 'x.latte');
 			$changed = $store->replaceForIncluders(['a.latte'], [
 				$keyA1New => $this->entry('sha-a-new', ['x' => 'string'], []),
 			]);
@@ -329,8 +329,8 @@ return [
 
 		try {
 			$path = $dir . '/store';
-			$key1 = SiteScopeStore::key('a.latte', 1, 'x.latte', 'ctx1');
-			$key2 = SiteScopeStore::key('a.latte', 2, 'x.latte', 'ctx1');
+			$key1 = SiteScopeStore::key('a.latte', 1, 'x.latte');
+			$key2 = SiteScopeStore::key('a.latte', 2, 'x.latte');
 
 			$store = new SiteScopeStore($path);
 			$store->replaceForIncluders(['a.latte'], [
@@ -360,10 +360,10 @@ return [
 		try {
 			$path = $dir . '/store';
 
-			$keyAValid = SiteScopeStore::key('a.latte', 1, 'x.latte', 'ctx1');
-			$keyAStale = SiteScopeStore::key('a.latte', 2, 'x.latte', 'ctx1');
-			$keyAliasPrefix = SiteScopeStore::key('a.latte2', 1, 'x.latte', 'ctx1');
-			$keyOther = SiteScopeStore::key('other.latte', 1, 'x.latte', 'ctx1');
+			$keyAValid = SiteScopeStore::key('a.latte', 1, 'x.latte');
+			$keyAStale = SiteScopeStore::key('a.latte', 2, 'x.latte');
+			$keyAliasPrefix = SiteScopeStore::key('a.latte2', 1, 'x.latte');
+			$keyOther = SiteScopeStore::key('other.latte', 1, 'x.latte');
 
 			$store = new SiteScopeStore($path);
 			$store->replaceForIncluders(['a.latte', 'a.latte2', 'other.latte'], [
@@ -401,8 +401,8 @@ return [
 			$pathA = $dir . '/store-a';
 			$pathB = $dir . '/store-b';
 
-			$key1 = SiteScopeStore::key('a.latte', 1, 'x.latte', 'ctx1');
-			$key2 = SiteScopeStore::key('a.latte', 2, 'x.latte', 'ctx1');
+			$key1 = SiteScopeStore::key('a.latte', 1, 'x.latte');
+			$key2 = SiteScopeStore::key('a.latte', 2, 'x.latte');
 
 			$storeA = new SiteScopeStore($pathA);
 			$storeA->replaceForIncluders(['a.latte'], [
@@ -436,9 +436,9 @@ return [
 
 		try {
 			$path = $dir . '/store';
-			$keyA = SiteScopeStore::key('a.latte', 1, 'x.latte', 'ctx1');
-			$keyB = SiteScopeStore::key('b.latte', 1, 'x.latte', 'ctx1');
-			$keyC = SiteScopeStore::key('c.latte', 1, 'x.latte', 'ctx1');
+			$keyA = SiteScopeStore::key('a.latte', 1, 'x.latte');
+			$keyB = SiteScopeStore::key('b.latte', 1, 'x.latte');
+			$keyC = SiteScopeStore::key('c.latte', 1, 'x.latte');
 
 			$store = new SiteScopeStore($path);
 			self::assertSame(
@@ -538,18 +538,18 @@ return [
 			$this->writeHeaderlessSlice(
 				$storeDir,
 				'app/a.latte',
-				[SiteScopeStore::key('app/a.latte', 1, 'x.latte', 'ctx')],
+				[SiteScopeStore::key('app/a.latte', 1, 'x.latte')],
 			);
 			$this->writeHeaderlessSlice(
 				$storeDir,
 				'app/gone.latte',
-				[SiteScopeStore::key('app/gone.latte', 1, 'x.latte', 'ctx')],
+				[SiteScopeStore::key('app/gone.latte', 1, 'x.latte')],
 			);
 
 			$store = new SiteScopeStore($storeDir);
 			self::assertEquals(
 				$this->entry('sha', ['x' => 'int'], []),
-				$store->get(SiteScopeStore::key('app/a.latte', 1, 'x.latte', 'ctx'), 'sha'),
+				$store->get(SiteScopeStore::key('app/a.latte', 1, 'x.latte'), 'sha'),
 				'a slice without the header still reads',
 			);
 			self::assertSame(

@@ -1025,9 +1025,9 @@ renderer (`TemplateComponentTipsSpawnTest`).
 - A nested path is judged only where its outer hops certainly exist on every renderer and the receiver is no form.
 - The certain judgement relies on the renderer set being the classes that really render the template: a subclass of a
   renderer rendering it is a renderer of its own in the discovery store.
-- A template analysed in several contexts (a layout extended by views with different variables) is a clone of its body
-  per context; the renderers and each class's answer belong to the template, so every context answers the same and a
-  read is reported once (`TemplateComponentContextsSpawnTest`).
+- A template reached by several include sites (a layout extended by views with different variables) is analysed once;
+  the renderers and each class's answer belong to the template, so a read is reported once
+  (`TemplateComponentContextsSpawnTest`).
 - The `{form x}` family is the [Latte–Forms bridge's](latte-forms.md). A `{form x}` naming a child no renderer holds is
   reported by neither bridge: nette/forms 3.3's `{form scope x}` nested in another form reads a container of the outer
   form and compiles to the same `Helpers::form('x')`.

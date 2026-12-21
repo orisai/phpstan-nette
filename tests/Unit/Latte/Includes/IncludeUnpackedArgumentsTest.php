@@ -265,21 +265,20 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 			"{varType array{a: int, b?: string} \$args}\n{include 'part.latte', ...\$args}\n",
 		);
 
-		$contexts = $this->resolver()->contextsFor('part.latte');
+		$context = $this->resolver()->contextFor('part.latte');
 
-		self::assertCount(1, $contexts);
 		self::assertSame(
 			['a' => 'int', 'args' => 'array{a: int, b?: string}', 'b' => 'string'],
-			$contexts[0]->getVars(),
+			$context->getVars(),
 		);
 		self::assertSame(
 			[
 				'b' => "the {include} in 'page.latte' on line 2 unpacks \$args (array{a: int, b?: string}), which might not"
 					. " have the key 'b'",
 			],
-			$contexts[0]->getMaybe(),
+			$context->getMaybe(),
 		);
-		self::assertNull($contexts[0]->getOpen());
+		self::assertNull($context->getOpen());
 	}
 
 	public function testOpenArgumentsLeaveTheTargetsVariablesOpen(): void
@@ -290,14 +289,13 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 			"{varType array<string, int> \$args}\n{varType int \$n}\n{include 'part.latte', ...\$args}\n",
 		);
 
-		$contexts = $this->resolver()->contextsFor('part.latte');
+		$context = $this->resolver()->contextFor('part.latte');
 
-		self::assertCount(1, $contexts);
-		self::assertSame(['args' => 'mixed', 'n' => 'mixed'], $contexts[0]->getVars());
+		self::assertSame(['args' => 'mixed', 'n' => 'mixed'], $context->getVars());
 		self::assertSame(
 			"the {include} in 'page.latte' on line 3 unpacks \$args (array<string, int>), whose keys are not known, so the"
 				. ' variables of this template are not known completely',
-			$contexts[0]->getOpen(),
+			$context->getOpen(),
 		);
 	}
 
@@ -364,7 +362,7 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 		return array_map(
 			static fn (Diagnostic $d): string => $d->getLatteLine() . ' ' . $d->getIdentifier() . ' ' . $d->getMessage()
 				. ($d->getTip() !== null ? ' | ' . $d->getTip() : ''),
-			$checker->check('page.latte', $resolver->contextsFor('page.latte')),
+			$checker->check('page.latte', $resolver->outgoingContextFor('page.latte')),
 		);
 	}
 

@@ -4,10 +4,6 @@ namespace OriPhpstan\Nette\Latte\Includes;
 
 use function array_intersect_key;
 use function ksort;
-use function serialize;
-use function sha1;
-use function strcmp;
-use function usort;
 
 final class TemplateContext
 {
@@ -19,8 +15,7 @@ final class TemplateContext
 	private array $chain;
 
 	/**
-	 * Which source contributed each variable's type, for the debug dump; never part of `canonicalHash()`, contexts
-	 * differing only in it are one context.
+	 * Which source contributed each variable's type, for the debug dump.
 	 *
 	 * @var array<string, string>
 	 */
@@ -46,11 +41,27 @@ final class TemplateContext
 	private ?string $open;
 
 	/**
+	 * Variables whose type is the union of several ways' types, the analysis's union rather than an author's.
+	 *
+	 * @var array<string, true>
+	 */
+	private array $joined;
+
+	/**
+	 * The include sites leaving a possibly undefined variable out: includer, line, the site's target.
+	 *
+	 * @var array<string, list<array{string, int, string}>>
+	 */
+	private array $omitted;
+
+	/**
 	 * @param array<string, string> $vars
 	 * @param list<string> $chain
 	 * @param array<string, string> $provenance
 	 * @param array<string, string> $maybe
 	 * @param array<string, string> $late
+	 * @param array<string, true> $joined
+	 * @param array<string, list<array{string, int, string}>> $omitted
 	 */
 	public function __construct(
 		array $vars,
@@ -58,7 +69,9 @@ final class TemplateContext
 		array $provenance = [],
 		array $maybe = [],
 		array $late = [],
-		?string $open = null
+		?string $open = null,
+		array $joined = [],
+		array $omitted = []
 	)
 	{
 		ksort($vars);
@@ -70,6 +83,8 @@ final class TemplateContext
 		$this->maybe = $maybe;
 		$this->late = $late;
 		$this->open = $open;
+		$this->joined = $joined;
+		$this->omitted = $omitted;
 	}
 
 	/**
@@ -127,6 +142,23 @@ final class TemplateContext
 	}
 
 	/**
+	 * @return array<string, true>
+	 */
+	public function getJoined(): array
+	{
+		return $this->joined;
+	}
+
+	/**
+	 * @return array<string, list<array{string, int, string}>> variable => includer, line and target of each include
+	 *   site leaving it out
+	 */
+	public function getOmitted(): array
+	{
+		return $this->omitted;
+	}
+
+	/**
 	 * The context with only the given variables, a set known completely.
 	 *
 	 * @param array<string, true> $names
@@ -139,28 +171,10 @@ final class TemplateContext
 			array_intersect_key($this->provenance, $names),
 			array_intersect_key($this->maybe, $names),
 			array_intersect_key($this->late, $names),
+			null,
+			array_intersect_key($this->joined, $names),
+			array_intersect_key($this->omitted, $names),
 		);
-	}
-
-	public function canonicalHash(): string
-	{
-		return $this->maybe === [] && $this->late === [] && $this->open === null
-			? sha1(serialize($this->vars))
-			: sha1(serialize([$this->vars, $this->maybe, $this->late, $this->open]));
-	}
-
-	/**
-	 * Sorts in the clone-index order `DeclarationInjector::cloneMainPerContext()` assigns.
-	 *
-	 * @param list<self> $contexts
-	 * @return list<self>
-	 */
-	public static function sortByHash(array $contexts): array
-	{
-		// strcmp(), not <=>, which compares numeric-looking hex digests numerically.
-		usort($contexts, static fn (self $a, self $b): int => strcmp($a->canonicalHash(), $b->canonicalHash()));
-
-		return $contexts;
 	}
 
 }

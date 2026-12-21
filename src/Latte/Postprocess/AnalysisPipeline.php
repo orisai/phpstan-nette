@@ -128,14 +128,15 @@ final class AnalysisPipeline
 	}
 
 	/**
-	 * @param list<TemplateContext> $contexts
+	 * @param array<string, TemplateContext> $blockContexts
 	 * @return array<Stmt>
 	 */
 	public function process(
 		CompileResult $compiled,
 		Declarations $declarations,
-		array $contexts = [],
-		string $relativePath = ''
+		?TemplateContext $context = null,
+		string $relativePath = '',
+		array $blockContexts = []
 	): array
 	{
 		$this->lastDiagnostics = [];
@@ -152,19 +153,21 @@ final class AnalysisPipeline
 			$phpSource,
 			$declarations,
 			$compiled->getDiagnostics(),
-			$contexts,
+			$context,
 			$relativePath,
+			$blockContexts,
 		);
 	}
 
 	/**
-	 * @param list<TemplateContext> $contexts
+	 * @param array<string, TemplateContext> $blockContexts
 	 */
 	public function dump(
 		CompileResult $compiled,
 		Declarations $declarations,
-		array $contexts = [],
-		string $relativePath = ''
+		?TemplateContext $context = null,
+		string $relativePath = '',
+		array $blockContexts = []
 	): string
 	{
 		$this->lastDiagnostics = [];
@@ -181,8 +184,9 @@ final class AnalysisPipeline
 			$phpSource,
 			$declarations,
 			$compiled->getDiagnostics(),
-			$contexts,
+			$context,
 			$relativePath,
+			$blockContexts,
 		);
 		$printer = new Standard();
 
@@ -379,15 +383,16 @@ final class AnalysisPipeline
 
 	/**
 	 * @param array<Diagnostic> $compileDiagnostics
-	 * @param list<TemplateContext> $contexts
+	 * @param array<string, TemplateContext> $blockContexts
 	 * @return array<Stmt>
 	 */
 	private function processParsedStatements(
 		string $phpSource,
 		Declarations $declarations,
 		array $compileDiagnostics,
-		array $contexts,
-		string $relativePath
+		?TemplateContext $context,
+		string $relativePath,
+		array $blockContexts
 	): array
 	{
 		$adapter = $this->adapterAccessor->get();
@@ -418,8 +423,9 @@ final class AnalysisPipeline
 			$stmts,
 			$declarations,
 			$adapter->family(),
-			$contexts,
+			$context,
 			$relativePath,
+			$blockContexts,
 		);
 
 		// Before the eliminators: BlockDispatchEliminator drops the snippetDriver shell a {snippet} site is read from.
@@ -461,9 +467,9 @@ final class AnalysisPipeline
 		);
 		$this->lastDiagnostics = array_merge($compileDiagnostics, $injectorDiagnostics, $filterDiagnostics);
 
-		// Last: the anchors need the settled shape of every latteMain_ctx{i} clone.
+		// Last: the anchors need the settled shape of main().
 		if ($this->narrowingEnabled) {
-			$this->edgeAnchorInjector->inject($processed, $relativePath, $contexts);
+			$this->edgeAnchorInjector->inject($processed, $relativePath, $context);
 		}
 
 		// After the anchors: an edge manifest names the variables an included target reads here.

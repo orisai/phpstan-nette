@@ -2,6 +2,8 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
+use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
+use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use function array_intersect_key;
 use function array_key_exists;
 use function array_keys;
@@ -10,10 +12,11 @@ use function array_merge;
 use function array_pop;
 use function array_values;
 use function count;
-use function ksort;
 use function sort;
 use function sprintf;
+use function strcmp;
 use function strpos;
+use function usort;
 use const SORT_STRING;
 
 final class ContextResolver
@@ -45,7 +48,9 @@ final class ContextResolver
 
 	private bool $includeIsolation;
 
-	/** @var array<string, list<TemplateContext>> */
+	private ?TypeDescriptionUnion $typeUnion;
+
+	/** @var array<string, array{main: TemplateContext, outgoing: TemplateContext, blocks: array<string, TemplateContext>}> */
 	private array $memo = [];
 
 	/** @var array<string, true> */
@@ -67,10 +72,12 @@ final class ContextResolver
 		bool $includeIsolation = false,
 		?FactoryProvidedVars $factoryProvidedVars = null,
 		?RendererVariables $rendererVariables = null,
-		?OrphanTemplates $orphans = null
+		?OrphanTemplates $orphans = null,
+		?TypeDescriptionUnion $typeUnion = null
 	)
 	{
 		$this->orphans = $orphans;
+		$this->typeUnion = $typeUnion;
 		$this->index = $index;
 		$this->universe = $universe;
 		$this->argTyper = new ArgTyper($index->getAdapterAccessor(), $index->getTemplateClassProperties());
@@ -83,11 +90,31 @@ final class ContextResolver
 	}
 
 	/**
-	 * @return list<TemplateContext>
+	 * The variables of the template's main body: per variable the union of what every way reaching the template gives
+	 * it, an `{include block from file}` counted only where nothing else reaches the file.
 	 */
-	public function contextsFor(string $projectRelativePath): array
+	public function contextFor(string $projectRelativePath): TemplateContext
 	{
-		return $this->resolveContexts($projectRelativePath);
+		return $this->resolve($projectRelativePath)['main'];
+	}
+
+	/**
+	 * The variables of each block an `{include block from file}` renders: the file's ways joined with the edges naming
+	 * the block.
+	 *
+	 * @return array<string, TemplateContext> block name => context
+	 */
+	public function blockContextsFor(string $projectRelativePath): array
+	{
+		return $this->resolve($projectRelativePath)['blocks'];
+	}
+
+	/**
+	 * The variables the template may hand on to the templates it includes, from every way reaching it.
+	 */
+	public function outgoingContextFor(string $projectRelativePath): TemplateContext
+	{
+		return $this->resolve($projectRelativePath)['outgoing'];
 	}
 
 	/**
@@ -109,7 +136,7 @@ final class ContextResolver
 				}
 
 				$includerRel = $edge['includer'];
-				foreach (array_merge($this->resolveContexts($includerRel), [TemplateContext::root([])]) as $context) {
+				foreach ([$this->resolve($includerRel)['outgoing'], TemplateContext::root([])] as $context) {
 					foreach ($this->argTyper->callClasses($edge['site'], $context) as $class) {
 						$classes[$class] = true;
 					}
@@ -148,27 +175,30 @@ final class ContextResolver
 	}
 
 	/**
-	 * @return list<TemplateContext>
+	 * @return array{main: TemplateContext, outgoing: TemplateContext, blocks: array<string, TemplateContext>}
 	 */
-	private function resolveContexts(string $rel): array
+	private function resolve(string $rel): array
 	{
-		return $this->resolveContextsTracked($rel)['contexts'];
+		return $this->resolveTracked($rel)['resolved'];
 	}
 
 	/**
-	 * @return array{contexts: list<TemplateContext>, tainted: bool} `tainted`: an edge of the node or of a node it
+	 * @return array{resolved: array{main: TemplateContext, outgoing: TemplateContext, blocks: array<string, TemplateContext>}, tainted: bool} `tainted`: an edge of the node or of a node it
 	 *   recursed into was cut, so the result depends on the entry point and is not memoised
 	 */
-	private function resolveContextsTracked(string $rel): array
+	private function resolveTracked(string $rel): array
 	{
 		if (isset($this->memo[$rel])) {
-			return ['contexts' => $this->memo[$rel], 'tainted' => false];
+			return ['resolved' => $this->memo[$rel], 'tainted' => false];
 		}
 
 		$this->stack[$rel] = true;
 		$targetAbsolute = $this->absoluteFor($rel);
 
-		$contexts = [];
+		/** @var list<array{TemplateContext, string, array{string, int, string}|null}> $whole */
+		$whole = [];
+		/** @var array<string, non-empty-list<array{TemplateContext, string, array{string, int, string}|null}>> $blocks */
+		$blocks = [];
 		$tainted = false;
 		// The includers of a template nothing live renders are not rendered either: nothing reaches it.
 		$edges = $this->orphans !== null && $this->orphans->isCertain($rel) ? [] : $this->index->incomingEdges($rel);
@@ -200,42 +230,184 @@ final class ContextResolver
 				continue; // @codeCoverageIgnore a file edge comes from a readable template
 			}
 
-			$includerResult = $this->resolveContextsTracked($includerRel);
+			$includerResult = $this->resolveTracked($includerRel);
 			if ($includerResult['tainted']) {
 				$tainted = true;
 			}
 
-			foreach ($includerResult['contexts'] as $includerContext) {
-				$contexts[] = $this->buildEdgeContext(
+			$entry = [
+				$this->buildEdgeContext(
 					$includerRel,
 					$includerAbsolute,
 					$site,
-					$includerContext,
+					$includerResult['resolved']['outgoing'],
 					$targetAbsolute,
-				);
+				),
+				self::siteLabel($includerRel, $site),
+				[$includerRel, $site->getLatteLine(), $site->getBlock() !== null ? $rel . '#' . $site->getBlock() : $rel],
+			];
+			if ($site->getBlock() !== null) {
+				$blocks[$site->getBlock()][] = $entry;
+			} else {
+				$whole[] = $entry;
 			}
 		}
 
 		unset($this->stack[$rel]);
 
-		if ($contexts === []) {
-			$contexts = [
+		$all = $whole;
+		foreach ($blocks as $entries) {
+			$all = array_merge($all, $entries);
+		}
+
+		if ($all === []) {
+			$all = [[
 				TemplateContext::root(
 					$this->declaredVarsResolver->forFile($targetAbsolute),
 					$this->declaredVarsResolver->provenanceForFile($targetAbsolute),
 				),
-			];
+				'',
+				null,
+			]];
 		}
 
-		$resolved = $this->dedupeAndSort(
-			$this->overlayRendererVars($rel, $targetAbsolute, $this->overlayFactoryVars($rel, $contexts)),
-		);
+		$all = $this->overlay($rel, $targetAbsolute, $all);
+		$main = $whole !== [] ? $this->overlay($rel, $targetAbsolute, $whole) : $all;
+		$resolvedBlocks = [];
+		foreach ($blocks as $blockName => $entries) {
+			$entries = $this->overlay($rel, $targetAbsolute, $entries);
+			$resolvedBlocks[$blockName] = $this->union($whole !== [] ? array_merge($main, $entries) : $entries);
+		}
+
+		$resolved = [
+			'main' => $this->union($main),
+			'outgoing' => $this->union($all),
+			'blocks' => $resolvedBlocks,
+		];
 
 		if (!$tainted) {
 			$this->memo[$rel] = $resolved;
 		}
 
-		return ['contexts' => $resolved, 'tainted' => $tainted];
+		return ['resolved' => $resolved, 'tainted' => $tainted];
+	}
+
+	/**
+	 * @param non-empty-list<array{TemplateContext, string, array{string, int, string}|null}> $entries
+	 * @return non-empty-list<array{TemplateContext, string, array{string, int, string}|null}>
+	 */
+	private function overlay(string $rel, ?string $targetAbsolute, array $entries): array
+	{
+		$contexts = [];
+		foreach ($entries as [$context]) {
+			$contexts[] = $context;
+		}
+
+		$contexts = $this->overlayRendererVars($rel, $targetAbsolute, $this->overlayFactoryVars($rel, $contexts));
+		$overlaid = [];
+		foreach ($entries as $i => [, $label, $site]) {
+			$overlaid[] = [$contexts[$i], $label, $site];
+		}
+
+		return $overlaid;
+	}
+
+	/**
+	 * One context of several: per variable the union of their types, certain where every context has it certainly,
+	 * possibly undefined otherwise with a reason naming a way that passes it and one that does not.
+	 *
+	 * @param non-empty-list<array{TemplateContext, string, array{string, int, string}|null}> $entries context, the way
+	 *   reaching the template, its include site
+	 */
+	private function union(array $entries): TemplateContext
+	{
+		if (count($entries) === 1) {
+			return $entries[0][0];
+		}
+
+		usort($entries, static fn (array $a, array $b): int => strcmp($a[1], $b[1]));
+
+		$types = [];
+		$passing = [];
+		$provenance = [];
+		$maybe = [];
+		$omitted = [];
+		$allLate = [];
+		$open = null;
+		$chain = [];
+		foreach ($entries as [$context, $label]) {
+			foreach ($context->getVars() as $name => $type) {
+				$types[$name][$type] = true;
+				$passing[$name] ??= $label;
+			}
+
+			$provenance += $context->getProvenance();
+			$maybe += $context->getMaybe();
+			foreach ($context->getOmitted() as $name => $sites) {
+				$omitted[$name] = array_merge($omitted[$name] ?? [], $sites);
+			}
+
+			$allLate += $context->getLate();
+			$open ??= $context->getOpen();
+			foreach ($context->getChain() as $includer) {
+				$chain[$includer] = true;
+			}
+		}
+
+		$vars = [];
+		$joined = [];
+		foreach ($types as $name => $descriptions) {
+			$vars[$name] = $this->typeUnion !== null
+				? $this->typeUnion->ofKeys($descriptions)
+				: DeclarationInjector::flatUnion(array_map('strval', array_keys($descriptions)));
+			if (count($descriptions) > 1) {
+				$joined[$name] = true;
+			}
+
+			foreach ($entries as [$context, $label, $site]) {
+				if (array_key_exists($name, $context->getVars())) {
+					continue;
+				}
+
+				$late = $context->getLate()[$name] ?? null;
+				$entryOpen = $context->getOpen();
+				if ($late === null && $entryOpen === null && $site !== null) {
+					$omitted[$name][] = $site;
+				}
+
+				$maybe[$name] ??= $late ?? $entryOpen ?? sprintf(
+					'%s does not pass it, while %s does',
+					$label,
+					$passing[$name],
+				);
+			}
+		}
+
+		$late = [];
+		foreach ($allLate as $name => $reason) {
+			if (!array_key_exists($name, $vars)) {
+				$late[$name] = $reason;
+			}
+		}
+
+		$chain = array_map('strval', array_keys($chain));
+		sort($chain, SORT_STRING);
+
+		return new TemplateContext(
+			$vars,
+			$chain,
+			array_intersect_key($provenance, $vars),
+			$maybe,
+			$late,
+			$open,
+			$joined,
+			array_intersect_key($omitted, $maybe),
+		);
+	}
+
+	private static function siteLabel(string $includerRel, IncludeTarget $site): string
+	{
+		return sprintf("the {%s} in '%s' on line %d", $site->getTag(), $includerRel, $site->getLatteLine());
 	}
 
 	/**
@@ -283,6 +455,8 @@ final class ContextResolver
 				$maybe,
 				$context->getLate(),
 				$context->getOpen(),
+				$context->getJoined(),
+				$context->getOmitted(),
 			);
 		}
 
@@ -349,6 +523,8 @@ final class ContextResolver
 				$maybe,
 				$late,
 				$context->getOpen() ?? $assigned['open'],
+				$context->getJoined(),
+				$context->getOmitted(),
 			);
 		}
 
@@ -413,7 +589,6 @@ final class ContextResolver
 			$includerAbsolute,
 			$site->getLatteLine(),
 			$site->getRawTarget(),
-			$context->canonicalHash(),
 		);
 		$vars = $overlaid['vars'];
 		$namedKeys = $overlaid['namedKeys'];
@@ -466,6 +641,19 @@ final class ContextResolver
 			$maybe[$name] = self::siteReason($includerRel, $site, $reason);
 		}
 
+		$omitted = array_intersect_key($context->getOmitted(), $maybe);
+		$joined = [];
+		foreach ($context->getJoined() as $name => $_) {
+			if (
+				array_key_exists($name, $vars)
+				&& !array_key_exists($name, $namedKeys)
+				&& !array_key_exists($name, $declaredTarget)
+				&& !isset($overlaid['overlaidNames'][$name])
+			) {
+				$joined[$name] = true;
+			}
+		}
+
 		return new TemplateContext(
 			$vars,
 			array_merge($context->getChain(), [$includerRel]),
@@ -476,12 +664,14 @@ final class ContextResolver
 				? self::siteReason($includerRel, $site, $scope['opener'])
 					. ', so the variables of this template are not known completely'
 				: null,
+			$joined,
+			$omitted,
 		);
 	}
 
 	public static function siteReason(string $includerRel, IncludeTarget $site, string $reason): string
 	{
-		return sprintf("the {%s} in '%s' on line %d %s", $site->getTag(), $includerRel, $site->getLatteLine(), $reason);
+		return self::siteLabel($includerRel, $site) . ' ' . $reason;
 	}
 
 	/**
@@ -533,25 +723,6 @@ final class ContextResolver
 		}
 
 		return $this->relativeToAbsolute[$projectRelativePath] ?? $this->universe->outsideFile($projectRelativePath);
-	}
-
-	/**
-	 * @param list<TemplateContext> $contexts
-	 * @return list<TemplateContext>
-	 */
-	private function dedupeAndSort(array $contexts): array
-	{
-		$byHash = [];
-		foreach ($contexts as $context) {
-			$hash = $context->canonicalHash();
-			if (!isset($byHash[$hash])) {
-				$byHash[$hash] = $context;
-			}
-		}
-
-		ksort($byHash, SORT_STRING);
-
-		return array_values($byHash);
 	}
 
 }

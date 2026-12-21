@@ -13,17 +13,17 @@ use function str_replace;
 use const PHP_BINARY;
 
 /**
- * Each per-context clone of a template's main method reaches PHPStan's type checker with its own type, the type quoted
- * in an impossible-type message.
+ * The union of the types a template's include sites pass reaches PHPStan's type checker, the type quoted in an
+ * impossible-type message.
  *
  * @group latte2
  */
-final class MultiContextClonesReachTheEngineTest extends BaseTestCase
+final class IncludeSitesUnionReachesTheEngineTest extends BaseTestCase
 {
 
 	private const REAL_CONFIG_PATH = __DIR__ . '/Fixtures/integration.neon';
 
-	public function testTwoContextsWithDifferentTypesForTheSameParamAreEachHonoredDistinctly(): void
+	public function testTwoSitesPassingDifferentTypesGiveTheirUnion(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
 		$scratch = $this->createScratchDir();
@@ -36,19 +36,10 @@ final class MultiContextClonesReachTheEngineTest extends BaseTestCase
 
 			$output = $this->spawn($projectRoot, $srcDir, $scratch . '/pstmp');
 
-			// Each context's OWN param type shows up in the is_object() message: string's clone
-			// sees $x as string, int's clone sees it as int - neither is ever an object, so both
-			// are genuine, distinct, non-ignorable impossibleType hits. An engine that only
-			// honors one clone (ctx0) would show exactly one of these two lines, not both.
 			self::assertStringContainsString(
-				'Call to function is_object() with string will always evaluate to false.',
+				'Call to function is_object() with int|string will always evaluate to false.',
 				$output,
-				"the string-typed context's clone must have its own captured type honored: $output",
-			);
-			self::assertStringContainsString(
-				'Call to function is_object() with int will always evaluate to false.',
 				$output,
-				"the int-typed context's clone must have its own captured type honored: $output",
 			);
 		} finally {
 			FileSystem::delete($scratch);
@@ -56,10 +47,10 @@ final class MultiContextClonesReachTheEngineTest extends BaseTestCase
 	}
 
 	/**
-	 * A warm second run on the same cache adding a new includer context sees that context's own type, though the
-	 * target's bytes did not change.
+	 * A warm second run on the same cache adding a new include site sees the type it passes, though the target's bytes
+	 * did not change.
 	 */
-	public function testWarmSecondRunWithANewlyAddedContextStillHonorsItsOwnType(): void
+	public function testWarmSecondRunWithANewlyAddedSiteJoinsItsType(): void
 	{
 		$projectRoot = dirname(__DIR__, 4);
 		$scratch = $this->createScratchDir();
@@ -74,7 +65,7 @@ final class MultiContextClonesReachTheEngineTest extends BaseTestCase
 			self::assertStringContainsString(
 				'Call to function is_object() with string will always evaluate to false.',
 				$firstRun,
-				"run 1's sole context must be honored before run 2 adds a second one: $firstRun",
+				$firstRun,
 			);
 
 			// target.latte's own bytes are untouched; only the edge topology (a new includer)
@@ -84,15 +75,10 @@ final class MultiContextClonesReachTheEngineTest extends BaseTestCase
 
 			$secondRun = $this->spawn($projectRoot, $srcDir, $tmpDir);
 			self::assertStringContainsString(
-				'Call to function is_object() with string will always evaluate to false.',
+				'Call to function is_object() with int|string will always evaluate to false.',
 				$secondRun,
-				"the pre-existing context must stay live on the warm run: $secondRun",
-			);
-			self::assertStringContainsString(
-				'Call to function is_object() with int will always evaluate to false.',
-				$secondRun,
-				'the newly-added context must be honored on a WARM run reusing run 1\'s cache '
-				. "directory, never silently degraded to mixed by a stale reflection cache: $secondRun",
+				'the new site must be joined on a warm run reusing the cache of run 1, never degraded to mixed by a stale'
+				. " reflection cache: $secondRun",
 			);
 		} finally {
 			FileSystem::delete($scratch);

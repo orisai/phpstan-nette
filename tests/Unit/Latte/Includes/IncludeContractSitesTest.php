@@ -17,7 +17,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_map;
 
-/** The include contract of a site: its target, the variables its contexts and arguments provide, their defaults. */
+/** The include contract of a site: its target, the variables its context and arguments provide, their defaults. */
 final class IncludeContractSitesTest extends PHPStanTestCase
 {
 
@@ -130,7 +130,7 @@ final class IncludeContractSitesTest extends PHPStanTestCase
 		return array_map(
 			static fn (Diagnostic $d): string => $d->getLatteLine() . ' ' . $d->getIdentifier() . ' ' . $d->getMessage()
 				. ($d->getTip() !== null ? ' | ' . $d->getTip() : ''),
-			$checker->check('page.latte', $resolver->contextsFor('page.latte')),
+			$checker->check('page.latte', $resolver->outgoingContextFor('page.latte')),
 		);
 	}
 

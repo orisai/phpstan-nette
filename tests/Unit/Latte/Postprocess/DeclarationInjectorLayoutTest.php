@@ -24,7 +24,7 @@ use function dirname;
 use function substr_count;
 
 /**
- * The injector over the raw snapshots of every Latte line: the same latteMain, latteMain_ctx{i} and block methods come
+ * The injector over the raw snapshots of every Latte line: the same latteMain and block methods come
  * out of each layout.
  */
 final class DeclarationInjectorLayoutTest extends BaseTestCase
@@ -283,33 +283,28 @@ PHP, $this->inject(ShapeFamily::LATTE_2, 'declarations'));
 	/**
 	 * @dataProvider provideLatte3Lines
 	 */
-	public function testContextClonesCarryTheHoistedHeadAndNoReturnDoc(string $latteLine): void
+	public function testAContextTypedMainCarriesTheHoistedHeadAndNoReturnDoc(string $latteLine): void
 	{
-		$contexts = [new TemplateContext(['x' => 'int'], []), new TemplateContext(['x' => 'string'], [])];
-		$php = $this->inject($latteLine, 'declarations', $contexts);
+		$php = $this->inject($latteLine, 'declarations', new TemplateContext(['x' => 'int|string'], []));
 
-		self::assertStringNotContainsString('function latteMain(', $php);
 		self::assertStringNotContainsString('@return', $php);
-		self::assertSame(1, substr_count($php, '@param int $x'));
-		self::assertSame(1, substr_count($php, '@param string $x'));
+		self::assertSame(1, substr_count($php, '@param int|string $x'));
 		self::assertSame(
-			2,
+			1,
 			substr_count(
 				$php,
 				"        \$x = 1;\n        self::\$prop_0_y = 2;\n        \$y = self::\$prop_0_y;\n        \$z ??= 3;\n",
 			),
 		);
-		self::assertStringContainsString("    public function latteMain_ctx0(\$x): void\n", $php);
-		self::assertStringContainsString("    public function latteMain_ctx1(\$x): void\n", $php);
+		self::assertStringContainsString("    public function latteMain(\$x): void\n", $php);
 	}
 
-	public function testLatte2ContextClonesKeepTheReturnDoc(): void
+	public function testLatte2ContextTypedMainKeepsTheReturnDoc(): void
 	{
-		$contexts = [new TemplateContext(['x' => 'int'], [])];
-		$php = $this->inject(ShapeFamily::LATTE_2, 'declarations', $contexts);
+		$php = $this->inject(ShapeFamily::LATTE_2, 'declarations', new TemplateContext(['x' => 'int'], []));
 
 		self::assertStringContainsString(
-			"    /**\n     * @param int \$x\n     * @return array{}\n     */\n    public function latteMain_ctx0(\$x): array\n",
+			"    /**\n     * @param int \$x\n     * @return array{}\n     */\n    public function latteMain(\$x): array\n",
 			$php,
 		);
 		self::assertStringContainsString('public function lattePrepare($x): void', $php);
@@ -324,10 +319,7 @@ PHP, $this->inject(ShapeFamily::LATTE_2, 'declarations'));
 		yield 'latte 3.1' => [ShapeFamily::LATTE_31];
 	}
 
-	/**
-	 * @param list<TemplateContext> $contexts
-	 */
-	private function inject(string $latteLine, string $fixture, array $contexts = []): string
+	private function inject(string $latteLine, string $fixture, ?TemplateContext $context = null): string
 	{
 		$fixtures = dirname(__DIR__) . '/Fixtures';
 		$directory = self::SNAPSHOT_DIRECTORIES[$latteLine] ?? null;
@@ -358,7 +350,7 @@ PHP, $this->inject(ShapeFamily::LATTE_2, 'declarations'));
 			'fixtures/' . $fixture . '.latte',
 		)->getDeclarations();
 
-		self::assertSame([], $injector->inject($stmts, $declarations, $family, $contexts));
+		self::assertSame([], $injector->inject($stmts, $declarations, $family, $context));
 
 		return (new Standard())->prettyPrintFile($stmts);
 	}

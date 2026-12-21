@@ -113,20 +113,20 @@ final class DeterminismTest extends BaseTestCase
 		}
 	}
 
-	/** Resolving unrelated includers first does not change the contexts of partial.latte. */
+	/** Resolving unrelated includers first does not change the context of partial.latte. */
 	public function testContextResolverIsOrderIndependentForPartial(): void
 	{
-		$direct = $this->freshTreeContextResolver()->contextsFor('partial.latte');
+		$direct = $this->freshTreeContextResolver()->contextFor('partial.latte');
 
 		$viaOthersFirst = $this->freshTreeContextResolver();
-		$viaOthersFirst->contextsFor('root.latte');
-		$viaOthersFirst->contextsFor('other-root.latte');
-		$afterOthers = $viaOthersFirst->contextsFor('partial.latte');
+		$viaOthersFirst->contextFor('root.latte');
+		$viaOthersFirst->contextFor('other-root.latte');
+		$afterOthers = $viaOthersFirst->contextFor('partial.latte');
 
 		self::assertEquals(
 			$direct,
 			$afterOthers,
-			"resolving other includers first must not change partial.latte's contexts",
+			"resolving other includers first must not change partial.latte's context",
 		);
 	}
 
@@ -400,9 +400,9 @@ final class DeterminismTest extends BaseTestCase
 		self::assertNotNull($result->getPhpSource(), 'fixture must compile');
 
 		$declarations = (new DeclarationScanner())->scan($latteSource);
-		$contexts = $this->freshTreeContextResolver()->contextsFor($basename);
+		$context = $this->freshTreeContextResolver()->contextFor($basename);
 
-		return PipelineFactory::create()->dump($result, $declarations, $contexts);
+		return PipelineFactory::create()->dump($result, $declarations, $context);
 	}
 
 	private function freshTreeEdgeIndex(): TemplateEdgeIndex

@@ -29,7 +29,6 @@ final class CapturedOverlayTest extends BaseTestCase
 				$includer,
 				1,
 				"'t.latte'",
-				'ctx',
 			);
 
 			self::assertSame(
@@ -59,7 +58,6 @@ final class CapturedOverlayTest extends BaseTestCase
 				$includer,
 				1,
 				"'t.latte'",
-				'ctx',
 			);
 
 			self::assertSame(['control' => '\\App\\UserPresenter', 'x' => 'Exception'], $result['vars']);
@@ -86,7 +84,6 @@ final class CapturedOverlayTest extends BaseTestCase
 				$includer,
 				1,
 				"'t.latte'",
-				'ctx',
 			);
 
 			self::assertSame(
@@ -111,7 +108,7 @@ final class CapturedOverlayTest extends BaseTestCase
 			$overlay = new CapturedOverlay($store, false);
 
 			self::assertNull(
-				$overlay->getSlice('includer.latte', $includer, 1, "'t.latte'", 'ctx'),
+				$overlay->getSlice('includer.latte', $includer, 1, "'t.latte'"),
 				'DeclarationInjector\'s direct getSlice() call must also see nothing when disabled',
 			);
 		} finally {
@@ -137,7 +134,7 @@ final class CapturedOverlayTest extends BaseTestCase
 			$store = $this->storeWith($dir, $includer, ['x' => 'Exception', 'y' => 'stdClass']);
 
 			$overlay = new CapturedOverlay($store, true);
-			$slice = $overlay->getSlice('includer.latte', $includer, 1, "'t.latte'", 'ctx', ['x' => 'Foo']);
+			$slice = $overlay->getSlice('includer.latte', $includer, 1, "'t.latte'", ['x' => 'Foo']);
 
 			self::assertNotNull($slice);
 			self::assertArrayNotHasKey(
@@ -165,7 +162,7 @@ final class CapturedOverlayTest extends BaseTestCase
 			$store = $this->storeWithArgs($dir, $includer, ['inner' => 'non-falsy-string', 'other' => 'int']);
 
 			$overlay = new CapturedOverlay($store, true);
-			$slice = $overlay->getSlice('includer.latte', $includer, 1, 'greet', 'ctx', ['inner' => 'Foo']);
+			$slice = $overlay->getSlice('includer.latte', $includer, 1, 'greet', ['inner' => 'Foo']);
 
 			self::assertNotNull($slice);
 			self::assertArrayNotHasKey(
@@ -189,7 +186,7 @@ final class CapturedOverlayTest extends BaseTestCase
 			$store = $this->storeWith($dir, $includer, ['x' => 'Exception']);
 
 			$overlay = new CapturedOverlay($store, true);
-			$slice = $overlay->getSlice('includer.latte', $includer, 1, "'t.latte'", 'ctx');
+			$slice = $overlay->getSlice('includer.latte', $includer, 1, "'t.latte'");
 
 			self::assertNotNull($slice);
 			self::assertSame(
@@ -211,7 +208,7 @@ final class CapturedOverlayTest extends BaseTestCase
 		SiteScopeStore::bootstrap($storeDir, []);
 
 		$store = new SiteScopeStore($storeDir);
-		$key = SiteScopeStore::key('includer.latte', 1, "'t.latte'", 'ctx');
+		$key = SiteScopeStore::key('includer.latte', 1, "'t.latte'");
 		$store->replaceForIncluders(
 			['includer.latte'],
 			[$key => ['sha' => sha1(FileSystem::read($includerAbsolute)), 'vars' => $vars, 'args' => []]],
@@ -229,7 +226,7 @@ final class CapturedOverlayTest extends BaseTestCase
 		SiteScopeStore::bootstrap($storeDir, []);
 
 		$store = new SiteScopeStore($storeDir);
-		$key = SiteScopeStore::key('includer.latte', 1, 'greet', 'ctx');
+		$key = SiteScopeStore::key('includer.latte', 1, 'greet');
 		$store->replaceForIncluders(
 			['includer.latte'],
 			[$key => ['sha' => sha1(FileSystem::read($includerAbsolute)), 'vars' => [], 'args' => $args]],

@@ -17,8 +17,6 @@ use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
-use function sort;
-use function strpos;
 
 /**
  * A file include inside a block has its edge anchor right before its statement in the block's own method, on every
@@ -32,15 +30,15 @@ final class EdgeAnchorInBlockTest extends BaseTestCase
 		$projectRoot = $this->project("{\$user}\n");
 
 		try {
-			$contexts = PipelineFactory::createContextResolver($projectRoot)->contextsFor('includer.latte');
-			[$class, $anchors] = $this->processWith($projectRoot, $contexts);
+			$context = PipelineFactory::createContextResolver($projectRoot)->contextFor('includer.latte');
+			[$class, $anchors] = $this->processWith($projectRoot, $context);
 
 			self::assertCount(1, $anchors);
 			[$methodName, $anchor] = $anchors[0];
 			self::assertSame('blockContent', $methodName);
 			$key = $anchor->args[0]->value ?? null;
 			self::assertInstanceOf(String_::class, $key);
-			self::assertSame(0, strpos($key->value, 'includer.latte#4#x.latte#'));
+			self::assertSame('includer.latte#4#x.latte', $key->value);
 
 			$body = $this->blockContent($class)->stmts ?? [];
 			self::assertInstanceOf(Expression::class, $body[0]);
@@ -54,81 +52,17 @@ final class EdgeAnchorInBlockTest extends BaseTestCase
 		}
 	}
 
-	/**
-	 * Two contexts agreeing on every recorded name get one anchor each in the shared block method, keyed by context.
-	 */
-	public function testAgreeingContextsEachAnchorInsideTheBlockMethod(): void
-	{
-		$projectRoot = $this->project("{varType string \$mode}\n{\$user}{\$mode}\n");
-
-		try {
-			$contexts = [
-				TemplateContext::root(['user' => 'string', 'mode' => 'int']),
-				TemplateContext::root(['user' => 'string', 'mode' => 'string']),
-			];
-			[$class, $anchors] = $this->processWith($projectRoot, $contexts);
-
-			self::assertCount(2, $anchors);
-			$keys = [];
-			foreach ($anchors as [$methodName, $anchor]) {
-				self::assertSame('blockContent', $methodName);
-				$key = $anchor->args[0]->value ?? null;
-				self::assertInstanceOf(String_::class, $key);
-				$keys[] = $key->value;
-			}
-
-			sort($keys);
-			$expected = [];
-			foreach ($contexts as $context) {
-				$expected[] = 'includer.latte#4#x.latte#' . $context->canonicalHash();
-			}
-
-			sort($expected);
-			self::assertSame($expected, $keys);
-
-			$body = $this->blockContent($class)->stmts ?? [];
-			self::assertInstanceOf(Expression::class, $body[0]);
-			self::assertInstanceOf(Expression::class, $body[1]);
-			self::assertStringContainsString(
-				"createTemplate('x.latte'",
-				(new Standard())->prettyPrint([$body[2]]),
-			);
-		} finally {
-			FileSystem::delete($projectRoot);
-		}
-	}
-
-	/** Contexts disagreeing on a recorded name would loosen it in the shared block method, so no anchor is emitted. */
-	public function testDisagreeingContextsGetNoBlockAnchor(): void
+	/** A variable the include sites pass with different types still gets the anchor inside the block method. */
+	public function testAJoinedVariableStillAnchorsInsideTheBlockMethod(): void
 	{
 		$projectRoot = $this->project("{\$user}\n");
 
 		try {
-			$contexts = [
-				TemplateContext::root(['user' => 'string']),
-				TemplateContext::root(['user' => 'int']),
-			];
-			[, $anchors] = $this->processWith($projectRoot, $contexts);
+			$context = new TemplateContext(['user' => 'int|string'], [], [], [], [], null, ['user' => true]);
+			[, $anchors] = $this->processWith($projectRoot, $context);
 
-			self::assertSame([], $anchors);
-		} finally {
-			FileSystem::delete($projectRoot);
-		}
-	}
-
-	/** A name one context lacks counts as disagreement when args are captured, so no anchor is emitted. */
-	public function testNameMissingFromOneContextGetsNoBlockAnchorWhenArgsAreCaptured(): void
-	{
-		$projectRoot = $this->project("{\$user}{\$item}\n", "{include 'x.latte', item: \$extra}");
-
-		try {
-			$contexts = [
-				TemplateContext::root(['user' => 'string']),
-				TemplateContext::root(['user' => 'string', 'extra' => 'int']),
-			];
-			[, $anchors] = $this->processWith($projectRoot, $contexts);
-
-			self::assertSame([], $anchors);
+			self::assertCount(1, $anchors);
+			self::assertSame('blockContent', $anchors[0][0]);
 		} finally {
 			FileSystem::delete($projectRoot);
 		}
@@ -147,10 +81,9 @@ final class EdgeAnchorInBlockTest extends BaseTestCase
 	}
 
 	/**
-	 * @param list<TemplateContext> $contexts
 	 * @return array{Class_, list<array{string, StaticCall}>}
 	 */
-	private function processWith(string $projectRoot, array $contexts): array
+	private function processWith(string $projectRoot, TemplateContext $context): array
 	{
 		$edgeIndex = PipelineFactory::createTemplateEdgeIndex($projectRoot);
 		$edgeIndex->outgoingSites('includer.latte');
@@ -163,7 +96,7 @@ final class EdgeAnchorInBlockTest extends BaseTestCase
 		$stmts = PipelineFactory::create($projectRoot)->process(
 			$compiled->getResult(),
 			$compiled->getFacts()->getDeclarations(),
-			$contexts,
+			$context,
 			'includer.latte',
 		);
 

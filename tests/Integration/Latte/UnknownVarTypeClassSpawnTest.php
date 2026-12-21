@@ -50,7 +50,7 @@ final class UnknownVarTypeClassSpawnTest extends BaseTestCase
 		// Latte 3 compiles the head into prepare(), which the injector folds into latteMain, and Latte 2's prepare() is
 		// dropped once its UIRuntime::initialize() is, so the parameter is reported once on every line.
 		self::assertSame([
-			'2 Parameter $x of method LatteTpl_src_unknown_latte_968817c8::latteMain_ctx0() has invalid type UnknownClass.',
+			'2 Parameter $x of method LatteTpl_src_unknown_latte_968817c8::latteMain() has invalid type UnknownClass.',
 		], $findings);
 	}
 
@@ -77,7 +77,7 @@ final class UnknownVarTypeClassSpawnTest extends BaseTestCase
 
 		self::assertSame([
 			'2 Parameter $x of method LatteTpl_src_block_latte_3a944519::blockB() has invalid type UnknownClass.',
-			'2 Parameter $x of method LatteTpl_src_block_latte_3a944519::latteMain_ctx0() has invalid type UnknownClass.',
+			'2 Parameter $x of method LatteTpl_src_block_latte_3a944519::latteMain() has invalid type UnknownClass.',
 		], $findings);
 	}
 

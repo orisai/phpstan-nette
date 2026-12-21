@@ -23,11 +23,6 @@ final class PathVariableRule implements Rule
 
 	public const UNDEFINED = 'variable.undefined';
 
-	private string $file = '';
-
-	/** @var array<string, true> */
-	private array $reported = [];
-
 	public function getNodeType(): string
 	{
 		return Variable::class;
@@ -57,19 +52,6 @@ final class PathVariableRule implements Rule
 			? sprintf('Undefined variable: $%s', $name)
 			: sprintf('Variable $%s might not be defined.', $name);
 		$tip = ucfirst($reason) . '.';
-
-		// Each context of the template is a clone of its body: one read reports once.
-		if ($scope->getFile() !== $this->file) {
-			$this->file = $scope->getFile();
-			$this->reported = [];
-		}
-
-		$key = $node->getStartLine() . "\0" . $message;
-		if (isset($this->reported[$key])) {
-			return [];
-		}
-
-		$this->reported[$key] = true;
 
 		return [
 			RuleErrorBuilder::message($message)

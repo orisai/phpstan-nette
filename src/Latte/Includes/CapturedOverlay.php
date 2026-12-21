@@ -39,11 +39,10 @@ final class CapturedOverlay
 		string $includerRel,
 		string $includerAbsolute,
 		int $latteLine,
-		string $rawTarget,
-		string $contextHash
+		string $rawTarget
 	): array
 	{
-		$slice = $this->getSlice($includerRel, $includerAbsolute, $latteLine, $rawTarget, $contextHash);
+		$slice = $this->getSlice($includerRel, $includerAbsolute, $latteLine, $rawTarget);
 		if ($slice === null) {
 			return ['vars' => $vars, 'namedKeys' => $namedKeys, 'overlaidNames' => []];
 		}
@@ -87,7 +86,6 @@ final class CapturedOverlay
 		string $includerAbsolute,
 		int $latteLine,
 		string $rawTarget,
-		string $contextHash,
 		array $declaredNames = []
 	): ?array
 	{
@@ -96,7 +94,7 @@ final class CapturedOverlay
 		}
 
 		$slice = $this->store->get(
-			SiteScopeStore::key($includerRel, $latteLine, $rawTarget, $contextHash),
+			SiteScopeStore::key($includerRel, $latteLine, $rawTarget),
 			$this->includerSha($includerAbsolute),
 		);
 

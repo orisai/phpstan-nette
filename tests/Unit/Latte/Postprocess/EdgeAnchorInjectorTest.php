@@ -23,10 +23,9 @@ use ReflectionProperty;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\PipelineFactory;
 use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
-use function array_map;
 use function count;
-use function preg_quote;
-use function strpos;
+use function strlen;
+use function substr;
 
 /**
  * @group latte2
@@ -43,18 +42,13 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 				'x.latte' => "{\$item}\n",
 			],
 			function (string $projectRoot): void {
-				$contexts = $this->resolveContexts($projectRoot, 'includer.latte');
-				self::assertCount(1, $contexts, 'includer.latte has no incoming edges: exactly one root context');
-				$expectedHash = $contexts[0]->canonicalHash();
-
 				$call = $this->findEdgeScopeCall($this->processIncluder($projectRoot, 'includer.latte'), 'x.latte');
 
 				self::assertNotNull($call);
 				$key = $this->stringArg($call, 0);
 				self::assertMatchesRegularExpression(
-					'~^includer\.latte#\d+#x\.latte#' . preg_quote($expectedHash, '~') . '$~',
+					'~^includer\.latte#\d+#x\.latte$~',
 					$key,
-					'store key must carry the includer context\'s own canonical hash, not an ordinal',
 				);
 
 				$manifest = $call->getAttribute('latte.edgeManifest');
@@ -88,7 +82,7 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 				self::assertIsArray($manifest);
 				self::assertContains('title', $manifest);
 
-				$method = $this->findMethod($stmts, 'latteMain_ctx0');
+				$method = $this->findMethod($stmts, 'latteMain');
 				self::assertNotNull($method);
 				self::assertNotNull($method->stmts);
 
@@ -198,7 +192,7 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 					'stmts' => [new ClassMethod('latteMain', ['stmts' => [$statement]])],
 				]);
 
-				$injector->inject([$class], 'child.latte', $this->resolveContexts($projectRoot, 'child.latte'));
+				$injector->inject([$class], 'child.latte', $this->resolveContext($projectRoot, 'child.latte'));
 
 				$method = $this->findMethod([$class], 'latteMain');
 				self::assertNotNull($method);
@@ -227,7 +221,7 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 		);
 	}
 
-	public function testMultipleContextsGetDistinctAnchorsPerClone(): void
+	public function testATemplateWithTwoIncludersGetsOneAnchorPerSite(): void
 	{
 		$this->withProject(
 			[
@@ -237,102 +231,16 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 				'root-b.latte' => "{include 'partial.latte', n: 'a', extra: 1}\n",
 			],
 			function (string $projectRoot): void {
-				$contextResolver = PipelineFactory::createContextResolver($projectRoot);
-				$edgeIndex = PipelineFactory::createTemplateEdgeIndex($projectRoot);
-				$compiler = new LatteCompiler();
-				$scanner = new DeclarationScanner();
-
-				$source = FileSystem::read($projectRoot . '/partial.latte');
-				$compiled = $compiler->compile($source, 'LatteTpl_partial_test');
-				self::assertNotNull($compiled->getPhpSource());
-				$declarations = $scanner->scan($source);
-				$contexts = $contextResolver->contextsFor('partial.latte');
-
-				self::assertGreaterThan(
-					1,
-					count($contexts),
-					'root-a/root-b must produce distinct contexts for partial.latte',
-				);
-
-				$edgeIndexFactsCount = count($edgeIndex->outgoingSites('partial.latte'));
-				self::assertSame(1, $edgeIndexFactsCount);
-
-				$stmts = PipelineFactory::create($projectRoot)->process(
-					$compiled,
-					$declarations,
-					$contexts,
-					'partial.latte',
-				);
-
-				$calls = (new NodeFinder())->find($stmts, static fn (Node $node) => $node instanceof StaticCall
+				$calls = (new NodeFinder())->find(
+					$this->processIncluder($projectRoot, 'partial.latte'),
+					static fn (Node $node) => $node instanceof StaticCall
 						&& $node->name instanceof Node\Identifier
-						&& $node->name->toString() === 'edgeScope');
-
-				self::assertCount(count($contexts), $calls, 'every context clone keeps its own anchor');
-
-				$keys = array_map(function (Node $node): string {
-					self::assertInstanceOf(StaticCall::class, $node);
-
-					return $this->stringArg($node, 0);
-				}, $calls);
-
-				self::assertStringEndsWith(
-					'#' . $contexts[0]->canonicalHash(),
-					$keys[0],
-					'store key must carry the includer context\'s own canonical hash, not an ordinal',
-				);
-				foreach ($keys as $key) {
-					self::assertStringStartsWith('partial.latte#', $key);
-					self::assertStringContainsString('#leaf.latte#', $key);
-				}
-
-				self::assertNotSame($keys[0], $keys[1] ?? null, 'distinct contexts must not collide on the same key');
-			},
-		);
-	}
-
-	public function testEachContextCloneAnchorEmbedsItsOwnContextHash(): void
-	{
-		$this->withProject(
-			[
-				'partial.latte' => "{varType string \$n}\n\n{include 'leaf.latte', v: \$n}\n",
-				'leaf.latte' => "{\$v}\n",
-				'root-a.latte' => "{include 'partial.latte', n: 'a'}\n",
-				'root-b.latte' => "{include 'partial.latte', n: 'a', extra: 1}\n",
-			],
-			function (string $projectRoot): void {
-				$contexts = $this->resolveContexts($projectRoot, 'partial.latte');
-				self::assertGreaterThan(
-					1,
-					count($contexts),
-					'root-a/root-b must produce distinct contexts for partial.latte',
+						&& $node->name->toString() === 'edgeScope',
 				);
 
-				$stmts = $this->processIncluder($projectRoot, 'partial.latte');
-
-				$seenHashes = [];
-				foreach ($contexts as $index => $context) {
-					$method = $this->findMethod($stmts, 'latteMain_ctx' . $index);
-					self::assertNotNull($method, 'clone for context ' . $index . ' must exist');
-
-					$call = $this->findEdgeScopeCall($method->stmts ?? [], 'leaf.latte');
-					self::assertNotNull($call, 'clone ' . $index . ' must carry its own anchor');
-
-					$key = $this->stringArg($call, 0);
-					self::assertStringEndsWith(
-						'#' . $context->canonicalHash(),
-						$key,
-						'clone ' . $index . ' anchor must key by ITS OWN context hash, not another clone\'s',
-					);
-
-					$seenHashes[] = $context->canonicalHash();
-				}
-
-				self::assertNotSame(
-					$seenHashes[0],
-					$seenHashes[1] ?? null,
-					'fixture must exercise two distinct contexts',
-				);
+				self::assertCount(1, $calls);
+				self::assertInstanceOf(StaticCall::class, $calls[0]);
+				self::assertSame('partial.latte#3#leaf.latte', $this->stringArg($calls[0], 0));
 			},
 		);
 	}
@@ -352,7 +260,7 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 
 				$key = $this->stringArg($call, 0);
 				self::assertStringStartsWith('includer.latte#', $key);
-				self::assertStringContainsString('#content#', $key);
+				self::assertStringEndsWith('#content', $key);
 
 				$manifest = $call->getAttribute('latte.edgeManifest');
 				self::assertSame(
@@ -648,7 +556,7 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 					'stmts' => [new ClassMethod('latteMain', ['stmts' => [$survivor]])],
 				]);
 
-				$injector->inject([$class], 'includer.latte', []);
+				$injector->inject([$class], 'includer.latte', null);
 
 				$calls = (new NodeFinder())->find([$class], static fn (Node $node) => $node instanceof StaticCall
 						&& $node->name instanceof Node\Identifier
@@ -687,22 +595,22 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 		// Force universe enumeration so the include target actually resolves before we assert.
 		$edgeIndex->outgoingSites($relativePath);
 
-		$contexts = $this->resolveContexts($projectRoot, $relativePath);
-
 		$source = FileSystem::read($projectRoot . '/' . $relativePath);
 		$compiled = (new LatteCompiler())->compile($source, 'LatteTpl_edge_anchor_test');
 		self::assertNotNull($compiled->getPhpSource(), 'fixture must compile');
 		$declarations = (new DeclarationScanner())->scan($source);
 
-		return PipelineFactory::create($projectRoot)->process($compiled, $declarations, $contexts, $relativePath);
+		return PipelineFactory::create($projectRoot)->process(
+			$compiled,
+			$declarations,
+			$this->resolveContext($projectRoot, $relativePath),
+			$relativePath,
+		);
 	}
 
-	/**
-	 * @return list<TemplateContext>
-	 */
-	private function resolveContexts(string $projectRoot, string $relativePath): array
+	private function resolveContext(string $projectRoot, string $relativePath): TemplateContext
 	{
-		return PipelineFactory::createContextResolver($projectRoot)->contextsFor($relativePath);
+		return PipelineFactory::createContextResolver($projectRoot)->contextFor($relativePath);
 	}
 
 	/**
@@ -723,7 +631,7 @@ final class EdgeAnchorInjectorTest extends BaseTestCase
 
 			return $firstArg instanceof Node\Arg
 				&& $firstArg->value instanceof String_
-				&& strpos($firstArg->value->value, '#' . $rawTargetFragment . '#') !== false;
+				&& substr($firstArg->value->value, -strlen('#' . $rawTargetFragment)) === '#' . $rawTargetFragment;
 		});
 
 		$first = $calls[0] ?? null;

@@ -181,11 +181,11 @@ final class SiteScopeStore
 	}
 
 	/**
-	 * Two sites with the same includer, line, target and context share the key, and the last capture overlays both.
+	 * Two sites with the same includer, line and target share the key, and the last capture overlays both.
 	 */
-	public static function key(string $includerRel, int $latteLine, string $rawTarget, string $contextHash): string
+	public static function key(string $includerRel, int $latteLine, string $rawTarget): string
 	{
-		return $includerRel . '#' . $latteLine . '#' . $rawTarget . '#' . $contextHash;
+		return $includerRel . '#' . $latteLine . '#' . $rawTarget;
 	}
 
 	/**

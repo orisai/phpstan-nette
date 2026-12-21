@@ -20,7 +20,6 @@ use OriPhpstan\Nette\Latte\Includes\CapturedOverlay;
 use OriPhpstan\Nette\Latte\Includes\ContextResolver;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
-use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteDebugDumpRule;
 use OriPhpstan\Trace\Summary\MethodSummaries;
@@ -92,10 +91,8 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Pairing\Fixtures\App\PairingVanishe
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\FixtureTemplateTypeCustoms;
 use function class_exists;
 use function dirname;
-use function implode;
 use function is_dir;
 use function realpath;
-use function sprintf;
 
 /**
  * The debug-dump rule over a ContextResolver, TemplateEdgeIndex and LatteUniverse built by hand against a fixture
@@ -171,7 +168,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 	/**
 	 * @group latte2
 	 */
-	public function testDumpIncludersListsEachIncomingEdgeWithItsIncluderContextCount(): void
+	public function testDumpIncludersListsEachIncomingEdge(): void
 	{
 		$dir = $this->isolatedDir('one-edge');
 		FileSystem::write($dir . '/includer.latte', "{include 'included.latte'}\n");
@@ -184,7 +181,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 			);
 
 			self::assertCount(1, $errors);
-			self::assertSame('includer.latte:1 (include) - 1 context(s)', $errors[0]->getMessage());
+			self::assertSame('includer.latte:1 (include)', $errors[0]->getMessage());
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -193,7 +190,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 	/**
 	 * @group latte2
 	 */
-	public function testDumpVarOriginReportsChainTypeProvenanceAndUnionPerContext(): void
+	public function testDumpVarOriginReportsIncludersProvenanceAndTheUnionOfTheSites(): void
 	{
 		$dir = $this->isolatedDir('var-origin');
 		FileSystem::write(
@@ -221,38 +218,18 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				$universe,
 			);
 
-			$sorted = TemplateContext::sortByHash($resolver->contextsFor('target.latte'));
-			self::assertCount(2, $sorted, 'fixture must produce exactly two distinct contexts for $x');
+			$errors = $rule->processNode(
+				$this->funcCall('OriPhpstan\Nette\Latte\Testing\dumpLatteVarOrigin', [new Variable('x')]),
+				$this->scopeForVarOrigin($dir . '/target.latte', 'latteMain', 'Exception'),
+			);
 
-			// Literal, not derived via the same algorithm describeUnion() itself runs (a shared bug
-			// in both copies would otherwise go undetected) - order pinned empirically: context-hash
-			// sort is deterministic but not alphabetical, matching LatteDebugDumpIntegrationTest's
-			// identical two-class fixture.
-			$union = 'RuntimeException|Exception across 2 contexts';
-
-			foreach ($sorted as $i => $context) {
-				$node = $this->funcCall('OriPhpstan\Nette\Latte\Testing\dumpLatteVarOrigin', [new Variable('x')]);
-				$scope = $this->scopeForVarOrigin(
-					$dir . '/target.latte',
-					'latteMain_ctx' . $i,
-					$context->getVars()['x'],
-				);
-
-				$errors = $rule->processNode($node, $scope);
-
-				self::assertCount(1, $errors);
-				self::assertSame('orisai.nette.latte.debugDump', $errors[0]->getIdentifier());
-				self::assertSame(
-					sprintf(
-						"\$x: %s\nchain: %s\nprovenance: %s\nunion: %s",
-						$context->getVars()['x'],
-						implode(' -> ', $context->getChain()),
-						$context->getProvenance()['x'],
-						$union,
-					),
-					$errors[0]->getMessage(),
-				);
-			}
+			self::assertCount(1, $errors);
+			self::assertSame('orisai.nette.latte.debugDump', $errors[0]->getIdentifier());
+			self::assertSame(
+				"\$x: Exception\nincluders: includer-a.latte, includer-b.latte\nprovenance: arg:includer-a.latte#2"
+					. "\ncontext: Exception|RuntimeException",
+				$errors[0]->getMessage(),
+			);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -261,7 +238,7 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 	/**
 	 * @group latte2
 	 */
-	public function testDumpVarOriginNamesATypeTheContextsShareOnce(): void
+	public function testDumpVarOriginJoinsTheTypesTheSitesPass(): void
 	{
 		$dir = $this->isolatedDir('var-origin-shared');
 		FileSystem::write(
@@ -283,15 +260,14 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				new CapturedOverlay(new SiteScopeStore($dir . '/__absent_store__'), true),
 			);
 			$rule = new LatteDebugDumpRule(TestGuard::latte(), $resolver, $edgeIndex, $universe);
-			self::assertCount(2, $resolver->contextsFor('target.latte'));
 
 			$errors = $rule->processNode(
-				$this->funcCall('OriPhpstan\Nette\Latte\Testing\dumpLatteVarOrigin', [new Variable('x')]),
-				$this->scopeForVarOrigin($dir . '/target.latte', 'latteMain_ctx0', 'Exception'),
+				$this->funcCall('OriPhpstan\Nette\Latte\Testing\dumpLatteVarOrigin', [new Variable('y')]),
+				$this->scopeForVarOrigin($dir . '/target.latte', 'latteMain', 'int|string'),
 			);
 
 			self::assertCount(1, $errors);
-			self::assertStringEndsWith("\nunion: Exception across 2 contexts", $errors[0]->getMessage());
+			self::assertStringEndsWith("\ncontext: int|string", $errors[0]->getMessage());
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -309,13 +285,13 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 
 		try {
 			$node = $this->funcCall('dumpLatteVarOrigin', [new Variable('x')]);
-			$scope = $this->scopeForVarOrigin($dir . '/target.latte', 'latteMain_ctx0', 'stdClass');
+			$scope = $this->scopeForVarOrigin($dir . '/target.latte', 'latteMain', 'stdClass');
 
 			$errors = $this->rule($dir)->processNode($node, $scope);
 
 			self::assertCount(1, $errors);
 			self::assertSame(
-				"\$x: stdClass\nchain: root (no incoming edges)\nprovenance: default:mixed\nunion: mixed across 1 context",
+				"\$x: stdClass\nincluders: root (no incoming edges)\nprovenance: default:mixed\ncontext: mixed",
 				$errors[0]->getMessage(),
 			);
 		} finally {
@@ -326,22 +302,20 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 	/**
 	 * @group latte2
 	 */
-	public function testDumpVarOriginDegradesToUnknownWhenScopeIsNotAContextClone(): void
+	public function testDumpVarOriginDegradesToUnknownOutsideMainAndBlocks(): void
 	{
 		$dir = $this->isolatedDir('var-origin-no-clone');
 		FileSystem::write($dir . '/target.latte', "irrelevant\n");
 
 		try {
 			$node = $this->funcCall('OriPhpstan\Nette\Latte\Testing\dumpLatteVarOrigin', [new Variable('x')]);
-			// 'latteMain' (no _ctxN suffix) - a block/prepare scope, never context-cloned; the rule
-			// must still emit ONE valid error rather than crash or silently no-op.
-			$scope = $this->scopeForVarOrigin($dir . '/target.latte', 'latteMain', 'stdClass');
+			$scope = $this->scopeForVarOrigin($dir . '/target.latte', 'lattePrepare', 'stdClass');
 
 			$errors = $this->rule($dir)->processNode($node, $scope);
 
 			self::assertCount(1, $errors);
 			self::assertSame(
-				"\$x: stdClass\nchain: unknown\nprovenance: unknown\nunion: mixed across 1 context",
+				"\$x: stdClass\nincluders: unknown\nprovenance: unknown\ncontext: mixed",
 				$errors[0]->getMessage(),
 			);
 		} finally {
@@ -362,13 +336,13 @@ final class LatteDebugDumpRuleTest extends BaseTestCase
 				'OriPhpstan\Nette\Latte\Testing\dumpLatteVarOrigin',
 				[new Expr\ConstFetch(new Name('null'))],
 			);
-			$scope = $this->scopeForVarOrigin($dir . '/target.latte', 'latteMain_ctx0', 'null');
+			$scope = $this->scopeForVarOrigin($dir . '/target.latte', 'latteMain', 'null');
 
 			$errors = $this->rule($dir)->processNode($node, $scope);
 
 			self::assertCount(1, $errors);
 			self::assertSame(
-				"expr: null\nchain: root (no incoming edges)\nprovenance: unknown\nunion: null across 1 context",
+				"expr: null\nincluders: root (no incoming edges)\nprovenance: unknown\ncontext: null",
 				$errors[0]->getMessage(),
 			);
 		} finally {

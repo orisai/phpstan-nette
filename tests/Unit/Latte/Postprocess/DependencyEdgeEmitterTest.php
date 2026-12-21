@@ -89,27 +89,6 @@ final class DependencyEdgeEmitterTest extends BaseTestCase
 		self::assertTrue($posBar < $posFoo, 'neighbors must be emitted sorted by class name');
 	}
 
-	public function testEdgeLandsInFirstContextCloneWhenPlainMainWasReplaced(): void
-	{
-		$ctx0 = new ClassMethod('latteMain_ctx0', ['stmts' => []]);
-		$ctx1 = new ClassMethod('latteMain_ctx1', ['stmts' => []]);
-		$class = new Class_('LatteTpl_probe', ['stmts' => [$ctx0, $ctx1]]);
-
-		$result = (new DependencyEdgeEmitter())->emit([$class], ['templates/foo.latte']);
-
-		/** @var Class_ $resultClass */
-		$resultClass = $result[0];
-		/** @var ClassMethod $resultCtx0 */
-		$resultCtx0 = $resultClass->stmts[0];
-		/** @var ClassMethod $resultCtx1 */
-		$resultCtx1 = $resultClass->stmts[1];
-
-		self::assertNotNull($resultCtx0->stmts);
-		self::assertCount(1, $resultCtx0->stmts);
-		self::assertNotNull($resultCtx1->stmts);
-		self::assertCount(0, $resultCtx1->stmts, 'edges land once, never duplicated into other clones');
-	}
-
 	/**
 	 * @group latte2
 	 */

@@ -3,7 +3,6 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Rule\PathVariableIgnoreExtension;
-use OriPhpstan\Nette\Latte\Rule\PathVariableRule;
 use OriPhpstan\Nette\Latte\Runtime\PathVariables;
 use PhpParser\Node\Expr\Variable;
 use PHPStan\Analyser\CollectedDataEmitter;
@@ -19,17 +18,6 @@ use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 
 final class PathVariableRuleTest extends BaseTestCase
 {
-
-	/** Each context of a template is a clone of its body: a read reports once per file. */
-	public function testARepeatedReadOfOneFileReportsOnce(): void
-	{
-		$rule = new PathVariableRule();
-		$node = new Variable('title', ['startLine' => 3]);
-
-		self::assertCount(1, $rule->processNode($node, $this->maybeDefinedScope('a.latte')));
-		self::assertSame([], $rule->processNode($node, $this->maybeDefinedScope('a.latte')));
-		self::assertCount(1, $rule->processNode($node, $this->maybeDefinedScope('b.latte')));
-	}
 
 	public function testAVariableOfADynamicNameHasNoVerdict(): void
 	{

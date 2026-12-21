@@ -131,7 +131,7 @@ final class ResultCacheInvalidationTest extends BaseTestCase
 			self::assertSame($spawn1, $spawn2, 'warm no-op spawn must be a cache hit (byte-identical output)');
 
 			// Includer-only, body-only edit: inc-root.latte stops passing the `w` argument at its
-			// {include} site; its own latteMain_ctx0($n) signature is untouched, and inc-partial.latte
+			// {include} site; its own latteMain($n) signature is untouched, and inc-partial.latte
 			// is never touched. Pre-fix (fingerprint disabled), this is exactly the edit
 			// exportedNodesChanged() cannot see, so the cached clean result for inc-partial.latte
 			// would incorrectly survive.

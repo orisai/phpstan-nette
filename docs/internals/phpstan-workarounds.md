@@ -143,7 +143,7 @@ Add an entry with every new workaround, and remove it with the code. Test-harnes
 
   | Cache | Key | Valid while | Reached for a template by |
   |---|---|---|---|
-  | `FileTypeMapper::getNameScopeMap()` | `ftm-[simplified-]<path>` | the variable key, and for every file the map was built from, `FileContentHasher::hash()` (sha256 of the bytes on disk, memoised per process by mtime and size) and its simplified-AST flag | every PHPDoc lookup in the compiled AST (the `@var`/`@param` of the `latteMain_ctx<N>` clones and so on) |
+  | `FileTypeMapper::getNameScopeMap()` | `ftm-[simplified-]<path>` | the variable key, and for every file the map was built from, `FileContentHasher::hash()` (sha256 of the bytes on disk, memoised per process by mtime and size) and its simplified-AST flag | every PHPDoc lookup in the compiled AST (the `@var`/`@param` of `latteMain` and so on) |
   | `OptimizedSingleFileSourceLocator` | `osfsl-<path>-presentSymbols`, `osfsl-<path>-<type>-<name>` | variable key `v2-<hash_file(sha256, path)>-<PHP version>`, plus the BetterReflection version for reflections | `LatteTemplateSourceLocator` resolving every `LatteTpl_*` class through `OptimizedSingleFileSourceLocatorRepository::getOrCreate(<.latte path>)`, and a `.latte` named on the command line |
 
   `OptimizedDirectorySourceLocator`'s `odsl-<file>-*` keys never name a template: its class map comes from the raw

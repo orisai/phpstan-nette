@@ -279,8 +279,8 @@ final class DiscoveryEdgeIngestionTest extends PHPStanTestCase
 			$linked = $this->index($dir, ['page.latte' => [$this->record(CandidatePath::KIND_FORMULA, 'detail')]]);
 
 			self::assertEquals(
-				$this->resolver($dir, $this->index($dir, []))->contextsFor('page.latte'),
-				$this->resolver($dir, $linked)->contextsFor('page.latte'),
+				$this->resolver($dir, $this->index($dir, []))->contextFor('page.latte'),
+				$this->resolver($dir, $linked)->contextFor('page.latte'),
 			);
 		} finally {
 			FileSystem::delete($dir);
@@ -481,7 +481,7 @@ final class DiscoveryEdgeIngestionTest extends PHPStanTestCase
 
 		return array_map(
 			static fn (Diagnostic $diagnostic): string => $diagnostic->getIdentifier(),
-			$checker->check($rel, $resolver->contextsFor($rel)),
+			$checker->check($rel, $resolver->outgoingContextFor($rel)),
 		);
 	}
 

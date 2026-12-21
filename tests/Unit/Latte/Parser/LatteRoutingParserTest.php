@@ -31,7 +31,6 @@ use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Customs\Fixtures\InvocationCounter;
 use function count;
-use function in_array;
 use function sha1;
 
 final class LatteRoutingParserTest extends BaseTestCase
@@ -188,7 +187,7 @@ final class LatteRoutingParserTest extends BaseTestCase
 			$seededStore->replaceForIncluders(
 				['templates/foo.latte'],
 				[
-					SiteScopeStore::key('templates/foo.latte', 2, "'partial.latte'", 'anycontext') => [
+					SiteScopeStore::key('templates/foo.latte', 2, "'partial.latte'") => [
 						'sha' => sha1($latte),
 						'vars' => ['n' => 'int'],
 						'args' => [],
@@ -306,7 +305,7 @@ final class LatteRoutingParserTest extends BaseTestCase
 			$seededStore->replaceForIncluders(
 				['templates/foo.latte'],
 				[
-					SiteScopeStore::key('templates/foo.latte', 2, "'partial.latte'", 'anycontext') => [
+					SiteScopeStore::key('templates/foo.latte', 2, "'partial.latte'") => [
 						'sha' => sha1($latte),
 						'vars' => ['n' => 'int'],
 						'args' => [],
@@ -489,7 +488,7 @@ final class LatteRoutingParserTest extends BaseTestCase
 			foreach ($stmt->stmts as $classStmt) {
 				if (
 					!$classStmt instanceof ClassMethod
-					|| !in_array($classStmt->name->toString(), ['latteMain', 'latteMain_ctx0'], true)
+					|| $classStmt->name->toString() !== 'latteMain'
 				) {
 					continue;
 				}

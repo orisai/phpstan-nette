@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\SiteScopeStore;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
+use OriPhpstan\Nette\Latte\Postprocess\Eliminator\BlockDispatchEliminator;
 use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -39,11 +40,8 @@ use function array_values;
 use function count;
 use function in_array;
 use function is_string;
-use function preg_match;
 use function rtrim;
 use function sort;
-use function strcmp;
-use function usort;
 use const SORT_STRING;
 
 final class EdgeAnchorInjector
@@ -54,6 +52,8 @@ final class EdgeAnchorInjector
 	private const LAYOUT_TAGS = ['layout', 'extends'];
 
 	private const PREPARE_METHOD = 'lattePrepare';
+
+	private const MAIN_METHOD = 'latteMain';
 
 	private TemplateEdgeIndex $edgeIndex;
 
@@ -83,13 +83,12 @@ final class EdgeAnchorInjector
 	}
 
 	/**
-	 * Injects into every latteMain_ctx{i} clone an anchor statement per outgoing file-form, layout-chain and
-	 * block-dispatch edge, right before the statement at the site's line.
+	 * Injects into main() an anchor statement per outgoing file-form, layout-chain and block-dispatch edge, right before
+	 * the statement at the site's line, or into the block method holding that statement.
 	 *
 	 * @param array<Stmt> $stmts
-	 * @param list<TemplateContext> $contexts
 	 */
-	public function inject(array $stmts, string $relativePath, array $contexts): void
+	public function inject(array $stmts, string $relativePath, ?TemplateContext $context): void
 	{
 		if ($relativePath === '') {
 			return;
@@ -105,41 +104,28 @@ final class EdgeAnchorInjector
 			return; // @codeCoverageIgnore a compiled template declares a class
 		}
 
-		if ($contexts !== []) {
-			usort(
-				$contexts,
-				static fn (TemplateContext $a, TemplateContext $b): int => strcmp(
-					$a->canonicalHash(),
-					$b->canonicalHash(),
-				),
-			);
-		}
-
 		$includerAbsolute = $this->absoluteFor($relativePath);
 		$methodsByName = $this->collectMethodsByName($class);
+		$main = $methodsByName[self::MAIN_METHOD] ?? null;
+		if ($main === null) {
+			return; // @codeCoverageIgnore a compiled template declares main()
+		}
 
-		foreach ($class->stmts as $stmt) {
-			if (!$stmt instanceof ClassMethod) {
+		$context ??= TemplateContext::root([]);
+		foreach ($sites as $site) {
+			$anchor = $this->buildAnchor($site, $relativePath, $includerAbsolute, $context, $methodsByName);
+			if ($anchor === null) {
 				continue;
 			}
 
-			$index = $this->matchClone($stmt->name->toString());
-			if ($index === null) {
-				continue;
+			if (in_array($site->getTag(), self::LAYOUT_TAGS, true)) {
+				$this->insertAtEnd($main, $anchor);
+			} elseif (
+				!$this->tryInsertAtLine($main, $site->getLatteLine(), $anchor)
+				&& $site->getKind() === IncludeTarget::KIND_STATIC_FILE
+			) {
+				$this->insertIntoBlockMethod($methodsByName, $site->getLatteLine(), $anchor);
 			}
-
-			$context = $contexts[$index] ?? TemplateContext::root([]);
-
-			$this->injectIntoMethod(
-				$stmt,
-				$relativePath,
-				$includerAbsolute,
-				$sites,
-				$context->canonicalHash(),
-				$context,
-				$contexts,
-				$methodsByName,
-			);
 		}
 	}
 
@@ -158,58 +144,6 @@ final class EdgeAnchorInjector
 		return $methods;
 	}
 
-	private function matchClone(string $methodName): ?int
-	{
-		if ($methodName === 'latteMain') {
-			return 0;
-		}
-
-		if (preg_match('~^latteMain_ctx(\d+)$~', $methodName, $m) === 1) {
-			return (int) $m[1];
-		}
-
-		return null;
-	}
-
-	/**
-	 * @param list<IncludeTarget> $sites
-	 * @param list<TemplateContext> $allContexts
-	 * @param array<string, ClassMethod> $methodsByName
-	 */
-	private function injectIntoMethod(
-		ClassMethod $method,
-		string $relativePath,
-		string $includerAbsolute,
-		array $sites,
-		string $contextId,
-		TemplateContext $context,
-		array $allContexts,
-		array $methodsByName
-	): void
-	{
-		foreach ($sites as $site) {
-			$anchor = $this->buildAnchor($site, $relativePath, $includerAbsolute, $contextId, $context, $methodsByName);
-			if ($anchor === null) {
-				continue;
-			}
-
-			if (in_array($site->getTag(), self::LAYOUT_TAGS, true)) {
-				$this->insertAtEnd($method, $anchor);
-			} elseif (
-				!$this->tryInsertAtLine($method, $site->getLatteLine(), $anchor)
-				&& $site->getKind() === IncludeTarget::KIND_STATIC_FILE
-				&& $this->contextsAgreeOn(
-					$this->capturedNames($site, $includerAbsolute, $context, $allContexts),
-					$allContexts,
-				)
-			) {
-				// The block method is shared by every clone, so the anchor goes there only when the contexts agree on the
-				// recorded names; inserting at the method end instead could capture a variable after its reassignment.
-				$this->insertIntoBlockMethod($methodsByName, $site->getLatteLine(), $anchor);
-			}
-		}
-	}
-
 	/**
 	 * @param array<string, ClassMethod> $methodsByName
 	 */
@@ -217,20 +151,12 @@ final class EdgeAnchorInjector
 		IncludeTarget $site,
 		string $relativePath,
 		string $includerAbsolute,
-		string $contextId,
 		TemplateContext $context,
 		array $methodsByName
 	): ?Expression
 	{
 		if ($site->getKind() === IncludeTarget::KIND_STATIC_BLOCK) {
-			return $this->buildBlockAnchor(
-				$site,
-				$relativePath,
-				$includerAbsolute,
-				$contextId,
-				$context,
-				$methodsByName,
-			);
+			return $this->buildBlockAnchor($site, $relativePath, $includerAbsolute, $context, $methodsByName);
 		}
 
 		if (
@@ -251,7 +177,7 @@ final class EdgeAnchorInjector
 			return null;
 		}
 
-		return $this->makeAnchorExpression($relativePath, $site, $contextId, $manifest, $argItems);
+		return $this->makeAnchorExpression($relativePath, $site, $manifest, $argItems);
 	}
 
 	/**
@@ -262,7 +188,6 @@ final class EdgeAnchorInjector
 		IncludeTarget $site,
 		string $relativePath,
 		string $includerAbsolute,
-		string $contextId,
 		TemplateContext $context,
 		array $methodsByName
 	): ?Expression
@@ -281,7 +206,7 @@ final class EdgeAnchorInjector
 			return null;
 		}
 
-		return $this->makeAnchorExpression($relativePath, $site, $contextId, $manifest, $argItems);
+		return $this->makeAnchorExpression($relativePath, $site, $manifest, $argItems);
 	}
 
 	/**
@@ -291,12 +216,11 @@ final class EdgeAnchorInjector
 	private function makeAnchorExpression(
 		string $relativePath,
 		IncludeTarget $site,
-		string $contextId,
 		array $manifest,
 		array $argItems
 	): Expression
 	{
-		$key = SiteScopeStore::key($relativePath, $site->getLatteLine(), $site->getRawTarget(), $contextId);
+		$key = SiteScopeStore::key($relativePath, $site->getLatteLine(), $site->getRawTarget());
 
 		$call = new StaticCall(
 			new FullyQualified(Helpers::class),
@@ -332,7 +256,11 @@ final class EdgeAnchorInjector
 
 		$declaredTarget = [];
 		foreach ($calleeMethod->params as $param) {
-			if ($param->var instanceof Variable && is_string($param->var->name)) {
+			if (
+				$param->var instanceof Variable
+				&& is_string($param->var->name)
+				&& $param->getAttribute(BlockDispatchEliminator::HEAD_VARIABLE) !== true
+			) {
 				$declaredTarget[$param->var->name] = true;
 			}
 		}
@@ -472,7 +400,7 @@ final class EdgeAnchorInjector
 	}
 
 	/**
-	 * Inserts the anchor before the site's statement in a block method, never in a clone or in lattePrepare, whose
+	 * Inserts the anchor before the site's statement in a block method, never in main() or in lattePrepare, whose
 	 * statements borrow the head's last line.
 	 *
 	 * @param array<string, ClassMethod> $methodsByName
@@ -481,63 +409,13 @@ final class EdgeAnchorInjector
 	{
 		foreach ($methodsByName as $name => $blockMethod) {
 			if (
-				$this->matchClone($name) === null
+				$name !== self::MAIN_METHOD
 				&& $name !== self::PREPARE_METHOD
 				&& $this->tryInsertAtLine($blockMethod, $line, $anchor)
 			) {
 				return;
 			}
 		}
-	}
-
-	/**
-	 * @param list<TemplateContext> $allContexts
-	 * @return list<string> the names a block anchor would record: the manifest, or with explicit arguments, which may
-	 *     read any provided name, every name any context provides
-	 */
-	private function capturedNames(
-		IncludeTarget $site,
-		string $includerAbsolute,
-		TemplateContext $context,
-		array $allContexts
-	): array
-	{
-		if ($this->argTyper->namedArgSources($site) === []) {
-			return $this->buildManifest($site, $includerAbsolute, $context);
-		}
-
-		$names = [];
-		foreach ($allContexts as $other) {
-			foreach (array_keys($other->getVars()) as $name) {
-				$names[$name] = true;
-			}
-		}
-
-		return array_keys($names);
-	}
-
-	/**
-	 * @param list<string> $names
-	 * @param list<TemplateContext> $contexts
-	 */
-	private function contextsAgreeOn(array $names, array $contexts): bool
-	{
-		if (count($contexts) <= 1) {
-			return true;
-		}
-
-		foreach ($names as $name) {
-			$types = [];
-			foreach ($contexts as $context) {
-				$types[$context->getVars()[$name] ?? ''] = true;
-			}
-
-			if (count($types) !== 1) {
-				return false;
-			}
-		}
-
-		return true;
 	}
 
 	/**

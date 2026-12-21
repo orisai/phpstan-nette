@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\RenderFactsAssembler;
 use OriPhpstan\Nette\Latte\Cache\LatteRenderFactsValueExtension;
+use OriPhpstan\Nette\Latte\Compile\BlockMethodName;
 use OriPhpstan\Nette\Latte\Customs\CustomsHarvester;
 use OriPhpstan\Nette\Latte\Customs\HarvestedCustoms;
 use OriPhpstan\Nette\Latte\Customs\TemplateTypeCustoms;
@@ -41,9 +42,9 @@ use function count;
 use function implode;
 use function is_string;
 use function ltrim;
-use function preg_match;
 use function sort;
 use function sprintf;
+use function strncmp;
 use function strtolower;
 use const SORT_STRING;
 
@@ -54,6 +55,8 @@ final class LatteDebugDumpRule implements Rule
 {
 
 	public const IDENTIFIER = 'orisai.nette.latte.debugDump';
+
+	private const MAIN_METHOD = 'latteMain';
 
 	private const FN_INCLUDERS_FQN = 'oriphpstan\nette\latte\testing\dumplatteincluders';
 
@@ -190,14 +193,7 @@ final class LatteDebugDumpRule implements Rule
 		foreach ($edges as $edge) {
 			$includerRel = $edge['includer'];
 			$site = $edge['site'];
-			$contextCount = count($this->contextResolver->contextsFor($includerRel));
-			$lines[] = sprintf(
-				'%s:%d (%s) - %d context(s)',
-				$includerRel,
-				$site->getLatteLine(),
-				$site->getTag(),
-				$contextCount,
-			);
+			$lines[] = sprintf('%s:%d (%s)', $includerRel, $site->getLatteLine(), $site->getTag());
 		}
 
 		return $this->error(implode("\n", $lines), $node);
@@ -210,25 +206,20 @@ final class LatteDebugDumpRule implements Rule
 		$effectiveType = $scope->getType($argExpr)->describe(VerbosityLevel::precise());
 
 		$file = $this->universe->relativePath($scope->getFile());
-		$contexts = TemplateContext::sortByHash($this->contextResolver->contextsFor($file));
-		$context = $this->contextForScope($scope, $contexts);
+		$context = $this->contextFor($file, $scope->getFunctionName());
 
 		$exprLabel = $name !== null ? '$' . $name : 'expr';
-		$chainText = $this->describeChain($context);
 		$provenanceText = $name !== null && $context !== null
 			? ($context->getProvenance()[$name] ?? 'default:mixed')
 			: 'unknown';
-		$unionText = $name !== null
-			? $this->describeUnion($contexts, $name)
-			: $effectiveType . ' across 1 context';
 
 		$message = sprintf(
-			"%s: %s\nchain: %s\nprovenance: %s\nunion: %s",
+			"%s: %s\nincluders: %s\nprovenance: %s\ncontext: %s",
 			$exprLabel,
 			$effectiveType,
-			$chainText,
+			$this->describeIncluders($context),
 			$provenanceText,
-			$unionText,
+			$name !== null ? $this->describeContextType($context, $name) : $effectiveType,
 		);
 
 		return $this->error($message, $node);
@@ -839,22 +830,24 @@ final class LatteDebugDumpRule implements Rule
 		return implode(', ', $parts);
 	}
 
-	/**
-	 * The context whose `latteMain_ctx<i>` clone of main() the scope is in; null outside such a clone.
-	 *
-	 * @param list<TemplateContext> $contexts
-	 */
-	private function contextForScope(Scope $scope, array $contexts): ?TemplateContext
+	private function contextFor(string $file, ?string $function): ?TemplateContext
 	{
-		$functionName = $scope->getFunctionName();
-		if ($functionName === null || preg_match('~^latteMain_ctx(\d+)$~', $functionName, $matches) !== 1) {
-			return null;
+		if ($function === self::MAIN_METHOD) {
+			return $this->contextResolver->contextFor($file);
 		}
 
-		return $contexts[(int) $matches[1]] ?? null;
+		foreach ($this->contextResolver->blockContextsFor($file) as $blockName => $context) {
+			if (BlockMethodName::of($blockName) === $function) {
+				return $context;
+			}
+		}
+
+		return $function !== null && strncmp($function, 'block', 5) === 0
+			? $this->contextResolver->contextFor($file)
+			: null;
 	}
 
-	private function describeChain(?TemplateContext $context): string
+	private function describeIncluders(?TemplateContext $context): string
 	{
 		if ($context === null) {
 			return 'unknown';
@@ -862,29 +855,16 @@ final class LatteDebugDumpRule implements Rule
 
 		$chain = $context->getChain();
 
-		return $chain === [] ? 'root (no incoming edges)' : implode(' -> ', $chain);
+		return $chain === [] ? 'root (no incoming edges)' : implode(', ', $chain);
 	}
 
-	/**
-	 * @param list<TemplateContext> $contexts
-	 */
-	private function describeUnion(array $contexts, string $name): string
+	private function describeContextType(?TemplateContext $context, string $name): string
 	{
-		$seen = [];
-		$order = [];
-		foreach ($contexts as $context) {
-			$type = $context->getVars()[$name] ?? 'mixed';
-			if (isset($seen[$type])) {
-				continue;
-			}
-
-			$seen[$type] = true;
-			$order[] = $type;
+		if ($context === null || !isset($context->getVars()[$name])) {
+			return 'mixed';
 		}
 
-		$count = count($contexts);
-
-		return implode('|', $order) . ' across ' . $count . ' context' . ($count === 1 ? '' : 's');
+		return $context->getVars()[$name] . (isset($context->getMaybe()[$name]) ? ' (possibly undefined)' : '');
 	}
 
 	private function error(string $message, FuncCall $node): IdentifierRuleError

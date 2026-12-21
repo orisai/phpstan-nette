@@ -63,16 +63,15 @@ final class IncludeContractChecker
 	}
 
 	/**
-	 * @param list<TemplateContext> $contexts
 	 * @param array<string, array<int, true>> $guardedBlocks
 	 * @return list<Diagnostic>
 	 */
-	public function check(string $projectRelativePath, array $contexts, array $guardedBlocks = []): array
+	public function check(string $projectRelativePath, TemplateContext $context, array $guardedBlocks = []): array
 	{
 		$diagnostics = [];
 
 		foreach ($this->index->outgoingSites($projectRelativePath) as $site) {
-			foreach ($this->checkSite($projectRelativePath, $site, $contexts, $guardedBlocks) as $diagnostic) {
+			foreach ($this->checkSite($projectRelativePath, $site, $context, $guardedBlocks) as $diagnostic) {
 				$diagnostics[] = $diagnostic;
 			}
 		}
@@ -97,14 +96,13 @@ final class IncludeContractChecker
 	}
 
 	/**
-	 * @param list<TemplateContext> $contexts
 	 * @param array<string, array<int, true>> $guardedBlocks
 	 * @return list<Diagnostic>
 	 */
 	private function checkSite(
 		string $projectRelativePath,
 		IncludeTarget $site,
-		array $contexts,
+		TemplateContext $context,
 		array $guardedBlocks
 	): array
 	{
@@ -117,7 +115,7 @@ final class IncludeContractChecker
 				isset($guardedBlocks[$site->getRawTarget()][$site->getLatteLine()])
 					? []
 					: $this->checkStaticBlock($projectRelativePath, $site),
-				$this->checkBlockDeclaredVars($projectRelativePath, $site, $contexts),
+				$this->checkBlockDeclaredVars($projectRelativePath, $site, $context),
 			);
 		}
 
@@ -133,29 +131,28 @@ final class IncludeContractChecker
 
 		if ($site->getBlock() !== null) {
 			return array_merge(
-				$this->checkDeclaredVars($projectRelativePath, $site, $contexts),
-				$this->checkBlockFrom($projectRelativePath, $site, $contexts),
+				$this->checkDeclaredVars($projectRelativePath, $site, $context),
+				$this->checkBlockFrom($projectRelativePath, $site, $context),
 			);
 		}
 
-		return $this->checkDeclaredVars($projectRelativePath, $site, $contexts);
+		return $this->checkDeclaredVars($projectRelativePath, $site, $context);
 	}
 
 	/**
 	 * Checks `{include block from file}`: the block of a new template of the file, whatever includes or extends the
 	 * includer.
 	 *
-	 * @param list<TemplateContext> $contexts
 	 * @return list<Diagnostic>
 	 */
-	private function checkBlockFrom(string $projectRelativePath, IncludeTarget $site, array $contexts): array
+	private function checkBlockFrom(string $projectRelativePath, IncludeTarget $site, TemplateContext $context): array
 	{
 		$targetRel = (string) $site->getResolvedPath();
 		$blockName = (string) $site->getBlock();
 		$table = $this->index->fileBlockOrigins($targetRel);
 		$origins = $table['origins'][$blockName] ?? [];
 		if ($origins !== []) {
-			return $this->checkBlockContract($projectRelativePath, $site, $contexts, $blockName, $origins, false);
+			return $this->checkBlockContract($projectRelativePath, $site, $context, $blockName, $origins, false);
 		}
 
 		if ($table['open']) {
@@ -257,28 +254,30 @@ final class IncludeContractChecker
 	 * Checks a block include against the input contract of the block found by name, as `checkDeclaredVars()` does for
 	 * a file; `checkStaticBlock()` checks that the block exists.
 	 *
-	 * @param list<TemplateContext> $contexts
 	 * @return list<Diagnostic>
 	 */
-	private function checkBlockDeclaredVars(string $projectRelativePath, IncludeTarget $site, array $contexts): array
+	private function checkBlockDeclaredVars(
+		string $projectRelativePath,
+		IncludeTarget $site,
+		TemplateContext $context
+	): array
 	{
 		$blockName = $site->getRawTarget();
 
 		// A block defined in more than one file has no single contract; checkBlockContract() checks none.
 		$origins = $this->index->reachableBlockOrigins($projectRelativePath)[$blockName] ?? [];
 
-		return $this->checkBlockContract($projectRelativePath, $site, $contexts, $blockName, $origins, true);
+		return $this->checkBlockContract($projectRelativePath, $site, $context, $blockName, $origins, true);
 	}
 
 	/**
-	 * @param list<TemplateContext> $contexts
 	 * @param list<string> $origins
 	 * @return list<Diagnostic>
 	 */
 	private function checkBlockContract(
 		string $projectRelativePath,
 		IncludeTarget $site,
-		array $contexts,
+		TemplateContext $context,
 		string $blockName,
 		array $origins,
 		bool $local
@@ -315,7 +314,7 @@ final class IncludeContractChecker
 				$this->checkDeclaredVar(
 					$projectRelativePath,
 					$site,
-					$contexts,
+					$context,
 					$name,
 					$declaredType,
 					$missingExempt,
@@ -368,10 +367,13 @@ final class IncludeContractChecker
 	}
 
 	/**
-	 * @param list<TemplateContext> $contexts
 	 * @return list<Diagnostic>
 	 */
-	private function checkDeclaredVars(string $projectRelativePath, IncludeTarget $site, array $contexts): array
+	private function checkDeclaredVars(
+		string $projectRelativePath,
+		IncludeTarget $site,
+		TemplateContext $context
+	): array
 	{
 		$resolvedPath = $site->getResolvedPath();
 		if ($resolvedPath === null) {
@@ -397,7 +399,7 @@ final class IncludeContractChecker
 				$this->checkDeclaredVar(
 					$projectRelativePath,
 					$site,
-					$contexts,
+					$context,
 					$name,
 					$declaredType,
 					$defaultNames,
@@ -410,7 +412,6 @@ final class IncludeContractChecker
 	}
 
 	/**
-	 * @param list<TemplateContext> $contexts
 	 * @param list<string> $defaultNames names not reported as missing
 	 * @param list<string> $ownParamNames a block target's own params, which restrict what its arguments provide
 	 * @return list<Diagnostic>
@@ -418,7 +419,7 @@ final class IncludeContractChecker
 	private function checkDeclaredVar(
 		string $projectRelativePath,
 		IncludeTarget $site,
-		array $contexts,
+		TemplateContext $context,
 		string $name,
 		string $declaredType,
 		array $defaultNames,
@@ -428,84 +429,70 @@ final class IncludeContractChecker
 	{
 		$includerAbsolute = $this->absoluteFor($projectRelativePath);
 
-		$providedTypes = [];
-		$possiblyProvided = null;
-		$argumentReason = null;
-		$reaching = 0;
-		foreach ($contexts as $context) {
-			if ($includerAbsolute !== null) {
-				$context = EdgeScope::includerContext(
-					$site,
-					$context,
-					$this->index->declarationsFor($includerAbsolute),
-				);
-			}
+		if ($includerAbsolute !== null) {
+			$context = EdgeScope::includerContext($site, $context, $this->index->declarationsFor($includerAbsolute));
+		}
 
-			$scope = EdgeScope::resolve(
-				$site,
-				$context,
-				$this->argTyper,
-				fn (): array => $this->includerTopLevelVars($projectRelativePath),
-				$this->includeIsolation,
-			);
+		$scope = EdgeScope::resolve(
+			$site,
+			$context,
+			$this->argTyper,
+			fn (): array => $this->includerTopLevelVars($projectRelativePath),
+			$this->includeIsolation,
+		);
 
-			$scopeVars = $scope['vars'];
-			$namedKeys = $scope['namedKeys'];
-			$scopeMaybe = $scope['maybe'];
-			$opener = $scope['opener'];
-			if ($ownParamNames !== [] && !in_array($name, $ownParamNames, true)) {
-				$scopeMaybe = [];
-				$opener = null;
-			}
+		$scopeVars = $scope['vars'];
+		$namedKeys = $scope['namedKeys'];
+		$scopeMaybe = $scope['maybe'];
+		$opener = $scope['opener'];
+		if ($ownParamNames !== [] && !in_array($name, $ownParamNames, true)) {
+			$scopeMaybe = [];
+			$opener = null;
+		}
 
-			// A block with own params does not extract the other named args; the ambient value of the name stays.
-			if ($ownParamNames !== []) {
-				$ambientVars = $context->getVars();
-				foreach ($namedKeys as $extraName => $extraType) {
-					if (in_array($extraName, $ownParamNames, true)) {
-						continue;
-					}
-
-					if (array_key_exists($extraName, $ambientVars)) {
-						$scopeVars[$extraName] = $ambientVars[$extraName];
-					} else {
-						unset($scopeVars[$extraName]);
-					}
-
-					unset($namedKeys[$extraName]);
+		// A block with own params does not extract the other named args; the ambient value of the name stays.
+		if ($ownParamNames !== []) {
+			$ambientVars = $context->getVars();
+			foreach ($namedKeys as $extraName => $extraType) {
+				if (in_array($extraName, $ownParamNames, true)) {
+					continue;
 				}
-			}
 
-			$vars = $scopeVars;
-			if ($includerAbsolute !== null) {
-				$overlaid = $this->capturedOverlay->overlay(
-					$scopeVars,
-					$namedKeys,
-					$projectRelativePath,
-					$includerAbsolute,
-					$site->getLatteLine(),
-					$site->getRawTarget(),
-					$context->canonicalHash(),
-				);
-				$vars = $overlaid['vars'];
-			}
-
-			if (array_key_exists($name, $vars)) {
-				$reaching++;
-				$providedTypes[] = $vars[$name];
-				if (isset($context->getMaybe()[$name]) && !array_key_exists($name, $namedKeys)) {
-					$possiblyProvided ??= $context->getMaybe()[$name];
+				if (array_key_exists($extraName, $ambientVars)) {
+					$scopeVars[$extraName] = $ambientVars[$extraName];
+				} else {
+					unset($scopeVars[$extraName]);
 				}
-			} elseif (isset($scopeMaybe[$name])) {
-				$reaching++;
-				$argumentReason ??= $scopeMaybe[$name][1];
-			} elseif ($opener !== null) {
-				$reaching++;
-				$argumentReason ??= $opener;
+
+				unset($namedKeys[$extraName]);
 			}
 		}
 
-		if ($reaching === 0) {
+		$vars = $scopeVars;
+		if ($includerAbsolute !== null) {
+			$vars = $this->capturedOverlay->overlay(
+				$scopeVars,
+				$namedKeys,
+				$projectRelativePath,
+				$includerAbsolute,
+				$site->getLatteLine(),
+				$site->getRawTarget(),
+			)['vars'];
+		}
+
+		$providedType = null;
+		$possiblyProvided = null;
+		$argumentReason = null;
+		if (array_key_exists($name, $vars)) {
+			$providedType = $vars[$name];
+			if (isset($context->getMaybe()[$name]) && !array_key_exists($name, $namedKeys)) {
+				$possiblyProvided = $context->getMaybe()[$name];
+			}
+		} elseif (isset($scopeMaybe[$name])) {
+			$argumentReason = $scopeMaybe[$name][1];
+		} elseif ($opener !== null) {
+			$argumentReason = $opener;
+		} else {
 			if (in_array($name, $defaultNames, true)) {
 				return [];
 			}
@@ -520,31 +507,6 @@ final class IncludeContractChecker
 						$declaredType,
 					),
 					$site->getLatteLine(),
-				),
-			];
-		}
-
-		// Provided on some paths reaching this includer but not on others: the include may run without it.
-		if ($reaching < count($contexts)) {
-			if (in_array($name, $defaultNames, true)) {
-				return [];
-			}
-
-			return [
-				new Diagnostic(
-					'orisai.nette.latte.includePossiblyMissingVariable',
-					sprintf(
-						"Include target '%s' requires variable \$%s (%s) that might not be provided.",
-						$targetPath,
-						$name,
-						$declaredType,
-					),
-					$site->getLatteLine(),
-					sprintf(
-						'Only %d of the %d contexts reaching this include provide it, and it has no default.',
-						$reaching,
-						count($contexts),
-					),
 				),
 			];
 		}
@@ -566,7 +528,7 @@ final class IncludeContractChecker
 			];
 		}
 
-		// Provided by every context, but on some paths the renderer does not assign it.
+		// Provided where the includer has it, which it may not.
 		if ($possiblyProvided !== null && !in_array($name, $defaultNames, true)) {
 			return [
 				new Diagnostic(
@@ -586,22 +548,21 @@ final class IncludeContractChecker
 			];
 		}
 
-		if ($providedTypes === []) {
+		if ($providedType === null) {
 			return [];
 		}
 
-		return $this->checkMismatch($site, $name, $declaredType, $providedTypes, $targetPath);
+		return $this->checkMismatch($site, $name, $declaredType, $providedType, $targetPath);
 	}
 
 	/**
-	 * @param list<string> $providedTypes
 	 * @return list<Diagnostic>
 	 */
 	private function checkMismatch(
 		IncludeTarget $site,
 		string $name,
 		string $declaredType,
-		array $providedTypes,
+		string $providedType,
 		string $targetPath
 	): array
 	{
@@ -611,17 +572,15 @@ final class IncludeContractChecker
 			return [];
 		}
 
-		foreach ($providedTypes as $providedType) {
-			try {
-				$provided = $this->typeStringResolver->resolve($providedType);
-			} catch (Throwable $e) { // @codeCoverageIgnoreStart a provided type is a description or a declaration that parsed
-				return [];
-			} // @codeCoverageIgnoreEnd
+		try {
+			$provided = $this->typeStringResolver->resolve($providedType);
+		} catch (Throwable $e) { // @codeCoverageIgnoreStart a provided type is a description or a declaration that parsed
+			return [];
+		} // @codeCoverageIgnoreEnd
 
-			// Only a definite no is reported, a maybe stays silent.
-			if (!$declared->isSuperTypeOf($provided)->no()) {
-				return [];
-			}
+		// Only a definite no is reported, a maybe stays silent.
+		if (!$declared->isSuperTypeOf($provided)->no()) {
+			return [];
 		}
 
 		return [
@@ -630,7 +589,7 @@ final class IncludeContractChecker
 				sprintf(
 					"Variable \$%s provided as %s does not match declared type %s in '%s'.",
 					$name,
-					$providedTypes[0],
+					$providedType,
 					$declaredType,
 					$targetPath,
 				),
