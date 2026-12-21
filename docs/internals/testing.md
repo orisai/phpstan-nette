@@ -71,9 +71,9 @@ misses the members nobody probed and a shape resolving open where it should be c
   (`TemplateTypeCustomsInvalidationTest`).
 - The supported PHPStan releases may differ in behaviour a test pins (an exact re-analysed set, a phar service
   definition). Such an expectation branches on `InstalledVersionsGuard::satisfies('phpstan/phpstan', '>=X')` and
-  states both answers, so the `lowest` profile keeps checking the old one. The constraints allow only the minors
-  checked ([supported-versions.md](supported-versions.md)), but PHPStan changes behaviour in patch releases too, which
-  install: such a change fails the suite like any upstream change, and `make tests-releases` names the unreviewed
+  states both answers, so the `lowest` profile keeps checking the old one. The constraints allow no PHPStan minor past
+  the checked one ([supported-versions.md](supported-versions.md)), but PHPStan changes behaviour in patch releases too,
+  which install: such a change fails the suite like any upstream change, and `make tests-releases` names the unreviewed
   release.
 - At level 8 with bleeding edge, an `object{count: int}` PHPDoc shape is read-only (`assign.propertyReadOnly`); use
   `stdClass` for a mutable holder in tests.

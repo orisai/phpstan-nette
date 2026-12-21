@@ -730,8 +730,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `Component\Tree\ChildExistence`, the class-level judgement the existence rule now shares; the joined reasons of
   several classes leave out those of the classes holding the child
 - The newest checked release of every package the library models, per line, is recorded in
-  `docs/internals/supported-versions.md` with the review procedure; a test reading that table fails on any newer
-  release, patch releases included
+  `docs/internals/supported-versions.md` with the review procedure; the constraints allow every release from the lowest
+  supported one to the end of the highest checked minor, and a check apart from the suite (`make tests-releases`) fails
+  on a release newer than the newest checked one of its line, patch releases included
 - Code coverage (`make coverage`, `tools/coverage/`) records every PHP process of the tests with pcov (or turbocov),
   spawned PHPStan processes, their workers and the core's `diagnose` subprocesses included; the weekly workflow
   `Coverage` merges it over the coverage profiles, uploads it to Coveralls and fails on uncovered code of `src/` that is

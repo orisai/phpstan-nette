@@ -10,14 +10,15 @@ use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\SupportedVersionsTable;
 use function array_keys;
 use function array_map;
+use function end;
 use function implode;
 use function sprintf;
 use function strpos;
 use const PHP_VERSION;
 
 /**
- * The installed release of every package of the supported-versions table was checked; fails when a new release is
- * installed, so it runs apart from the suite (make tests-releases).
+ * No installed release is newer than the newest checked one of its line, an unchecked line between checked ones aside;
+ * fails when a new release is installed, so it runs apart from the suite (make tests-releases).
  */
 final class NewestReleasesTest extends BaseTestCase
 {
@@ -51,14 +52,18 @@ final class NewestReleasesTest extends BaseTestCase
 			implode(', ', array_map(static fn (array $row): string => $row['line'], $lines)),
 		));
 
-		self::assertNotSame(SupportedVersionsTable::UNCHECKED, $row['newest'], sprintf(
-			'No release of the %s %s line was checked, and %s is installed. Review it as %s describes, then write the'
-			. ' newest checked release and the date into its row.',
-			$package,
-			$row['line'],
-			$pretty,
-			SupportedVersionsTable::DOC,
-		));
+		if ($row['newest'] === SupportedVersionsTable::UNCHECKED) {
+			self::assertNotSame(end($lines), $row, sprintf(
+				'No release of the %s %s line, the highest one, was checked, and %s is installed. Review it as %s'
+				. ' describes, then write the newest checked release and the date into its row.',
+				$package,
+				$row['line'],
+				$pretty,
+				SupportedVersionsTable::DOC,
+			));
+
+			return;
+		}
 
 		self::assertTrue($php || Semver::satisfies($installed, '<=' . $row['newest']), sprintf(
 			'%s %s is newer than %s, the newest release of its %s line the library was checked against. Review the'

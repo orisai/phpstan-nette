@@ -11,16 +11,19 @@ that the library follows, and the procedure to check a new release.
 
 One row per line of a package: the lowest release the library supports and the newest release whose changes were
 reviewed against the library, with the day of that review. A line is the `major.minor` series that receives releases on
-its own. `composer.json` allows exactly these lines, each from its lowest supported release (`~3.1.4` for the 3.1 line),
-so a new minor is not installed until it is reviewed and added, while its patch releases are. CI installs the newest
-patch releases as a user does, not a lock of the checked ones: a patch release that breaks the library shows as a
-failing job or a user's report, and users are not held back from it meanwhile. A package the library does not require
-(the optional integrations) gets the same set through a `conflict` with every other release, as `require-dev` does not
-reach a user's install; nikic/php-parser is the exception, its runtime copy is the one the PHPStan phar bundles. PHP is
-checked per minor version: its patch releases are not reviewed, so its rows name the minor as the newest checked and the
-check compares the minor only; CI runs every checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6). `–` marks a PHP
-minor `composer.json` allows but no profile installs and nobody reviewed: running on it fails the check of the installed
-releases.
+its own. The support is bounded on the outside only: the lowest and the highest line of a package are checked, nothing
+below the lowest supported release or past the highest line is allowed, so a new minor is not installed until it is
+reviewed and added, while its patch releases are. A line between them is supported whether a profile installs it or not,
+as every combination of the packages cannot be checked; one nobody reviewed has `–` as the newest checked release and
+the day. A release left out between them (a row's lowest release above its `.0`, a line with no row) is refused for a
+reason, such as the Latte floors below. `composer.json` allows exactly the lines of the rows, each from its lowest
+supported release (`~3.1.4` for the 3.1 line). CI installs the newest patch releases as a user does, not a lock of the
+checked ones: a patch release that breaks the library shows as a failing job or a user's report, and users are not held
+back from it meanwhile. A package the library does not require (the optional integrations) gets the same set through a
+`conflict` with every other release, as `require-dev` does not reach a user's install; nikic/php-parser is the
+exception, its runtime copy is the one the PHPStan phar bundles. PHP is checked per minor version: its patch releases
+are not reviewed, so its rows name the minor as the newest checked and the check compares the minor only; CI runs every
+checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6).
 
 | Package | Line | Lowest supported | Newest checked | Checked on |
 |---|---|---|---|---|
@@ -42,6 +45,7 @@ releases.
 | `nette/application` | 3.2 | 3.2.0 | 3.2.13 | 2026-11-18 |
 | `nette/application` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |
 | `nette/component-model` | 3.0 | 3.0.3 | 3.0.3 | 2026-11-18 |
+| `nette/component-model` | 3.1 | 3.1.0 | – | – |
 | `nette/component-model` | 3.2 | 3.2.0 | 3.2.1 | 2026-11-18 |
 | `nette/component-model` | 4.0 | 4.0.1 | 4.0.2 | 2026-11-18 |
 | `nette/forms` | 3.1 | 3.1.15 | 3.1.15 | 2026-11-18 |
@@ -50,8 +54,10 @@ releases.
 | `nette/di` | 3.1 | 3.1.3 | 3.1.10 | 2026-11-18 |
 | `nette/di` | 3.2 | 3.2.0 | 3.2.9 | 2026-12-05 |
 | `nette/utils` | 3.2 | 3.2.0 | 3.2.10 | 2026-11-18 |
+| `nette/utils` | 4.0 | 4.0.0 | – | – |
 | `nette/utils` | 4.1 | 4.1.0 | 4.1.6 | 2026-11-18 |
 | `nette/schema` | 1.2 | 1.2.0 | 1.2.5 | 2026-11-18 |
+| `nette/schema` | 1.3 | 1.3.0 | – | – |
 | `nette/schema` | 1.4 | 1.4.0 | 1.4.0 | 2026-11-18 |
 | `nette/caching` | 3.1 | 3.1.4 | 3.1.4 | 2026-11-18 |
 | `nette/caching` | 3.2 | 3.2.2 | 3.2.3 | 2026-11-18 |
@@ -92,16 +98,17 @@ and the review day as `YYYY-MM-DD` or `–` (a checked release has a day, an unc
 `SupportedVersionsTest`, in the suite, cannot fail by a release alone. It fails when a constraint of `composer.json`
 is not the `~<lowest>` of each line of a required package, when a constraint of `require-dev` or of a profile
 (`tools/profiles/`) is no `~<line>.<patch>` of a line from its lowest release, when the `conflict` of an optional
-package does not refuse exactly the releases outside its lines, when the PHP range does not hold the PHP lines, when a
-line other than PHP's has no checked release, when lines of a package overlap, when a required package (PHP aside) has
+package does not refuse exactly the releases outside its lines, when the PHP range does not hold the PHP lines, when the
+lowest or the highest line of a package has no checked release, when lines of a package overlap, when a required package (PHP aside) has
 no row or a row no package, and when the configuration guard's Latte floors (`ShapeFamily::supports()`) differ from
 the `composer.json` constraint.
 
 `Releases\NewestReleasesTest`, apart from the suite (`make tests-releases [PROFILE=<name>]`, the `Newest releases`
 workflow on every push and on Mondays, which no status check requires), fails when an installed package belongs to no
-line of the table, to a line with no checked release, or is newer than the newest checked release of its line — a
-patch release included — and its message names the package, the installed release and the newest checked one. A red
-run lists them in its summary. A package a profile does not install is skipped.
+line of the table, to the highest line with no checked release, or is newer than the newest checked release of its
+checked line — a patch release included — and its message names the package, the installed release and the newest checked one. A red
+run lists them in its summary. A package a profile does not install is skipped; a release of an unchecked line between
+checked ones passes.
 
 The table is parsed rather than generated from a PHP constant: one source, readable where the procedure is, and a
 review ends with an edit of this page and of the constraints. This page is an input of the tests gates

@@ -13,6 +13,7 @@ use function array_map;
 use function array_merge;
 use function array_values;
 use function basename;
+use function count;
 use function end;
 use function explode;
 use function glob;
@@ -64,7 +65,7 @@ final class SupportedVersionsTest extends BaseTestCase
 		);
 	}
 
-	public function testRequiredConstraintsAreTheCheckedLines(): void
+	public function testRequiredConstraintsAreTheSupportedLines(): void
 	{
 		$composer = SupportedVersionsTable::composer();
 		foreach (SupportedVersionsTable::rows() as $package => $lines) {
@@ -72,9 +73,10 @@ final class SupportedVersionsTest extends BaseTestCase
 				continue;
 			}
 
-			foreach ($lines as $row) {
+			foreach ([$lines[0], $lines[count($lines) - 1]] as $row) {
 				self::assertNotSame(SupportedVersionsTable::UNCHECKED, $row['newest'], sprintf(
-					'%s %s: a line is added to the table and to composer.json once a release of it was checked.',
+					'%s %s: the lowest and the highest line need a checked release; only a line between them may be'
+					. ' unchecked.',
 					$package,
 					$row['line'],
 				));
