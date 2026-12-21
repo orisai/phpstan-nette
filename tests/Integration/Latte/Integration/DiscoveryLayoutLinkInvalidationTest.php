@@ -17,6 +17,7 @@ use function implode;
 use function preg_replace;
 use function rtrim;
 use function sort;
+use function sprintf;
 use function str_replace;
 use function strpos;
 use const PHP_BINARY;
@@ -135,9 +136,16 @@ PHP);
 				'run 3 must be the settled fixpoint: ' . $run3['diagnostics'],
 			);
 
-			// The presenter renders no view: no discovery opaques, no open view set, and the one view candidate that was
-			// chosen does not exist - the mayReachALayout() gate of DiscoveryRecords::forClass() must stop appending the layout record.
+			// The presenter's only view loses its template: no discovery opaques, no open view set, and the one view
+			// candidate that was chosen does not exist, so the request fails before a layout is reached - the
+			// mayReachALayout() gate of DiscoveryRecords::forClass() must stop appending the layout record.
 			FileSystem::delete($srcDir . '/templates/SpawnLayout/default.latte');
+			$missingView = sprintf(
+				"%s/SpawnLayoutPresenter.php:8:No template file found for LatteSpawnLayout\\SpawnLayoutPresenter::default (tried: %s, %s/templates/SpawnLayout.default.latte).\n",
+				$relSrc,
+				$viewRel,
+				$relSrc,
+			);
 
 			// Run 4: the pre-analysis build re-derives the presenter's facts ahead of this run's own
 			// parse and rewrites both template store files to empty content. The layout template's
@@ -146,7 +154,7 @@ PHP);
 			// sit inside the analysed paths here, and PHPStan re-analyses them on this run or the next
 			// one depending on whether the rewrite landed in the second it hashed them; they are left out.
 			$run4 = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir, $mappingLoader);
-			self::assertSame($run1['output'], $run4['output']);
+			self::assertSame($missingView, $run4['output']);
 			self::assertSame(
 				['SpawnLayoutPresenter.php', 'templates/@layout.latte'],
 				$run4['analysed'],
@@ -161,7 +169,7 @@ PHP);
 
 			// Run 5: the settled fixpoint.
 			$run5 = $this->spawn($projectRoot, $srcDir, $tmpDir, $storeDir, $mappingLoader);
-			self::assertSame($run1['output'], $run5['output']);
+			self::assertSame($missingView, $run5['output']);
 			self::assertSame(
 				[],
 				$run5['analysed'],
