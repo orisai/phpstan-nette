@@ -73,6 +73,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 			  form: Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
 			    name: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			  },
+			  ...<IComponent>,
 			}
 			OUTPUT,
 			self::dumpAtLine(85),

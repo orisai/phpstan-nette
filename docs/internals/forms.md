@@ -247,6 +247,9 @@ existence or absence.
 - Both narrow only where the shape is closed and reached directly (`$this[...]`, a handler's form parameter, a factory
   return, a value PHPStan types as a traced shape); otherwise the declared type stands (the union with the declared
   `IComponent` is `IComponent`).
+- A UI component's children are no shape: its `createComponent<Name>()` factories name some of them, while
+  `addComponent()`, an offset write, a subclass or a caller outside the class add others. `dumpComponent()` shows the
+  factories' components in an open shape, and its `getComponents()` keeps the declared type.
 - `getComponents(false, $class)` (component-model 3; on 4 any argument throws) yields the children the filter admits;
   `getComponents(true, …)` is left to Nette's typing.
 - Two containers of one class are two shapes in the union: `FormShapeType::isSuperTypeOf()` answers maybe for another

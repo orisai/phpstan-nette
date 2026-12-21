@@ -1431,7 +1431,7 @@ final class ContainerModel
 
 	/**
 	 * The full shape of a component expression for dumpComponent: a form's own, or a synthetic parent of the shapes of a
-	 * UI component's createComponent<Name>() factories.
+	 * UI component's createComponent<Name>() factories, open for the children added otherwise.
 	 *
 	 * @return FormShape|null null for anything else
 	 */
@@ -1483,7 +1483,7 @@ final class ContainerModel
 
 		$objectClassNames = $componentType->getObjectClassNames();
 
-		return new FormShape(
+		return (new FormShape(
 			$objectClassNames === [] ? null : $objectClassNames[0],
 			[],
 			$containers,
@@ -1494,7 +1494,7 @@ final class ContainerModel
 			[],
 			$componentTypes,
 			$componentTypePresence,
-		);
+		))->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED);
 	}
 
 	/**
