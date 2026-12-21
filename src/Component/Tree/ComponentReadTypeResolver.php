@@ -16,8 +16,10 @@ use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PHPStan\Analyser\Scope;
+use PHPStan\Type\ErrorType;
 use PHPStan\Type\ExpressionTypeResolverExtension;
 use PHPStan\Type\MixedType;
+use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
@@ -110,13 +112,27 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			return $this->dynamicRead($expr, $receiverType, $name, $scope);
 		}
 
-		[$tree, $certain] = $this->treeType(
+		[$tree, $certain, $unknownBranch] = $this->treeType(
 			$class === null || $prefix === null ? null : [$class->getName(), $prefix],
 			$receiverType,
 			$names,
 			$scope,
 		);
 		$nullable = $this->nullableRead($expr, $receiverType, $scope);
+		$narrowedByScope = $scope->hasExpressionType($expr)->yes();
+		if ($unknownBranch && !$narrowedByScope) {
+			$would = $scope->getType($expr);
+			if ($would instanceof ErrorType || $would instanceof NeverType) {
+				return null;
+			}
+
+			return self::withPresence(
+				TypeCombinator::union($would, new ObjectType(IComponent::class)),
+				$nullable,
+				$certain,
+			);
+		}
+
 		if ($tree === null) {
 			$read = $this->readOnNarrowedMixed($expr, $receiver, $scope);
 			if (!$nullable || $certain) {
@@ -129,7 +145,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		$would = $scope->getType($expr);
-		$narrowed = $this->narrowing->narrowedRead($would, $tree);
+		$narrowed = $this->narrowing->narrowedRead($would, $tree, !$narrowedByScope);
 		if ($narrowed === null) {
 			// Answered rather than declined: an extension after this one re-entering the scope would otherwise get this
 			// one's answer and stand aside, leaving a narrowing of the scope in place of the type.
@@ -223,7 +239,8 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 	/**
 	 * @param array{string, string}|null $fromThis
 	 * @param non-empty-list<string> $names
-	 * @return array{Type|null, bool}
+	 * @return array{Type|null, bool, bool} the classes (null when the tree knows none), whether the child is present on
+	 *   every path, whether a branch of the join gives a child of a class the tree does not know
 	 */
 	private function treeType(?array $fromThis, Type $receiverType, array $names, Scope $scope): array
 	{
@@ -242,12 +259,13 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		if ($asks === []) {
-			return [null, false];
+			return [null, false, false];
 		}
 
 		$types = [];
 		$known = true;
 		$certain = true;
+		$unknownBranch = false;
 		foreach ($asks as [$class, $path]) {
 			$answer = $this->children->childOf($class, $path);
 			if ($answer === null) {
@@ -268,10 +286,11 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 
 			$type = TypeCombinator::union(...$childTypes);
 			$known = $known && ReadNarrowing::knows($type);
+			$unknownBranch = $unknownBranch || ReadNarrowing::joinsUnknown($answer->getClasses());
 			$types[] = $type;
 		}
 
-		return [$known ? TypeCombinator::union(...$types) : null, $certain];
+		return [$known ? TypeCombinator::union(...$types) : null, $certain, $unknownBranch];
 	}
 
 	private function senderPath(string $variable, Scope $scope): ?string

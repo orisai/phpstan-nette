@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeSubclassC
 
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
+use Nette\ComponentModel\Container;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Controls\TextInput;
 use function PHPStan\dumpType;
@@ -54,6 +55,9 @@ abstract class MAbstractFactoryReadMixed extends Control
 	public function render(): void
 	{
 		dumpType($this['form']); // => Nette\Application\UI\Form|Nette\Forms\Controls\TextInput
+		if ($this['form'] instanceof Form) {
+			dumpType($this['form']); // => Nette\Application\UI\Form
+		}
 	}
 
 }
@@ -242,6 +246,108 @@ final class MAbstractFactoryReadUndeclaredPanel extends MAbstractFactoryReadUnde
 	protected function createComponentPanel(): MAbstractFactoryReadPanel
 	{
 		return new MAbstractFactoryReadPanel();
+	}
+
+}
+
+interface MAbstractFactoryReadUnknownFactory
+{
+
+	public function create(): IComponent;
+
+}
+
+abstract class MAbstractFactoryReadUnknown extends Control
+{
+
+	abstract protected function createComponentForm(): IComponent;
+
+	public function render(): void
+	{
+		dumpType($this['form']); // => Nette\ComponentModel\IComponent
+		dumpType($this->getComponent('form')); // => Nette\ComponentModel\IComponent
+		if ($this['form'] instanceof Form) {
+			dumpType($this['form']); // => Nette\Application\UI\Form
+		}
+	}
+
+}
+
+final class MAbstractFactoryReadUnknownForm extends MAbstractFactoryReadUnknown
+{
+
+	protected function createComponentForm(): IComponent
+	{
+		$form = new Form();
+		$form->addText('name');
+
+		return $form;
+	}
+
+}
+
+final class MAbstractFactoryReadUnknownFactored extends MAbstractFactoryReadUnknown
+{
+
+	private MAbstractFactoryReadUnknownFactory $factory;
+
+	public function __construct(MAbstractFactoryReadUnknownFactory $factory)
+	{
+		$this->factory = $factory;
+	}
+
+	protected function createComponentForm(): IComponent
+	{
+		return $this->factory->create();
+	}
+
+}
+
+interface MAbstractFactoryReadContainerFactory
+{
+
+	public function create(): Container;
+
+}
+
+abstract class MAbstractFactoryReadContainer extends Control
+{
+
+	abstract protected function createComponentForm(): IComponent;
+
+	public function render(): void
+	{
+		dumpType($this['form']); // => Nette\ComponentModel\Container
+	}
+
+}
+
+final class MAbstractFactoryReadContainerForm extends MAbstractFactoryReadContainer
+{
+
+	protected function createComponentForm(): IComponent
+	{
+		$form = new Form();
+		$form->addText('name');
+
+		return $form;
+	}
+
+}
+
+final class MAbstractFactoryReadContainerFactored extends MAbstractFactoryReadContainer
+{
+
+	private MAbstractFactoryReadContainerFactory $factory;
+
+	public function __construct(MAbstractFactoryReadContainerFactory $factory)
+	{
+		$this->factory = $factory;
+	}
+
+	protected function createComponentForm(): IComponent
+	{
+		return $this->factory->create();
 	}
 
 }

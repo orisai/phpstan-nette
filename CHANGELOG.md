@@ -185,7 +185,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   child of unknown class, the form of a class that is no container is what its `createComponent<Name>()` returns, a
   component read of a factory declaring another class beside the forms it returns (`@return Form|TextInput`, a native
   union, `static|Form`), or of an abstract owner's form some concrete subclass gives a component that is no form in a
-  closed project, is that class too, as the component tree answers, a form
+  closed project, is that class too, as the component tree answers (any component where that subclass's class is not
+  known), while a read narrowed by `instanceof` keeps the narrowing, a form
   kept in an array literal and read back by key, destructured or returned to a call destructuring it stays in sight, a
   value written by `setDefaults()`/`setValues()`/`setDefaultValue()`/`setValue()` that is no literal reads back as
   PHPStan's type of it (an array's int and list keys naming their controls, a key that is no literal writing every

@@ -102,7 +102,8 @@ by an interface or a trait), or of a name the class does not declare, is answere
 - closed: the join of the concrete subclasses' forms (`TracedFormShapes::computeAbstract()`; a subclass giving no form
   is an open branch of it), joined with every class the component tree proves beside it and related to none of its
   classes (`ReadNarrowing::widened()`): `Form{}|TextInput`. A class only the forms answer names (a
-  `@orisai-nette-form-adds` class) is kept. A missing field is certain only where every concrete subclass gives a form
+  `@orisai-nette-form-adds` class) is kept. A subclass whose factory gives a class the tree does not know makes the read
+  `IComponent`. A missing field is certain only where every concrete subclass gives a form
   lacking it.
 - Fixtures `DumpTypeSubclass{Open,Closed}/MAbstractFactoryRead.php` and `MAbstractFactoryFields.php` (all forms, a
   mixed family, an interface, a trait, no concrete subclass, a subclass's own form class, a name only a subclass

@@ -62,6 +62,9 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:69:form-written' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpType/MOutsideHandedNamesPossible.php:93:control-form-filled' => 'TextInput ->  maybe',
 		'Unit/Forms/Component/Fixtures/DumpTypePhp84/EventStoredFirstClassCallable.php:34:form-viaHandler' => 'TextInput ->  maybe',
+		// A read the scope narrowed by `instanceof`: the narrowing stands, the tree answers every branch of a join.
+		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:59:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
+		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:270:form' => 'Nette\\Application\\UI\\Form -> Nette\\ComponentModel\\IComponent happens',
 		// A row of a multiplier read by a literal name: phpstan-nette's mixed stays where the tree knows only IComponent.
 		'Unit/Forms/Inference/Fixtures/DynamicForm.php:411:items-5' => 'mixed -> Nette\\ComponentModel\\IComponent maybe',
 		// A child the reading method assigns itself (the `unset()` after a guard).
@@ -75,6 +78,15 @@ final class ComponentTreeParityTest extends BaseTestCase
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 		// A child possibly there already, added by a call on a parameter that may be the same object.
 		'Doubles/Component/DirectFactory/DirectFactoryControl.php:43:copy' => 'Nette\\ComponentModel\\IComponent -> Nette\\ComponentModel\\Container,Nette\\ComponentModel\\IComponent maybe',
+		// A read the scope narrowed by `instanceof` (also above).
+		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:59:form' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form,TextInput happens',
+		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:270:form' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form,Nette\\ComponentModel\\IComponent happens',
+		// A join of a closed project's subclasses with a branch of a class the tree does not know: the read is any component.
+		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:267:form' => 'Nette\\ComponentModel\\IComponent -> Nette\\Application\\UI\\Form,Nette\\ComponentModel\\IComponent happens',
+		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:268:form' => 'Nette\\ComponentModel\\IComponent -> Nette\\Application\\UI\\Form,Nette\\ComponentModel\\IComponent happens',
+		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:269:form' => 'Nette\\ComponentModel\\IComponent -> Nette\\Application\\UI\\Form,Nette\\ComponentModel\\IComponent happens',
+		// A join of a form and a container of a class the tree knows: the read is their common class.
+		'Unit/Forms/Component/Fixtures/DumpTypeSubclassClosed/MAbstractFactoryRead.php:320:form' => 'Nette\\ComponentModel\\Container -> Nette\\Application\\UI\\Form,Nette\\ComponentModel\\Container happens',
 		// Forms of a class and its subclass the factories of a closed project's subclasses return: the Forms join answers
 		// the common class, the tree each class.
 		'Unit/Forms/Component/Fixtures/RendererClosed/RendererClosedJoins.php:69:form' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form,~Unit\\Forms\\Component\\Fixtures\\RendererClosed\\RendererClosedOverridingForm happens',
@@ -154,7 +166,7 @@ final class ComponentTreeParityTest extends BaseTestCase
 		}
 
 		ksort($differences);
-		$expected = self::DIFFERENCES + ($projectType === 'closed' ? self::CLOSED_DIFFERENCES : []);
+		$expected = ($projectType === 'closed' ? self::CLOSED_DIFFERENCES : []) + self::DIFFERENCES;
 		ksort($expected);
 		self::assertSame($expected, $differences);
 	}

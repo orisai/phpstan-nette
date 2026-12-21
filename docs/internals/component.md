@@ -1085,7 +1085,12 @@ $this->getComponent('list', false); // SortedList (a factory child is never null
   narrow nothing). In a closed project it is the union of what the concrete subclasses' factories give, the forms
   keeping their shapes: the forms join with every class the tree proves beside it related to none of its classes
   (`ReadNarrowing::widened()`), e.g. `Form{}|TextInput`. A class the Forms answer names that the tree does not (a
-  `@orisai-nette-form-adds` tag's class) is kept. The Forms side is in [forms.md](forms.md).
+  `@orisai-nette-form-adds` tag's class) is kept. A join with a branch whose class the tree does not know (a subclass's
+  factory returning what an interface factory declares as `IComponent`) is any component: the tree answers
+  `IComponent` beside the known classes (`ReadNarrowing::joinsUnknown()`), so the read is `IComponent`, not the Forms
+  answer of the forms branches alone. The Forms side is in [forms.md](forms.md).
+- A read the scope narrowed (`instanceof`, `isset()`) keeps that narrowing: it is narrowed to the tree's classes but
+  never widened by a class of another branch.
 
 The tree also names the object a handler is appended to: `$this['grid']->onReload[] = [$this, 'refresh']` in a
 presenter is an append to the class the tree answers for the presenter's `grid`, so the grid's own trace runs

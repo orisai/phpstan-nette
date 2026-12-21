@@ -40,16 +40,29 @@ final class ReadNarrowing
 	}
 
 	/**
+	 * Whether a join of classes has a branch whose class the component model does not know (its own IComponent) beside
+	 * branches it knows: an area's answer standing for the known branches alone is narrower than the child.
+	 *
+	 * @param list<string> $classes
+	 */
+	public static function joinsUnknown(array $classes): bool
+	{
+		return count($classes) > 1 && in_array(IComponent::class, $classes, true);
+	}
+
+	/**
 	 * The read's type narrowed to the classes, its nullability kept.
 	 *
+	 * @param bool $widen whether a class the type relates to none of may be added, false for a type the scope narrowed
 	 * @return Type|null null when that narrows nothing
 	 */
-	public function narrowedRead(Type $would, Type $classes): ?Type
+	public function narrowedRead(Type $would, Type $classes, bool $widen = true): ?Type
 	{
 		$nullable = !$would instanceof MixedType && !$would->isNull()->no();
 		$narrowed = $this->narrowed(
 			$nullable ? TypeCombinator::removeNull($would) : $would,
 			TypeCombinator::removeNull($classes),
+			$widen,
 		);
 		if ($narrowed === null) {
 			return null;
@@ -63,7 +76,7 @@ final class ReadNarrowing
 	 *
 	 * @return Type|null null when that narrows nothing
 	 */
-	private function narrowed(Type $base, Type $tree): ?Type
+	private function narrowed(Type $base, Type $tree, bool $widen): ?Type
 	{
 		if ($base instanceof ErrorType || $base instanceof NeverType) {
 			return null;
@@ -71,7 +84,7 @@ final class ReadNarrowing
 
 		$plain = self::plain($base);
 		if ($tree->isSuperTypeOf($plain)->yes()) {
-			return self::widened($base, $plain, $tree);
+			return $widen ? self::widened($base, $plain, $tree) : null;
 		}
 
 		if ($plain->isSuperTypeOf($tree)->yes()) {
