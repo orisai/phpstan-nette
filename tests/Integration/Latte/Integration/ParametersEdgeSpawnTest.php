@@ -107,6 +107,15 @@ final class ParametersEdgeSpawnTest extends BaseTestCase
 		self::assertSame(['card.latte:2 variable.undefined Undefined variable: $o'], $this->analyse());
 	}
 
+	public function testASandbox(): void
+	{
+		$p = $this->project;
+		$p->write('src/page.latte', "{varType string \$o}\n{sandbox 'card.latte', y: 'a'}\n");
+		$p->write('src/card.latte', "{parameters string \$y}\n{\$o}\n{\$y}\n{block b}{\$y}{/block}\n");
+
+		self::assertSame(['card.latte:2 variable.undefined Undefined variable: $o'], $this->analyse());
+	}
+
 	public function testATemplateTypeDoesNotRestrict(): void
 	{
 		$p = $this->project;
@@ -123,6 +132,9 @@ final class ParametersEdgeSpawnTest extends BaseTestCase
 		$p->write('src/WidgetControl.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
 final class WidgetControl extends Nette\Application\UI\Control
 {
 
