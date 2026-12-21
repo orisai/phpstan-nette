@@ -238,7 +238,8 @@ A template handed to the grid by its path is checked as the grid's templates inc
   get `$item`, `$_form`, possibly `$items_detail_form`, and the variables of `setTemplateParameters()` chained on the
   returned object.
 - Every other variable is possibly defined: the grid's own template passes them, which is not modelled.
-- A file that does not exist is `orisai.nette.latte.templateMissing`; a path that is not a constant string
+- Hand the grid an absolute path (`__DIR__ . '/column.latte'`). A file that does not exist is
+  `orisai.nette.latte.templateMissing`; a relative path or one that is not a constant string
   `orisai.nette.latte.fileDiscoveryOpaque`.
 - `DataGrid::setTemplateFile()` and the tree view are not modelled. Do not register a template locator for the
   modelled calls.

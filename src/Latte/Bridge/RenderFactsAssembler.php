@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Bridge;
 use Closure as PhpClosure;
 use Latte\Engine as LatteEngine;
 use Nette\Application\UI\Presenter as UiPresenter;
+use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Latte\Bridge\Callers\GenericRenders;
 use OriPhpstan\Nette\Latte\Bridge\Callers\MethodCallIndex;
@@ -847,6 +848,18 @@ final class RenderFactsAssembler
 				$binding['call'],
 			));
 			foreach ($binding['paths'] as $path) {
+				if (!FileSystem::isAbsolute($path)) {
+					$opaques[] = [
+						'reason' => sprintf(
+							"the template path handed to %s() is relative, which the grid's templates resolve",
+							$binding['call'],
+						),
+						'line' => $binding['line'],
+					];
+
+					continue;
+				}
+
 				$exists = is_file($path);
 				$probes[] = ['path' => $path, 'kind' => DiscoveryFact::PROBE_FILE, 'result' => $exists];
 				$relative = $this->discoveryResolver->relativize($path);

@@ -154,6 +154,7 @@ final class GridPresenter extends \Vendorlike\GridPresenter
 		$grid->addColumnText('a', 'A')->setTemplate(__DIR__ . '/missing.latte');
 		$grid->addColumnText('b', 'B')->setTemplate($this->file);
 		$grid->addColumnText('c', 'C')->setTemplate('OUTSIDE');
+		$grid->addColumnText('d', 'D')->setTemplate('relative.latte');
 
 		return $grid;
 	}
@@ -170,6 +171,9 @@ PHP));
 					. ' exist. | Handed to ' . $column . '::setTemplate().',
 				'GridPresenter.php:3 :: orisai.nette.latte.fileDiscoveryOpaque :: Template file discovery is opaque. | the'
 					. ' template path handed to ' . $column . '::setTemplate() is not a constant string.',
+				'GridPresenter.php:3 :: orisai.nette.latte.fileDiscoveryOpaque :: Template file discovery is opaque. | the'
+					. ' template path handed to ' . $column . '::setTemplate() is relative, which the grid\'s templates'
+					. ' resolve.',
 			]),
 			$this->errors(),
 		);

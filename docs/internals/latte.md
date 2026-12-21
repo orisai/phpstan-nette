@@ -1278,8 +1278,8 @@ include sites, not rendered by a renderer.
 - `TemplateEffects` records each call of a modelled method (resolved to its declaring class) with the receiver's
   classes, which decide the site kinds (an action, a concrete column, either for `Column`), the path's constant strings
   and the variables handed with it, `setTemplateParameters()` on the returned object included.
-- `RenderFactsAssembler::withBindings()` keeps first-party calls: a path that is not a constant string is opaque, a
-  missing file `templateMissing`, an existing one a store record of kind `binding` whose payload lists, per include
+- `RenderFactsAssembler::withBindings()` keeps first-party calls: a path that is not a constant string is opaque, as is
+  a relative one (Latte resolves it against the including vendor template), a missing file `templateMissing`, an existing one a store record of kind `binding` whose payload lists, per include
   site, the vendor template, the site's raw target and the variables it provides, typed when written.
 - `DiscoveryStore::recordsForTemplate()` leaves binding records out — the class is no renderer of the template for
   pairing, factory variables or forms; `bindingsForTemplate()` gives them to the edge index, the neighbourhood digest
