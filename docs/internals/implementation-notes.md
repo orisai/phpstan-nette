@@ -106,10 +106,8 @@ binds. Read the topic docs listed in [README.md](README.md) first; these notes o
 - `RegistrationIndex` folds the config's declared `%paths%`, not PHPStan's CLI-narrowed `%analysedPaths%`: a single-file
   or IDE run must still fold the whole project's registrations. The class is not final because `enumerateUniverse()` is
   the seam a test uses to drive the fold in an explicit order (`FileFinder` always sorts). (`RegistrationIndex`)
-- Known limitations of the syntactic fold: a pass-through edge is keyed by the class the `$this->callee(...)` call
-  textually sits in, so an inherited callee declared in a parent is keyed to the child (the collector keys by the
-  reflected declaring class); trait-use adaptations (`as`/`insteadof`) are not captured, so an aliased trait method is
-  re-keyed verbatim. (`RegistrationIndex`)
+- A known limitation of the syntactic fold: trait-use adaptations (`as`/`insteadof`) are not captured, so an aliased
+  trait method is re-keyed verbatim. (`RegistrationIndex`)
 
 ## Forms\Inference
 

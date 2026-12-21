@@ -795,6 +795,33 @@ the access directly (`via`: the receiver of an `add*` call or the target of an o
   re-analyses the readers (`ExternalMutationInvalidationTest`). A nested container mutated from outside
   (`$ctrl['form']['address']->addText()`) is keyed to the container's name and not folded.
 
+### The registration index
+
+`Forms\Index` reads the mutation sites from the syntax alone, scope-free, so the index is complete before any file is
+analysed.
+
+- **Per file**, `FileFactIndex::factsFor()` keeps the facts `RegistrationRecognizer` reads from every class, trait and
+  function of the file, as a store entry keyed by the file's content hash and the parser's PHP version
+  (`configIdentity()`); a file that does not parse gives none. The fact kinds (`RegistrationFact`):
+  - `componentMutation`: a tree-mutating call or offset write in a method or its closures on a literal component access
+    ([the mutation surface](latte-forms.md#the-mutation-surface)), with the mutating class and method, the owner as the
+    syntax names it (`self` for `$this['x']`, `component` for `$this['ctrl']['x']`, `unknown`), the mutated name (`*`
+    where a getter hop names none), `via` and, for a hand-over, the callee key it depends on;
+  - `paramMutation`: a parameter a method or a function mutates itself or hands on to another callee, keyed by the
+    method name and the argument position (`RegistrationFact::calleeKey()`), not the class;
+  - `traitUse`: a class or trait using a trait.
+- **The fold**, `RegistrationIndex`, reads the facts of every file of the declared `paths` in sorted order and answers
+  the same in any order: a trait's sites belong to every class using it, transitively, never to the trait; a hand-over
+  site stays only where some callee of its key mutates the parameter, directly or by handing it on (closed over the
+  hand-overs, bounded by their count); the sites of one name are deduplicated per file and fact and sorted.
+  `componentMutationSites()` answers a name's sites with the `*` ones, `fingerprint()` the hash of a `mut:<name>` key's
+  contributors (`sha1('')` for none).
+- **Kept** in the shape store under a manifest of every file's content hash and the facts' configuration identity
+  (`FormShapeCache::rememberRegistrationIndex()`, one process folds under a lock), built by the main process once per
+  run ([PHPStan's result cache](#phpstans-result-cache), "The registration facts").
+- `RegistrationRecognizer` also serves `ContainerModel` the syntax of a factory: `returnedVariableNames()` and
+  `eventReceiverRoot()`, the variable a button's `onClick` receiver hangs off.
+
 ## A factory declaring classes beside its forms
 
 The forms trace answers the forms a `createComponent<Name>()` body returns and drops what else it returns, while the
