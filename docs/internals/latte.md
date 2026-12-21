@@ -1612,7 +1612,8 @@ answers' files into the render's alternatives; answers differing in anything but
 combinations, ask once with those arguments unknown, and one combination not located leaves the call not located.
 A constant string is a literal, `__DIR__`, a concatenation or interpolation of constant strings, a choice of them, or
 what the typer reads as a constant string type; PHPStan types a class constant initialized from `__DIR__` as a
-non-constant string, so it is not one. The added variables replace the call's parameters of their names. The calls
+non-constant string, so it is not one. The added variables replace the call's parameters of their names and are
+defined also where the call's parameters are open. The calls
 an answer names on the returned object (`ReturnedObjectCalls`) add their parameters to the same render, as the library
 renders the file after the method set it up: on the object chained to the call (one such call; a second chained one
 opens the set), and on a local the call's statement assigns, where every other occurrence of the local is the receiver

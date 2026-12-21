@@ -98,7 +98,7 @@ use function substr;
  * The effects of one statement on the template objects of the Latte domain, for the class a body is composed for,
  * each object named by where it comes from (the own template, a createTemplate() override's, a local's, in place).
  *
- * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'adopt', identity: string, from: list<string>}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument?: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
+ * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'adopt', identity: string, from: list<string>}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument?: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, added?: list<array{string, Type, bool}>, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
  * @phpstan-import-type Creation from TemplateRegistry
  */
 final class TemplateEffects
@@ -728,13 +728,14 @@ final class TemplateEffects
 				$params = null;
 			}
 
-			if ($params !== null) {
-				$added = [];
-				foreach ($answer->getAddedVariables() as $name => $type) {
-					$added[] = [$name, $type, false];
-				}
+			$added = [];
+			foreach ($answer->getAddedVariables() as $name => $type) {
+				$added[] = [$name, $type, false];
+			}
 
+			if ($params !== null) {
 				$params = self::withParameters($params, $added, false);
+				$added = [];
 			}
 
 			$path = TemplateFiles::encode($targets);
@@ -749,6 +750,7 @@ final class TemplateEffects
 				'hasFile' => true,
 				'path' => $path,
 				'params' => $params,
+				'added' => $added,
 			];
 		}
 
@@ -1654,7 +1656,7 @@ final class TemplateEffects
 
 	/**
 	 * @param list<string> $readSet
-	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, argument?: Expr|null}|null
+	 * @return array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, added?: list<array{string, Type, bool}>, argument?: Expr|null}|null
 	 */
 	private function render(Expr $expr, Frame $frame, PathState $state, array &$readSet): ?array
 	{

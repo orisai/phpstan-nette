@@ -382,7 +382,6 @@ PHP);
 					. GridTemplateLocator::class . ' for Vendorlike\\Grid\\DataGrid::setItemsDetail() could not locate the template of the call.',
 				'grid/chained.latte:1 property.nonObject Cannot access property $x on int.',
 				'grid/chained.latte:1 variable.undefined Undefined variable: $unset',
-				'grid/escaping.latte:1 variable.undefined Variable $item might not be defined. | Its renderer GridSetup passes template variables in an array it does not spell out in GridSetup::escaping(), so the variables of this template are not known completely.',
 				'grid/escaping.latte:1 variable.undefined Variable $unset might not be defined. | Its renderer GridSetup passes template variables in an array it does not spell out in GridSetup::escaping(), so the variables of this template are not known completely.',
 				'grid/held.latte:1 property.nonObject Cannot access property $x on int.',
 				'grid/held.latte:1 variable.undefined Undefined variable: $unset',
@@ -390,6 +389,51 @@ PHP);
 				'grid/main.latte:1 property.notFound Access to an undefined property Vendorlike\\Grid\\DataGrid::$x.',
 				'grid/main.latte:1 variable.undefined Undefined variable: $unset',
 				'grid/opened.latte:1 variable.undefined Variable $unset might not be defined. | Its renderer GridSetup passes template variables in an array it does not spell out in GridSetup::opened(), so the variables of this template are not known completely.',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testAVariableTheLocatorAddsIsDefinedWhateverTheCallsOwnParameters(): void
+	{
+		$this->project->write('src/added/Mailing.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Mailing
+{
+
+	private Vendorlike\Mail\Postman $mails;
+
+	public function __construct(Vendorlike\Mail\Postman $mails)
+	{
+		$this->mails = $mails;
+	}
+
+	/**
+	 * @param array<string, mixed> $params
+	 */
+	public function open(array $params): string
+	{
+		return $this->mails->createMessage('open', $params);
+	}
+
+	public function spelled(): string
+	{
+		return $this->mails->createMessage('spelled', ['count' => 1]);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/added/mail/open.latte', "{\$brand->x}{\$unset}\n");
+		$this->project->write('src/added/mail/spelled.latte', "{\$brand->x}{\$count}{\$unset}\n");
+
+		self::assertSame(
+			[
+				'added/mail/open.latte:1 property.nonObject Cannot access property $x on string.',
+				'added/mail/open.latte:1 variable.undefined Variable $unset might not be defined. | Its renderer Mailing passes template variables in an array it does not spell out in Mailing::open(), so the variables of this template are not known completely.',
+				'added/mail/spelled.latte:1 property.nonObject Cannot access property $x on string.',
+				'added/mail/spelled.latte:1 variable.undefined Undefined variable: $unset',
 			],
 			$this->analyse(),
 		);

@@ -452,8 +452,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `orisai.nette.latte.templatePropertyFactoryTypeError` on nette/application before 3.2.7 (it throws a `TypeError`) and
   is skipped since (the property must then be assigned like any other)
 - Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services telling the tracer which template a library call
-  renders, with a missing located file reported, the variables the library adds typed and the parameters later calls
-  on the returned object add
+  renders, with a missing located file reported, the variables the library adds typed and defined whatever the call
+  passes, and the parameters later calls on the returned object add
 - Latte: debugging functions `dumpLatteIncluders()`, `dumpLatteVarOrigin()`, `dumpLatteCustoms()`,
   `dumpLatteRenderFacts()`, `dumpLattePairing()`, `dumpLatteDiscovery()`
 - Latte: fixes of any rule aimed at template code are dropped, and variables Latte binds by itself are hidden from

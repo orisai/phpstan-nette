@@ -39,6 +39,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use function array_key_exists;
+use function array_merge;
 use function array_keys;
 use function array_values;
 use function assert;
@@ -578,19 +579,20 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 						CallableFact::OPEN_PARAMETERS,
 						$frame->label(),
 					);
-				} else {
-					assert(is_array($params));
-					foreach ($params as [$name, $type, $maybe]) {
-						$registry = self::withAssigned(
-							$domain,
-							$identity,
-							$registry,
-							$name,
-							$type,
-							false,
-							$maybe === true ? $frame->label() : null,
-						);
-					}
+				}
+
+				$added = $effect['added'] ?? [];
+				assert(is_array($params ?? []) && is_array($added));
+				foreach (array_merge($params ?? [], $added) as [$name, $type, $maybe]) {
+					$registry = self::withAssigned(
+						$domain,
+						$identity,
+						$registry,
+						$name,
+						$type,
+						false,
+						$maybe === true ? $frame->label() : null,
+					);
 				}
 
 				$domain = $domain->withRegistry($identity, $registry);
@@ -955,12 +957,10 @@ final class LatteTraceHooks implements TraceHooks, PositionEffects
 					'literalPath' => is_string($path) && !TemplateFiles::isAlternatives($path) ? $path : null,
 					'site' => $site,
 				];
-				$params = $effect['params'];
-				if (!is_array($params)) {
-					return $domain;
-				}
-
-				foreach ($params as [$name, $type, $maybe]) {
+				$params = $effect['params'] ?? [];
+				$added = $effect['added'] ?? [];
+				assert(is_array($params) && is_array($added));
+				foreach (array_merge($params, $added) as [$name, $type, $maybe]) {
 					$this->anywhereSites[self::anywhereKey(TemplateRegistry::VARIABLE, $name)][$siteKey] = $site;
 					$registry = self::withAssigned(
 						$domain,

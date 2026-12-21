@@ -267,7 +267,8 @@ final class MailTemplateLocator implements TemplateLocator
   `null` for any other value. An argument that may be one of several (`$admin ? 'welcome-admin' : 'welcome'`) asks
   `locate()` once per string.
 - Variables the library adds to every render go to the fourth argument, by name with their type
-  (`['grid' => new ObjectType(DataGrid::class)]`).
+  (`['grid' => new ObjectType(DataGrid::class)]`). They are defined in the template whatever parameters the call
+  passes.
 - When the call returns an object whose methods add template parameters later
   (`$grid->setItemsDetail($file)->setTemplateParameters([...])`), name the methods in the fifth argument with the
   position of their parameters argument (`['setTemplateParameters' => 0]`). Their calls count where the returned object
