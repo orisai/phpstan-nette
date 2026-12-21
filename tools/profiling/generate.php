@@ -453,7 +453,7 @@ for ($i = 0; $i < $F; $i++) {
 	$inputs = $b === 4 ? '' : implode("\n\t", array_map(fn ($n) => "<div>{label $n /}{input $n}</div>", $names));
 	$tpl = $b === 2
 		? "{form form}\n\t{input id}\n\t{formContainer section}\n\t\t" . str_replace(["{label ", "{input "], ["{label ", "{input "], $inputs) . "\n\t{/formContainer}\n\t{input save}\n{/form}\n"
-		: "{form form, class: 'ajax'}\n\t<ul n:if=\"\$form->hasErrors()\"><li n:foreach=\"\$form->errors as \$error\">{\$error}</li></ul>\n\t$inputs\n\t" . ($b === 4 ? "{input title$i}\n\t{foreach \$form['rows']->getContainers() as \$id => \$row}{formContainer rows-\$id}{input remove}{/formContainer}{/foreach}\n\t{input rows-add}\n\t" : '') . "{input " . ($b === 3 ? 'send' : 'save') . "}\n{/form}\n";
+		: "{form form, class: 'ajax'}\n\t<ul n:if=\"\$form->hasErrors()\"><li n:foreach=\"\$form->errors as \$error\">{\$error}</li></ul>\n\t$inputs\n\t" . ($b === 4 ? "{input title$i}\n\t{foreach \$form['rows']->getContainers() as \$id => \$row}{formContainer rows-{\$id}}{input remove}{/formContainer}{/foreach}\n\t{input rows-add}\n\t" : '') . "{input " . ($b === 3 ? 'send' : 'save') . "}\n{/form}\n";
 	w("$a/Control/Forms/templates/form{$i}Control.latte", $tpl);
 	$formFieldsOf[$i] = $names;
 }
