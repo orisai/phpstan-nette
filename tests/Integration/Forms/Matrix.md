@@ -96,7 +96,7 @@ below appears as each input's second generic parameter; see the fixture for the 
 | X02 | 3-level nested addContainer + leaf addInteger | Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{a: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{b: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{c: int\|string\|null}}} |
 | X03 | addDynamic('d', fn(FormContainer $c) => $c->addText('a')) | Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{d: array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}>} |
 | X04 | addContainer('c') in if; $c->addText('a') | Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{c?: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{a: string}} |
-| X05 | addDynamic('d', $factory) where $factory is a variable (non-enumerable) | Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{d: array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{}>, …+unknown(non_enumerable_closure)} |
+| X05 | addDynamic('d', $factory) where $factory is a variable (non-enumerable) | Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int\|string, Nette\Forms\Container{...<IComponent>}>>} |
 
 ## Group 7 — removal (receiver AF, top-level)
 | ID | ops | Expected describe() |

@@ -542,7 +542,7 @@ final class FormPairingTest extends FormShapeTestCase
 
 	public function testAnyUnknownReasonWhatsoeverOpensTheShape(): void
 	{
-		foreach ([UnknownReason::UNFOLLOWED_CALL, UnknownReason::EXTENSION_METHOD, UnknownReason::VENDOR_MAGIC_CALL] as $reason) {
+		foreach ([UnknownReason::UNFOLLOWED_CALL, UnknownReason::EXTENSION_METHOD, UnknownReason::CYCLE] as $reason) {
 			$form = new ResolvedForm(
 				ClosedRenderer::class,
 				'form',
@@ -937,8 +937,6 @@ final class FormPairingTest extends FormShapeTestCase
 			UnknownReason::DYNAMIC_NAME,
 			UnknownReason::UNFOLLOWED_CALL,
 			UnknownReason::EXTENSION_METHOD,
-			UnknownReason::VENDOR_MAGIC_CALL,
-			UnknownReason::NON_ENUMERABLE_CLOSURE,
 		];
 		foreach ($kept as $reason) {
 			$form = self::formWithReason($reason);

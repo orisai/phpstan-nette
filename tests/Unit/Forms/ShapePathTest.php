@@ -337,7 +337,7 @@ final class ShapePathTest extends BaseTestCase
 		self::assertTrue(ShapePath::hasDefinitePath($shape, ['rep', 'nope', 'x']));
 		self::assertFalse(ShapePath::hasDefinitePath($shape, ['rep', 'nope', 'y']));
 
-		$openOwn = self::shapeWithSlot('addNode')->withUnknownReason(UnknownReason::CONTAINER_REFERENCE);
+		$openOwn = self::shapeWithSlot('addNode')->withUnknownReason(UnknownReason::UNFOLLOWED_CALL);
 		$open = new FormShape(
 			self::CLASS_NAME,
 			[],

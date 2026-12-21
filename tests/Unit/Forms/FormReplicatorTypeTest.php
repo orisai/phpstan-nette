@@ -180,7 +180,7 @@ final class FormReplicatorTypeTest extends PHPStanTestCase
 	{
 		$type = $this->type(
 			$this->ownShapeWithComponentType('addNode', CustomSendButton::class)
-				->withUnknownReason(UnknownReason::CONTAINER_REFERENCE),
+				->withUnknownReason(UnknownReason::UNFOLLOWED_CALL),
 		);
 
 		$degraded = $type->getOffsetValueType(new ConstantStringType('nope'));

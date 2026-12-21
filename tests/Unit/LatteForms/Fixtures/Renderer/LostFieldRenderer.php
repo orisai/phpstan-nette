@@ -2,11 +2,9 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\LatteForms\Fixtures\Renderer;
 
-// A removal the walk cannot attribute to a name: the one build step that can make a component the
-// shape DOES list mean something else at runtime, because what it takes away can be added back as
-// anything. UnknownReason::UNKNOWN_REMOVAL is how the Forms analyser records it, and the identity
-// gate declines on it - unlike a dynamic ADD, which can never rebind a name (addComponent throws on
-// a duplicate).
+// A removal of a name the trace cannot read: what it takes away can be added back as anything, so a
+// component the shape lists may be something else at runtime - unlike a dynamic add, which can never
+// rebind a name (addComponent throws on a duplicate).
 final class LostFieldRenderer
 {
 
