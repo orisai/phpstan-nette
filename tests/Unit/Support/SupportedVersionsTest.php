@@ -121,7 +121,9 @@ final class SupportedVersionsTest extends BaseTestCase
 	{
 		$rows = SupportedVersionsTable::rows();
 		$sources = ['composer.json' => SupportedVersionsTable::composer()];
-		foreach (glob(SupportedVersionsTable::root() . '/tools/profiles/*.json') ?: [] as $file) {
+		$profiles = glob(SupportedVersionsTable::root() . '/tools/profiles/*.json');
+		self::assertNotFalse($profiles);
+		foreach ($profiles as $file) {
 			$name = 'tools/profiles/' . basename($file);
 			$sources[$name] = SupportedVersionsTable::composer($name);
 		}
