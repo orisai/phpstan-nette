@@ -174,6 +174,11 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   template and model-typed site arguments are new to both. Dependencies: `"ublaboo/datagrid": "^6.10.0 || ^7.0.0"`
   needs no profile of its own: 7 requires nette/application 3.2 and PHP 8.1 (8.2 from 7.1), so `lowest`, `php74` and
   `latte2` resolve 6 and the others 7; both majors' templates compile on Latte 2.11, 3.0 and 3.1.
+- **A template beside a call the locator cannot locate is checked as rendered with no variables** — a class whose
+  only located call is not located (the locator returns `null`, throws or fails validation) gets
+  `fileDiscoveryOpaque`, while a `mail/x.latte` it may render, which nothing else renders, reports
+  `Undefined variable: $count` as certain although the call passes `count`; such a template should be open or an
+  orphan — start at `RenderFactsAssembler::withLocated()` and the context the template gets without a renderer.
 - **A render whose path is unknown counts for nothing beside a known render of the same template** (a wrong certain
   answer) — `KnownRenderer::show()` renders `t/shared.latte` with `['a' => 1]`, `OpenRenderer::show()` renders
   `$this->file` (a path from a property, unknown) with `['a' => 1, 'b' => 2]`; `{$b}` in `t/shared.latte` is the
