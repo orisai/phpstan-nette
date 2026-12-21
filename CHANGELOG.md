@@ -356,7 +356,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   and `$this` access to the compiled class reported
 - Latte: `{templateType}`, `{varType}`, `{parameters}` and typed `{define}` declarations type a template, with checks
   of their consistency (`latte.templateTypeRequired`, `latte.allowNarrowingOverride`,
-  `latte.reportWrongPhpDocTypeInVarType`, `latte.reportAnyTypeWideningInVarType`)
+  `latte.reportWrongPhpDocTypeInVarType`, `latte.reportAnyTypeWideningInVarType`); the main body of a template
+  declaring `{parameters}`, and a layout it extends, see only the parameters, as Latte extracts nothing else, its blocks
+  every variable it is given (only the parameters under its own `{layout}`, possibly under a presenter's layout)
 - Latte: `{include}`, `{extends}`, `{layout}`, `{import}` and `{embed}` pass types between templates and are checked
   against what the target declares (`{include block from 'file'}` against the file's declarations and the block's
   parameters, the block looked up in the file), a target outside the analysed paths (a shared layout, a vendor template) read for

@@ -169,7 +169,16 @@ factory's (*The template factory's variables*); every other variable is undefine
 - **`{var $x = expr}` / `{var T $x = expr}`** compiles to `$x = expr;`; the typed form checks `expr` against `T` and
   narrows `$x` to `T`.
 - **`{parameters T $a = default, ...}`**: the extraction becomes a typed parameter list with defaults, checked like a
-  function signature.
+  function signature. It replaces the extraction of every variable on both Latte lines (`$a = $this->params['a'] ??
+  …`), so the main body of such a template sees the parameters only, from every edge and every render: each
+  `latteMain_ctx` clone takes its context restricted to them (`TemplateContext::restrictedTo()`), known completely. A
+  block still extracts `$this->params`, every variable the template was given, except where the template extends a
+  layout: Latte then sets `$this->params` to what the head extracted, so the blocks get the parameters only under the
+  template's own static `{layout}`/`{extends}`, the other variables possibly where a presenter's layout extends it
+  (`DeclarationInjector::layoutBlockParams()`), and the layout gets the parameters and the top-level locals
+  (`EdgeScope::includerContext()`). An include, import, embed or sandbox inside such a template passes `$this->params`,
+  so its edges keep the whole context. `{templateType}` declares types only: Latte extracts every variable, so it
+  restricts nothing. Pinned at runtime by `ParametersEdgeSpawnTest`'s cases per edge kind, on both lines.
 - **`{default $x = expr}`** / **`{default T $x = expr}`** becomes `$x ??= expr;`; the typed form checks like `{var}`
   (one divergence from runtime under *Known limitations*).
 
@@ -1755,8 +1764,9 @@ layout edge, the records of every template above it (the template the engine ren
   opening (sorted by renderer and label) is the reason the set is not complete.
 
 **Into the contexts** (`ContextResolver::overlayRendererVars()`). The weakest layer, after the factory's: an include
-argument, a declaration, an includer's variable and a factory variable win. A template declaring `{templateType}` or
-`{parameters}` states its whole variable set and gets nothing. Only names the template can read are added
+argument, a declaration, an includer's variable and a factory variable win. A template declaring `{templateType}` states its
+whole variable set and gets nothing; one declaring `{parameters}` gets them for its blocks and the templates it
+includes, its main body takes the parameters only. Only names the template can read are added
 (`MentionedVariables`: every `$name` its source and the sources it includes, embeds, imports or extends spell,
 transitively; a variable variable, `${…}`, `get_defined_vars()`, `extract()` or `compact()` means any name). An include
 edge drops what the includer's renderers assign (`renderer:php` provenance) unless the site passes it: the target
@@ -2397,6 +2407,9 @@ properties*); otherwise the gap stays.
 - **A file reached from PHP and via layout stays ambiguous.** A discovery edge carries no variables while a layout edge
   carries the child's finished main scope, so a template both rendered directly and reached as a layout analyses
   under the union of a variable-less context and variable-carrying ones.
+- **A layout above a template declaring `{parameters}` still joins its renderers' variables.** The edge from the
+  template gives the layout the parameters and the top-level locals only, but the variables the renderers assign reach
+  the layout through its own join (`RendererVariables`), so a layout reading one misses the finding.
 - **A `{templateType}` on an include-only file is never compared with its includers' template class.** Its variable
   contract is checked on every edge, but `templateTypeMismatch` compares with the verdicts of the renderers the store
   links to the file, and a partial no renderer renders has none.

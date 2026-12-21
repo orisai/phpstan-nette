@@ -148,7 +148,10 @@ public function actionDetail(int $id): void
 - A PHP file outside classes (a script) is a renderer when it calls a [template locator](#template-locators), creates
   an engine or a template: its top level and each function it does not call are ways of their own. A file it includes
   is not followed.
-- A template declaring `{templateType}` or `{parameters}` keeps its declared variables only. A renderer whose template
+- A template declaring `{parameters}` has only the parameters in its main body, however it is rendered or included,
+  and so has a layout it extends; its blocks get every variable the template is given, only the parameters where the
+  template extends a layout. A template declaring `{templateType}` gets its class's variables instead of the ones its
+  renderers assign; an include still passes it the includer's. A renderer whose template
   class is your own class declares its variables there: every public property (the factory's variables included) is
   a variable, assigned or not; a property no render assigns is reported at the render
   ([typed template properties](#typed-template-properties)).
