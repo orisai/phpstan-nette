@@ -37,6 +37,11 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   joins a `FieldRecord` the other branch lacks with `withRendererUnsetJoined()`; the other facets of such a record
   (disabled, nullable, written values) keep the one side's answer — check whether a facet set on one branch of a lazily
   created record reads as certain, start at `FormsTraceState::joinedWith()`.
+- **A replicator's `$containerClass` written outside the traced code is not seen** — the row class is the one the
+  trace saw written (or the declared `class-string<X>`), as a `setFactory()` outside it is not seen either; a write
+  from another method before the rows are created (`$form['rows']->containerClass = Other::class`) gives rows of
+  another class than the shape says — decide whether such a write opens the row class to the declared one, start from
+  `ReplicatorRowClass::ofReplicator()` and the outside adds (`ComponentAdds`).
 - **A button reads back what it is written** — `Button` has no `setValue()` of its own, so `BaseControl::setValue()`
   keeps any value (`setDefaults()` writes buttons too), while its read type `string|null` has no bound and its write
   is not checked (`StubClassTagsRuntimeParityTest`); decide whether a button's read type gets a bound or its writes a
