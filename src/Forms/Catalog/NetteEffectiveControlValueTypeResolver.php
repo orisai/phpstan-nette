@@ -51,7 +51,7 @@ final class NetteEffectiveControlValueTypeResolver
 			$concrete = $this->concreteClassName($controlType, $base);
 			$valueType = $this->annotationReader->readTypeForClass($concrete);
 			if ($valueType === null) {
-				break; // @codeCoverageIgnore every ladder base carries a read-type tag in the shipped stub
+				break;
 			}
 
 			return new ControlValueResolution(

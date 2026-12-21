@@ -21,14 +21,14 @@ abstract class TextBase
 }
 
 /**
- * @orisai-nette-form-read-type string
+ * @orisai-nette-form-read-type string of mixed
  */
 class TextInput
 {
 }
 
 /**
- * @orisai-nette-form-read-type string
+ * @orisai-nette-form-read-type string of mixed
  */
 class TextArea
 {
@@ -51,7 +51,7 @@ class Checkbox
 }
 
 /**
- * @orisai-nette-form-read-type string|null
+ * @orisai-nette-form-read-type string|null of mixed
  */
 class HiddenField
 {
@@ -67,7 +67,7 @@ class HiddenField
 }
 
 /**
- * @orisai-nette-form-read-type int|string|null
+ * @orisai-nette-form-read-type int|string|null of int|string|null
  * @orisai-nette-form-choice single int|string
  * @property array<int|string, mixed> $items
  * @property-read mixed $selectedItem
@@ -78,7 +78,7 @@ abstract class ChoiceControl
 }
 
 /**
- * @orisai-nette-form-read-type list<int|string>
+ * @orisai-nette-form-read-type list<int|string> of list<int|string>
  * @orisai-nette-form-choice multi int|string
  * @property array<int|string, mixed> $items
  * @property-read array<int|string, mixed> $selectedItems
