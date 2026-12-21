@@ -1067,6 +1067,11 @@ guards it. Findings depending only on the context (a rule callback, `onError`, `
 - a scalar or `Stringable` a text control keeps beyond its read type (`5` into `addText()`, `1` into `addFloat()`) is
   `writeWiderThanRead` (possibly, where only some values are). It is reported where written even when harmless then:
   the finding points at what widens the type, a sign the field lacks validation;
+- a control whose class declares `@orisai-nette-form-write-type`, its own or inherited, a custom control or a subclass
+  of a built-in one, is checked against that type instead of the kind's (`ControlValueResolution::getWriteSpec()`):
+  the class states what `setValue()` keeps, so the read-back check does not apply; a choice control keeps the item
+  check, which Nette makes whatever type the class accepts. The modifiers still follow the kind (`setNullable()` of a
+  text control, `checkDefaultValue(false)` of a choice);
 - the choice check follows the items the analysis knows: items not all constant (`['a' => 'A'] + $dynamic`) are not
   checked; `checkDefaultValue(false)`, on all or some paths, turns the check off as Nette does;
 - `setDefaults()`/`setValues()` are checked by PHPStan's type of the argument wherever called, as if the parameter

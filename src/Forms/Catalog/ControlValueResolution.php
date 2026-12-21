@@ -33,6 +33,8 @@ final class ControlValueResolution
 
 	private ?Type $unvalidatedExtra = null;
 
+	private ?string $writeType = null;
+
 	public function __construct(
 		string $kind,
 		?Type $valueType,
@@ -155,9 +157,31 @@ final class ControlValueResolution
 		return $this->omission;
 	}
 
+	public function withWriteType(string $writeType): self
+	{
+		$copy = clone $this;
+		$copy->writeType = $writeType;
+
+		return $copy;
+	}
+
+	/**
+	 * @return string|null the built-in spec of the control's kind, which the modifiers read
+	 */
 	public function getAcceptedSetSpec(): ?string
 	{
 		return $this->acceptedSetSpec;
+	}
+
+	/**
+	 * @return string|null the spec a write is checked against: the kind's, with the declared write type where there is
+	 *     one (ControlAcceptedTypeResolver)
+	 */
+	public function getWriteSpec(): ?string
+	{
+		return $this->writeType === null
+			? $this->acceptedSetSpec
+			: ControlAcceptedTypeResolver::withWriteType($this->acceptedSetSpec, $this->writeType);
 	}
 
 	public function getUnvalidatedExtra(): ?Type

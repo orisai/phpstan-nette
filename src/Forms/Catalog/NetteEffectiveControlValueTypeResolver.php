@@ -54,13 +54,16 @@ final class NetteEffectiveControlValueTypeResolver
 				break;
 			}
 
-			return new ControlValueResolution(
+			$resolution = new ControlValueResolution(
 				ControlValueResolution::KIND_VALUE,
 				$valueType,
 				$concrete,
 				false,
 				$setSpec,
 			);
+			$writeType = $this->annotationReader->writeTypeForClass($concrete);
+
+			return $writeType === null ? $resolution : $resolution->withWriteType($writeType);
 		}
 
 		if (
@@ -94,15 +97,10 @@ final class NetteEffectiveControlValueTypeResolver
 			return null;
 		}
 
+		$resolution = new ControlValueResolution(ControlValueResolution::KIND_VALUE, $valueType, $controlClass);
 		$writeType = $this->annotationReader->writeTypeForClass($controlClass);
 
-		return new ControlValueResolution(
-			ControlValueResolution::KIND_VALUE,
-			$valueType,
-			$controlClass,
-			false,
-			$writeType !== null ? ControlAcceptedTypeResolver::CUSTOM_SPEC_PREFIX . $writeType : null,
-		);
+		return $writeType === null ? $resolution : $resolution->withWriteType($writeType);
 	}
 
 	private function typeOnlyClass(Type $type): ?string

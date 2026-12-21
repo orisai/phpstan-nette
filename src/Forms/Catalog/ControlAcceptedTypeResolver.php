@@ -18,6 +18,7 @@ use PHPStan\Type\StringType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use Stringable;
+use function in_array;
 use function strlen;
 use function strpos;
 use function substr;
@@ -31,7 +32,7 @@ final class ControlAcceptedTypeResolver
 
 	public const UNCHECKED_MULTICHOICE = 'multichoice-unchecked';
 
-	public const CUSTOM_SPEC_PREFIX = 'type:';
+	private const CHOICE_KINDS = ['choice', 'multichoice', self::UNCHECKED_CHOICE, self::UNCHECKED_MULTICHOICE];
 
 	private bool $scalarChoice;
 
@@ -196,11 +197,30 @@ final class ControlAcceptedTypeResolver
 		}
 	}
 
+	/**
+	 * The spec of a control whose class declares its write type: `type:<writeType>`, a choice control keeping its
+	 * kind, `choice:<writeType>`, as Nette checks a written choice against the items whatever type it accepts.
+	 */
+	public static function withWriteType(?string $kindSpec, string $writeType): string
+	{
+		return (in_array($kindSpec, self::CHOICE_KINDS, true) ? $kindSpec : 'type') . ':' . $writeType;
+	}
+
+	/**
+	 * @return string the spec without the declared write type: the built-in kind, `type` for any other control
+	 */
+	public static function kind(string $spec): string
+	{
+		$colon = strpos($spec, ':');
+
+		return $colon === false ? $spec : (string) substr($spec, 0, $colon);
+	}
+
 	private function customType(string $spec): ?string
 	{
-		return strpos($spec, self::CUSTOM_SPEC_PREFIX) === 0
-			? (string) substr($spec, strlen(self::CUSTOM_SPEC_PREFIX))
-			: null;
+		$colon = strpos($spec, ':');
+
+		return $colon === false ? null : (string) substr($spec, $colon + 1);
 	}
 
 }

@@ -253,9 +253,10 @@ final class FormWriteAccessRule implements Rule
 			];
 		}
 
-		if (($spec === 'choice' || $spec === 'multichoice') && $readType !== null) {
-			$keys = $spec === 'choice' ? TypeCombinator::removeNull($readType) : $readType->getIterableValueType();
-			$values = $spec === 'multichoice' && $written->isIterable()->yes()
+		$kind = ControlAcceptedTypeResolver::kind($spec);
+		if (($kind === 'choice' || $kind === 'multichoice') && $readType !== null) {
+			$keys = $kind === 'choice' ? TypeCombinator::removeNull($readType) : $readType->getIterableValueType();
+			$values = $kind === 'multichoice' && $written->isIterable()->yes()
 				? $written->getIterableValueType()
 				: $written;
 			foreach (TypeCombinator::removeNull($values)->getConstantScalarValues() as $value) {

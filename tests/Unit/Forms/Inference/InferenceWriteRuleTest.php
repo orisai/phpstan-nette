@@ -10,6 +10,8 @@ use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\WriteEdgesDto;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\WriteEdgesOtherDto;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\WriteSubclassIntInput;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\WriteSubclassIntSelect;
 use function sprintf;
 
 /**
@@ -223,6 +225,22 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 					"Form field 'x' (Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\WriteRating) accepts 'a'|'b'|'c', string given.",
 					21,
 				],
+			],
+		);
+	}
+
+	public function testABuiltInControlSubclassIsWrittenByItsOwnWriteType(): void
+	{
+		$input = "Form field 'n' (" . WriteSubclassIntInput::class . ')';
+		$select = "Form field 's' (" . WriteSubclassIntSelect::class . ')';
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/WriteSubclassType.php'],
+			[
+				[$input . ' accepts int|null, string given.', 15],
+				[$input . ' accepts int|null, string given.', 18],
+				[$select . ' accepts int|null, string given.', 27],
+				[$select . ' has no item 5, setDefaultValue() throws.', 28, self::CHOICE_TIP],
+				[$select . ' accepts int|null, string given.', 29],
 			],
 		);
 	}
