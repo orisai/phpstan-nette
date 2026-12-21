@@ -116,8 +116,8 @@ Each topical doc applies these rules and links here instead of restating them.
   "Check isset($container['crumbs']) before reading it, or type the value as the subclass declaring it."
   (`ExistenceVerdict`, `TemplateExistenceVerdict` with `{ifset ...}`).
 - **In a closed project a scanned subclass keeps a read of name X possible only where it declares
-  `createComponent<X>()`**, overrides `createComponent()` or uses a trait the index does not read; a generated double
-  does not.
+  `createComponent<X>()`**, overrides `createComponent()`, `getComponent()` or `offsetGet()`, or uses a trait the index
+  does not read; a generated double does not.
 - **The factory/helper join is lax in a closed project, strict in an open one**: an open project reads in a parent only
   what the class or its parents define, never what a child defines, because no declaration can describe the dynamic
   shape a child adds.

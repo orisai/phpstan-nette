@@ -136,8 +136,10 @@ final class ChildExistence
 				$reasons[] = sprintf('the subclass %s declares %s()', $subclass['name'], $factory);
 			}
 
-			if (isset($subclass['methods']['createcomponent'])) {
-				$reasons[] = sprintf('the subclass %s overrides createComponent()', $subclass['name']);
+			foreach (['createcomponent' => 'createComponent', 'getcomponent' => 'getComponent', 'offsetget' => 'offsetGet'] as $method => $spelled) {
+				if (isset($subclass['methods'][$method])) {
+					$reasons[] = sprintf('the subclass %s overrides %s()', $subclass['name'], $spelled);
+				}
 			}
 
 			foreach ($subclass['foreignTraits'] as $trait) {

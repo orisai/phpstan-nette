@@ -235,8 +235,9 @@ nothing. A form factory of any size costs no vendor budget and every field keeps
   variable, a parameter) is not followed into for a container it may create.
 - A joined `isset($this['a']['b'])` is answered only when the outer hop is certain; a joined name in one argument
   (`getComponent('a-b')`) is split only where every hop is held.
-- A first-party override of `getComponent()`/`offsetGet()` is not judged; a read in a body after a certain throw falls
-  back to the class answer. Inside forms the Forms shape decides presence, not the tree.
+- A read on a class that or whose first-party ancestor overrides `getComponent()`/`offsetGet()` is not judged (a
+  scanned subclass's override makes the read possible); a read in a body after a certain throw falls back to the class
+  answer. Inside forms the Forms shape decides presence, not the tree.
 
 ## `orisai.nette.component.noSuchComponent`
 
@@ -423,8 +424,13 @@ anything); only a candidate is reflected. A reason is:
   outside nette/* whose parameter accepts C; a call it cannot resolve (a dynamic call; a method the class does not
   declare where no subtype nor trait outside first-party code declares it, [the call index](#untyped-values) rule 10);
   nette/application's form constructor, which adds the form to the container it is given under the given name
-  (`new Form($this, 'name')`). PHP's own functions and classes add nothing, except a closure bound to the object
-  (`Closure`) and the reflection methods that may run code or write the object: `invoke()`, `invokeArgs()`,
+  (`new Form($this, 'name')`). PHP's own functions and classes add nothing, except the functions calling a callable
+  they are given (`call_user_func()`, `call_user_func_array()`, `forward_static_call*()`, `iterator_apply()`,
+  `register_shutdown_function()` and the array functions with a callback), which hand the callable what they pass it
+  (the arguments after it, the items of the array of arguments, the elements walked) as a call of that callable: a
+  string or `[$object, 'name']` naming a function or a method, a first-class callable, any other value a call it cannot
+  resolve; a closure written in the call is read instead (`ComponentAddExtractor::invoked()`). Excepted also are a
+  closure bound to the object (`Closure`) and the reflection methods that may run code or write the object: `invoke()`, `invokeArgs()`,
   `getClosure()`, `newInstance()`, `newInstanceArgs()`, `setValue()`, `setRawValue()`, anything of lazy objects.
   `setValue()` may write `Container::$components` directly, so it counts whatever property it names. A reflection
   constructor and `getValue()` (which runs at most the object's own hooks and magic methods, whose adds are facts of
@@ -432,12 +438,18 @@ anything); only a candidate is reflected. A reason is:
   `$x->onClick(…)`, `Html::title()`) and a class of the library itself (the Latte runtime models
   `OriPhpstan\Nette\Latte\Runtime\*`, whose bodies never run) add nothing; nor does code of a package that does not
   relate to the component model ([below](#packages-that-cannot-work-with-components)). "Handed" is judged at the call,
-  by the argument's type: an object stored first (an array, another object's property) and reached by unread code later
-  is not followed. A value of a known type is no reason for an unrelated class (a string read from a typed array, a
+  by the argument's type and by what the value holds, each as an argument of any position (`ComponentAddExtractor::contents()`):
+  the items of an array written in the call, at any depth, and of a local the elements and properties the body writes
+  into it (`$list[] = $c`, `$box->c = $c`, `array_push()`), the items of the arrays assigned to it and what a local
+  assigned to it holds; an unpacked argument spreads what its local holds, beside the unknown. Not followed: an object a
+  constructor or a method stores in another object (`new Box($c)` handed on), and a local written in another body. A
+  value of a known type is no reason for an unrelated class (a string read from a typed array, a
   vendor event array written by `$grid->addAction('x')->setIcon('i')->onClick[] = …`); a receiver of a nette/* method
   is handed nothing (`$this->presenter->flashMessage('Saved.')`), while an untyped or `mixed` value handed to unread
   code may be any object (`ComponentAddsReasonsSpawnTest`).
-- **a first-party subclass** declaring `createComponent<N>()` or overriding `createComponent()`.
+- **a first-party subclass** declaring `createComponent<N>()` or overriding `createComponent()`, `getComponent()` or
+  `offsetGet()` (either may give a child under any name; an `offsetGet()` override counts for a `getComponent()` read
+  too).
 - **an ancestor or trait of C outside first-party code and nette/***, whose methods may add to the object itself.
 
 `ComponentAddsRuntimeParityTest` pins on the installed lines that an element write adds under the name it spells, one
@@ -1233,11 +1245,11 @@ Of the existence judgement and the outside adds (those of attachment and the tre
 - A factory-less name read on `$this` is certain only where no first-party code can add it: a parameter of a method or
   function counts for every class its type admits (only a constructor's is resolved through its calls, in a project); a
   constructor's call outside first-party PHP (a DI service definition passing the parameter, a container-generated
-  factory) is not seen; an object reaching unread code through an array or another object's property, and a callee
-  writing into a by-reference argument, are not followed; a path of more than one name the tree does not hold as an
+  factory) is not seen; an object reaching unread code inside another object a constructor or a method stored it in,
+  and a callee writing into a by-reference argument, are not followed; a path of more than one name the tree does not hold as an
   instance, and an anonymous class, keep the open answer.
-- Dynamic invocations beyond `Closure`/`Reflection*` are not followed; a call of a value with unknown arguments
-  (`$callback(...$x)` whose `$x` is not `func_get_args()`, `call_user_func_array()`) keeps its arguments unknown.
+- A call of a value spreading an array the body does not build (`$callback(...$this->args)`) keeps its arguments
+  unknown, which outside component context is data.
 - By instance: a read through a variable holding the child (`$grid = $this['grid']; $grid['x']`) is judged per class,
   every instance's adds counting; a first-party interface's implementations are not enumerated, so a child handed to
   `$this->decorator->decorate($grid)` is open and the tip names no site; the tree's open reasons name no site; a handler

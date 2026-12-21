@@ -64,6 +64,57 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 	}
 
 	/**
+	 * A subclass overriding how an element read reads a child may give any name.
+	 */
+	public function testASubclassOverridingTheReadOfAChildMayGiveIt(): void
+	{
+		$overridden = self::NS . 'OffsetOverriddenControl';
+		$tip = 'The container may hold children the analysis does not name: the subclass ' . self::NS
+			. "OffsetOverridingControl overrides offsetGet(). Check isset(\$container['lazy']) before reading it.";
+		$this->analyse(
+			[
+				__DIR__ . '/ClosedProjectExistence/OffsetOverriddenControl.php',
+				__DIR__ . '/ClosedProjectExistence/OffsetOverridingControl.php',
+			],
+			[
+				[
+					"Component 'lazy' may not exist on $overridden.",
+					13,
+					$tip,
+				],
+			],
+		);
+	}
+
+	/**
+	 * @group componentModel3
+	 */
+	public function testASubclassOverridingGetComponentMayGiveAnyChild(): void
+	{
+		$overridden = self::NS . 'GetterOverriddenControl';
+		$tip = 'The container may hold children the analysis does not name: the subclass ' . self::NS
+			. "GetterOverridingControl overrides getComponent(). Check isset(\$container['lazy']) before reading it.";
+		$this->analyse(
+			[
+				__DIR__ . '/ClosedProjectExistence/GetterOverriddenControl.php',
+				__DIR__ . '/ClosedProjectExistence/GetterOverridingControl.php',
+			],
+			[
+				[
+					"Component 'lazy' may not exist on $overridden.",
+					13,
+					$tip,
+				],
+				[
+					"Component 'lazy' may not exist on $overridden.",
+					14,
+					$tip,
+				],
+			],
+		);
+	}
+
+	/**
 	 * A tip names the first-party helper build() the answer rests on, never the framework's offsetSet() it rests on
 	 * too.
 	 */
