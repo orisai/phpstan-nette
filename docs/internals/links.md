@@ -57,10 +57,11 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   whose first ancestor outside them is not Nette's: the trace does not see their bodies.
 - The trace knows the action from `$this->action` and `getAction()`, the view from `$this->view` and `getView()`. A
   class, parent or trait reading the `action` parameter by name (`ParameterReads::readsAction()`: `'action'` or
-  `ActionKey`/`ACTION_KEY` in `getParameter()` or an offset of `getParameters()` of any receiver, of `$this->params`
-  or of the parameter of an own `loadState()`) leaves the answer open,
-  its files tracked. A whole `getParameters()` does not: base presenters pass it on, and the check would be off for
-  the whole application.
+  `ActionKey`/`ACTION_KEY` in `getParameter()` or an offset of `getParameters()` of any receiver, of `$this->params`,
+  of the parameter of an own `loadState()`, of a local assigned the whole parameters, or of a parameter of a method of
+  the hierarchy they are passed to, matched by the method's name and the position or the name of the argument) leaves
+  the answer open, its files tracked. A whole `getParameters()` passed elsewhere does not: base presenters pass it on,
+  and the check would be off for the whole application.
 
 ## Templates
 

@@ -5,6 +5,7 @@ parameters:
 		- Fixtures/ActionLinks.php
 		- Fixtures/ActionReadLinks.php
 		- Fixtures/ForbiddingPresenter.php
+		- Fixtures/LocalParametersActionPresenter.php
 		- Fixtures/LoneOpenPresenter.php
 		- Fixtures/OpenChildPresenter.php
 		- Fixtures/OtherParameterPresenter.php
@@ -13,6 +14,8 @@ parameters:
 		- Fixtures/OutsideBasedPresenter.php
 		- Fixtures/ParameterActionPresenter.php
 		- Fixtures/ParametersActionPresenter.php
+		- Fixtures/PassedOtherParametersPresenter.php
+		- Fixtures/PassedParametersActionPresenter.php
 		- Fixtures/RequestActionPresenter.php
 		- Fixtures/OwnFilesPresenter.php
 		- Fixtures/SelfLinkPresenter.php

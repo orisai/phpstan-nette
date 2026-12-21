@@ -8,23 +8,29 @@ use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
+use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassLike;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\TypeCombinator;
+use function array_intersect;
 use function array_merge;
 use function array_unique;
 use function array_values;
 use function in_array;
+use function is_string;
 use function strncmp;
 use function strtolower;
 
@@ -37,7 +43,7 @@ final class ParameterReads
 
 	private Parser $parser;
 
-	/** @var array<string, array{list<string>, bool, bool, list<string>}> */
+	/** @var array<string, array{list<string>, bool, bool, list<string>, list<string>, list<string>}> */
 	private array $byClass = [];
 
 	public function __construct(Parser $parser)
@@ -73,12 +79,17 @@ final class ParameterReads
 	{
 		$reads = false;
 		$files = [];
+		$passes = [];
+		$parameterReads = [];
 		foreach ($this->members($class) as [$member, $file]) {
 			$files[] = $file;
-			$reads = $reads || $this->ofClass($member, $file)[2];
+			[, , $memberAction, , $memberPasses, $memberReads] = $this->ofClass($member, $file);
+			$reads = $reads || $memberAction;
+			$passes = [...$passes, ...$memberPasses];
+			$parameterReads = [...$parameterReads, ...$memberReads];
 		}
 
-		return [$reads, array_values(array_unique($files))];
+		return [$reads || array_intersect($passes, $parameterReads) !== [], array_values(array_unique($files))];
 	}
 
 	/**
@@ -124,8 +135,9 @@ final class ParameterReads
 	}
 
 	/**
-	 * @return array{list<string>, bool, bool, list<string>} the names, whether a read is open, whether one names the
-	 *                                                      action; the files of the receivers' types that are no reads
+	 * @return array{list<string>, bool, bool, list<string>, list<string>, list<string>} the names, whether a read is
+	 *     open, whether one names the action; the files of the receivers' types that are no reads; the methods the
+	 *     whole parameters are passed to and the parameters read at the action (wholeParameters())
 	 */
 	private function ofClass(ClassReflection $class, string $file): array
 	{
@@ -139,7 +151,7 @@ final class ParameterReads
 		$declaration = $finder->findFirst($statements, static fn (Node $node): bool => $node instanceof ClassLike
 			&& strtolower(DeclaredNames::ofClass($node) ?? '') === $key);
 		if (!$declaration instanceof ClassLike) {
-			return $this->byClass[$key] = [[], true, false, []]; // @codeCoverageIgnore the file PHPStan reflects a class from declares it
+			return $this->byClass[$key] = [[], true, false, [], [], []]; // @codeCoverageIgnore the file PHPStan reflects a class from declares it
 		}
 
 		$names = [];
@@ -187,20 +199,15 @@ final class ParameterReads
 			}
 		}
 
+		$passes = [];
+		$parameterReads = [];
 		foreach ($declaration->getMethods() as $method) {
-			$state = $method->getParams()[0]->var ?? null;
-			if ($method->name->toLowerString() !== 'loadstate' || !$state instanceof Variable) {
-				continue;
-			}
-
-			$open = true;
-			foreach ($finder->findInstanceOf($method->stmts ?? [], ArrayDimFetch::class) as $fetch) {
-				$action = $action || (
-					$fetch->var instanceof Variable
-					&& $fetch->var->name === $state->name
-					&& self::namesAction($fetch->dim)
-				);
-			}
+			$loadState = $method->name->toLowerString() === 'loadstate';
+			$open = $open || $loadState;
+			[$methodAction, $methodPasses, $methodReads] = self::wholeParameters($method, $finder, $loadState);
+			$action = $action || $methodAction;
+			$passes = [...$passes, ...$methodPasses];
+			$parameterReads = [...$parameterReads, ...$methodReads];
 		}
 
 		return $this->byClass[$key] = [
@@ -208,7 +215,83 @@ final class ParameterReads
 			$open || $wholeReads > 0,
 			$action,
 			array_values(array_unique($files)),
+			$passes,
+			$parameterReads,
 		];
+	}
+
+	/**
+	 * How a method holds the whole parameters: in a local assigned them, in the parameter of loadState(), or in the
+	 * parameter of a method it passes them to.
+	 *
+	 * @return array{bool, list<string>, list<string>} whether an offset of a local or of loadState()'s parameter names
+	 *     the action; the method parameters the method passes them to (`name#position`, `name$parameter`); its own
+	 *     parameters an offset of which names the action, in the same form
+	 */
+	private static function wholeParameters(ClassMethod $method, NodeFinder $finder, bool $loadState): array
+	{
+		$none = [];
+		$holders = [];
+		$parameters = [];
+		foreach ($method->getParams() as $position => $parameter) {
+			if ($parameter->var instanceof Variable && is_string($parameter->var->name)) {
+				$parameters[$parameter->var->name] = $position;
+				if ($loadState && $position === 0) {
+					$holders[$parameter->var->name] = true;
+				}
+			}
+		}
+
+		$statements = $method->stmts ?? [];
+		foreach ($finder->findInstanceOf($statements, Assign::class) as $assign) {
+			if (
+				$assign->var instanceof Variable
+				&& is_string($assign->var->name)
+				&& self::isParameters($assign->expr, null, $none)
+			) {
+				$holders[$assign->var->name] = true;
+			}
+		}
+
+		$name = $method->name->toLowerString();
+		$action = false;
+		$reads = [];
+		foreach ($finder->findInstanceOf($statements, ArrayDimFetch::class) as $fetch) {
+			if (!$fetch->var instanceof Variable || !is_string($fetch->var->name) || !self::namesAction($fetch->dim)) {
+				continue;
+			}
+
+			$local = $fetch->var->name;
+			$action = $action || isset($holders[$local]);
+			if (isset($parameters[$local])) {
+				$reads[] = $name . '#' . $parameters[$local];
+				$reads[] = $name . '$' . $local;
+			}
+		}
+
+		$passes = [];
+		foreach ($finder->findInstanceOf($statements, CallLike::class) as $call) {
+			if (
+				!($call instanceof MethodCall || $call instanceof NullsafeMethodCall || $call instanceof StaticCall)
+				|| !$call->name instanceof Identifier
+			) {
+				continue;
+			}
+
+			$target = $call->name->toLowerString();
+			foreach ($call->getArgs() as $position => $argument) {
+				$passed = $argument->value instanceof Variable && is_string($argument->value->name)
+					? isset($holders[$argument->value->name])
+					: self::isParameters($argument->value, null, $none);
+				if ($passed) {
+					$passes[] = $argument->name === null
+						? $target . '#' . $position
+						: $target . '$' . $argument->name->toString();
+				}
+			}
+		}
+
+		return [$action, $passes, $reads];
 	}
 
 	/**

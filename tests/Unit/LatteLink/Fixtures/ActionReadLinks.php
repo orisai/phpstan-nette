@@ -15,6 +15,9 @@ final class ActionReadLinks
 		$generator->link('Own:ActionKey:export');
 		$generator->link('Own:ViewRead:export');
 		$generator->link('Own:OtherParameter:export');
+		$generator->link('Own:LocalParametersAction:export');
+		$generator->link('Own:PassedParametersAction:export');
+		$generator->link('Own:PassedOtherParameters:export');
 	}
 
 }

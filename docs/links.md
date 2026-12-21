@@ -81,7 +81,8 @@ part outside the analysed paths.
 - A relative destination or an own signal of a class that may have subclasses is not checked; make the class final or
   use a closed project ([tracing options](README.md#tracing-options)).
 - A presenter reading the `action` parameter by name (`getParameter('action')`, `getParameters()['action']`,
-  `ActionKey`) gets no `actionNotFound`. One reading it through the whole `getParameters()` passed on elsewhere is taken
-  to render the template for every action.
+  `ActionKey`), also from a variable or a parameter of its own method holding `getParameters()`, gets no
+  `actionNotFound`. One passing `getParameters()` on to another object is taken to render the template for every
+  action.
 - A custom presenter factory, a presenter overriding `formatActionMethod()`, `formatRenderMethod()` or
   `formatSignalMethod()`, and a loader that fails turn the affected checks off.
