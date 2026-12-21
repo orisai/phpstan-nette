@@ -20,12 +20,12 @@ final class G8NegativeSoundness extends Control
 
 	public function dynamicOffset(string $name): void
 	{
-		assertType('mixed~null', $this[$name]);
+		assertType('Nette\ComponentModel\IComponent', $this[$name]);
 	}
 
 	public function unknownChildOfKnownForm(): void
 	{
-		assertType('Nette\ComponentModel\IComponent', $this['knownForm']['noSuchField']);
+		assertType('*ERROR*', $this['knownForm']['noSuchField']);
 	}
 
 	public function viaContainerParam(Container $external): void

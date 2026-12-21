@@ -62,9 +62,9 @@ final class G11ComponentPathEquivalenceType
 		assertType('Nette\ComponentModel\IComponent', $form['rows-0-nope']);
 
 		// The row shape and the own shape are different name sets: an own child's name is never
-		// looked for in a row and a row field's name never in the own shape.
+		// looked for in a row, and a row field's name is no own child, so it names a row.
 		assertType('Nette\ComponentModel\IComponent', $form['rows']['0-addNode']);
-		assertType('Nette\ComponentModel\IComponent', $form['rows']['x']);
+		assertType('Nette\Forms\Container{x: string}', $form['rows']['x']);
 	}
 
 	public function degradesRatherThanGuesses(): void
@@ -74,21 +74,22 @@ final class G11ComponentPathEquivalenceType
 		$outer->addText('a');
 
 		// An empty segment can never name a component (Container::addComponent() applies the same
-		// NameRegexp getComponent() checks), so the path is unresolvable as a TYPE - degrade to the
-		// wrapped class's own ArrayAccess stub answer rather than guess. FormShapeUnknownAccessRule
-		// stays the one authority that REPORTS it.
-		assertType('Nette\\ComponentModel\\IComponent', $form['outer-']);
-		assertType('Nette\\ComponentModel\\IComponent', $form['-a']);
-		assertType('Nette\\ComponentModel\\IComponent', $form['outer--a']);
+		// NameRegexp getComponent() checks): getComponent() throws, so the path is the error type
+		// FormShapeUnknownAccessRule reports ("invalid segment").
+		assertType('*ERROR*', $form['outer-']);
+		assertType('*ERROR*', $form['-a']);
+		assertType('*ERROR*', $form['outer--a']);
 
 		// The resolvable spellings, for contrast: a real path resolves, and a name a CLOSED shape
 		// proves absent is the projector's ErrorType, which FormShapeUnknownAccessRule reports.
 		assertType('Nette\\Forms\\Container{a: string}', $form['outer']);
 		assertType('*ERROR*', $form['nope']);
 
-		// A known-but-not-traversable intermediate segment degrades too: 'a' is a control, and the
-		// shape carries no reflection to prove a control class is not itself an IContainer.
-		assertType('Nette\\ComponentModel\\IComponent', $form['a-x']);
+		// A first segment the closed form does not hold ('a' is the container's) is absent; a
+		// known-but-not-traversable intermediate segment degrades: 'a' is a control, and the shape
+		// carries no reflection to prove a control class is not itself an IContainer.
+		assertType('*ERROR*', $form['a-x']);
+		assertType('Nette\\ComponentModel\\IComponent', $form['outer-a-x']);
 	}
 
 }

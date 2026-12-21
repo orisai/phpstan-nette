@@ -20,7 +20,7 @@ final class G1ChainedChild extends Control
 
 	public function render(Container $external): void
 	{
-		assertType('Nette\Application\UI\Form', $this['signInForm']);
+		assertType('Nette\Application\UI\Form{username: string}', $this['signInForm']);
 		assertType('Nette\Forms\Controls\TextInput', $this['signInForm']['username']);
 		assertType('Nette\ComponentModel\IComponent', $external['whatever']);
 	}

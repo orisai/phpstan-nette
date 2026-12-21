@@ -25,17 +25,12 @@ final class ComponentTypeInferenceTest extends TypeInferenceTestCase
 	public static function dataFixtures(): iterable
 	{
 		$filtered = (new ReflectionMethod(Container::class, 'getComponents'))->getNumberOfParameters() > 0;
+		$shared = glob(__DIR__ . '/Fixtures/TypeInference/*.php');
 		$files = glob(
 			__DIR__ . '/Fixtures/TypeInference/' . ($filtered ? 'FilteredGetComponents' : 'PlainGetComponents') . '/*.php',
 		);
-		assert($files !== false);
-		if ($files === []) {
-			yield 'no fixtures yet' => [__FILE__];
-
-			return;
-		}
-
-		foreach ($files as $file) {
+		assert($shared !== false && $files !== false);
+		foreach ([...$shared, ...$files] as $file) {
 			yield basename($file) => [$file];
 		}
 	}
@@ -45,10 +40,6 @@ final class ComponentTypeInferenceTest extends TypeInferenceTestCase
 	 */
 	public function testFixture(string $file): void
 	{
-		if ($file === __FILE__) {
-			self::markTestSkipped('Fixtures/TypeInference/ is empty — nothing to assert');
-		}
-
 		foreach ($this->gatherAssertTypes($file) as $args) {
 			$this->assertFileAsserts(...$args);
 		}

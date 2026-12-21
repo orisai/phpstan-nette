@@ -28,10 +28,10 @@ final class G10ReplicatorOwnChildWalkType
 		// own child.
 		assertType('Nette\Forms\Container{x: string}', $control['form']['outer']['rep'][0]);
 
-		// A name that is neither an own child nor a row degrades to the wrapped class's own ArrayAccess
-		// answer - never ErrorType, never a confidently-wrong row.
+		// A name that is no own child is a row Kdyby creates under it; the separator spelling degrades
+		// to the wrapped class's own ArrayAccess answer - never ErrorType.
 		assertType('Nette\ComponentModel\IComponent', $control['form']['outer']['rep-nope']);
-		assertType('Nette\ComponentModel\IComponent', $control['form']['outer']['rep']['nope']);
+		assertType('Nette\Forms\Container', $control['form']['outer']['rep']['nope']);
 
 		// A DECIMAL segment past the replicator is a dynamically created row (Nette casts an int
 		// offset to a string, and NameRegexp accepts digits), so every spelling of row 0's 'x' is the
@@ -42,11 +42,12 @@ final class G10ReplicatorOwnChildWalkType
 		assertType('Nette\Forms\Controls\TextInput', $control['form']['outer']['rep-0-x']);
 		assertType('Nette\Forms\Controls\TextInput', $control['form']['outer-rep-0-x']);
 
-		// An empty segment names no component Container::addComponent() could ever have registered,
-		// so the whole path is unresolvable - and in particular must NOT reach classHop(), where
-		// ucfirst('') finds Container::createComponent() itself.
-		assertType('Nette\ComponentModel\IComponent', $control['form']['outer-']);
-		assertType('Nette\ComponentModel\IComponent', $control['form']['outer']['rep--x']);
+		// An empty segment names no component Container::addComponent() could ever have registered:
+		// getComponent() throws, so the path is the error type FormShapeUnknownAccessRule reports
+		// ("invalid segment") - and in particular must NOT reach classHop(), where ucfirst('') finds
+		// Container::createComponent() itself.
+		assertType('*ERROR*', $control['form']['outer-']);
+		assertType('*ERROR*', $control['form']['outer']['rep--x']);
 	}
 
 }

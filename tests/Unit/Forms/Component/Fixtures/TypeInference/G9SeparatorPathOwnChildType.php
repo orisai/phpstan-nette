@@ -34,10 +34,10 @@ final class G9SeparatorPathOwnChildType extends Control
 		// getControl(), the exact false positive this fixture pins).
 		assertType('Nette\Forms\Controls\SubmitButton', $form['outer']['rep-addNode']);
 
-		// A path segment that cannot be proven (an unknown container/replicator name, or reaching
-		// past a replicator's own child) degrades to the native ArrayAccess stub's answer rather than
-		// a confidently-wrong guess.
-		assertType('Nette\ComponentModel\IComponent', $form['outer']['nope-addNode']);
+		// A first segment the closed container does not hold is proven absent; reaching past a
+		// replicator's own child cannot be proven and degrades to the native ArrayAccess stub's answer
+		// rather than a confidently-wrong guess.
+		assertType('*ERROR*', $form['outer']['nope-addNode']);
 		assertType('Nette\ComponentModel\IComponent', $form['outer']['rep-addNode-deeper']);
 
 		// DIAGNOSTIC: the exact shape Latte's n:name macro compiles a '$'-prefixed value to
