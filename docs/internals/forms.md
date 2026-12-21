@@ -973,7 +973,10 @@ reported: that is a feature request, and the control degrades meanwhile.
   control an item key, a text control reads back what it is written. Every button does too (`BaseControl::setValue()`,
   by `setValue()`, `setDefaultValue()` and `setDefaults()`), so a `Button`'s fixed read type holds only for what a
   submission gives, and a write beyond it is checked ([Writes checked](#writes-checked)); a `SubmitButton` and an
-  `ImageButton` are omitted and claim no read type a write could break.
+  `ImageButton` are omitted and claim no read type a write could break. A `Button` omits itself from nette/forms 3.2
+  (its constructor calls `setOmitted()`): `new Button()` by its traced constructor, the one a vendor factory such as
+  `addButton()` creates by `FormsTraceHooks::created()` reading the installed version, which `FormsCodeVersion` salts
+  the shape store with.
 
 **Tags read by the trace.** A tag's class is written fully qualified (a docblock tag is not resolved against `use`).
 `@orisai-nette-form-adds` is valid only on a method declared on a `Nette\Forms\Container` subclass; an invalid

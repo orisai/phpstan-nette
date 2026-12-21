@@ -166,6 +166,12 @@ final class StubClassTagsRuntimeParityTest extends PHPStanTestCase
 		}
 
 		self::assertSame(InstalledVersionsGuard::satisfies('nette/forms', '>=3.2'), (new Button())->isOmitted());
+		$form = new Form();
+		$form->addButton('act');
+		self::assertSame(
+			InstalledVersionsGuard::satisfies('nette/forms', '>=3.2') ? [] : ['act' => null],
+			$form->getValues('array'),
+		);
 	}
 
 	private function readTypeTag(string $class): TypeTagValue

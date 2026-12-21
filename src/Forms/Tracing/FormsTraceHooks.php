@@ -6,6 +6,7 @@ use Kdyby\Replicator\Container as KdybyReplicatorContainer;
 use Nette\ComponentModel\IComponent;
 use Nette\Forms\Container;
 use Nette\Forms\Controls\BaseControl;
+use Nette\Forms\Controls\Button;
 use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\CsrfProtection;
 use Nette\Forms\Controls\MultiChoiceControl;
@@ -23,6 +24,7 @@ use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeTraceHooks;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
+use OriPhpstan\Nette\Support\NetteInstalledVersions;
 use OriPhpstan\Trace\Compose\BudgetListener;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Flow;
@@ -82,6 +84,7 @@ use function strlen;
 use function strncmp;
 use function strtolower;
 use function substr;
+use function version_compare;
 
 /**
  * The forms domain over the component tree's hooks: the tree adds, removes and reads the children, and the modelled
@@ -1195,7 +1198,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 				? ($call->getArgs()[2]->value ?? null)
 				: null;
 			$record = FieldRecord::created($factory, $items, $frame->getLexicalClass()->getName());
-			if ($reflection !== null && $reflection->is(CsrfProtection::class)) {
+			$omitted = $reflection !== null && $reflection->is(Button::class)
+				? self::buttonOmitsItself()
+				: $reflection !== null && $reflection->is(CsrfProtection::class);
+			if ($omitted) {
 				$record = $record->withOmitted(Certainty::HAPPENS);
 			}
 
@@ -1209,6 +1215,16 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		}
 
 		return $state->withDomain($domain);
+	}
+
+	/**
+	 * Whether the installed Button's constructor calls setOmitted(), as it does from nette/forms 3.2.
+	 */
+	private static function buttonOmitsItself(): bool
+	{
+		$forms = NetteInstalledVersions::get()->getVersion('nette/forms');
+
+		return $forms !== null && version_compare($forms, '3.2.0', '>=');
 	}
 
 	/**

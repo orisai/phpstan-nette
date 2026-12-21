@@ -103,7 +103,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `getUntrustedValues()`, `getValue()`), `onSuccess`/`onClick` parameters, validation narrowing (casting rules cast only
   in validated contexts, `Form::Enum`), validation scopes of submit buttons (per handler, after click handlers that end
   the request, narrowed by `isSubmittedBy()`), choice items, date
-  formats, uploads per nette/forms version (`setNullable()` included), containers, replicators, wizards, DTO mapping
+  formats, uploads and omitted buttons per nette/forms version (`setNullable()` included), containers, replicators, wizards, DTO mapping
   (`forms.enabled`)
 - Forms: rules for missing and possibly missing components (possibly wherever a literal name is read on a shape the
   analysis cannot close — names from data, a dynamic method name, lost fields — in the builder, handlers and other
@@ -453,7 +453,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   is skipped since (the property must then be assigned like any other)
 - Latte: `OriPhpstan\Nette\Latte\Locator\TemplateLocator` services telling the tracer which template a library call
   renders, with a missing located file reported, the variables the library adds typed and defined whatever the call
-  passes, and the parameters later calls on the returned object add
+  passes, the parameters later calls on the returned object add, and a failing locator reported with its message
 - Latte: debugging functions `dumpLatteIncluders()`, `dumpLatteVarOrigin()`, `dumpLatteCustoms()`,
   `dumpLatteRenderFacts()`, `dumpLattePairing()`, `dumpLatteDiscovery()`
 - Latte: fixes of any rule aimed at template code are dropped, and variables Latte binds by itself are hidden from

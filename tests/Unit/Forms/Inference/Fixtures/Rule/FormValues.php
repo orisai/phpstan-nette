@@ -38,7 +38,7 @@ final class FormValues
 	{
 		$form = new AppForm();
 		$form->addButton('act', 'Go');
-		assertFormValues($form, 'Nette\Utils\ArrayHash{act: string|null}');
+		assertFormValues($form, 'Nette\Utils\ArrayHash{}');
 	}
 
 	public function mapped(string $dynamic): void

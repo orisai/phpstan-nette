@@ -42,11 +42,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   from another method before the rows are created (`$form['rows']->containerClass = Other::class`) gives rows of
   another class than the shape says — decide whether such a write opens the row class to the declared one, start from
   `ReplicatorRowClass::ofReplicator()` and the outside adds (`ComponentAdds`).
-- **`addButton()` is in `getValues()` on nette/forms 3.2 and later** — `Button`'s constructor calls `setOmitted()`
-  from 3.2 (`StubClassTagsRuntimeParityTest` pins it per line), and `new Button()` is omitted by its traced
-  constructor, but the control `addButton()` creates keeps its slot (`FormValues.php` fixture: `act: string|null`), a
-  field the values certainly lack — omit it where the installed `Button` omits itself, start from
-  `FormsTraceHooks::created()` (as `CsrfProtection` is) or the allocation the core makes for a vendor factory.
 - **An `ImageButton` inherits the read type `string|null`** — a submission gives it `array{int, int}|null`
   (`ImageButton::loadHttpData()`); no read uses the tag (the button is omitted), but a subclass declaring its true
   read type is reported incompatible with `Button`'s, which has no bound — decide how the stub states an

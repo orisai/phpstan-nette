@@ -46,7 +46,8 @@ final class FormsCodeVersion
 
 		$serialized = self::filesDigest()
 			. 'paths:' . $pathsDigest . '|'
-			. 'phpstan:' . self::phpstanVersion() . '|';
+			. 'phpstan:' . self::phpstanVersion() . '|'
+			. 'forms:' . (NetteInstalledVersions::get()->getVersion('nette/forms') ?? '') . '|';
 
 		return self::$versions[$pathsDigest] = sha1($serialized);
 	}
