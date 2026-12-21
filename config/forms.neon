@@ -424,6 +424,14 @@ services:
 			- phpstan.broker.dynamicMethodReturnTypeExtension
 
 	-
+		class: OriPhpstan\Nette\Forms\Component\FormGetRendererDynamicReturnTypeExtension
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+		tags:
+			- phpstan.broker.dynamicMethodReturnTypeExtension
+
+	-
 		class: OriPhpstan\Nette\Forms\Component\FormGetValuesDynamicReturnTypeExtension
 		arguments:
 			guard: @orisai.nette.configurationGuard

@@ -4,6 +4,8 @@ namespace OriPhpstan\Nette\Forms\Shape;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 use function array_diff_key;
 use function array_intersect_key;
@@ -50,6 +52,8 @@ final class FormShape
 	/** @var array<int|string, true> */
 	private array $outside;
 
+	private ?Type $renderer;
+
 	/**
 	 * @param array<int|string, ComponentSlot> $slots
 	 * @param array<int|string, FormShape> $containers
@@ -60,6 +64,7 @@ final class FormShape
 	 * @param array<int|string, string> $componentTypes
 	 * @param array<int|string, string> $componentTypePresence
 	 * @param array<int|string, true> $outside
+	 * @param Type|null $renderer what getRenderer() of the form returns, null where the trace does not know it
 	 */
 	public function __construct(
 		?string $className,
@@ -73,7 +78,8 @@ final class FormShape
 		array $componentTypes = [],
 		array $componentTypePresence = [],
 		?string $mappedType = null,
-		array $outside = []
+		array $outside = [],
+		?Type $renderer = null
 	)
 	{
 		// Producers spell the class with and without the leading backslash; consumers compare it verbatim.
@@ -89,6 +95,7 @@ final class FormShape
 		$this->componentTypePresence = $componentTypePresence;
 		$this->mappedType = $mappedType;
 		$this->outside = $outside;
+		$this->renderer = $renderer;
 	}
 
 	public static function empty(?string $className = null): self
@@ -210,6 +217,8 @@ final class FormShape
 			array_diff_key($this->componentTypes, $this->outside),
 			array_diff_key($this->componentTypePresence, $this->outside),
 			$this->mappedType,
+			[],
+			$this->renderer,
 		);
 
 		return $this->outside === [] ? $shape : $shape->withUnknownReason(UnknownReason::EXTERNAL_MUTATION_UNMODELLED);
@@ -255,6 +264,7 @@ final class FormShape
 			$this->componentTypePresence,
 			$this->mappedType,
 			$this->outside,
+			$this->renderer,
 		);
 	}
 
@@ -273,6 +283,7 @@ final class FormShape
 			$this->componentTypePresence,
 			$this->mappedType,
 			$this->outside,
+			$this->renderer,
 		);
 	}
 
@@ -291,6 +302,7 @@ final class FormShape
 			$this->componentTypePresence,
 			$this->mappedType,
 			$this->outside,
+			$this->renderer,
 		);
 	}
 
@@ -342,6 +354,7 @@ final class FormShape
 			$this->componentTypePresence + $added->componentTypePresence,
 			$this->mappedType,
 			$marked,
+			self::joinRenderer($this->renderer, $later->renderer),
 		);
 	}
 
@@ -437,7 +450,65 @@ final class FormShape
 			$componentTypePresence,
 			$this->mappedType ?? $other->mappedType,
 			$this->joinOutside($other),
+			self::joinRenderer($this->renderer, $other->renderer),
 		);
+	}
+
+	/**
+	 * What getRenderer() of the form returns: the renderer setRenderer() set on every path the trace followed, the
+	 * default one where none was set; null where code the trace does not read may set another one.
+	 */
+	public function getRenderer(): ?Type
+	{
+		return $this->renderer !== null && $this->rendererFollowed() ? $this->renderer : null;
+	}
+
+	/**
+	 * The renderer the trace recorded, whatever the reasons the shape is open for.
+	 */
+	public function getRecordedRenderer(): ?Type
+	{
+		return $this->renderer;
+	}
+
+	public function withRenderer(?Type $renderer): self
+	{
+		$copy = clone $this;
+		$copy->renderer = $renderer;
+
+		return $copy;
+	}
+
+	/**
+	 * Whether every container of the form is open for nothing but names the trace read the adds of: other reasons
+	 * mean code the trace did not read was handed the form or one of its containers, and may set a renderer.
+	 */
+	private function rendererFollowed(): bool
+	{
+		foreach ([...$this->unknown->getReasons(), ...$this->unknown->getNameReasons()] as $reason) {
+			if ($reason !== UnknownReason::DYNAMIC_NAME) {
+				return false;
+			}
+		}
+
+		foreach ($this->containers as $container) {
+			if (!$container->rendererFollowed()) {
+				return false;
+			}
+		}
+
+		foreach ($this->replicators as $replicator) {
+			if (!$replicator->getInner()->rendererFollowed() || !$replicator->getOwn()->rendererFollowed()) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private static function joinRenderer(?Type $left, ?Type $right): ?Type
+	{
+		return $left === null || $right === null ? null : TypeCombinator::union($left, $right);
 	}
 
 	/**
@@ -484,6 +555,7 @@ final class FormShape
 			array_intersect_key($this->componentTypePresence, $held),
 			$this->mappedType,
 			array_intersect_key($this->outside, $held),
+			$this->renderer,
 		);
 	}
 
@@ -630,6 +702,9 @@ final class FormShape
 		}
 
 		$body = implode(', ', $parts);
+		if ($level->isCache() && $this->renderer !== null) {
+			$body .= ($body === '' ? '' : ', ') . '…+renderer(' . $this->renderer->describe($level) . ')';
+		}
 
 		if ($this->unknown->hasUnknown()) {
 			$suffix = '…+unknown(' . implode(',', $this->unknown->getReasons()) . ')';

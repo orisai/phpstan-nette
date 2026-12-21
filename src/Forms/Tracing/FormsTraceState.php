@@ -71,7 +71,15 @@ final class FormsTraceState implements ConvergingState, ComponentTreeHolder
 		assert($tree instanceof ComponentTreeState);
 		$records = $this->records;
 		foreach ($other->records as $id => $record) {
-			$records[$id] = isset($records[$id]) ? $records[$id]->joinedWith($record) : $record;
+			$records[$id] = isset($records[$id])
+				? $records[$id]->joinedWith($record)
+				: ($this->tree->tracks($id) ? $record->withRendererUnsetJoined() : $record);
+		}
+
+		foreach ($this->records as $id => $record) {
+			if (!isset($other->records[$id]) && $other->tree->tracks($id)) {
+				$records[$id] = $record->withRendererUnsetJoined();
+			}
 		}
 
 		return new self($tree, $records);
@@ -90,6 +98,16 @@ final class FormsTraceState implements ConvergingState, ComponentTreeHolder
 
 		foreach ($other->records as $id => $record) {
 			if (!isset($this->records[$id]) || !$this->records[$id]->covers($record)) {
+				return false;
+			}
+		}
+
+		foreach ($this->records as $id => $record) {
+			if (
+				!isset($other->records[$id])
+				&& $other->tree->tracks($id)
+				&& !$record->covers($record->withRendererUnsetJoined())
+			) {
 				return false;
 			}
 		}

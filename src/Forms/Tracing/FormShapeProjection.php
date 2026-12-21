@@ -4,6 +4,8 @@ namespace OriPhpstan\Nette\Forms\Tracing;
 
 use Kdyby\Replicator\Container as KdybyReplicatorContainer;
 use Nette\Forms\Container;
+use Nette\Forms\Form;
+use Nette\Forms\Rendering\DefaultFormRenderer;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Analyzer\HandlerEnds;
 use OriPhpstan\Nette\Forms\Analyzer\ValidationScopes;
@@ -22,6 +24,7 @@ use OriPhpstan\Trace\Compose\ValueId;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 use function array_key_exists;
 use function array_pop;
 use function count;
@@ -473,7 +476,41 @@ final class FormShapeProjection
 			$types,
 			$typePresence,
 			$record === null ? null : $record->getMappedType(),
+			[],
+			$this->renderer($tree->openReasons($id), $class, $record),
 		);
+	}
+
+	/**
+	 * What getRenderer() of a form returns, where nette/forms' getRenderer() and setRenderer() run and nothing but an
+	 * add under a name the trace could not read opens the form.
+	 *
+	 * @param list<string> $openReasons
+	 */
+	private function renderer(array $openReasons, ?string $class, ?FieldRecord $record): ?Type
+	{
+		foreach ($openReasons as $reason) {
+			if ($reason !== ComponentTreeState::DYNAMIC_NAME) {
+				return null;
+			}
+		}
+
+		if ($class === null || !$this->reflectionProvider->hasClass($class)) {
+			return null;
+		}
+
+		$reflection = $this->reflectionProvider->getClass($class);
+		if (!$reflection->is(Form::class)) {
+			return null;
+		}
+
+		foreach (['getRenderer', 'setRenderer'] as $method) {
+			if ($reflection->getNativeMethod($method)->getDeclaringClass()->getName() !== Form::class) {
+				return null;
+			}
+		}
+
+		return $record === null ? new ObjectType(DefaultFormRenderer::class) : $record->rendererType();
 	}
 
 	/**

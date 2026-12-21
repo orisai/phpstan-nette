@@ -72,6 +72,7 @@ final class TypeCanonicalizer
 			$shape->getComponentTypePresence(),
 			$shape->getMappedType(),
 			$shape->getOutsideNames(),
+			$shape->getRecordedRenderer() === null ? null : self::canonicalize($shape->getRecordedRenderer()),
 		);
 	}
 

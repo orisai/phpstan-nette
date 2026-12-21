@@ -9,6 +9,8 @@ use Nette\Forms\Controls\BaseControl;
 use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\CsrfProtection;
 use Nette\Forms\Controls\MultiChoiceControl;
+use Nette\Forms\FormRenderer;
+use Nette\Forms\Rendering\DefaultFormRenderer;
 use Nette\NotImplementedException;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
@@ -1044,6 +1046,18 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			return $state->withDomain($domain);
 		}
 
+		if ($method === 'setrenderer') {
+			$renderer = $this->rendererOf($call->getArgs()[0]->value ?? null, $frame, $state);
+			foreach ($receivers as $id => $_) {
+				$domain = $domain->withRecord(
+					$id,
+					self::recordOf($domain, $id)->withRenderer($renderer, count($receivers) === 1),
+				);
+			}
+
+			return $state->withDomain($domain);
+		}
+
 		if (!isset(BuiltInModifiers::NAMES[$method]) || ($method === 'setfixedvalue' && !$this->hasFixedValue())) {
 			$argument = $call->getArgs()[0]->value ?? null;
 			$literal = null;
@@ -1317,6 +1331,42 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			default:
 				return $record;
 		}
+	}
+
+	/**
+	 * The renderer a setRenderer() argument is: the classes of the objects the trace created, else PHPStan's type of it
+	 * in first-party code; null (the default renderer getRenderer() creates on nette/forms 3.1, a TypeError later) is
+	 * the default renderer.
+	 *
+	 * @return Type|null null where the argument's class is not known
+	 */
+	private function rendererOf(?Expr $argument, Frame $frame, PathState $state): ?Type
+	{
+		if ($argument === null) {
+			return null;
+		}
+
+		$classes = [];
+		foreach (Values::of($argument, $frame, $state, $this) as $id => $_) {
+			if (!ValueId::isAllocation($id)) {
+				$classes = [];
+
+				break;
+			}
+
+			$classes[] = new ObjectType(ValueId::allocatedClass($id));
+		}
+
+		$type = $classes === [] ? $this->written($argument, $frame) : TypeCombinator::union(...$classes);
+		if ($type === null) {
+			return null;
+		}
+
+		if (!$type->isNull()->no()) {
+			$type = TypeCombinator::union(TypeCombinator::removeNull($type), new ObjectType(DefaultFormRenderer::class));
+		}
+
+		return (new ObjectType(FormRenderer::class))->isSuperTypeOf($type)->yes() ? $type : null;
 	}
 
 	private function hasFixedValue(): bool

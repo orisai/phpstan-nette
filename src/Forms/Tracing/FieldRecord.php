@@ -2,8 +2,10 @@
 
 namespace OriPhpstan\Nette\Forms\Tracing;
 
+use Nette\Forms\Rendering\DefaultFormRenderer;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use PhpParser\Node\Expr;
+use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
@@ -29,6 +31,8 @@ final class FieldRecord
 	 * know, as by an argument it cannot read.
 	 */
 	public const MAX_WRITTEN = 8;
+
+	private const DEFAULT_RENDERER = "\0default";
 
 	/** @var array<string, true> */
 	private array $factories = [];
@@ -98,6 +102,11 @@ final class FieldRecord
 
 	/** @var array<string, array<string, string|null>> */
 	private array $someCalls = [];
+
+	/** @var array<string, Type>|null */
+	private ?array $renderers = null;
+
+	private bool $renderersUnknown = false;
 
 	public static function created(?string $factory, ?Expr $items, string $lexicalClass): self
 	{
@@ -553,6 +562,66 @@ final class FieldRecord
 		return $calls;
 	}
 
+	/**
+	 * A setRenderer() of the form: the renderer replaces the earlier ones where the call is on this object for certain,
+	 * else it joins them.
+	 *
+	 * @param Type|null $renderer the renderer set, null where the trace cannot tell its class
+	 */
+	public function withRenderer(?Type $renderer, bool $exact): self
+	{
+		if ($this->renderersUnknown) {
+			return $this;
+		}
+
+		$copy = clone $this;
+		if ($renderer === null) {
+			$copy->renderersUnknown = true;
+			$copy->renderers = null;
+
+			return $copy;
+		}
+
+		$renderers = $exact ? [] : ($this->renderers ?? [self::DEFAULT_RENDERER => self::defaultRenderer()]);
+		$renderers[$renderer->describe(VerbosityLevel::cache())] = $renderer;
+		$copy->renderers = $renderers;
+		$copy->boundRenderers();
+
+		return $copy;
+	}
+
+	/**
+	 * The record joined with a path holding the object that set no renderer.
+	 */
+	public function withRendererUnsetJoined(): self
+	{
+		if ($this->renderersUnknown || $this->renderers === null) {
+			return $this;
+		}
+
+		$copy = clone $this;
+		$copy->renderers[self::DEFAULT_RENDERER] = self::defaultRenderer();
+		$copy->boundRenderers();
+
+		return $copy;
+	}
+
+	/**
+	 * What getRenderer() returns after the calls the record holds: the default renderer where no setRenderer() ran.
+	 *
+	 * @return Type|null null where a renderer was set the trace cannot tell the class of
+	 */
+	public function rendererType(): ?Type
+	{
+		if ($this->renderersUnknown) {
+			return null;
+		}
+
+		return $this->renderers === null
+			? self::defaultRenderer()
+			: TypeCombinator::union(...array_values($this->renderers));
+	}
+
 	public function joinedWith(self $other): self
 	{
 		if ($other === $this) {
@@ -609,6 +678,13 @@ final class FieldRecord
 			if (array_key_exists($method, $other->calls) && $other->calls[$method] === $argument) {
 				$joined->calls[$method] = $argument;
 			}
+		}
+
+		$joined->renderersUnknown = $this->renderersUnknown || $other->renderersUnknown;
+		if (!$joined->renderersUnknown && ($this->renderers !== null || $other->renderers !== null)) {
+			$joined->renderers = ($this->renderers ?? [self::DEFAULT_RENDERER => self::defaultRenderer()])
+				+ ($other->renderers ?? [self::DEFAULT_RENDERER => self::defaultRenderer()]);
+			$joined->boundRenderers();
 		}
 
 		foreach ([$this, $other] as $side) {
@@ -694,12 +770,27 @@ final class FieldRecord
 			'handlers' => $handlers,
 			'calls' => $calls,
 			'someCalls' => $someCalls,
+			'renderers' => $this->renderers === null ? null : $keys($this->renderers),
+			'renderersUnknown' => $this->renderersUnknown,
 		];
 	}
 
 	public function writtenType(): ?Type
 	{
 		return $this->written === [] ? null : TypeCombinator::union(...array_values($this->written));
+	}
+
+	private function boundRenderers(): void
+	{
+		if ($this->renderers !== null && count($this->renderers) > self::MAX_WRITTEN) {
+			$this->renderersUnknown = true;
+			$this->renderers = null;
+		}
+	}
+
+	private static function defaultRenderer(): Type
+	{
+		return new ObjectType(DefaultFormRenderer::class);
 	}
 
 	private function boundWritten(): void
