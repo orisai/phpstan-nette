@@ -95,8 +95,9 @@ binds. Read the topic docs listed in [README.md](README.md) first; these notes o
 - Narrowing a bare handler-param `$form` to the class it is registered with makes the offset walk reflect the builder's
   add* returns on the constructed class, so nested container, submit and replicator reads at the handler, and same-file
   class-component reads, resolve to their concrete classes. The class is proven scope-free and walk-free, so typing the
-  variable never recurses into the walk it enables. (`HandlerParamFormTypeResolver`,
-  `ContainerModel::paramClassForVariable()`)
+  variable never recurses into the walk it enables. The class narrows the scope's own type of the variable (its
+  `null`, an `instanceof`), and only where the parameter is the one write reaching the read: a rebound variable keeps
+  the scope's type. (`HandlerParamFormTypeResolver`, `ContainerModel::handlerParamType()`)
 
 ## Forms\Index
 

@@ -2036,11 +2036,8 @@ final class ContainerModel
 
 		[, $enclosing] = $pair;
 
-		$formType = new ObjectType(NetteForm::class);
-		$containerType = new ObjectType(NetteContainer::class);
-
 		foreach (array_values($enclosing->getParams()) as $paramIdx => $param) {
-			if (!$param->var instanceof Variable || $param->var->name !== $node->name) {
+			if (!$param->var instanceof Variable || $param->var->name !== $name) {
 				continue;
 			}
 
@@ -2073,12 +2070,12 @@ final class ContainerModel
 	}
 
 	/**
-	 * The registered form's constructed class for a bare handler-param variable, where it is strictly more specific than
-	 * the declared parameter type; resolved scope-free, so typing the variable never recurses into the offset walk.
+	 * The type of a bare handler-param variable narrowed to the registered form's constructed class, where that is
+	 * strictly more specific than the declared parameter type and the variable still holds what the parameter was given.
 	 *
-	 * @return string|null null when the variable is no Form/Container parameter, the class is unresolvable or no strict subtype, and inside an anonymous function, whose parameters may shadow the method's
+	 * @return Type|null null when the variable is no Form/Container parameter, the class is unresolvable or no strict subtype, the variable may be rebound, and inside an anonymous function, whose parameters may shadow the method's
 	 */
-	public function paramClassForVariable(Variable $node, Scope $scope): ?string
+	public function handlerParamType(Variable $node, Scope $scope): ?Type
 	{
 		$this->evictOnFileChange($scope->getFile());
 
@@ -2088,7 +2085,28 @@ final class ContainerModel
 			|| !$scope->isInClass()
 			|| $scope->getFunctionName() === null
 			|| $scope->isInAnonymousFunction()
+			|| !$scope->hasVariableType($node->name)->yes()
 		) {
+			return null;
+		}
+
+		$current = $scope->getVariableType($node->name);
+		$class = $this->handlerParamClass($node->name, $current, $scope);
+		if ($class === null || !ValuesOrigin::parameterAt($this, $node, $node, $scope)) {
+			return null;
+		}
+
+		$narrowed = TypeCombinator::intersect($current, TypeCombinator::addNull(new ObjectType($class)));
+
+		return $narrowed instanceof NeverType || $narrowed->equals($current) ? null : $narrowed;
+	}
+
+	private function handlerParamClass(string $name, Type $current, Scope $scope): ?string
+	{
+		$formType = new ObjectType(NetteForm::class);
+		$containerType = new ObjectType(NetteContainer::class);
+		$object = TypeCombinator::removeNull($current);
+		if (!$formType->isSuperTypeOf($object)->yes() && !$containerType->isSuperTypeOf($object)->yes()) {
 			return null;
 		}
 
@@ -2102,11 +2120,8 @@ final class ContainerModel
 
 		[, $enclosing] = $pair;
 
-		$formType = new ObjectType(NetteForm::class);
-		$containerType = new ObjectType(NetteContainer::class);
-
 		foreach (array_values($enclosing->getParams()) as $paramIdx => $param) {
-			if (!$param->var instanceof Variable || $param->var->name !== $node->name) {
+			if (!$param->var instanceof Variable || $param->var->name !== $name) {
 				continue;
 			}
 

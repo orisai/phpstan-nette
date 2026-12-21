@@ -7,13 +7,12 @@ use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Variable;
 use PHPStan\Analyser\Scope;
 use PHPStan\Type\ExpressionTypeResolverExtension;
-use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use function is_string;
 
 /**
  * Types a bare handler-param form variable (`$form` of an onSuccess/onClick handler) as the class the form is
- * registered with, only ever a strict subtype of the declared type.
+ * registered with, only ever a strict subtype of the declared type, while it holds what the handler was given.
  */
 final class HandlerParamFormTypeResolver implements ExpressionTypeResolverExtension
 {
@@ -49,9 +48,7 @@ final class HandlerParamFormTypeResolver implements ExpressionTypeResolverExtens
 
 		$this->guard->validate();
 
-		$class = $this->model->paramClassForVariable($expr, $scope);
-
-		return $class === null ? null : new ObjectType($class);
+		return $this->model->handlerParamType($expr, $scope);
 	}
 
 }
