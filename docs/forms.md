@@ -56,8 +56,10 @@ $values[$name];                    // mixed, also on an ArrayHash
   form, as for [components](components.md#what-may-add-a-child): a name nothing may add is certain, otherwise possible
   with the adding code named in the tip; the values then may hold any further key.
 - A replicator creates a row for every name it does not hold: `$form['rows']['anything']` is a row, never missing; its
-  rows are keyed `int|string`. A replicator whose row factory cannot be resolved has open rows of the class its
-  `createContainer()` declares.
+  rows are keyed `int|string`. A row is of the class the row factory declares for its parameter, the `callable(X)`
+  type of the parameter the factory is passed to, the class written to the replicator's `$containerClass` or declared
+  for it (`class-string<X>`), or its `createContainer()` declares; otherwise `Nette\Forms\Container`. A replicator
+  whose row factory cannot be resolved has open rows of that class.
 - A `clone` of a form is another object: names added through either do not reach the other.
 
 ## Findings

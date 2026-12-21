@@ -11,7 +11,6 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
-use function array_key_first;
 use function count;
 use function ltrim;
 
@@ -240,27 +239,6 @@ final class FormShapeProjector
 		return $className !== null
 			&& $inner->getUnknown()->hasUnknown()
 			&& (new ObjectType(NetteContainer::class))->isSuperTypeOf(new ObjectType(ltrim($className, '\\')))->yes();
-	}
-
-	/**
-	 * The class a replicator creates its rows of, as its createContainer() declares it; null where the replicator
-	 * declares no such method or more than one class.
-	 */
-	public static function rowClassOf(string $replicatorClass): ?string
-	{
-		$reflection = (new ObjectType($replicatorClass))->getClassReflection();
-		if ($reflection === null || !$reflection->hasNativeMethod('createContainer')) {
-			return null;
-		}
-
-		$classes = [];
-		foreach ($reflection->getNativeMethod('createContainer')->getVariants() as $variant) {
-			foreach ($variant->getReturnType()->getObjectClassNames() as $class) {
-				$classes[$class] = true;
-			}
-		}
-
-		return count($classes) === 1 ? array_key_first($classes) : null;
 	}
 
 }

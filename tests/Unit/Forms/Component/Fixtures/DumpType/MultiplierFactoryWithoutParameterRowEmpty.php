@@ -23,7 +23,7 @@ final class MultiplierFactoryWithoutParameterRowEmpty extends BasicFormControl
 
 	public function offset(int $i): void
 	{
-		dumpType($this['form']['rep'][$i]); // => Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{}
+		dumpType($this['form']['rep'][$i]); // => Nette\Forms\Container{}
 	}
 
 }

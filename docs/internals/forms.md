@@ -144,7 +144,7 @@ Rules for both:
   shape claims "owns nothing", which only a closed shape earned ([A closed empty
   shape](#a-closed-empty-shape-is-a-defect-until-proven)). A replicator is the exception: its rows exist for every
   name whatever its row factory is, so a row the trace cannot enumerate is the open shape of the class the
-  replicator's `createContainer()` declares (`FormShapeProjector::isRowShape()`, `rowClassOf()`, reason
+  replicator states for its rows (`FormShapeProjector::isRowShape()`, `ReplicatorRowClass::ofReplicator()`, reason
   `unresolved_row_factory`), and the replicator stays a `FormReplicatorType`; the bare class's `ArrayAccess<string,
   IComponent>` stub would answer an integer offset "does not exist".
 - **The form itself carries its shape**, which puts every name on it in reach of the diagnostic: a template's
@@ -1249,10 +1249,16 @@ out of the validation scope of a button that may have submitted, an open shape).
   type would answer a string offset with a row field. `FormReplicatorType`: an integer offset is a row, a constant string
   matching an own child is that child's type (never the row, never `ErrorType`), anything else what the wrapped class
   answers. `hasOffsetValueType()` is `isInteger()->or(parent::hasOffsetValueType())`.
-- **The row class is the row factory's declared parameter type.** A factory declaring none leaves it unknown, and an
-  unknown row class is no row type: `$form['rep']` is the replicator's class alone (`ReplicatorObjectType`, which
-  answers an integer offset as a row that exists, the row typed by the class). A type over an invented class would
-  be worse, since PHPStan takes it literally and reports `class.notFound` on every later member.
+- **The row class is the narrowest class the code states** (`ReplicatorRowClass`): the row factory's declared
+  parameter type, the `callable(X)` type of the parameter the factory is passed to (an `add*` method's, a replicator
+  constructor's), and the replicator's own: where Kdyby's `createContainer()` builds the row, the class the trace saw
+  written to `$containerClass` on every path, otherwise its declared `class-string<X>` (a default value alone proves
+  nothing, the property is public); where a subclass overrides `createContainer()`, the class it declares. A write on
+  some paths only or of an unknown class leaves the declared class, and code stating nothing `Nette\Forms\Container`.
+  A replicator with no `createContainer()` states no row class, and an unknown row class is no row type:
+  `$form['rep']` is the replicator's class alone (`ReplicatorObjectType`, which answers an integer offset as a row
+  that exists, the row typed by the class). A type over an invented class would be worse, since PHPStan takes it
+  literally and reports `class.notFound` on every later member.
 - **A replicator typed by its class alone** (a `new` of it, a parameter or property declared as a replicator class or
   as an ancestor a replicator may be, `Nette\Forms\Container` among them) has no shape to type: PHPStan's
   `offsetAccess.notFound` on it is ignored (`ReplicatorOffsetIgnoreExtension`), since its rows are created on demand. A
@@ -1260,9 +1266,9 @@ out of the validation scope of a button that may have submitted, an open shape).
   tag) keeps the error.
 - **A row factory the trace cannot resolve leaves the rows open, never missing** (a factory held in a property or a
   parameter, a non-constant callable, an interface method). Every name is a row (`$form['rows'][0]`,
-  `['anything']`, `getContainers()`, `getComponents()`, `foreach`), typed as the open shape of the class
-  `createContainer()` declares (`rowClassOf()`; Kdyby 2.0 and 3.0: `Nette\Forms\Container`, which the overridable
-  `$containerClass` must extend), reason `unresolved_row_factory`; the own children stay exact. A name read in such a
+  `['anything']`, `getContainers()`, `getComponents()`, `foreach`), typed as the open shape of the class the
+  replicator states (`ReplicatorRowClass::ofReplicator()`; Kdyby 2.0 and 3.0: `Nette\Forms\Container` unless
+  `$containerClass` says otherwise), reason `unresolved_row_factory`; the own children stay exact. A name read in such a
   row is `possiblyNoSuchComponent` at most and reads as `IComponent`; a method only a custom `$containerClass`
   declares needs an `instanceof`, as PHPStan's reading of Kdyby's `getContainers()` does. The reason carries no site:
   it is part of the persisted shape, and a line in it would change the shape with every edit above it.

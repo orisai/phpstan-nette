@@ -3479,8 +3479,18 @@ final class TracedFormShapes implements FormShapes
 			$this->catalog,
 			$this->values(),
 			$this->handlerEnds ??= new HandlerEnds($this->reflectionProvider, $this->parser, $this->cache->recorder()),
-			function (string $replicator, string $name, string $parent, ?string $replaced) use ($hooks, &$projection): ?array {
-				return $this->row($hooks, $replicator, $name, $parent, $projection, $replaced);
+			function (
+				string $replicator,
+				string $name,
+				string $parent,
+				?string $replaced,
+				string $class,
+				?string $stated
+			) use (
+				$hooks,
+				&$projection
+			): ?array {
+				return $this->row($hooks, $replicator, $name, $parent, $projection, $replaced, $class, $stated);
 			},
 			$hooks->isSpent(),
 		);
@@ -3490,8 +3500,10 @@ final class TracedFormShapes implements FormShapes
 
 	/**
 	 * A replicator's row: its row factory (a closure, a callable, an invokable object) run on a new empty container of
-	 * the class it declares for its parameter, with the traced object as its `$this`.
+	 * the class the code states for it (`ReplicatorRowClass`), with the traced object as its `$this`.
 	 *
+	 * @param string $class the replicator's class
+	 * @param string|null $stated the row class the replicator states
 	 * @return array{FormShape, list<ScopedSubmitter>}|null
 	 */
 	private function row(
@@ -3500,7 +3512,9 @@ final class TracedFormShapes implements FormShapes
 		string $name,
 		string $parent,
 		?FormShapeProjection $projection,
-		?string $replaced = null
+		?string $replaced,
+		string $class,
+		?string $stated
 	): ?array
 	{
 		$factories = $hooks->rowFactory($replicator, $parent, $name, $replaced);
@@ -3508,9 +3522,21 @@ final class TracedFormShapes implements FormShapes
 			return null;
 		}
 
+		if ($this->reflectionProvider->hasClass($class)) {
+			foreach (self::ancestry($this->reflectionProvider->getClass($class)) as $read) {
+				$this->rowFiles[] = $read;
+			}
+		}
+
 		$joined = null;
-		foreach ($factories as [$expr, $lexical, $file, $entry]) {
-			$row = $this->oneRow($expr, $lexical, $file, $entry);
+		foreach ($factories as [$expr, $lexical, $file, $entry, $hinted]) {
+			$row = $this->oneRow(
+				$expr,
+				$lexical,
+				$file,
+				$entry,
+				ReplicatorRowClass::narrowest($this->reflectionProvider, [$hinted, $stated]),
+			);
 			if ($row === null) {
 				return null;
 			}
@@ -3524,9 +3550,16 @@ final class TracedFormShapes implements FormShapes
 	/**
 	 * @return array{FormShape, list<ScopedSubmitter>}|null
 	 */
-	private function oneRow(Expr $expr, ClassReflection $lexical, string $file, ClassReflection $entry): ?array
+	private function oneRow(
+		Expr $expr,
+		ClassReflection $lexical,
+		string $file,
+		ClassReflection $entry,
+		?string $stated
+	): ?array
 	{
-		$memo = $file . ':' . $expr->getStartFilePos() . ':' . $lexical->getName() . ':' . $entry->getName();
+		$memo = $file . ':' . $expr->getStartFilePos() . ':' . $lexical->getName() . ':' . $entry->getName() . ':'
+			. $stated;
 		// A row factory registering a replicator whose rows it builds itself (a comment tree, two factories building
 		// each other's rows): the row asked for again while it is traced is open, for the cycle.
 		$guard = "\0guard\0row\0" . $memo;
@@ -3539,9 +3572,9 @@ final class TracedFormShapes implements FormShapes
 		try {
 			[$row, $files] = $this->memo->remember(
 				"\0row\0" . $memo,
-				function () use ($expr, $lexical, $file, $entry): array {
+				function () use ($expr, $lexical, $file, $entry, $stated): array {
 					$before = count($this->rowFiles);
-					$row = $this->tracedRow($expr, $lexical, $file, $entry);
+					$row = $this->tracedRow($expr, $lexical, $file, $entry, $stated);
 
 					return [$row, array_slice($this->rowFiles, $before)];
 				},
@@ -3562,7 +3595,13 @@ final class TracedFormShapes implements FormShapes
 	/**
 	 * @return array{FormShape, list<ScopedSubmitter>}|null
 	 */
-	private function tracedRow(Expr $expr, ClassReflection $lexical, string $file, ClassReflection $entry): ?array
+	private function tracedRow(
+		Expr $expr,
+		ClassReflection $lexical,
+		string $file,
+		ClassReflection $entry,
+		?string $stated
+	): ?array
 	{
 		if ($expr instanceof StaticCall) {
 			$expr = $expr->getArgs()[0]->value ?? null;
@@ -3585,13 +3624,10 @@ final class TracedFormShapes implements FormShapes
 			$declared = $type instanceof ReflectionNamedType ? $type->getName() : null;
 		}
 
-		$rowClass = $this->cache->defaultContainerClass();
-		if ($declared !== null && $this->reflectionProvider->hasClass($declared)) {
-			$class = $this->reflectionProvider->getClass($declared);
-			if ($class->is(Container::class) && !$class->is(Form::class) && !$class->isInterface()) {
-				$rowClass = $class->getName();
-			}
-		}
+		$rowClass = ReplicatorRowClass::narrowest($this->reflectionProvider, [
+			ReplicatorRowClass::rowClass($this->reflectionProvider, $declared),
+			$stated,
+		]) ?? Container::class;
 
 		$rowId = ValueId::allocation($rowClass, $file, $expr === null ? 0 : $expr->getStartFilePos());
 		$rowHooks = $this->hooks();

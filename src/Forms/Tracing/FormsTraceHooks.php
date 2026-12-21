@@ -36,6 +36,7 @@ use OriPhpstan\Trace\Compose\Values;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -61,12 +62,14 @@ use PhpParser\Node\Stmt\Expression;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ExtendedMethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
+use function array_values;
 use function assert;
 use function count;
 use function explode;
@@ -126,7 +129,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 	private ?HierarchyOverrides $overrides;
 
-	/** @var array<string, non-empty-list<array{Expr, ClassReflection, string, ClassReflection}>> */
+	/** @var array<string, non-empty-list<array{Expr, ClassReflection, string, ClassReflection, string|null}>> */
 	private array $rowFactories = [];
 
 	/** @var array{string, int}|null */
@@ -224,9 +227,11 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 
 	/**
 	 * The row factories of a replicator added under the name to the parent (one per add the paths may run), or of the
-	 * replicator object created with it, each with the class it is written in, its file and the traced object's class.
+	 * replicator object created with it.
 	 *
-	 * @return list<array{Expr, ClassReflection, string, ClassReflection}>
+	 * @return list<array{Expr, ClassReflection, string, ClassReflection, string|null}> each factory with the class it is
+	 *     written in, its file, the traced object's class and the row class the `callable(X)` type of the parameter it
+	 *     is passed to states
 	 */
 	public function rowFactory(string $replicator, string $parent, string $name, ?string $replaced = null): array
 	{
@@ -235,7 +240,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			: $this->rowFactories[$parent . "\0" . $name] ?? $this->rowFactories[$replicator] ?? [];
 	}
 
-	private function keepFactory(string $key, Expr $factory, Frame $frame): void
+	private function keepFactory(string $key, Expr $factory, Frame $frame, ?string $hinted): void
 	{
 		foreach ($this->rowFactories[$key] ?? [] as [$kept, , $file]) {
 			if ($kept === $factory && $file === $frame->getFile()) {
@@ -243,7 +248,13 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			}
 		}
 
-		$this->rowFactories[$key][] = [$factory, $frame->getLexicalClass(), $frame->getFile(), $frame->getEntryClass()];
+		$this->rowFactories[$key][] = [
+			$factory,
+			$frame->getLexicalClass(),
+			$frame->getFile(),
+			$frame->getEntryClass(),
+			$hinted,
+		];
 	}
 
 	/**
@@ -431,6 +442,14 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			return $this->heldIn($target->name, $stmt->expr->expr, $frame, $state);
 		}
 
+		if (
+			$target instanceof PropertyFetch
+			&& $target->name instanceof Identifier
+			&& $target->name->toString() === 'containerClass'
+		) {
+			return $this->containerClassWritten($target->var, $stmt->expr->expr, $frame, $state);
+		}
+
 		if ($target instanceof ArrayDimFetch && $target->dim !== null) {
 			$tagged = $this->taggedName($target->dim, $frame);
 
@@ -483,6 +502,27 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 						) : $record,
 					);
 				}
+			}
+		}
+
+		return $state->withDomain($domain);
+	}
+
+	/**
+	 * A replicator's `$containerClass` written: its record keeps the class, null for one the trace does not know.
+	 */
+	private function containerClassWritten(Expr $replicator, Expr $class, Frame $frame, PathState $state): PathState
+	{
+		$domain = $state->getDomain();
+		if (!$domain instanceof FormsTraceState) {
+			return $state; // @codeCoverageIgnore every state of a forms trace holds a FormsTraceState
+		}
+
+		$written = $this->literals->stringOf($class, $frame);
+		foreach (Values::of($replicator, $frame, $state, $this) as $id => $_) {
+			$record = $domain->record($id);
+			if ($record !== null) {
+				$domain = $domain->withRecord($id, $record->withCall(ReplicatorRowClass::WRITTEN, $written));
 			}
 		}
 
@@ -971,9 +1011,12 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	{
 		$replicator = $this->catalog->replicatorMetaForContainerType(new ObjectType($class->getName())) !== null;
 		if ($replicator) {
-			foreach ($call->getArgs() as $arg) {
+			foreach (array_values($call->getArgs()) as $position => $arg) {
 				if (self::isRowFactory($arg->value)) {
-					$this->keepFactory($id, $arg->value, $frame);
+					$constructor = $class->hasConstructor() && $arg->name === null ? $class->getConstructor() : null;
+					$this->keepFactory($id, $arg->value, $frame, $constructor === null
+						? null
+						: ReplicatorRowClass::ofCallableParameter($this->reflectionProvider, $constructor, $position));
 
 					break;
 				}
@@ -1558,32 +1601,53 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			strtolower($method) === 'adddynamic' ? 'addDynamic' : $method,
 		);
 		foreach (Values::of($call->var, $frame, $state, $this) as $parent => $_) {
-			$receiver = $meta === null ? $this->classOf($parent, $frame) : null;
-			$tagged = $receiver !== null && $receiver->hasNativeMethod($method)
-				? $this->catalog->replicatorMetaForMethod($receiver->getNativeMethod($method))
+			$class = $this->classOf($parent, $frame);
+			$declared = $class !== null && $class->hasNativeMethod($method) ? $class->getNativeMethod($method) : null;
+			$receiver = $meta === null ? $class : null;
+			$tagged = $receiver !== null && $declared !== null
+				? $this->catalog->replicatorMetaForMethod($declared)
 				: null;
 			if ($tagged !== null) {
-				$factory = $args[$tagged->getFactoryArgPosition()]->value ?? null;
+				$position = $tagged->getFactoryArgPosition();
+				$factory = $args[$position]->value ?? null;
 				if ($factory !== null && self::isRowFactory($factory)) {
-					$this->keepFactory($parent . "\0" . $name, $factory, $frame);
+					$this->keepFactory(
+						$parent . "\0" . $name,
+						$factory,
+						$frame,
+						$this->hinted($declared, $args, $position),
+					);
 				}
 
 				continue;
 			}
 
-			$returned = $receiver !== null && $receiver->hasNativeMethod($method)
-				? ComponentClassName::of(
-					$receiver->getNativeMethod($method)->getVariants()[0]->getReturnType(),
-				)
+			$returned = $receiver !== null && $declared !== null
+				? ComponentClassName::of($declared->getVariants()[0]->getReturnType())
 				: null;
 			$position = $meta !== null
 				? $meta->getFactoryArgPosition()
 				: ($returned === null ? null : $this->replicatorPosition($returned));
 			$factory = $position === null ? null : ($args[$position]->value ?? null);
-			if ($factory !== null && self::isRowFactory($factory)) {
-				$this->keepFactory($parent . "\0" . $name, $factory, $frame);
+			if ($position !== null && $factory !== null && self::isRowFactory($factory)) {
+				$this->keepFactory(
+					$parent . "\0" . $name,
+					$factory,
+					$frame,
+					$this->hinted($declared, $args, $position),
+				);
 			}
 		}
+	}
+
+	/**
+	 * @param array<Arg> $args
+	 */
+	private function hinted(?ExtendedMethodReflection $method, array $args, int $position): ?string
+	{
+		return $method === null || $args[$position]->name !== null
+			? null
+			: ReplicatorRowClass::ofCallableParameter($this->reflectionProvider, $method, $position);
 	}
 
 	/**
@@ -1597,7 +1661,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		}
 
 		$key = $frame->getFile() . ':' . $factory->getStartFilePos() . ':' . $frame->getEntryClass()->getName();
-		$this->keepFactory("\0setFactory\0" . $key, $factory, $frame);
+		$this->keepFactory("\0setFactory\0" . $key, $factory, $frame, null);
 
 		return $key;
 	}

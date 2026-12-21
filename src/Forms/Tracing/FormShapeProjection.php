@@ -18,7 +18,6 @@ use OriPhpstan\Nette\Forms\Shape\ReplicatorShape;
 use OriPhpstan\Nette\Forms\Shape\ScopedSubmitter;
 use OriPhpstan\Nette\Forms\Shape\UnknownInfo;
 use OriPhpstan\Nette\Forms\Shape\UnknownReason;
-use OriPhpstan\Nette\Forms\Type\FormShapeProjector;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTreeState;
 use OriPhpstan\Trace\Compose\ValueId;
 use PHPStan\Reflection\ReflectionProvider;
@@ -62,16 +61,16 @@ final class FormShapeProjection
 
 	private bool $spent;
 
-	/** @var callable(string, string, string, string|null): (array{FormShape, list<ScopedSubmitter>}|null) */
+	/** @var callable(string, string, string, string|null, string, string|null): (array{FormShape, list<ScopedSubmitter>}|null) */
 	private $rows;
 
 	/** @var list<ScopedSubmitter> */
 	private array $rowSubmitters = [];
 
 	/**
-	 * @param callable(string, string, string, string|null): (array{FormShape, list<ScopedSubmitter>}|null) $rows the row shape of a
-	 * replicator (its identity, the name it is held under by its parent, the parent) when its row factory is known,
-	 * with the scoped buttons of the row
+	 * @param callable(string, string, string, string|null, string, string|null): (array{FormShape, list<ScopedSubmitter>}|null) $rows the row shape of a
+	 * replicator (its identity, the name it is held under by its parent, the parent, the replaced factory, its class, the
+	 * row class it states) when its row factory is known, with the scoped buttons of the row
 	 */
 	public function __construct(
 		ReflectionProvider $reflectionProvider,
@@ -160,10 +159,11 @@ final class FormShapeProjection
 					}
 
 					$holders++;
+					$class = (string) $this->classOf($id);
+					$stated = ReplicatorRowClass::ofReplicator($this->reflectionProvider, $class, $state->record($id));
 					foreach (self::rowFactories($state->record($id)) as $replaced) {
-						$one = (($this->rows)($id, (string) $key, $parent, $replaced))[0]
-							?? FormShape::empty(FormShapeProjector::rowClassOf((string) $this->classOf($id)))
-								->withUnknownReason(UnknownReason::UNRESOLVED_ROW_FACTORY);
+						$one = (($this->rows)($id, (string) $key, $parent, $replaced, $class, $stated))[0]
+							?? FormShape::empty($stated)->withUnknownReason(UnknownReason::UNRESOLVED_ROW_FACTORY);
 						$row = $row === null ? $one : $row->joinBranch($one);
 					}
 				}
@@ -413,15 +413,15 @@ final class FormShapeProjection
 					$own = $this->container($state, $child, $childClass, $depth + 1, $replicator !== null);
 					if ($replicator !== null) {
 						$row = null;
+						$stated = ReplicatorRowClass::ofReplicator($this->reflectionProvider, $childClass, $record);
 						foreach (self::rowFactories($record) as $replaced) {
-							$traced = ($this->rows)($child, $name, $id, $replaced);
+							$traced = ($this->rows)($child, $name, $id, $replaced, $childClass, $stated);
 							foreach ($traced[1] ?? [] as $submitter) {
 								$this->rowSubmitters[] = $submitter;
 							}
 
 							$one = $traced[0]
-								?? FormShape::empty(FormShapeProjector::rowClassOf($childClass))
-									->withUnknownReason(UnknownReason::UNRESOLVED_ROW_FACTORY);
+								?? FormShape::empty($stated)->withUnknownReason(UnknownReason::UNRESOLVED_ROW_FACTORY);
 							$row = $row === null ? $one : $row->joinBranch($one);
 						}
 

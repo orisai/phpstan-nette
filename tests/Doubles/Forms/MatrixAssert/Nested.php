@@ -71,7 +71,7 @@ final class Nested
 
 	/**
 	 * An item factory held in a variable, from which the trace does not enumerate the ROW (closed in x03): the row is
-	 * OPEN, never closed and empty, of the class the replicator's createContainer() declares.
+	 * OPEN, never closed and empty, of the class the replicator states (the `$containerClass` addDynamic() writes).
 	 */
 	public function x05(): void
 	{
@@ -81,7 +81,7 @@ final class Nested
 		$form->addDynamic('d', $factory);
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Nette\Forms\Container{
+			  d: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			    ...<IComponent>,
 			  }>>,
 			}
