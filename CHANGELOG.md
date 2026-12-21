@@ -207,7 +207,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   a control's value forgets what PHPStan remembered of it
 - Forms: `@orisai-nette-form-adds` and the other annotations for your own controls and `add*` helpers, checked by their
   own rules (`forms.reportUnannotatedRegistrars`), and catalogs for third-party controls (`forms.catalogs`); every tag
-  of the package is prefixed `orisai-nette-`, like its configuration keys
+  of the package is prefixed `orisai-nette-`, like its configuration keys; a method tag is inherited by an override, a
+  class tag by a subclass from its parent class and interfaces, and an own tag incompatible with an inherited one is
+  reported (`orisai.nette.forms.incompatibleTagOverride`); a read or write type with a bound
+  (`@orisai-nette-form-read-type int of mixed`) lets a subclass specialise it
 - Forms: debugging functions `dumpComponent()`, `assertComponent()`, `dumpFormValues()`, `assertFormValues()`
 - Components: debugging function `dumpComponentAdds()`, every reason what may add a child to an object of a container class
 - Tracing: the tracing core is the package orisai/phpstan-trace (`OriPhpstan\Trace\`), which this one requires; without

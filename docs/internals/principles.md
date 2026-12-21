@@ -799,7 +799,7 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   reports `argument.type`); the coercion of a file without strict types is not modelled, the name stays dynamic.
 - Pinned by `MatrixAssertPhp81/EnumNames` and `ComponentNamesRuntimeParityTest`.
 
-## Method tags
+## Method and class tags
 
 - **A method tag is inherited.** An override without the tag takes the tags of the methods it overrides: its parent
   class's, its interfaces' and the abstract methods of its traits; a private method and a constructor override none, and parameters are matched by position (`Support\Tag\InheritedTags`).
@@ -815,12 +815,24 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   A stub file added, changed or removed changes the result cache's meta, so everything is re-analysed.
 - **An overridden method without the tag promises what the analysis reads without it**
   (`MethodTag::untaggedIncompatibility()`): no modifier, no disabler, the control's read type for every argument, the
-  class it returns; an own tag that breaks it is reported at the override, one that only narrows is not. A method the
-  analysis knows by its name promises nothing a tag could state.
+  class it returns; a tag in effect at the override that breaks it, its own or one inherited from an interface, is
+  reported at the override, one that only narrows is not. A method the analysis knows by its name promises nothing a
+  tag could state.
 - **An invalid tag is reported once**: where it is written by the tag's own rule, at an override only where an
   inherited tag valid where written does not fit it.
-- **Every tag the library reads is a method tag or is listed as none** (`EveryMethodTagIsCheckedTest`), so a new tag
-  states its compatibility.
+- **A class tag is inherited like a method tag** (`Support\Tag\ClassTag`, `InheritedTags::resolveClass()`): a class
+  without the tag takes the nearest declarations of its parent class and its interfaces, its own is in effect, and
+  `TagOverrideRule` checks it at the class against each (`ClassTag::incompatibility()`, which also sees the subclass).
+  An ancestor without the tag promises nothing a class tag states: a plain `BaseControl` reads `mixed`, a plain `Form`
+  is no wizard.
+- **A bound lets a subclass specialise a type tag** (`@orisai-nette-form-read-type <type> of <bound>`, also on
+  `write-type`). Without one the read type is an output and the write type an input. With one a subclass's type and
+  its own bound lie within the bound, either way. A subclass narrowing the write type declares its own read type, as
+  what it is written reads back. A bound under a write type without one is incompatible: it would let a further
+  subclass accept less than a caller of the class writes. A type outside its own bound, a bound naming no type or an
+  unknown class, is malformed where written (`FormTypeTagRule`) and not in effect.
+- **Every tag the library reads is a method or class tag, or is listed as none** (`EveryTagIsCheckedTest`), so a new
+  tag states its compatibility.
 
 ## Soundness
 

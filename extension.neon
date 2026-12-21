@@ -22,7 +22,7 @@ services:
 			stubParser: @stubParser
 		autowired: false
 
-	# Method and class tags an override or a subclass inherits and must keep compatible (docs/internals/principles.md#method-tags).
+	# Method and class tags an override or a subclass inherits and must keep compatible (docs/internals/principles.md#method-and-class-tags).
 	-
 		class: OriPhpstan\Nette\Support\Tag\TagOverrideRule
 		arguments:

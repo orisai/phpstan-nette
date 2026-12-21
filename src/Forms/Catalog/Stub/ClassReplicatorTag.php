@@ -10,9 +10,8 @@ use PHPStan\Reflection\ClassReflection;
 use function preg_match;
 
 /**
- * `@orisai-nette-form-replicator <factory argument position> [class]` on a container class: it is a replicator, its
- * rows of the class, by default the one writing the tag; a subclass keeps the position and names the class or a
- * subclass.
+ * The replicator tag of a container class, its rows of the class named or the one writing it; a subclass keeps the
+ * factory argument and names the class or a subclass.
  */
 final class ClassReplicatorTag implements ClassTag
 {

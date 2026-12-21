@@ -35,9 +35,7 @@ use function var_export;
 
 /**
  * The read-type tags of the stubs checked against what `getValue()` of the installed nette/forms gives after each value
- * `setValue()` takes: a class without a bound reads within its type whatever is written, so a subclass cannot read
- * another type through it; a bounded class within its bound, and a text control reads back what it is written, so a
- * subclass may specialise it.
+ * `setValue()` takes.
  */
 final class StubClassTagsRuntimeParityTest extends PHPStanTestCase
 {

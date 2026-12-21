@@ -918,6 +918,11 @@ reported: that is a feature request, and the control degrades meanwhile.
   a remembered `getValue()` once the value is written; `BaseControl::setDefaultValue()` and `ChoiceControl::setValue()`
   (its PHPDoc names `BackedEnum`, absent on PHP 7.4, so the stub would not validate there) are not marked;
 - `Nette\Forms\Container` is never stubbed (phpstan-nette owns it).
+- the read types of `TextInput`, `TextArea` and `HiddenField` are bounded by `mixed`, those of `ChoiceControl` and
+  `MultiChoiceControl` by their key types; the other controls have no bound. `StubClassTagsRuntimeParityTest` checks
+  each against the installed line: a control without a bound reads its type whatever `setValue()` takes, a choice
+  control an item key, a text control reads back what it is written. A `Button` does too (`BaseControl::setValue()`),
+  so its fixed read type holds only for what a submission gives.
 
 **Tags read by the trace.** A tag's class is written fully qualified (a docblock tag is not resolved against `use`).
 `@orisai-nette-form-adds` is valid only on a method declared on a `Nette\Forms\Container` subclass; an invalid

@@ -84,9 +84,9 @@ $values[$name];                    // mixed, also on an ArrayHash
 | Generic `add*` helper without `@orisai-nette-form-adds` | `orisai.nette.forms.unannotatedRegistrar` | `forms.reportUnannotatedRegistrars` |
 | `@orisai-nette-form-adds` outside a `Nette\Forms\Container` subclass or an interface | `orisai.nette.forms.outsideContainer` | |
 | `@orisai-nette-form-adds` on a static method | `orisai.nette.forms.staticMethod` | |
-| A tag of an override incompatible with the tag of a method it overrides | `orisai.nette.forms.incompatibleTagOverride` | a caller holding the parent relies on the parent's tag |
-| An override without the tag inheriting tags that disagree | `orisai.nette.forms.conflictingInheritedTags` | declare one compatible with each |
-| `@orisai-nette-form-adds` that does not parse | `orisai.nette.forms.malformed` | |
+| A tag of an override or a subclass incompatible with the tag of what it overrides or extends | `orisai.nette.forms.incompatibleTagOverride` | a caller holding the parent relies on the parent's tag |
+| An override or a subclass without the tag inheriting tags that disagree | `orisai.nette.forms.conflictingInheritedTags` | declare one compatible with each |
+| `@orisai-nette-form-adds` that does not parse, a bound (`of`) of a read or write type that is missing, names an unknown class or does not contain the type | `orisai.nette.forms.malformed` | |
 | `@orisai-nette-form-adds` naming no parameter / a parameter twice | `orisai.nette.forms.unknownParameter`, `orisai.nette.forms.duplicateParameter` | |
 | `@orisai-nette-form-adds` class that does not exist / is no component | `orisai.nette.forms.unknownControlClass`, `orisai.nette.forms.invalidControlClass` | write it fully qualified |
 | `@orisai-nette-form-adds` without a class and a usable return type / contradicting it | `orisai.nette.forms.missingControlClass`, `orisai.nette.forms.returnTypeContradiction` | |
@@ -100,7 +100,7 @@ are fully qualified (`use` statements do not apply).
 
 | Tag | On | Means |
 |---|---|---|
-| `@orisai-nette-form-read-type <type>`, `@orisai-nette-form-write-type <type>` | control class | the value it reads, the value `setValue()` accepts |
+| `@orisai-nette-form-read-type <type> [of <bound>]`, `@orisai-nette-form-write-type <type> [of <bound>]` | control class | the value it reads, the value `setValue()` accepts; a subclass may specialise it within the bound |
 | `@orisai-nette-form-modifier nullable\|required` | control method | makes the value nullable or required, like `setNullable()` |
 | `@orisai-nette-form-read-by-arg <key>=<type>; *=<type>` | control method | the argument selects the read type; a key may be a class constant, `*` the fallback |
 | `@orisai-nette-form-rule-cast <rule> <readType> <writeSpec>` | catalog method | the cast a validation rule applies, as `Form::Integer` makes an `int` |
@@ -135,10 +135,41 @@ override. An override's own tag is in effect, and must keep every caller of the 
 | `modifier` | may make `required` what the overridden method makes `nullable`, not the other way |
 | `read-by-arg` | reads for every argument a type within the overridden method's, its `*` included |
 
-An override's own tag is also checked against an overridden method that has none: a `modifier nullable`, a
+An override's tag, its own or one it inherits, is also checked against an overridden method that has none: a `modifier nullable`, a
 `disabler`, a `read-by-arg` type outside the control's read type or a `replicator` class outside the overridden
 method's return type is reported. Declare the tag on the overridden method, upstream or in a stub file. A method the
 analysis knows by its name (`setRequired()`, `setNullable()`, a catalog's methods) is not judged so.
+
+A class tag (`read-type`, `write-type`, `choice`, `choice-open`, `replicator`, `wizard`) is inherited from the parent
+class and the interfaces; a subclass's own tag is in effect and must keep every caller of the parent right:
+
+| Tag | A subclass's own tag |
+|---|---|
+| `read-type` | reads a type within the parent's, or within its bound |
+| `write-type` | accepts at least the parent's type, or a type within its bound; a narrower one needs a `read-type` of its own |
+| `choice` | keeps `single` or `multi`, takes keys within the parent's |
+| `choice-open` | reads free input within the parent's type |
+| `replicator` | keeps the factory argument, names the class or a subclass |
+| `wizard` | keeps the step prefix |
+
+A bound lets a subclass specialise the type: `TextInput` reads `string of mixed`, so a subclass may read any type.
+A subclass's own bound lies within its parent's.
+
+```php
+/** @orisai-nette-form-read-type int */
+final class IntInput extends TextInput // right: TextInput reads string of mixed
+{
+}
+
+/** @orisai-nette-form-read-type int */
+final class IntCheckbox extends Checkbox // reported: Checkbox reads bool, without a bound
+{
+}
+```
+
+The built-in controls: `TextInput`, `TextArea` and `HiddenField` are specialisable to any type, the choice controls
+(`SelectBox`, `RadioList`, `MultiSelectBox`, `CheckboxList`) to keys within `int|string`; `Checkbox`,
+`UploadControl`, `Button` and `DateTimeControl` have no bound.
 
 ## Catalogs
 
