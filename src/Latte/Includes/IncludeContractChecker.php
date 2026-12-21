@@ -434,7 +434,11 @@ final class IncludeContractChecker
 		$reaching = 0;
 		foreach ($contexts as $context) {
 			if ($includerAbsolute !== null) {
-				$context = EdgeScope::includerContext($site, $context, $this->index->declarationsFor($includerAbsolute));
+				$context = EdgeScope::includerContext(
+					$site,
+					$context,
+					$this->index->declarationsFor($includerAbsolute),
+				);
 			}
 
 			$scope = EdgeScope::resolve(

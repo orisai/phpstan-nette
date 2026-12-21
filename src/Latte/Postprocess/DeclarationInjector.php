@@ -235,9 +235,7 @@ final class DeclarationInjector
 	}
 
 	/**
-	 * The variables of the blocks of a template declaring `{parameters}`: a template extending a layout hands its blocks
-	 * only what its head extracted, so the other variables are undefined under its own `{layout}`/`{extends}` and
-	 * possibly undefined where a presenter's layout extends it on some renders.
+	 * The variables of the blocks of a template declaring `{parameters}`, restricted to them where a layout extends it.
 	 *
 	 * @param array<string, true> $parameterNames
 	 * @param array<int, array{string, string|null}> $headerParams
@@ -306,7 +304,10 @@ final class DeclarationInjector
 		foreach ($contexts as $i => $context) {
 			$clone = $this->deepCloneMethod($main);
 			$clone->name = new Identifier(self::METHOD_RENAMES['main'] . '_ctx' . $i);
-			$this->applyContextParams($clone, $parameterNames === null ? $context : $context->restrictedTo($parameterNames));
+			$this->applyContextParams(
+				$clone,
+				$parameterNames === null ? $context : $context->restrictedTo($parameterNames),
+			);
 			$clones[] = $clone;
 		}
 

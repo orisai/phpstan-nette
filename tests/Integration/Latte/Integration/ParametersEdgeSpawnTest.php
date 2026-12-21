@@ -77,7 +77,10 @@ final class ParametersEdgeSpawnTest extends BaseTestCase
 		$p = $this->project;
 		$p->write('src/page.latte', "{varType string \$o}\n{include 'child.latte'}\n");
 		$p->write('src/child.latte', "{layout 'layout.latte'}\n{var \$y = 'a'}\n{block content}{\$o}{/block}\n");
-		$p->write('src/layout.latte', "{parameters string \$y}\n{\$o}\n{\$y}\n{include content}\n{block side}{\$o}{/block}\n");
+		$p->write(
+			'src/layout.latte',
+			"{parameters string \$y}\n{\$o}\n{\$y}\n{include content}\n{block side}{\$o}{/block}\n",
+		);
 
 		self::assertSame(['layout.latte:2 variable.undefined Undefined variable: $o'], $this->analyse());
 	}
@@ -119,7 +122,10 @@ final class ParametersEdgeSpawnTest extends BaseTestCase
 	public function testATemplateTypeDoesNotRestrict(): void
 	{
 		$p = $this->project;
-		$p->write('src/Card.php', "<?php declare(strict_types = 1);\n\nfinal class Card\n{\n\n\tpublic string \$y = '';\n\n}\n");
+		$p->write(
+			'src/Card.php',
+			"<?php declare(strict_types = 1);\n\nfinal class Card\n{\n\n\tpublic string \$y = '';\n\n}\n",
+		);
 		$p->write('src/page.latte', "{varType string \$o}\n{include 'card.latte', y: 'a'}\n");
 		$p->write('src/card.latte', "{templateType Card}\n{\$o}\n{\$y}\n");
 

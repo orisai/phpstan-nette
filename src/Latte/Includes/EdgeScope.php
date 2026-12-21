@@ -34,7 +34,11 @@ final class EdgeScope
 	 * The includer's context as the edge passes it on: a `{layout}`/`{extends}` of a template declaring `{parameters}`
 	 * gets only those, as Latte hands the layout what the template's head extracted.
 	 */
-	public static function includerContext(IncludeTarget $site, TemplateContext $context, Declarations $includer): TemplateContext
+	public static function includerContext(
+		IncludeTarget $site,
+		TemplateContext $context,
+		Declarations $includer
+	): TemplateContext
 	{
 		$names = $includer->getParameterNames();
 
