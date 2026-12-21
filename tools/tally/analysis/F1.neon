@@ -6,3 +6,7 @@ parameters:
 	excludePaths:
 		analyse:
 			- '../../../tests/Unit/Forms/Component/Fixtures/DumpType/[!Mm]*'
+	orisai:
+		trace:
+			testPaths:
+				- %currentWorkingDirectory%/tests/Unit/Forms/Component/Fixtures/DumpType

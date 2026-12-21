@@ -3,3 +3,7 @@ includes:
 parameters:
 	paths:
 		- ../../../tests/Unit/LatteForms/Fixtures
+	orisai:
+		trace:
+			testPaths:
+				- %currentWorkingDirectory%/tests/Unit/LatteForms/Fixtures

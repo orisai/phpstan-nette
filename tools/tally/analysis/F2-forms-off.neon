@@ -7,6 +7,9 @@ parameters:
 		analyse:
 			- '../../../tests/Unit/Forms/Component/Fixtures/DumpType/[Mm]*'
 	orisai:
+		trace:
+			testPaths:
+				- %currentWorkingDirectory%/tests/Unit/Forms/Component/Fixtures/DumpType
 		nette:
 			forms:
 				enabled: false

@@ -18,6 +18,8 @@ parameters:
 	orisai:
 		trace:
 			buildWorkers: 1
+			testPaths:
+				- %currentWorkingDirectory%/tests/Doubles
 		nette:
 			latte:
 				enabled: true

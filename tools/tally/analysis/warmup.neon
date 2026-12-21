@@ -3,3 +3,7 @@ includes:
 parameters:
 	paths:
 		- ../../../tests/Benchmark/Warmup
+	orisai:
+		trace:
+			testPaths:
+				- %currentWorkingDirectory%/tests/Benchmark/Warmup

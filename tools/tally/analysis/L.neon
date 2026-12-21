@@ -4,3 +4,8 @@ parameters:
 	paths:
 		- ../../../tests/Unit/Latte/Bridge/Fixtures/App
 		- ../../../tests/Unit/Latte/Bridge/Fixtures/Fleet
+	orisai:
+		trace:
+			testPaths:
+				- %currentWorkingDirectory%/tests/Unit/Latte/Bridge/Fixtures/App
+				- %currentWorkingDirectory%/tests/Unit/Latte/Bridge/Fixtures/Fleet
