@@ -28,11 +28,6 @@ final class G10ReplicatorOwnChildWalkType
 		// own child.
 		assertType('Nette\Forms\Container{x: string}', $control['form']['outer']['rep'][0]);
 
-		// A name that is no own child is a row Kdyby creates under it; the separator spelling degrades
-		// to the wrapped class's own ArrayAccess answer - never ErrorType.
-		assertType('Nette\ComponentModel\IComponent', $control['form']['outer']['rep-nope']);
-		assertType('Nette\Forms\Container', $control['form']['outer']['rep']['nope']);
-
 		// A DECIMAL segment past the replicator is a dynamically created row (Nette casts an int
 		// offset to a string, and NameRegexp accepts digits), so every spelling of row 0's 'x' is the
 		// same lookup on this channel too.

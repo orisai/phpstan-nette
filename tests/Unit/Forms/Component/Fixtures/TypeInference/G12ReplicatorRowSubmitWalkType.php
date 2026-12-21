@@ -26,9 +26,8 @@ final class G12ReplicatorRowSubmitWalkType
 		assertType('Nette\Forms\Controls\SubmitButton', $control['form']['outer-rep-0-removeNode']);
 
 		// The replicator's OWN children are a different name set from a row's, and neither leaks into
-		// the other: 'addNode' is not in a row and 'removeNode' is not on the replicator.
+		// the other: 'addNode' is not in a row ('removeNode' names a row, G14ReplicatorRowNameWalkType).
 		assertType('Nette\Forms\Controls\SubmitButton', $control['form']['outer']['rep-addNode']);
-		assertType('Nette\ComponentModel\IComponent', $control['form']['outer']['rep-removeNode']);
 		assertType('Nette\ComponentModel\IComponent', $control['form']['outer']['rep-0-addNode']);
 
 		// No regression on the row's shaped children, or on a name held in no channel at all.
