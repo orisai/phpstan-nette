@@ -200,6 +200,11 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **Destinations passed through a variable or a parameter** — `$this->redirect($action)` of a private method is reported
   as `dynamicDestination` — read the constant strings the callers pass (the trace's argument values of the method's
   call sites) as several destinations; start at `LinkCallRule::processNode()`.
+- **Subclass readings beside test doubles** — `LinkJudge::runtimeClasses()` gives no readings where a generated or
+  unknown test double of the linking class exists, counted or not, so a relative destination of such a class stays
+  unjudged — a double replaces no link method's mapping, so its readings could be those of the class it doubles;
+  without counted doubles (`countTestDoubles: false`) the tip would add "Its test doubles are not counted."; start at
+  `LinkJudge::runtimeClasses()`.
 - **The presenters of a control's template** — `{plink}` with a relative destination in a control's template is not
   judged, as no presenter renders the template — the presenters the control is attached to (the component tree's
   attachment answers) could be the readings; start at `TemplateLinkRule`.
