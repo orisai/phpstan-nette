@@ -849,7 +849,10 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   provider, component, …) is reported under a separate, weaker identifier than the certainly-undefined one, as calling
   `$object->$variableMethod()` is. A template variable is the exception: PHPStan reports both under
   `variable.undefined`, told apart by the message, and so does the extension. An open or unknown set is no reason to stay silent: a component name present only on
-  some paths, and a child set that is open, are `orisai.nette.component.possiblyNoSuchComponent`.
+  some paths, and a child set that is open, are `orisai.nette.component.possiblyNoSuchComponent`. What the analysis
+  cannot judge at all, where the user can let it, gets an identifier of its own saying what is not known and how to
+  state it, once per site (`orisai.nette.latte.fileDiscoveryOpaque`, `orisai.nette.link.*Opaque`,
+  `orisai.nette.link.dynamicDestination`); where nothing can be wrong it stays silent.
 - **Cross-class event handlers are maybe arms.** A handler appended to another object's `on<Event>[]` runs as a maybe
   arm of the step that fires the event, an over-approximation.
 - **No template-side guard replication.** A guard in the template (`{if $presenter->getAction() === 'add'}`) does not

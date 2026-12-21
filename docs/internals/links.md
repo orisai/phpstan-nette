@@ -22,11 +22,31 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   A kind of finding every reading gives is certain; a kind only some give is the `possibly` variant.
 - Nothing certain comes from an unknown mapping, a non-constant destination part, unpacked arguments or an array of
   unknown keys, a query in the destination (`?x=1`), `this`, or a subcomponent signal.
+- A reading the analysis cannot judge, where the user can let it, is an `UnjudgedReading` (`LinkJudge::judge()`), not
+  `null`: a relative destination or an own signal of a class whose object's class is not known
+  (`linkingClassOpaque`, its reason from `LinkJudge::runtimeClasses()`), a relative destination or a signal of an
+  unknown presenter (`presenterOpaque`), a destination relative to a presenter no container maps (`presenterNameOpaque`,
+  only where no container's reading of that class maps it: a container not mapping the class never creates it), a
+  subcomponent signal (`subcomponentSignalOpaque`). `LinkReadings` reports the first one of a link, once, beside the
+  findings of the judged readings; it still counts as a reading, so those are `possibly`. A destination not built from
+  constant strings (a non-constant string, `mixed`, an unpacked destination) is `dynamicDestination`, in PHP and in
+  templates.
+- `null` stays where nothing can be wrong or the user configured the check off: `this` and `Presenter:*` (the
+  presenter of `*` is not judged), an abstract class no concrete subclass extends in a closed project (no object
+  runs the link), an unknown or failing DI loader, a presenter factory other than Nette's, a presenter overriding
+  `formatActionMethod()`, `formatRenderMethod()` or `formatSignalMethod()`, an alias whose target is no action.
+  Unjudged arguments (unpacked, an array of unknown keys, a target reading its parameters whole or overriding
+  `loadState()`) leave the destination judged and give no finding of their own: a value the target may read is no
+  error, and PHPStan reports no unpacked argument either.
 - A relative destination or an own signal of a linking class that may have subclasses (abstract, or open per the
   closed project's `Finality`) is read, in a closed project, once per class an object of it may be: itself where it is
   concrete and each concrete subclass of the class hierarchy (`LinkJudge::runtimeClasses()`), each as the class of the
-  object; a finding of every one is certain, and its tip states the classes. An open project, a subclass PHPStan does
-  not reflect (an anonymous class) and a generated or unknown test double of the class leave such a link unjudged.
+  object; a finding of every one is certain, and its tip states the classes. An open project, a class outside the
+  scanned set (a receiver typed as Nette's `Presenter`), a subclass PHPStan does not reflect (an anonymous class) and a
+  generated or unknown test double of the class leave such a link unjudged (`linkingClassOpaque`, the reason in the
+  tip).
+- A receiver typed as a class Nette's `Presenter` extends (`Component`, `Control`) is read both as a presenter and as a
+  component.
 - A required parameter is missing only where nette/application throws: `isset()` of the argument fails (a `null`
   counts as missing) and no persistent parameter of that name can fill it. `isLinkCurrent()` and `canonicalize()` skip
   the check as Nette's `test` mode does; a component's own signal skips it, as the attaching presenter's state may fill
@@ -75,7 +95,8 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   of a shared template is certain only where every renderer has it.
 - A presenter link is made by the rendering presenter; where a control renders the template, or no class is known to,
   by an unknown presenter, even when the control's template declares `$presenter`: an absolute destination does not
-  depend on it and is judged; a relative destination and a signal give no finding.
+  depend on it and is judged; a relative destination and a signal are `presenterOpaque`, also in a template no class
+  renders (beside `orphanTemplate`). A `{link}` of a template whose `$control` no renderer provides gives nothing.
 - `isLinkCurrent()` and `{ifCurrent}` are presenter links in Nette's `test` mode; the eliminator keeps the arguments
   of `{ifCurrent}` as those of `Helpers::uiIsLinkCurrent()`. Latte 2 wraps them in one array, Latte 3.0 passes them
   as arguments, named ones by name, which PHP refuses (the method has no such parameter): those are unpacked from an

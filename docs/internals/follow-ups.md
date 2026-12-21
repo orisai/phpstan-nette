@@ -193,13 +193,28 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   as `dynamicDestination` — read the constant strings the callers pass (the trace's argument values of the method's
   call sites) as several destinations; start at `LinkCallRule::processNode()`.
 - **Subclass readings beside test doubles** — `LinkJudge::runtimeClasses()` gives no readings where a generated or
-  unknown test double of the linking class exists, counted or not, so a relative destination of such a class stays
-  unjudged — a double replaces no link method's mapping, so its readings could be those of the class it doubles;
+  unknown test double of the linking class exists, counted or not, so a relative destination of such a class is
+  `linkingClassOpaque` — a double replaces no link method's mapping, so its readings could be those of the class it doubles;
   without counted doubles (`countTestDoubles: false`) the tip would add "Its test doubles are not counted."; start at
   `LinkJudge::runtimeClasses()`.
-- **The presenters of a control's template** — `{plink}` with a relative destination in a control's template is not
-  judged, as no presenter renders the template — the presenters the control is attached to (the component tree's
-  attachment answers) could be the readings; start at `TemplateLinkRule`.
+- **The presenters of a control's template** — `{plink}` with a relative destination or a signal in a control's
+  template is `presenterOpaque`, as no presenter renders the template — the presenters the control is attached to
+  (the component tree's attachment answers) could be the readings; start at `TemplateLinkRule`.
+- **Subcomponent signals** — `'grid:sort!'` and `'grid-sort!'` are `subcomponentSignalOpaque` — judge them as a signal
+  of the subcomponent the component tree types (`ChildExistence`, `ComponentChildren`); `Link` may not depend on
+  `Component`, so the answer comes through an interface `Link` declares, as `ActionPages` does; start at
+  `LinkJudge::signal()`.
+- **A `{link}` without a known control** — a template whose `{templateType}` declares no `$control` gives
+  `TemplateRenderers::classesOf($scope, 'control')` no class, so its `{link}` is not judged and not reported — read
+  the renderers of the template whatever its variables; start at `TemplateLinkRule`.
+- **Named arguments of `{ifCurrent}` on Latte 3.0** — PHP refuses them at runtime (the method has no such parameter),
+  the eliminator unpacks them and they are not judged — report the tag as an error of its own; start at
+  `UiMacroEliminator::rewriteIfCurrent()`.
+- **URL parts in an unparsed destination** — on nette/application 3.2 and newer `forward()` and `isLinkCurrent()` pass
+  a destination with `//`, `?` or `#` to the link generator as a whole, and it is not judged — check what Nette makes
+  of it (the action then holds the query) and report it; start at `LinkCallRule::UNPARSED`.
+- **The presenter of `Presenter:*`** — `isLinkCurrent('Missing:*')` is not judged; Nette resolves the presenter
+  first — judge the presenter part; start at `LinkJudge::action()`.
 
 ## Tracing
 

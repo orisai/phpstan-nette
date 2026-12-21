@@ -10,7 +10,7 @@ installed nette/application reads them. Needs `orisai.nette.link.enabled` (on by
   presenter or a component, `LinkGenerator::link()`
 - `{link}` and `n:href` of a template through each control or presenter rendering it; `{plink}`, `isLinkCurrent()` and
   `{ifCurrent}` through each presenter rendering it, in a control's template through any presenter: an absolute
-  destination (`:Admin:Dash:`) is checked, a relative one is not
+  destination (`:Admin:Dash:`) is checked, a relative one is reported as not checked
 - the destination: its syntax, the presenter class the presenter factory maps it to, the `@alias`
   (nette/application 3.2 and newer), the signal method `handle<Signal>()`, the page of the action
 - the arguments: their count, the required ones, the named ones and whether nette/application converts their types to
@@ -23,7 +23,7 @@ module of the linking presenter.
 
 | What is reported | Identifier | Notes |
 |---|---|---|
-| A destination not built from constant strings | `orisai.nette.link.dynamicDestination` | the link is not checked; ignore the identifier where it is intended |
+| A destination not built from constant strings, in PHP or in a template | `orisai.nette.link.dynamicDestination` | the link is not checked; ignore the identifier where it is intended |
 | A destination nette/application refuses to parse | `orisai.nette.link.invalidDestination` | |
 | A component other than a presenter linking a presenter (`':Front:'`) | `orisai.nette.link.componentLinksPresenter` | link it through `$this->getPresenter()` or `{plink}` |
 | A presenter name the mapping gives no presenter class for | `orisai.nette.link.presenterNotFound` | a missing, abstract class or one that is no presenter |
@@ -35,6 +35,10 @@ module of the linking presenter.
 | An argument nette/application does not convert to the parameter type | `orisai.nette.link.argumentType` | no value of the argument converts |
 | An argument only some values of which convert (`string` to `int`) | `orisai.nette.link.possiblyArgumentType` | narrow the argument, e.g. to `numeric-string` or `int` |
 | A named argument the target neither declares nor reads | `orisai.nette.link.undefinedParameter` | Nette passes it in the URL; declare it as a method parameter, a persistent or a `#[Parameter]` property, read it with `getParameter('name')`, or turn the report off with `link.reportUndefinedParameters: false` |
+| A relative destination or an own signal of a class an object of which may be of a subclass the analysis does not know | `orisai.nette.link.linkingClassOpaque` | the link is not checked; make the class final, set `projectType: closed` in an application, type the object as its own class or state the destination absolutely |
+| A relative destination or a signal of `{plink}`, `isLinkCurrent()` or `{ifCurrent}` in a template no presenter is known to render (a control's template) | `orisai.nette.link.presenterOpaque` | the link is not checked; state the destination absolutely |
+| A destination relative to the module of a presenter no presenter mapping names | `orisai.nette.link.presenterNameOpaque` | the link is not checked; map the class or state the destination absolutely |
+| A signal of a subcomponent (`'grid:sort!'`, `'grid-sort!'`) | `orisai.nette.link.subcomponentSignalOpaque` | the link is not checked; make it through the subcomponent, `$this['grid']->link('sort!')` |
 
 nette/application converts an argument only without loss, the same way when it makes the link and when it reads the
 request:
@@ -58,6 +62,9 @@ are taken, although `'1.5'` does not convert to `int` and an integer beyond 2^53
 A finding that holds for some of the destinations a union gives, some classes of the linking object or some containers
 only is reported with the `possibly` variant of the identifier (`orisai.nette.link.possiblyMissingArgument`).
 
+An `*Opaque` identifier marks a link the analysis cannot judge, once per link: where one of its readings is judged and
+another is not, the judged findings are reported too.
+
 ## The page of an action
 
 nette/application makes a link to any action. The request of an action with neither its action nor its render method
@@ -72,15 +79,15 @@ part outside the analysed paths.
 
 ## Limitations
 
-- A template link whose renderers are not known (a template no class renders) is not checked; nor are named arguments
-  of `{ifCurrent}` on Latte 3.0 (`{ifCurrent Product:show id => 5}`), which PHP refuses at runtime.
+- A `{link}` of a template whose control is not known (a template no class renders, or one whose `{templateType}`
+  declares no `$control`) is not checked; nor are named arguments of `{ifCurrent}` on Latte 3.0
+  (`{ifCurrent Product:show id => 5}`), which PHP refuses at runtime.
 - A destination passed through a variable, a parameter or a property is not followed: it is reported as
   `dynamicDestination`. Indirect calls (`call_user_func()`, a callable) are not checked.
-- A link of a component to a signal of its subcomponent (`'grid:sort!'`) and the persistent parameters of components
-  are not checked.
+- The persistent parameters of components are not checked.
 - A relative destination or an own signal of a class that may have subclasses is checked only in a closed project
   ([tracing options](README.md#tracing-options)), as each concrete class an object of it may be, and not where a
-  generated test double of the class exists; or make the class final.
+  generated test double of the class exists (`linkingClassOpaque`).
 - A presenter reading the `action` parameter by name (`getParameter('action')`, `getParameters()['action']`,
   `ActionKey`), also from a variable or a parameter of its own method holding `getParameters()`, gets no
   `actionNotFound`. One passing `getParameters()` on to another object is taken to render the template for every
