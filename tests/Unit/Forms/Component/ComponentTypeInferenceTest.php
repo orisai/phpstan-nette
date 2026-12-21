@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component;
 use Nette\ComponentModel\Container;
 use PHPStan\Testing\TypeInferenceTestCase;
 use ReflectionMethod;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function assert;
 use function basename;
@@ -29,8 +30,12 @@ final class ComponentTypeInferenceTest extends TypeInferenceTestCase
 		$files = glob(
 			__DIR__ . '/Fixtures/TypeInference/' . ($filtered ? 'FilteredGetComponents' : 'PlainGetComponents') . '/*.php',
 		);
-		assert($shared !== false && $files !== false);
-		foreach ([...$shared, ...$files] as $file) {
+		$line = InstalledVersionsGuard::unmetReason('nette/component-model', '^3.0') === null
+			? 'ComponentModel3'
+			: 'ComponentModel4';
+		$lineFiles = glob(__DIR__ . '/Fixtures/TypeInference/' . $line . '/*.php');
+		assert($shared !== false && $files !== false && $lineFiles !== false);
+		foreach ([...$shared, ...$files, ...$lineFiles] as $file) {
 			yield basename($file) => [$file];
 		}
 	}
