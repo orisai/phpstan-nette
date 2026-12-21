@@ -74,6 +74,18 @@ final class Helpers
 	}
 
 	/**
+	 * `{ifCurrent}` with named arguments (Latte 3.0), which isLinkCurrent() refuses unless it declares them.
+	 *
+	 * @param list<string> $names
+	 * @param mixed $destination
+	 * @param mixed ...$args
+	 */
+	public static function uiIsLinkCurrentNamed(array $names, $destination, ...$args): bool
+	{
+		throw new LogicException('never executed');
+	}
+
+	/**
 	 * @param mixed $args
 	 */
 	public static function presenterIsLinkCurrent(?string $destination = null, $args = []): bool

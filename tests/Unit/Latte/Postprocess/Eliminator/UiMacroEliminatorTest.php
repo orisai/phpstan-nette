@@ -59,7 +59,7 @@ PHP);
         if (\isModuleCurrent('Admin')) {
             echo 'm';
         }
-        if (\OriPhpstan\Nette\Latte\Runtime\Helpers::uiIsLinkCurrent($dest, ...['x'])) {
+        if (\OriPhpstan\Nette\Latte\Runtime\Helpers::uiIsLinkCurrentNamed(['mode'], $dest, ...['x'])) {
             echo 'current';
         }
         if (\OriPhpstan\Nette\Latte\Runtime\Helpers::uiIsLinkCurrent(null)) {

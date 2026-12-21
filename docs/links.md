@@ -35,6 +35,7 @@ module of the linking presenter.
 | An argument nette/application does not convert to the parameter type | `orisai.nette.link.argumentType` | no value of the argument converts |
 | An argument only some values of which convert (`string` to `int`) | `orisai.nette.link.possiblyArgumentType` | narrow the argument, e.g. to `numeric-string` or `int` |
 | A named argument the target neither declares nor reads | `orisai.nette.link.undefinedParameter` | Nette passes it in the URL; declare it as a method parameter, a persistent or a `#[Parameter]` property, read it with `getParameter('name')`, or turn the report off with `link.reportUndefinedParameters: false` |
+| A named argument of `{ifCurrent}` on Latte 3 (`{ifCurrent Product:show id => 5}`), which PHP refuses as `isLinkCurrent()` has no such parameter | `orisai.nette.link.ifCurrentNamedArgument` | pass the arguments in an array: `{ifCurrent Product:show [id => 5]}` |
 | A relative destination or an own signal of a class an object of which may be of a subclass the analysis does not know, or a `{link}` of a template no class is known to render | `orisai.nette.link.linkingClassOpaque` | the link is not checked; make the class final, set `projectType: closed` in an application, type the object as its own class or state the destination absolutely |
 | A relative destination or a signal of `{plink}`, `isLinkCurrent()` or `{ifCurrent}` in a template no presenter is known to render (a control's template) | `orisai.nette.link.presenterOpaque` | the link is not checked; state the destination absolutely |
 | A destination relative to the module of a presenter no presenter mapping names | `orisai.nette.link.presenterNameOpaque` | the link is not checked; map the class or state the destination absolutely |
@@ -79,8 +80,6 @@ part outside the analysed paths.
 
 ## Limitations
 
-- Named arguments of `{ifCurrent}` on Latte 3.0 (`{ifCurrent Product:show id => 5}`), which PHP refuses at runtime,
-  are not checked.
 - A destination passed through a variable, a parameter or a property is not followed: it is reported as
   `dynamicDestination`. Indirect calls (`call_user_func()`, a callable) are not checked.
 - The persistent parameters of components are not checked.

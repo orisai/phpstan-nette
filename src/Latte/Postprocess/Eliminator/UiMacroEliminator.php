@@ -54,7 +54,7 @@ final class UiMacroEliminator extends EliminatorVisitor
 			. '(already unwrapped of its escapeHtmlAttr(...) by EscapingEliminator) -> Helpers::uiLink|uiPresenterLink(<dest>, [<args>]); '
 			. '{ifCurrent dest[, args]}/{ifCurrent} if ($this->global->uiPresenter->isLinkCurrent(<dest>[, <args>])'
 			. '|getLastCreatedRequestFlag("current")) {body} -> if (Helpers::uiIsLinkCurrent(<dest>[, <args>]|null)) {body}, '
-			. 'named <args> (Latte 3.0) unpacked from an array of their values: '
+			. 'named <args> (Latte 3.0) -> Helpers::uiIsLinkCurrentNamed([<names>], <dest>, ...[<values>]): '
 			. $this->patterns()->describe();
 	}
 
@@ -124,21 +124,22 @@ final class UiMacroEliminator extends EliminatorVisitor
 			return;
 		}
 
-		$args = $this->matchIfCurrentCond($stmt->cond);
-		if ($args === null) {
+		$match = $this->matchIfCurrentCond($stmt->cond);
+		if ($match === null) {
 			return;
 		}
 
+		[$helper, $args] = $match;
 		$stmt->cond = new StaticCall(
 			new FullyQualified(self::HELPERS_CLASS),
-			new Identifier('uiIsLinkCurrent'),
+			new Identifier($helper),
 			$args,
 			$stmt->cond->getAttributes(),
 		);
 	}
 
 	/**
-	 * @return list<Arg>|null
+	 * @return array{string, list<Arg>}|null the helper and its arguments
 	 */
 	private function matchIfCurrentCond(Expr $cond): ?array
 	{
@@ -155,22 +156,32 @@ final class UiMacroEliminator extends EliminatorVisitor
 		if ($methodName === 'isLinkCurrent' && count($cond->args) >= 1) {
 			$args = [];
 			$values = [];
-			$named = false;
+			$names = [];
 			foreach ($cond->args as $arg) {
 				if (!$arg instanceof Arg) {
 					return null;
 				}
 
-				$named = $named || $arg->name !== null;
+				if ($arg->name !== null) {
+					$names[] = new ArrayItem(new String_($arg->name->toString()));
+				}
+
 				$args[] = $arg;
 				$values[] = new ArrayItem($arg->value);
 			}
 
-			if (!$named) {
-				return $args;
+			if ($names === []) {
+				return ['uiIsLinkCurrent', $args];
 			}
 
-			return [new Arg($values[0]->value), new Arg(new Array_(array_slice($values, 1)), false, true)];
+			return [
+				'uiIsLinkCurrentNamed',
+				[
+					new Arg(new Array_($names)),
+					new Arg($values[0]->value),
+					new Arg(new Array_(array_slice($values, 1)), false, true),
+				],
+			];
 		}
 
 		if (
@@ -180,7 +191,7 @@ final class UiMacroEliminator extends EliminatorVisitor
 			&& $cond->args[0]->value instanceof String_
 			&& $cond->args[0]->value->value === 'current'
 		) {
-			return [new Arg(new ConstFetch(new Name('null')))];
+			return ['uiIsLinkCurrent', [new Arg(new ConstFetch(new Name('null')))]];
 		}
 
 		return null;

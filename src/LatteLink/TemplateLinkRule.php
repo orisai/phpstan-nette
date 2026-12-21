@@ -13,9 +13,12 @@ use OriPhpstan\Nette\Link\LinkFinding;
 use OriPhpstan\Nette\Link\LinkReadings;
 use OriPhpstan\Nette\Link\UnjudgedReading;
 use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
@@ -23,8 +26,10 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_slice;
 use function array_values;
 use function in_array;
+use function sprintf;
 
 /**
  * Judges the links of a template per class rendering it: `{link}` and `n:href` through the control, `{plink}` through
@@ -41,10 +46,11 @@ final class TemplateLinkRule implements Rule
 		'uipresenterlink' => true,
 		'presenterislinkcurrent' => true,
 		'uiislinkcurrent' => true,
+		'uiislinkcurrentnamed' => true,
 	];
 
 	/** The helpers of `isLinkCurrent()` and `{ifCurrent}`, which only compare the link with the current request. */
-	private const TESTS = ['presenterislinkcurrent', 'uiislinkcurrent'];
+	private const TESTS = ['presenterislinkcurrent', 'uiislinkcurrent', 'uiislinkcurrentnamed'];
 
 	private TemplateRenderers $renderers;
 
@@ -96,6 +102,24 @@ final class TemplateLinkRule implements Rule
 			return [];
 		}
 
+		if ($helper === 'uiislinkcurrentnamed') {
+			$unknown = $this->unknownNamedArgument($arguments[0]->value);
+			if ($unknown !== null) {
+				return [
+					RuleErrorBuilder::message(sprintf(
+						'{ifCurrent} passes named argument \'%s\', which isLinkCurrent() does not take: PHP throws an Error.',
+						$unknown,
+					))
+						->identifier(LinkReadings::PREFIX . LinkFinding::IF_CURRENT_NAMED_ARGUMENT)
+						->line($node->getStartLine())
+						->tip('Pass the arguments in an array: {ifCurrent Product:show [id => 5]}.')
+						->build(),
+				];
+			}
+
+			$arguments = array_slice($arguments, 1);
+		}
+
 		$destinationType = $scope->getType($arguments[0]->value);
 		$destinations = [];
 		foreach ($destinationType->getConstantStrings() as $constant) {
@@ -137,6 +161,29 @@ final class TemplateLinkRule implements Rule
 			in_array($helper, self::TESTS, true),
 			$scope,
 		);
+	}
+
+	/**
+	 * The first name of `{ifCurrent}`'s named arguments isLinkCurrent() declares no parameter of.
+	 */
+	private function unknownNamedArgument(Expr $names): ?string
+	{
+		$declared = [];
+		foreach ($this->reflectionProvider->getClass(Presenter::class)->getNativeMethod(
+			'isLinkCurrent',
+		)->getVariants() as $variant) {
+			foreach ($variant->getParameters() as $parameter) {
+				$declared[] = $parameter->getName();
+			}
+		}
+
+		foreach ($names instanceof Array_ ? $names->items : [] as $item) {
+			if ($item->value instanceof String_ && !in_array($item->value->value, $declared, true)) {
+				return $item->value->value;
+			}
+		}
+
+		return null;
 	}
 
 	/**

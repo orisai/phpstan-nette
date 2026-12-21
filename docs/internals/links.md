@@ -114,8 +114,10 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   `{link this}`, which cannot be wrong.
 - `isLinkCurrent()` and `{ifCurrent}` are presenter links in Nette's `test` mode; the eliminator keeps the arguments
   of `{ifCurrent}` as those of `Helpers::uiIsLinkCurrent()`. Latte 2 wraps them in one array, Latte 3.0 passes them
-  as arguments, named ones by name, which PHP refuses (the method has no such parameter): those are unpacked from an
-  array of their values, so they stay analysed and the arguments are unknown.
+  as arguments, named ones by name: the eliminator makes those `Helpers::uiIsLinkCurrentNamed()` with their names and
+  their values unpacked from an array, so the values stay analysed. A name `isLinkCurrent()` declares no parameter of
+  is refused by PHP and reported (`ifCurrentNamedArgument`); with declared names only (`args`) the arguments are
+  unknown.
 
 ## Result cache
 

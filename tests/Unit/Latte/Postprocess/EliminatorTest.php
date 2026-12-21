@@ -613,7 +613,7 @@ final class EliminatorTest extends BaseTestCase
 
 		self::assertStringContainsString(
 			InstalledVersionsGuard::latteMajor() === 3
-				? 'Helpers::uiIsLinkCurrent($dest, ...[$extra])'
+				? "Helpers::uiIsLinkCurrentNamed(['mode'], \$dest, ...[\$extra])"
 				: "Helpers::uiIsLinkCurrent(\$dest, ['mode' => \$extra])",
 			$php,
 		);

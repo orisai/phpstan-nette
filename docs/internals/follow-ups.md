@@ -235,9 +235,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   of the subcomponent the component tree types (`ChildExistence`, `ComponentChildren`); `Link` may not depend on
   `Component`, so the answer comes through an interface `Link` declares, as `ActionPages` does; start at
   `LinkJudge::signal()`.
-- **Named arguments of `{ifCurrent}` on Latte 3.0** — PHP refuses them at runtime (the method has no such parameter),
-  the eliminator unpacks them and they are not judged — report the tag as an error of its own; start at
-  `UiMacroEliminator::rewriteIfCurrent()`.
 - **URL parts in an unparsed destination** — on nette/application 3.2 and newer `forward()` and `isLinkCurrent()` pass
   a destination with `//`, `?` or `#` to the link generator as a whole, and it is not judged — check what Nette makes
   of it (the action then holds the query) and report it; start at `LinkCallRule::UNPARSED`.

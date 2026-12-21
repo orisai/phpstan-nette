@@ -183,6 +183,7 @@ LATTE);
 {ifCurrent :Target:show [id => 5, other => 1]}{='current'}{/ifCurrent}
 {ifCurrent :Target:show}{='current'}{/ifCurrent}
 {ifCurrent :Target:show id => 'x'}{='current'}{/ifCurrent}
+{ifCurrent :Target:show args => [id => 5]}{='current'}{/ifCurrent}
 
 LATTE);
 			},
@@ -202,7 +203,13 @@ LATTE);
 					"page.latte:4 :: orisai.nette.link.argumentType :: Link destination ':Target:show': parameter \$id of "
 						. 'ScratchTargetPresenter::actionShow() expects int, array<string, int> given, which nette/application does not convert.',
 				]),
-				...(InstalledVersionsGuard::latteMajor() === 3 ? [self::deprecated(5), self::deprecated(6)] : [
+				...(InstalledVersionsGuard::latteMajor() === 3 ? [
+					self::deprecated(5),
+					self::deprecated(6),
+					"page.latte:6 :: orisai.nette.link.ifCurrentNamedArgument :: {ifCurrent} passes named argument 'id', which "
+						. 'isLinkCurrent() does not take: PHP throws an Error.',
+					self::deprecated(7),
+				] : [
 					"page.latte:6 :: orisai.nette.link.argumentType :: Link destination ':Target:show': parameter \$id of "
 						. 'ScratchTargetPresenter::actionShow() expects int, string given, which nette/application does not convert.',
 				]),

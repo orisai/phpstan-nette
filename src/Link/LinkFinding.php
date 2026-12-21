@@ -32,6 +32,8 @@ final class LinkFinding
 
 	public const UNDEFINED_PARAMETER = 'undefinedParameter';
 
+	public const IF_CURRENT_NAMED_ARGUMENT = 'ifCurrentNamedArgument';
+
 	/** @var self::* */
 	private string $kind;
 
