@@ -22,7 +22,7 @@ use function trim;
  * Reports a tag of an override or a subclass incompatible with a tag of what it overrides or extends, and an override
  * or a subclass without the tag inheriting tags that disagree.
  *
- * @implements MultipleNodeTypesRule<InClassNode|InClassMethodNode>
+ * @implements MultipleNodeTypesRule<Node>
  */
 final class TagOverrideRule implements MultipleNodeTypesRule
 {
@@ -69,6 +69,10 @@ final class TagOverrideRule implements MultipleNodeTypesRule
 	{
 		if ($node instanceof InClassNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
 			return $this->processClass($node->getClassReflection());
+		}
+
+		if (!$node instanceof InClassMethodNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
+			return []; // @codeCoverageIgnore PHPStan dispatches only the node types getNodeTypes() lists
 		}
 
 		$class = $node->getClassReflection();
