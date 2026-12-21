@@ -87,7 +87,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   creation nothing injects; the containers and the `callInjects()` calls are read once per run by the main process
   before the workers start, the containers' inject sites kept per container content in PHPStan's cache
 - DI: usage provider for shipmonk/dead-code-detector 0.15 and 1.x (`config/dic-dead-code.neon`) marking constructors
-  and methods the containers call, read from the compiled containers once per run by the main process before the
+  and methods the containers call (a method of another service creating a service included), read from the compiled containers once per run by the main process before the
   workers start and kept per container content in PHPStan's cache, which a spawned worker reads
 - Dead code: usage providers for shipmonk/dead-code-detector 0.15 and 1.x (`config/dead-code.neon`) marking template
   class properties a template reads as read, those the template factory, `setParameters()` and `render()` set as
