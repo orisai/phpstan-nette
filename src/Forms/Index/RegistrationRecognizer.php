@@ -34,6 +34,7 @@ use function count;
 use function in_array;
 use function is_string;
 use function spl_object_id;
+use function strtolower;
 
 final class RegistrationRecognizer
 {
@@ -158,7 +159,7 @@ final class RegistrationRecognizer
 				continue;
 			}
 
-			if (!self::isTreeMutatingMethod($name)) {
+			if (!self::isMutatingMethod($name)) {
 				continue;
 			}
 
@@ -286,7 +287,7 @@ final class RegistrationRecognizer
 				continue;
 			}
 
-			if (!self::isTreeMutatingMethod($name)) {
+			if (!self::isMutatingMethod($name)) {
 				continue;
 			}
 
@@ -582,7 +583,7 @@ final class RegistrationRecognizer
 		$current = $expr;
 		while (true) {
 			if ($current instanceof MethodCall) {
-				if ($current->name instanceof Identifier && self::isTreeMutatingMethod($current->name->toString())) {
+				if ($current->name instanceof Identifier && self::isMutatingMethod($current->name->toString())) {
 					return null;
 				}
 
@@ -768,12 +769,12 @@ final class RegistrationRecognizer
 	}
 
 	/**
-	 * Whether the method may change the component tree: any `add*` (an extension method's body is not visible), or a
-	 * removal.
+	 * Whether the method may change the component tree, any `add*` (an extension method's body is not visible) or a
+	 * removal, or the renderer of a form.
 	 */
-	private static function isTreeMutatingMethod(string $name): bool
+	private static function isMutatingMethod(string $name): bool
 	{
-		if ($name === 'removeComponent' || $name === 'offsetUnset') {
+		if ($name === 'removeComponent' || $name === 'offsetUnset' || strtolower($name) === 'setrenderer') {
 			return true;
 		}
 

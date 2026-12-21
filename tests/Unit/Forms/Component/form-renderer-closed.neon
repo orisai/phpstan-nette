@@ -1,0 +1,11 @@
+includes:
+	- component-real.neon
+
+# The fixtures are the whole scanned code, the library's own tests are not.
+parameters:
+	projectType: closed
+	paths!:
+		- Fixtures/RendererClosed
+	orisai:
+		trace:
+			testPaths!: []
