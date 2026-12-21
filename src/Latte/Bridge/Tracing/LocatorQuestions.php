@@ -8,9 +8,14 @@ use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Trace\Compose\Frame;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\Scalar\Encapsed;
+use PhpParser\Node\Scalar\EncapsedStringPart;
+use PhpParser\Node\Scalar\MagicConst\Dir;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\Type;
 use Throwable;
 use function array_keys;
 use function array_map;
@@ -18,6 +23,8 @@ use function array_merge;
 use function array_unique;
 use function array_values;
 use function count;
+use function dirname;
+use function realpath;
 
 /**
  * Asks a template locator about a call once per combination of the constant strings its arguments may be, and joins
@@ -121,6 +128,30 @@ final class LocatorQuestions
 			return [$expr->value];
 		}
 
+		if ($expr instanceof Dir) {
+			$real = realpath($frame->getFile());
+
+			return $real === false ? [] : [dirname($real)];
+		}
+
+		if ($expr instanceof Concat) {
+			return self::product([
+				$this->strings($expr->left, $frame, $readSet),
+				$this->strings($expr->right, $frame, $readSet),
+			]);
+		}
+
+		if ($expr instanceof Encapsed) {
+			$parts = [];
+			foreach ($expr->parts as $part) {
+				$parts[] = $part instanceof EncapsedStringPart
+					? [$part->value]
+					: $this->strings($part, $frame, $readSet);
+			}
+
+			return self::product($parts);
+		}
+
 		if ($expr instanceof Ternary && $expr->if !== null) {
 			return self::unionOf([
 				$this->strings($expr->if, $frame, $readSet),
@@ -159,6 +190,31 @@ final class LocatorQuestions
 		}
 
 		return array_map('strval', array_keys($union));
+	}
+
+	/**
+	 * @param list<list<string>> $parts
+	 * @return list<string> the strings the parts concatenate to, none past the limit
+	 */
+	private static function product(array $parts): array
+	{
+		$strings = [''];
+		foreach ($parts as $part) {
+			$next = [];
+			foreach ($strings as $prefix) {
+				foreach ($part as $string) {
+					$next[$prefix . $string] = true;
+				}
+			}
+
+			if ($next === [] || count($next) > self::MAX_COMBINATIONS) {
+				return [];
+			}
+
+			$strings = array_map('strval', array_keys($next));
+		}
+
+		return $strings;
 	}
 
 	/**
@@ -211,7 +267,8 @@ final class LocatorQuestions
 			if (
 				$answer->getParametersArgument() !== $first->getParametersArgument()
 				|| $answer->hasFactoryDefaults() !== $first->hasFactoryDefaults()
-				|| $answer->getAddedVariables() !== $first->getAddedVariables()
+				|| $answer->getParametersCalls() !== $first->getParametersCalls()
+				|| !self::sameVariables($answer->getAddedVariables(), $first->getAddedVariables())
 			) {
 				return null;
 			}
@@ -226,7 +283,27 @@ final class LocatorQuestions
 				$first->getParametersArgument(),
 				$first->hasFactoryDefaults(),
 				$first->getAddedVariables(),
+				$first->getParametersCalls(),
 			);
+	}
+
+	/**
+	 * @param array<string, Type> $a
+	 * @param array<string, Type> $b
+	 */
+	private static function sameVariables(array $a, array $b): bool
+	{
+		if (array_keys($a) !== array_keys($b)) {
+			return false;
+		}
+
+		foreach ($a as $name => $type) {
+			if (!$type->equals($b[$name])) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 }

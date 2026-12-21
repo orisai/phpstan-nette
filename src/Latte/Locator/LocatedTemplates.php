@@ -2,6 +2,8 @@
 
 namespace OriPhpstan\Nette\Latte\Locator;
 
+use PHPStan\Type\Type;
+
 final class LocatedTemplates
 {
 
@@ -12,24 +14,31 @@ final class LocatedTemplates
 
 	private bool $factoryDefaults;
 
-	/** @var list<string> */
+	/** @var array<string, Type> */
 	private array $addedVariables;
+
+	/** @var array<string, int> */
+	private array $parametersCalls;
 
 	/**
 	 * @param list<string> $files
-	 * @param list<string> $addedVariables
+	 * @param array<string, Type> $addedVariables variables the library adds to every render, by name
+	 * @param array<string, int> $parametersCalls methods of the object the call returns, each with the position of its
+	 *        argument holding further template parameters
 	 */
 	public function __construct(
 		array $files,
 		?int $parametersArgument,
 		bool $factoryDefaults,
-		array $addedVariables = []
+		array $addedVariables = [],
+		array $parametersCalls = []
 	)
 	{
-		$this->addedVariables = $addedVariables;
 		$this->files = $files;
 		$this->parametersArgument = $parametersArgument;
 		$this->factoryDefaults = $factoryDefaults;
+		$this->addedVariables = $addedVariables;
+		$this->parametersCalls = $parametersCalls;
 	}
 
 	/**
@@ -46,11 +55,19 @@ final class LocatedTemplates
 	}
 
 	/**
-	 * @return list<string>
+	 * @return array<string, Type>
 	 */
 	public function getAddedVariables(): array
 	{
 		return $this->addedVariables;
+	}
+
+	/**
+	 * @return array<string, int>
+	 */
+	public function getParametersCalls(): array
+	{
+		return $this->parametersCalls;
 	}
 
 	public function hasFactoryDefaults(): bool

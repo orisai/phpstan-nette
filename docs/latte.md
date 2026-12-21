@@ -263,8 +263,16 @@ final class MailTemplateLocator implements TemplateLocator
 - `getCalls()` lists the methods (`Class::method`, the class or a subclass). `locate()` answers with the files
   (absolute, `*` in a file name), the position of the argument holding the template parameters, and whether the
   template factory sets the template up (`true`) or a bare engine renders it; `null` when it cannot tell.
-- `getStringArgument()` is the argument's constant string, `null` for any other value. An argument that may be one of
-  several (`$admin ? 'welcome-admin' : 'welcome'`) asks `locate()` once per string.
+- `getStringArgument()` is the argument's constant string (a literal, a class constant, `__DIR__ . '/grid.latte'`),
+  `null` for any other value. An argument that may be one of several (`$admin ? 'welcome-admin' : 'welcome'`) asks
+  `locate()` once per string.
+- Variables the library adds to every render go to the fourth argument, by name with their type
+  (`['grid' => new ObjectType(DataGrid::class)]`).
+- When the call returns an object whose methods add template parameters later
+  (`$grid->setItemsDetail($file)->setTemplateParameters([...])`), name the methods in the fifth argument with the
+  position of their parameters argument (`['setTemplateParameters' => 0]`). Their calls count where the returned object
+  is discarded, chained or held in a local the method only calls methods on; an object the method passes on, returns or
+  stores leaves the template's variables open.
 - A located file that does not exist is `orisai.nette.latte.templateMissing`, a call it cannot locate
   `orisai.nette.latte.fileDiscoveryOpaque`.
 - The application's classes may not load inside PHPStan: read their constants through `getReflectionProvider()`.

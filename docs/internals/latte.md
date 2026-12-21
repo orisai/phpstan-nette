@@ -1602,6 +1602,16 @@ a method, or a method of that name on a receiver the walk cannot type. `LocatorQ
 the constant strings the arguments may be (a choice of literals, a constant; at most 16 combinations) and joins the
 answers' files into the render's alternatives; answers differing in anything but their files, or too many
 combinations, ask once with those arguments unknown, and one combination not located leaves the call not located.
+A constant string is a literal, `__DIR__`, a concatenation or interpolation of constant strings, a choice of them, or
+what the typer reads as a constant string type; PHPStan types a class constant initialized from `__DIR__` as a
+non-constant string, so it is not one. The added variables replace the call's parameters of their names. The calls
+an answer names on the returned object (`ReturnedObjectCalls`) add their parameters to the same render, as the library
+renders the file after the method set it up: on the object chained to the call (one such call; a second chained one
+opens the set), and on a local the call's statement assigns, where every other occurrence of the local is the receiver
+of a method call whose result no named method is called on; anything else (the object returned, passed, stored,
+captured, reassigned, a `compact()` or `extract()` or a variable variable in the body) leaves the render's variables
+open. A local's call is certain when it is a statement of the list holding the assignment, after it, with no
+`return`, `throw`, `exit`, `goto`, `break` or `continue` between; otherwise its parameters are maybe.
 `RenderFactsAssembler::withLocated()` records a
 call the locator could not locate (or a locator throwing) as an opaque, a named file that does not exist as
 `DiscoveryFact::getMissing()` (`templateMissing` at the call), and the declared listings as existence probes. The

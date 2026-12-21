@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
 
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
+use Tests\OriPhpstan\Nette\Integration\Latte\Locator\GridTemplateLocator;
 use Tests\OriPhpstan\Nette\Integration\Latte\Locator\MailTemplateLocator;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
@@ -52,6 +53,43 @@ final class Postman
 	public function createRaw(string $name): string
 	{
 		return $name;
+	}
+
+}
+
+PHP);
+		$this->project->write('vendorlike/DataGrid.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace Vendorlike\Grid;
+
+class DataGrid
+{
+
+	public function setTemplateFile(string $file): void
+	{
+	}
+
+	public function setItemsDetail(string $file): ItemDetail
+	{
+		return new ItemDetail($file);
+	}
+
+}
+
+class ItemDetail
+{
+
+	public function __construct(string $file)
+	{
+	}
+
+	/**
+	 * @param array<string, mixed> $parameters
+	 */
+	public function setTemplateParameters(array $parameters): self
+	{
+		return $this;
 	}
 
 }
@@ -250,6 +288,66 @@ PHP);
 		);
 	}
 
+	public function testALocatorTypesTheVariablesItAddsAndReadsTheParametersOfLaterCalls(): void
+	{
+		$this->project->write('src/GridSetup.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class GridSetup
+{
+
+	private const CHAINED = 'chained';
+
+	public function setUp(Vendorlike\Grid\DataGrid $grid): void
+	{
+		$grid->setTemplateFile(__DIR__ . '/grid/main.latte');
+		$grid->setItemsDetail(__DIR__ . '/grid/' . self::CHAINED . '.latte')->setTemplateParameters(['outer' => 1]);
+		$unknown = $grid->setItemsDetail("{$this->dir()}/unknown.latte");
+		$detail = $grid->setItemsDetail(__DIR__ . "/grid/held.latte");
+		$detail->setTemplateParameters(['outer' => 1]);
+		if (random_int(0, 1) === 1) {
+			$detail->setTemplateParameters(['maybe' => 1]);
+		}
+	}
+
+	public function escaping(Vendorlike\Grid\DataGrid $grid): Vendorlike\Grid\ItemDetail
+	{
+		$detail = $grid->setItemsDetail(__DIR__ . '/grid/escaping.latte');
+
+		return $detail;
+	}
+
+	private function dir(): string
+	{
+		return __DIR__;
+	}
+
+}
+
+PHP);
+		$this->project->write('src/grid/main.latte', "{\$grid->x}{\$unset}\n");
+		$this->project->write('src/grid/chained.latte', "{\$outer->x}{\$item}{\$unset}\n");
+		$this->project->write('src/grid/held.latte', "{\$outer->x}{\$maybe}{\$item}{\$unset}\n");
+		$this->project->write('src/grid/escaping.latte', "{\$item}{\$unset}\n");
+
+		self::assertSame(
+			[
+				'GridSetup.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
+					. GridTemplateLocator::class . ' for Vendorlike\\Grid\\DataGrid::setItemsDetail() could not locate the template of the call.',
+				'grid/chained.latte:1 property.nonObject Cannot access property $x on int.',
+				'grid/chained.latte:1 variable.undefined Undefined variable: $unset',
+				'grid/escaping.latte:1 variable.undefined Variable $item might not be defined. | Its renderer GridSetup passes template variables in an array it does not spell out in GridSetup::escaping(), so the variables of this template are not known completely.',
+				'grid/escaping.latte:1 variable.undefined Variable $unset might not be defined. | Its renderer GridSetup passes template variables in an array it does not spell out in GridSetup::escaping(), so the variables of this template are not known completely.',
+				'grid/held.latte:1 property.nonObject Cannot access property $x on int.',
+				'grid/held.latte:1 variable.undefined Undefined variable: $unset',
+				'grid/held.latte:1 variable.undefined Variable $maybe might not be defined. | GridSetup::setUp() assigns it only conditionally.',
+				'grid/main.latte:1 property.notFound Access to an undefined property Vendorlike\\Grid\\DataGrid::$x.',
+				'grid/main.latte:1 variable.undefined Undefined variable: $unset',
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testAScriptIncludingAFileBeforeItsReceiverIsAssignedRendersWithTheCallsParameters(): void
 	{
 		$this->project->write('src/Services.php', <<<'PHP'
@@ -388,6 +486,10 @@ PHP);
 			[
 				'mailLocator' => [
 					'class' => MailTemplateLocator::class,
+					'tags' => ['orisai.nette.latte.templateLocator'],
+				],
+				'gridLocator' => [
+					'class' => GridTemplateLocator::class,
 					'tags' => ['orisai.nette.latte.templateLocator'],
 				],
 			],

@@ -5,6 +5,8 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Locator;
 use OriPhpstan\Nette\Latte\Locator\LocatedTemplates;
 use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
+use PHPStan\Type\StringType;
+use PHPStan\Type\Type;
 use function dirname;
 use function strpos;
 
@@ -43,7 +45,7 @@ final class MailTemplateLocator implements TemplateLocator
 	}
 
 	/**
-	 * @return list<string>
+	 * @return array<string, Type>
 	 */
 	private static function addedVariables(LocatorCall $call): array
 	{
@@ -57,7 +59,7 @@ final class MailTemplateLocator implements TemplateLocator
 		foreach ($class->getConstant('TEMPLATE_VARIABLES')->getValueType()->getConstantArrays() as $array) {
 			foreach ($array->getValueTypes() as $value) {
 				foreach ($value->getConstantStrings() as $string) {
-					$names[] = $string->getValue();
+					$names[$string->getValue()] = new StringType();
 				}
 			}
 		}

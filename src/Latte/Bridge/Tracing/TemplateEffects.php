@@ -71,7 +71,6 @@ use ReflectionProperty;
 use WeakReference;
 use function array_diff;
 use function array_filter;
-use function array_flip;
 use function array_key_exists;
 use function array_keys;
 use function array_merge;
@@ -163,6 +162,8 @@ final class TemplateEffects
 
 	private LocatorQuestions $questions;
 
+	private ReturnedObjectCalls $returnedObjectCalls;
+
 	private ReflectionProvider $reflectionProvider;
 
 	/** @var array<string, array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, inputs: list<string>}> */
@@ -186,6 +187,7 @@ final class TemplateEffects
 		$this->reflectionProvider = $reflectionProvider;
 		$this->locators = $locators;
 		$this->questions = new LocatorQuestions($typer, $reflectionProvider);
+		$this->returnedObjectCalls = new ReturnedObjectCalls();
 		$this->recognizer = $recognizer;
 		$this->typer = $typer;
 		$this->paths = $paths;
@@ -233,7 +235,12 @@ final class TemplateEffects
 				}
 
 				$render ??= $this->stringRender($echoed, $frame, $state);
-				foreach ($render === null ? $this->locatedRenders($echoed, $frame, $readSet) : [$render] as $effect) {
+				foreach ($render === null ? $this->locatedRenders(
+					$echoed,
+					null,
+					$frame,
+					$readSet,
+				) : [$render] as $effect) {
 					$effects[] = $effect;
 				}
 			}
@@ -261,7 +268,7 @@ final class TemplateEffects
 			return $callsRead && $expr instanceof MethodCall ? $effects : array_merge($effects, [$render]);
 		}
 
-		$located = $this->locatedRenders($expr, $frame, $readSet);
+		$located = $this->locatedRenders($expr, $stmt, $frame, $readSet);
 		if ($located !== []) {
 			$effects = [];
 			$this->nested($expr, null, null, false, true, $frame, $state, $readSet, $callsRead, $effects);
@@ -634,10 +641,11 @@ final class TemplateEffects
 	}
 
 	/**
+	 * @param Stmt|null $stmt the statement of the expression, null for one whose value leaves it
 	 * @param list<string> $readSet
 	 * @return list<Effect>
 	 */
-	private function locatedRenders(Expr $expr, Frame $frame, array &$readSet): array
+	private function locatedRenders(Expr $expr, ?Stmt $stmt, Frame $frame, array &$readSet): array
 	{
 		$locators = $this->locators;
 		$effects = [];
@@ -702,20 +710,31 @@ final class TemplateEffects
 				$params = $argument === null ? [] : $this->parameters($argument->value, $frame, $readSet);
 			}
 
-			if ($params !== null && $answer->getAddedVariables() !== []) {
-				$added = array_flip($answer->getAddedVariables());
-				$kept = [];
-				foreach ($params as $param) {
-					if (!isset($added[$param[0]])) {
-						$kept[] = $param;
-					}
+			$methods = [];
+			foreach ($answer->getParametersCalls() as $name => $position) {
+				$methods[strtolower($name)] = $position;
+			}
+
+			$later = $this->returnedObjectCalls->of($call, $stmt, $frame->getNode(), $methods);
+			foreach ($later ?? [] as [$argument, $maybe]) {
+				$params = self::withParameters(
+					$params,
+					$this->parameters($argument, $frame, $readSet),
+					$maybe,
+				);
+			}
+
+			if ($later === null) {
+				$params = null;
+			}
+
+			if ($params !== null) {
+				$added = [];
+				foreach ($answer->getAddedVariables() as $name => $type) {
+					$added[] = [$name, $type, false];
 				}
 
-				foreach ($answer->getAddedVariables() as $name) {
-					$kept[] = [$name, new MixedType(), false];
-				}
-
-				$params = $kept;
+				$params = self::withParameters($params, $added, false);
 			}
 
 			$path = TemplateFiles::encode($targets);
@@ -734,6 +753,33 @@ final class TemplateEffects
 		}
 
 		return $effects;
+	}
+
+	/**
+	 * @param list<array{string, Type, bool}>|null $params
+	 * @param list<array{string, Type, bool}>|null $later
+	 * @return list<array{string, Type, bool}>|null the parameters with the later ones replacing those of their names;
+	 *         a later one that may not be passed joins the earlier one
+	 */
+	private static function withParameters(?array $params, ?array $later, bool $maybe): ?array
+	{
+		if ($params === null || $later === null) {
+			return null;
+		}
+
+		$byName = [];
+		foreach ($params as $param) {
+			$byName[$param[0]] = $param;
+		}
+
+		foreach ($later as [$name, $type, $laterMaybe]) {
+			$earlier = $byName[$name] ?? null;
+			$byName[$name] = ($maybe || $laterMaybe) && $earlier !== null
+				? [$name, TypeCombinator::union($earlier[1], $type), $earlier[2]]
+				: [$name, $type, $maybe || $laterMaybe];
+		}
+
+		return array_values($byName);
 	}
 
 	/**
