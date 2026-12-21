@@ -1,0 +1,7 @@
+{form form}
+	{do \PHPStan\dumpType($form->getRenderer())}
+	{$form->getRenderer()->renderPair($form['name'])|noescape}
+	{$form->getRenderer()->renderCard()}
+{/form}
+{do \PHPStan\dumpType($control['form']->getRenderer())}
+{$control['form']->getRenderer()->renderPairMulti([$control['form']['name']])|noescape}

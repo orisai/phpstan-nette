@@ -1,0 +1,7 @@
+includes:
+	- ../../../../tests/extension.neon
+
+parameters:
+	level: 8
+	bootstrapFiles:
+		- ../../../autoload.php

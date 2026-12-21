@@ -1,0 +1,7 @@
+CardControl.latte:2 Dumped type: ~CardRenderer
+CardControl.latte:6 Dumped type: ~CardRenderer
+DefaultControl.latte:2 Dumped type: Nette\Forms\Rendering\DefaultFormRenderer
+DefaultControl.latte:5 Call to an undefined method Nette\Forms\Rendering\DefaultFormRenderer::renderCard().
+OpenControl.latte:1 Dumped type: Nette\Forms\FormRenderer
+OpenControl.latte:3 Call to an undefined method Nette\Forms\FormRenderer::renderPair().
+OpenControl.php:13 Unused ~OpenControl::__construct

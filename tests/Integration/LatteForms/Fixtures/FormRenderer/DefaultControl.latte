@@ -1,0 +1,6 @@
+{do $control['form']->getRenderer()->wrappers['controls']['container'] = null}
+{do \PHPStan\dumpType($control['form']->getRenderer())}
+{form form}
+	{$form->getRenderer()->renderPair($form['name'])|noescape}
+	{$form->getRenderer()->renderCard()}
+{/form}
