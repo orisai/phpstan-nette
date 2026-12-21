@@ -64,7 +64,8 @@
 	},
 	"suggest": {
 		"kdyby/forms-replicator": "Typed replicator containers and rows",
-		"shipmonk/dead-code-detector": "Members called only by the compiled DI container are not reported as dead (config/dic-dead-code.neon)"
+		"shipmonk/dead-code-detector": "Members called only by the compiled DI container are not reported as dead (config/dic-dead-code.neon)",
+		"ublaboo/datagrid": "Templates handed to the grid by their path are checked with the variables the grid passes them"
 	},
 	"autoload": {
 		"psr-4": {

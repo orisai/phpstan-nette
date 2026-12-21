@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
+- Latte: a template handed to ublaboo/datagrid by its path (`Column::setTemplate()` on columns and actions,
+  `Filter::setTemplate()`, `setItemsDetail()` and `ItemDetail::setTemplate()`) is checked with the variables the grid's
+  templates pass it (`$row`, `$item`, `$filter`, `$input`, `$outer`, `$_form`, the variables handed with the path and
+  `setTemplateParameters()`); the grid's own template variables are possibly defined; a file that does not exist is
+  `orisai.nette.latte.templateMissing`, a path that is not a constant string `orisai.nette.latte.fileDiscoveryOpaque`
 - Links: `link()`, `lazyLink()`, `redirect()`, `redirectPermanent()`, `forward()`, `isLinkCurrent()`,
   `canonicalize()`, `LinkGenerator::link()` and the links of templates (`{link}`, `n:href`, `{plink}`,
   `isLinkCurrent()`, `{ifCurrent}`, judged per class rendering the template) are checked as the installed
@@ -71,7 +76,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   provider, which reads every template class property, so the template reads of `dead-code.neon` decide
 
 - Support for PHP 7.4 – 8.6 and PHPStan 2.4.0+ (recursive type aliases included), with Latte 2.11, 3.0 (from 3.0.26) and 3.1 (from 3.1.4), nette/application and nette/forms
-  3.1 – 3.3, nette/di 3.1 and 3.2, nette/component-model 3 and 4 and kdyby/forms-replicator 2 and 3; the installed
+  3.1 – 3.3, nette/di 3.1 and 3.2, nette/component-model 3 and 4, kdyby/forms-replicator 2 and 3 and ublaboo/datagrid
+  6.10 and 7.0 – 7.3; the installed
   lines are detected, nothing to configure
 - Configuration under `orisai: nette:`, validated with nette/schema and cross-field checks reported with
   one-sentence messages; error identifiers `orisai.nette.*`; messages state the claim, the tip explains it

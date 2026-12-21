@@ -69,7 +69,7 @@ table below and in the test.
 | `Latte/Bridge/Tracing/LatteTraceHooks::statement` (`$bodies`) | method | trace | a |
 | `Latte/Bridge/Tracing/LatteTraceHooks::statement`, `applied`, `assigned`, `called`, `handsOver`, `opaqueCall`, `sited` | statement, assignment, call (and `Frame::getCallSite()`) | trace; site ids until the class is joined | b: summaries and the composer |
 | `Latte/Bridge/Tracing/RenderContextTracer::lifecycleStatesOf` ×2, `withoutFailed` ×2 | `PathState` | one call | c |
-| `Latte/Bridge/Tracing/TemplateEffects::fresh`, `value`, `isEngineValue`, `originIdentity`, `createdBy`, `locatedRenders` ×2 | call, `new` | trace | b: summaries (`locatedRenders` dedups in insertion order) |
+| `Latte/Bridge/Tracing/TemplateEffects::fresh`, `value`, `isEngineValue`, `originIdentity`, `createdBy`, `locatedRenders` ×2, `recordBindings` | call, `new` | trace | b: summaries (`locatedRenders` and `recordBindings` dedup in insertion order) |
 | `Latte/Bridge/Tracing/TemplateEffects::arrayVariable` ×2, `TemplatePathResolver::inClosure` ×2 | nodes | one call | c |
 | `Latte/DeadCode/TemplateVariableReads::enterNode`, `write`, `Latte/Declarations/QualifyingTypeVisitor::enterNode` ×3 | nodes | one traversal | b: the tree traversed |
 | `Latte/Postprocess/Eliminator/IteratorEliminator::readsIteratorTemp` ×2, `Latte/Version/Latte2/Latte2EngineReader::macroSets` | nodes, macros | one call | c (dedup, first seen) |

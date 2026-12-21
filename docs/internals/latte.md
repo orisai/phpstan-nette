@@ -1267,6 +1267,29 @@ one wins, `{layout none}` means none) and registers a block — `{block}` or `{d
 — because a template registering neither never consults the layout (`UIRuntime::initialize()` bails on an empty block
 set). A dynamic `{layout $x}` also suppresses the auto edges, a deliberate divergence (*Known limitations*).
 
+### Templates bound to a component library
+
+A template handed by its path to a library whose own templates include it (ublaboo/datagrid) is reached through those
+include sites, not rendered by a renderer.
+
+- The model is data the Latte area reads, so it lives in `src/Latte/Packages/Datagrid/` (`models/` holds PHP bodies
+  the trace reads). `DatagridModel::installed()` picks it by the installed major; `DatagridModelParityTest` pins the
+  methods, the site arguments and the include sites of the installed templates.
+- `TemplateEffects` records each call of a modelled method (resolved to its declaring class) with the receiver's
+  classes, which decide the site kinds (an action, a concrete column, either for `Column`), the path's constant strings
+  and the variables handed with it, `setTemplateParameters()` on the returned object included.
+- `RenderFactsAssembler::withBindings()` keeps first-party calls: a path that is not a constant string is opaque, a
+  missing file `templateMissing`, an existing one a store record of kind `binding` whose payload lists, per include
+  site, the vendor template, the site's raw target and the variables it provides, typed when written.
+- `DiscoveryStore::recordsForTemplate()` leaves binding records out — the class is no renderer of the template for
+  pairing, factory variables or forms; `bindingsForTemplate()` gives them to the edge index, the neighbourhood digest
+  and the reference classes.
+- `TemplateEdgeIndex` reads each vendor template as an outside template and adds an incoming edge per dynamic include
+  whose raw target matches, carrying the provided variables (`IncludeTarget::getProvided()`, which `ArgTyper` returns
+  as is). Such an edge keeps the template live for the orphan check.
+- Each edge has an opener: the grid's own template variables reach the include and are not modelled, so a variable the
+  site does not provide is possibly undefined, never certain.
+
 ### Layout reachability
 
 `getLayoutCandidates()` is view-independent, so a directory walk producing a layout candidate proves nothing about

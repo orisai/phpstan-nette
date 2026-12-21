@@ -147,28 +147,16 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Latte
 
-- **Templates a component library includes by a path handed to it** (`ublaboo/datagrid`) — each such file is
-  `orisai.nette.latte.orphanTemplate` unless the application registers a template locator for those calls, which
-  renders them with the variables it states, an approximation: the grid's own template includes them, so they inherit
-  its variables and providers. The calls, the same on majors 6 (`Ublaboo\DataGrid\`) and 7 (`Contributte\Datagrid\`):
-  `DataGrid::setTemplateFile()` (the file is rendered by the grid and `{extends $originalTemplate}`, the installed
-  `datagrid.latte`; `datagrid_tree.latte` is set the same way), `setItemsDetail($file)` and `ItemDetail::setTemplate()`
-  (`{include $itemsDetail->getTemplate(), (expand) $item_detail_params}`: `item`, `_form`, possibly
-  `items_detail_form`, and `setTemplateParameters()`), `Column::setTemplate($file, $variables)`, also on `Action` and
-  `MultiAction` (`row`, `item` and the variables; at action sites of `datagrid.latte`, `datagrid_tree.latte` and
-  `column_multi_action.latte` too), `Filter::setTemplate()` (`filter`, `input`, `outer`). Proposed model, behind
-  detection of the installed package as for kdyby/forms-replicator: each call binds its file to those include sites as
-  an incoming edge from the vendor template (the edges an outside template's own sites give are in place) whose
-  arguments the model types, which an `IncludeTarget` cannot carry yet (`ArgTyper` reads `argsSource` against the
-  includer's context, and the sites' arguments read block locals); the vendor template's contexts are the grid's
-  renders, typed from `DataGrid::render()` and the factory's variables of the grid class (`$control` is the receiver's
-  class, a subclass included); `$originalTemplate` resolves to the installed `datagrid.latte`, whose blocks the
-  application's grid template overrides with their render sites' locals (`{define col-<key>}` sees `item`). The calls
-  are found where located calls are (`LocatorQuestions`, `RenderFactsAssembler::withLocated()`), recorded in the
-  discovery store and turned into edges in `TemplateEdgeIndex::ingestDiscovery()`; a vendor class as renderer of a
-  template and model-typed site arguments are new to both. Dependencies: `"ublaboo/datagrid": "^6.10.0 || ^7.0.0"`
-  needs no profile of its own: 7 requires nette/application 3.2 and PHP 8.1 (8.2 from 7.1), so `lowest`, `php74` and
-  `latte2` resolve 6 and the others 7; both majors' templates compile on Latte 2.11, 3.0 and 3.1.
+- **Templates handed to ublaboo/datagrid, what is left** — a bound template's other variables are possibly undefined
+  (the edge's opener): type the grid's renders from `DataGrid::render()` and the factory's variables of the grid class
+  (`$control` is the grid, a subclass included) and drop the opener. `DataGrid::setTemplateFile()` is not modelled: the
+  file is rendered by the grid and `{extends $originalTemplate}`, the installed `datagrid.latte`, whose blocks it
+  overrides with their render sites' locals (`{define col-<key>}` sees `item`); a vendor class as renderer is new to
+  the model. The sites of `datagrid_tree.latte` are left out (its column site passes no row), as are
+  `DatagridPaginator::setTemplateFile()` and `setTemplateParameters()` on an object other than the one `setItemsDetail()`
+  returns (`getItemsDetail()`). A template locator for a modelled call adds a render of its own. Datagrid 6 is checked on
+  Latte 2 only (`latte2`, `lowest`, `php74`) — `DatagridModel`, `TemplateEffects::recordBindings()`,
+  `RenderFactsAssembler::withBindings()`, `TemplateEdgeIndex::bindingEdges()`.
 - **A template beside a call the locator cannot locate is checked as rendered with no variables** — a class whose
   only located call is not located (the locator returns `null`, throws or fails validation) gets
   `fileDiscoveryOpaque`, while a `mail/x.latte` it may render, which nothing else renders, reports

@@ -229,6 +229,20 @@ reported.
   more than eight vendor calls deep or past 512 vendor bodies in one class leaves the template open.
 - Updating a package a result depends on re-analyses the affected templates.
 
+### ublaboo/datagrid
+
+A template handed to the grid by its path is checked as the grid's templates include it, with nothing to configure:
+
+- `Column::setTemplate($file, $variables)` on a column or an action gets `$row`, `$item` and the variables;
+  `Filter::setTemplate()` gets `$filter`, `$input` and `$outer`; `setItemsDetail($file)` and `ItemDetail::setTemplate()`
+  get `$item`, `$_form`, possibly `$items_detail_form`, and the variables of `setTemplateParameters()` chained on the
+  returned object.
+- Every other variable is possibly defined: the grid's own template passes them, which is not modelled.
+- A file that does not exist is `orisai.nette.latte.templateMissing`; a path that is not a constant string
+  `orisai.nette.latte.fileDiscoveryOpaque`.
+- `DataGrid::setTemplateFile()` and the tree view are not modelled. Do not register a template locator for the
+  modelled calls.
+
 ## Template locators
 
 A library rendering templates by name (`createMessage('welcome', $params)`) builds the path from configuration the
