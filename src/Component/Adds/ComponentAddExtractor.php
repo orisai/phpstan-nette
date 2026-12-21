@@ -70,11 +70,13 @@ use function array_slice;
 use function array_values;
 use function assert;
 use function count;
+use function explode;
 use function function_exists;
 use function implode;
 use function in_array;
 use function is_array;
 use function is_string;
+use function ltrim;
 use function preg_match;
 use function preg_match_all;
 use function preg_quote;
@@ -118,6 +120,26 @@ final class ComponentAddExtractor
 		'array_reduce' => [1, [1 => 0]],
 		'usort' => [1, [0 => 0, 1 => 0]],
 		'uasort' => [1, [0 => 0, 1 => 0]],
+	];
+
+	/**
+	 * PHP's functions calling a callable with the arguments they are given: the callable's argument, the first argument
+	 * passed on, and the argument whose items are.
+	 */
+	private const INVOKERS = [
+		'call_user_func' => [0, 1, null],
+		'forward_static_call' => [0, 1, null],
+		'register_shutdown_function' => [0, 1, null],
+		'call_user_func_array' => [0, null, 1],
+		'forward_static_call_array' => [0, null, 1],
+		'iterator_apply' => [1, null, 2],
+	];
+
+	/** The arguments the array functions pass on to their callback as they are, by the callback's parameter. */
+	private const CALLBACK_EXTRAS = [
+		'array_walk' => [2 => 2],
+		'array_walk_recursive' => [2 => 2],
+		'array_reduce' => [0 => 2],
 	];
 
 	/** A marker of func_get_args()'s array, whose elements are what follows it; never part of a fact. */
@@ -234,6 +256,9 @@ final class ComponentAddExtractor
 	/** @var SplObjectStorage<AddContext, array{array<string, list<Node>>, array<string, true>|true}> */
 	private SplObjectStorage $memo;
 
+	/** @var SplObjectStorage<AddContext, array<string, list<Expr>>> */
+	private SplObjectStorage $contentWrites;
+
 	/** @var array<string, list<list<string>>> */
 	private array $variables = [];
 
@@ -297,6 +322,7 @@ final class ComponentAddExtractor
 		$this->seen = [];
 		$this->declarations = [];
 		$this->memo = new SplObjectStorage();
+		$this->contentWrites = new SplObjectStorage();
 		$this->variables = [];
 		$this->targets = [];
 		$this->siting = $sites;
@@ -1170,6 +1196,7 @@ final class ComponentAddExtractor
 				self::arguments($node),
 				null,
 			);
+			$this->invoked($node, $context);
 
 			return;
 		}
@@ -1689,6 +1716,326 @@ final class ComponentAddExtractor
 				[],
 			], $context, ['a' => $arg->unpack ? null : $arg->value, $receiverKind => $receiver]);
 		}
+
+		foreach ($args as $arg) {
+			if ($arg === null || $arg->unpack) {
+				continue;
+			}
+
+			// What the value holds reaches the code too: each as an argument of any position.
+			foreach ($this->contents($arg->value, $context, 0) as [$contained, $site]) {
+				$this->fact([
+					ComponentAdd::HAND,
+					$context->getClass(),
+					$context->getMember(),
+					$contained,
+					[],
+					$callee,
+					ComponentAdd::UNPACKED,
+					[],
+					null,
+					[],
+				], $context, ['a' => $site, $receiverKind => $receiver]);
+			}
+		}
+	}
+
+	/**
+	 * A callable one of PHP's functions calls is handed what the function passes it; a closure written in the call is
+	 * read instead.
+	 */
+	private function invoked(FuncCall $node, AddContext $context): void
+	{
+		if (!$node->name instanceof Name || $node->isFirstClassCallable()) {
+			return;
+		}
+
+		$name = strtolower(self::functionName($node->name));
+		$name = substr($name, (int) strrpos('\\' . $name, '\\'));
+		if (isset(self::INVOKERS[$name])) {
+			[$callableAt, $from, $itemsAt] = self::INVOKERS[$name];
+			$elements = [];
+		} elseif (isset(self::CALLBACKS[$name])) {
+			[$callableAt, $elements] = self::CALLBACKS[$name];
+			$from = null;
+			$itemsAt = null;
+		} else {
+			return;
+		}
+
+		$args = self::arguments($node);
+		foreach ($args as $arg) {
+			if ($arg === null || $arg->unpack || $arg->name !== null) {
+				// Which argument the callable is and what it is given is not known.
+				$this->handed($context, ['dynamic'], $args, null);
+
+				return;
+			}
+		}
+
+		$callable = $args[$callableAt] ?? null;
+		if ($callable === null) {
+			return;
+		}
+
+		[$callee, $receiver] = $this->callableCallee($callable->value, $context);
+		if ($callee === null) {
+			return;
+		}
+
+		$handed = [];
+		foreach ($args as $index => $arg) {
+			if ($from !== null && $index >= $from) {
+				$handed[] = [$index - $from, $arg];
+			}
+		}
+
+		foreach (self::CALLBACK_EXTRAS[$name] ?? [] as $parameter => $argumentAt) {
+			if (isset($args[$argumentAt])) {
+				$handed[] = [$parameter, $args[$argumentAt]];
+			}
+		}
+
+		$spread = $itemsAt !== null && isset($args[$itemsAt]) ? [0 => $args[$itemsAt]->value] : [];
+		foreach ($elements as $parameter => $arrayAt) {
+			if (isset($args[$arrayAt])) {
+				$spread[$parameter] = $args[$arrayAt]->value;
+			}
+		}
+
+		foreach ($spread as $parameter => $array) {
+			if (!$array instanceof Array_) {
+				$handed[] = [$parameter, new Arg($array, false, true)];
+
+				continue;
+			}
+
+			$position = $parameter;
+			foreach ($array->items as $item) {
+				$key = $itemsAt !== null && $item->key instanceof String_ ? new Identifier($item->key->value) : null;
+				$handed[] = [$position, new Arg($item->value, false, $item->unpack, [], $key)];
+				if ($itemsAt !== null && $key === null && !$item->unpack) {
+					$position++;
+				}
+			}
+		}
+
+		foreach ($handed as [$position, $arg]) {
+			$this->handed($context, $callee, [$position => $arg], $receiver);
+		}
+	}
+
+	/**
+	 * The call a callable value makes as the facts name it, with the expression of its receiver; no call for a closure
+	 * written there, whose body is read.
+	 *
+	 * @return array{list<string>|null, Expr|null}
+	 */
+	private function callableCallee(Expr $callable, AddContext $context): array
+	{
+		if ($callable instanceof Closure || $callable instanceof ArrowFunction) {
+			return [null, null];
+		}
+
+		if ($callable instanceof String_) {
+			$parts = explode('::', ltrim($callable->value, '\\'), 2);
+
+			return [count($parts) === 2 ? ['static', $parts[0], $parts[1]] : ['func', $parts[0]], null];
+		}
+
+		if (
+			$callable instanceof Array_
+			&& count($callable->items) === 2
+			&& $callable->items[0]->key === null
+			&& $callable->items[1]->key === null
+			&& $callable->items[1]->value instanceof String_
+		) {
+			$receiver = $callable->items[0]->value;
+			$method = $callable->items[1]->value->value;
+			if ($receiver instanceof String_) {
+				return [['static', ltrim($receiver->value, '\\'), $method], null];
+			}
+
+			if (
+				$receiver instanceof ClassConstFetch
+				&& $receiver->class instanceof Name
+				&& $receiver->name instanceof Identifier
+				&& $receiver->name->toLowerString() === 'class'
+			) {
+				return [['static', $receiver->class->toString(), $method], null];
+			}
+
+			return [['method', $method, ...self::first($this->origins($receiver, $context, 0))], $receiver];
+		}
+
+		if ($callable instanceof CallLike && $callable->isFirstClassCallable()) {
+			if ($callable instanceof FuncCall && $callable->name instanceof Name) {
+				return [['func', self::functionName($callable->name)], null];
+			}
+
+			if (
+				($callable instanceof MethodCall || $callable instanceof NullsafeMethodCall)
+				&& $callable->name instanceof Identifier
+			) {
+				return [
+					['method', $callable->name->toString(), ...self::first(
+						$this->origins($callable->var, $context, 0),
+					)],
+					$callable->var,
+				];
+			}
+
+			if (
+				$callable instanceof StaticCall
+				&& $callable->class instanceof Name
+				&& $callable->name instanceof Identifier
+			) {
+				return [['static', $callable->class->toString(), $callable->name->toString()], null];
+			}
+		}
+
+		return [['dynamic'], null];
+	}
+
+	/**
+	 * What a value holds that the code it is handed to may reach: the items of an array written there, what a local
+	 * holding it holds (heldBy()).
+	 *
+	 * @return list<array{list<list<string>>, Expr|null}> the origins, with the expression giving them where PHPStan's
+	 *   type of it may refine them
+	 */
+	private function contents(Expr $value, AddContext $context, int $depth): array
+	{
+		if ($depth > 2) {
+			return [];
+		}
+
+		$contents = [];
+		if ($value instanceof Array_) {
+			foreach ($value->items as $item) {
+				$contents[] = $item->unpack
+					? [$this->unpackedOrigins($item->value, $context, $depth + 1), null]
+					: [$this->origins($item->value, $context, 0), $item->value];
+				foreach ($item->unpack ? [] : $this->contents($item->value, $context, $depth + 1) as $nested) {
+					$contents[] = $nested;
+				}
+			}
+		} elseif ($value instanceof Variable && is_string($value->name) && $value->name !== 'this') {
+			$held = $this->heldBy($value->name, $context, $depth);
+			if ($held !== []) {
+				$contents[] = [$held, null];
+			}
+		}
+
+		$kept = [];
+		foreach ($contents as [$origins, $site]) {
+			$origins = array_values(array_filter(
+				$origins,
+				static fn (array $origin): bool => $origin !== ['none'] && $origin[0] !== self::ARGUMENTS,
+			));
+			if ($origins !== []) {
+				$kept[] = [$origins, $site];
+			}
+		}
+
+		return $kept;
+	}
+
+	/**
+	 * What a local holds as elements or properties: the items of the arrays assigned to it, what the body writes into
+	 * it, and what a local assigned to it holds.
+	 *
+	 * @return list<list<string>>
+	 */
+	private function heldBy(string $name, AddContext $context, int $depth): array
+	{
+		if ($depth > 2) {
+			return [];
+		}
+
+		$held = [];
+		foreach ($this->memoOf($context)[0][$name] ?? [] as $node) {
+			if (
+				!($node instanceof Assign || $node instanceof AssignOp\Coalesce)
+				|| !$node->var instanceof Variable
+				|| $node->var->name !== $name
+			) {
+				continue;
+			}
+
+			if ($node->expr instanceof Variable && is_string($node->expr->name) && $node->expr->name !== $name) {
+				$held = self::union($held, $this->heldBy($node->expr->name, $context, $depth + 1));
+			} elseif ($node->expr instanceof Array_) {
+				foreach ($this->contents($node->expr, $context, $depth + 1) as [$origins]) {
+					$held = self::union($held, $origins);
+				}
+			}
+		}
+
+		foreach ($this->contentWritesOf($context)[$name] ?? [] as $written) {
+			$held = self::union($held, $this->origins($written, $context, 1));
+			foreach ($this->contents($written, $context, $depth + 1) as [$origins]) {
+				$held = self::union($held, $origins);
+			}
+		}
+
+		return $held;
+	}
+
+	/**
+	 * The values the body writes into an element or a property of a local, by the local, nested function-likes and
+	 * classes left out.
+	 *
+	 * @return array<string, list<Expr>>
+	 */
+	private function contentWritesOf(AddContext $context): array
+	{
+		if ($this->contentWrites->contains($context)) {
+			return $this->contentWrites[$context];
+		}
+
+		$writes = [];
+		$stack = $context->getStatements();
+		while ($stack !== []) {
+			$node = array_pop($stack);
+			if ($node instanceof FunctionLike || $node instanceof ClassLike) {
+				continue;
+			}
+
+			if (
+				($node instanceof Assign || $node instanceof AssignOp\Coalesce)
+				&& ($node->var instanceof ArrayDimFetch || $node->var instanceof PropertyFetch)
+			) {
+				$root = $node->var;
+				while ($root instanceof ArrayDimFetch || $root instanceof PropertyFetch) {
+					$root = $root->var;
+				}
+
+				if ($root instanceof Variable && is_string($root->name) && $root->name !== 'this') {
+					$writes[$root->name][] = $node->expr;
+				}
+			} elseif (
+				$node instanceof FuncCall
+				&& $node->name instanceof Name
+				&& in_array($node->name->toLowerString(), ['array_push', 'array_unshift'], true)
+			) {
+				$args = self::arguments($node);
+				$target = $args[0] ?? null;
+				if ($target !== null && $target->value instanceof Variable && is_string($target->value->name)) {
+					foreach ($args as $index => $arg) {
+						if ($index > 0 && $arg !== null) {
+							$writes[$target->value->name][] = $arg->value;
+						}
+					}
+				}
+			}
+
+			self::pushChildren($node, $stack);
+		}
+
+		$this->contentWrites[$context] = $writes;
+
+		return $writes;
 	}
 
 	/**
@@ -1724,12 +2071,17 @@ final class ComponentAddExtractor
 	 *
 	 * @return list<list<string>>
 	 */
-	private function unpackedOrigins(Expr $value, AddContext $context): array
+	private function unpackedOrigins(Expr $value, AddContext $context, int $depth = 0): array
 	{
 		$origins = $this->origins($value, $context, 0);
 		foreach ($origins as $origin) {
 			if ($origin[0] !== self::ARGUMENTS) {
-				return [['unknown']];
+				$held = [];
+				foreach ($this->contents($value, $context, $depth) as [$contained]) {
+					$held = self::union($held, $contained);
+				}
+
+				return self::union($held, [['unknown']]);
 			}
 		}
 
