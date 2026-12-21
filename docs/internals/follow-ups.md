@@ -230,7 +230,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 ## Architecture
 
 - **Split the configuration schema per area** — `Configuration::schema()` declares every area's options in one place, so the base knows every area. Where to start: `src/Configuration/Configuration.php:59`, `ConfigurationGuard`, `TestGuard`.
-- **Make `supported-versions.md` an input of the tests gate** — `SupportedVersionsTest` reads its table, but `tools/gates/config.sh` lists only `docs/README.md`, so a table edit reuses a green record. Where to start: the tests gate's input list in `tools/gates/config.sh`.
 
 ## Performance
 
