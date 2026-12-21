@@ -1286,7 +1286,8 @@ include sites, not rendered by a renderer.
   and the reference classes.
 - `TemplateEdgeIndex` reads each vendor template as an outside template and adds an incoming edge per dynamic include
   whose raw target matches, carrying the provided variables (`IncludeTarget::getProvided()`, which `ArgTyper` returns
-  as is). Such an edge keeps the template live for the orphan check.
+  as is). Such an edge keeps the template live for the orphan check. A vendor template outside the project root gives
+  no edge: the bound template stays an orphan.
 - Each edge has an opener: the grid's own template variables reach the include and are not modelled, so a variable the
   site does not provide is possibly undefined, never certain.
 

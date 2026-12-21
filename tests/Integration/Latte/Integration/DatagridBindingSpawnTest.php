@@ -2,13 +2,17 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
 
+use Nette\Utils\FileSystem;
 use Nette\Utils\Strings;
 use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridModel;
 use ReflectionClass;
+use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\DetectorLatteProvider;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use function class_exists;
 use function dirname;
 use function implode;
@@ -47,9 +51,11 @@ final class DatagridBindingSpawnTest extends BaseTestCase
 				[
 					'orisai.nette.latte.discovery.enabled' => true,
 					'orisai.nette.latte.discovery.storePath' => dirname($paths[0]) . '/discovery',
+					'scanDirectories' => [dirname($paths[0]) . '/vendorlike'],
 				] + $detector,
 			)->getConfigPath(),
 		);
+		FileSystem::createDir($this->scenario->getScratchDir() . '/vendorlike');
 	}
 
 	protected function tearDown(): void
@@ -113,10 +119,31 @@ PHP);
 
 	public function testAMissingFileAndAPathNotKnown(): void
 	{
-		$this->writePhp('GridPresenter.php', <<<'PHP'
+		$outside = TempDirectory::path('datagrid-outside', '.latte');
+		FileSystem::write($outside, "{\$anything}\n");
+		$this->writePhp('/vendorlike/GridPresenter.php', <<<'PHP'
 <?php declare(strict_types = 1);
 
-final class GridPresenter extends \Nette\Application\UI\Presenter
+namespace Vendorlike;
+
+abstract class GridPresenter extends \Nette\Application\UI\Presenter
+{
+
+	protected function createComponentVendorGrid(): GRID
+	{
+		$grid = new GRID();
+		$grid->addColumnText('v', 'V')->setTemplate(__DIR__ . '/missing.latte');
+
+		return $grid;
+	}
+
+}
+
+PHP);
+		$this->writePhp('GridPresenter.php', str_replace('OUTSIDE', $outside, <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class GridPresenter extends \Vendorlike\GridPresenter
 {
 
 	public string $file = '';
@@ -126,13 +153,14 @@ final class GridPresenter extends \Nette\Application\UI\Presenter
 		$grid = new GRID();
 		$grid->addColumnText('a', 'A')->setTemplate(__DIR__ . '/missing.latte');
 		$grid->addColumnText('b', 'B')->setTemplate($this->file);
+		$grid->addColumnText('c', 'C')->setTemplate('OUTSIDE');
 
 		return $grid;
 	}
 
 }
 
-PHP);
+PHP));
 
 		$grid = $this->model->getGridClass();
 		$column = substr($grid, 0, (int) strrpos($grid, '\\') + 1) . 'Column\\Column';
@@ -176,9 +204,66 @@ PHP;
 		self::assertSame($warm, $this->normalized($this->scenario->cold()->getErrorText()));
 	}
 
+	public function testTheGridsTemplatesOutsideTheProjectRootGiveNoEdges(): void
+	{
+		$project = ScratchProject::create('datagrid-outside-root');
+		try {
+			$project->write('src/GridPresenter.php', str_replace('GRID', '\\' . $this->model->getGridClass(), <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class GridPresenter extends \Nette\Application\UI\Presenter
+{
+
+	protected function createComponentGrid(): GRID
+	{
+		$grid = new GRID();
+		$grid->addColumnText('name', 'Name')->setTemplate(__DIR__ . '/column.latte', ['x' => 1]);
+
+		return $grid;
+	}
+
+}
+
+PHP));
+			$project->write('src/column.latte', "{\$x->foo()}\n");
+			$result = $project->analyse(
+				ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+					'fileExtensions' => ['php', 'latte'],
+					'orisai' => [
+						'nette' => [
+							'latte' => [
+								'enabled' => true,
+								'discovery' => ['enabled' => true, 'storePath' => $project->path('discovery')],
+							],
+						],
+					],
+				],
+				['src'],
+			);
+			self::assertSame([], $result['errors'], $result['stderr']);
+			$findings = [];
+			foreach ($result['messages'] as $message) {
+				$findings[] = str_replace($project->path('src') . '/', '', $message['file']) . ':' . $message['line']
+					. ' ' . $message['identifier'] . ' ' . $message['message'];
+			}
+
+			self::assertSame([], $findings);
+		} finally {
+			$project->cleanup();
+		}
+	}
+
+	/**
+	 * @param string $file relative to the analysed directory, or to the scratch directory when it starts with a slash
+	 */
 	private function writePhp(string $file, string $source): void
 	{
-		$this->scenario->write($file, str_replace('GRID', '\\' . $this->model->getGridClass(), $source));
+		$source = str_replace('GRID', '\\' . $this->model->getGridClass(), $source);
+		if ($file[0] === '/') {
+			FileSystem::write($this->scenario->getScratchDir() . $file, $source);
+		} else {
+			$this->scenario->write($file, $source);
+		}
 	}
 
 	private function errors(): string
