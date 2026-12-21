@@ -2,7 +2,13 @@
 
 namespace OriPhpstan\Nette\Latte\Locator;
 
+use InvalidArgumentException;
 use PHPStan\Type\Type;
+use function get_class;
+use function gettype;
+use function is_object;
+use function is_string;
+use function sprintf;
 
 final class LocatedTemplates
 {
@@ -37,8 +43,31 @@ final class LocatedTemplates
 		$this->files = $files;
 		$this->parametersArgument = $parametersArgument;
 		$this->factoryDefaults = $factoryDefaults;
-		$this->addedVariables = $addedVariables;
+		$this->addedVariables = self::validVariables($addedVariables);
 		$this->parametersCalls = $parametersCalls;
+	}
+
+	/**
+	 * @param array<mixed> $variables
+	 * @return array<string, Type>
+	 */
+	private static function validVariables(array $variables): array
+	{
+		$valid = [];
+		foreach ($variables as $name => $type) {
+			if (!is_string($name) || !$type instanceof Type) {
+				throw new InvalidArgumentException(sprintf(
+					'Added variables are array<string, %s>, variable name to type; key %s holds %s.',
+					Type::class,
+					is_string($name) ? "'$name'" : (string) $name,
+					is_object($type) ? get_class($type) : gettype($type),
+				));
+			}
+
+			$valid[$name] = $type;
+		}
+
+		return $valid;
 	}
 
 	/**

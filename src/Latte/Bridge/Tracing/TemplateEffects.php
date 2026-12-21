@@ -166,7 +166,7 @@ final class TemplateEffects
 
 	private ReflectionProvider $reflectionProvider;
 
-	/** @var array<string, array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, inputs: list<string>}> */
+	/** @var array<string, array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, error: string|null, inputs: list<string>}> */
 	private array $located = [];
 
 	/** @var array<string, Creation> */
@@ -665,7 +665,7 @@ final class TemplateEffects
 			[$locator, $method] = $match;
 			$locatorFile = $locators->getFiles()[get_class($locator)] ?? '';
 
-			[$answer, $fileInputs, $listings] = $this->questions->ask(
+			[$answer, $fileInputs, $listings, $error] = $this->questions->ask(
 				$locator,
 				$method,
 				$frame,
@@ -694,6 +694,7 @@ final class TemplateEffects
 				'call' => $method,
 				'targets' => $targets,
 				'listings' => $listings,
+				'error' => $error,
 				'inputs' => array_values(array_filter(
 					array_merge([$locatorFile], $fileInputs),
 					static fn (string $file): bool => $file !== '',
@@ -809,7 +810,7 @@ final class TemplateEffects
 	}
 
 	/**
-	 * @return list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, inputs: list<string>}>
+	 * @return list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, error: string|null, inputs: list<string>}>
 	 */
 	public function getLocated(): array
 	{

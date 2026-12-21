@@ -275,7 +275,8 @@ final class MailTemplateLocator implements TemplateLocator
   is discarded, chained or held in a local the method only calls methods on, discarding their results; an object the
   method passes on, returns or stores leaves the template's variables open.
 - A located file that does not exist is `orisai.nette.latte.templateMissing`, a call it cannot locate
-  `orisai.nette.latte.fileDiscoveryOpaque`.
+  `orisai.nette.latte.fileDiscoveryOpaque`; a locator throwing is reported the same, with the exception's message, as
+  are added variables not given as name => type.
 - The application's classes may not load inside PHPStan: read their constants through `getReflectionProvider()`.
 - A locator must be pure. Declare every other file it reads (`dependsOnFile()`) and directory it lists
   (`dependsOnDirectoryListing()`).

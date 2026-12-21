@@ -35,6 +35,11 @@ final class MailTemplateLocator implements TemplateLocator
 			throw new LogicException('The locator fails.');
 		}
 
+		if ($name === 'names') {
+			// @phpstan-ignore argument.type
+			return new LocatedTemplates([$directory . '/names.latte'], 1, true, ['brand']);
+		}
+
 		if ($name === null) {
 			$call->dependsOnDirectoryListing($directory);
 

@@ -310,7 +310,7 @@ PHP);
 				'other/Chooser.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
 					. MailTemplateLocator::class . ' for Vendorlike\\Mail\\Postman::createMessage() could not locate the template of the call.',
 				'other/Chooser.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
-					. MailTemplateLocator::class . ' for Vendorlike\\Mail\\Postman::createMessage() could not locate the template of the call.',
+					. MailTemplateLocator::class . ' for Vendorlike\\Mail\\Postman::createMessage() could not locate the template of the call: The locator fails.',
 				'other/mail/second.latte:1 variable.undefined Variable $unset might not be defined. | Only Chooser::differing(), naming no file of its own, reaches this template, so its other renderers are not known.',
 				'partial/mail/second.latte:1 variable.undefined Variable $unset might not be defined. | Only Partial::half(), naming no file of its own, reaches this template, so its other renderers are not known.',
 			],
@@ -434,6 +434,38 @@ PHP);
 				'added/mail/open.latte:1 variable.undefined Variable $unset might not be defined. | Its renderer Mailing passes template variables in an array it does not spell out in Mailing::open(), so the variables of this template are not known completely.',
 				'added/mail/spelled.latte:1 property.nonObject Cannot access property $x on string.',
 				'added/mail/spelled.latte:1 variable.undefined Undefined variable: $unset',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testAddedVariablesGivenAsNamesAreReportedAtTheCall(): void
+	{
+		$this->project->write('src/names/Naming.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Naming
+{
+
+	private Vendorlike\Mail\Postman $mails;
+
+	public function __construct(Vendorlike\Mail\Postman $mails)
+	{
+		$this->mails = $mails;
+	}
+
+	public function names(): string
+	{
+		return $this->mails->createMessage('names', ['count' => 1]);
+	}
+
+}
+
+PHP);
+		self::assertSame(
+			[
+				'names/Naming.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
+					. MailTemplateLocator::class . ' for Vendorlike\\Mail\\Postman::createMessage() could not locate the template of the call: Added variables are array<string, PHPStan\\Type\\Type>, variable name to type; key 0 holds string.',
 			],
 			$this->analyse(),
 		);

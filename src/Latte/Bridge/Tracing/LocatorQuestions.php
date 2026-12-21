@@ -48,8 +48,9 @@ final class LocatorQuestions
 	/**
 	 * @param list<Arg> $arguments
 	 * @param list<string> $readSet
-	 * @return array{LocatedTemplates|null, list<string>, list<string>} the joined answer, null when a combination is
-	 *         not located; the files and the directory listings the locator declared
+	 * @return array{LocatedTemplates|null, list<string>, list<string>, string|null} the joined answer, null when a
+	 *         combination is not located; the files and the directory listings the locator declared; the message of
+	 *         the locator's exception
 	 */
 	public function ask(
 		TemplateLocator $locator,
@@ -66,7 +67,7 @@ final class LocatorQuestions
 
 		$combinations = self::combinations($choices);
 		$singles = [self::singles($choices)];
-		[$answers, $files, $listings] = $this->answers(
+		[$answers, $files, $listings, $error] = $this->answers(
 			$locator,
 			$method,
 			$frame,
@@ -75,17 +76,17 @@ final class LocatorQuestions
 		);
 		$joined = $answers === null ? null : self::joined($answers);
 		if ($answers !== null && $joined === null) {
-			[$answers, $files, $listings] = $this->answers($locator, $method, $frame, $arguments, $singles);
+			[$answers, $files, $listings, $error] = $this->answers($locator, $method, $frame, $arguments, $singles);
 			$joined = $answers === null ? null : $answers[0];
 		}
 
-		return [$joined, array_values(array_unique($files)), array_values(array_unique($listings))];
+		return [$joined, array_values(array_unique($files)), array_values(array_unique($listings)), $error];
 	}
 
 	/**
 	 * @param list<Arg> $arguments
 	 * @param list<list<string|null>> $combinations
-	 * @return array{list<LocatedTemplates>|null, list<string>, list<string>}
+	 * @return array{list<LocatedTemplates>|null, list<string>, list<string>, string|null}
 	 */
 	private function answers(
 		TemplateLocator $locator,
@@ -100,22 +101,24 @@ final class LocatorQuestions
 		$answers = [];
 		foreach ($combinations as $strings) {
 			$question = new LocatorCall($method, $frame->getFile(), $arguments, $strings, $this->reflectionProvider);
+			$error = null;
 			try {
 				$answer = $locator->locate($question);
 			} catch (Throwable $e) {
 				$answer = null;
+				$error = $e->getMessage();
 			}
 
 			$files = array_merge($files, $question->getFileInputs());
 			$listings = array_merge($listings, $question->getListingInputs());
 			if ($answer === null) {
-				return [null, $files, $listings];
+				return [null, $files, $listings, $error];
 			}
 
 			$answers[] = $answer;
 		}
 
-		return [$answers, $files, $listings];
+		return [$answers, $files, $listings, null];
 	}
 
 	/**

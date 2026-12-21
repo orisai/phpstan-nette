@@ -149,7 +149,7 @@ final class RenderContextTracer
 
 	private TemplateLocators $locators;
 
-	/** @var list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, inputs: list<string>}> */
+	/** @var list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, error: string|null, inputs: list<string>}> */
 	private array $located = [];
 
 	/** @var ClassWide */
@@ -1571,7 +1571,7 @@ final class RenderContextTracer
 	}
 
 	/**
-	 * @return list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, inputs: list<string>}>
+	 * @return list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, error: string|null, inputs: list<string>}>
 	 */
 	public function getLocated(): array
 	{

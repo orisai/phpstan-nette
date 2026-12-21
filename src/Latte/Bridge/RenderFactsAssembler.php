@@ -59,6 +59,7 @@ use function is_file;
 use function is_readable;
 use function lcfirst;
 use function ltrim;
+use function rtrim;
 use function sha1_file;
 use function sort;
 use function sprintf;
@@ -716,7 +717,11 @@ final class RenderFactsAssembler
 
 			$by = sprintf('template locator %s for %s()', $located['locator'], $located['call']);
 			if ($located['targets'] === null) {
-				$opaques[] = ['reason' => $by . ' could not locate the template of the call', 'line' => $located['line']];
+				$opaques[] = [
+					'reason' => $by . ' could not locate the template of the call'
+						. ($located['error'] === null ? '' : ': ' . rtrim($located['error'], '.')),
+					'line' => $located['line'],
+				];
 
 				continue;
 			}
