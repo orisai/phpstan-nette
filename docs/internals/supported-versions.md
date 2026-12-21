@@ -70,6 +70,11 @@ checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6).
 | `shipmonk/dead-code-detector` | 1.4 | 1.4.2 | 1.4.2 | 2026-11-18 |
 | `shipmonk/dead-code-detector` | 1.5 | 1.5.0 | 1.5.0 | 2026-12-05 |
 | `shipmonk/dead-code-detector` | 1.6 | 1.6.0 | 1.6.1 | 2026-12-21 |
+| `ublaboo/datagrid` | 6.10 | 6.10.0 | 6.10.0 | 2026-12-21 |
+| `ublaboo/datagrid` | 7.0 | 7.0.0 | 7.0.0 | 2026-12-21 |
+| `ublaboo/datagrid` | 7.1 | 7.1.0 | 7.1.1 | 2026-12-21 |
+| `ublaboo/datagrid` | 7.2 | 7.2.0 | 7.2.0 | 2026-12-21 |
+| `ublaboo/datagrid` | 7.3 | 7.3.0 | 7.3.0 | 2026-12-21 |
 
 Not listed: `symfony/polyfill-php80` (a polyfill, nothing modelled), `orisai/phpstan-trace` (the tracing core, a
 sibling library), `composer-runtime-api` (`InstalledVersions`, the install data), and the packages the library only
@@ -328,6 +333,15 @@ class docblock.
 `NetteUsageProvider` (its overlap with the library's provider), `LatteUsageProvider`, `Graph\ClassMethodUsage`,
 `ClassMethodRef`, `ClassPropertyUsage`, `ClassPropertyRef`, `UsageOrigin::createVirtual()`,
 `Provider\VirtualUsageData`, the `shipmonk.deadCode.memberUsageProvider` tag and `Rule\DeadCodeRule`.
+
+### ublaboo/datagrid
+
+The templates the grid includes by a path an application hands to it ([latte.md](latte.md)). Diff the methods taking
+such a path and the parameters they keep (`DataGrid::setTemplateFile()`, `getTemplateFile()`,
+`getOriginalTemplateFile()`, `setItemsDetail()`, `Column\ItemDetail` (`setTemplate()`, `setTemplateParameters()`,
+`getTemplateVariables()`), `Column\Column` (`setTemplate()`, `getTemplateVariables()`), `Filter\Filter::setTemplate()`),
+the variables `DataGrid::render()` assigns, and in `src/templates/` the include sites of those paths and their
+arguments, the `{define}` and `{block}` names and `{extends}`.
 
 ## Version facts
 

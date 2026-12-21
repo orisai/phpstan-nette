@@ -140,6 +140,8 @@ advisories (`audit-ignore`, [supported-versions.md](supported-versions.md#versio
   analyse this repository, the Composer plugins) follow the newest version every profile's PHP installs, as a tool's
   floor promises nothing to users; the supported libraries keep their real floors.
 - The primary set, `latte2-nette32` and `latte30` install kdyby/forms-replicator 3.
+- ublaboo/datagrid 7 needs nette/application 3.2 and PHP 8.1, so `lowest`, `php74` and `latte2` install 6.10, the
+  other sets 7.
 - The Latte 2 sets cap at PHP 8.3 (Latte 2.11.7, nette/forms 3.1.15 and nette/utils 3.2 do): their `php-ceiling` is
   8.3, and `tools/profile.php --flags` adds `--ignore-platform-req=php` only when the running PHP is above it, so they
   install on PHP 8.4 locally while CI on 8.3 resolves what Composer would really install there.
