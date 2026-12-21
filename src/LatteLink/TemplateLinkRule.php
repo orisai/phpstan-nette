@@ -9,7 +9,6 @@ use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\LatteComponent\TemplateRenderers;
 use OriPhpstan\Nette\Link\Destination\LinkContext;
 use OriPhpstan\Nette\Link\LinkArgumentReader;
-use OriPhpstan\Nette\Link\LinkArguments;
 use OriPhpstan\Nette\Link\LinkReadings;
 use PhpParser\Node;
 use PhpParser\Node\Expr\StaticCall;
@@ -127,7 +126,7 @@ final class TemplateLinkRule implements Rule
 			$node,
 			array_values($readers),
 			$destinations,
-			$helper === 'uiislinkcurrent' ? LinkArguments::open() : LinkArgumentReader::component($arguments, $scope),
+			LinkArgumentReader::component($arguments, $scope),
 			in_array($helper, self::TESTS, true),
 			$scope,
 		);

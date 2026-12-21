@@ -7,6 +7,8 @@ use OriPhpstan\Nette\Latte\Runtime\Helpers;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayItem;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\ConstFetch;
@@ -51,8 +53,8 @@ final class UiMacroEliminator extends EliminatorVisitor
 			. 'render*(...) call args kept as analyzed statements; {link}/n:href uiControl->link(...) and {plink} uiPresenter->link(...) '
 			. '(already unwrapped of its escapeHtmlAttr(...) by EscapingEliminator) -> Helpers::uiLink|uiPresenterLink(<dest>, [<args>]); '
 			. '{ifCurrent dest[, args]}/{ifCurrent} if ($this->global->uiPresenter->isLinkCurrent(<dest>[, <args>])'
-			. '|getLastCreatedRequestFlag("current")) {body} -> if (Helpers::uiIsLinkCurrent(<dest>|null)) {body}, '
-			. '<args> (if present) kept analyzed via a preceding Helpers::analyzed(<args>) statement: '
+			. '|getLastCreatedRequestFlag("current")) {body} -> if (Helpers::uiIsLinkCurrent(<dest>[, <args>]|null)) {body}, '
+			. 'named <args> (Latte 3.0) unpacked from an array of their values: '
 			. $this->patterns()->describe();
 	}
 
@@ -108,17 +110,7 @@ final class UiMacroEliminator extends EliminatorVisitor
 				continue;
 			}
 
-			$ifCurrentShell = $this->tryMatchIfCurrentShell($stmts[$i]);
-			if ($ifCurrentShell !== null) {
-				foreach ($ifCurrentShell as $shellStmt) {
-					$result[] = $shellStmt;
-				}
-
-				$i++;
-
-				continue;
-			}
-
+			$this->rewriteIfCurrent($stmts[$i]);
 			$result[] = $stmts[$i];
 			$i++;
 		}
@@ -126,47 +118,27 @@ final class UiMacroEliminator extends EliminatorVisitor
 		return $result;
 	}
 
-	/**
-	 * @return array<Stmt>|null
-	 */
-	private function tryMatchIfCurrentShell(Stmt $stmt): ?array
+	private function rewriteIfCurrent(Stmt $stmt): void
 	{
 		if (!$stmt instanceof If_) {
-			return null;
+			return;
 		}
 
-		$match = $this->matchIfCurrentCond($stmt->cond);
-		if ($match === null) {
-			return null;
-		}
-
-		[$destExpr, $argExprs] = $match;
-
-		$result = [];
-		if ($argExprs !== []) {
-			$args = [];
-			foreach ($argExprs as $argExpr) {
-				$args[] = new Arg($argExpr);
-			}
-
-			$result[] = new Expression(
-				new StaticCall(new FullyQualified(self::HELPERS_CLASS), new Identifier('analyzed'), $args),
-			);
+		$args = $this->matchIfCurrentCond($stmt->cond);
+		if ($args === null) {
+			return;
 		}
 
 		$stmt->cond = new StaticCall(
 			new FullyQualified(self::HELPERS_CLASS),
 			new Identifier('uiIsLinkCurrent'),
-			[new Arg($destExpr)],
+			$args,
 			$stmt->cond->getAttributes(),
 		);
-		$result[] = $stmt;
-
-		return $result;
 	}
 
 	/**
-	 * @return array{Expr, list<Expr>}|null
+	 * @return list<Arg>|null
 	 */
 	private function matchIfCurrentCond(Expr $cond): ?array
 	{
@@ -181,21 +153,24 @@ final class UiMacroEliminator extends EliminatorVisitor
 		$methodName = $cond->name->toString();
 
 		if ($methodName === 'isLinkCurrent' && count($cond->args) >= 1) {
-			$destArg = $cond->args[0];
-			if (!$destArg instanceof Arg) {
-				return null;
-			}
-
-			$argExprs = [];
-			foreach (array_slice($cond->args, 1) as $arg) {
+			$args = [];
+			$values = [];
+			$named = false;
+			foreach ($cond->args as $arg) {
 				if (!$arg instanceof Arg) {
 					return null;
 				}
 
-				$argExprs[] = $arg->value;
+				$named = $named || $arg->name !== null;
+				$args[] = $arg;
+				$values[] = new ArrayItem($arg->value);
 			}
 
-			return [$destArg->value, $argExprs];
+			if (!$named) {
+				return $args;
+			}
+
+			return [new Arg($values[0]->value), new Arg(new Array_(array_slice($values, 1)), false, true)];
 		}
 
 		if (
@@ -205,7 +180,7 @@ final class UiMacroEliminator extends EliminatorVisitor
 			&& $cond->args[0]->value instanceof String_
 			&& $cond->args[0]->value->value === 'current'
 		) {
-			return [new ConstFetch(new Name('null')), []];
+			return [new Arg(new ConstFetch(new Name('null')))];
 		}
 
 		return null;

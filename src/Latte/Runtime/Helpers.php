@@ -66,8 +66,9 @@ final class Helpers
 
 	/**
 	 * @param mixed $destination
+	 * @param mixed ...$args
 	 */
-	public static function uiIsLinkCurrent($destination): bool
+	public static function uiIsLinkCurrent($destination, ...$args): bool
 	{
 		throw new LogicException('never executed');
 	}

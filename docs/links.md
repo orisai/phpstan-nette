@@ -72,8 +72,8 @@ part outside the analysed paths.
 
 ## Limitations
 
-- A template link whose renderers are not known (a template no class renders) is not checked; nor are the arguments of
-  `{ifCurrent}`.
+- A template link whose renderers are not known (a template no class renders) is not checked; nor are named arguments
+  of `{ifCurrent}` on Latte 3.0 (`{ifCurrent Product:show id => 5}`), which PHP refuses at runtime.
 - A destination passed through a variable, a parameter or a property is not followed: it is reported as
   `dynamicDestination`. Indirect calls (`call_user_func()`, a callable) are not checked.
 - A link of a component to a signal of its subcomponent (`'grid:sort!'`) and the persistent parameters of components

@@ -72,8 +72,10 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
 - A presenter link is made by the rendering presenter; where a control renders the template, or no class is known to,
   by an unknown presenter, even when the control's template declares `$presenter`: an absolute destination does not
   depend on it and is judged; a relative destination and a signal give no finding.
-- `isLinkCurrent()` and `{ifCurrent}` are presenter links in Nette's `test` mode; `{ifCurrent}` keeps its arguments
-  apart from the destination, so they are not judged.
+- `isLinkCurrent()` and `{ifCurrent}` are presenter links in Nette's `test` mode; the eliminator keeps the arguments
+  of `{ifCurrent}` as those of `Helpers::uiIsLinkCurrent()`. Latte 2 wraps them in one array, Latte 3.0 passes them
+  as arguments, named ones by name, which PHP refuses (the method has no such parameter): those are unpacked from an
+  array of their values, so they stay analysed and the arguments are unknown.
 
 ## Result cache
 

@@ -59,8 +59,7 @@ PHP);
         if (\isModuleCurrent('Admin')) {
             echo 'm';
         }
-        \OriPhpstan\Nette\Latte\Runtime\Helpers::analyzed('x');
-        if (\OriPhpstan\Nette\Latte\Runtime\Helpers::uiIsLinkCurrent($dest)) {
+        if (\OriPhpstan\Nette\Latte\Runtime\Helpers::uiIsLinkCurrent($dest, ...['x'])) {
             echo 'current';
         }
         if (\OriPhpstan\Nette\Latte\Runtime\Helpers::uiIsLinkCurrent(null)) {
@@ -102,8 +101,7 @@ PHP);
         ['a', 'b' => 1];
         \OriPhpstan\Nette\Latte\Runtime\Helpers::component($obj);
         echo \Latte\Runtime\Filters::escapeHtmlAttr(\OriPhpstan\Nette\Latte\Runtime\Helpers::uiLink("Foo:baz", [1, 'x' => 2]));
-        \OriPhpstan\Nette\Latte\Runtime\Helpers::analyzed(['mode' => 'x']);
-        if (\OriPhpstan\Nette\Latte\Runtime\Helpers::uiIsLinkCurrent($dest)) {
+        if (\OriPhpstan\Nette\Latte\Runtime\Helpers::uiIsLinkCurrent($dest, ['mode' => 'x'])) {
             echo 'current';
         }
         if (!\is_object($ʟ_tmp = $obj)) {

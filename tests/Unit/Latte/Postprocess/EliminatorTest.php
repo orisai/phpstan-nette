@@ -603,7 +603,7 @@ final class EliminatorTest extends BaseTestCase
 		self::assertNoFormsBridgeResidue($php);
 	}
 
-	public function testIfCurrentWithDestinationRoutesThroughHelperAndKeepsArgsAnalyzed(): void
+	public function testIfCurrentWithDestinationRoutesThroughHelperWithItsArguments(): void
 	{
 		InstalledVersionsGuard::requireNetteLine('nette/application', '<3.3');
 		$php = $this->process(
@@ -611,10 +611,14 @@ final class EliminatorTest extends BaseTestCase
 			. "{ifCurrent \$dest, mode => \$extra}\n\t{\$label}\n{/ifCurrent}\n",
 		);
 
-		self::assertStringContainsString('Helpers::uiIsLinkCurrent($dest)', $php);
+		self::assertStringContainsString(
+			InstalledVersionsGuard::latteMajor() === 3
+				? 'Helpers::uiIsLinkCurrent($dest, ...[$extra])'
+				: "Helpers::uiIsLinkCurrent(\$dest, ['mode' => \$extra])",
+			$php,
+		);
 		self::assertStringNotContainsString('->uiPresenter->isLinkCurrent(', $php);
 		self::assertStringContainsString('$label', $php);
-		self::assertStringContainsString('$extra', $php);
 	}
 
 	public function testIfCurrentWithoutDestinationRoutesThroughHelperWithNull(): void

@@ -144,9 +144,14 @@ LATTE);
 				self::seedLoader($scenario);
 				$scenario->write('ScratchBasePresenter.php', self::basePresenterSource());
 				$scenario->write('ScratchHomePresenter.php', self::presenterSource('ScratchHomePresenter', ''));
+				$scenario->write('ScratchTargetPresenter.php', self::targetSource('int $id'));
 				$scenario->write('page.latte', <<<'LATTE'
-{ifCurrent Missing:}current{/ifCurrent}
-{ifCurrent Home:}current{/ifCurrent}
+{ifCurrent Missing:}{='current'}{/ifCurrent}
+{ifCurrent Home:}{='current'}{/ifCurrent}
+{ifCurrent :Target:show 'x'}{='current'}{/ifCurrent}
+{ifCurrent :Target:show [id => 5, other => 1]}{='current'}{/ifCurrent}
+{ifCurrent :Target:show}{='current'}{/ifCurrent}
+{ifCurrent :Target:show id => 'x'}{='current'}{/ifCurrent}
 
 LATTE);
 			},
@@ -155,7 +160,21 @@ LATTE);
 				...(InstalledVersionsGuard::latteMajor() === 3 ? [self::deprecated(1)] : []),
 				"page.latte:1 :: orisai.nette.link.presenterNotFound :: Link destination 'Missing:' names presenter "
 					. "'Missing', but class ScratchMissingPresenter does not exist.",
-				...(InstalledVersionsGuard::latteMajor() === 3 ? [self::deprecated(2)] : []),
+				...(InstalledVersionsGuard::latteMajor() === 3 ? [self::deprecated(2), self::deprecated(3)] : []),
+				"page.latte:3 :: orisai.nette.link.argumentType :: Link destination ':Target:show': parameter \$id of "
+					. 'ScratchTargetPresenter::actionShow() expects int, string given, which nette/application does not convert.',
+				...(InstalledVersionsGuard::latteMajor() === 3 ? [
+					self::deprecated(4),
+					"page.latte:4 :: orisai.nette.link.undefinedParameter :: Link destination ':Target:show' passes parameter "
+						. "'other', which ScratchTargetPresenter::actionShow() does not declare.",
+				] : [
+					"page.latte:4 :: orisai.nette.link.argumentType :: Link destination ':Target:show': parameter \$id of "
+						. 'ScratchTargetPresenter::actionShow() expects int, array<string, int> given, which nette/application does not convert.',
+				]),
+				...(InstalledVersionsGuard::latteMajor() === 3 ? [self::deprecated(5), self::deprecated(6)] : [
+					"page.latte:6 :: orisai.nette.link.argumentType :: Link destination ':Target:show': parameter \$id of "
+						. 'ScratchTargetPresenter::actionShow() expects int, string given, which nette/application does not convert.',
+				]),
 			],
 		);
 	}

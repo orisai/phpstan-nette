@@ -13,8 +13,7 @@ final class LatteTpl_fixtures_ifcurrent_latte_90517d0b extends \Latte\Runtime\Te
     public function latteMain($dest, $label): void
     {
         echo "\n";
-        \OriPhpstan\Nette\Latte\Runtime\Helpers::analyzed('x');
-        if (\OriPhpstan\Nette\Latte\Runtime\Helpers::uiIsLinkCurrent($dest)) {
+        if (\OriPhpstan\Nette\Latte\Runtime\Helpers::uiIsLinkCurrent($dest, ...['x'])) {
             echo '	';
             echo $label;
             echo "\n";
