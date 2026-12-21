@@ -178,12 +178,12 @@ final class DatagridModel
 	}
 
 	/**
-	 * What a site of the kind passes, in the order its arguments apply: the names before the variables bound with the
-	 * file, which those override, and the names after them, which override those. A type is a PHPDoc type or
-	 * `TYPE_RECEIVER`; `maybe` names an argument the site passes on some renders only.
+	 * What a site of the kind passes, by name with a PHPDoc type or `TYPE_RECEIVER`.
 	 *
 	 * @param self::SITE_* $site
-	 * @return array{before: array<string, string>, after: array<string, string>, maybe: array<string, string>}
+	 * @return array{before: array<string, string>, after: array<string, string>, maybe: array<string, string>} the
+	 *         names the variables bound with the file override, the names overriding those, and the names passed on
+	 *         some renders only
 	 */
 	public function argumentsOf(string $site, string $target): array
 	{
