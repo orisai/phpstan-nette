@@ -10,6 +10,7 @@
 	"php-ceiling": "8.3",
 	"ignore-platform-req": [],
 	"audit-ignore": {
-		"PKSA-pjvd-fdby-4byp": "nette/http below 3.4.3: the releases beside nette/forms 3.1 and on PHP 7.4 the profile tests"
+		"PKSA-pjvd-fdby-4byp": "nette/http below 3.4.3: the releases beside nette/forms 3.1 and on PHP 7.4 the profile tests",
+		"PKSA-255c-td5d-vgjc": "nette/php-generator below 4.2.5: the releases beside the nette/utils 3.2 that nette/application 3.1 needs"
 	}
 }
