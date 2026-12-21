@@ -43,7 +43,7 @@ final class InheritedTagsTest extends PHPStanTestCase
 	{
 		$value = $declaration->getValue();
 
-		return $declaration->describeMethod() . ' ' . ($value === null ? 'invalid' : $value->describe());
+		return $declaration->describe() . ' ' . ($value === null ? 'invalid' : $value->describe());
 	}
 
 	public function testOwnTagIsInEffect(): void

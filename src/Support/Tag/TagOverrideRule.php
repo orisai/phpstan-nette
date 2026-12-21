@@ -4,9 +4,12 @@ namespace OriPhpstan\Nette\Support\Tag;
 
 use LogicException;
 use PhpParser\Node;
+use PhpParser\Node\Stmt;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassMethodNode;
+use PHPStan\Node\InClassNode;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\MethodReflection;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
@@ -17,10 +20,10 @@ use function strpos;
 use function trim;
 
 /**
- * Reports a method tag of an override incompatible with a tag of a method it overrides, and an override without the
- * tag inheriting tags that disagree.
+ * Reports a tag of an override or a subclass incompatible with a tag of what it overrides or extends, and an override
+ * or a subclass without the tag inheriting tags that disagree.
  *
- * @implements Rule<InClassMethodNode>
+ * @implements Rule<Stmt>
  */
 final class TagOverrideRule implements Rule
 {
@@ -28,23 +31,31 @@ final class TagOverrideRule implements Rule
 	/** @var list<MethodTags> */
 	private array $areas;
 
+	/** @var list<ClassTags> */
+	private array $classAreas;
+
 	/** @var list<MethodTag>|null */
 	private ?array $tags = null;
+
+	/** @var list<ClassTag>|null */
+	private ?array $classTags = null;
 
 	private TagFiles $files;
 
 	/**
 	 * @param list<MethodTags> $areas
+	 * @param list<ClassTags> $classAreas
 	 */
-	public function __construct(array $areas, TagFiles $files)
+	public function __construct(array $areas, TagFiles $files, array $classAreas = [])
 	{
 		$this->areas = $areas;
 		$this->files = $files;
+		$this->classAreas = $classAreas;
 	}
 
 	public function getNodeType(): string
 	{
-		return InClassMethodNode::class;
+		return Stmt::class;
 	}
 
 	/**
@@ -52,6 +63,14 @@ final class TagOverrideRule implements Rule
 	 */
 	public function processNode(Node $node, Scope $scope): array
 	{
+		if ($node instanceof InClassNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
+			return $this->processClass($node->getClassReflection());
+		}
+
+		if (!$node instanceof InClassMethodNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
+			return [];
+		}
+
 		$class = $node->getClassReflection();
 		$name = $node->getMethodReflection()->getName();
 		if (!$class->hasNativeMethod($name)) {
@@ -80,12 +99,65 @@ final class TagOverrideRule implements Rule
 				$errors[] = $error;
 			}
 
-			foreach ($this->checkUntagged($tag, $resolved) as $error) {
+			foreach ($this->checkUntagged($tag, $resolved, $method) as $error) {
 				$errors[] = $error;
 			}
 		}
 
 		return $errors;
+	}
+
+	/**
+	 * @return list<IdentifierRuleError>
+	 */
+	private function processClass(ClassReflection $class): array
+	{
+		$tags = $this->enabledClassTags();
+		if ($tags === [] || !$this->files->mayWrite($class, '@orisai-')) {
+			return [];
+		}
+
+		$docComments = [];
+		foreach ([$class, ...$class->getParents(), ...array_values($class->getInterfaces())] as $member) {
+			$phpDoc = $member->getResolvedPhpDoc();
+			if ($phpDoc !== null && strpos($phpDoc->getPhpDocString(), '@orisai-') !== false) {
+				$docComments[] = $phpDoc->getPhpDocString();
+			}
+		}
+
+		$errors = [];
+		foreach ($tags as $tag) {
+			if (!self::isWrittenInAny($tag, $docComments)) {
+				continue;
+			}
+
+			foreach ($this->check($tag, InheritedTags::resolveClass($tag, $class)) as $error) {
+				$errors[] = $error;
+			}
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * @return list<ClassTag>
+	 */
+	private function enabledClassTags(): array
+	{
+		if ($this->classTags !== null) {
+			return $this->classTags;
+		}
+
+		$tags = [];
+		foreach ($this->classAreas as $area) {
+			if ($area->isEnabled()) {
+				foreach ($area->getClassTags() as $tag) {
+					$tags[] = $tag;
+				}
+			}
+		}
+
+		return $this->classTags = $tags;
 	}
 
 	/**
@@ -110,9 +182,10 @@ final class TagOverrideRule implements Rule
 	}
 
 	/**
+	 * @param MethodTag|ClassTag $tag
 	 * @return list<IdentifierRuleError>
 	 */
-	private function check(MethodTag $tag, ResolvedTag $resolved): array
+	private function check(Tag $tag, ResolvedTag $resolved): array
 	{
 		$own = $resolved->getOwn();
 		$valid = $resolved->getValidInherited();
@@ -127,13 +200,13 @@ final class TagOverrideRule implements Rule
 					return [
 						RuleErrorBuilder::message(sprintf(
 							'%s inherits %s %s from %s and %s %s from %s; declare one compatible with both.',
-							$this->methodOf($resolved),
+							$resolved->describe(),
 							$tag->getName(),
 							self::value($first)->describe(),
-							$first->describeMethod(),
+							$first->describe(),
 							$tag->getName(),
 							self::value($other)->describe(),
-							$other->describeMethod(),
+							$other->describe(),
 						))
 							->identifier($tag->getIdentifierPrefix() . '.conflictingInheritedTags')
 							->build(),
@@ -148,24 +221,29 @@ final class TagOverrideRule implements Rule
 		}
 
 		$errors = [];
+		$on = $resolved->getMethod() === null ? 'on' : 'of';
 		foreach ($valid as $overridden) {
-			$reason = $tag->incompatibility($ownValue, self::value($overridden));
+			$reason = $tag instanceof ClassTag
+				? $tag->incompatibility($ownValue, self::value($overridden), $resolved->getClass())
+				: $tag->incompatibility($ownValue, self::value($overridden));
 			if ($reason === null) {
 				continue;
 			}
 
 			$errors[] = RuleErrorBuilder::message(sprintf(
-				'%s %s of %s is incompatible with %s %s of %s: %s.',
+				'%s %s %s %s is incompatible with %s %s %s %s: %s.',
 				$tag->getName(),
 				$ownValue->describe(),
-				$own->describeMethod(),
+				$on,
+				$own->describe(),
 				$tag->getName(),
 				self::value($overridden)->describe(),
-				$overridden->describeMethod(),
+				$on,
+				$overridden->describe(),
 				$reason,
 			))
 				->identifier($tag->getIdentifierPrefix() . '.incompatibleTagOverride')
-				->tip(self::partsTip($tag))
+				->tip(self::partsTip($tag, $resolved->getMethod() === null))
 				->build();
 		}
 
@@ -175,7 +253,7 @@ final class TagOverrideRule implements Rule
 	/**
 	 * @return list<IdentifierRuleError>
 	 */
-	private function checkUntagged(MethodTag $tag, ResolvedTag $resolved): array
+	private function checkUntagged(MethodTag $tag, ResolvedTag $resolved, MethodReflection $method): array
 	{
 		$own = $resolved->getOwn();
 		$ownValue = $own === null ? null : $own->getValue();
@@ -184,8 +262,8 @@ final class TagOverrideRule implements Rule
 		}
 
 		$errors = [];
-		foreach (InheritedTags::untaggedOverridden($tag, $resolved->getMethod()) as $overridden) {
-			$reason = $tag->untaggedIncompatibility($ownValue, $resolved->getMethod(), $overridden);
+		foreach (InheritedTags::untaggedOverridden($tag, $method) as $overridden) {
+			$reason = $tag->untaggedIncompatibility($ownValue, $method, $overridden);
 			if ($reason === null) {
 				continue;
 			}
@@ -193,7 +271,7 @@ final class TagOverrideRule implements Rule
 			$errors[] = RuleErrorBuilder::message(sprintf(
 				'%s of %s is incompatible with %s::%s(), which declares no %s: %s.',
 				trim($tag->getName() . ' ' . $ownValue->describe()),
-				$own->describeMethod(),
+				$own->describe(),
 				$overridden->getDeclaringClass()->getName(),
 				$overridden->getName(),
 				$tag->getName(),
@@ -240,7 +318,7 @@ final class TagOverrideRule implements Rule
 	/**
 	 * @param list<string> $docComments
 	 */
-	private static function isWrittenInAny(MethodTag $tag, array $docComments): bool
+	private static function isWrittenInAny(Tag $tag, array $docComments): bool
 	{
 		foreach ($docComments as $docComment) {
 			if ($tag->isWrittenIn($docComment)) {
@@ -251,7 +329,7 @@ final class TagOverrideRule implements Rule
 		return false;
 	}
 
-	private static function partsTip(MethodTag $tag): string
+	private static function partsTip(Tag $tag, bool $ofClass): string
 	{
 		$verbs = [TagPart::Output => 'may narrow', TagPart::Input => 'may widen', TagPart::Invariant => 'must keep'];
 		$sentences = [];
@@ -259,13 +337,11 @@ final class TagOverrideRule implements Rule
 			$sentences[] = $verbs[$part->getDirection()] . ' ' . $part->getName();
 		}
 
-		return 'A caller holding the overridden method\'s class relies on its tag: an override '
-			. implode('; ', $sentences) . '.';
-	}
-
-	private function methodOf(ResolvedTag $resolved): string
-	{
-		return $resolved->getMethod()->getDeclaringClass()->getName() . '::' . $resolved->getMethod()->getName() . '()';
+		return $ofClass
+			? 'A caller holding the class a subclass extends relies on its tag: a subclass '
+				. implode('; ', $sentences) . '.'
+			: 'A caller holding the overridden method\'s class relies on its tag: an override '
+				. implode('; ', $sentences) . '.';
 	}
 
 	private static function value(TagDeclaration $declaration): TagValue

@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Support\Tag;
 
+use OriPhpstan\Nette\Support\Tag\ClassTags;
 use OriPhpstan\Nette\Support\Tag\MethodTags;
 use PHPStan\Testing\PHPStanTestCase;
 use RecursiveDirectoryIterator;
@@ -11,6 +12,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_keys;
 use function array_merge;
 use function array_unique;
+use function array_values;
 use function assert;
 use function dirname;
 use function file_get_contents;
@@ -21,23 +23,18 @@ use function token_get_all;
 use const T_CONSTANT_ENCAPSED_STRING;
 
 /**
- * Every tag the library reads is a method tag an override inherits and keeps compatible, or is listed here with the
- * reason it is none.
+ * Every tag the library reads is a method or class tag an override or a subclass inherits and keeps compatible, or is
+ * listed here with the reason it is none.
  */
-final class EveryMethodTagIsCheckedTest extends PHPStanTestCase
+final class EveryTagIsCheckedTest extends PHPStanTestCase
 {
 
 	use VersionGroupGate;
 
-	/** Tags that are no method tag an override inherits, and why. */
-	private const NOT_METHOD_TAGS = [
+	/** Tags that are no tag an override or a subclass inherits, and why. */
+	private const NOT_CHECKED_TAGS = [
 		'@orisai-nette-form' => 'the prefix of every forms tag',
-		'@orisai-nette-form-read-type' => 'a class tag, and a catalog method tag the catalogs keep flat',
-		'@orisai-nette-form-write-type' => 'a class tag',
 		'@orisai-nette-form-write-spec' => 'a tag of the built-in catalog only',
-		'@orisai-nette-form-choice' => 'a class tag',
-		'@orisai-nette-form-choice-open' => 'a class tag',
-		'@orisai-nette-form-wizard' => 'a class tag',
 		'@orisai-nette-form-rule-cast' => 'a catalog method tag, the catalogs kept flat',
 	];
 
@@ -47,7 +44,7 @@ final class EveryMethodTagIsCheckedTest extends PHPStanTestCase
 		return [dirname(__DIR__, 2) . '/Forms/Inference/phpstan-test.neon'];
 	}
 
-	public function testEveryTagReadInSourcesIsAMethodTagOrListed(): void
+	public function testEveryTagReadInSourcesIsCheckedOrListed(): void
 	{
 		$checked = [];
 		foreach (self::getContainer()->getServicesByTag('orisai.nette.methodTags') as $area) {
@@ -57,14 +54,23 @@ final class EveryMethodTagIsCheckedTest extends PHPStanTestCase
 			}
 		}
 
+		foreach (self::getContainer()->getServicesByTag('orisai.nette.classTags') as $area) {
+			assert($area instanceof ClassTags);
+			foreach ($area->getClassTags() as $tag) {
+				$checked[] = $tag->getName();
+			}
+		}
+
+		$checked = array_values(array_unique($checked));
+
 		$read = self::tagsReadInSources();
-		$expected = array_unique(array_merge($checked, array_keys(self::NOT_METHOD_TAGS)));
+		$expected = array_unique(array_merge($checked, array_keys(self::NOT_CHECKED_TAGS)));
 		sort($checked);
 		sort($expected);
 
 		self::assertSame($expected, $read);
 		foreach ($checked as $name) {
-			self::assertArrayNotHasKey($name, self::NOT_METHOD_TAGS);
+			self::assertArrayNotHasKey($name, self::NOT_CHECKED_TAGS);
 		}
 	}
 

@@ -9,8 +9,8 @@ use function is_bool;
 use function strtolower;
 
 /**
- * Resolves a method tag along the methods a method overrides: its parent class's, its interfaces' where the tag reads
- * them, and the abstract methods of its traits; a private method and a constructor override none.
+ * Resolves a method tag along the methods a method overrides (its parent class's, its interfaces', the abstract methods
+ * of its traits; a private method and a constructor override none), and a class tag along the classes a class extends.
  */
 final class InheritedTags
 {
@@ -26,10 +26,75 @@ final class InheritedTags
 
 		$inherited = [];
 		foreach (self::inherited($tag, $method, $visit) as $declaration) {
-			$inherited[self::key($declaration->getMethod())] ??= $declaration;
+			$inherited[strtolower($declaration->describe())] ??= $declaration;
 		}
 
-		return new ResolvedTag($method, self::declaredOn($tag, $method), array_values($inherited));
+		return ResolvedTag::ofMethod($method, self::declaredOn($tag, $method), array_values($inherited));
+	}
+
+	/**
+	 * Resolves a class tag along the classes the class extends and implements.
+	 *
+	 * @param (callable(ClassReflection): void)|null $visit called with every class whose declaration the answer reads
+	 */
+	public static function resolveClass(ClassTag $tag, ClassReflection $class, ?callable $visit = null): ResolvedTag
+	{
+		if ($visit !== null) {
+			$visit($class);
+		}
+
+		$inherited = [];
+		foreach (self::inheritedByClass($tag, $class, $visit) as $declaration) {
+			$inherited[strtolower($declaration->getClass()->getName())] ??= $declaration;
+		}
+
+		return ResolvedTag::ofClass($class, self::declaredOnClass($tag, $class), array_values($inherited));
+	}
+
+	private static function declaredOnClass(ClassTag $tag, ClassReflection $class): ?TagDeclaration
+	{
+		$phpDoc = $class->getResolvedPhpDoc();
+		$docComment = $phpDoc === null ? null : $phpDoc->getPhpDocString();
+		if ($docComment === null || !$tag->isWrittenIn($docComment)) {
+			return null;
+		}
+
+		return TagDeclaration::ofClass($class, $docComment, $tag->valueOf($docComment, $class));
+	}
+
+	/**
+	 * @param (callable(ClassReflection): void)|null $visit
+	 * @return list<TagDeclaration>
+	 */
+	private static function inheritedByClass(ClassTag $tag, ClassReflection $class, ?callable $visit): array
+	{
+		$found = [];
+		foreach (self::ancestorsOf($class) as $ancestor) {
+			if ($visit !== null) {
+				$visit($ancestor);
+			}
+
+			$declaration = self::declaredOnClass($tag, $ancestor);
+			foreach ($declaration !== null ? [$declaration] : self::inheritedByClass(
+				$tag,
+				$ancestor,
+				$visit,
+			) as $nearest) {
+				$found[] = $nearest;
+			}
+		}
+
+		return $found;
+	}
+
+	/**
+	 * @return list<ClassReflection> the parent class, then the interfaces the class implements or extends directly
+	 */
+	private static function ancestorsOf(ClassReflection $class): array
+	{
+		$parent = $class->getParentClass();
+
+		return [...($parent === null ? [] : [$parent]), ...array_values($class->getImmediateInterfaces())];
 	}
 
 	/**
@@ -90,7 +155,7 @@ final class InheritedTags
 			return null;
 		}
 
-		return new TagDeclaration($method, $docComment, $tag->valueOf($docComment, $method));
+		return TagDeclaration::ofMethod($method, $docComment, $tag->valueOf($docComment, $method));
 	}
 
 	/**
@@ -162,11 +227,6 @@ final class InheritedTags
 		}
 
 		return $found;
-	}
-
-	private static function key(MethodReflection $method): string
-	{
-		return strtolower($method->getDeclaringClass()->getName() . '::' . $method->getName());
 	}
 
 }

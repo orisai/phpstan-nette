@@ -65,7 +65,7 @@ final class GenericRenderAnnotationRule implements Rule
 			}
 
 			$tags = $this->renders->effectiveTagsOf($reflection);
-			$label .= ' (inherited from ' . $inheritedFrom->describeMethod() . ')';
+			$label .= ' (inherited from ' . $inheritedFrom->describe() . ')';
 		}
 
 		$parameters = [];

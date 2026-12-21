@@ -61,6 +61,14 @@ final class ReplicatorTag implements MethodTag
 
 	public function incompatibility(TagValue $override, TagValue $overridden): ?string
 	{
+		return self::compare($override, $overridden);
+	}
+
+	/**
+	 * Why a replicator value written on an override or a subclass breaks a caller holding what it overrides or extends.
+	 */
+	public static function compare(TagValue $override, TagValue $overridden): ?string
+	{
 		assert($override instanceof TextValue && $overridden instanceof TextValue);
 		[$ownPosition, $ownClass] = explode(' ', $override->getText(), 2);
 		[$position, $class] = explode(' ', $overridden->getText(), 2);

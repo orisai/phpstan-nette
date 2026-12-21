@@ -2,28 +2,55 @@
 
 namespace OriPhpstan\Nette\Support\Tag;
 
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
 
 /**
- * A method whose own docblock writes the tag, with the value valid there.
+ * A method or a class whose own docblock writes the tag, with the value valid there.
  */
 final class TagDeclaration
 {
 
-	private MethodReflection $method;
+	private ClassReflection $class;
+
+	private ?MethodReflection $method;
 
 	private string $docComment;
 
 	private ?TagValue $value;
 
-	public function __construct(MethodReflection $method, string $docComment, ?TagValue $value)
+	private function __construct(
+		ClassReflection $class,
+		?MethodReflection $method,
+		string $docComment,
+		?TagValue $value
+	)
 	{
+		$this->class = $class;
 		$this->method = $method;
 		$this->docComment = $docComment;
 		$this->value = $value;
 	}
 
-	public function getMethod(): MethodReflection
+	public static function ofMethod(MethodReflection $method, string $docComment, ?TagValue $value): self
+	{
+		return new self($method->getDeclaringClass(), $method, $docComment, $value);
+	}
+
+	public static function ofClass(ClassReflection $class, string $docComment, ?TagValue $value): self
+	{
+		return new self($class, null, $docComment, $value);
+	}
+
+	public function getClass(): ClassReflection
+	{
+		return $this->class;
+	}
+
+	/**
+	 * @return MethodReflection|null null for a class tag
+	 */
+	public function getMethod(): ?MethodReflection
 	{
 		return $this->method;
 	}
@@ -41,9 +68,12 @@ final class TagDeclaration
 		return $this->value;
 	}
 
-	public function describeMethod(): string
+	/**
+	 * @return string `Class::method()` or `Class`
+	 */
+	public function describe(): string
 	{
-		return $this->method->getDeclaringClass()->getName() . '::' . $this->method->getName() . '()';
+		return $this->class->getName() . ($this->method === null ? '' : '::' . $this->method->getName() . '()');
 	}
 
 }

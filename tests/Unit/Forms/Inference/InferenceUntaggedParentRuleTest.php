@@ -3,7 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
-use OriPhpstan\Nette\Forms\Rule\FormsMethodTags;
+use OriPhpstan\Nette\Forms\Rule\FormsTags;
 use OriPhpstan\Nette\Support\Tag\TagOverrideRule;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
@@ -25,7 +25,7 @@ final class InferenceUntaggedParentRuleTest extends InferenceRuleTest
 		$container = self::getContainer();
 
 		return new TagOverrideRule([
-			new FormsMethodTags(
+			new FormsTags(
 				TestGuard::of($container),
 				true,
 				$container->getByType(ControlAnnotationValueTypeReader::class),

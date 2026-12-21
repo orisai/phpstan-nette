@@ -12,13 +12,16 @@ use OriPhpstan\Nette\Forms\Catalog\FormAddsViolation;
 use OriPhpstan\Nette\Forms\Catalog\ReplicatorMeta;
 use OriPhpstan\Nette\Forms\Catalog\RuleCastType;
 use OriPhpstan\Nette\Forms\Catalog\WizardMeta;
+use OriPhpstan\Nette\Support\Tag\ClassTag;
 use OriPhpstan\Nette\Support\Tag\InheritedTags;
 use OriPhpstan\Nette\Support\Tag\MethodTag;
 use OriPhpstan\Nette\Support\Tag\ResolvedTag;
 use OriPhpstan\Nette\Support\Tag\TagFiles;
+use OriPhpstan\Nette\Support\Tag\TagValue;
 use OriPhpstan\Nette\Support\Tag\TextValue;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\PhpDoc\TypeStringResolver;
+use PHPStan\PhpDocParser\Parser\ParserException;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Reflection\ReflectionProvider;
@@ -26,6 +29,7 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StaticType;
 use PHPStan\Type\Type;
+use PHPStan\Type\VerbosityLevel;
 use function array_values;
 use function count;
 use function explode;
@@ -33,8 +37,10 @@ use function in_array;
 use function ltrim;
 use function preg_match;
 use function preg_match_all;
+use function preg_quote;
 use function preg_replace;
 use function rtrim;
+use function sprintf;
 use function strpos;
 use function strtolower;
 use function substr;
@@ -49,7 +55,10 @@ final class ControlAnnotationValueTypeReader
 
 	private const TAG = '/@orisai-nette-form-read-type\s+(\S+)/';
 
-	private const WRITE_TAG = '/@orisai-nette-form-write-type\s+(\S+)/';
+	/**
+	 * A type tag's operands: the type, then `of` with the bound a subclass may specialise the type within.
+	 */
+	private const TYPE_TAG_OPERANDS = '[^\S\n]+(\S+)(?:[^\S\n]+(of)(?![\w-])(?:[^\S\n]+(?!\*/)(\S+))?)?';
 
 	private const WRITE_SPEC_TAG = '/@orisai-nette-form-write-spec\s+(\S+)/';
 
@@ -59,15 +68,7 @@ final class ControlAnnotationValueTypeReader
 
 	private const RULE_CAST_TAG = '/@orisai-nette-form-rule-cast\s+(\S+)\s+(\S+)\s+(\S+)/';
 
-	private const CHOICE_TAG = '/@orisai-nette-form-choice\s+(single|multi)\s+(\S+)/';
-
-	private const CHOICE_OPEN_TAG = '/@orisai-nette-form-choice-open\s+(\S+)/';
-
 	private const REPLICATOR_TAG = '/@orisai-nette-form-replicator\s+(\d+)(?:[^\S\n]+([\\\\\w]+))?/';
-
-	private const WIZARD_TAG = '/@orisai-nette-form-wizard(?:[^\S\n]+(\w+))?/';
-
-	private const WIZARD_DEFAULT_STEP_PREFIX = 'createStep';
 
 	public const ADDS_TAG_NAME = '@orisai-nette-form-adds';
 
@@ -85,6 +86,9 @@ final class ControlAnnotationValueTypeReader
 	private ?DependencyRecorder $recorder;
 
 	private ?AddsTag $addsTag = null;
+
+	/** @var array{read: ReadTypeTag, write: WriteTypeTag, choice: ChoiceTag, choiceOpen: ChoiceOpenTag, replicator: ClassReplicatorTag, wizard: WizardTag}|null */
+	private ?array $classTags = null;
 
 	private TagFiles $tagFiles;
 
@@ -281,44 +285,209 @@ final class ControlAnnotationValueTypeReader
 
 	public function readTypeForClass(string $className): ?Type
 	{
-		if (!$this->reflectionProvider->hasClass($className)) {
-			return null;
-		}
+		$value = $this->classTagValue($this->classTags()['read'], $className);
 
-		$raw = $this->classTag($this->reflectionProvider->getClass($className));
-
-		return $raw !== null ? $this->typeStringResolver->resolve($raw) : null;
+		return $value instanceof TypeTagValue ? $value->getType() : null;
 	}
 
+	/**
+	 * @return string|null the write type in effect on the class, as written
+	 */
 	public function writeTypeForClass(string $className): ?string
 	{
-		if (!$this->reflectionProvider->hasClass($className)) {
-			return null;
-		}
+		$value = $this->classTagValue($this->classTags()['write'], $className);
 
-		return $this->classTagBy($this->reflectionProvider->getClass($className), self::WRITE_TAG);
+		return $value instanceof TypeTagValue ? $value->getRaw() : null;
+	}
+
+	/**
+	 * Whether the class writes a read-type tag itself.
+	 */
+	public function declaresOwnReadType(ClassReflection $class): bool
+	{
+		return $this->resolveClassTag($this->classTags()['read'], $class)->getOwn() !== null;
 	}
 
 	public function choiceModelForClass(string $className): ?ChoiceModel
 	{
-		if (!$this->reflectionProvider->hasClass($className)) {
+		$choice = $this->classTagValue($this->classTags()['choice'], $className);
+		if (!$choice instanceof TextValue) {
 			return null;
 		}
 
-		$class = $this->reflectionProvider->getClass($className);
-		$arity = $this->classTagBy($class, self::CHOICE_TAG, 1);
-		$keyDomain = $this->classTagBy($class, self::CHOICE_TAG, 2);
-		if ($arity === null || $keyDomain === null) {
-			return null;
-		}
-
-		$openTag = $this->classTagBy($class, self::CHOICE_OPEN_TAG);
+		[$arity, $keyDomain] = explode(' ', $choice->getText(), 2);
+		$open = $this->classTagValue($this->classTags()['choiceOpen'], $className);
 
 		return new ChoiceModel(
 			$arity === 'multi',
 			$this->typeStringResolver->resolve($keyDomain),
-			$openTag !== null ? $this->typeStringResolver->resolve($openTag) : null,
+			$open instanceof TextValue ? $this->typeStringResolver->resolve($open->getText()) : null,
 		);
+	}
+
+	/**
+	 * The class tags, each a subclass inherits and keeps compatible.
+	 *
+	 * @return list<ClassTag>
+	 */
+	public function getClassTags(): array
+	{
+		return array_values($this->classTags());
+	}
+
+	public function resolveType(string $type): Type
+	{
+		return $this->typeStringResolver->resolve($type);
+	}
+
+	/**
+	 * The value of a type tag (`@orisai-nette-form-read-type`, `@orisai-nette-form-write-type`) written in a docblock.
+	 *
+	 * @return TypeTagValue|null null where the tag is not written or not valid
+	 */
+	public function typeTagValue(string $tagName, string $docComment): ?TypeTagValue
+	{
+		$parsed = $this->parseTypeTag($tagName, $docComment);
+
+		return $parsed !== null && $parsed['violation'] === null ? $parsed['value'] : null;
+	}
+
+	/**
+	 * Why the type tag written in a docblock is not valid.
+	 *
+	 * @param string $origin the class writing it
+	 * @return string|null null where it is valid or not written
+	 */
+	public function typeTagViolation(string $tagName, string $docComment, string $origin): ?string
+	{
+		$parsed = $this->parseTypeTag($tagName, $docComment);
+		$violation = $parsed === null ? null : $parsed['violation'];
+
+		return $violation === null ? null : sprintf($violation, $tagName . ' on ' . $origin);
+	}
+
+	/**
+	 * @return array{value: TypeTagValue|null, violation: string|null}|null the violation a format with the tag and its
+	 *     class, null where the tag is not written
+	 */
+	private function parseTypeTag(string $tagName, string $docComment): ?array
+	{
+		if (preg_match('~' . preg_quote($tagName, '~') . self::TYPE_TAG_OPERANDS . '~', $docComment, $m) !== 1) {
+			return null;
+		}
+
+		$type = $this->resolveOrNull($m[1]);
+		if ($type === null) {
+			return [
+				'value' => null,
+				'violation' => 'Malformed %s: ' . $m[1] . ' is no type; the grammar is ' . $tagName
+					. ' <type> [of <bound>].',
+			];
+		}
+
+		if (($m[2] ?? '') === '') {
+			return ['value' => new TypeTagValue($m[1], $type, null), 'violation' => null];
+		}
+
+		if (($m[3] ?? '') === '') {
+			return [
+				'value' => null,
+				'violation' => 'Malformed %s: of names no bound; the grammar is ' . $tagName . ' <type> [of <bound>].',
+			];
+		}
+
+		$bound = $this->resolveOrNull($m[3]);
+		if ($bound === null) {
+			return [
+				'value' => null,
+				'violation' => 'Malformed %s: ' . $m[3] . ' is no type; the grammar is ' . $tagName
+					. ' <type> [of <bound>].',
+			];
+		}
+
+		foreach ($bound->getReferencedClasses() as $class) {
+			if (!$this->reflectionProvider->hasClass($class)) {
+				return [
+					'value' => null,
+					'violation' => 'The bound of %s names class ' . $class
+						. ', which does not exist; write it as a fully qualified name.',
+				];
+			}
+		}
+
+		if (!$bound->isSuperTypeOf($type)->yes()) {
+			return [
+				'value' => null,
+				'violation' => '%s declares ' . $type->describe(VerbosityLevel::precise()) . ', outside its own bound '
+					. $bound->describe(VerbosityLevel::precise()) . '.',
+			];
+		}
+
+		return ['value' => new TypeTagValue($m[1], $type, $bound), 'violation' => null];
+	}
+
+	private function resolveOrNull(string $type): ?Type
+	{
+		try {
+			return $this->typeStringResolver->resolve($type);
+		} catch (ParserException $e) {
+			return null;
+		}
+	}
+
+	/**
+	 * @return array{read: ReadTypeTag, write: WriteTypeTag, choice: ChoiceTag, choiceOpen: ChoiceOpenTag, replicator: ClassReplicatorTag, wizard: WizardTag}
+	 */
+	private function classTags(): array
+	{
+		return $this->classTags ??= [
+			'read' => new ReadTypeTag($this),
+			'write' => new WriteTypeTag($this),
+			'choice' => new ChoiceTag($this),
+			'choiceOpen' => new ChoiceOpenTag($this),
+			'replicator' => new ClassReplicatorTag($this),
+			'wizard' => new WizardTag(),
+		];
+	}
+
+	private function classTagValue(ClassTag $tag, string $className): ?TagValue
+	{
+		if (!$this->reflectionProvider->hasClass($className)) {
+			return null;
+		}
+
+		$effective = $this->resolveClassTag($tag, $this->reflectionProvider->getClass($className))->getEffective();
+
+		return $effective === null ? null : $effective->getValue();
+	}
+
+	private function resolveClassTag(ClassTag $tag, ClassReflection $class): ResolvedTag
+	{
+		if (!$this->tagFiles->mayWrite($class, '@orisai-nette-form-')) {
+			$this->recordHierarchy($class);
+
+			return ResolvedTag::ofClass($class, null, []);
+		}
+
+		$key = 'class ' . $tag->getName() . ' ' . $class->getName();
+		if (!isset($this->resolved[$key])) {
+			$visited = [];
+			$resolved = InheritedTags::resolveClass(
+				$tag,
+				$class,
+				static function (ClassReflection $class) use (&$visited): void {
+					$visited[] = $class;
+				},
+			);
+			$this->resolved[$key] = [$resolved, $visited];
+		}
+
+		[$resolved, $visited] = $this->resolved[$key];
+		foreach ($visited as $visitedClass) {
+			$this->recordClass($visitedClass);
+		}
+
+		return $resolved;
 	}
 
 	public function replicatorMetaForAddMethod(string $methodName): ?ReplicatorMeta
@@ -375,17 +544,22 @@ final class ControlAnnotationValueTypeReader
 			return null;
 		}
 
-		$class = $this->reflectionProvider->getClass($className);
-		foreach ([$class, ...$class->getParents()] as $r) {
-			$this->recordClass($r);
-			$doc = $r->getResolvedPhpDoc();
-			$meta = $doc === null ? null : $this->replicatorMetaFromDoc($doc->getPhpDocString(), $r->getName());
-			if ($meta !== null) {
-				return $meta;
-			}
-		}
+		$effective = $this->resolveClassTag(
+			$this->classTags()['replicator'],
+			$this->reflectionProvider->getClass($className),
+		)->getEffective();
 
-		return null;
+		return $effective === null
+			? null
+			: $this->replicatorMetaWrittenOnClass($effective->getDocComment(), $effective->getClass());
+	}
+
+	/**
+	 * The replicator a class's `@orisai-nette-form-replicator` tag declares, the class itself where the tag names none.
+	 */
+	public function replicatorMetaWrittenOnClass(string $docComment, ClassReflection $class): ?ReplicatorMeta
+	{
+		return $this->replicatorMetaFromDoc($docComment, $class->getName());
 	}
 
 	/**
@@ -428,30 +602,9 @@ final class ControlAnnotationValueTypeReader
 
 	public function wizardMetaForClass(string $className): ?WizardMeta
 	{
-		if (!$this->reflectionProvider->hasClass($className)) {
-			return null;
-		}
+		$value = $this->classTagValue($this->classTags()['wizard'], $className);
 
-		$class = $this->reflectionProvider->getClass($className);
-		foreach ([$class, ...$class->getParents()] as $r) {
-			$this->recordClass($r);
-			$doc = $r->getResolvedPhpDoc();
-			$meta = $doc === null ? null : $this->wizardMetaFromDoc($doc->getPhpDocString());
-			if ($meta !== null) {
-				return $meta;
-			}
-		}
-
-		return null;
-	}
-
-	private function wizardMetaFromDoc(?string $docComment): ?WizardMeta
-	{
-		if ($docComment === null || preg_match(self::WIZARD_TAG, $docComment, $m) !== 1) {
-			return null;
-		}
-
-		return new WizardMeta($m[1] ?? self::WIZARD_DEFAULT_STEP_PREFIX);
+		return $value instanceof TextValue ? new WizardMeta($value->getText()) : null;
 	}
 
 	public function modifierEffectForMethod(string $className, string $methodName): ?string
@@ -495,7 +648,7 @@ final class ControlAnnotationValueTypeReader
 		if (!$this->tagFiles->mayWrite($declaring, '@orisai-nette-form-')) {
 			$this->recordClass($declaring);
 
-			return new ResolvedTag($method, null, []);
+			return ResolvedTag::ofMethod($method, null, []);
 		}
 
 		$key = $tag->getName() . ' ' . $declaring->getName() . '::' . $method->getName();
@@ -930,29 +1083,6 @@ final class ControlAnnotationValueTypeReader
 				|| $returnType->isScalar()->yes()
 				|| ($class === null && $returnType->getObjectClassNames() !== []),
 		];
-	}
-
-	private function classTag(ClassReflection $reflection): ?string
-	{
-		return $this->classTagBy($reflection, self::TAG);
-	}
-
-	private function classTagBy(ClassReflection $reflection, string $pattern, int $group = 1): ?string
-	{
-		foreach ([$reflection, ...$reflection->getParents()] as $r) {
-			$this->recordClass($r);
-			$doc = $r->getResolvedPhpDoc();
-			if ($doc === null) {
-				continue;
-			}
-
-			$raw = $this->matchTagBy($doc->getPhpDocString(), $pattern, $group);
-			if ($raw !== null) {
-				return $raw;
-			}
-		}
-
-		return null;
 	}
 
 	private function matchTag(?string $docComment): ?string

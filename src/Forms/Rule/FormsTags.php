@@ -8,9 +8,10 @@ use OriPhpstan\Nette\Forms\Catalog\Stub\DisablerTag;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ModifierTag;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ReadByArgTag;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ReplicatorTag;
+use OriPhpstan\Nette\Support\Tag\ClassTags;
 use OriPhpstan\Nette\Support\Tag\MethodTags;
 
-final class FormsMethodTags implements MethodTags
+final class FormsTags implements MethodTags, ClassTags
 {
 
 	private bool $enabled;
@@ -37,6 +38,11 @@ final class FormsMethodTags implements MethodTags
 			), new ReadByArgTag($this->reader),
 			new ReplicatorTag($this->reader),
 		];
+	}
+
+	public function getClassTags(): array
+	{
+		return $this->reader->getClassTags();
 	}
 
 }

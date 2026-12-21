@@ -16,7 +16,7 @@ use function strtolower;
 
 /**
  * Whether a file of a class or of a class it extends, implements or uses spells a tag at all, its own file or a stub
- * file declaring it, so a method of a class none of whose files does is passed over.
+ * file declaring it, so a class or a method of a class none of whose files does is passed over.
  */
 final class TagFiles
 {
@@ -35,6 +35,9 @@ final class TagFiles
 
 	/** @var array<string, array<string, string>>|null by lowercased class and method name */
 	private ?array $stubDocComments = null;
+
+	/** @var array<string, string> by lowercased class name */
+	private array $stubClassDocComments = [];
 
 	public function __construct(StubFilesProvider $stubFilesProvider, Parser $stubParser)
 	{
@@ -93,7 +96,12 @@ final class TagFiles
 
 	private function stubSpells(string $class, string $needle): bool
 	{
-		foreach ($this->stubDocComments()[strtolower($class)] ?? [] as $docComment) {
+		$methods = $this->stubDocComments()[strtolower($class)] ?? [];
+		if (strpos($this->stubClassDocComments[strtolower($class)] ?? '', $needle) !== false) {
+			return true;
+		}
+
+		foreach ($methods as $docComment) {
 			if (strpos($docComment, $needle) !== false) {
 				return true;
 			}
@@ -122,6 +130,11 @@ final class TagFiles
 				$className = DeclaredNames::ofClass($classLike);
 				if ($className === null) {
 					continue; // @codeCoverageIgnore only an anonymous class has no name, and a stub declares none
+				}
+
+				$classDocComment = $classLike->getDocComment();
+				if ($classDocComment !== null && strpos($classDocComment->getText(), self::Prefix) !== false) {
+					$this->stubClassDocComments[strtolower($className)] = $classDocComment->getText();
 				}
 
 				foreach ($classLike->getMethods() as $method) {

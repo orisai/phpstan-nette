@@ -7,7 +7,6 @@ use OriPhpstan\Nette\Latte\Rule\GenericRenderAnnotationRule;
 use OriPhpstan\Nette\Latte\Rule\LatteMethodTags;
 use OriPhpstan\Nette\Support\Tag\TagFiles;
 use OriPhpstan\Nette\Support\Tag\TagOverrideRule;
-use PHPStan\Node\InClassMethodNode;
 use PHPStan\Parser\Parser;
 use PHPStan\PhpDoc\StubFilesProvider;
 use PHPStan\PhpDocParser\Lexer\Lexer;
@@ -21,7 +20,7 @@ use function assert;
  * An override inherits the tag of the method it overrides: reported where it does not fit the override, and an own
  * tag must keep rendering what the overridden method renders as its callers pass it.
  *
- * @extends RuleTestCase<Rule<InClassMethodNode>>
+ * @extends RuleTestCase<GenericRenderAnnotationRule|TagOverrideRule>
  */
 final class GenericRenderTagTest extends RuleTestCase
 {
@@ -40,7 +39,7 @@ final class GenericRenderTagTest extends RuleTestCase
 		return [__DIR__ . '/phpstan-test.neon'];
 	}
 
-	/** @return Rule<InClassMethodNode> */
+	/** @return GenericRenderAnnotationRule|TagOverrideRule */
 	protected function getRule(): Rule
 	{
 		$stubParser = self::getContainer()->getService('stubParser');

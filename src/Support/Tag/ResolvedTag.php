@@ -2,15 +2,18 @@
 
 namespace OriPhpstan\Nette\Support\Tag;
 
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
 
 /**
- * A method's own declaration of a tag and the nearest declarations of the methods it overrides.
+ * A method's or a class's own declaration of a tag and the nearest declarations of what it overrides or extends.
  */
 final class ResolvedTag
 {
 
-	private MethodReflection $method;
+	private ClassReflection $class;
+
+	private ?MethodReflection $method;
 
 	private ?TagDeclaration $own;
 
@@ -20,16 +23,54 @@ final class ResolvedTag
 	/**
 	 * @param list<TagDeclaration> $inherited
 	 */
-	public function __construct(MethodReflection $method, ?TagDeclaration $own, array $inherited)
+	private function __construct(
+		ClassReflection $class,
+		?MethodReflection $method,
+		?TagDeclaration $own,
+		array $inherited
+	)
 	{
+		$this->class = $class;
 		$this->method = $method;
 		$this->own = $own;
 		$this->inherited = $inherited;
 	}
 
-	public function getMethod(): MethodReflection
+	/**
+	 * @param list<TagDeclaration> $inherited
+	 */
+	public static function ofMethod(MethodReflection $method, ?TagDeclaration $own, array $inherited): self
+	{
+		return new self($method->getDeclaringClass(), $method, $own, $inherited);
+	}
+
+	/**
+	 * @param list<TagDeclaration> $inherited
+	 */
+	public static function ofClass(ClassReflection $class, ?TagDeclaration $own, array $inherited): self
+	{
+		return new self($class, null, $own, $inherited);
+	}
+
+	public function getClass(): ClassReflection
+	{
+		return $this->class;
+	}
+
+	/**
+	 * @return MethodReflection|null null for a class tag
+	 */
+	public function getMethod(): ?MethodReflection
 	{
 		return $this->method;
+	}
+
+	/**
+	 * @return string `Class::method()` or `Class`
+	 */
+	public function describe(): string
+	{
+		return $this->class->getName() . ($this->method === null ? '' : '::' . $this->method->getName() . '()');
 	}
 
 	public function getOwn(): ?TagDeclaration
@@ -38,7 +79,7 @@ final class ResolvedTag
 	}
 
 	/**
-	 * @return list<TagDeclaration> one per overridden method writing the tag, nearest first
+	 * @return list<TagDeclaration> one per overridden method or ancestor writing the tag, nearest first
 	 */
 	public function getInherited(): array
 	{
@@ -77,7 +118,7 @@ final class ResolvedTag
 	}
 
 	/**
-	 * Whether the method has no own tag and inherits valid values that differ.
+	 * Whether the method or class has no own tag and inherits valid values that differ.
 	 */
 	public function isConflicting(): bool
 	{
