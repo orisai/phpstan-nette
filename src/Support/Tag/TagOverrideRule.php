@@ -4,14 +4,13 @@ namespace OriPhpstan\Nette\Support\Tag;
 
 use LogicException;
 use PhpParser\Node;
-use PhpParser\Node\Stmt;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassMethodNode;
 use PHPStan\Node\InClassNode;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\MethodReflection;
 use PHPStan\Rules\IdentifierRuleError;
-use PHPStan\Rules\Rule;
+use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_values;
 use function implode;
@@ -23,9 +22,9 @@ use function trim;
  * Reports a tag of an override or a subclass incompatible with a tag of what it overrides or extends, and an override
  * or a subclass without the tag inheriting tags that disagree.
  *
- * @implements Rule<Stmt>
+ * @implements MultipleNodeTypesRule<InClassNode|InClassMethodNode>
  */
-final class TagOverrideRule implements Rule
+final class TagOverrideRule implements MultipleNodeTypesRule
 {
 
 	/** @var list<MethodTags> */
@@ -55,7 +54,12 @@ final class TagOverrideRule implements Rule
 
 	public function getNodeType(): string
 	{
-		return Stmt::class;
+		return Node::class; // @codeCoverageIgnore PHPStan dispatches a MultipleNodeTypesRule by getNodeTypes()
+	}
+
+	public function getNodeTypes(): array
+	{
+		return [InClassNode::class, InClassMethodNode::class];
 	}
 
 	/**
@@ -65,10 +69,6 @@ final class TagOverrideRule implements Rule
 	{
 		if ($node instanceof InClassNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
 			return $this->processClass($node->getClassReflection());
-		}
-
-		if (!$node instanceof InClassMethodNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
-			return [];
 		}
 
 		$class = $node->getClassReflection();

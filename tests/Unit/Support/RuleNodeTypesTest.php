@@ -6,12 +6,15 @@ use OriPhpstan\Nette\Forms\Rule\FormExistenceCheckConstantRule;
 use OriPhpstan\Nette\Forms\Rule\FormShapeUnknownAccessRule;
 use OriPhpstan\Nette\Latte\Rule\LatteInternalAccessRule;
 use OriPhpstan\Nette\Latte\Rule\LatteVarTypeExpressionRule;
+use OriPhpstan\Nette\Support\Tag\TagOverrideRule;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Foreach_;
+use PHPStan\Node\InClassMethodNode;
+use PHPStan\Node\InClassNode;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use ReflectionClass;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
@@ -47,6 +50,7 @@ final class RuleNodeTypesTest extends BaseTestCase
 
 		yield 'FormExistenceCheckConstantRule' => [FormExistenceCheckConstantRule::class, [Isset_::class, MethodCall::class]];
 		yield 'LatteVarTypeExpressionRule' => [LatteVarTypeExpressionRule::class, [Expression::class, Foreach_::class]];
+		yield 'TagOverrideRule' => [TagOverrideRule::class, [InClassNode::class, InClassMethodNode::class]];
 	}
 
 }
