@@ -1622,7 +1622,8 @@ captured, reassigned, a `compact()` or `extract()` or a variable variable in the
 open. A local's call is certain when it is a statement of the list holding the assignment, after it, with no
 `return`, `throw`, `exit`, `goto`, `break` or `continue` between; otherwise its parameters are maybe.
 `RenderFactsAssembler::withLocated()` records a
-call the locator could not locate (or a locator throwing, the exception's message in the reason; `LocatedTemplates`
+call the locator could not locate (or a locator throwing, the exception's message in the reason for every throwing
+locator, whatever the exception, as it is what tells the user why; `LocatedTemplates`
 rejects added variables that are not `array<string, Type>`) as an opaque, a named file that does not exist as
 `DiscoveryFact::getMissing()` (`templateMissing` at the call), and the declared listings as existence probes. The
 locator's source and the files it declared are content probes (`DiscoveryFact::PROBE_CONTENT`), never read-set files:
