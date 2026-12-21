@@ -167,7 +167,9 @@ factory's (*The template factory's variables*); every other variable is undefine
 - **`{varType T $v}`**: in the head it joins the parameter set; mid-file it re-types `$v` from that point on, trusted
   like an inline `@var`.
 - **`{var $x = expr}` / `{var T $x = expr}`** compiles to `$x = expr;`; the typed form checks `expr` against `T` and
-  narrows `$x` to `T`.
+  narrows `$x` to `T`. A variable the head assigns unconditionally is defined in every block, as Latte hands the blocks
+  the head's variables (Latte 3's `prepare()`, Latte 2's main() up to its extends guard), typed as the layout edge types
+  it: the declared type, else the literal's kind (`DeclarationInjector::withHeadVariables()`, `HeadVariablesSpawnTest`).
 - **`{parameters T $a = default, ...}`**: the extraction becomes a typed parameter list with defaults, checked like a
   function signature. It replaces the extraction of every variable on both Latte lines (`$a = $this->params['a'] ??
   …`), so the main body of such a template sees the parameters only, from every edge and every render: each

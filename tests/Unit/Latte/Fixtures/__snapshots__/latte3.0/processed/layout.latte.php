@@ -16,16 +16,17 @@ final class LatteTpl_fixtures_layout_latte_c2b2d2f9 extends \Latte\Runtime\Templ
         $this->createTemplate('blocks-snippets.latte', $this->params, "import")->render();
         $subtitle = 'sub';
         echo "\n";
-        $this->blockTitle($title);
+        $this->blockTitle($title, $subtitle);
         echo '
 
 ';
-        $this->blockContent($title);
+        $this->blockContent($title, $subtitle);
     }
     /**
      * @param string $title
+     * @param mixed $subtitle
      */
-    public function blockTitle($title): void
+    public function blockTitle($title, $subtitle): void
     {
         echo $title;
         echo ' ';
@@ -33,8 +34,9 @@ final class LatteTpl_fixtures_layout_latte_c2b2d2f9 extends \Latte\Runtime\Templ
     }
     /**
      * @param string $title
+     * @param mixed $subtitle
      */
-    public function blockContent($title): void
+    public function blockContent($title, $subtitle): void
     {
         $this->renderBlock('typed', ['value'] + [], 'html');
     }

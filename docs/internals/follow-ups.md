@@ -147,11 +147,11 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Latte
 
-- **A head `{var}` of a template extending a layout is undefined in its blocks** — `{layout 'l.latte'}{var $cl = 1}`
-  then `{block content}{$cl}{/block}` reports `Undefined variable: $cl`, while Latte (2.11 and 3.1) hands the blocks
-  what the head assigned (`$this->params` is set to the head's variables before the layout renders); a certain wrong
-  finding, also for a template declaring `{parameters}` — start from `DeclarationInjector::applyBlockParams()` and the
-  extender's `TemplateFacts::getTopLevelVars()`.
+- **A variable assigned after the head, read in a block rendered in place** — `{block a}{/block}{var $x = 1}{block
+  b}{$x}{/block}` in a template no layout extends reports `Undefined variable: $x` in `b`, while Latte renders `b` in
+  place with main()'s variables; a head variable assigned in a condition stays undefined in the blocks too — pass the
+  variables main() has at the dispatch (`BlockDispatchEliminator`) and the head's conditional ones as possibly defined
+  (`DeclarationInjector::withHeadVariables()`).
 - **A layout above a template declaring `{parameters}` joins its renderers' variables** — the edge gives it only the
   parameters and the head's locals, but `RendererVariables` still reaches it through the template's renderers, so a
   layout reading a renderer's variable misses the finding (latte.md, known limitations) — drop the renderers' layer

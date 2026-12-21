@@ -121,6 +121,9 @@ final class DeclarationInjector
 	/** @var array<string, true> */
 	private array $contextUnions = [];
 
+	/** @var array<string, true> */
+	private array $headVariables = [];
+
 	/** @var array{maybe: array<string, string>, late: array<string, string>, open: string|null} */
 	private array $blockPathVariables = ['maybe' => [], 'late' => [], 'open' => null];
 
@@ -176,9 +179,7 @@ final class DeclarationInjector
 			$effectiveHeaderParams = $this->layoutBlockParams($relativePath, $parameterNames, $effectiveHeaderParams);
 		}
 
-		if (!$latte2Layout) {
-			$this->absorbPrepare($class, $parameters);
-		}
+		$head = $latte2Layout ? null : $this->absorbPrepare($class, $parameters);
 
 		foreach (['main', 'prepare'] as $methodName) {
 			$method = $this->findMethod($class, $methodName);
@@ -209,6 +210,14 @@ final class DeclarationInjector
 				$this->applyNamedParams($method, $headerParams);
 			}
 		}
+
+		$effectiveHeaderParams = $this->withHeadVariables(
+			$effectiveHeaderParams,
+			$headerParams,
+			$head ?? $this->latte2Head($class),
+			$declarations,
+			$relativePath,
+		);
 
 		$defineMethodMap = $this->buildDefineMethodMap($declarations->getDefineParams());
 		$blockNameMap = $this->buildBlockNameMap($declarations->getDefineParams());
@@ -489,12 +498,13 @@ final class DeclarationInjector
 	 * Moves the head statements Latte 3 compiles into prepare() in front of main()'s body, the Latte 2 layout.
 	 *
 	 * @param array<int, array{string|null, string, string|null, int}>|null $parameters
+	 * @return list<Stmt> the head
 	 */
-	private function absorbPrepare(Class_ $class, ?array $parameters): void
+	private function absorbPrepare(Class_ $class, ?array $parameters): array
 	{
 		$main = $this->findMethod($class, 'main');
 		if ($main === null || $main->stmts === null) {
-			return; // @codeCoverageIgnore a compiled template declares main() with a body
+			return []; // @codeCoverageIgnore a compiled template declares main() with a body
 		}
 
 		$main->params = [];
@@ -506,7 +516,7 @@ final class DeclarationInjector
 
 		$prepare = $this->findMethod($class, 'prepare');
 		if ($prepare === null) {
-			return;
+			return []; // @codeCoverageIgnore a Latte 3 template declares prepare()
 		}
 
 		if ($parameters !== null) {
@@ -527,6 +537,100 @@ final class DeclarationInjector
 			$class->stmts,
 			static fn (Stmt $stmt): bool => $stmt !== $prepare,
 		));
+
+		return array_values($head);
+	}
+
+	/**
+	 * The statements of Latte 2's main() ahead of its extends guard, the head whose variables a layout's render hands
+	 * the blocks.
+	 *
+	 * @return list<Stmt>
+	 */
+	private function latte2Head(Class_ $class): array
+	{
+		$main = $this->findMethod($class, 'main');
+		$head = [];
+		foreach ($main->stmts ?? [] as $stmt) {
+			if (
+				$stmt instanceof If_
+				&& $stmt->cond instanceof MethodCall
+				&& $stmt->cond->name instanceof Identifier
+				&& $stmt->cond->name->toString() === 'getParentName'
+			) {
+				return $head;
+			}
+
+			$head[] = $stmt;
+		}
+
+		return [];
+	}
+
+	/**
+	 * The block variables with those the head assigns unconditionally, which Latte hands every block, typed as an
+	 * extender's head is passed to its layout; a declared variable keeps its declaration.
+	 *
+	 * @param array<int, array{string, string|null}> $blockParams
+	 * @param array<int, array{string, string|null}> $declaredParams
+	 * @param list<Stmt> $head
+	 * @return array<int, array{string, string|null}>
+	 */
+	private function withHeadVariables(
+		array $blockParams,
+		array $declaredParams,
+		array $head,
+		Declarations $declarations,
+		string $relativePath
+	): array
+	{
+		$declared = [];
+		foreach ($declaredParams as [$name]) {
+			$declared[$name] = true;
+		}
+
+		$typed = [];
+		foreach ($declarations->getTypedVars() as [$name, $type]) {
+			$typed[$name] = $type;
+		}
+
+		$absolute = $this->absoluteFor($relativePath);
+		$topLevel = $relativePath !== '' && $this->universe->contains($absolute)
+			? $this->edgeIndex->factsFor($absolute)->getTopLevelVars()
+			: [];
+
+		$assigned = [];
+		foreach ($head as $stmt) {
+			$assign = $this->matchVarAssign($stmt);
+			if ($assign === null || !$assign->var instanceof Variable || !is_string($assign->var->name)) {
+				continue;
+			}
+
+			$name = $assign->var->name;
+			if ($name !== self::THIS && !isset($declared[$name])) {
+				$assigned[$name] = $typed[$name] ?? $topLevel[$name] ?? 'mixed';
+			}
+		}
+
+		$this->headVariables = [];
+		if ($assigned === []) {
+			return $blockParams;
+		}
+
+		$params = [];
+		foreach ($blockParams as $param) {
+			if (!isset($assigned[$param[0]])) {
+				$params[] = $param;
+			}
+		}
+
+		foreach ($assigned as $name => $type) {
+			$this->headVariables[$name] = true;
+			$params[] = [$name, $type];
+			unset($this->blockPathVariables['maybe'][$name], $this->blockPathVariables['late'][$name]);
+		}
+
+		return $params;
 	}
 
 	private function dropLArgsUnset(ClassMethod $method): void
@@ -948,6 +1052,12 @@ final class DeclarationInjector
 		}
 
 		[$params, $docLines] = $this->buildParamsAndDocs($filteredHeaderParams);
+		foreach ($params as $param) {
+			$name = $param->var instanceof Variable ? $param->var->name : null;
+			if (is_string($name) && isset($this->headVariables[$name])) {
+				$param->setAttribute(BlockDispatchEliminator::HEAD_VARIABLE, true);
+			}
+		}
 
 		// A block-body {varType} wins over a captured or inferred type. factsFor() hashes any absolute path it is given,
 		// so a path the universe never indexed must yield no facts instead.

@@ -74,6 +74,11 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 	 */
 	public const OWN_PARAM_POSITION = 'oriBlockOwnParamPosition';
 
+	/**
+	 * Marks a block parameter the template's head assigns, which every caller has in its scope.
+	 */
+	public const HEAD_VARIABLE = 'oriBlockHeadVariable';
+
 	private const HELPERS_CLASS = Helpers::class;
 
 	private const BLOCK_ARGS = 'ʟ_blockArgs';
@@ -620,7 +625,7 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 				continue;
 			}
 
-			if (in_array($paramName, $callerParamNames, true)) {
+			if (in_array($paramName, $callerParamNames, true) || $param->getAttribute(self::HEAD_VARIABLE) === true) {
 				$newArgs[] = new Arg(new Variable($paramName));
 
 				continue;
@@ -679,7 +684,10 @@ final class BlockDispatchEliminator extends EliminatorVisitor
 
 			$paramName = $param->var->name;
 			$position = $param->getAttribute(self::OWN_PARAM_POSITION);
-			if (!is_int($position) && in_array($paramName, $callerParamNames, true)) {
+			if (
+				!is_int($position)
+				&& (in_array($paramName, $callerParamNames, true) || $param->getAttribute(self::HEAD_VARIABLE) === true)
+			) {
 				$newArgs[] = new Arg(new Variable($paramName, $at), false, false, $at);
 
 				continue;
