@@ -41,8 +41,8 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   (`FormGetValuesDynamicReturnTypeExtension`, `FormValuesProjector::containerType()`/`replicatorItemType()`,
   `FormAccessExpressionTypeResolver`, the wizard steps of `ContainerModel`, `FormValuesMappedTypeRule`) the union.
   With it, a record one branch creates only (`FormsTraceState::joinedWith()`, today `withRendererUnsetJoined()`) is to
-  be joined with an empty `FieldRecord`, the same join as two records; the mapped type is its only facet a lone
-  record now holds that the renderer join misses.
+  be joined with an empty `FieldRecord`, the same join as two records; of the facets probed (disabled, written
+  values, the mapped type), only the mapped type read as certain from a lone record.
 - **An `ImageButton` inherits the read type `string|null`** — a submission gives it `array{int, int}|null`
   (`ImageButton::loadHttpData()`); no read uses the tag (the button is omitted), but a subclass declaring its true
   read type is reported incompatible with `Button`'s, which has no bound — decide how the stub states an
