@@ -55,6 +55,19 @@ final class ProfileScriptTest extends BaseTestCase
 		self::assertSame('vendor-lowest', $merged['config']['vendor-dir']);
 	}
 
+	public function testIgnoredAdvisoriesReachTheAuditConfig(): void
+	{
+		$profile = Json::decode(
+			FileSystem::read(dirname(__DIR__, 3) . '/tools/profiles/php74.json'),
+			Json::FORCE_ARRAY,
+		);
+		$merged = Json::decode($this->runProfileScript(['php74', '--stdout']), Json::FORCE_ARRAY);
+
+		self::assertNotEmpty($profile['audit-ignore']);
+		self::assertSame($profile['audit-ignore'], $merged['config']['audit']['ignore']);
+		self::assertArrayNotHasKey('audit-ignore', $merged);
+	}
+
 	public function testUnknownProfileFails(): void
 	{
 		$process = new Process([PHP_BINARY, dirname(__DIR__, 3) . '/tools/profile.php', 'nonexistent', '--stdout']);

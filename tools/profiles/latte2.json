@@ -8,5 +8,8 @@
 		"kdyby/forms-replicator": "~2.0.0"
 	},
 	"php-ceiling": "8.3",
-	"ignore-platform-req": []
+	"ignore-platform-req": [],
+	"audit-ignore": {
+		"PKSA-pjvd-fdby-4byp": "nette/http below 3.4.3: the releases beside nette/forms 3.1 and on PHP 7.4 the profile tests"
+	}
 }

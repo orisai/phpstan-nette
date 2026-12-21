@@ -62,6 +62,9 @@ foreach (['require' => 'require-dev', 'require-dev' => 'require'] as $section =>
 }
 
 $composer['config']['vendor-dir'] = 'vendor-' . $name;
+if (isset($profile['audit-ignore'])) {
+	$composer['config']['audit']['ignore'] = $profile['audit-ignore'];
+}
 
 $json = json_encode($composer, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . "\n";
 

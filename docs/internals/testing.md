@@ -113,7 +113,8 @@ PHPStan behaviour outside the harnesses is in [phpstan-workarounds.md](phpstan-w
 The primary set is the newest one `composer.json` allows: `make update` (a plain `composer update`) installs it into
 `vendor/`; the CI `coding-standard`, `static-analysis` and `tests` jobs install it the same way. The other supported
 sets are profiles in `tools/profiles/<name>.json`, each a set of constraint overrides (`require`, `require-dev`),
-Composer update flags (`update-flags`), ignored platform requirements (`ignore-platform-req`) and a PHP ceiling
+Composer update flags (`update-flags`), ignored platform requirements (`ignore-platform-req`), ignored security
+advisories (`audit-ignore`, [supported-versions.md](supported-versions.md#versions)) and a PHP ceiling
 (`php-ceiling`). Each profile runs in CI on its highest compatible PHP:
 
 | Profile          | Installs                                                                   | component-model | dead-code-detector | PHP (CI) |

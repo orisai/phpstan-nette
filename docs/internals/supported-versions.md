@@ -70,6 +70,12 @@ of the template factory variables, read from the factory's own declaration), `tr
 Latte's generated code, part of the Latte shapes). nette/http and nette/security behaviour is reached only through
 nette/application and nette/forms, whose rows cover it.
 
+A profile testing a supported line whose dependencies need a release with a security advisory (the releases upstream
+fixed need a newer PHP or a newer line) names exactly that advisory with its reason in `audit-ignore`;
+`tools/profile.php` writes it to `config.audit.ignore` of the profile's composer file, so Composer, which leaves out a
+release with an advisory during an update, installs it for the tests. Blocking stays on for every other advisory, and
+the user's own install is not affected.
+
 The configuration guard narrows the Latte rows: Latte 3 needs nette/forms ≥ 3.1.7 and nette/application ≥ 3.1.6,
 Latte 3.1 needs both ≥ 3.2.7 (`LatteConfigurationCheck`). The Latte 3 floors 3.0.26 and 3.1.4 are the releases that
 added `Latte\Feature` and `Engine::$features`, which the compile, the harvest and `Latte3EngineReader` use
