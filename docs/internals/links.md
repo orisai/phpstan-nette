@@ -62,6 +62,15 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   own `loadState()` leave the target's named arguments unjudged. A receiver
   `$this->m()` or `$this->p` whose declared type can be neither a component nor a `Request` (the DI container) reads no
   request, and its type's files are tracked; any other receiver, one the syntax cannot type included, reads it.
+- The reads of a callee the target passes `$this` to are the target's reads (`PassedReads`): the function or method a
+  call resolves to by a class name, `new`, `$this`, or the native type of `$this->p`, `$this->m()` or a parameter of the
+  calling function, read on the parameter receiving the object, a local assigned it and a private property holding it,
+  and followed into the calls it is passed on to, 16 calls deep; their files are tracked. A callee not known (an
+  interface, an untyped receiver, a magic method, PHP's or Nette's own code taking a callback) and the object leaving
+  otherwise (returned, put into an array or a property not private) leave the named arguments unjudged; Nette's and
+  PHP's own code taking no callback reads nothing. A callee is read as the method of the declared class, not of a
+  subclass overriding it. A read of an object the target never passes (a component's `getPresenter()`, a template's
+  `$presenter`, an event handler Nette calls) is not seen.
 - A `mixed` argument is judged as PHPStan's `RuleLevelHelper` judges one: an explicit `mixed` only with
   `checkExplicitMixed`, an implicit one only with `checkImplicitMixed`, a union member as well as a whole argument.
   A benevolent union (an array key of no stated type) fits by its best member without `checkBenevolentUnionTypes`.
@@ -85,7 +94,8 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   class, parent or trait reading the `action` parameter by name (`ParameterReads::readsAction()`: `'action'` or
   `ActionKey`/`ACTION_KEY` in `getParameter()` or an offset of `getParameters()` of any receiver, of `$this->params`,
   of the parameter of an own `loadState()`, of a local assigned the whole parameters, or of a parameter of a method of
-  the hierarchy they are passed to, matched by the method's name and the position or the name of the argument) leaves
+  the hierarchy they are passed to, matched by the method's name and the position or the name of the argument, or of
+  a callee `$this` is passed to, as `PassedReads` reads it) leaves
   the answer open, its files tracked. A whole `getParameters()` passed elsewhere does not: base presenters pass it on,
   and the check would be off for the whole application.
 

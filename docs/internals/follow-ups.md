@@ -213,10 +213,13 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   the answer stays known: it is the entry action, or no value where the entry action is `default` (Nette reads the
   missing key as `default`); the conditions on a local need the trace to keep what a local holds, which it keeps of
   objects and array literals only; start at `NetteModel::lifecycleValue()`.
-- **Parameters read by other classes** — a presenter's parameter read by a helper class it calls
-  (`$presenter->getParameter('x')` in a service) is not a read of the target, so the named argument is reported as
-  undeclared — follow the calls of the target's methods that receive `$this`, or read literal `getParameter()` calls on
-  receivers typed as the target; start at `ParameterReads`.
+- **Parameters read by other classes** — the callees a target passes `$this` to count (`PassedReads`), but a read of an
+  object the target never passes is still not one of the target, so the named argument is reported as a certain
+  `undefinedParameter`: a component's `$this->getPresenter()->getParameter('x')`, a template's
+  `$presenter->getParameter('x')`, an event handler Nette calls with the presenter — read literal `getParameter()`
+  calls on receivers that may be the target across the scanned set (a project-wide index, as the hierarchy index is
+  built), or report such a link as possibly undeclared; a callee is also read as the declared class's method, not a
+  subclass's override; start at `ParameterReads`.
 - **Destinations passed through a variable or a parameter** — `$this->redirect($action)` of a private method is reported
   as `dynamicDestination` — read the constant strings the callers pass (the trace's argument values of the method's
   call sites) as several destinations; start at `LinkCallRule::processNode()`.

@@ -51,7 +51,7 @@ abstract class ActionNotFoundRuleTestCase extends RuleTestCase
 				new ArgumentJudge($reflectionProvider, ApplicationVersion::atLeast('3.3.0'), false, false),
 				$reflectionProvider,
 				true,
-				new ParameterReads($container->getService('orisai.trace.sharedRichParser')),
+				new ParameterReads($container->getService('orisai.trace.sharedRichParser'), $reflectionProvider),
 				$container->getService('orisai.trace.finality'),
 				$this->withPages ? $pages : null,
 			), new PresenterMappings($this->loader)),

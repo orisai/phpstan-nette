@@ -20,6 +20,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\AbstractPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ContainerReadingPresenter;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\DelegatingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ProbeControl;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\PropertyReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ReadingControl;
@@ -83,7 +84,10 @@ final class LinkCallRuleTest extends RuleTestCase
 				),
 				$reflectionProvider,
 				$this->reportUndefinedParameters,
-				new ParameterReads(self::getContainer()->getService('orisai.trace.sharedRichParser')),
+				new ParameterReads(
+					self::getContainer()->getService('orisai.trace.sharedRichParser'),
+					$reflectionProvider,
+				),
 			), new PresenterMappings($this->loader)),
 			ApplicationVersion::atLeast('3.2.0'),
 		);
@@ -354,6 +358,20 @@ final class LinkCallRuleTest extends RuleTestCase
 					PropertyReadingPresenter::class,
 				),
 				14,
+				self::UNDECLARED,
+			],
+		]);
+	}
+
+	public function testTheReadsOfTheClassesTheTargetPassesItselfToAreItsReads(): void
+	{
+		$this->analyse([self::FIXTURES . '/DelegatingSourcePresenter.php'], [
+			[
+				sprintf(
+					"Link destination 'Delegating:show' passes parameter 'other', which %s::actionShow() does not declare.",
+					DelegatingPresenter::class,
+				),
+				12,
 				self::UNDECLARED,
 			],
 		]);

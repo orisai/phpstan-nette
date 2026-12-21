@@ -47,7 +47,10 @@ abstract class SubclassReadingsCase extends RuleTestCase
 				new ArgumentJudge($reflectionProvider, ApplicationVersion::atLeast('3.3.0'), false, false),
 				$reflectionProvider,
 				true,
-				new ParameterReads(self::getContainer()->getService('orisai.trace.sharedRichParser')),
+				new ParameterReads(
+					self::getContainer()->getService('orisai.trace.sharedRichParser'),
+					$reflectionProvider,
+				),
 				$finality,
 			), new PresenterMappings(__DIR__ . '/Fixtures/container-loader.php')),
 			ApplicationVersion::atLeast('3.2.0'),

@@ -88,6 +88,10 @@ part outside the analysed paths.
 - A relative destination or an own signal of a class that may have subclasses is checked only in a closed project
   ([tracing options](README.md#tracing-options)), as each concrete class an object of it may be, and not where a
   generated test double of the class exists (`linkingClassOpaque`).
+- A parameter read by another class counts where the target passes itself to it (`$helper->read($this)`, followed by
+  the declared types of the calls); one read through a component's `getPresenter()`, a template's `$presenter` or an
+  event handler is not seen and is reported as `undefinedParameter`. A call the analysis cannot follow (an interface,
+  an untyped receiver) leaves the named arguments of the target unchecked.
 - A presenter reading the `action` parameter by name (`getParameter('action')`, `getParameters()['action']`,
   `ActionKey`), also from a variable or a parameter of its own method holding `getParameters()`, gets no
   `actionNotFound`. One passing `getParameters()` on to another object is taken to render the template for every

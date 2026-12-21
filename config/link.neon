@@ -26,7 +26,7 @@ services:
 				checkBenevolentUnionTypes: %checkBenevolentUnionTypes%
 			)
 			reportUndefinedParameters: @orisai.nette.configuration::get(link.reportUndefinedParameters)
-			reads: OriPhpstan\Nette\Link\Target\ParameterReads(@orisai.trace.sharedRichParser)
+			reads: OriPhpstan\Nette\Link\Target\ParameterReads(@orisai.trace.sharedRichParser, @reflectionProvider)
 			finality: @orisai.trace.finality
 			pages: @orisai.nette.link.actionPages
 		autowired: false

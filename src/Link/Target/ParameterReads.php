@@ -23,6 +23,7 @@ use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
 use PHPStan\Parser\Parser;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\TypeCombinator;
 use function array_intersect;
@@ -36,19 +37,22 @@ use function strtolower;
 
 /**
  * The request parameters a presenter or a component reads by name: `getParameter('x')`, `getParameters()['x']` of a
- * receiver that may be a component or a request, in the class, its parents and its traits.
+ * receiver that may be a component or a request, in its hierarchy and in the callees it passes `$this` to.
  */
 final class ParameterReads
 {
 
 	private Parser $parser;
 
+	private PassedReads $passed;
+
 	/** @var array<string, array{list<string>, bool, bool, list<string>, list<string>, list<string>}> */
 	private array $byClass = [];
 
-	public function __construct(Parser $parser)
+	public function __construct(Parser $parser, ReflectionProvider $reflectionProvider)
 	{
 		$this->parser = $parser;
+		$this->passed = new PassedReads($parser, $reflectionProvider);
 	}
 
 	/**
@@ -82,8 +86,8 @@ final class ParameterReads
 		$passes = [];
 		$parameterReads = [];
 		foreach ($this->members($class) as [$member, $file]) {
-			$files[] = $file;
-			[, , $memberAction, , $memberPasses, $memberReads] = $this->ofClass($member, $file);
+			[, , $memberAction, $typedFiles, $memberPasses, $memberReads] = $this->ofClass($member, $file);
+			$files = [...$files, $file, ...$typedFiles];
 			$reads = $reads || $memberAction;
 			$passes = [...$passes, ...$memberPasses];
 			$parameterReads = [...$parameterReads, ...$memberReads];
@@ -136,8 +140,9 @@ final class ParameterReads
 
 	/**
 	 * @return array{list<string>, bool, bool, list<string>, list<string>, list<string>} the names, whether a read is
-	 *     open, whether one names the action; the files of the receivers' types that are no reads; the methods the
-	 *     whole parameters are passed to and the parameters read at the action (wholeParameters())
+	 *     open, whether one names the action; the files of the receivers' types that are no reads and of the callees
+	 *     `$this` is passed to (PassedReads); the methods the whole parameters are passed to and the parameters read at
+	 *     the action (wholeParameters())
 	 */
 	private function ofClass(ClassReflection $class, string $file): array
 	{
@@ -198,6 +203,12 @@ final class ParameterReads
 				}
 			}
 		}
+
+		[$passedNames, $passedOpen, $passedAction, $passedFiles] = $this->passed->of($class, $declaration);
+		$names = [...$names, ...$passedNames];
+		$open = $open || $passedOpen;
+		$action = $action || $passedAction;
+		$files = [...$files, ...$passedFiles];
 
 		$passes = [];
 		$parameterReads = [];
