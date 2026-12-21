@@ -77,6 +77,10 @@ final class TemplateNeighbourhood
 			foreach ($this->discoveryStore->recordsForTemplate($member) as $record) {
 				$classes[$record['class']] = true;
 			}
+
+			foreach ($this->discoveryStore->bindingsForTemplate($member) as $record) {
+				$classes[$record['class']] = true;
+			}
 		}
 
 		$classes = array_keys($classes);
@@ -199,7 +203,14 @@ final class TemplateNeighbourhood
 			if ($this->discoveryStore !== null) {
 				$lines[] = implode(
 					"\x1f",
-					['records', $member, sha1(serialize($this->discoveryStore->recordsForTemplate($member)))],
+					[
+						'records',
+						$member,
+						sha1(serialize([
+							$this->discoveryStore->recordsForTemplate($member),
+							$this->discoveryStore->bindingsForTemplate($member),
+						])),
+					],
 				);
 			}
 		}

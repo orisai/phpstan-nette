@@ -125,7 +125,7 @@ final class LocatorQuestions
 	 * @param list<string> $readSet
 	 * @return list<string> the constant strings the expression may be, none when it may be another value
 	 */
-	private function strings(Expr $expr, Frame $frame, array &$readSet): array
+	public function strings(Expr $expr, Frame $frame, array &$readSet): array
 	{
 		if ($expr instanceof String_) {
 			return [$expr->value];

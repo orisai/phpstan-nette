@@ -224,6 +224,7 @@ final class ObjectIdentityTest extends BaseTestCase
 				'isEngineValue' => 'b',
 				'locatedRenders' => 'bb',
 				'originIdentity' => 'b',
+				'recordBindings' => 'b',
 				'value' => 'b',
 			],
 			'Latte/Bridge/Tracing/TemplatePathResolver.php' => ['inClosure' => 'cc'],

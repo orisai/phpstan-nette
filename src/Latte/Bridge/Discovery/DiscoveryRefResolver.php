@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Trace\Support\RuntimeClasses;
 use PHPStan\DependencyInjection\Container;
 use function array_keys;
+use function array_merge;
 use function sort;
 use const SORT_STRING;
 
@@ -62,7 +63,11 @@ final class DiscoveryRefResolver
 			$names[DiscoveryClassName::forPath($relativePath)] = true;
 		}
 
-		foreach ($this->store->recordsForTemplate($relativePath) as $record) {
+		$records = array_merge(
+			$this->store->recordsForTemplate($relativePath),
+			$this->store->bindingsForTemplate($relativePath),
+		);
+		foreach ($records as $record) {
 			// A record class deleted since the store was written must never be referenced.
 			$className = $record['class'];
 			$script = ScriptUnit::is($className);

@@ -87,6 +87,7 @@ use const SORT_STRING;
  * render of a template object with what is registered on it at that moment.
  *
  * @phpstan-type ClassWide array{assignments: array<string, AssignmentFact>, filters: array<string, CallableFact>, functions: array<string, CallableFact>, openFilterSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, openFunctionSites: list<array{file: string, line: int, method: string, reason: CallableFact::OPEN_*}>, renderSites: list<RenderSiteFact>}
+ * @phpstan-import-type Binding from TemplateEffects
  */
 final class RenderContextTracer
 {
@@ -151,6 +152,9 @@ final class RenderContextTracer
 
 	/** @var list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, error: string|null, inputs: list<string>}> */
 	private array $located = [];
+
+	/** @var list<Binding> */
+	private array $bindings = [];
 
 	/** @var ClassWide */
 	private array $classWide = self::NO_CLASS_WIDE;
@@ -321,6 +325,7 @@ final class RenderContextTracer
 		$this->recordValueDependencies($hooks, $overrides);
 
 		$this->located = $effects->getLocated();
+		$this->bindings = $effects->getBindings();
 
 		return $this->facts($contexts, TemplateRegistry::empty(), $relativize, false, $effects, null);
 	}
@@ -700,6 +705,7 @@ final class RenderContextTracer
 		$this->recordValueDependencies($hooks, $overrides);
 
 		$this->located = $effects->getLocated();
+		$this->bindings = $effects->getBindings();
 		$this->lifecycleSites = $hooks->getSites();
 		$this->bodies = $hooks->getBodies();
 		$this->classWide = $this->classWide($anywhere, $creation, $hooks);
@@ -1576,6 +1582,15 @@ final class RenderContextTracer
 	public function getLocated(): array
 	{
 		return $this->located;
+	}
+
+	/**
+	 * @return list<Binding> the calls of the last run handing a component library the path of a template its own
+	 *         templates include
+	 */
+	public function getBindings(): array
+	{
+		return $this->bindings;
 	}
 
 	/**

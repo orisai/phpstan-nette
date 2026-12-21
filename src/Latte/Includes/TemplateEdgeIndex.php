@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Declarations\Declarations;
 use OriPhpstan\Nette\Latte\Declarations\TemplateClassProperties;
+use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridBinding;
 use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use function array_keys;
 use function array_map;
@@ -19,6 +20,7 @@ use function array_values;
 use function implode;
 use function in_array;
 use function ksort;
+use function serialize;
 use function sha1;
 use function sha1_file;
 use function sort;
@@ -540,7 +542,15 @@ final class TemplateEdgeIndex
 		/** @var array<string, array<string, true>> $layoutsByClass */
 		$layoutsByClass = [];
 
+		/** @var array<string, list<array{includer: string, site: IncludeTarget}>> $incoming */
+		$incoming = [];
 		foreach ($this->discoveryStore->allLinkedTemplates() as $rel) {
+			foreach ($this->discoveryStore->bindingsForTemplate($rel) as $record) {
+				foreach ($this->bindingEdges($rel, $record['binding'] ?? '') as $edge) {
+					$incoming[$rel][] = $edge;
+				}
+			}
+
 			foreach ($this->discoveryStore->recordsForTemplate($rel) as $record) {
 				// Without the certainty: records differing only in it state the same wiring.
 				$marker = $record['view'] === null ? $record['kind'] : $record['kind'] . ':' . $record['view'];
@@ -554,8 +564,6 @@ final class TemplateEdgeIndex
 			}
 		}
 
-		/** @var array<string, list<array{includer: string, site: IncludeTarget}>> $incoming */
-		$incoming = [];
 		foreach ($markers as $rel => $byClass) {
 			foreach ($byClass as $className => $classMarkers) {
 				foreach (array_keys($classMarkers) as $marker) {
@@ -614,6 +622,45 @@ final class TemplateEdgeIndex
 	}
 
 	/**
+	 * The edges a binding record gives its template: from each include site of a component library's template it names,
+	 * passing what the record typed.
+	 *
+	 * @return list<array{includer: string, site: IncludeTarget}>
+	 */
+	private function bindingEdges(string $rel, string $payload): array
+	{
+		$edges = [];
+		foreach (DatagridBinding::decode($payload) as $binding) {
+			$absolute = $this->universe->outsideFile($binding['template']);
+			if ($absolute === null) {
+				continue;
+			}
+
+			foreach ($this->factsFor($absolute)->getIncludeSites() as $site) {
+				if ($site->getKind() !== IncludeTarget::KIND_DYNAMIC || $site->getRawTarget() !== $binding['target']) {
+					continue;
+				}
+
+				$edges[] = [
+					'includer' => $binding['template'],
+					'site' => new IncludeTarget(
+						$site->getTag(),
+						IncludeTarget::KIND_STATIC_FILE,
+						$rel,
+						$rel,
+						'',
+						$site->getLatteLine(),
+						null,
+						$binding['provided'],
+					),
+				];
+			}
+		}
+
+		return $edges;
+	}
+
+	/**
 	 * Sorts and deduplicates the discovery edges, so `incomingEdges()` is identical whatever order they were assembled in.
 	 *
 	 * @param array<string, list<array{includer: string, site: IncludeTarget}>> $incoming
@@ -623,16 +670,12 @@ final class TemplateEdgeIndex
 	{
 		$canonical = [];
 		foreach ($incoming as $rel => $edges) {
-			usort(
-				$edges,
-				static fn (array $a, array $b): int => [$a['includer'], $a['site']->getKind(), $a['site']->getRawTarget()]
-					<=> [$b['includer'], $b['site']->getKind(), $b['site']->getRawTarget()],
-			);
+			usort($edges, static fn (array $a, array $b): int => self::edgeIdentity($a) <=> self::edgeIdentity($b));
 
 			$deduplicated = [];
 			$previous = null;
 			foreach ($edges as $edge) {
-				$identity = $edge['includer'] . "\x1f" . $edge['site']->getKind() . "\x1f" . $edge['site']->getRawTarget();
+				$identity = self::edgeIdentity($edge);
 				if ($identity === $previous) {
 					continue;
 				}
@@ -647,6 +690,23 @@ final class TemplateEdgeIndex
 		ksort($canonical);
 
 		return $canonical;
+	}
+
+	/**
+	 * @param array{includer: string, site: IncludeTarget} $edge
+	 * @return array{string, string, string, int, string}
+	 */
+	private static function edgeIdentity(array $edge): array
+	{
+		$site = $edge['site'];
+
+		return [
+			$edge['includer'],
+			$site->getKind(),
+			$site->getRawTarget(),
+			$site->getLatteLine(),
+			$site->getProvided() === null ? '' : serialize($site->getProvided()),
+		];
 	}
 
 	/**

@@ -29,6 +29,9 @@ final class DatagridModel
 
 	public const TEMPLATES_DIRECTORY = 'templates';
 
+	/** The names of the methods `calls()` lists, lower-cased. */
+	public const METHOD_NAMES = ['settemplate', 'setitemsdetail'];
+
 	private string $namespace;
 
 	private string $gridClass;

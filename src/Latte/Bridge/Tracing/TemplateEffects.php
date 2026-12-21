@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
+use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridModel;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\OpaqueCall;
 use OriPhpstan\Trace\Compose\PathState;
@@ -99,6 +100,7 @@ use function substr;
  * each object named by where it comes from (the own template, a createTemplate() override's, a local's, in place).
  *
  * @phpstan-type Effect array{kind: 'init', identity: string, fromCreate: bool, creation: Creation|null}|array{kind: 'adopt', identity: string, from: list<string>}|array{kind: 'callable', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG, name: string, fact: CallableFact}|array{kind: 'open', identity: string, type: TemplateRegistry::FILTER|TemplateRegistry::FUNCTION|TemplateRegistry::TAG|TemplateRegistry::VARIABLE, reason: CallableFact::OPEN_*}|array{kind: 'setFile', identity: string, path: string|null, argument?: Expr|null}|array{kind: 'render', identity: string, hasFile: bool, path: string|null, params: list<array{string, Type, bool}>|null, added?: list<array{string, Type, bool}>, argument?: Expr|null}|array{kind: 'assign', identity: string, name: string, type: Type, part: bool, maybe?: bool}
+ * @phpstan-type Binding array{file: string, line: int, call: string, sites: list<DatagridModel::SITE_*>, receivers: list<string>, paths: list<string>, variables: list<array{string, Type, bool}>|null}
  * @phpstan-import-type Creation from TemplateRegistry
  */
 final class TemplateEffects
@@ -172,6 +174,11 @@ final class TemplateEffects
 	/** @var array<string, Creation> */
 	private array $freshCreations = [];
 
+	private ?DatagridModel $datagrid;
+
+	/** @var array<string, Binding> */
+	private array $bindings = [];
+
 	public function __construct(
 		TemplateRecognizer $recognizer,
 		AssignedValueTyper $typer,
@@ -187,6 +194,7 @@ final class TemplateEffects
 		$this->reflectionProvider = $reflectionProvider;
 		$this->locators = $locators;
 		$this->questions = new LocatorQuestions($typer, $reflectionProvider);
+		$this->datagrid = DatagridModel::installed();
 		$this->returnedObjectCalls = new ReturnedObjectCalls();
 		$this->recognizer = $recognizer;
 		$this->typer = $typer;
@@ -259,6 +267,8 @@ final class TemplateEffects
 		if ($expr === null) {
 			return [];
 		}
+
+		$this->recordBindings($expr, $stmt, $frame, $readSet);
 
 		$render = $this->render($expr, $frame, $state, $readSet);
 		if ($render !== null) {
@@ -815,6 +825,104 @@ final class TemplateEffects
 	public function getLocated(): array
 	{
 		return array_values($this->located);
+	}
+
+	/**
+	 * @return list<Binding>
+	 */
+	public function getBindings(): array
+	{
+		return array_values($this->bindings);
+	}
+
+	/**
+	 * Records the calls handing a component library the path of a template its own templates include.
+	 *
+	 * @param list<string> $readSet
+	 */
+	private function recordBindings(Expr $expr, Stmt $stmt, Frame $frame, array &$readSet): void
+	{
+		$model = $this->datagrid;
+		if ($model === null) {
+			return;
+		}
+
+		foreach ((new NodeFinder())->find(
+			[$expr],
+			static fn (Node $node): bool => $node instanceof MethodCall
+				&& $node->name instanceof Identifier
+				&& in_array(strtolower($node->name->toString()), DatagridModel::METHOD_NAMES, true),
+		) as $call) {
+			assert($call instanceof MethodCall);
+			$key = $frame->getFile() . ':' . $call->getStartLine() . ':' . spl_object_id($call);
+			$target = isset($this->bindings[$key]) ? null : $this->calledMethod($call, $frame, $readSet);
+			$modelled = $target === null
+				? null
+				: $model->callOf($target->getDeclaringClass()->getName(), $target->getName());
+			$argument = $modelled === null ? null : $call->getArgs()[$modelled['file']] ?? null;
+			if (
+				$modelled === null
+				|| $argument === null
+				|| $this->typer->typeOf($argument->value, $frame, $readSet)->isString()->no()
+			) {
+				continue;
+			}
+
+			$receivers = $call->var instanceof Variable && $call->var->name === 'this'
+				? [$frame->getEntryClass()->getName()]
+				: $this->typer->typeOf($call->var, $frame, $readSet)->getObjectClassNames();
+			$reflectionProvider = $this->reflectionProvider;
+			$receiverIs = static function (string $ancestor) use ($receivers, $reflectionProvider): bool {
+				foreach ($receivers as $receiver) {
+					if (
+						!$reflectionProvider->hasClass($receiver)
+						|| !$reflectionProvider->getClass($receiver)->is($ancestor)
+					) {
+						return false;
+					}
+				}
+
+				return $receivers !== [];
+			};
+
+			$variables = [];
+			if ($modelled['variables'] !== null) {
+				$variablesArgument = $call->getArgs()[$modelled['variables']] ?? null;
+				$variables = $variablesArgument === null
+					? []
+					: $this->parameters($variablesArgument->value, $frame, $readSet);
+			}
+
+			$methods = [];
+			foreach ($modelled['parametersCalls'] as $name => $position) {
+				$methods[strtolower($name)] = $position;
+			}
+
+			if ($methods !== []) {
+				$later = $this->returnedObjectCalls->of($call, $stmt, $frame->getNode(), $methods);
+				foreach ($later ?? [] as [$laterArgument, $maybe]) {
+					$variables = self::withParameters(
+						$variables,
+						$this->parameters($laterArgument, $frame, $readSet),
+						$maybe,
+					);
+				}
+
+				if ($later === null) {
+					$variables = null;
+				}
+			}
+
+			$this->bindings[$key] = [
+				'file' => $frame->getFile(),
+				'line' => $call->getStartLine(),
+				'call' => $modelled['key'],
+				'sites' => $model->sitesOf($modelled['key'], $receiverIs),
+				'receivers' => $receivers,
+				'paths' => $this->questions->strings($argument->value, $frame, $readSet),
+				'variables' => $variables,
+			];
+		}
 	}
 
 	/**

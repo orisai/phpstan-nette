@@ -20,6 +20,8 @@ use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateRecognizer;
 use OriPhpstan\Nette\Latte\Includes\FirstPartyPaths;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
+use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridBinding;
+use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridModel;
 use OriPhpstan\Nette\NetteTracing\EventHandlerSource;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Trace\Debug\DumpedTrace;
@@ -54,11 +56,13 @@ use function basename;
 use function count;
 use function dirname;
 use function fnmatch;
+use function implode;
 use function in_array;
 use function is_file;
 use function is_readable;
 use function lcfirst;
 use function ltrim;
+use function realpath;
 use function rtrim;
 use function sha1_file;
 use function sort;
@@ -412,7 +416,7 @@ final class RenderFactsAssembler
 			},
 		);
 
-		$discovery = $this->withLocated($this->withRenderTargets($discovery, $presenter))
+		$discovery = $this->withBindings($this->withLocated($this->withRenderTargets($discovery, $presenter)))
 			->withUncalledRenders($this->tracer->getUncalledRenders());
 
 		$classWide = $this->tracer->getClassWide();
@@ -497,7 +501,7 @@ final class RenderFactsAssembler
 			[],
 			[],
 			false,
-			$this->withLocated($this->withRenderTargets(new DiscoveryFact([], [], [], []), false)),
+			$this->withBindings($this->withLocated($this->withRenderTargets(new DiscoveryFact([], [], [], []), false))),
 			null,
 			[],
 			[],
@@ -626,7 +630,8 @@ final class RenderFactsAssembler
 
 		return $this->callsCreateTemplate($classReflection, $methods)
 			|| $this->usesAnEngine($classReflection, $methods)
-			|| $this->callsALocatedMethod($classReflection, $methods);
+			|| $this->callsALocatedMethod($classReflection, $methods)
+			|| $this->callsADatagridMethod($classReflection, $methods);
 	}
 
 	/**
@@ -693,6 +698,47 @@ final class RenderFactsAssembler
 		return false;
 	}
 
+	/**
+	 * @param list<array{calls: list<MethodCall|StaticCall>, news: list<New_>}> $methods
+	 */
+	private function callsADatagridMethod(ClassReflection $classReflection, array $methods): bool
+	{
+		$model = DatagridModel::installed();
+		if ($model === null) {
+			return false;
+		}
+
+		foreach ($methods as ['calls' => $calls]) {
+			foreach ($calls as $call) {
+				if (
+					!$call instanceof MethodCall
+					|| !$call->name instanceof Identifier
+					|| !in_array(strtolower($call->name->toString()), DatagridModel::METHOD_NAMES, true)
+				) {
+					continue;
+				}
+
+				$target = $this->calls->resolve($call, $classReflection, $classReflection);
+				if ($target === null) {
+					$receiver = $this->recognizer->classOfReceiverExpr($call->var, $classReflection, $classReflection);
+					$native = $receiver === null ? null : $receiver->getNativeReflection();
+					$target = $native !== null && $native->hasMethod($call->name->toString())
+						? $native->getMethod($call->name->toString())
+						: null;
+				}
+
+				if (
+					$target !== null
+					&& $model->callOf($target->getDeclaringClass()->getName(), $target->getName()) !== null
+				) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
 	private function withLocated(DiscoveryFact $discovery): DiscoveryFact
 	{
 		$opaques = [];
@@ -743,6 +789,103 @@ final class RenderFactsAssembler
 		return $opaques === [] && $missing === [] && $probes === []
 			? $discovery
 			: $discovery->withLocated($opaques, $missing, $probes);
+	}
+
+	/**
+	 * Records the templates the traced calls hand a component library whose own templates include them: a path the
+	 * call does not name as a constant string as opaque, a file that does not exist as missing.
+	 */
+	private function withBindings(DiscoveryFact $discovery): DiscoveryFact
+	{
+		$model = DatagridModel::installed();
+		$bindings = $this->tracer->getBindings();
+		if ($model === null || $bindings === []) {
+			return $discovery;
+		}
+
+		$opaques = [];
+		$missing = [];
+		$probes = [];
+		$records = [];
+		$templates = $this->datagridTemplates($model);
+		foreach ($bindings as $binding) {
+			if (!$this->boundary->isFirstParty($binding['file'])) {
+				continue;
+			}
+
+			if ($binding['paths'] === []) {
+				$opaques[] = [
+					'reason' => sprintf(
+						'the template path handed to %s() is not a constant string',
+						$binding['call'],
+					),
+					'line' => $binding['line'],
+				];
+
+				continue;
+			}
+
+			$variables = null;
+			if ($binding['variables'] !== null) {
+				$variables = [];
+				foreach ($binding['variables'] as [$name, $type, $maybe]) {
+					$variables[] = [$name, ScopeValueTyper::describe($type), $maybe];
+				}
+			}
+
+			$receiver = [];
+			foreach ($binding['receivers'] as $class) {
+				$receiver[] = '\\' . $class;
+			}
+
+			$payload = DatagridBinding::encode(DatagridBinding::edges(
+				$model,
+				$binding['sites'],
+				$templates,
+				$receiver === [] ? 'mixed' : implode('|', $receiver),
+				$variables,
+				$binding['call'],
+			));
+			foreach ($binding['paths'] as $path) {
+				$exists = is_file($path);
+				$probes[] = ['path' => $path, 'kind' => DiscoveryFact::PROBE_FILE, 'result' => $exists];
+				$relative = $this->discoveryResolver->relativize($path);
+				if (!$exists) {
+					$missing[] = [
+						'path' => $relative,
+						'file' => $binding['file'],
+						'line' => $binding['line'],
+						'reason' => sprintf('Handed to %s().', $binding['call']),
+					];
+
+					continue;
+				}
+
+				$records[] = ['path' => $relative, 'binding' => $payload];
+			}
+		}
+
+		return $discovery->withBindings($opaques, $missing, $probes, $records);
+	}
+
+	/**
+	 * The directory of the grid's own templates, project-relative.
+	 */
+	private function datagridTemplates(DatagridModel $model): string
+	{
+		$file = $this->reflectionProvider->hasClass($model->getGridClass())
+			? $this->reflectionProvider->getClass($model->getGridClass())->getFileName()
+			: null;
+
+		if ($file === null) {
+			return ''; // @codeCoverageIgnore the installed major's grid class exists
+		}
+
+		$directory = dirname($file) . '/' . DatagridModel::TEMPLATES_DIRECTORY;
+
+		$real = realpath($directory);
+
+		return $this->discoveryResolver->relativize($real === false ? $directory : $real);
 	}
 
 	/**

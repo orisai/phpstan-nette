@@ -28,10 +28,13 @@ use function usort;
 use const SORT_STRING;
 
 /**
- * @phpstan-type DiscoveryRecord array{class: string, view: string|null, kind: string, certainty: string}
+ * @phpstan-type DiscoveryRecord array{class: string, view: string|null, kind: string, certainty: string, binding?: string}
  */
 final class DiscoveryStore
 {
+
+	/** A record binding the template to include sites of a component library's template, `binding` its edges. */
+	public const KIND_BINDING = 'binding';
 
 	private const INDEX_FILE_NAME = 'class-index.php';
 
@@ -67,7 +70,31 @@ final class DiscoveryStore
 	 */
 	public function recordsForTemplate(string $relPath): array
 	{
-		return $this->entries()[$relPath] ?? [];
+		$records = [];
+		foreach ($this->entries()[$relPath] ?? [] as $record) {
+			if ($record['kind'] !== self::KIND_BINDING) {
+				$records[] = $record;
+			}
+		}
+
+		return $records;
+	}
+
+	/**
+	 * The records binding the template to include sites of a component library's templates.
+	 *
+	 * @return list<DiscoveryRecord>
+	 */
+	public function bindingsForTemplate(string $relPath): array
+	{
+		$records = [];
+		foreach ($this->entries()[$relPath] ?? [] as $record) {
+			if ($record['kind'] === self::KIND_BINDING) {
+				$records[] = $record;
+			}
+		}
+
+		return $records;
 	}
 
 	/**
@@ -382,8 +409,8 @@ final class DiscoveryStore
 	{
 		usort(
 			$records,
-			static fn (array $a, array $b): int => [$a['class'], $a['view'] ?? '', $a['kind'], $a['certainty']]
-				<=> [$b['class'], $b['view'] ?? '', $b['kind'], $b['certainty']],
+			static fn (array $a, array $b): int => [$a['class'], $a['view'] ?? '', $a['kind'], $a['certainty'], $a['binding'] ?? '']
+				<=> [$b['class'], $b['view'] ?? '', $b['kind'], $b['certainty'], $b['binding'] ?? ''],
 		);
 
 		$deduplicated = [];
@@ -420,6 +447,12 @@ final class DiscoveryStore
 				$value = $record[$field];
 				$lines[] = $fieldIndent . self::exportString($field) . ' => '
 					. ($value === null ? 'null' : self::exportString($value)) . ',';
+			}
+
+			if (isset($record['binding'])) {
+				$lines[] = $fieldIndent . self::exportString('binding') . ' => ' . self::exportString(
+					$record['binding'],
+				) . ',';
 			}
 
 			$lines[] = $recordIndent . '],';
@@ -496,6 +529,10 @@ final class DiscoveryStore
 		}
 
 		if (!is_string($record['certainty'] ?? null)) {
+			return false;
+		}
+
+		if (array_key_exists('binding', $record) && !is_string($record['binding'])) {
 			return false;
 		}
 

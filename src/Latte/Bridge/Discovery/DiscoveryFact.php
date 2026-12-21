@@ -11,7 +11,7 @@ use const SORT_STRING;
 
 /**
  * @phpstan-type ProbeShape array{path: string, kind: self::PROBE_*, result: bool|string}
- * @phpstan-type DiscoveryShape array{viewCandidates: array<array-key, list<CandidateShape>>, layoutCandidates: list<CandidateShape>, opaques: list<array{reason: string, line: int|null}>, existenceSet: list<ProbeShape>, missing: list<array{path: string, file: string, line: int, reason: string}>, uncalledRenders: array<string, list<string>>}
+ * @phpstan-type DiscoveryShape array{viewCandidates: array<array-key, list<CandidateShape>>, layoutCandidates: list<CandidateShape>, opaques: list<array{reason: string, line: int|null}>, existenceSet: list<ProbeShape>, missing: list<array{path: string, file: string, line: int, reason: string}>, uncalledRenders: array<string, list<string>>, bindings?: list<array{path: string, binding: string}>}
  * @phpstan-import-type CandidateShape from CandidatePath
  */
 final class DiscoveryFact
@@ -52,6 +52,9 @@ final class DiscoveryFact
 	/** @var array<string, list<string>> */
 	private array $uncalledRenders;
 
+	/** @var list<array{path: string, binding: string}> */
+	private array $bindings;
+
 	/**
 	 * @param array<array-key, list<CandidatePath>> $viewCandidates
 	 * @param list<CandidatePath> $layoutCandidates
@@ -60,6 +63,8 @@ final class DiscoveryFact
 	 * @param list<array{path: string, file: string, line: int, reason: string}> $missing
 	 * @param array<string, list<string>> $uncalledRenders the templates the methods no call that may run enters render,
 	 *                                                     project-relative, with those methods
+	 * @param list<array{path: string, binding: string}> $bindings the templates a component library's own templates
+	 *        include by a path handed to it, project-relative, each with the edges the include gives encoded
 	 */
 	public function __construct(
 		array $viewCandidates,
@@ -67,9 +72,15 @@ final class DiscoveryFact
 		array $opaques,
 		array $existenceSet,
 		array $missing = [],
-		array $uncalledRenders = []
+		array $uncalledRenders = [],
+		array $bindings = []
 	)
 	{
+		usort(
+			$bindings,
+			static fn (array $a, array $b): int => [$a['path'], $a['binding']] <=> [$b['path'], $b['binding']],
+		);
+		$this->bindings = $bindings;
 		$this->missing = $missing;
 		ksort($uncalledRenders, SORT_STRING);
 		$this->uncalledRenders = $uncalledRenders;
@@ -107,6 +118,7 @@ final class DiscoveryFact
 			$data['existenceSet'],
 			$data['missing'],
 			$data['uncalledRenders'],
+			$data['bindings'] ?? [],
 		);
 	}
 
@@ -146,6 +158,7 @@ final class DiscoveryFact
 			array_values($existence),
 			$this->missing,
 			$this->uncalledRenders,
+			$this->bindings,
 		);
 	}
 
@@ -161,6 +174,7 @@ final class DiscoveryFact
 			$this->existenceSet,
 			$this->missing,
 			$uncalledRenders,
+			$this->bindings,
 		);
 	}
 
@@ -198,6 +212,7 @@ final class DiscoveryFact
 			$this->existenceSet,
 			$this->missing,
 			$this->uncalledRenders,
+			$this->bindings,
 		);
 	}
 
@@ -252,7 +267,40 @@ final class DiscoveryFact
 			array_values($existence),
 			array_merge($this->missing, $missing),
 			$this->uncalledRenders,
+			$this->bindings,
 		);
+	}
+
+	/**
+	 * @param list<array{reason: string, line: int|null}> $opaques
+	 * @param list<array{path: string, file: string, line: int, reason: string}> $missing
+	 * @param list<ProbeShape> $probes
+	 * @param list<array{path: string, binding: string}> $bindings
+	 */
+	public function withBindings(array $opaques, array $missing, array $probes, array $bindings): self
+	{
+		$existence = [];
+		foreach (array_merge($this->existenceSet, $probes) as $probe) {
+			$existence[$probe['path'] . "\0" . $probe['kind']] = $probe;
+		}
+
+		return new self(
+			$this->viewCandidates,
+			$this->layoutCandidates,
+			array_merge($this->opaques, $opaques),
+			array_values($existence),
+			array_merge($this->missing, $missing),
+			$this->uncalledRenders,
+			array_merge($this->bindings, $bindings),
+		);
+	}
+
+	/**
+	 * @return list<array{path: string, binding: string}>
+	 */
+	public function getBindings(): array
+	{
+		return $this->bindings;
 	}
 
 	/**
@@ -285,7 +333,7 @@ final class DiscoveryFact
 			);
 		}
 
-		return [
+		$array = [
 			'viewCandidates' => $viewCandidates,
 			'layoutCandidates' => array_map(
 				static fn (CandidatePath $candidate): array => $candidate->toArray(),
@@ -296,6 +344,11 @@ final class DiscoveryFact
 			'existenceSet' => $this->existenceSet,
 			'uncalledRenders' => $this->uncalledRenders,
 		];
+		if ($this->bindings !== []) {
+			$array['bindings'] = $this->bindings;
+		}
+
+		return $array;
 	}
 
 }

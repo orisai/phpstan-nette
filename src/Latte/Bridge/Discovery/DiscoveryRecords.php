@@ -58,9 +58,27 @@ final class DiscoveryRecords
 			}
 		}
 
+		foreach ($discovery->getBindings() as $binding) {
+			// A file outside the project root stays absolute: no analysable template can carry its record.
+			if (strncmp($binding['path'], DIRECTORY_SEPARATOR, 1) === 0) {
+				continue;
+			}
+
+			$recordsByTemplate[$binding['path']][] = [
+				'class' => $className,
+				'view' => null,
+				'kind' => DiscoveryStore::KIND_BINDING,
+				'certainty' => Certainty::UNKNOWN,
+				'binding' => $binding['binding'],
+			];
+		}
+
 		foreach ($recordsByTemplate as $relPath => $records) {
 			foreach ($records as $i => $record) {
-				if (RenderContextSelection::isUnrendered($facts, $record['kind'], $record['view'], $relPath)) {
+				if (
+					$record['kind'] !== DiscoveryStore::KIND_BINDING
+					&& RenderContextSelection::isUnrendered($facts, $record['kind'], $record['view'], $relPath)
+				) {
 					$records[$i]['certainty'] = Certainty::NEVER;
 				}
 			}
@@ -135,7 +153,7 @@ final class DiscoveryRecords
 		$deduplicated = [];
 		foreach ($records as $record) {
 			$key = $record['class'] . "\x00" . ($record['view'] ?? "\x01") . "\x00" . $record['kind']
-				. "\x00" . $record['certainty'];
+				. "\x00" . $record['certainty'] . "\x00" . ($record['binding'] ?? '');
 			$deduplicated[$key] = $record;
 		}
 

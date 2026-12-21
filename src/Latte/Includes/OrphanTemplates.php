@@ -136,7 +136,11 @@ final class OrphanTemplates
 			}
 
 			foreach ($this->index->incomingEdges($template) as $edge) {
-				if ($edge['site']->getKind() === IncludeTarget::KIND_DISCOVERY) {
+				// A discovery marker names its renderer, a binding the class handing the template to a library.
+				if (
+					$edge['site']->getKind() === IncludeTarget::KIND_DISCOVERY
+					|| $edge['site']->getProvided() !== null
+				) {
 					return false;
 				}
 

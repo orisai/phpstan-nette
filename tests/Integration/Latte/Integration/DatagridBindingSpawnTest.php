@@ -1,0 +1,210 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
+
+use Nette\Utils\Strings;
+use OriPhpstan\Nette\Latte\Packages\Datagrid\DatagridModel;
+use ReflectionClass;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\DetectorLatteProvider;
+use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use Tests\OriPhpstan\Nette\Toolkit\LattePhpstanConfig;
+use function class_exists;
+use function dirname;
+use function implode;
+use function str_replace;
+use function strlen;
+use function strrpos;
+use function substr;
+
+/**
+ * A template handed to ublaboo/datagrid by its path is reached through the grid's include sites, with what they pass.
+ */
+final class DatagridBindingSpawnTest extends BaseTestCase
+{
+
+	private const REAL_CONFIG_PATH = __DIR__ . '/Fixtures/integration.neon';
+
+	private InvalidationScenario $scenario;
+
+	private DatagridModel $model;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$model = DatagridModel::installed();
+		self::assertNotNull($model);
+		$this->model = $model;
+		$projectRoot = dirname(__DIR__, 4);
+		$detector = DetectorLatteProvider::exists() ? ['shipmonkDeadCode.usageProviders.latte.enabled' => false] : [];
+		$this->scenario = InvalidationScenario::create(
+			$projectRoot,
+			'datagrid-binding',
+			static fn (array $paths, string $tmpDir): string => LattePhpstanConfig::create(
+				self::REAL_CONFIG_PATH,
+				$paths,
+				$tmpDir,
+				[
+					'orisai.nette.latte.discovery.enabled' => true,
+					'orisai.nette.latte.discovery.storePath' => dirname($paths[0]) . '/discovery',
+				] + $detector,
+			)->getConfigPath(),
+		);
+	}
+
+	protected function tearDown(): void
+	{
+		$this->scenario->cleanup();
+		parent::tearDown();
+	}
+
+	public function testTheTemplatesOfColumnsActionsFiltersAndTheItemDetail(): void
+	{
+		$this->writePhp('GridPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class GridPresenter extends \Nette\Application\UI\Presenter
+{
+
+	protected function createComponentGrid(): GRID
+	{
+		$grid = new GRID();
+		$grid->addColumnText('name', 'Name')->setTemplate(__DIR__ . '/column.latte', ['x' => 1]);
+		$grid->addAction('edit', 'Edit')->setTemplate(__DIR__ . '/action.latte');
+		$grid->addFilterText('name', 'Name')->setTemplate(__DIR__ . '/filter.latte');
+		$grid->setItemsDetail(__DIR__ . '/detail.latte')->setTemplateParameters(['d' => 'x']);
+
+		return $grid;
+	}
+
+}
+
+PHP);
+		$this->scenario->write('column.latte', "{\$row->getId()}{\$item}{\$x->foo()}{\$nope}\n");
+		$this->scenario->write(
+			'action.latte',
+			"{\$row->getId()}{\$item}{\$nope}<a n:href=\"edit!\">{link Foo:bar}</a>{\$control->getName()}\n",
+		);
+		$this->scenario->write('filter.latte', "{\$filter->getKey()}{\$input}{\$outer->foo()}{\$nope}\n");
+		$this->scenario->write('detail.latte', "{\$item}{\$_form->getName()}{\$d->foo()}{\$nope}\n");
+
+		$open = " | The {include} in '<site>' passes the variables of the grid's template, which the analysis does not model, so"
+			. ' the variables of this template are not known completely.';
+		self::assertSame(
+			implode("\n", [
+				'action.latte:1 :: variable.undefined :: Variable $control might not be defined.'
+					. $open,
+				'action.latte:1 :: variable.undefined :: Variable $nope might not be defined.'
+					. $open,
+				'column.latte:1 :: method.nonObject :: Cannot call method foo() on int.',
+				'column.latte:1 :: variable.undefined :: Variable $nope might not be defined.'
+					. $open,
+				'detail.latte:1 :: method.nonObject :: Cannot call method foo() on string.',
+				'detail.latte:1 :: variable.undefined :: Variable $nope might not be defined.'
+					. $open,
+				'filter.latte:1 :: method.nonObject :: Cannot call method foo() on false.',
+				'filter.latte:1 :: method.nonObject :: Cannot call method foo() on true.',
+				'filter.latte:1 :: variable.undefined :: Variable $nope might not be defined.'
+					. $open,
+			]),
+			$this->errors(),
+		);
+	}
+
+	public function testAMissingFileAndAPathNotKnown(): void
+	{
+		$this->writePhp('GridPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class GridPresenter extends \Nette\Application\UI\Presenter
+{
+
+	public string $file = '';
+
+	protected function createComponentGrid(): GRID
+	{
+		$grid = new GRID();
+		$grid->addColumnText('a', 'A')->setTemplate(__DIR__ . '/missing.latte');
+		$grid->addColumnText('b', 'B')->setTemplate($this->file);
+
+		return $grid;
+	}
+
+}
+
+PHP);
+
+		$grid = $this->model->getGridClass();
+		$column = substr($grid, 0, (int) strrpos($grid, '\\') + 1) . 'Column\\Column';
+		self::assertSame(
+			implode("\n", [
+				'GridPresenter.php:11 :: orisai.nette.latte.templateMissing :: Template file \'missing.latte\' does not'
+					. ' exist. | Handed to ' . $column . '::setTemplate().',
+				'GridPresenter.php:3 :: orisai.nette.latte.fileDiscoveryOpaque :: Template file discovery is opaque. | the'
+					. ' template path handed to ' . $column . '::setTemplate() is not a constant string.',
+			]),
+			$this->errors(),
+		);
+	}
+
+	public function testEditingTheBoundVariablesRetypesTheTemplateWarmAsCold(): void
+	{
+		$presenter = static fn (string $value): string => <<<PHP
+<?php declare(strict_types = 1);
+
+final class GridPresenter extends \\Nette\\Application\\UI\\Presenter
+{
+
+	protected function createComponentGrid(): GRID
+	{
+		\$grid = new GRID();
+		\$grid->addColumnText('name', 'Name')->setTemplate(__DIR__ . '/column.latte', ['x' => $value]);
+
+		return \$grid;
+	}
+
+}
+
+PHP;
+		$this->writePhp('GridPresenter.php', $presenter('1'));
+		$this->scenario->write('column.latte', "{\$x->foo()}\n");
+		self::assertSame('column.latte:1 :: method.nonObject :: Cannot call method foo() on int.', $this->errors());
+
+		$this->writePhp('GridPresenter.php', $presenter("'a'"));
+		$warm = $this->errors();
+		self::assertSame('column.latte:1 :: method.nonObject :: Cannot call method foo() on string.', $warm);
+		self::assertSame($warm, $this->normalized($this->scenario->cold()->getErrorText()));
+	}
+
+	private function writePhp(string $file, string $source): void
+	{
+		$this->scenario->write($file, str_replace('GRID', '\\' . $this->model->getGridClass(), $source));
+	}
+
+	private function errors(): string
+	{
+		return $this->normalized($this->scenario->settle()->getErrorText());
+	}
+
+	private function normalized(string $text): string
+	{
+		$grid = $this->model->getGridClass();
+		self::assertTrue(class_exists($grid));
+		$templates = dirname((string) (new ReflectionClass($grid))->getFileName())
+			. '/' . DatagridModel::TEMPLATES_DIRECTORY;
+
+		// Which include site of the grid's templates a reason names differs between its majors.
+		return Strings::replace(
+			str_replace(
+				[substr($templates, strlen($this->scenario->getProjectRoot()) + 1), $this->scenario->projectRelative(
+					'',
+				)],
+				['<templates>', ''],
+				$text,
+			),
+			"~<templates>/[a-z_]+\\.latte' on line \\d+~",
+			"<site>'",
+		);
+	}
+
+}
