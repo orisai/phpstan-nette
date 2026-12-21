@@ -22,6 +22,11 @@
 		<testsuite name="all">
 			<directory>../tests</directory>
 			<exclude>../tests/Unit/Tools/Fixtures</exclude>
+			<!-- Fails on a new release of a dependency, run apart by make tests-releases. -->
+			<exclude>../tests/Releases</exclude>
+		</testsuite>
+		<testsuite name="releases">
+			<directory>../tests/Releases</directory>
 		</testsuite>
 	</testsuites>
 
