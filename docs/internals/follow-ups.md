@@ -8,7 +8,7 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 ## Needs a look
 
 - **A file re-analysed on every warm run of a consumer application** — did not reproduce on the fixtures (`WarmRunCostSpawnTest` re-analyses nothing on two warm runs, forked and spawned); the likeliest value was `LatteRenderFactsValueExtension`'s, which reads from the store — confirm on a consumer application's warm runs (`--debug` re-analysed files list), start at `LatteRenderFactsValueExtension`.
-- **The outside-adds openers left on a consumer application** — `$cb(...$args)` with `$args = func_get_args()` in a data grid's condition callback, `setItems()` on the `IComponent` of a computed name no first-party or autoloaded class declares, `renderPair()`/`renderPairMulti()` on `$form->getRenderer()` (`FormRenderer` declares neither); expected: four final presenters' and controls' reads become certain `noSuchComponent`, layout reads of children 50 renderers extending a base presenter hold stay possible (renderer join) without the outside adds in their tip — confirm by a run; start at `ComponentAdds` (outside adds) and `ChildExistence`.
+- **The outside-adds openers left on a consumer application** — `$cb(...$args)` with `$args = func_get_args()` in a data grid's condition callback, `setItems()` on the `IComponent` of a computed name no first-party or autoloaded class declares, `renderPair()`/`renderPairMulti()` on a `$form->getRenderer()` that stays the `FormRenderer` interface (it declares neither); expected: four final presenters' and controls' reads become certain `noSuchComponent`, layout reads of children 50 renderers extending a base presenter hold stay possible (renderer join) without the outside adds in their tip — confirm by a run; start at `ComponentAdds` (outside adds) and `ChildExistence`.
 
 ## Closed project
 
@@ -27,16 +27,17 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Forms
 
-- **The renderer of a form is not tracked** — `Form::getRenderer()` declares the `FormRenderer` interface, whose only
-  method is `render(Form $form)`, so every direct call is a finding: `{$form->getRenderer()->renderPair($form['x'])}`
-  (`method.notFound`), `$form->getRenderer()->wrappers[...]` (`property.notFound`), `$form->render('begin')` of a
-  renderer taking a mode (`arguments.count`). A consumer application has 30 such findings. The renderer is set by
-  `setRenderer(new X(...))` on the form after its creation (in a form factory or a component factory), by a `Form`
-  subclass (in its constructor or by overriding `getRenderer()`), by a `setup` of the service in DI, or not at all
-  (`DefaultFormRenderer`, created by the first `getRenderer()`). The form trace already follows a form from its
-  factory to the template: record the argument type of `setRenderer()` as a fact of the form (set on every path: that
-  class; on some: the union with the default; an argument of unknown class: the interface) and answer
-  `getRenderer()` with it, in PHP and in the template.
+- **The renderer a DI `setup` sets is not read** — `setup: [setRenderer(@x)]` on a form service leaves
+  `getRenderer()` the `FormRenderer` interface (the form's origin is unresolved); Forms does not depend on Dic, so the
+  setup has to reach the forms trace as a fact of the service's creation — start at `FormsTraceHooks` (`setrenderer`)
+  and the origin resolution of a service's form.
+- **`$form->renderer` is not typed by the renderer** — the `@property-read` of `Form` declares `FormRenderer`; answer
+  it from `FormShape::getRenderer()` as `getRenderer()` is (`FormGetRendererDynamicReturnTypeExtension`), by a property
+  reflection or a type-specifying extension.
+- **A record one branch creates only is joined as unset for the renderer alone** — `FormsTraceState::joinedWith()`
+  joins a `FieldRecord` the other branch lacks with `withRendererUnsetJoined()`; the other facets of such a record
+  (disabled, nullable, written values) keep the one side's answer — check whether a facet set on one branch of a lazily
+  created record reads as certain, start at `FormsTraceState::joinedWith()`.
 - **The `forms.defaultContainerClass` option may go** — its only reader is the row class of a replicator whose
   factory has no container type on its first parameter (`TracedFormShapes`, `$rowClass`); every other container's class
   is read from the `add*` method or the factory. Removing it from a consumer application with its own container class

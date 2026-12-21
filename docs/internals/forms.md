@@ -822,6 +822,28 @@ analysed.
 - `RegistrationRecognizer` also serves `ContainerModel` the syntax of a factory: `returnedVariableNames()` and
   `eventReceiverRoot()`, the variable a button's `onClick` receiver hangs off.
 
+## The renderer
+
+`setRenderer()` is a facet of the form's `FieldRecord` (`withRenderer()`): an argument on one receiver replaces the
+renderers, on a receiver of several possible objects adds to them, `null` sets the default, an argument that is no
+`FormRenderer` or of unknown class makes it unknown, as do more than `MAX_WRITTEN` renderers. A record one branch holds
+and the other lacks while the other's tree tracks the object joins the default renderer
+(`FieldRecord::withRendererUnsetJoined()` in `FormsTraceState`), so a renderer set on some paths only is a union with
+`DefaultFormRenderer`. `FormShapeProjection` carries the result on the form's `FormShape` (`getRenderer()`), and
+`FormGetRendererDynamicReturnTypeExtension` answers `getRenderer()` from it in PHP and in templates.
+
+The answer is the declared `FormRenderer` wherever the trace cannot prove the renderer:
+
+- the tree is open for any reason but a dynamic name, or the shape or one of its containers carries an unknown reason
+  but a dynamic name (the form was handed to unread code, its origin is unresolved, a subclass in an open project);
+- the form's class or the receiver's class declares its own `getRenderer()` or `setRenderer()`;
+- a join of shapes where one side has no known renderer.
+
+A `setRenderer()` on a built form from another method is an outside mutation site
+(`RegistrationRecognizer::isMutatingMethod()`), traced on the builder's instance and joined as a possible renderer.
+The renderer is part of the cache-level description of a shape only, so two shapes differing in the renderer stay two
+types while dumps are unchanged.
+
 ## A factory declaring classes beside its forms
 
 The forms trace answers the forms a `createComponent<Name>()` body returns and drops what else it returns, while the

@@ -2,7 +2,6 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\LatteForms\Fixtures\FormRenderer;
 
-use Nette\Application\UI\Form;
 use Nette\Forms\Rendering\DefaultFormRenderer;
 
 class CardRenderer extends DefaultFormRenderer
@@ -12,12 +11,5 @@ class CardRenderer extends DefaultFormRenderer
 	{
 		return '';
 	}
-
-}
-
-interface FormConfigurator
-{
-
-	public function configure(Form $form): void;
 
 }

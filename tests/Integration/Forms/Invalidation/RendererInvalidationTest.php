@@ -53,7 +53,8 @@ final class RendererInvalidationTest extends FormsInvalidationMatrixCase
 					),
 					'expect' => [
 						$this->rendererDump('Nette\Forms\FormRenderer'),
-						'Factory.php:12 :: argument.type :: Parameter #1 $renderer of method Nette\Forms\Form::setRenderer() expects Nette\Forms\FormRenderer|null, CardRenderer given.',
+						'Factory.php:12 :: argument.type :: Parameter #1 $renderer of method Nette\Forms\Form::setRenderer()'
+							. ' expects Nette\Forms\FormRenderer|null, CardRenderer given.',
 					],
 				],
 			],

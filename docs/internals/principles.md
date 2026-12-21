@@ -462,7 +462,7 @@ the scanned subclasses declaring the factory: evidence in the tip only, not in t
 - **Needed**: as C1; an `@orisai-nette-form-adds`-style tag on the hook saying what every override adds would make it a
   contract.
 - Sites: `TracedFormShapes::compute()`, `computeFactoryMethod()` (strict join of scanned subclasses only),
-  `MAbstractHookOverrideFollowed`.
+  `MAbstractHookOverrideFollowed`. The renderer of the form (`getRenderer()`) rides on the same trace.
 
 ### F2. A factory of a non-final class is typed by its body (*assumes*)
 

@@ -27,6 +27,9 @@ The shape of every form — its children, their classes and values — is inferr
   `$this['form']->addHidden('x')` in a signal) – optional keys of the values (`extra?: string`)
 - a builder in a base class calling a hook on `$this` (`$this->buildFields($form)`) – each subclass sees what its own
   override adds; on the base class an abstract hook keeps the shape open
+- `getRenderer()` – the renderer `setRenderer()` set (`$form->getRenderer()->renderPair($form['x'])` passes), a union
+  with `DefaultFormRenderer` where it is set on some paths only, `DefaultFormRenderer` where it is never set; the
+  `FormRenderer` interface where code the analysis does not read may set it
 
 ## Closed shapes
 

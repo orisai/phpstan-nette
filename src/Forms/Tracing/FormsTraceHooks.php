@@ -1334,9 +1334,8 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 	}
 
 	/**
-	 * The renderer a setRenderer() argument is: the classes of the objects the trace created, else PHPStan's type of it
-	 * in first-party code; null (the default renderer getRenderer() creates on nette/forms 3.1, a TypeError later) is
-	 * the default renderer.
+	 * The renderer a setRenderer() argument is: the classes of the objects the trace created, else its first-party
+	 * type; a null stands for the default renderer.
 	 *
 	 * @return Type|null null where the argument's class is not known
 	 */
@@ -1363,7 +1362,10 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		}
 
 		if (!$type->isNull()->no()) {
-			$type = TypeCombinator::union(TypeCombinator::removeNull($type), new ObjectType(DefaultFormRenderer::class));
+			$type = TypeCombinator::union(
+				TypeCombinator::removeNull($type),
+				new ObjectType(DefaultFormRenderer::class),
+			);
 		}
 
 		return (new ObjectType(FormRenderer::class))->isSuperTypeOf($type)->yes() ? $type : null;

@@ -57,6 +57,12 @@ final class RendererWays extends Control
 		dumpType($this['handed']->getRenderer()); // => Nette\Forms\FormRenderer
 	}
 
+	public function joined(bool $flag): void
+	{
+		$form = $flag ? $this['first'] : $this['second'];
+		dumpType($form->getRenderer()); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\Renderer\RendererBootstrap|Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\Renderer\RendererPlain
+	}
+
 	public function handleSwitch(): void
 	{
 		$this['outside']->setRenderer(new RendererPlain());
@@ -128,6 +134,22 @@ final class RendererWays extends Control
 	protected function createComponentAfter(): Form
 	{
 		$form = $this->factory->createPlain();
+		$form->setRenderer(new RendererPlain());
+
+		return $form;
+	}
+
+	protected function createComponentFirst(): Form
+	{
+		$form = new Form();
+		$form->setRenderer(new RendererBootstrap());
+
+		return $form;
+	}
+
+	protected function createComponentSecond(): Form
+	{
+		$form = new Form();
 		$form->setRenderer(new RendererPlain());
 
 		return $form;

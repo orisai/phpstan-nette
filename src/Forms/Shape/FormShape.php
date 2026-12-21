@@ -471,14 +471,6 @@ final class FormShape
 		return $this->renderer;
 	}
 
-	public function withRenderer(?Type $renderer): self
-	{
-		$copy = clone $this;
-		$copy->renderer = $renderer;
-
-		return $copy;
-	}
-
 	/**
 	 * Whether every container of the form is open for nothing but names the trace read the adds of: other reasons
 	 * mean code the trace did not read was handed the form or one of its containers, and may set a renderer.
@@ -702,7 +694,7 @@ final class FormShape
 		}
 
 		$body = implode(', ', $parts);
-		if ($level->isCache() && $this->renderer !== null) {
+		if ($level === VerbosityLevel::cache() && $this->renderer !== null) {
 			$body .= ($body === '' ? '' : ', ') . '…+renderer(' . $this->renderer->describe($level) . ')';
 		}
 
