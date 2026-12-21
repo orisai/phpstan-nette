@@ -41,7 +41,11 @@ a few more than one analysis of the whole directory. `FormShapeBench` passes ove
 A corpus is a fixture directory, so a fixture added to it moves the counts of its cases. A fixture only its own test
 needs goes to a sibling directory outside the corpora, such as Forms' `Fixtures/DumpTypeBailouts` beside
 `Fixtures/DumpType` or Latte's `Fixtures/Edges` and `Fixtures/OneLineBodies` beside `Fixtures/App`. A fixture enters
-a corpus only as a deliberate change of the benchmark, accepted with its reason.
+a corpus only as a deliberate change of the benchmark, accepted with its reason. The test paths of each case
+(`orisai.trace.testPaths`) are its corpus and `tests/Doubles`, not the root package's `autoload-dev` (all of `tests/`):
+the class hierarchy tokenises every file of the test paths, and with all of `tests/` the cases counted a scan of about
+3,300 files of the library's own suite (about 2,900 of them outside every corpus, 30 MiB of their peak memory), which
+grew with every test added anywhere.
 
 The analysis cases load the extensions `phpstan/extension-installer` registers, like the CLI. Before the counted call,
 an analysis of another project (`tests/Benchmark/Warmup`, `tools/tally/analysis/warmup.neon`) in a container of its
