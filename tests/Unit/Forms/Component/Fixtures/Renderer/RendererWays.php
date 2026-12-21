@@ -4,7 +4,43 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\Renderer;
 
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
+use Nette\Forms\Rendering\DefaultFormRenderer;
 use function PHPStan\dumpType;
+
+final class RendererWaysExtra1 extends DefaultFormRenderer
+{
+
+}
+
+final class RendererWaysExtra2 extends DefaultFormRenderer
+{
+
+}
+
+final class RendererWaysExtra3 extends DefaultFormRenderer
+{
+
+}
+
+final class RendererWaysExtra4 extends DefaultFormRenderer
+{
+
+}
+
+final class RendererWaysExtra5 extends DefaultFormRenderer
+{
+
+}
+
+final class RendererWaysExtra6 extends DefaultFormRenderer
+{
+
+}
+
+final class RendererWaysExtra7 extends DefaultFormRenderer
+{
+
+}
 
 final class RendererWaysFactory
 {
@@ -115,6 +151,25 @@ final class RendererWays extends Control
 
 		$dynamic->setRenderer(new RendererPlain());
 		dumpType($dynamic->getRenderer()); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\Renderer\RendererPlain
+
+		$first = new Form();
+		$second = new Form();
+		$one = $flag ? $first : $second;
+		$one->setRenderer(new RendererPlain());
+		dumpType($first->getRenderer()); // => Nette\Forms\Rendering\DefaultFormRenderer|Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\Renderer\RendererPlain
+
+		$many = new Form();
+		$either2 = $flag ? $many : new Form();
+		$either2->setRenderer(new RendererBootstrap());
+		$either2->setRenderer(new RendererPlain());
+		$either2->setRenderer(new RendererWaysExtra1());
+		$either2->setRenderer(new RendererWaysExtra2());
+		$either2->setRenderer(new RendererWaysExtra3());
+		$either2->setRenderer(new RendererWaysExtra4());
+		$either2->setRenderer(new RendererWaysExtra5());
+		$either2->setRenderer(new RendererWaysExtra6());
+		$either2->setRenderer(new RendererWaysExtra7());
+		dumpType($many->getRenderer()); // => Nette\Forms\FormRenderer
 
 		$self = new RendererWaysSelfForm();
 		dumpType($self->getRenderer()); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\Renderer\RendererBootstrap
