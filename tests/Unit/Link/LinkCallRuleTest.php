@@ -366,6 +366,21 @@ final class LinkCallRuleTest extends RuleTestCase
 		]);
 	}
 
+	public function testThePresenterOfAWildcardIsJudged(): void
+	{
+		$missing = $this->missingClass('MissingPresenter');
+		$this->analyse([self::FIXTURES . '/WildcardPresenter.php'], [
+			["Link destination 'Missing:*' names presenter 'Missing', but class $missing does not exist.", 12],
+			[
+				sprintf(
+					"Link destination 'Widget:*' names presenter 'Widget', but class %s is no presenter.",
+					WidgetPresenter::class,
+				),
+				15,
+			],
+		]);
+	}
+
 	public function testURLPartsOfADestinationForwardAndIsLinkCurrentDoNotParseAreReported(): void
 	{
 		$show = self::SHOW;

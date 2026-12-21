@@ -282,11 +282,11 @@ final class LinkJudge
 	)
 	{
 		$action = $parsed->getAction();
-		if ($action === null || $action === '*') {
+		$presenter = $parsed->getPresenter();
+		if ($action === null || ($action === '*' && $presenter === null)) {
 			return null;
 		}
 
-		$presenter = $parsed->getPresenter();
 		$tip = null;
 		$name = null;
 		if ($presenter === null) {
@@ -339,6 +339,9 @@ final class LinkJudge
 			}
 
 			$class = $this->reflectionProvider->getClass($className);
+			if ($action === '*') {
+				return [];
+			}
 		}
 
 		if (!$class->is(Presenter::class)) {

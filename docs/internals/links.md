@@ -34,8 +34,8 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
 - Every unjudged reading and every `dynamicDestination` is reported, each wherever it applies: no option turns one off
   and none is narrowed to fewer links. Where the analysis learns to judge such a link, it stops being unjudged; a
   project that accepts a kind ignores its identifier.
-- `null` stays where nothing can be wrong or the user configured the check off: `this` and `Presenter:*` (the
-  presenter of `*` is not judged), an abstract class no concrete subclass extends in a closed project (no object
+- `null` stays where nothing can be wrong or the user configured the check off: `this` and `*` (any action of the
+  current presenter; of `Presenter:*` only the presenter is judged, as Nette resolves it first), an abstract class no concrete subclass extends in a closed project (no object
   runs the link), an unknown or failing DI loader, a presenter factory other than Nette's, a presenter overriding
   `formatActionMethod()`, `formatRenderMethod()` or `formatSignalMethod()`, an alias whose target is no action.
   Unjudged arguments (unpacked, an array of unknown keys, a target reading its parameters whole or overriding

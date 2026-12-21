@@ -235,8 +235,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   of the subcomponent the component tree types (`ChildExistence`, `ComponentChildren`); `Link` may not depend on
   `Component`, so the answer comes through an interface `Link` declares, as `ActionPages` does; start at
   `LinkJudge::signal()`.
-- **The presenter of `Presenter:*`** — `isLinkCurrent('Missing:*')` is not judged; Nette resolves the presenter
-  first — judge the presenter part; start at `LinkJudge::action()`.
 
 ## Tracing
 
