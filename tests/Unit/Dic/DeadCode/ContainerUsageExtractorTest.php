@@ -192,6 +192,59 @@ PHP;
 		self::assertArrayHasKey('viause', $usages['Foo']);
 	}
 
+	/**
+	 * A service created by a method of another service (`factory: @maker::make()`) calls that method on the type the
+	 * container declares for the other service, wherever its factory method stands in the file.
+	 */
+	public function testAMethodCalledOnAnotherServiceIsUsedOnThatServicesType(): void
+	{
+		$code = <<<'PHP'
+<?php
+class ServiceMethodContainer extends Nette\DI\Container
+{
+	public function createServiceMade(): Made
+	{
+		$service = $this->getService('maker')->make();
+		$this->getService('a.b')->setUp();
+		$this->getService('01')->numbered();
+		$this->getService('missing')->unknown();
+		$this->getService($name)->dynamic();
+		$this->other->getService('maker')->foreign();
+		$this->getService('untyped')->untyped();
+		return $service;
+	}
+
+	public function createServiceMaker(): Maker
+	{
+		return new Maker;
+	}
+
+	public function createServiceA__b(): \Dotted\Maker
+	{
+		return new \Dotted\Maker;
+	}
+
+	public function createService01(): Numbered
+	{
+		return new Numbered;
+	}
+
+	public function createServiceUntyped()
+	{
+		return new Untyped;
+	}
+}
+PHP;
+
+		$usages = (new ContainerUsageExtractor())->extract($code, 'ServiceMethodContainer.php');
+
+		self::assertSame(['__construct' => true, 'make' => true], $usages['Maker']);
+		self::assertSame(['__construct' => true, 'setup' => true], $usages['Dotted\Maker']);
+		self::assertSame(['__construct' => true, 'numbered' => true], $usages['Numbered']);
+		self::assertSame(['__construct' => true], $usages['Untyped']);
+		self::assertArrayNotHasKey('Made', $usages);
+	}
+
 	private function alphaContainerFile(): string
 	{
 		/** @var array<string, Container> $containers */

@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Dic\DeadCode;
 
+use Nette\DI\Container;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
@@ -14,12 +15,14 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Param;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeVisitorAbstract;
 use function array_pop;
 use function is_string;
 use function ltrim;
 use function spl_object_id;
+use function strncmp;
 use function strtolower;
 
 final class ContainerUsageVisitor extends NodeVisitorAbstract
@@ -37,9 +40,16 @@ final class ContainerUsageVisitor extends NodeVisitorAbstract
 	/** @var array<int, string> */
 	private array $ghostInitializers = [];
 
+	/** @var array<string, string> lower-cased service factory method => the class it declares to return */
+	private array $serviceTypes = [];
+
+	/** @var list<array{string, string}> service name, called method */
+	private array $serviceCalls = [];
+
 	public function enterNode(Node $node): ?Node
 	{
 		if ($node instanceof ClassMethod) {
+			$this->recordServiceType($node);
 			$this->pushScope([]);
 
 			return null;
@@ -97,6 +107,20 @@ final class ContainerUsageVisitor extends NodeVisitorAbstract
 		if ($node instanceof ClassMethod || $node instanceof Closure || $node instanceof ArrowFunction) {
 			$this->popScope();
 		}
+
+		return null;
+	}
+
+	public function afterTraverse(array $nodes): ?array
+	{
+		foreach ($this->serviceCalls as [$service, $method]) {
+			$className = $this->serviceTypes[strtolower(Container::getMethodName($service))] ?? null;
+			if ($className !== null) {
+				$this->markUsed($className, $method);
+			}
+		}
+
+		$this->serviceCalls = [];
 
 		return null;
 	}
@@ -216,8 +240,23 @@ final class ContainerUsageVisitor extends NodeVisitorAbstract
 		}
 	}
 
+	private function recordServiceType(ClassMethod $method): void
+	{
+		$name = $method->name->toString();
+		if (strncmp($name, 'createService', 13) === 0 && $method->returnType instanceof Name) {
+			$this->serviceTypes[strtolower($name)] = $this->className($method->returnType);
+		}
+	}
+
 	private function recordMethodCall(MethodCall $call): void
 	{
+		$service = $this->serviceName($call->var);
+		if ($service !== null && $call->name instanceof Identifier) {
+			$this->serviceCalls[] = [$service, $call->name->toString()];
+
+			return;
+		}
+
 		if (
 			!$call->var instanceof Variable
 			|| !is_string($call->var->name)
@@ -233,6 +272,26 @@ final class ContainerUsageVisitor extends NodeVisitorAbstract
 		}
 
 		$this->markUsed($className, $call->name->toString());
+	}
+
+	/**
+	 * The name of the service a `$this->getService('<name>')` call of the container gets.
+	 */
+	private function serviceName(Node $expr): ?string
+	{
+		if (
+			!$expr instanceof MethodCall
+			|| !$expr->var instanceof Variable
+			|| $expr->var->name !== 'this'
+			|| !$expr->name instanceof Identifier
+			|| $expr->name->toLowerString() !== 'getservice'
+		) {
+			return null;
+		}
+
+		$name = $expr->getArgs()[0]->value ?? null;
+
+		return $name instanceof String_ && $name->value !== '' ? $name->value : null;
 	}
 
 	private function recordStaticCall(StaticCall $call): void

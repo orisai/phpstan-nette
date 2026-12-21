@@ -23,7 +23,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## DI
 
-- **`Maker::make()` reported unused for `factory: @maker::make()`** — `DicUsageProvider` does not mark a service's method the compiled container calls to create another service (`InjectNotConfiguredSpawnTest` pins the `shipmonk.deadMethod`) — record `$this->getService('x')->m()` calls in `ContainerUsageVisitor` against the service's type.
 - **An error-typed site drops the syntax's reason in the typed tier of outside adds** — `$button->parent->parent` on nette/component-model 3 (where `IContainer` declares no `$parent`) is no object to the typed tier; on component-model 4 it keeps the reason — an error type should leave the syntax's answer, as `mixed` held by a variable does; start at the typed tier of `ComponentAdds`.
 
 ## Forms

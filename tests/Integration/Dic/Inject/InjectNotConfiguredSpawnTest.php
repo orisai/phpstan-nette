@@ -22,13 +22,11 @@ final class InjectNotConfiguredSpawnTest extends BaseTestCase
 {
 
 	/**
-	 * The container calls Maker::make() for the makerMade service; the DI usage provider does not mark a service method
-	 * a factory calls.
+	 * Maker::make() is used: the container calls it for the makerMade service.
 	 */
 	private const DEAD = [
 		'Abstracted.php:11 :: shipmonk.deadMethod :: Unused Abstracted::injectAbstracted',
 		'Consumer.php:6 :: shipmonk.deadMethod :: Unused Consumer::consume',
-		'Maker.php:6 :: shipmonk.deadMethod :: Unused Maker::make',
 	];
 
 	private const FOUND = [

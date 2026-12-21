@@ -194,6 +194,9 @@ With the two [inject identifiers](#inject-members-the-container-does-not-set) th
 - the constructor of every `new`-ed class, inline anonymous factory and accessor classes included;
 - `$service->method(...)` calls, through a simple local `$var = new Foo(...)` and through the parameter of a lazy
   service's ghost initializer (nette/di 3.2.4+ on PHP 8.4, `newLazyGhost(function ($service) { … })`);
+- `$this->getService('<name>')->method(...)` calls (a service a method of another service creates,
+  `factory: @maker::make()`), against the class the container's `createService<Name>()` declares to return, wherever
+  that method stands in the file;
 - static calls, skipping `self`/`static`/`parent`.
 
 - **Read once per run in the main process** before any worker starts (`DicUsageMetaExtension`, a pre-analysis
