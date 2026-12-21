@@ -52,16 +52,12 @@ final class ConstructedLocalFactory
 }
 
 /**
- * A form assembled by its OWN constructor, held the two ways a caller can hold it. What every case
- * here asserts is that the answer is a property of the class rather than of the caller's spelling: a
- * factory's `return new X()` has always been shaped by ConstructedFormShapeResolver, and the plain
- * local beside it used to start from an empty state that never consulted that resolver at all — so
- * the same class resolved through one spelling and had every control its constructor added PROVEN
- * ABSENT through the other.
+ * A form assembled by its OWN constructor, held the two ways a caller can hold it: a factory's
+ * `return new X()` and a plain local. The answer is a property of the class, not of the caller's
+ * spelling.
  *
- * The two honest answers are both pinned. A constructor the resolver reads gives the controls
- * exactly; one it declines to read leaves the shape OPEN. What must not appear is the third answer,
- * an empty CLOSED shape, which says the form has no controls at all.
+ * A constructor the trace reads gives the controls exactly; one it does not read leaves the shape
+ * OPEN. An empty CLOSED shape, which says the form has no controls at all, must not appear.
  */
 final class ConstructedLocalReader
 {

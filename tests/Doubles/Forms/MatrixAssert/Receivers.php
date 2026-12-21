@@ -43,9 +43,7 @@ final class Receivers
 
 	/**
 	 * The one receiver in this matrix whose class builds itself in its own constructor, so its shape
-	 * carries those controls beside the one added here. It used to carry only `a`, which proved the
-	 * three constructor-added controls absent; the submit stays out on both sides, since an omitted
-	 * control is recorded on neither axis by ConstructorFormShapeResolver.
+	 * carries those controls beside the one added here.
 	 */
 	public function r04(): void
 	{

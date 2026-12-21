@@ -57,24 +57,16 @@ class RegisteringMethodFactoryForm extends Form
 
 /**
  * A build method called ON the tracked form — `$form->buildEverything()`, declared on the form and
- * registering into `$this`. It used to fold in nothing and leave the shape CLOSED, so every control
- * it registered was proven absent; the sibling spellings (the same builder handed the form as an
- * ARGUMENT, and one called from the form's own constructor) were both already resolved.
+ * registering into `$this`. What it registers is in the shape, as for the same builder handed the
+ * form as an ARGUMENT or called from the form's own constructor.
  *
- * What bounds the descent is the callee's OWN BODY: a call is followed only when
- * ContainerRegistrationDetector reads a registration on `$this` there. Every other call on a tracked
- * form — a setter, an accessor, any vendor method that merely reads the component tree, a body that
- * cannot be read at all — leaves the state exactly as it found it, which is what the closed
- * assertions below are for. The rule is deliberately not "a method call on the form opens the shape":
- * that would delete absence reporting wholesale on the strength of ignorance.
+ * A call that registers nothing — a setter, an accessor, a vendor method that only reads the
+ * component tree — leaves the shape closed, which is what the closed assertions below are for.
  *
- * The one body that registers and must still not be followed is `Container::getComponent()`, which
- * creates and attaches inside an `if`, and which is the very read the absence rule judges: following
- * it downgrades a correct `$form->getComponent('nope')` report to "may not exist". That used to be
- * kept out by demanding a registration every path through the callee reaches — a bar that excluded it
- * for the wrong reason and took honest conditional builders with it. It is now decided per CALL from
- * the two conditions the vendor body states: an already-attached name skips the block, and a receiver
- * declaring no `createComponent<Ucname>` reaches a null component and adds nothing.
+ * `Container::getComponent()` creates and attaches inside an `if`, and is the very read the absence
+ * rule judges: an already-attached name skips the block, and a receiver declaring no
+ * `createComponent<Ucname>` reaches a null component and adds nothing, so a correct
+ * `$form->getComponent('nope')` report stays certain.
  */
 final class RegisteringMethodOnTracked
 {

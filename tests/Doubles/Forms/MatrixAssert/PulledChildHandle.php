@@ -9,33 +9,15 @@ use function OriPhpstan\Nette\Forms\Testing\assertComponent;
 
 /**
  * A child pulled out of the tracked form into a local — `$probe = $form['a']`, or the
- * `$form->getComponent('a')` spelling of the same runtime lookup.
- *
- * The read used to open the form's shape on sight, which is not a widened member type: an open shape
- * reports NO absence at all, so every form where someone pulled a control into a local and called a
- * setter on it lost `orisai.nette.component.noSuchComponent` for the whole form. It also split two spellings of one
- * component set — `$form->addText('a')->setDisabled()` has always closed — on syntax alone.
- *
- * What decides it now is the handle itself, on two axes that must BOTH hold. The child has to be one
- * the walk's own state resolves to a SINGLE CLASS, which is what drops the containers and replicators
- * out — a child whose own shape the form carries resolves to none, so a handle on it never reaches the
- * use question. And every occurrence of the local has to be one of the three the walk recognises as
- * registering nothing — a re-read of the tracked form, an `instanceof` probe, or a bare-statement call
- * chain whose every hop is a non-registering, non-creating name. Anything else is not inert, it is
- * unanswered, and the shape opens exactly as it always did.
- *
- * A third axis is gone: the resolved class also had to be no `Nette\Forms\Container`, a hardcoded pair
- * of names standing in for the use predicate's one hole — `getComponent()` is not an add* name, so the
- * registering-name authority passed it, while the container method of that name creates and attaches
- * what it does not find. The hole is closed inside the use predicate, which is where it holds for
- * every caller; `ComponentHandleUsesTest` asserts it there.
+ * `$form->getComponent('a')` spelling of the same runtime lookup. The local holds the tree's child:
+ * modifying it adds no name to the form, an add through `$probe->getForm()` does.
  */
 final class PulledChildHandle
 {
 
 	/**
-	 * The flip: a leaf control pulled out and only modified. Identical in effect to the chained
-	 * spelling, so identical in outcome — closed, and `$form['nope']` reportable again.
+	 * A leaf control pulled out and only modified. Identical in effect to the chained spelling, so
+	 * identical in outcome — closed, and `$form['nope']` reportable.
 	 */
 	public function aLeafPulledOutAndModifiedStaysClosed(): void
 	{
@@ -71,9 +53,7 @@ final class PulledChildHandle
 	}
 
 	/**
-	 * `addRule` is an add* name that attaches a validation rule rather than a component, and the walk's
-	 * own registering-name authority already says so — the same authority that decides what an add on
-	 * the tracked form itself means.
+	 * `addRule` is an add* name that attaches a validation rule rather than a component.
 	 */
 	public function aNonRegisteringAddOnTheHandleStaysClosed(): void
 	{
@@ -90,10 +70,8 @@ final class PulledChildHandle
 	}
 
 	/**
-	 * The safe floor for a child whose OWN shape the form carries. A container resolves to no single
-	 * child class — the state holds it on the containers channel instead — so the read opens the shape
-	 * exactly as it always has, including for a call that only reads, since the container's own later
-	 * mutations are the unread half.
+	 * A container pulled out and given defaults: it keeps its own shape, and the form its other
+	 * children.
 	 */
 	public function aContainerPulledOutOpens(): void
 	{
@@ -112,8 +90,7 @@ final class PulledChildHandle
 	}
 
 	/**
-	 * The safe floor by USE, first half: the handle is handed to a callee. The walk does not read what
-	 * the callee does with it, so the form may gain a field through it.
+	 * The handle is handed to a callee; the trace reads the callee, which only disables the control.
 	 */
 	public function aHandlePassedOnOpens(): void
 	{
@@ -148,8 +125,7 @@ final class PulledChildHandle
 	}
 
 	/**
-	 * The safe floor for a name the walk cannot read: a non-literal offset resolves to no child, so
-	 * there is no class to decide the type axis on.
+	 * A handle read under a non-literal name, then modified.
 	 */
 	public function aNonLiteralOffsetOpens(string $name): void
 	{
@@ -166,9 +142,7 @@ final class PulledChildHandle
 	}
 
 	/**
-	 * The safe floor for a read that is not a statement of its own: the handle stays reachable from an
-	 * expression the use scan does not account for, so the assignment is not proven to be the whole of
-	 * what happens to it.
+	 * The handle assigned inside a call chain rather than in a statement of its own.
 	 */
 	public function anAssignmentNestedInAChainOpens(): void
 	{
@@ -184,10 +158,7 @@ final class PulledChildHandle
 	}
 
 	/**
-	 * The known limitation, pinned so a later fix is visible rather than silent: a chain whose RESULT
-	 * is captured is not a recognised use, because the captured value may be the form itself
-	 * (`$f = $probe->getForm();`) and the walk does not follow where it goes next. Reading a control's
-	 * value in a builder is rare enough that the coarser rule is the cheaper one.
+	 * A chain on the handle whose RESULT is captured and written to the form's action.
 	 */
 	public function aCapturedChainResultOpens(): void
 	{
