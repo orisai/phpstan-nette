@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
+use OriPhpstan\Nette\Latte\Declarations\Declarations;
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use function array_key_exists;
 use function array_merge;
@@ -27,6 +28,17 @@ final class EdgeScope
 	public static function isLayoutTag(string $tag): bool
 	{
 		return in_array($tag, self::LAYOUT_TAGS, true);
+	}
+
+	/**
+	 * The includer's context as the edge passes it on: a `{layout}`/`{extends}` of a template declaring `{parameters}`
+	 * gets only those, as Latte hands the layout what the template's head extracted.
+	 */
+	public static function includerContext(IncludeTarget $site, TemplateContext $context, Declarations $includer): TemplateContext
+	{
+		$names = $includer->getParameterNames();
+
+		return $names !== null && self::isLayoutTag($site->getTag()) ? $context->restrictedTo($names) : $context;
 	}
 
 	/**

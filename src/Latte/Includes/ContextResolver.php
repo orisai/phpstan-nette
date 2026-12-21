@@ -291,7 +291,7 @@ final class ContextResolver
 
 	/**
 	 * Adds what the template's renderers assign in PHP, after the factory's variables, unless the template declares
-	 * `{templateType}` or `{parameters}`, which state its whole variable set.
+	 * `{templateType}`, which states its whole variable set.
 	 *
 	 * @param list<TemplateContext> $contexts
 	 * @return list<TemplateContext>
@@ -303,7 +303,7 @@ final class ContextResolver
 		}
 
 		$declarations = $this->index->declarationsFor($absolute);
-		if ($declarations->getTemplateTypeClass() !== null || $declarations->getParameters() !== null) {
+		if ($declarations->getTemplateTypeClass() !== null) {
 			return $contexts;
 		}
 
@@ -376,6 +376,7 @@ final class ContextResolver
 		?string $targetAbsolute
 	): TemplateContext
 	{
+		$context = EdgeScope::includerContext($site, $context, $this->index->declarationsFor($includerAbsolute));
 		$scope = EdgeScope::resolve(
 			$site,
 			$context,

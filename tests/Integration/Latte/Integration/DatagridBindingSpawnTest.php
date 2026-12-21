@@ -144,6 +144,38 @@ PHP);
 		self::assertSame('(no errors)', $this->errors());
 	}
 
+	public function testAFilterTemplateDeclaringParametersSeesOnlyThem(): void
+	{
+		$this->writePhp('GridPresenter.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class GridPresenter extends \Nette\Application\UI\Presenter
+{
+
+	protected function createComponentGrid(): GRID
+	{
+		$grid = new GRID();
+		$grid->addFilterText('name', 'Name')->setTemplate(__DIR__ . '/filter.latte');
+
+		return $grid;
+	}
+
+}
+
+PHP);
+		$this->scenario->write('filter.latte', "{parameters \$filter}\n{\$filter->getKey()}{\$input}{\$nope}\n");
+
+		self::assertSame(
+			implode("\n", [
+				'filter.latte:2 :: variable.undefined :: Undefined variable: $input',
+				'filter.latte:2 :: variable.undefined :: Undefined variable: $input',
+				'filter.latte:2 :: variable.undefined :: Undefined variable: $nope',
+				'filter.latte:2 :: variable.undefined :: Undefined variable: $nope',
+			]),
+			$this->errors(),
+		);
+	}
+
 	public function testAMissingFileAndAPathNotKnown(): void
 	{
 		$outside = TempDirectory::path('datagrid-outside', '.latte');

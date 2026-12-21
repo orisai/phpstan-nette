@@ -1289,6 +1289,33 @@ PHP);
 		);
 	}
 
+	public function testAViewDeclaringParametersBelowThePresentersLayout(): void
+	{
+		$this->project->write('src/ShopPresenter.php', self::presenter('ShopPresenter', <<<'PHP'
+	public function renderDefault(): void
+	{
+		$this->template->o = 'x';
+		$this->template->y = 'y';
+	}
+PHP));
+		$this->project->write(
+			'src/templates/Shop/default.latte',
+			"{parameters string \$y}\n{\$o}\n{\$basePath}\n{\$y}\n{block content}{\$o}{\$y}{/block}\n",
+		);
+		$this->project->write('src/templates/@layout.latte', "{include content}\n");
+
+		$tip = "The layout 'src/templates/@layout.latte' extends this template on some renders, and then its blocks get"
+			. ' only the {parameters}.';
+		self::assertSame(
+			[
+				'templates/Shop/default.latte:2 variable.undefined Undefined variable: $o',
+				'templates/Shop/default.latte:3 variable.undefined Undefined variable: $basePath',
+				'templates/Shop/default.latte:5 variable.undefined Variable $o might not be defined. | ' . $tip,
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testATemplateRenderedThroughABareEngineGetsNoFactoryVariables(): void
 	{
 		$this->project->write('src/Mailer.php', <<<'PHP'

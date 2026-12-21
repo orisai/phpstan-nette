@@ -414,7 +414,7 @@ final class EdgeAnchorInjector
 	{
 		$scope = EdgeScope::resolve(
 			$site,
-			$context,
+			EdgeScope::includerContext($site, $context, $this->edgeIndex->declarationsFor($includerAbsolute)),
 			$this->argTyper,
 			fn (): array => $this->edgeIndex->factsFor($includerAbsolute)->getTopLevelVars(),
 			$this->includeIsolation,

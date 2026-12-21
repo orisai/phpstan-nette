@@ -144,6 +144,23 @@ final class Declarations
 	}
 
 	/**
+	 * @return array<string, true>|null the names `{parameters}` declares, the only variables Latte extracts into main()
+	 */
+	public function getParameterNames(): ?array
+	{
+		if ($this->parameters === null) {
+			return null;
+		}
+
+		$names = [];
+		foreach ($this->parameters as [, $name]) {
+			$names[$name] = true;
+		}
+
+		return $names;
+	}
+
+	/**
 	 * @return array<string, array<int, array{string|null, string}>>
 	 */
 	public function getDefineParams(): array

@@ -10,6 +10,7 @@ use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use OriPhpstan\Nette\Latte\Includes\ArgTyper;
 use OriPhpstan\Nette\Latte\Includes\CapturedOverlay;
 use OriPhpstan\Nette\Latte\Includes\DeclaredVarsResolver;
+use OriPhpstan\Nette\Latte\Includes\EdgeScope;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Nette\Latte\Includes\TemplateContext;
@@ -78,6 +79,7 @@ use function ltrim;
 use function reset;
 use function rtrim;
 use function sort;
+use function sprintf;
 use function strlen;
 use function strpos;
 use function strtolower;
@@ -169,6 +171,10 @@ final class DeclarationInjector
 		$unionParams = $contexts !== [] ? $this->buildUnionParams($contexts) : [];
 		$effectiveHeaderParams = $contexts !== [] ? $unionParams : $headerParams;
 		$this->blockPathVariables = self::unionPathVariables($contexts);
+		$parameterNames = $declarations->getParameterNames();
+		if ($parameterNames !== null) {
+			$effectiveHeaderParams = $this->layoutBlockParams($relativePath, $parameterNames, $effectiveHeaderParams);
+		}
 
 		if (!$latte2Layout) {
 			$this->absorbPrepare($class, $parameters);
@@ -222,16 +228,58 @@ final class DeclarationInjector
 		$this->renameOverridingMethods($class);
 
 		if ($contexts !== []) {
-			$this->cloneMainPerContext($class, $contexts);
+			$this->cloneMainPerContext($class, $contexts, $parameterNames);
 		}
 
 		return $diagnostics;
 	}
 
 	/**
-	 * @param list<TemplateContext> $contexts
+	 * The variables of the blocks of a template declaring `{parameters}`: a template extending a layout hands its blocks
+	 * only what its head extracted, so the other variables are undefined under its own `{layout}`/`{extends}` and
+	 * possibly undefined where a presenter's layout extends it on some renders.
+	 *
+	 * @param array<string, true> $parameterNames
+	 * @param array<int, array{string, string|null}> $headerParams
+	 * @return array<int, array{string, string|null}>
 	 */
-	private function cloneMainPerContext(Class_ $class, array $contexts): void
+	private function layoutBlockParams(string $relativePath, array $parameterNames, array $headerParams): array
+	{
+		foreach ($this->edgeIndex->outgoingSites($relativePath) as $site) {
+			if (EdgeScope::isLayoutTag($site->getTag()) && $site->getKind() === IncludeTarget::KIND_STATIC_FILE) {
+				$this->blockPathVariables = [
+					'maybe' => array_intersect_key($this->blockPathVariables['maybe'], $parameterNames),
+					'late' => array_intersect_key($this->blockPathVariables['late'], $parameterNames),
+					'open' => null,
+				];
+
+				return array_values(array_filter(
+					$headerParams,
+					static fn (array $param): bool => isset($parameterNames[$param[0]]),
+				));
+			}
+		}
+
+		$layouts = $this->edgeIndex->autoLayoutAncestors($relativePath);
+		if ($layouts !== []) {
+			foreach ($headerParams as [$name]) {
+				if (!isset($parameterNames[$name])) {
+					$this->blockPathVariables['maybe'][$name] ??= sprintf(
+						"the layout '%s' extends this template on some renders, and then its blocks get only the {parameters}",
+						$layouts[0],
+					);
+				}
+			}
+		}
+
+		return $headerParams;
+	}
+
+	/**
+	 * @param list<TemplateContext> $contexts
+	 * @param array<string, true>|null $parameterNames the `{parameters}`, the only variables Latte extracts into main()
+	 */
+	private function cloneMainPerContext(Class_ $class, array $contexts, ?array $parameterNames): void
 	{
 		$main = $this->findMethod($class, self::METHOD_RENAMES['main']);
 		if ($main === null) {
@@ -258,7 +306,7 @@ final class DeclarationInjector
 		foreach ($contexts as $i => $context) {
 			$clone = $this->deepCloneMethod($main);
 			$clone->name = new Identifier(self::METHOD_RENAMES['main'] . '_ctx' . $i);
-			$this->applyContextParams($clone, $context);
+			$this->applyContextParams($clone, $parameterNames === null ? $context : $context->restrictedTo($parameterNames));
 			$clones[] = $clone;
 		}
 

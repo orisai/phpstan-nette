@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
+use function array_intersect_key;
 use function ksort;
 use function serialize;
 use function sha1;
@@ -123,6 +124,22 @@ final class TemplateContext
 	public function getOpen(): ?string
 	{
 		return $this->open;
+	}
+
+	/**
+	 * The context with only the given variables, a set known completely.
+	 *
+	 * @param array<string, true> $names
+	 */
+	public function restrictedTo(array $names): self
+	{
+		return new self(
+			array_intersect_key($this->vars, $names),
+			$this->chain,
+			array_intersect_key($this->provenance, $names),
+			array_intersect_key($this->maybe, $names),
+			array_intersect_key($this->late, $names),
+		);
 	}
 
 	public function canonicalHash(): string
