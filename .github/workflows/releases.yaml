@@ -1,0 +1,96 @@
+name: "Newest releases"
+
+# Whether a dependency installed fresh is newer than the newest release checked in docs/internals/supported-versions.md.
+# A new release fails this workflow, which no status check requires, so it does not block unrelated work.
+on:
+  pull_request:
+    types: [ "opened", "synchronize", "edited", "reopened" ]
+  push:
+    branches:
+      - "**"
+  schedule:
+    - cron: "0 8 * * 1" # At 08:00 on Monday
+  workflow_dispatch:
+    inputs: {}
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+permissions:
+  contents: "read"
+
+jobs:
+  releases:
+    name: "Newest releases - ${{ matrix.profile || 'default' }}, PHP ${{ matrix.php-version }}"
+    runs-on: "${{ matrix.operating-system }}"
+
+    if: |
+      github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name != github.event.pull_request.base.repo.full_name
+
+    # The primary set and each profile installing other lines, on the PHPs of their test jobs in ci.yaml.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - operating-system: "ubuntu-latest"
+            profile: ""
+            php-version: "8.4"
+          - operating-system: "ubuntu-latest"
+            profile: "php74"
+            php-version: "7.4"
+          - operating-system: "ubuntu-latest"
+            profile: "latte2"
+            php-version: "8.3"
+          - operating-system: "ubuntu-latest"
+            profile: "latte2-nette32"
+            php-version: "8.3"
+          - operating-system: "ubuntu-latest"
+            profile: "latte30"
+            php-version: "8.4"
+          - operating-system: "ubuntu-latest"
+            profile: "php-next"
+            php-version: "8.5"
+          - operating-system: "ubuntu-latest"
+            profile: "php-next"
+            php-version: "8.6"
+
+    steps:
+      - name: "Checkout"
+        uses: "actions/checkout@v7"
+
+      - name: "PHP"
+        uses: "orisai/github-workflows/.github/actions/setup-php@v1"
+        with:
+          version: "${{ matrix.php-version }}"
+          token: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: "Composer"
+        uses: "orisai/github-workflows/.github/actions/setup-composer@v1"
+        with:
+          command: "${{ matrix.profile && format('make profile PROFILE={0} PRE_PHP=php', matrix.profile) || 'make update-php PRE_PHP=php' }}"
+
+      - name: "PHPUnit"
+        run: "make tests-releases PROFILE=${{ matrix.profile }}"
+
+      - name: "List the releases to review"
+        if: "failure()"
+        env:
+          PROFILE: "${{ matrix.profile || 'default' }}, PHP ${{ matrix.php-version }}"
+        run: |
+          grep -hE 'is newer than|belongs to no line|^No release of|is below' var/tests/failed/*.log \
+            | sed -e 's/\. Review.*/./' \
+            | sort -u \
+            | while IFS= read -r line; do
+              echo "::error title=Release to review (${PROFILE})::${line}"
+              echo "- ${line}" >> "$GITHUB_STEP_SUMMARY"
+            done
+
+      - name: "Upload the output of a failed run"
+        if: "failure()"
+        uses: "actions/upload-artifact@v7"
+        with:
+          name: "Failed run - ${{ github.job }} ${{ strategy.job-index }}"
+          path: "var/tests/failed"
+          if-no-files-found: "ignore"
