@@ -255,23 +255,26 @@ final class TagOverrideRule implements Rule
 	 */
 	private function checkUntagged(MethodTag $tag, ResolvedTag $resolved, MethodReflection $method): array
 	{
-		$own = $resolved->getOwn();
-		$ownValue = $own === null ? null : $own->getValue();
-		if ($own === null || $ownValue === null) {
+		$effective = $resolved->getEffective();
+		$value = $effective === null ? null : $effective->getValue();
+		if ($effective === null || $value === null) {
 			return [];
 		}
 
+		$origin = $resolved->getOwn() === null
+			? $resolved->describe() . ' (inherited from ' . $effective->describe() . ')'
+			: $effective->describe();
 		$errors = [];
 		foreach (InheritedTags::untaggedOverridden($tag, $method) as $overridden) {
-			$reason = $tag->untaggedIncompatibility($ownValue, $method, $overridden);
+			$reason = $tag->untaggedIncompatibility($value, $method, $overridden);
 			if ($reason === null) {
 				continue;
 			}
 
 			$errors[] = RuleErrorBuilder::message(sprintf(
 				'%s of %s is incompatible with %s::%s(), which declares no %s: %s.',
-				trim($tag->getName() . ' ' . $ownValue->describe()),
-				$own->describe(),
+				trim($tag->getName() . ' ' . $value->describe()),
+				$origin,
 				$overridden->getDeclaringClass()->getName(),
 				$overridden->getName(),
 				$tag->getName(),

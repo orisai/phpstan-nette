@@ -46,6 +46,20 @@ final class InferenceUntaggedParentRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testATagInheritedFromAnInterfaceIsCheckedAgainstAnUntaggedParent(): void
+	{
+		$this->analyse(self::files(['PlainInput', 'LoosensValue', 'InheritsLooseInput']), [
+			[
+				'@orisai-nette-form-modifier nullable of ' . self::Namespace . 'InheritsLooseInput::loose() (inherited from '
+					. self::Namespace . 'LoosensValue::loose()) is incompatible with ' . self::Namespace
+					. 'PlainInput::loose(), which declares no @orisai-nette-form-modifier: a caller of the overridden method'
+					. ' reads the value it had, never null.',
+				8,
+				self::Tip,
+			],
+		]);
+	}
+
 	public function testAnOverrideOfAMethodOurStubTagsIsCheckedAgainstTheTag(): void
 	{
 		$this->analyse(self::files(['FormatsDate']), [
