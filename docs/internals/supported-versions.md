@@ -541,3 +541,12 @@ with their package.
 - 1.6.1: `BuiltinUsageProvider` no longer marks a constructor used because it overrides a builtin one (a
   `SplFileInfo` subclass's still is), and `VendorUsageProvider` follows traits used by traits; the provider API,
   `DeadCodeRule` and the classes the library names are unchanged.
+
+### ublaboo/datagrid
+
+- 6 names its classes under `Ublaboo\DataGrid\` (`DataGrid`), 7 under `Contributte\Datagrid\` (`Datagrid`): the model
+  is the installed major's (`DatagridModel::installed()`); the calls, the include sites and what they pass are the same
+  on both (`DatagridModelParityTest`).
+- 7.3: the column and action sites pass their arguments as one expanded array
+  (`(expand) ['row' => $row, 'item' => $item, ...$column->getTemplateVariables()]`) instead of named arguments around an
+  expand, in the same order.
