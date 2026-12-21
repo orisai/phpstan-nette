@@ -1902,13 +1902,16 @@ final class ContainerModel
 			}
 		}
 
-		$receiverType = $scope->getType($assign[0]);
+		$receiverType = self::enclosingType($assign[0], $scope);
 		if ($receiverType instanceof FormShapeType) {
 			return $receiverType->getFormShape();
 		}
 
-		if ($assign[0] instanceof ArrayDimFetch && $assign[0]->dim !== null) {
-			$componentNames = ComponentPath::offsetNames($scope->getType($assign[0]->dim));
+		$dimType = $assign[0] instanceof ArrayDimFetch && $assign[0]->dim !== null
+			? self::enclosingType($assign[0]->dim, $scope)
+			: null;
+		if ($assign[0] instanceof ArrayDimFetch && $dimType !== null) {
+			$componentNames = ComponentPath::offsetNames($dimType);
 			if (count($componentNames) === 1) {
 				$ownerClasses = $this->resolveReceiverClasses($assign[0]->var, $enclosing, $scope);
 				if (count($ownerClasses) === 1) {
@@ -1933,7 +1936,8 @@ final class ContainerModel
 	 */
 	private function resolveReceiverClasses(Expr $receiver, ClassMethod $enclosing, Scope $scope): array
 	{
-		$classes = $scope->getType($receiver)->getObjectClassNames();
+		$receiverType = self::enclosingType($receiver, $scope);
+		$classes = $receiverType === null ? [] : $receiverType->getObjectClassNames();
 		if ($classes !== []) {
 			return $classes;
 		}
@@ -1948,13 +1952,29 @@ final class ContainerModel
 				continue;
 			}
 
-			$rhsClasses = $scope->getType($assign->expr)->getObjectClassNames();
+			$rhsType = self::enclosingType($assign->expr, $scope);
+			$rhsClasses = $rhsType === null ? [] : $rhsType->getObjectClassNames();
 			if ($rhsClasses !== []) {
 				return $rhsClasses;
 			}
 		}
 
 		return [];
+	}
+
+	/**
+	 * The type of an expression of the method enclosing the closure the scope is in, where the closure's scope types it
+	 * alike: it reads no variable but `$this`.
+	 */
+	private static function enclosingType(Expr $expr, Scope $scope): ?Type
+	{
+		foreach ((new NodeFinder())->findInstanceOf([$expr], Variable::class) as $variable) {
+			if ($variable->name !== 'this') {
+				return null;
+			}
+		}
+
+		return $scope->getType($expr);
 	}
 
 	/**
