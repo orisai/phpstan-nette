@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Latte\TemplatePath;
 use OriPhpstan\Nette\LatteComponent\TemplateRenderers;
 use OriPhpstan\Nette\Link\Destination\LinkContext;
 use OriPhpstan\Nette\Link\LinkArgumentReader;
+use OriPhpstan\Nette\Link\LinkFinding;
 use OriPhpstan\Nette\Link\LinkReadings;
 use PhpParser\Node;
 use PhpParser\Node\Expr\StaticCall;
@@ -18,7 +19,9 @@ use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
+use PHPStan\Rules\RuleErrorBuilder;
 use function array_values;
 use function in_array;
 
@@ -92,13 +95,16 @@ final class TemplateLinkRule implements Rule
 			return [];
 		}
 
+		$destinationType = $scope->getType($arguments[0]->value);
 		$destinations = [];
-		foreach ($scope->getType($arguments[0]->value)->getConstantStrings() as $constant) {
+		foreach ($destinationType->getConstantStrings() as $constant) {
 			$destinations[] = $constant->getValue();
 		}
 
 		if ($destinations === []) {
-			return [];
+			return $destinationType->isNull()->yes() || $destinationType->isString()->no()
+				? []
+				: [self::dynamic($node)];
 		}
 
 		/** @var array<string, array{LinkContext::*, ClassReflection|null}> $readers */
@@ -130,6 +136,17 @@ final class TemplateLinkRule implements Rule
 			in_array($helper, self::TESTS, true),
 			$scope,
 		);
+	}
+
+	private static function dynamic(Node $node): IdentifierRuleError
+	{
+		return RuleErrorBuilder::message(
+			'The destination of a template link is not a constant string: the link is not checked.',
+		)
+			->identifier(LinkReadings::PREFIX . LinkFinding::DYNAMIC_DESTINATION)
+			->line($node->getStartLine())
+			->tip('A destination passed in or read from a structure is not followed yet.')
+			->build();
 	}
 
 }

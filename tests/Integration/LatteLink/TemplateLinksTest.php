@@ -14,6 +14,9 @@ final class TemplateLinksTest extends LatteInvalidationMatrixCase
 {
 
 	/** PHPStan's own report of a closed project on the harness's control. */
+	private const DYNAMIC = 'widget.latte:7 :: orisai.nette.link.dynamicDestination :: The destination of a template link '
+		. 'is not a constant string: the link is not checked.';
+
 	private const UNUSED_TYPE = 'ScratchControl.php:6 :: return.unusedType :: Method ScratchControl::formatTemplateClass() never'
 		. ' returns null so it can be removed from the return type.';
 
@@ -38,8 +41,11 @@ final class TemplateLinksTest extends LatteInvalidationMatrixCase
 							. 'ScratchWidgetA::handleToggle() expects int, string given, which nette/application does not convert.',
 						"widget.latte:3 :: orisai.nette.link.argumentType :: Link destination 'toggle!': parameter \$id of "
 							. 'ScratchWidgetB::handleToggle() expects int, string given, which nette/application does not convert.',
+						self::unknownPresenter(4, 'nope!'),
 						'widget.latte:5 :: orisai.nette.link.presenterNotFound :: Link destination \':Missing:\' names presenter '
 							. "'Missing', but class ScratchMissingPresenter does not exist.",
+						self::unknownPresenter(6, 'Missing:'),
+						self::DYNAMIC,
 					],
 					'reanalysed' => ['ScratchWidgetB.php', 'widget.latte'],
 				],
@@ -57,8 +63,11 @@ final class TemplateLinksTest extends LatteInvalidationMatrixCase
 					. 'ScratchWidgetA::handleToggle() expects int, string given, which nette/application does not convert.',
 				"widget.latte:3 :: orisai.nette.link.possiblySignalNotFound :: Link destination 'toggle!' names signal "
 					. "'toggle', but ScratchWidgetB has no public method handleToggle().",
+				self::unknownPresenter(4, 'nope!'),
 				'widget.latte:5 :: orisai.nette.link.presenterNotFound :: Link destination \':Missing:\' names presenter '
 					. "'Missing', but class ScratchMissingPresenter does not exist.",
+				self::unknownPresenter(6, 'Missing:'),
+				self::DYNAMIC,
 			],
 		);
 	}
@@ -116,6 +125,11 @@ LATTE);
 <a href="{plink nope!}">relative</a>
 
 LATTE);
+				$scenario->write('orphan.latte', <<<'LATTE'
+<a href="{plink nope!}">relative</a>
+<a href="{plink :Missing:}">missing</a>
+
+LATTE);
 			},
 			[
 				self::UNUSED_TYPE,
@@ -123,12 +137,22 @@ LATTE);
 					. 'never read',
 				'ScratchPanelTemplate.php:6 :: shipmonk.deadProperty.neverWritten :: Property '
 					. 'ScratchPanelTemplate::$presenter is never written',
+				'orphan.latte:1 :: orisai.nette.latte.orphanTemplate :: No analysable render, include or layout path reaches '
+					. 'this template file.',
+				"orphan.latte:1 :: orisai.nette.link.presenterOpaque :: Link destination 'nope!' depends on the presenter "
+					. 'rendering the template, which is not known: the link is not checked.',
+				"orphan.latte:2 :: orisai.nette.link.presenterNotFound :: Link destination ':Missing:' names presenter "
+					. "'Missing', but class ScratchMissingPresenter does not exist.",
 				"page.latte:1 :: orisai.nette.link.presenterNotFound :: Link destination ':Missing:' names presenter "
 					. "'Missing', but class ScratchMissingPresenter does not exist.",
 				"page.latte:2 :: orisai.nette.link.possiblySignalNotFound :: Link destination 'nope!' names signal 'nope', "
 					. 'but ScratchHomePresenter has no public method handleNope().',
+				"page.latte:2 :: orisai.nette.link.presenterOpaque :: Link destination 'nope!' depends on the presenter "
+					. 'rendering the template, which is not known: the link is not checked.',
 				"panel.latte:3 :: orisai.nette.link.presenterNotFound :: Link destination ':Missing:' names presenter "
 					. "'Missing', but class ScratchMissingPresenter does not exist.",
+				"panel.latte:4 :: orisai.nette.link.presenterOpaque :: Link destination 'nope!' depends on the presenter "
+					. 'rendering the template, which is not known: the link is not checked.',
 			],
 		);
 	}
@@ -177,6 +201,12 @@ LATTE);
 				]),
 			],
 		);
+	}
+
+	private static function unknownPresenter(int $line, string $destination): string
+	{
+		return "widget.latte:$line :: orisai.nette.link.presenterOpaque :: Link destination '$destination' depends on the "
+			. 'presenter rendering the template, which is not known: the link is not checked.';
 	}
 
 	private static function deprecated(int $line): string
@@ -242,6 +272,7 @@ PHP);
 <a href="{plink nope!}">presenter</a>
 <a href="{plink :Missing:}">missing</a>
 <a href="{plink Missing:}">relative</a>
+<a href="{link $control->getUniqueId()}">dynamic</a>
 
 LATTE);
 	}

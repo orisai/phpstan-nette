@@ -40,7 +40,6 @@ final class LinkReadings
 	 * @param list<string> $destinations
 	 * @param bool $test whether the call only compares the destination with the current request
 	 * @param Scope&DependencyTracker $scope
-	 * @param bool $reportUnjudged whether a reading the analysis cannot judge is reported
 	 * @return list<IdentifierRuleError>
 	 */
 	public function judge(
@@ -49,8 +48,7 @@ final class LinkReadings
 		array $destinations,
 		LinkArguments $arguments,
 		bool $test,
-		Scope $scope,
-		bool $reportUnjudged = true
+		Scope $scope
 	): array
 	{
 		$mappings = $this->mappings->get() ?? [null];
@@ -139,26 +137,24 @@ final class LinkReadings
 			);
 		}
 
-		if ($reportUnjudged) {
-			foreach ($unjudged as [$destination, $reading]) {
-				if (
-					$reading->getKind() === UnjudgedReading::PRESENTER_NAME
-					&& isset($named[$destination . "\0" . $reading->getClass()])
-				) {
-					continue;
-				}
-
-				$builder = RuleErrorBuilder::message($reading->getMessage())
-					->identifier(self::PREFIX . $reading->getKind())
-					->line($node->getStartLine());
-				foreach ($reading->getTips() as $tip) {
-					$builder->addTip($tip);
-				}
-
-				$errors[] = $builder->build();
-
-				break;
+		foreach ($unjudged as [$destination, $reading]) {
+			if (
+				$reading->getKind() === UnjudgedReading::PRESENTER_NAME
+				&& isset($named[$destination . "\0" . $reading->getClass()])
+			) {
+				continue;
 			}
+
+			$builder = RuleErrorBuilder::message($reading->getMessage())
+				->identifier(self::PREFIX . $reading->getKind())
+				->line($node->getStartLine());
+			foreach ($reading->getTips() as $tip) {
+				$builder->addTip($tip);
+			}
+
+			$errors[] = $builder->build();
+
+			break;
 		}
 
 		return $errors;
