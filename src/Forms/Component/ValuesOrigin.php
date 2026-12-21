@@ -53,6 +53,7 @@ final class ValuesOrigin
 		$assign = self::assignAt($this->model, $values, $read, $scope);
 		if ($assign !== null) {
 			return self::isValuesCall($assign->expr, $array)
+				&& self::sameBetween($this->model, $assign->expr->var, $assign, $read, $scope)
 				? $this->model->resolveFormShapeFromExpression($assign->expr->var, $scope)
 				: null;
 		}
@@ -60,6 +61,29 @@ final class ValuesOrigin
 		return self::parameterAt($this->model, $values, $read, $scope)
 			? $this->model->resolveEventCallbackFormShape($values, $scope)
 			: null;
+	}
+
+	/**
+	 * Whether the expression gives the values of a form: a getValues() call, the variable it was last assigned to
+	 * before the read, or the values parameter of an event handler.
+	 */
+	public function isFormValues(Expr $values, Expr $read, Scope $scope, bool $array): bool
+	{
+		if (self::isValuesCall($values, $array)) {
+			return true;
+		}
+
+		if (!$values instanceof Variable || !is_string($values->name)) {
+			return false;
+		}
+
+		$assign = self::assignAt($this->model, $values, $read, $scope);
+		if ($assign !== null) {
+			return self::isValuesCall($assign->expr, $array);
+		}
+
+		return self::parameterAt($this->model, $values, $read, $scope)
+			&& $this->model->resolveEventCallbackFormShape($values, $scope) !== null;
 	}
 
 	/**

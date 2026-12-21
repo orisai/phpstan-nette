@@ -92,10 +92,12 @@ binds. Read the topic docs listed in [README.md](README.md) first; these notes o
 - A property root whose type is not a Nette container never reaches the property resolver; the gate is for cost, not
   correctness: the property resolver enumerates every method of the owning class before it can report a miss, and
   non-form properties (`$this->logger`) far outnumber form-held ones. (`ContainerModel`)
-- Only rules and type extensions ask the model, each about the expression it is given, so `$scope->getType()` types
-  nodes of the asking position. The one exception is the receiver of the event a closure is registered on, a node of
-  the method enclosing the closure: the closure's scope types it only where it reads no variable but `$this`, since
-  a closure parameter or `use` of the same name is another variable. (`ContainerModel::enclosingType()`)
+- Only rules and type extensions ask the model, so `$scope->getType()` types nodes of the asking position, with two
+  exceptions. The receiver of the event a closure is registered on is a node of the method enclosing the closure: the
+  closure's scope types it only where it reads no variable but `$this`, since a closure parameter or `use` of the same
+  name is another variable (`ContainerModel::enclosingType()`). The receiver of the `getValues()` call a values
+  variable was assigned from is typed at the read only where its variable is not rebound between them; a dynamic read
+  of the values needs no form at all (`ValuesOrigin::shape()`, `isFormValues()`).
 - Narrowing a bare handler-param `$form` to the class it is registered with makes the offset walk reflect the builder's
   add* returns on the constructed class, so nested container, submit and replicator reads at the handler, and same-file
   class-component reads, resolve to their concrete classes. The class is proven scope-free and walk-free, so typing the

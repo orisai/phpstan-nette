@@ -45,7 +45,7 @@ final class DynamicValueReadTypeResolver implements ExpressionTypeResolverExtens
 
 		$this->guard->validate();
 
-		return $this->origin->shape($expr->var, $expr, $scope, true) === null ? null : new MixedType();
+		return $this->origin->isFormValues($expr->var, $expr, $scope, true) ? new MixedType() : null;
 	}
 
 }
