@@ -33,10 +33,16 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **`$form->renderer` is not typed by the renderer** — the `@property-read` of `Form` declares `FormRenderer`; answer
   it from `FormShape::getRenderer()` as `getRenderer()` is (`FormGetRendererDynamicReturnTypeExtension`), by a property
   reflection or a type-specifying extension.
-- **A record one branch creates only is joined as unset for the renderer alone** — `FormsTraceState::joinedWith()`
-  joins a `FieldRecord` the other branch lacks with `withRendererUnsetJoined()`; the other facets of such a record
-  (disabled, nullable, written values) keep the one side's answer — check whether a facet set on one branch of a lazily
-  created record reads as certain, start at `FormsTraceState::joinedWith()`.
+- **A `setMappedType()` on some paths reads as certain** — `if ($flag) { $box->setMappedType(Dto::class); }` types
+  the values as `Dto` (`new Container()` or a form's own record created on one branch only, and any two records or
+  shapes joined: `FieldRecord::joinedWith()` and `FormShape::joinedWith()` take `$this->mappedType ??
+  $other->mappedType`); they are `Dto` or the unmapped values. `FormShape` holds one mapped class, so the shape needs
+  the classes a join may map to and whether it may stay unmapped (a store format bump), and its consumers
+  (`FormGetValuesDynamicReturnTypeExtension`, `FormValuesProjector::containerType()`/`replicatorItemType()`,
+  `FormAccessExpressionTypeResolver`, the wizard steps of `ContainerModel`, `FormValuesMappedTypeRule`) the union.
+  With it, a record one branch creates only (`FormsTraceState::joinedWith()`, today `withRendererUnsetJoined()`) is to
+  be joined with an empty `FieldRecord`, the same join as two records; the mapped type is its only facet a lone
+  record now holds that the renderer join misses.
 - **An `ImageButton` inherits the read type `string|null`** — a submission gives it `array{int, int}|null`
   (`ImageButton::loadHttpData()`); no read uses the tag (the button is omitted), but a subclass declaring its true
   read type is reported incompatible with `Button`'s, which has no bound — decide how the stub states an
