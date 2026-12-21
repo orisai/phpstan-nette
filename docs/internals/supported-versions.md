@@ -9,12 +9,16 @@ that the library follows, and the procedure to check a new release.
 
 ## Versions
 
-One row per line of a package: the lowest release the library supports (what `composer.json` allows, the
-configuration guard's version rows aside) and the newest release whose changes were reviewed against the library,
-with the day of that review. A line is the `major.minor` series that receives releases on its own. PHP is checked per
-minor version: its patch releases are not reviewed, so its rows name the minor as the newest checked and the guard
-compares the minor only; CI runs every checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6). `–` marks a line
-`composer.json` allows but no profile installs and nobody reviewed: installing it fails the guard.
+One row per line of a package: the lowest release the library supports and the newest release whose changes were
+reviewed against the library, with the day of that review. A line is the `major.minor` series that receives releases
+on its own. `composer.json` allows exactly these lines, each from its lowest supported release (`~3.1.4` for the 3.1
+line), so a new minor is not installed until it is reviewed and added, while its patch releases are. A package the
+library does not require (the optional integrations) gets the same set through a `conflict` with every other release,
+as `require-dev` does not reach a user's install; nikic/php-parser is the exception, its runtime copy is the one the
+PHPStan phar bundles. PHP is checked per minor version: its patch releases are not reviewed, so its rows name the
+minor as the newest checked and the check compares the minor only; CI runs every checked minor (7.4, 8.3 – 8.6,
+`php-next` for 8.5 and 8.6). `–` marks a PHP minor `composer.json` allows but no profile installs and nobody reviewed:
+running on it fails the check of the installed releases.
 
 | Package | Line | Lowest supported | Newest checked | Checked on |
 |---|---|---|---|---|
@@ -36,7 +40,6 @@ compares the minor only; CI runs every checked minor (7.4, 8.3 – 8.6, `php-nex
 | `nette/application` | 3.2 | 3.2.0 | 3.2.13 | 2026-11-18 |
 | `nette/application` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |
 | `nette/component-model` | 3.0 | 3.0.3 | 3.0.3 | 2026-11-18 |
-| `nette/component-model` | 3.1 | 3.1.0 | – | – |
 | `nette/component-model` | 3.2 | 3.2.0 | 3.2.1 | 2026-11-18 |
 | `nette/component-model` | 4.0 | 4.0.1 | 4.0.2 | 2026-11-18 |
 | `nette/forms` | 3.1 | 3.1.15 | 3.1.15 | 2026-11-18 |
@@ -45,10 +48,8 @@ compares the minor only; CI runs every checked minor (7.4, 8.3 – 8.6, `php-nex
 | `nette/di` | 3.1 | 3.1.3 | 3.1.10 | 2026-11-18 |
 | `nette/di` | 3.2 | 3.2.0 | 3.2.9 | 2026-12-05 |
 | `nette/utils` | 3.2 | 3.2.0 | 3.2.10 | 2026-11-18 |
-| `nette/utils` | 4.0 | 4.0.0 | – | – |
 | `nette/utils` | 4.1 | 4.1.0 | 4.1.6 | 2026-11-18 |
 | `nette/schema` | 1.2 | 1.2.0 | 1.2.5 | 2026-11-18 |
-| `nette/schema` | 1.3 | 1.3.0 | – | – |
 | `nette/schema` | 1.4 | 1.4.0 | 1.4.0 | 2026-11-18 |
 | `nette/caching` | 3.1 | 3.1.4 | 3.1.4 | 2026-11-18 |
 | `nette/caching` | 3.2 | 3.2.2 | 3.2.3 | 2026-11-18 |
@@ -74,21 +75,29 @@ Latte 3.1 needs both ≥ 3.2.7 (`LatteConfigurationCheck`). The Latte 3 floors 3
 added `Latte\Feature` and `Engine::$features`, which the compile, the harvest and `Latte3EngineReader` use
 unconditionally (`ShapeFamily::supports()`).
 
-## The guard
+## The checks
 
-`tests/Unit/Support/SupportedVersionsTest.php` reads the table above with a regular expression; there is no second
-list. Keep its row format: a backticked package, the line, the lowest supported release, the newest checked release
-or `–`, and the review day as `YYYY-MM-DD` or `–` (a checked release has a day, an unchecked line none). In every
-profile it fails when an installed package belongs to no line of the table, to a line with no checked release, or is
-newer than the newest checked release of its line — a patch release included — and its message says what to do. It
-also fails when the lowest supported release of a package `composer.json` requires is not the declared floor, when a
-lowest supported release falls outside the `composer.json` constraint, when lines of a package overlap, and when a
-package `composer.json` requires (PHP, `symfony/polyfill-php80` and `orisai/phpstan-trace` aside) has no row. A package
-a profile does not install is skipped.
+The tests read the table above with a regular expression (`Toolkit\SupportedVersionsTable`); there is no second list.
+Keep its row format: a backticked package, the line, the lowest supported release, the newest checked release or `–`,
+and the review day as `YYYY-MM-DD` or `–` (a checked release has a day, an unchecked line none).
+
+`SupportedVersionsTest`, in the suite, cannot fail by a release alone. It fails when a constraint of `composer.json`
+is not the `~<lowest>` of each line of a required package, when a constraint of `require-dev` or of a profile
+(`tools/profiles/`) is no `~<line>.<patch>` of a line from its lowest release, when the `conflict` of an optional
+package does not refuse exactly the releases outside its lines, when the PHP range does not hold the PHP lines, when a
+line other than PHP's has no checked release, when lines of a package overlap, when a required package (PHP aside) has
+no row or a row no package, and when the configuration guard's Latte floors (`ShapeFamily::supports()`) differ from
+the `composer.json` constraint.
+
+`Releases\NewestReleasesTest`, apart from the suite (`make tests-releases [PROFILE=<name>]`, the `Newest releases`
+workflow on every push and on Mondays, which no status check requires), fails when an installed package belongs to no
+line of the table, to a line with no checked release, or is newer than the newest checked release of its line — a
+patch release included — and its message names the package, the installed release and the newest checked one. A red
+run lists them in its summary. A package a profile does not install is skipped.
 
 The table is parsed rather than generated from a PHP constant: one source, readable where the procedure is, and a
-review ends with an edit of this page only. This page is an input of no gate ([testing.md](testing.md#gates)), so run
-the test after editing the table.
+review ends with an edit of this page and of the constraints. This page is an input of the tests gates
+([testing.md](testing.md#inputs-and-reuse)).
 
 ## Checking for new releases
 
@@ -100,9 +109,11 @@ composer outdated --direct --all --format=json
 composer show --all <package>
 ```
 
-`outdated` reports the newest release `composer.json` allows; `show --all` lists every release, so a patch release of an
-older line (latte/latte 3.0.x beside 3.1.x) is seen too. A release outside the `composer.json` constraint (a new
-major, latte/latte 3.2 behind the `conflict`) is a support question, not a check.
+`outdated` reports the newest patch release `composer.json` allows and, as `latest`, a newer minor or major; `show
+--all` lists every release, so a patch release of an older line (latte/latte 3.0.x beside 3.1.x) is seen too. `make
+tests-releases` in each profile names the patch releases not yet reviewed. A new minor or major is a support question:
+once reviewed, it becomes a row and a `~<line>.0` alternative of the constraints (and of the `conflict` of an optional
+package), which `SupportedVersionsTest` checks.
 
 To review a release:
 
@@ -114,7 +125,8 @@ To review a release:
 4. Install the release in its profile (`make update`, `make profile PROFILE=<name>`), run `make phpstan` and
    `make tests` there, and the package's extra steps below.
 5. Support what was added or changed and record it under [version facts](#version-facts); then raise the newest
-   checked release and the day in the table, in the same commit as the support.
+   checked release and the day in the table, in the same commit as the support. For a new line, add its row and its
+   `~<line>.0` to `composer.json` (and its `conflict`, for an optional package) and to the profile installing it.
 
 ## What depends on each package
 

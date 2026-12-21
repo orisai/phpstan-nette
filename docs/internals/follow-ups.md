@@ -280,6 +280,14 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **A merged owner walk** — at most 1.1 % of a first run ([performance.md](performance.md#reuse-of-traced-bodies)).
 - **Model `Replicator\Container` from `@orisai-nette-form-replicator` tags** — the body models are hand-written per package; tags would let a user's own replicator be modelled. Where to start: `models/KdybyReplicatorContainer.php`, `NetteBodyModels`.
 
+## Dependencies
+
+- **shipmonk/dead-code-detector 1.6.1** is installed by the primary set and not reviewed (`make tests-releases`);
+  review it as [supported-versions.md](supported-versions.md#checking-for-new-releases) describes.
+- **A PHPStan patch release changing behaviour a test pins still fails the required test jobs**: the jobs install the
+  newest patch release. Keeping it to the `Newest releases` workflow would need CI to install a set of checked
+  releases (a lock of their own) instead of the newest one.
+
 ## Blocked on upstream
 
 - **`catch.neverThrown` on `clone`** — wait for PHPStan (wishlist 13 of phpstan-workarounds.md).

@@ -71,9 +71,10 @@ misses the members nobody probed and a shape resolving open where it should be c
   (`TemplateTypeCustomsInvalidationTest`).
 - The supported PHPStan releases may differ in behaviour a test pins (an exact re-analysed set, a phar service
   definition). Such an expectation branches on `InstalledVersionsGuard::satisfies('phpstan/phpstan', '>=X')` and
-  states both answers, so the `lowest` profile keeps checking the old one. `SupportedVersionsTest` fails on a release
-  newer than the newest one checked ([supported-versions.md](supported-versions.md)) and on a floor differing from
-  `composer.json`'s.
+  states both answers, so the `lowest` profile keeps checking the old one. The constraints allow only the minors
+  checked ([supported-versions.md](supported-versions.md)), but PHPStan changes behaviour in patch releases too, which
+  install: such a change fails the suite like any upstream change, and `make tests-releases` names the unreviewed
+  release.
 - At level 8 with bleeding edge, an `object{count: int}` PHPDoc shape is read-only (`assign.propertyReadOnly`); use
   `stdClass` for a mutable holder in tests.
 - PHPStan adds error identifiers to its raw output when it detects an AI coding tool (`CLAUDECODE`, `AI_AGENT` or
@@ -102,6 +103,10 @@ PHPStan behaviour outside the harnesses is in [phpstan-workarounds.md](phpstan-w
 - The vendor-drift tests (`VendorCatalogFreshnessTest`, `ComponentModelApiFreshnessTest`, the Latte parity probes under
   `tests/Integration/Latte/Parity/`) are ordinary tests: run the suite against the newest allowed dependencies to catch
   an upstream change.
+- `tests/Releases/` is left out of the suite (the `releases` test suite of `tools/phpunit.xml`): it fails on a release
+  newer than the newest one checked, not on a fault of the change. `make tests-releases [PROFILE=<name>]` runs it, and
+  so does the `Newest releases` workflow on every push and on Mondays, which no status check requires; no gate runs
+  it.
 
 ## Dependency profiles
 
@@ -494,7 +499,7 @@ installed orisai/phpstan-trace). The hash is content-addressed, so it does not d
 - `docs/README.md` is an input of every tests gate: `ConfigReferenceCoverageTest` reads its Configuration section and
   checks the configuration reference against `Configuration::schema()`.
 - [supported-versions.md](supported-versions.md) is an input of every tests gate: `SupportedVersionsTest` reads its
-  version table.
+  version table, and checks it against `composer.json` and the profiles.
 - The other user guide pages (`docs/di.md`, `docs/forms.md`, `docs/components.md`, `docs/latte.md`), the rest of
   `docs/internals/` and `CHANGELOG.md` are inputs of no gate.
 

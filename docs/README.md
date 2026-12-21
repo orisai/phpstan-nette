@@ -26,11 +26,18 @@ composer require --dev orisai/phpstan-nette
 
 Supported versions:
 
-- PHPStan 2.4.0 or newer 2.x
+- PHPStan 2.4
 - Latte 2.11, 3.0 and 3.1 (detected, nothing to configure)
 - nette/application and nette/forms 3.1, 3.2 and 3.3 (3.3 with Latte 3.1 only; Latte 3.1 needs 3.2.7 or newer)
-- nette/component-model 3 and 4 (4 with nette/application and nette/forms 3.3, on PHP 8.3+)
-- PHP 7.4 to 8.4, as far as the installed Latte line allows
+- nette/component-model 3.0, 3.2 and 4.0 (4.0 with nette/application and nette/forms 3.3, on PHP 8.3+)
+- nette/di 3.1 and 3.2, nette/utils 3.2 and 4.1, nette/schema 1.2 and 1.4
+- when installed: kdyby/forms-replicator 2.0 and 3.0, nette/caching 3.1 to 3.4 and 4.0, shipmonk/dead-code-detector
+  0.15 and 1.4 to 1.6, phpstan/phpstan-nette 2.0
+- PHP 7.4 to 8.6, as far as the installed Latte line allows
+
+Each version is a minor line the package was checked against. Composer installs its patch releases, but refuses to
+install the package beside a newer minor or major until a release of the package supports it: wait for that release
+rather than forcing the install.
 
 The package requires `nette/forms`, `nette/application`, `nette/di`, `nette/component-model`, `nette/utils` and
 `latte/latte` and loads classes from all of them, whichever feature is on.
@@ -286,7 +293,7 @@ fully from the result cache.
 
 - `orisai.nette.latte.enabled requires "latte" in fileExtensions.`
 - `orisai.nette.latte.narrowing.enabled requires orisai.nette.latte.enabled.`
-- `orisai.nette.latte.enabled requires a supported latte/latte version (2.11, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed <v>.`
+- `orisai.nette.latte.enabled requires a supported latte/latte version (2.11 from 2.11.7, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed <v>.`
 - `Latte 3 requires nette/forms >= 3.1.7 (FormsExtension); installed <v>.`, the same for nette/application >= 3.1.6
   (UIExtension), and `Latte 3.1 requires nette/forms >= 3.2.7 and nette/application >= 3.2.7; installed <v>/<v>.` —
   only with Latte enabled

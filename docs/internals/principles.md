@@ -957,13 +957,14 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
 - **Code is not kept parseable on a PHP its dependency excludes**: Latte 3 needs PHP 8.0, so `src/Latte/Version/Latte3/`
   has no PHP 7.4 rule.
 - **PHPStan's internal APIs are acceptable where no public one exists**: they rarely change and are rarely removed
-  without an alternative, and the newest-checked-PHPStan guard ([supported-versions.md](supported-versions.md)) fails a
-  test on a release that may have changed one until it is reviewed.
+  without an alternative, a new minor is not installed until it is reviewed, and the check of the installed releases
+  ([supported-versions.md](supported-versions.md)) fails on a patch release that may have changed one until it is
+  reviewed.
 - **Analysing a project root including its vendor directory is a wrong configuration**, not a case to support.
 - **Supported lines**: Latte 2.11, 3.0 and 3.1, nette/application and nette/forms 3.1 to 3.3
   ([supported-versions.md](supported-versions.md)). An unsupported Latte is a configuration guard message, never an
-  exception while the container is built; a Latte line whose generated code is not supported is excluded by a Composer
-  conflict. The template surface a vendor class declares (`$template`) is a floor, DI metadata comes from the
+  exception while the container is built; a Latte line whose generated code is not supported is excluded by the Composer
+  constraint. The template surface a vendor class declares (`$template`) is a floor, DI metadata comes from the
   container's `$wiring` only, and an uninitialized `#[TemplateVariable]` property counts as present. A Latte 3 engine
   reader the harvest cannot find fails loudly rather than yielding an empty engine.
 
