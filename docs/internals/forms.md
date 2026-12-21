@@ -456,8 +456,12 @@ callback's add as a possible path), and it reads the form's annotations and cata
   factory that neither returns nor attaches). Constantly false is "neither held nor buildable".
 - An `isset()` marks its access as an existence check, so the absence rule stays silent on it: a name gets at most one
   report from the pair, both reading presence through `ShapePath`.
-- Not reported: a maybe (open shape, one arm, non-constant offset, unresolvable receiver); `empty()` and `??` (stay
-  marked as checks, silent); a `-`-joined path (Nette resolves it hop by hop); a `$values` property; an `isset()` whose
+- The left side of `??` checks presence as `isset()` does (`offsetExists()`, and a component is never null), so it is
+  reported where it never exists, on any receiver the check reads (`$owner['form']['nope'] ?? null`). Its always case
+  is not: PHPStan reports a bound form's own (`nullCoalesce.offset`), and the chain off `$this` keeps a maybe (known
+  limitations).
+- Not reported: a maybe (open shape, one arm, non-constant offset, unresolvable receiver); `empty()` (stays marked as
+  a check, silent); a `-`-joined path (Nette resolves it hop by hop); a `$values` property; an `isset()` whose
   result is discarded (the side effect is not called out, and the shape does not model the attachment, as for
   `$form['x']`).
 - **PHPStan 2.3 prices the narrowing an `isset()` leaves on `$c['x']`** by `Type::getOffsetValueType()`, which

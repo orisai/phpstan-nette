@@ -117,7 +117,7 @@ final class ConstantExistenceCheck
 		empty($form['nope']);
 	}
 
-	/** CE-13: no error — null-coalesce is left alone for the same reason */
+	/** CE-13: never exists — null-coalesce checks presence as isset() does; a component is never null */
 	public function ce13(): void
 	{
 		$form = new AppForm();

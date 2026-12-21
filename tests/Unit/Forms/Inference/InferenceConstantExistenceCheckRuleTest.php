@@ -59,6 +59,8 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 				// CE-08 / CE-09 the spelled-out check answers identically
 				["Form component 'nope' in offsetExists() never exists.", 84, $noFactoryTip],
 				["Form component 'a' in offsetExists() always exists.", 92],
+				// CE-13 the left side of ?? is reported where it never exists
+				["Form component 'nope' on the left side of ?? never exists.", 125, $noFactoryTip],
 				// CE-14 a nested container's own closed shape
 				["Form component 'nope' in isset() never exists.", 133, $noFactoryTip],
 				// CE-15 the add chained onto the container is read too
@@ -71,6 +73,20 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 					173,
 					'The form declares no createComponentNosuch(), so the check cannot build one either.',
 				],
+			],
+		);
+	}
+
+	public function testTheLeftSideOfACoalesceIsJudgedNeverOnly(): void
+	{
+		$noFactoryTip = 'The form declares no createComponentNope(), so the check cannot build one either.';
+
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/CoalesceExistenceCheck.php', __DIR__ . '/Fixtures/Rule/CoalesceExistenceCheckOwner.php'],
+			[
+				["Form component 'nope' on the left side of ?? never exists.", 26, $noFactoryTip],
+				["Form component 'nope' on the left side of ?? never exists.", 27, $noFactoryTip],
+				["Form component 'nope' on the left side of ?? never exists.", 30, $noFactoryTip],
 			],
 		);
 	}

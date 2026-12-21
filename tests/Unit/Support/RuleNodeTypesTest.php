@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Rule\LatteInternalAccessRule;
 use OriPhpstan\Nette\Latte\Rule\LatteVarTypeExpressionRule;
 use OriPhpstan\Nette\Support\Tag\TagOverrideRule;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -48,7 +49,7 @@ final class RuleNodeTypesTest extends BaseTestCase
 			[PropertyFetch::class, ArrayDimFetch::class, MethodCall::class],
 		];
 
-		yield 'FormExistenceCheckConstantRule' => [FormExistenceCheckConstantRule::class, [Isset_::class, MethodCall::class]];
+		yield 'FormExistenceCheckConstantRule' => [FormExistenceCheckConstantRule::class, [Isset_::class, MethodCall::class, Coalesce::class]];
 		yield 'LatteVarTypeExpressionRule' => [LatteVarTypeExpressionRule::class, [Expression::class, Foreach_::class]];
 		yield 'TagOverrideRule' => [TagOverrideRule::class, [InClassNode::class, InClassMethodNode::class]];
 	}

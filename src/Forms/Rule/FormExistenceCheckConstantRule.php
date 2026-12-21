@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\BinaryOp\Coalesce;
 use PhpParser\Node\Expr\Isset_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Identifier;
@@ -22,7 +23,8 @@ use function count;
 
 /**
  * Reports an `isset($form['x'])` whose answer the shape already knows: always where the child is held or buildable by
- * a createComponent<Name>() factory, never where it is neither; a Maybe is silent.
+ * a createComponent<Name>() factory, never where it is neither; a Maybe is silent. The left side of a `??` is reported
+ * where it never exists.
  *
  * @implements MultipleNodeTypesRule<Expr>
  */
@@ -49,7 +51,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 
 	public function getNodeTypes(): array
 	{
-		return [Isset_::class, MethodCall::class];
+		return [Isset_::class, MethodCall::class, Coalesce::class];
 	}
 
 	public function processNode(Node $node, Scope $scope): array
@@ -65,12 +67,21 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 					continue;
 				}
 
-				foreach ($this->classifyChain($var->var, $var->dim, $var, 'isset()', $scope) as $error) {
+				foreach ($this->classifyChain($var->var, $var->dim, $var, 'in isset()', $scope, true) as $error) {
 					$errors[] = $error;
 				}
 			}
 
 			return $errors;
+		}
+
+		if ($node instanceof Coalesce) {
+			$left = $node->left;
+			if (!$left instanceof ArrayDimFetch || $left->dim === null) {
+				return [];
+			}
+
+			return $this->classifyChain($left->var, $left->dim, $node, 'on the left side of ??', $scope, false);
 		}
 
 		if (
@@ -87,7 +98,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		return $this->classifyChain($node->var, $args[0]->value, $node, 'offsetExists()', $scope);
+		return $this->classifyChain($node->var, $args[0]->value, $node, 'in offsetExists()', $scope, true);
 	}
 
 	/**
@@ -95,6 +106,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 	 * reported, always only where every hop is provably present.
 	 *
 	 * @param Scope&DependencyTracker $scope
+	 * @param bool $always whether a chain whose every hop is present is reported
 	 * @return list<IdentifierRuleError>
 	 */
 	private function classifyChain(
@@ -102,7 +114,8 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 		Expr $offset,
 		Expr $reported,
 		string $spelling,
-		Scope $scope
+		Scope $scope,
+		bool $always
 	): array
 	{
 		$hops = [[$receiver, $offset]];
@@ -133,7 +146,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 			}
 		}
 
-		return $everyHopHeld && $outermostName !== null
+		return $always && $everyHopHeld && $outermostName !== null
 			? $this->report($outermostName, $spelling, true, $reported)
 			: [];
 	}
@@ -145,7 +158,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 	{
 		if ($exists) {
 			return [
-				RuleErrorBuilder::message("Form component '$name' in $spelling always exists.")
+				RuleErrorBuilder::message("Form component '$name' $spelling always exists.")
 					->identifier('orisai.nette.component.constantExistenceCheck')
 					->line($reported->getStartLine())
 					->build(),
@@ -155,7 +168,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 		$factory = ContainerLazyRead::factoryMethodFor($name);
 
 		return [
-			RuleErrorBuilder::message("Form component '$name' in $spelling never exists.")
+			RuleErrorBuilder::message("Form component '$name' $spelling never exists.")
 				->identifier('orisai.nette.component.constantExistenceCheck')
 				->tip(
 					$factory === null
