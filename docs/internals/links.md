@@ -32,7 +32,9 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   it and the target does not read it; `action`, `presenter`, `do`, `#` and keys of a subcomponent (`grid-x`) are
   Nette's. A read is a literal name in `getParameter()` or in an offset of `getParameters()` anywhere in the target
   class, its parents below Nette's and its traits; for a signal the target is the component that handles it. A name
-  not known statically or `getParameters()` read whole leaves the target's named arguments unjudged.
+  not known statically or `getParameters()` read whole leaves the target's named arguments unjudged. A receiver
+  `$this->m()` or `$this->p` whose declared type can be neither a component nor a `Request` (the DI container) reads no
+  request, and its type's files are tracked; any other receiver, one the syntax cannot type included, reads it.
 - A `mixed` argument is judged as PHPStan's `RuleLevelHelper` judges one: an explicit `mixed` only with
   `checkExplicitMixed`, an implicit one only with `checkImplicitMixed`, a union member as well as a whole argument.
   A benevolent union (an array key of no stated type) fits by its best member without `checkBenevolentUnionTypes`.

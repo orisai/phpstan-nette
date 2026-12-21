@@ -17,6 +17,7 @@ use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\AbstractPresenter;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ContainerReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ProbeControl;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ReadingControl;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ReadingPresenter;
@@ -265,6 +266,23 @@ final class LinkCallRuleTest extends RuleTestCase
 				),
 				27,
 				self::LOSSLESS,
+			],
+		]);
+	}
+
+	public function testOnlyAReceiverThatMayHoldTheRequestReadsItsParameters(): void
+	{
+		$target = ContainerReadingPresenter::class . '::actionShow()';
+		$this->analyse([self::FIXTURES . '/ReceiverReadsSourcePresenter.php'], [
+			[
+				"Link destination 'ContainerReading:show' passes parameter 'debugMode', which $target does not declare.",
+				12,
+				self::UNDECLARED,
+			],
+			[
+				"Link destination 'ContainerReading:show' passes parameter 'other', which $target does not declare.",
+				12,
+				self::UNDECLARED,
 			],
 		]);
 	}

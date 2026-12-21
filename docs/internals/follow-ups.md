@@ -190,11 +190,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **The action read through the whole `getParameters()`** — `$params = $this->getParameters()` read at `'action'` later,
   or passed on, leaves both arms to the trace, so `actionNotFound` reports a page a step sends for one action — give
   `NetteModel` the request's `action` parameter; start at `NetteModel::lifecycleValue()`.
-- **`getParameters()` of another object silences the undefined-parameter check** — `ParameterReads` takes any
-  `->getParameters()` call in the target's class as a read of the request's parameters, so
-  `$this->getContext()->getParameters()` (the DI container's parameters) leaves the target's named arguments unjudged —
-  count only the receivers that read the request: `$this`, `$this->getPresenter()`, `$this->getRequest()`; start at
-  `ParameterReads::ofClass()`.
 - **Parameters read by other classes** — a presenter's parameter read by a helper class it calls
   (`$presenter->getParameter('x')` in a service) is not a read of the target, so the named argument is reported as
   undeclared — follow the calls of the target's methods that receive `$this`, or read literal `getParameter()` calls on
