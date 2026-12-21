@@ -103,13 +103,15 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
 
 - Latte compiles `{link}` and `n:href` to the control's `link()` and `{plink}` to the presenter's; the eliminator keeps
   them apart as `Helpers::uiLink()` and `Helpers::uiPresenterLink()`.
-- The linking classes of a template link are the template's renderers of `$control`, as the component–Latte bridge
-  resolves them (the link bridge needs it); each is a reading in its own context (presenter or component), so a finding
-  of a shared template is certain only where every renderer has it.
+- The linking classes of a template link are the classes rendering the template through Nette's template factory,
+  whatever variables its template class declares (`TemplateRenderers::linkingClassesOf()`): the factory gives Latte the
+  `uiControl` and `uiPresenter` providers the tags link through, not the `$control` variable. Each is a reading in its
+  own context (presenter or component), so a finding of a shared template is certain only where every renderer has it.
 - A presenter link is made by the rendering presenter; where a control renders the template, or no class is known to,
   by an unknown presenter, even when the control's template declares `$presenter`: an absolute destination does not
   depend on it and is judged; a relative destination and a signal are `presenterOpaque`, also in a template no class
-  renders (beside `orphanTemplate`). A `{link}` of a template whose `$control` no renderer provides gives nothing.
+  renders (beside `orphanTemplate`). A `{link}` of a template no class renders is `linkingClassOpaque`, except
+  `{link this}`, which cannot be wrong.
 - `isLinkCurrent()` and `{ifCurrent}` are presenter links in Nette's `test` mode; the eliminator keeps the arguments
   of `{ifCurrent}` as those of `Helpers::uiIsLinkCurrent()`. Latte 2 wraps them in one array, Latte 3.0 passes them
   as arguments, named ones by name, which PHP refuses (the method has no such parameter): those are unpacked from an

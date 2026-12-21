@@ -235,9 +235,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   of the subcomponent the component tree types (`ChildExistence`, `ComponentChildren`); `Link` may not depend on
   `Component`, so the answer comes through an interface `Link` declares, as `ActionPages` does; start at
   `LinkJudge::signal()`.
-- **A `{link}` without a known control** — a template whose `{templateType}` declares no `$control` gives
-  `TemplateRenderers::classesOf($scope, 'control')` no class, so its `{link}` is not judged and not reported — read
-  the renderers of the template whatever its variables; start at `TemplateLinkRule`.
 - **Named arguments of `{ifCurrent}` on Latte 3.0** — PHP refuses them at runtime (the method has no such parameter),
   the eliminator unpacks them and they are not judged — report the tag as an error of its own; start at
   `UiMacroEliminator::rewriteIfCurrent()`.

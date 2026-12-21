@@ -72,6 +72,21 @@ final class UnjudgedReading
 	}
 
 	/**
+	 * A `{link}` of a template no class is known to render, whose control makes it.
+	 */
+	public static function control(string $destination): self
+	{
+		return new self(
+			self::LINKING_CLASS,
+			sprintf(
+				'Link destination \'%s\' is made by the control rendering the template, which is not known: the link is not checked.',
+				$destination,
+			),
+			['Render the template from a presenter or a control, or link a presenter with {plink} and an absolute destination.'],
+		);
+	}
+
+	/**
 	 * A relative destination or a signal of the presenter of a template no presenter is known to render.
 	 */
 	public static function presenter(string $destination, bool $signal): self

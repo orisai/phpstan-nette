@@ -42,9 +42,32 @@ final class TemplateRenderers
 	 */
 	public function classesOf(Scope $scope, string $variable): array
 	{
-		$renderers = [];
 		$path = $this->universe->relativePath($scope->getFile());
-		foreach ($this->factoryProvidedVars->rendererClassesFor($path, $variable) as $class) {
+
+		return $this->concrete($this->factoryProvidedVars->rendererClassesFor($path, $variable));
+	}
+
+	/**
+	 * The classes rendering the template through Nette's template factory, whose object Latte's `{link}` links with,
+	 * whatever variables the template class declares.
+	 *
+	 * @return list<string>
+	 */
+	public function linkingClassesOf(Scope $scope): array
+	{
+		$path = $this->universe->relativePath($scope->getFile());
+
+		return $this->concrete($this->factoryProvidedVars->factoryRendererClassesFor($path));
+	}
+
+	/**
+	 * @param list<string> $classNames
+	 * @return list<string>
+	 */
+	private function concrete(array $classNames): array
+	{
+		$renderers = [];
+		foreach ($classNames as $class) {
 			if ($this->reflectionProvider->hasClass($class)) {
 				$renderers[$class] = $this->reflectionProvider->getClass($class);
 			}

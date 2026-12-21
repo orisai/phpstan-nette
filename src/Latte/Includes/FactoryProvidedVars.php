@@ -121,7 +121,7 @@ final class FactoryProvidedVars
 
 	private ?PairingJudge $judge = null;
 
-	/** @var array<string, array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}> */
+	/** @var array<string, array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>, factoryRenderers: list<string>}> */
 	private array $memo = [];
 
 	/**
@@ -226,7 +226,17 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}
+	 * The renderers rendering the template through Nette's template factory, whatever variables its class declares.
+	 *
+	 * @return list<string>
+	 */
+	public function factoryRendererClassesFor(string $projectRelativePath): array
+	{
+		return $this->resolved($projectRelativePath)['factoryRenderers'];
+	}
+
+	/**
+	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>, factoryRenderers: list<string>}
 	 */
 	private function resolved(string $projectRelativePath): array
 	{
@@ -238,11 +248,11 @@ final class FactoryProvidedVars
 	}
 
 	/**
-	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>}
+	 * @return array{vars: array<string, array{certainty: Certainty::*, type: string, class: string, typed?: true, maybe?: string}>, classes: list<string>, renderers: array<string, list<string>>, factoryRenderers: list<string>}
 	 */
 	private function resolve(string $projectRelativePath): array
 	{
-		$nothing = ['vars' => [], 'classes' => [], 'renderers' => []];
+		$nothing = ['vars' => [], 'classes' => [], 'renderers' => [], 'factoryRenderers' => []];
 
 		if (!$this->enabled) {
 			return $nothing;
@@ -308,6 +318,7 @@ final class FactoryProvidedVars
 			'vars' => $this->joinedWithEngineWays($resolved, $engineWays),
 			'classes' => $classes,
 			'renderers' => $rendererClasses,
+			'factoryRenderers' => $names,
 		];
 	}
 

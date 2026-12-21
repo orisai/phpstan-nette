@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Link\Destination\LinkContext;
 use OriPhpstan\Nette\Link\LinkArgumentReader;
 use OriPhpstan\Nette\Link\LinkFinding;
 use OriPhpstan\Nette\Link\LinkReadings;
+use OriPhpstan\Nette\Link\UnjudgedReading;
 use PhpParser\Node;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Identifier;
@@ -109,7 +110,7 @@ final class TemplateLinkRule implements Rule
 
 		/** @var array<string, array{LinkContext::*, ClassReflection|null}> $readers */
 		$readers = [];
-		foreach ($this->renderers->classesOf($scope, 'control') as $class) {
+		foreach ($this->renderers->linkingClassesOf($scope) as $class) {
 			$reflection = $this->reflectionProvider->getClass($class);
 			if ($reflection->is(Presenter::class)) {
 				$readers[$class] = [LinkContext::PRESENTER, $reflection];
@@ -122,7 +123,7 @@ final class TemplateLinkRule implements Rule
 
 		if ($readers === []) {
 			if (!$ofPresenter) {
-				return [];
+				return self::unknownControl($node, $destinations);
 			}
 
 			$readers[''] = [LinkContext::PRESENTER, null];
@@ -136,6 +137,31 @@ final class TemplateLinkRule implements Rule
 			in_array($helper, self::TESTS, true),
 			$scope,
 		);
+	}
+
+	/**
+	 * @param list<string> $destinations
+	 * @return list<IdentifierRuleError>
+	 */
+	private static function unknownControl(Node $node, array $destinations): array
+	{
+		foreach ($destinations as $destination) {
+			if ($destination === 'this') {
+				continue;
+			}
+
+			$reading = UnjudgedReading::control($destination);
+			$builder = RuleErrorBuilder::message($reading->getMessage())
+				->identifier(LinkReadings::PREFIX . $reading->getKind())
+				->line($node->getStartLine());
+			foreach ($reading->getTips() as $tip) {
+				$builder->addTip($tip);
+			}
+
+			return [$builder->build()];
+		}
+
+		return [];
 	}
 
 	private static function dynamic(Node $node): IdentifierRuleError

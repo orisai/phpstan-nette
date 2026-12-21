@@ -111,6 +111,7 @@ final class TemplateLinksTest extends LatteInvalidationMatrixCase
 <a href="{plink :Target:show 5}">target</a>
 <a href="{plink :Missing:}">missing</a>
 <a href="{plink nope!}">relative</a>
+<a href="{link nope!}">own</a>
 
 LATTE);
 				$scenario->write('ScratchBasePresenter.php', self::basePresenterSource());
@@ -128,6 +129,8 @@ LATTE);
 				$scenario->write('orphan.latte', <<<'LATTE'
 <a href="{plink nope!}">relative</a>
 <a href="{plink :Missing:}">missing</a>
+<a href="{link nope!}">own</a>
+<a href="{link this}">this</a>
 
 LATTE);
 			},
@@ -143,6 +146,8 @@ LATTE);
 					. 'rendering the template, which is not known: the link is not checked.',
 				"orphan.latte:2 :: orisai.nette.link.presenterNotFound :: Link destination ':Missing:' names presenter "
 					. "'Missing', but class ScratchMissingPresenter does not exist.",
+				"orphan.latte:3 :: orisai.nette.link.linkingClassOpaque :: Link destination 'nope!' is made by the control "
+					. 'rendering the template, which is not known: the link is not checked.',
 				"page.latte:1 :: orisai.nette.link.presenterNotFound :: Link destination ':Missing:' names presenter "
 					. "'Missing', but class ScratchMissingPresenter does not exist.",
 				"page.latte:2 :: orisai.nette.link.possiblySignalNotFound :: Link destination 'nope!' names signal 'nope', "
@@ -153,6 +158,8 @@ LATTE);
 					. "'Missing', but class ScratchMissingPresenter does not exist.",
 				"panel.latte:4 :: orisai.nette.link.presenterOpaque :: Link destination 'nope!' depends on the presenter "
 					. 'rendering the template, which is not known: the link is not checked.',
+				"panel.latte:5 :: orisai.nette.link.signalNotFound :: Link destination 'nope!' names signal 'nope', but "
+					. 'ScratchPanel has no public method handleNope().',
 			],
 		);
 	}
