@@ -77,7 +77,7 @@ jobs:
       - name: "List the releases to review"
         if: "failure()"
         env:
-          PROFILE: "${{ matrix.profile || 'default' }}, PHP ${{ matrix.php-version }}"
+          PROFILE: "${{ matrix.profile || 'default' }} on PHP ${{ matrix.php-version }}"
         run: |
           grep -hE 'is newer than|belongs to no line|^No release of|is below' var/tests/failed/*.log \
             | sed -e 's/\. Review.*/./' \
