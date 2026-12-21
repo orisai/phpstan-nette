@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\LatteLink;
 
+use OriPhpstan\Nette\Link\ApplicationVersion;
 use Tests\OriPhpstan\Nette\Integration\Latte\Invalidation\LatteInvalidationMatrixCase;
 use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
@@ -252,6 +253,11 @@ LATTE);
 			...($missingPage ? [$missing] : []),
 			"page.latte:6 :: orisai.nette.link.presenterNotFound :: Link destination 'Missing:' names presenter "
 				. "'Missing', but class ScratchMissingPresenter does not exist.",
+			...(ApplicationVersion::atLeast('3.2.0') ? [
+				"page.latte:7 :: orisai.nette.link.invalidDestination :: Link destination ':Target:show#top' holds a '//', a "
+					. 'query or a fragment, which isLinkCurrent() does not parse on nette/application 3.2 and newer: Nette '
+					. 'reads them as a part of the presenter or the action name.',
+			] : []),
 		];
 	}
 
@@ -308,6 +314,7 @@ LATTE);
 <a href="{link Missing:}">missing</a>
 <a href="{link :Target:show 5}">target</a>
 {if isLinkCurrent('Missing:')}current{/if}
+{if isLinkCurrent(':Target:show#top', 5)}current{/if}
 
 LATTE);
 	}

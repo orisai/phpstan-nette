@@ -60,13 +60,20 @@ final class TemplateLinkRule implements Rule
 
 	private bool $enabled;
 
+	private bool $unparsedDestinations;
+
+	/**
+	 * @param bool $unparsedDestinations whether isLinkCurrent() skips the destination's URL parts
+	 */
 	public function __construct(
 		ConfigurationGuard $guard,
 		TemplateRenderers $renderers,
 		LinkReadings $readings,
-		ReflectionProvider $reflectionProvider
+		ReflectionProvider $reflectionProvider,
+		bool $unparsedDestinations
 	)
 	{
+		$this->unparsedDestinations = $unparsedDestinations;
 		$guard->validate();
 		$this->renderers = $renderers;
 		$this->readings = $readings;
@@ -153,13 +160,16 @@ final class TemplateLinkRule implements Rule
 			$readers[''] = [LinkContext::PRESENTER, null];
 		}
 
+		$test = in_array($helper, self::TESTS, true);
+
 		return $this->readings->judge(
 			$node,
 			array_values($readers),
 			$destinations,
 			LinkArgumentReader::component($arguments, $scope),
-			in_array($helper, self::TESTS, true),
+			$test,
 			$scope,
+			$test && $this->unparsedDestinations ? 'isLinkCurrent' : null,
 		);
 	}
 

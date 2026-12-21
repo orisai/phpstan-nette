@@ -6,5 +6,6 @@ services:
 			guard: @orisai.nette.configurationGuard
 			renderers: @latteComponentRenderers
 			readings: @orisai.nette.link.readings
+			unparsedDestinations: OriPhpstan\Nette\Link\ApplicationVersion::atLeast('3.2.0')
 		tags:
 			- phpstan.rules.rule

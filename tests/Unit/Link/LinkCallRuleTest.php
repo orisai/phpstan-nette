@@ -57,6 +57,9 @@ final class LinkCallRuleTest extends RuleTestCase
 
 	private const ABSOLUTE = "State the destination absolutely (':Module:Presenter:action') to check it.";
 
+	private const UNPARSED = 'The request then names an action or a presenter that does not exist; pass the parameters as '
+		. 'arguments.';
+
 	private const LOSSLESS = 'nette/application converts a value only without loss: \'5\' to int, not \'05\' or \'1.5\'.';
 
 	private string $loader = self::FIXTURES . '/container-loader.php';
@@ -361,6 +364,28 @@ final class LinkCallRuleTest extends RuleTestCase
 				self::UNDECLARED,
 			],
 		]);
+	}
+
+	public function testURLPartsOfADestinationForwardAndIsLinkCurrentDoNotParseAreReported(): void
+	{
+		$show = self::SHOW;
+		$type = "Link destination 'Target:show': parameter \$id of $show expects int, string given, "
+			. 'which nette/application does not convert.';
+		$this->analyse([self::FIXTURES . '/UnparsedPresenter.php'], ApplicationVersion::atLeast('3.2.0') ? [
+			[self::unparsed('Target:show?id=1', 'forward'), 12, self::UNPARSED],
+			[self::unparsed('Target:show#top', 'isLinkCurrent'), 17, self::UNPARSED],
+			[self::unparsed('//Target:show', 'isLinkCurrent'), 18, self::UNPARSED],
+			[$type, 24, self::POSSIBLY],
+			[self::unparsed('Target:show#top', 'forward'), 24, '• ' . self::POSSIBLY . "\n• " . self::UNPARSED],
+		] : [
+			[$type, 24],
+		]);
+	}
+
+	private static function unparsed(string $destination, string $method): string
+	{
+		return "Link destination '$destination' holds a '//', a query or a fragment, which $method() does not parse on "
+			. 'nette/application 3.2 and newer: Nette reads them as a part of the presenter or the action name.';
 	}
 
 	public function testTheReadsOfTheClassesTheTargetPassesItselfToAreItsReads(): void

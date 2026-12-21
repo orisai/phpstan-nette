@@ -24,7 +24,7 @@ module of the linking presenter.
 | What is reported | Identifier | Notes |
 |---|---|---|
 | A destination not built from constant strings, in PHP or in a template | `orisai.nette.link.dynamicDestination` | the link is not checked; ignore the identifier where it is intended |
-| A destination nette/application refuses to parse | `orisai.nette.link.invalidDestination` | |
+| A destination nette/application refuses to parse | `orisai.nette.link.invalidDestination` | also a `//`, a query or a fragment in a destination of `forward()`, `isLinkCurrent()` or `{ifCurrent}` on nette/application 3.2 and newer, which reads them as a part of the action or presenter name |
 | A component other than a presenter linking a presenter (`':Front:'`) | `orisai.nette.link.componentLinksPresenter` | link it through `$this->getPresenter()` or `{plink}` |
 | A presenter name the mapping gives no presenter class for | `orisai.nette.link.presenterNotFound` | a missing, abstract class or one that is no presenter |
 | An `@alias` the presenter factory does not define | `orisai.nette.link.aliasNotFound` | |

@@ -40,6 +40,7 @@ final class LinkReadings
 	 * @param list<string> $destinations
 	 * @param bool $test whether the call only compares the destination with the current request
 	 * @param Scope&DependencyTracker $scope
+	 * @param string|null $unparsed the method taking the destination, where it does not parse its URL parts
 	 * @return list<IdentifierRuleError>
 	 */
 	public function judge(
@@ -48,7 +49,8 @@ final class LinkReadings
 		array $destinations,
 		LinkArguments $arguments,
 		bool $test,
-		Scope $scope
+		Scope $scope,
+		?string $unparsed = null
 	): array
 	{
 		$mappings = $this->mappings->get() ?? [null];
@@ -62,7 +64,17 @@ final class LinkReadings
 		foreach ($destinations as $destination) {
 			foreach ($readers as [$context, $class]) {
 				foreach ($mappings as $mapping) {
-					$judged = $this->judge->judge($context, $class, $destination, $arguments, $mapping, $test, $scope);
+					$judged = $this->judge->judge(
+						$context,
+						$class,
+						$destination,
+						$arguments,
+						$mapping,
+						$test,
+						$scope,
+						false,
+						$unparsed,
+					);
 					$readingsOf = [[$judged, null, $class === null ? '' : $class->getName()]];
 					if (
 						$judged instanceof UnjudgedReading
@@ -87,6 +99,7 @@ final class LinkReadings
 										$test,
 										$scope,
 										true,
+										$unparsed,
 									),
 									$assumption,
 									$runtimeClass->getName(),

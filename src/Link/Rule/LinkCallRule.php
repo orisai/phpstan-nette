@@ -22,8 +22,6 @@ use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\ObjectType;
 use function count;
-use function in_array;
-use function preg_match;
 use function sprintf;
 
 /**
@@ -49,7 +47,7 @@ final class LinkCallRule implements MultipleNodeTypesRule
 	private const NAMED_POSITIONS = ['destination' => 0, 'dest' => 0, 'args' => 1, 'params' => 1];
 
 	/** The methods passing the destination to the link generator unparsed (nette/application 3.2 and newer). */
-	private const UNPARSED = ['forward', 'islinkcurrent'];
+	private const UNPARSED = ['forward' => 'forward', 'islinkcurrent' => 'isLinkCurrent'];
 
 	private LinkReadings $readings;
 
@@ -149,21 +147,19 @@ final class LinkCallRule implements MultipleNodeTypesRule
 			return [self::dynamic($node, $method)];
 		}
 
-		foreach ($destinations as $destination) {
-			if (
-				$this->unparsedDestinations
-				&& in_array($method, self::UNPARSED, true)
-				&& preg_match('~^//|[?#]~', $destination) === 1
-			) {
-				return [];
-			}
-		}
-
 		$linkArguments = $context === LinkContext::GENERATOR
 			? LinkArgumentReader::generator($arguments, $scope)
 			: LinkArgumentReader::component($arguments, $scope);
 
-		return $this->readings->judge($node, $readers, $destinations, $linkArguments, self::METHODS[$method], $scope);
+		return $this->readings->judge(
+			$node,
+			$readers,
+			$destinations,
+			$linkArguments,
+			self::METHODS[$method],
+			$scope,
+			$this->unparsedDestinations && isset(self::UNPARSED[$method]) ? self::UNPARSED[$method] : null,
+		);
 	}
 
 	private static function dynamic(Node $node, string $method): IdentifierRuleError

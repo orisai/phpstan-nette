@@ -31,6 +31,7 @@ use function count;
 use function implode;
 use function in_array;
 use function ksort;
+use function preg_match;
 use function sprintf;
 use function strpos;
 use function strrpos;
@@ -92,6 +93,8 @@ final class LinkJudge
 	 * @param bool $test whether the link is only compared with the current request (isLinkCurrent())
 	 * @param Scope&DependencyTracker $scope
 	 * @param bool $exact whether the linking class is the class of the object (runtimeClasses())
+	 * @param string|null $unparsed the method taking the destination, where it hands it to the link generator without
+	 *                              its URL parts (forward() and isLinkCurrent() on nette/application 3.2 and newer)
 	 * @return list<LinkFinding>|UnjudgedReading|null null where this reading cannot be judged and the user cannot let it
 	 */
 	public function judge(
@@ -102,9 +105,23 @@ final class LinkJudge
 		?PresenterMapping $mapping,
 		bool $test,
 		Scope $scope,
-		bool $exact = false
+		bool $exact = false,
+		?string $unparsed = null
 	)
 	{
+		if ($unparsed !== null && preg_match('~^//|[?#]~', $destination) === 1) {
+			return [new LinkFinding(
+				LinkFinding::INVALID_DESTINATION,
+				sprintf(
+					'Link destination \'%s\' holds a \'//\', a query or a fragment, which %s() does not parse on '
+						. 'nette/application 3.2 and newer: Nette reads them as a part of the presenter or the action name.',
+					$destination,
+					$unparsed,
+				),
+				'The request then names an action or a presenter that does not exist; pass the parameters as arguments.',
+			)];
+		}
+
 		$parsed = $this->grammar->parse($destination, $context);
 		if ($parsed instanceof DestinationProblem) {
 			return [$this->problem($parsed, $linking)];

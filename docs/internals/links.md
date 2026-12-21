@@ -74,8 +74,11 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
 - A `mixed` argument is judged as PHPStan's `RuleLevelHelper` judges one: an explicit `mixed` only with
   `checkExplicitMixed`, an implicit one only with `checkImplicitMixed`, a union member as well as a whole argument.
   A benevolent union (an array key of no stated type) fits by its best member without `checkBenevolentUnionTypes`.
-- `forward()` and `isLinkCurrent()` on 3.2 and newer hand the destination to the link generator without the URL
-  parts: a destination with `//`, `?` or `#` is not judged there.
+- `forward()` and `isLinkCurrent()` (`{ifCurrent}` too) on 3.2 and newer hand the destination to the link generator
+  without parsing its URL parts: Nette splits a destination with `//`, `?` or `#` at its last `:` and reads the rest as
+  the action (`'show?id=1'`, which the forwarded request refuses as no valid action name and `isLinkCurrent()` never
+  matches) or the presenter name (`'//Front'`, an `InvalidLinkException`). Such a destination is `invalidDestination`,
+  judged no further.
 
 ## The page of an action
 
