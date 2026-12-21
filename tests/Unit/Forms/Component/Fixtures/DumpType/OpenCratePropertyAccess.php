@@ -13,7 +13,7 @@ final class OpenCratePropertyAccess extends Control
 	{
 		$form = new OpaqueLeafForm();
 		$form->addText('known');
-		$form->addOpaque('opaque'); // an add the old engine cannot follow and the trace reads
+		$form->addOpaque('opaque'); // an add of a control with no known value type
 
 		return $form;
 	}

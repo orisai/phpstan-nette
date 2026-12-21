@@ -11,10 +11,9 @@ class PropertyFormExternalWriterHeldForm extends Form
 }
 
 /**
- * The row that protects the whole design: an unrelated class really does add a control to this
- * form from outside, through the public property. The per-class fold cannot see that body, so the
- * shape must keep its open tail — a closed shape here would answer "this field does not exist"
- * about 'outside', which exists.
+ * An unrelated class adds a control to this form from outside, through the public property. Code
+ * outside the class may write a public property, so the shape keeps its open tail — a closed shape
+ * here would answer "this field does not exist" about 'outside', which exists.
  */
 final class PropertyFormExternalWriterTarget
 {

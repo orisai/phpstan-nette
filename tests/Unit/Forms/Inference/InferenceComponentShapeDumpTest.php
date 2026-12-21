@@ -105,7 +105,7 @@ final class InferenceComponentShapeDumpTest extends BaseTestCase
 	}
 
 	/**
-	 * A chain terminal the walk cannot follow falls back to the declared return class and stays open, never closed and
+	 * A chain terminal the trace cannot follow falls back to the declared return class and stays open, never closed and
 	 * empty.
 	 */
 	public function testOpaqueBuilderChainFallsBackToDeclaredReturnTypeAndOpens(): void

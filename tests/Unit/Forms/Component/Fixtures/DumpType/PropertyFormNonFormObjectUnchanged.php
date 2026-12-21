@@ -20,7 +20,7 @@ final class PropertyFormNonFormService
  * FormControlGetValueTypeResolver fires on EVERY no-arg getValue() call in the analysed universe,
  * with no receiver-type gate of its own, and hands the offset's parent — here a plain array
  * property — to the shape resolver. Ungated, every such property would pay a full enumerate-and-
- * locate sweep of its class's methods before the fold could report a miss.
+ * locate sweep of its class's methods before a miss could be reported.
  */
 final class PropertyFormNonFormObjectUnchanged
 {

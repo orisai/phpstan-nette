@@ -8,12 +8,11 @@ use function PHPStan\Testing\assertType;
 /**
  * A submit button added inside a replicator's ITEM FACTORY - a child of every row, held by the row
  * shape's componentTypes and by no shaped channel - reached on the ContainerModel walk channel, the
- * one a .latte uses. This file builds no form of its own, so FormFileIndex::hasAnyTrackedForm() is
- * false for it and FormAccessExpressionTypeResolver never answers.
+ * one a .latte uses.
  *
  * The path lands in FormReplicatorType::pathType()'s row descent, which asks
- * FormShapeProjector::offsetPath() for the remainder - the leaf that could see only the three
- * shaped channels until childType() existed, and answered the row shape's mixed here.
+ * FormShapeProjector::offsetPath() for the remainder, whose leaf reads componentTypes through
+ * childType().
  */
 final class G12ReplicatorRowSubmitWalkType
 {

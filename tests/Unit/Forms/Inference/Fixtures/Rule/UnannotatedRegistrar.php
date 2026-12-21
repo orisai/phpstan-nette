@@ -84,8 +84,8 @@ final class UnannotatedRegistrar extends RawForm
 	}
 
 	/**
-	 * One component, but under a name the declaration composes rather than receives — the walk reads
-	 * nothing off the parameter, and neither would a tag.
+	 * One component, but under a name the declaration composes rather than receives — no name is read
+	 * off the parameter, and neither would a tag read one.
 	 */
 	public function addPrefixed(string $prefix): TextInput
 	{

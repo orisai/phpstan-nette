@@ -13,8 +13,8 @@ use function PHPStan\Testing\assertType;
  * ComponentModel\ArrayAccess::offsetGet() delegates straight to it, so $form['a-b'], $form['a']['b'],
  * getComponent('a-b') and getComponent('a')->getComponent('b') are indistinguishable at runtime.
  *
- * This is the FormAccessExpressionTypeResolver channel (the form is built in this file, so
- * FormFileIndex::hasAnyTrackedForm() is true for it); G10ReplicatorOwnChildWalkType pins the same
+ * This is the FormAccessExpressionTypeResolver channel (every read is rooted at a local holding a
+ * form); G10ReplicatorOwnChildWalkType pins the same
  * equivalence on the ContainerModel walk channel a .latte uses.
  */
 final class G11ComponentPathEquivalenceType

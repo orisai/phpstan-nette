@@ -52,12 +52,8 @@ final class ConstructedLocalFactory
 }
 
 /**
- * A form assembled by its OWN constructor, held the two ways a caller can hold it: a factory's
- * `return new X()` and a plain local. The answer is a property of the class, not of the caller's
- * spelling.
- *
- * A constructor the trace reads gives the controls exactly; one it does not read leaves the shape
- * OPEN. An empty CLOSED shape, which says the form has no controls at all, must not appear.
+ * A form assembled by its OWN constructor, held as a factory's `return new X()` and as a plain local: the answer is
+ * a property of the class, not of the caller's spelling, and never an empty CLOSED shape.
  */
 final class ConstructedLocalReader
 {

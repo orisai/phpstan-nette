@@ -9,12 +9,12 @@ use function PHPStan\Testing\assertType;
 /**
  * A control added with no value slot - addSubmit(), i.e. every submit button - is recorded in the
  * shape's componentTypes and nowhere else, so it is the one child kind FormShapeProjector::offset()
- * cannot see. Until FormShapeProjector::childType() existed, offsetPath()'s leaf asked only
- * offset(), and every access below fell through to the open shape's mixed or the closed shape's
- * *ERROR* instead of naming the button's class.
+ * cannot see. offsetPath()'s leaf asks FormShapeProjector::childType() first, so every access
+ * below names the button's class rather than the open shape's mixed or the closed shape's
+ * *ERROR*.
  *
- * This is the FormAccessExpressionTypeResolver channel (the forms are built in this file, so
- * FormFileIndex::hasAnyTrackedForm() is true for it).
+ * This is the FormAccessExpressionTypeResolver channel (every read is rooted at a local holding a
+ * form).
  */
 final class ComponentTypesOnlyOffset
 {

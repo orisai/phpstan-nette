@@ -286,7 +286,7 @@ final class ExistenceCheck
 	}
 
 	/**
-	 * EC-27: no error — EC-26's chained add with nothing captured: the container the walk cannot follow opens.
+	 * EC-27: no error — EC-26's chained add with nothing captured.
 	 */
 	public function ec27(): void
 	{

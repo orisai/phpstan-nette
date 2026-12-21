@@ -109,76 +109,28 @@
 			"at": 9
 		},
 		{
-			"key": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php:summary-length#b94b9fe9cea5",
-			"rule": "summary-length",
-			"file": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php",
-			"at": 54
-		},
-		{
 			"key": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php:summary-length#8946ca24ae70",
 			"rule": "summary-length",
 			"file": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php",
-			"at": 76
+			"at": 68
 		},
 		{
 			"key": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php:summary-length#c425d7137796",
 			"rule": "summary-length",
 			"file": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php",
-			"at": 126
+			"at": 118
 		},
 		{
 			"key": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php:summary-length#b4642bc7fcb4",
 			"rule": "summary-length",
 			"file": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php",
-			"at": 164
+			"at": 156
 		},
 		{
 			"key": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php:summary-length#07547cb52745",
 			"rule": "summary-length",
 			"file": "tests/Doubles/Forms/MatrixAssert/ConstructedLocal.php",
-			"at": 181
-		},
-		{
-			"key": "tests/Doubles/Forms/MatrixAssert/DeepFactoryMutation.php:comment-above-declaration#d4317292251c",
-			"rule": "comment-above-declaration",
-			"file": "tests/Doubles/Forms/MatrixAssert/DeepFactoryMutation.php",
-			"at": 10
-		},
-		{
-			"key": "tests/Doubles/Forms/MatrixAssert/Nested.php:summary-length#4f5d788a6ba9",
-			"rule": "summary-length",
-			"file": "tests/Doubles/Forms/MatrixAssert/Nested.php",
-			"at": 72
-		},
-		{
-			"key": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php:summary-length#60c1f6f70f15",
-			"rule": "summary-length",
-			"file": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php",
-			"at": 10
-		},
-		{
-			"key": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php:summary-length#428a6a8a24f7",
-			"rule": "summary-length",
-			"file": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php",
-			"at": 73
-		},
-		{
-			"key": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php:summary-length#7c791c4e08d4",
-			"rule": "summary-length",
-			"file": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php",
-			"at": 92
-		},
-		{
-			"key": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php:summary-length#ddd50cc75769",
-			"rule": "summary-length",
-			"file": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php",
-			"at": 168
-		},
-		{
-			"key": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php:summary-length#cc8c9a055f3c",
-			"rule": "summary-length",
-			"file": "tests/Doubles/Forms/MatrixAssert/PulledChildHandle.php",
-			"at": 186
+			"at": 173
 		},
 		{
 			"key": "tests/Doubles/Forms/MatrixAssert/RebindForms.php:comment-above-declaration#ce777eddb9ef",
@@ -187,46 +139,34 @@
 			"at": 10
 		},
 		{
-			"key": "tests/Doubles/Forms/MatrixAssert/Receivers.php:summary-length#52924f209dab",
-			"rule": "summary-length",
-			"file": "tests/Doubles/Forms/MatrixAssert/Receivers.php",
-			"at": 44
-		},
-		{
-			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:summary-length#8113bd969d1b",
-			"rule": "summary-length",
-			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
-			"at": 58
-		},
-		{
 			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:summary-length#d354cb9e0a12",
 			"rule": "summary-length",
 			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
-			"at": 132
+			"at": 115
 		},
 		{
 			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:summary-length#aa51093e5040",
 			"rule": "summary-length",
 			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
-			"at": 165
+			"at": 148
 		},
 		{
 			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:comment-above-declaration#942faa19dfd2",
 			"rule": "comment-above-declaration",
 			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
-			"at": 187
+			"at": 170
 		},
 		{
 			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:summary-length#d0fdba7d9837",
 			"rule": "summary-length",
 			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
-			"at": 202
+			"at": 185
 		},
 		{
 			"key": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php:summary-length#95dfcfc4f0fd",
 			"rule": "summary-length",
 			"file": "tests/Doubles/Forms/MatrixAssert/RegisteringMethodOnTracked.php",
-			"at": 220
+			"at": 203
 		},
 		{
 			"key": "tests/Doubles/Forms/OurRegistrarTrait.php:summary-length#ea8526b35a52",
@@ -319,12 +259,6 @@
 			"at": 7
 		},
 		{
-			"key": "tests/Unit/Forms/Support/UnannotatedRegistrarContainer.php:summary-length#ba9a05cfe5d0",
-			"rule": "summary-length",
-			"file": "tests/Unit/Forms/Support/UnannotatedRegistrarContainer.php",
-			"at": 9
-		},
-		{
 			"key": "tests/Unit/Latte/Bridge/Tracing/DescribesRenderContexts.php:comment-above-declaration#6b2a25dbbdd8",
 			"rule": "comment-above-declaration",
 			"file": "tests/Unit/Latte/Bridge/Tracing/DescribesRenderContexts.php",
@@ -334,7 +268,7 @@
 			"key": "tests/Unit/Tracing/Debug/TraceDumpRuleTest.php:comment-above-declaration#194ecf065402",
 			"rule": "comment-above-declaration",
 			"file": "tests/Unit/Tracing/Debug/TraceDumpRuleTest.php",
-			"at": 33
+			"at": 57
 		}
 	]
 }

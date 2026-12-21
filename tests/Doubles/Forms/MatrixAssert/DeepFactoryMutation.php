@@ -7,9 +7,10 @@ use Nette\Forms\Container;
 use function assert;
 use function OriPhpstan\Nette\Forms\Testing\assertComponent;
 
-// The reader precedes the factories so its rule fires before their store entries exist. The trace
-// of the reading method follows both factories (the property's declared class), so the reads are
-// the classes and the container the factories build.
+/**
+ * Precedes the factories, so its reads are answered before their store entries exist: the trace follows both
+ * factories through the property's declared class.
+ */
 final class DeepFactoryMutationReader
 {
 

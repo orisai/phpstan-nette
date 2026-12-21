@@ -6,11 +6,10 @@ use Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\Support\FmReplicatorOwn
 use function PHPStan\Testing\assertType;
 
 /**
- * The ContainerModel walk channel — the one a .latte uses. This file builds no form of its own, so
- * FormFileIndex::hasAnyTrackedForm() is false for it and FormAccessExpressionTypeResolver (which
- * G9SeparatorPathOwnChildType exercises instead) never answers; every offset below is resolved by
- * ContainerModel::walk() through ComponentModelAccessDynamicReturnTypeExtension, exactly as a
- * template's $control['form'][…] is.
+ * The ContainerModel walk channel — the one a .latte uses; G9SeparatorPathOwnChildType exercises
+ * FormAccessExpressionTypeResolver instead. Every offset below is rooted at a component read, so it
+ * is resolved by ContainerModel::walk() through ComponentModelAccessDynamicReturnTypeExtension,
+ * exactly as a template's $control['form'][…] is.
  */
 final class G10ReplicatorOwnChildWalkType
 {

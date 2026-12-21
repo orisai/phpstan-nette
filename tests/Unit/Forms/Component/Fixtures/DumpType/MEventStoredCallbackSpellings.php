@@ -8,22 +8,12 @@ use Nette\Application\UI\Control;
 use function PHPStan\dumpType;
 
 /**
- * The spellings an event-property store comes in, and which of them the walk can READ.
+ * The spellings an event-property store comes in.
  *
- * Reading one matters because the answer turns on the callable's body: a callable seen to register a
- * component makes the render-time shape unprovable and opens it, while the handler that merely
- * processes submitted values — nearly all of them — leaves it closed, so the absence findings a
- * closed shape exists to produce are kept. processOnly is that control, and its missing name is
- * still PROVEN absent.
- *
- * A callable a captured form reaches is dropped from the walk as well as opening the shape, exactly
- * as a proven-later callable argument's ops are: the store defers them past the factory, so a
- * render-time reader never sees them, and a shape that listed them would be claiming a control that
- * is not attached yet.
- *
- * fromProperty is the residual: a callable read off a property names no body, so the store is
- * invisible and the shape stays closed. Its missing name reads *ERROR* on a control that an
- * onSuccess handler may well attach — the one place this fixture pins a claim that is not earned.
+ * A handler the trace runs is fired after the builder as an arm the path may skip, so what it adds
+ * is possibly present. A handler that only processes submitted values — nearly all of them — adds
+ * nothing: processOnly's missing name is PROVEN absent. A name only a handler the trace does not
+ * run may add (fromCallable, wholeList, fromProperty) reads as the component model's IComponent.
  */
 final class MEventStoredCallbackSpellings extends Control
 {

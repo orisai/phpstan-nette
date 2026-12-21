@@ -10,7 +10,7 @@ use function dirname;
 use function strpos;
 
 /**
- * A subclass overriding a helper the constructor or a factory calls, or of a class calling more than the walk follows,
+ * A subclass overriding a helper the constructor or a factory calls, or of a class calling more than the trace follows,
  * may take a child away; one overriding an unrelated helper, keeping the adds, or naming a private helper may not.
  */
 final class SubclassHelperOverrideSpawnTest extends BaseTestCase

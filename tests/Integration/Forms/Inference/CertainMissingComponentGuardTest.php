@@ -78,7 +78,7 @@ final class CertainMissingComponentGuardTest extends BaseTestCase
 		'Unit/Forms/Component/Fixtures/DumpType/MButtonGetFormInClickHandler.php:35' => self::BUILDER,
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackTimingKeepsFormsSeparate.php:55' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackTimingKeepsFormsSeparate.php:56' => self::COMPONENT_READ,
-		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:146' => self::COMPONENT_READ,
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:136' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MExternalMutationInHandlerValues.php:31' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MHookEarlyReturnKeepsOptional.php:57' => self::COMPONENT_READ,
 		'Unit/Forms/Component/Fixtures/DumpType/MLateStaticFieldName.php:46' => self::COMPONENT_READ,

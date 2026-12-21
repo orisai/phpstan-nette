@@ -7,14 +7,13 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function OriPhpstan\Nette\Forms\Testing\assertComponent;
 
 /**
- * The single largest regression risk of narrowing the registration heuristic, pinned before it was
- * narrowed. Every form below is assembled by a method that is NOT named add*, so what resolves — or
- * degrades — is the walk descending into that method and reading the INNER vendor add* calls. A
- * narrowing that stopped the descent would turn each control into a component the reader is told does
- * not exist, which is a false absence rather than an unresolvable answer.
+ * Every form below is assembled by a method that is NOT named add*, so what resolves — or degrades —
+ * is the trace descending into that method and reading the INNER vendor add* calls. Stopping the
+ * descent would turn each control into a component the reader is told does not exist, which is a
+ * false absence rather than an unresolvable answer.
  *
- * The two shapes an honest answer may take are both here. A build method the walk descends into
- * resolves its controls exactly; one it declines to descend into leaves the shape OPEN, never
+ * The two shapes an honest answer may take are both here. A build method the trace descends into
+ * resolves its controls exactly; one it does not read leaves the shape OPEN, never
  * closed-and-empty. What must never appear is a closed shape missing a control the body registers.
  */
 final class SpecificFormSubclass extends Control

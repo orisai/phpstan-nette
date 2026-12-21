@@ -6,8 +6,8 @@ use Nette\Forms\Controls\TextInput;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\RawForm;
 
 /**
- * Generic adders whose component name arrives as a parameter — the one case the walk cannot resolve
- * from the declaration, and the only case the adds annotation exists for.
+ * Generic adders whose component name arrives as a parameter, tagged with the adds annotation that
+ * names it.
  */
 final class FormAddsForm extends RawForm
 {
@@ -21,7 +21,7 @@ final class FormAddsForm extends RawForm
 	}
 
 	/**
-	 * The name is NOT argument 0. Without the tag the walk reads the label as the component name.
+	 * The name is NOT argument 0, the name an untagged method outside the analysed paths is read by.
 	 *
 	 * @orisai-nette-form-adds $name
 	 */

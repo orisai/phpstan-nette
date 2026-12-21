@@ -3,8 +3,8 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 
 /**
- * The same shape with a protected build method — a subclass could override it, and the walk still has
- * to answer for the body it can see rather than lose the whole form.
+ * The same shape with a protected build method — a subclass could override it, and the trace still
+ * answers for the body it reads rather than lose the whole form.
  */
 class SpecificProtectedBuildForm extends SpecificProjectBaseForm
 {

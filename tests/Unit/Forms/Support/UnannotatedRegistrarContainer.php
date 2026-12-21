@@ -7,9 +7,8 @@ use Nette\Forms\Controls\TextInput;
 use Tests\OriPhpstan\Nette\Doubles\Forms\OurRegistrarTrait;
 
 /**
- * A container standing in for one that ships in a package: the tests below hand the resolver
- * analysed paths this file is not under, so its declarations are foreign and the walk has no body of
- * theirs to read.
+ * A container standing in for one that ships in a package: the tests hand the resolver analysed paths this file is
+ * not under, so the trace has no body of its methods to read.
  */
 final class UnannotatedRegistrarContainer extends Container
 {
@@ -53,7 +52,7 @@ final class UnannotatedRegistrarContainer extends Container
 	}
 
 	/**
-	 * Registers nothing this recognises, so nothing is refuted — the walk's own answer stands.
+	 * Registers nothing this recognises, so nothing is refuted.
 	 */
 	public function addNothing(string $name): void
 	{

@@ -31,7 +31,7 @@ final class ComponentPathAccess
 	}
 
 	// CP-02: Form component 'nope' does not exist. [orisai.nette.component.noSuchComponent] — the un-joined
-	// spelling of CP-01's first hop, which always reported
+	// spelling of CP-01's first hop
 	public function cp02(): void
 	{
 		$form = new AppForm();

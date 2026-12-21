@@ -7,11 +7,8 @@ use Nette\Application\UI\Form;
 use Nette\Forms\Container;
 
 /**
- * The form BUILDER for the walk-channel replicator fixtures, deliberately in its own file: the
- * consumer must contain no form-building code at all, or FormFileIndex::hasAnyTrackedForm() turns
- * true for it and FormAccessExpressionTypeResolver answers the offset first (an
- * ExpressionTypeResolverExtension runs before any dynamic return-type extension), leaving
- * ContainerModel - the channel every .latte actually uses - unexercised.
+ * The form BUILDER for the replicator fixtures that read it through ContainerModel, the channel
+ * every .latte uses.
  */
 final class FmReplicatorOwnChildControl extends Control
 {

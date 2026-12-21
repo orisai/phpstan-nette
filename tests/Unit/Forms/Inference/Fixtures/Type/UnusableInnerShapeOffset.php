@@ -16,7 +16,7 @@ use function PHPStan\Testing\assertType;
  * `array<int, FormContainer{}>` depending on whether the enclosing file happens to build a
  * form.
  *
- * An empty shape claims "this component owns nothing". That is a PROOF when the walk saw the whole
+ * An empty shape claims "this component owns nothing". That is a PROOF when the trace saw the whole
  * construction and a fabrication when it did not, which is why the predicate is empty AND open rather
  * than empty alone - closedEmptyContainerKeepsItsShape() below is the half that must survive.
  */
@@ -67,7 +67,7 @@ final class UnusableInnerShapeOffset
 	}
 
 	/**
-	 * A replicator whose rows the walk CAN read is untouched by the gate.
+	 * A replicator whose rows the trace CAN read is untouched by the gate.
 	 */
 	public function resolvableReplicatorStillCarriesItsRows(): void
 	{

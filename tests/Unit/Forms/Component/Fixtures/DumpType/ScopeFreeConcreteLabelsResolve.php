@@ -9,19 +9,13 @@ use Nette\Application\UI\Form;
 use function PHPStan\dumpType;
 
 /**
- * A bare handler-param form variable is narrowed to the class the form is actually registered with,
- * so the corpus-typical BASE `Form $form` signature (onOk) now renders every family concrete at both
- * the handler-param and the same-file class-component vantage — the walk that reflects the builder's
- * add* returns reflects them on the constructed AppForm, not on the declared base Form, and
- * the shared summaries the base-declared handler would otherwise coarsen recover transitively. A
- * DERIVED `AppForm $form` signature (onOkDerived) is the control: it already rendered concrete
- * from its declared type and is unchanged (equal type, not narrowed). A base Nette form's container
- * stays base — the narrowing only fires for a strict subtype, so the sound boundary holds.
+ * A handler declaring the BASE `Form $form` (onOk) is given the class the form is registered with,
+ * so every child is the class the constructed AppForm's add* methods return, as for a handler
+ * declaring `AppForm $form` (onOkDerived). A base Nette form's container stays base: the narrowing
+ * applies to a strict subtype only.
  *
- * The two class-component vantages render the whole shape rather than the bare class: a form-level
- * access carries its FormShapeType now, which is what puts the form's own fields on the receiver a
- * template reads. A handler PARAM is a different question and still renders bare — its narrowing is
- * to the registered CLASS, not to a shape.
+ * A component read (`$this['form']`) carries the form's shape; a handler parameter is narrowed to
+ * the registered CLASS, not to a shape.
  */
 final class ScopeFreeConcreteLabelsResolve extends Control
 {

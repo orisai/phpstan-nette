@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Invalidation;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
 /**
- * Group H: a base-class builder calls an abstract hook the consumer's parent overrides; only the walk recording the
+ * Group H: a base-class builder calls an abstract hook the consumer's parent overrides; only the trace recording the
  * override's file re-analyses the consumer.
  */
 final class HookOverrideInvalidationTest extends FormsInvalidationMatrixCase

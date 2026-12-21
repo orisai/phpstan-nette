@@ -8,18 +8,11 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function PHPStan\dumpType;
 
 /**
- * The ways following a call can fail all land on the same, safe answer in the old engine: the shape
- * stays OPEN. The trace follows the tweaker and the removing callees: the removed control is
- * possibly present where the two answers contradict (their join, opened).
+ * Calls a builder hands its form to, each followed by the trace:
  *
- * - $this->tweaker: a receiver that is not $this cannot be typed without the live scope, and a
- *   scope-dependent answer would poison a cache shared between consumers.
- * - openHelper(): read in full, but incomplete itself — its reasons come across to the caller.
- * - removes()/unsets()/disables(): read in full, contribution empty, and yet NOT "adds nothing".
- *   Each takes a component away from the form it was handed, which the additive contribution the
- *   caller folds in cannot express, so closing over one would keep claiming a control that is gone.
- *   These are the cases that make the empty contribution accepted elsewhere a proof rather than a
- *   guess: emptiness alone is not the licence, an unsubtracted readable body is.
+ * - $this->tweaker: a receiver that is not $this, whose add is in the shape.
+ * - openHelper(): adds a control and calls a method the form does not declare, which opens the shape.
+ * - removes()/unsets()/disables(): take the control away from the values.
  */
 final class MUnfollowableCalleeKeepsShapeOpen extends Control
 {
@@ -79,7 +72,7 @@ final class MUnfollowableCalleeKeepsShapeOpen extends Control
 	private function openHelper(AppForm $form): void
 	{
 		$form->addText('fromHelper');
-		$form->magicExtensionThing(); // @phpstan-ignore method.notFound (a call the walk cannot follow)
+		$form->magicExtensionThing(); // @phpstan-ignore method.notFound (a method the form does not declare)
 	}
 
 	private function removes(AppForm $form): void

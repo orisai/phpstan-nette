@@ -56,7 +56,7 @@ final class ConditionalRenderer
 	}
 
 	/**
-	 * Attaches a control the walk cannot name: the handed container keeps an unknown of its own, the root stays closed.
+	 * Attaches a control the trace cannot name: the handed container keeps an unknown of its own, the root stays closed.
 	 */
 	private function fill(Container $container): void
 	{

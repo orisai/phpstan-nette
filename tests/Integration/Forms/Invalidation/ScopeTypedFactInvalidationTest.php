@@ -5,7 +5,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Invalidation;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
 /**
- * Group G: facts the walk asks the scope to type, read off declarations in other files; the recorded dependency
+ * Group G: facts the trace asks the scope to type, read off declarations in other files; the recorded dependency
  * re-analyses the consumer and makes the stored shape stale.
  */
 final class ScopeTypedFactInvalidationTest extends FormsInvalidationMatrixCase

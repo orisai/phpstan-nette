@@ -70,13 +70,8 @@ final class Nested
 	}
 
 	/**
-	 * The item factory is a variable rather than an inline closure, and the trace does not enumerate
-	 * the ROW from it - which is why the row is OPEN here and closed in x03. Closed-and-empty would be a
-	 * positive claim that the replicator's items have no fields, and $form['d'][0]['anything'] then
-	 * read as a non-existent component on correct code (InferenceExistenceCheckRuleTest's EC-30
-	 * pins the false positive itself). That this fixture's own factory happens to add nothing is
-	 * something only a reader of the fixture knows; the analyzer never opens the variable. The open row is of
-	 * the class the replicator's createContainer() declares, as Kdyby creates every row.
+	 * An item factory held in a variable, from which the trace does not enumerate the ROW (closed in x03): the row is
+	 * OPEN, never closed and empty, of the class the replicator's createContainer() declares.
 	 */
 	public function x05(): void
 	{

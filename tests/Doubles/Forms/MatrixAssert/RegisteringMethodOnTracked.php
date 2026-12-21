@@ -56,17 +56,8 @@ class RegisteringMethodFactoryForm extends Form
 }
 
 /**
- * A build method called ON the tracked form — `$form->buildEverything()`, declared on the form and
- * registering into `$this`. What it registers is in the shape, as for the same builder handed the
- * form as an ARGUMENT or called from the form's own constructor.
- *
- * A call that registers nothing — a setter, an accessor, a vendor method that only reads the
- * component tree — leaves the shape closed, which is what the closed assertions below are for.
- *
- * `Container::getComponent()` creates and attaches inside an `if`, and is the very read the absence
- * rule judges: an already-attached name skips the block, and a receiver declaring no
- * `createComponent<Ucname>` reaches a null component and adds nothing, so a correct
- * `$form->getComponent('nope')` report stays certain.
+ * Methods called ON the tracked form: what one registers on `$this` is in the shape; a call registering nothing,
+ * `getComponent()` of an attached name or of one no `createComponent<Ucname>()` creates included, keeps it closed.
  */
 final class RegisteringMethodOnTracked
 {

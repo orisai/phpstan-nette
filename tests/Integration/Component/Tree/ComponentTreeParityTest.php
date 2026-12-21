@@ -44,13 +44,13 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Doubles/Component/Tracing/NamedChildrenFixture.php:28:held' => 'Nette\\Application\\UI\\Control ->  maybe',
 		// A field a callback stored on an event adds: the Forms trace runs the callback and types the field, the tree knows
 		// it only as possibly there (also below).
-		'Unit/Forms/Component/Fixtures/DumpType/MCallbackDeferredStoredStaysUnknown.php:52:form-deferred' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpType/MCallbackDeferredStoredStaysUnknown.php:51:form-deferred' => 'TextInput ->  maybe',
 		// A field a callback stored on an event adds: the Forms trace runs the callback and types the field, the tree knows
 		// it only as possibly there.
-		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:137:literalParam-viaParam' => 'TextInput ->  maybe',
-		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:139:captured-viaCapture' => 'TextInput ->  maybe',
-		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:141:arrayCallable-viaHandler' => 'TextInput ->  maybe',
-		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:144:onControl-viaButton' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:127:literalParam-viaParam' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:129:captured-viaCapture' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:131:arrayCallable-viaHandler' => 'TextInput ->  maybe',
+		'Unit/Forms/Component/Fixtures/DumpType/MEventStoredCallbackSpellings.php:134:onControl-viaButton' => 'TextInput ->  maybe',
 		// A child an `@orisai-nette-form-adds` tag names the class of: the Forms trace takes the tag's class, the tree the class the
 		// tagged body creates.
 		'Unit/Forms/Component/Fixtures/DumpType/MFormAddsTagKeepsBodyModifiers.php:90:form-note' => 'TextArea -> TextInput happens',

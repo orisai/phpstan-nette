@@ -273,7 +273,7 @@ final class LatteFormsRuleTest extends FormShapeTestCase
 	}
 
 	/**
-	 * An open shape lists a name set the walk could not finish, so a name it lacks is possibly missing, never
+	 * An open shape lists a name set the trace could not finish, so a name it lacks is possibly missing, never
 	 * certainly.
 	 */
 	public function testAnOpenRendererAloneReportsPossiblyOnly(): void

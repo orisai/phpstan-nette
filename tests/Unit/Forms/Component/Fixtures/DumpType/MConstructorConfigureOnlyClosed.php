@@ -8,13 +8,10 @@ use Nette\Forms\Controls\TextInput;
 use function PHPStan\dumpType;
 
 /**
- * A constructor whose only unrecognised statement is a call to a same-class *private* helper
- * with a provably inert body (the ArticleForm production pattern: `parent::__construct();
- * $this->configureRender();` where configureRender only touches the renderer) does not open
- * the shape. Contrasted against a same-shaped private helper that DOES add a control or write
- * `$this[...]` and a protected helper with an otherwise-inert body: the old engine opens both
- * (field extraction is not attempted through indirection, dispatch is overridable), the trace
- * reads the helper on the exact class constructed.
+ * Constructors calling a same-class helper: a private one that only touches the renderer, private
+ * ones that add a control or write `$this[...]`, and a protected one that only touches the
+ * renderer. The trace reads each helper on the exact class constructed, so the shape holds what
+ * the helper adds and nothing else.
  */
 class ConfigureOnlyForm_MConstructorConfigureOnly extends RawForm
 {
@@ -111,10 +108,8 @@ final class MConstructorConfigureOnlyClosed extends Control
 }
 
 /**
- * Mirrors the real `FormFactory::createForNonApp()` residue: a remote factory returns a
- * configure-only-ctor'd form, and the caller adds its own fields directly afterward. Closing
- * the constructor lets the sole-rebind compensation trust the factory's (now empty) origin
- * shape and merge in the fields added here, instead of falling back to the fully open marker.
+ * A factory returns a form whose constructor only configures it, and the caller adds its own
+ * field afterwards: the shape is that field alone.
  */
 final class MConstructorConfigureOnlyRebindClosed extends Control
 {
@@ -192,10 +187,9 @@ final class MConstructorProtectedHelperStaysOpen extends Control
 }
 
 /**
- * The deny-by-default pins: an inherited (parent-declared) helper whose body adds a control
- * must not be trusted by name alone — the predicate cannot see through inherited dispatch, so
- * the shape stays open; and `new X($this)` hands the form under construction to a foreign
- * constructor (an unmodeled sink) in both the bare-expression and local-assignment spellings.
+ * An inherited (parent-declared) helper whose body adds a control, and `new X($this)` handing the
+ * form under construction to another class's constructor, as a bare expression and assigned to a
+ * local: the trace follows each, so the shape holds what they add.
  */
 class InheritedBuilderBase_MConstructorConfigureOnly extends RawForm
 {

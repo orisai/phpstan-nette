@@ -6,8 +6,8 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 
 /**
  * A form held in a PUBLIC property: the shape lists 'known' and carries
- * UnknownReason::PROPERTY_WRITE_UNMODELLED, because a write from outside this class is exactly what
- * the per-class fold cannot enumerate. 'addedFromOutside' is such a write — legal, real code — so
+ * UnknownReason::PROPERTY_WRITE_UNMODELLED, because code outside this class may write a public
+ * property. 'addedFromOutside' stands for such a write — legal, real code — so
  * the open shape is a statement that fields were LOST, not that the accessed name is wrong.
  * Reporting it would be a false "may not exist" on correct code.
  */

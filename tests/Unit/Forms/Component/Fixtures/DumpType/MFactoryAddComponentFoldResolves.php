@@ -9,9 +9,8 @@ use function PHPStan\dumpType;
 
 /**
  * A factory method folds components onto the form in a `foreach` over a literal name array
- * (`$form->addComponent(new X(), $name)`). The old engine's factory twin resolves the folded
- * components through the form's open tail (IComponent); the trace of the reading method follows the
- * factory and unrolls the loop, so each folded component is its class.
+ * (`$form->addComponent(new X(), $name)`). The trace of the reading method follows the factory and
+ * unrolls the loop, so each folded component is its class.
  */
 class AddComponentFoldFactory_MFactoryAddComponentFold
 {

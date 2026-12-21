@@ -8,9 +8,8 @@ use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
 use function OriPhpstan\Nette\Forms\Testing\assertComponent;
 
 /**
- * A child pulled out of the tracked form into a local — `$probe = $form['a']`, or the
- * `$form->getComponent('a')` spelling of the same runtime lookup. The local holds the tree's child:
- * modifying it adds no name to the form, an add through `$probe->getForm()` does.
+ * A child pulled out of the tracked form into a local (`$probe = $form['a']`, `$form->getComponent('a')`): modifying
+ * it adds no name to the form, an add through `$probe->getForm()` does.
  */
 final class PulledChildHandle
 {

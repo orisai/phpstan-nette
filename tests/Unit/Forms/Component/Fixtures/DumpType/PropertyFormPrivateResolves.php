@@ -12,7 +12,7 @@ class PropertyFormPrivateHeldForm extends Form
 
 /**
  * A form held in a PRIVATE property, built and configured in the constructor: every write to it
- * lives in a body of this class, all of which the per-class fold reads, so the shape may close.
+ * lives in a body of this class, all of which the trace reads, so the shape may close.
  * The offset rows prove the chain walk descends from the property's own shape exactly as it does
  * from a component slot.
  */
