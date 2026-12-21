@@ -104,16 +104,22 @@ final class LinkCallRule implements MultipleNodeTypesRule
 			}
 
 			$context = LinkContext::GENERATOR;
-			$linking = [null];
+			$readers = [[LinkContext::GENERATOR, null]];
 		} elseif ((new ObjectType(Component::class))->isSuperTypeOf($receiver)->yes()) {
-			$presenter = (new ObjectType(Presenter::class))->isSuperTypeOf($receiver);
-			if ($presenter->maybe()) {
-				return [];
+			$context = LinkContext::COMPONENT;
+			$readers = [];
+			foreach ($receiver->getObjectClassReflections() as $class) {
+				if ($class->is(Presenter::class)) {
+					$readers[] = [LinkContext::PRESENTER, $class];
+				} elseif ((new ObjectType($class->getName()))->isSuperTypeOf(new ObjectType(Presenter::class))->yes()) {
+					$readers[] = [LinkContext::PRESENTER, $class];
+					$readers[] = [LinkContext::COMPONENT, $class];
+				} else {
+					$readers[] = [LinkContext::COMPONENT, $class];
+				}
 			}
 
-			$context = $presenter->yes() ? LinkContext::PRESENTER : LinkContext::COMPONENT;
-			$linking = $receiver->getObjectClassReflections();
-			if ($linking === []) {
+			if ($readers === []) {
 				return []; // @codeCoverageIgnore a component type names its classes
 			}
 		} else {
@@ -123,6 +129,10 @@ final class LinkCallRule implements MultipleNodeTypesRule
 		$arguments = self::callArguments($node->getArgs());
 		if ($arguments === null || $arguments === []) {
 			return [];
+		}
+
+		if ($arguments[0]->unpack) {
+			return [self::dynamic($node, $method)];
 		}
 
 		$destinationType = $scope->getType($arguments[0]->value);
@@ -136,7 +146,7 @@ final class LinkCallRule implements MultipleNodeTypesRule
 		}
 
 		if ($destinations === []) {
-			return $destinationType->isString()->yes() ? [self::dynamic($node, $method)] : [];
+			return [self::dynamic($node, $method)];
 		}
 
 		foreach ($destinations as $destination) {
@@ -152,11 +162,6 @@ final class LinkCallRule implements MultipleNodeTypesRule
 		$linkArguments = $context === LinkContext::GENERATOR
 			? LinkArgumentReader::generator($arguments, $scope)
 			: LinkArgumentReader::component($arguments, $scope);
-
-		$readers = [];
-		foreach ($linking as $class) {
-			$readers[] = [$context, $class];
-		}
 
 		return $this->readings->judge($node, $readers, $destinations, $linkArguments, self::METHODS[$method], $scope);
 	}
@@ -213,7 +218,7 @@ final class LinkCallRule implements MultipleNodeTypesRule
 			$ordered[] = $named[1];
 		}
 
-		return $ordered !== [] && $ordered[0]->unpack ? null : $ordered;
+		return $ordered;
 	}
 
 }

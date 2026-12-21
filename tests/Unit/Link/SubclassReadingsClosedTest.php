@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Link;
 
+use Nette\Application\UI\Presenter;
+
 final class SubclassReadingsClosedTest extends SubclassReadingsCase
 {
 
@@ -25,6 +27,14 @@ final class SubclassReadingsClosedTest extends SubclassReadingsCase
 			. self::NS . 'FrontPresenter.';
 		$this->analyse([self::FIXTURES . '/FrontPresenter.php'], [
 			[self::signalNotFound('remove', 'FrontPresenter'), 14, '• ' . self::POSSIBLY . "\n• " . $tip],
+		]);
+	}
+
+	public function testALinkOfAPresenterOutsideTheProjectIsReportedAsNotChecked(): void
+	{
+		$this->analyse([self::FIXTURES . '/MenuControl.php'], [
+			[self::opaque('Sign:in', Presenter::class), 12, self::absolute(self::outsideTip())],
+			[self::signPresenterNotFound(':Sub:Sign:in'), 13],
 		]);
 	}
 

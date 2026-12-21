@@ -1,0 +1,7 @@
+parameters:
+	projectType: closed
+	paths:
+		- Fixtures/Doubled
+
+includes:
+	- ../../Fixtures/Link/phpstan-test.neon

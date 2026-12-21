@@ -2,6 +2,8 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Link;
 
+use Nette\Application\UI\Component;
+use Nette\Application\UI\Control;
 use OriPhpstan\Nette\Link\ApplicationVersion;
 use OriPhpstan\Nette\Link\Destination\DestinationGrammar;
 use OriPhpstan\Nette\Link\LinkJudge;
@@ -24,6 +26,7 @@ use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ReadingControl;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\SourcePresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\TargetPresenter;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\Unmapped\LostPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\WidgetPresenter;
 use function sprintf;
 
@@ -44,6 +47,14 @@ final class LinkCallRuleTest extends RuleTestCase
 	private const POSSIBLY = 'Not every destination, linking class or container the link may have reads it so.';
 
 	private const SHOW = TargetPresenter::class . '::actionShow()';
+
+	private const DYNAMIC = 'A destination passed in or read from a structure is not followed yet.';
+
+	private const INNER = "Link destination 'inner:deep' names a signal of subcomponent 'inner': the link is not checked.";
+
+	private const INNER_TIP = "Make the link through the subcomponent, \$this['inner']->link('deep!'), to check it.";
+
+	private const ABSOLUTE = "State the destination absolutely (':Module:Presenter:action') to check it.";
 
 	private const LOSSLESS = 'nette/application converts a value only without loss: \'5\' to int, not \'05\' or \'1.5\'.';
 
@@ -124,7 +135,7 @@ final class LinkCallRuleTest extends RuleTestCase
 			[
 				'The destination of link() is not a constant string: the link is not checked.',
 				31,
-				'A destination passed in or read from a structure is not followed yet.',
+				self::DYNAMIC,
 			],
 			["Link destination ':probe:x!' names a component with an empty name.", 32],
 		];
@@ -177,6 +188,7 @@ final class LinkCallRuleTest extends RuleTestCase
 				20,
 			],
 			["Link destination 'nope' names signal 'nope', but $control has no public method handleNope().", 21],
+			[self::INNER, 22, self::INNER_TIP],
 			["Link destination 'this' passes positional arguments, which 'this!' does not take.", 23],
 			["Link destination 'toggle' passes parameter 'other', which $control::handleToggle() does not declare.", 24, self::UNDECLARED],
 		]);
@@ -210,8 +222,58 @@ final class LinkCallRuleTest extends RuleTestCase
 	public function testAnAbstractPresenterLinksOnlyAbsolutely(): void
 	{
 		$show = self::SHOW;
+		$open = self::openTip(AbstractPresenter::class);
 		$this->analyse([self::FIXTURES . '/AbstractPresenter.php'], [
+			[self::linkingClassOpaque('nope!', AbstractPresenter::class), 12, $open],
+			[
+				self::linkingClassOpaque('Target:show', AbstractPresenter::class),
+				13,
+				'• ' . $open . "\n• " . self::ABSOLUTE,
+			],
 			["Link destination ':Target:show' passes no value for \$id, which $show requires.", 14],
+		]);
+	}
+
+	public function testWhatCannotBeJudgedIsReported(): void
+	{
+		$this->analyse([self::FIXTURES . '/UnjudgedPresenter.php'], [
+			[
+				"Link destination 'grid:sort!' names a signal of subcomponent 'grid': the link is not checked.",
+				18,
+				"Make the link through the subcomponent, \$this['grid']->link('sort!'), to check it.",
+			],
+			[
+				"Link destination 'grid-sort!' names a signal of subcomponent 'grid': the link is not checked.",
+				19,
+				"Make the link through the subcomponent, \$this['grid']->link('sort!'), to check it.",
+			],
+			['The destination of link() is not a constant string: the link is not checked.', 20, self::DYNAMIC],
+			['The destination of link() is not a constant string: the link is not checked.', 21, self::DYNAMIC],
+			[self::linkingClassOpaque('save!', Control::class), 22, self::openTip(Control::class)],
+			[
+				"Link destination ':Target:show' names a presenter, but a component other than a presenter links only signals.",
+				23,
+				'• ' . self::POSSIBLY . "\n• " . Control::class
+					. ' links its own signals; link a presenter with $this->getPresenter()->link() or {plink}.',
+			],
+			[
+				self::linkingClassOpaque('Target:show', Component::class),
+				24,
+				'• ' . self::openTip(Component::class) . "\n• " . self::ABSOLUTE,
+			],
+		]);
+	}
+
+	public function testARelativeLinkOfAPresenterTheMappingNamesNotIsReported(): void
+	{
+		$this->analyse([self::FIXTURES . '/Unmapped/LostPresenter.php'], [
+			[
+				"Link destination 'Target:show' is relative to the module of " . LostPresenter::class
+					. ', to which no presenter mapping gives a name: the link is not checked.',
+				12,
+				'No presenter factory maps the class to a presenter name, so Nette does not create it: map the class, or '
+					. "state the destination absolutely (':Module:Presenter:action').",
+			],
 		]);
 	}
 
@@ -245,6 +307,7 @@ final class LinkCallRuleTest extends RuleTestCase
 				"Link destination 'nope' names signal 'nope', but %s has no public method handleNope().",
 				ProbeControl::class,
 			), 21],
+			[self::INNER, 22, self::INNER_TIP],
 			["Link destination 'this' passes positional arguments, which 'this!' does not take.", 23],
 		]);
 	}
@@ -371,6 +434,17 @@ final class LinkCallRuleTest extends RuleTestCase
 			["Link destination 'Target:show' names presenter 'Target', but class $target does not exist.", 13],
 			["Link destination ':Target:show' names presenter 'Target', but class $target does not exist.", 14, self::POSSIBLY],
 		]);
+	}
+
+	private static function linkingClassOpaque(string $destination, string $class): string
+	{
+		return "Link destination '$destination' depends on the class of the object, and an object of $class may be of a "
+			. 'subclass: the link is not checked.';
+	}
+
+	private static function openTip(string $class): string
+	{
+		return "The subclasses of $class are not all known in an open project: set projectType: closed in an application.";
 	}
 
 	private function missingClass(string $relative): string

@@ -34,6 +34,7 @@ use function ksort;
 use function sprintf;
 use function strpos;
 use function strrpos;
+use function strtr;
 use function substr;
 use function ucfirst;
 
@@ -91,7 +92,7 @@ final class LinkJudge
 	 * @param bool $test whether the link is only compared with the current request (isLinkCurrent())
 	 * @param Scope&DependencyTracker $scope
 	 * @param bool $exact whether the linking class is the class of the object (runtimeClasses())
-	 * @return list<LinkFinding>|null null where this reading cannot be judged
+	 * @return list<LinkFinding>|UnjudgedReading|null null where this reading cannot be judged and the user cannot let it
 	 */
 	public function judge(
 		string $context,
@@ -102,7 +103,7 @@ final class LinkJudge
 		bool $test,
 		Scope $scope,
 		bool $exact = false
-	): ?array
+	)
 	{
 		$parsed = $this->grammar->parse($destination, $context);
 		if ($parsed instanceof DestinationProblem) {
@@ -114,9 +115,7 @@ final class LinkJudge
 		}
 
 		if ($parsed->getKind() === Destination::SIGNAL) {
-			return $linking === null
-				? null
-				: $this->signal($destination, $parsed, $linking, $arguments, $test, $scope, $exact);
+			return $this->signal($destination, $parsed, $linking, $arguments, $test, $scope, $exact);
 		}
 
 		if ($parsed->getKind() === Destination::ALIAS) {
@@ -164,22 +163,24 @@ final class LinkJudge
 	}
 
 	/**
+	 * @param ClassReflection|null $linking null for a presenter not known
 	 * @param Scope&DependencyTracker $scope
-	 * @return list<LinkFinding>|null
+	 * @return list<LinkFinding>|UnjudgedReading|null
 	 */
 	private function signal(
 		string $destination,
 		Destination $parsed,
-		ClassReflection $linking,
+		?ClassReflection $linking,
 		LinkArguments $arguments,
 		bool $test,
 		Scope $scope,
 		bool $exact
-	): ?array
+	)
 	{
 		$signal = (string) $parsed->getSignal();
-		if ($parsed->getComponentPath() !== '') {
-			return null;
+		$path = (string) $parsed->getComponentPath();
+		if ($path !== '') {
+			return UnjudgedReading::subcomponentSignal($destination, strtr($path, ':', '-'), $signal);
 		}
 
 		if ($signal === 'this') {
@@ -194,13 +195,22 @@ final class LinkJudge
 				)];
 		}
 
-		if (strpos($signal, '-') !== false) {
-			return [];
+		$separator = strrpos($signal, '-');
+		if ($separator !== false) {
+			return UnjudgedReading::subcomponentSignal(
+				$destination,
+				substr($signal, 0, $separator),
+				substr($signal, $separator + 1),
+			);
+		}
+
+		if ($linking === null) {
+			return UnjudgedReading::presenter($destination, true);
 		}
 
 		$tip = $exact ? null : $this->runtimeClassTip($linking, $scope);
 		if ($tip === false) {
-			return null;
+			return UnjudgedReading::linkingClass($destination, $linking->getName(), false);
 		}
 
 		$scope->trackClassDependency($linking->getName());
@@ -240,7 +250,7 @@ final class LinkJudge
 	/**
 	 * @param LinkContext::* $context
 	 * @param Scope&DependencyTracker $scope
-	 * @return list<LinkFinding>|null
+	 * @return list<LinkFinding>|UnjudgedReading|null
 	 */
 	private function action(
 		string $destination,
@@ -252,7 +262,7 @@ final class LinkJudge
 		bool $test,
 		Scope $scope,
 		bool $exact
-	): ?array
+	)
 	{
 		$action = $parsed->getAction();
 		if ($action === null || $action === '*') {
@@ -264,12 +274,12 @@ final class LinkJudge
 		$name = null;
 		if ($presenter === null) {
 			if ($linking === null) {
-				return null;
+				return UnjudgedReading::presenter($destination, false);
 			}
 
 			$tip = $exact ? null : $this->runtimeClassTip($linking, $scope);
 			if ($tip === false) {
-				return null;
+				return UnjudgedReading::linkingClass($destination, $linking->getName(), true);
 			}
 
 			$class = $linking;
@@ -278,9 +288,9 @@ final class LinkJudge
 				return null;
 			}
 
-			$name = $this->presenterName($presenter, $context, $linking, $mapping, $scope, $exact);
-			if ($name === null) {
-				return null;
+			$name = $this->presenterName($destination, $presenter, $context, $linking, $mapping, $scope, $exact);
+			if ($name instanceof UnjudgedReading) {
+				return $name;
 			}
 
 			$scope->trackValueDependency(LinkValueExtension::class, LinkValueExtension::classKey($name));
@@ -414,15 +424,17 @@ final class LinkJudge
 	 *
 	 * @param LinkContext::* $context
 	 * @param Scope&DependencyTracker $scope
+	 * @return string|UnjudgedReading
 	 */
 	private function presenterName(
+		string $destination,
 		string $presenter,
 		string $context,
 		?ClassReflection $linking,
 		PresenterMapping $mapping,
 		Scope $scope,
 		bool $exact
-	): ?string
+	)
 	{
 		if ($presenter[0] === ':') {
 			return substr($presenter, 1);
@@ -432,14 +444,18 @@ final class LinkJudge
 			return $presenter;
 		}
 
-		if ($linking === null || (!$exact && $this->runtimeClassTip($linking, $scope) === false)) {
-			return null;
+		if ($linking === null) {
+			return UnjudgedReading::presenter($destination, false);
+		}
+
+		if (!$exact && $this->runtimeClassTip($linking, $scope) === false) {
+			return UnjudgedReading::linkingClass($destination, $linking->getName(), true);
 		}
 
 		$scope->trackValueDependency(LinkValueExtension::class, LinkValueExtension::nameKey($linking->getName()));
 		$current = $mapping->nameOf($linking->getName());
 		if ($current === null) {
-			return null;
+			return UnjudgedReading::presenterName($destination, $linking->getName());
 		}
 
 		$separator = strrpos($current, ':');
@@ -466,35 +482,56 @@ final class LinkJudge
 	 * concrete and its concrete subclasses; each is judged as the class of the object.
 	 *
 	 * @param Scope&DependencyTracker $scope
-	 * @return array{non-empty-list<ClassReflection>, string}|null the classes and the tip stating the assumption; null
-	 *     where the class is the class of the object, the project is open, or its subclasses are not all known
+	 * @return array{list<ClassReflection>, string}|string the classes, none where no object of the class exists, and the
+	 *     tip stating the assumption; or why they are not known
 	 */
-	public function runtimeClasses(ClassReflection $class, Scope $scope): ?array
+	public function runtimeClasses(ClassReflection $class, Scope $scope)
 	{
+		$name = $class->getName();
 		if (
 			$this->finality === null
-			|| !$this->finality->isClosedProject()
-			|| $this->runtimeClassTip($class, $scope) !== false
+			|| $this->finality->ofClass($class, $scope->getFile(), $scope)->getReason() !== FinalityAnswer::NOT_SCANNED
 		) {
-			return null;
+			if ($this->finality === null || !$this->finality->isClosedProject()) {
+				return sprintf(
+					'The subclasses of %s are not all known in an open project: set projectType: closed in an application.',
+					$name,
+				);
+			}
+
+			$hierarchy = $this->finality->hierarchyOf($class, $scope->getFile(), $scope);
+		} else {
+			$hierarchy = null;
 		}
 
-		$hierarchy = $this->finality->hierarchyOf($class, $scope->getFile(), $scope);
-		if ($hierarchy === null || $hierarchy->getDoubles() !== [] || $hierarchy->getUnknownDoubles() !== []) {
-			return null;
+		if ($hierarchy === null) {
+			return sprintf(
+				'%s is not part of the analysed project, so its subclasses are not known: type the object as its own class.',
+				$name,
+			);
 		}
 
-		$classes = $class->isAbstract() || $class->isInterface() ? [] : [$class->getName() => $class];
+		if ($hierarchy->getDoubles() !== [] || $hierarchy->getUnknownDoubles() !== []) {
+			return sprintf(
+				'A generated or unknown test double of %s may be the object, and its links are not judged.',
+				$name,
+			);
+		}
+
+		$classes = $class->isAbstract() || $class->isInterface() ? [] : [$name => $class];
 		foreach ($hierarchy->getConcreteSubclasses() as $subclass) {
 			if (!$this->reflectionProvider->hasClass($subclass['name'])) {
-				return null;
+				return sprintf(
+					'A subclass of %s PHPStan does not reflect (an anonymous class) may be the object: declare it as a named class.',
+					$name,
+				);
 			}
 
 			$classes[$subclass['name']] = $this->reflectionProvider->getClass($subclass['name']);
 		}
 
 		if ($classes === []) {
-			return null;
+			return [[], ''];
 		}
 
 		ksort($classes);

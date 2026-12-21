@@ -60,6 +60,28 @@ abstract class SubclassReadingsCase extends RuleTestCase
 			. ' has no public method handle' . ucfirst($signal) . '().';
 	}
 
+	protected static function opaque(string $destination, string $class): string
+	{
+		return "Link destination '$destination' depends on the class of the object, and an object of $class may be of a "
+			. 'subclass: the link is not checked.';
+	}
+
+	protected static function openTip(string $class): string
+	{
+		return "The subclasses of $class are not all known in an open project: set projectType: closed in an application.";
+	}
+
+	protected static function outsideTip(): string
+	{
+		return 'Nette\Application\UI\Presenter is not part of the analysed project, so its subclasses are not known: '
+			. 'type the object as its own class.';
+	}
+
+	protected static function absolute(string $tip): string
+	{
+		return '• ' . $tip . "\n• State the destination absolutely (':Module:Presenter:action') to check it.";
+	}
+
 	protected static function signPresenterNotFound(string $destination): string
 	{
 		return "Link destination '$destination' names presenter 'Sub:Sign', but class " . self::NS

@@ -10,8 +10,8 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
-use function array_key_exists;
 use function array_keys;
+use function is_array;
 use function strpos;
 use function ucfirst;
 
@@ -40,6 +40,7 @@ final class LinkReadings
 	 * @param list<string> $destinations
 	 * @param bool $test whether the call only compares the destination with the current request
 	 * @param Scope&DependencyTracker $scope
+	 * @param bool $reportUnjudged whether a reading the analysis cannot judge is reported
 	 * @return list<IdentifierRuleError>
 	 */
 	public function judge(
@@ -48,7 +49,8 @@ final class LinkReadings
 		array $destinations,
 		LinkArguments $arguments,
 		bool $test,
-		Scope $scope
+		Scope $scope,
+		bool $reportUnjudged = true
 	): array
 	{
 		$mappings = $this->mappings->get() ?? [null];
@@ -57,18 +59,23 @@ final class LinkReadings
 		$findings = [];
 		$assumptions = [];
 		$runtimeClasses = [];
+		$unjudged = [];
+		$named = [];
 		foreach ($destinations as $destination) {
 			foreach ($readers as [$context, $class]) {
 				foreach ($mappings as $mapping) {
 					$judged = $this->judge->judge($context, $class, $destination, $arguments, $mapping, $test, $scope);
-					$readingsOf = [[$judged, null]];
-					if ($judged === null && $class !== null) {
+					$readingsOf = [[$judged, null, $class === null ? '' : $class->getName()]];
+					if (
+						$judged instanceof UnjudgedReading
+						&& $judged->getKind() === UnjudgedReading::LINKING_CLASS
+						&& $class !== null
+					) {
 						$name = $class->getName();
-						if (!array_key_exists($name, $runtimeClasses)) {
-							$runtimeClasses[$name] = $this->judge->runtimeClasses($class, $scope);
-						}
-
-						if ($runtimeClasses[$name] !== null) {
+						$runtimeClasses[$name] ??= $this->judge->runtimeClasses($class, $scope);
+						if (!is_array($runtimeClasses[$name])) {
+							$readingsOf = [[$judged->because($runtimeClasses[$name]), null, $name]];
+						} else {
 							[$classes, $assumption] = $runtimeClasses[$name];
 							$readingsOf = [];
 							foreach ($classes as $runtimeClass) {
@@ -84,13 +91,27 @@ final class LinkReadings
 										true,
 									),
 									$assumption,
+									$runtimeClass->getName(),
 								];
 							}
 						}
 					}
 
-					foreach ($readingsOf as [$reading, $assumption]) {
+					foreach ($readingsOf as [$reading, $assumption, $readingClass]) {
 						$readings++;
+						if (
+							!$reading instanceof UnjudgedReading
+							|| $reading->getKind() !== UnjudgedReading::PRESENTER_NAME
+						) {
+							$named[$destination . "\0" . $readingClass] = true;
+						}
+
+						if ($reading instanceof UnjudgedReading) {
+							$unjudged[] = [$destination, $reading];
+
+							continue;
+						}
+
 						$kinds = [];
 						foreach ($reading ?? [] as $finding) {
 							$findings[$finding->key()] ??= $finding;
@@ -116,6 +137,28 @@ final class LinkReadings
 				($kindCounts[$finding->getKind()] ?? 0) >= $readings,
 				array_keys($assumptions[$key] ?? []),
 			);
+		}
+
+		if ($reportUnjudged) {
+			foreach ($unjudged as [$destination, $reading]) {
+				if (
+					$reading->getKind() === UnjudgedReading::PRESENTER_NAME
+					&& isset($named[$destination . "\0" . $reading->getClass()])
+				) {
+					continue;
+				}
+
+				$builder = RuleErrorBuilder::message($reading->getMessage())
+					->identifier(self::PREFIX . $reading->getKind())
+					->line($node->getStartLine());
+				foreach ($reading->getTips() as $tip) {
+					$builder->addTip($tip);
+				}
+
+				$errors[] = $builder->build();
+
+				break;
+			}
 		}
 
 		return $errors;
