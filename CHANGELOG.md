@@ -353,7 +353,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Latte: `{include}`, `{extends}`, `{layout}`, `{import}` and `{embed}` pass types between templates and are checked
   against what the target declares (`{include block from 'file'}` against the file's declarations and the block's
   parameters, the block looked up in the file), a target outside the analysed paths (a shared layout, a vendor template) read for
-  its declarations and blocks only; missing files and blocks, targets `excludePaths` exclude, cycles and dynamic
+  its declarations, its blocks and the analysed templates it includes only; missing files and blocks, targets `excludePaths` exclude, cycles and dynamic
   targets reported (`latte.includeIsolation`); an unpacked argument (`...$args`, `(expand) $args`, `...['a' => 1]`) provides the keys
   its array shape proves and a key expression (`'a' => …`, `$k => …`, `($k = 'a') => …`) the constant string its type
   proves (a literal array or string, an assignment or a ternary of them typed as written, a method call

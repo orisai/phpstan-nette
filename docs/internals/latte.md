@@ -323,9 +323,16 @@ Targets:
   (`LatteUniverse::outsideFile()`, `TemplateEdgeIndex::headerFile()`): `{parameters}`, `{varType}`, `{templateType}`,
   the blocks and their parameters, and the target's own `{import}`/`{layout}` chain, so an include, embed, import,
   layout or a block reached through one is checked against what the target declares. Nothing inside it is analysed or
-  reported; it gets no contexts, no edge anchor and no narrowing slice, no store file is written for it, and its own
-  include sites create no incoming edge of an analysed template. Only a `.latte` file inside the project root
-  qualifies (a path Latte resolves above the root is clamped to it); a non-`.latte` target is not guessed.
+  reported; it gets no edge anchor and no narrowing slice, and no store file is written for it. Only a `.latte` file
+  inside the project root qualifies (a path Latte resolves above the root is clamped to it); a non-`.latte` target is
+  not guessed.
+- **An outside template's own static include sites are edges** (`TemplateEdgeIndex::ingestOutside()`, uncached, as the
+  folded maps' key holds no outside file): an analysed template it includes, layouts, imports or embeds is reached
+  through it, through any number of outside templates. Its contexts are those of the templates reaching it, so the
+  target gets the variables the outside site passes on; an argument reading one of its locals provides the name
+  untyped. Its blocks count as an extender's for an analysed layout it extends. An outside template no analysed
+  template reaches is not read (finding one would mean reading every template of the project root), so a template
+  only it includes stays unreached.
 - PHPStan's `excludePaths` decide as for classes: a template excluded from scanning (`analyseAndScan`, or the plain
   list) is not read — it is left out of `LatteUniverse` and its include is `unknownInclude` ("is excluded from the
   analysis"), warning about the blind spot as an unknown class from an excluded file would — while one excluded from
@@ -335,7 +342,8 @@ Targets:
   value of its result cache (`LatteTemplateValueExtension::outsideKey()`: the content hash, `absent` or `excluded`), as
   PHPStan tracks no file outside the analysed paths. An edit, creation or deletion re-analyses exactly the readers
   (`OutsideHeaderInvalidationTest`); a body-only edit re-analyses them too, as a header digest would parse the file on
-  every warm run.
+  every warm run. An outside includer is such a value of every template below it (`LatteDependencyRule`), never a file
+  dependency.
 - **`{include block from 'file'}`** (Latte 2.11, 3.0 and 3.1; also `#block` and `block block`) compiles to
   `createTemplate(file, args + $this->params, "include")->renderToContentType(…, block)`, so it is an edge of the file
   (`IncludeTarget::getBlock()` names the block) with a file include's context: the file is reached, analysed in it,

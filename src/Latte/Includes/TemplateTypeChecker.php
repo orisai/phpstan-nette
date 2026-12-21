@@ -507,9 +507,15 @@ final class TemplateTypeChecker
 	private function successors(string $projectRelativePath): array
 	{
 		$targets = [];
-		foreach ($this->index->outgoingSites($projectRelativePath) as $site) {
+		$sites = $this->index->isOutside($projectRelativePath)
+			? $this->index->outsideSites($projectRelativePath)
+			: $this->index->outgoingSites($projectRelativePath);
+		foreach ($sites as $site) {
 			$resolvedPath = $site->getResolvedPath();
-			if ($resolvedPath === null || !$this->index->targetExists($site)) {
+			if (
+				$resolvedPath === null
+				|| (!$this->index->targetExists($site) && !$this->index->isOutside($resolvedPath))
+			) {
 				continue;
 			}
 

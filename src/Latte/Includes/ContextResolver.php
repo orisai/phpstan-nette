@@ -197,7 +197,7 @@ final class ContextResolver
 
 			$includerAbsolute = $this->absoluteFor($includerRel);
 			if ($includerAbsolute === null) {
-				continue; // @codeCoverageIgnore a file edge comes from an analysed template
+				continue; // @codeCoverageIgnore a file edge comes from a readable template
 			}
 
 			$includerResult = $this->resolveContextsTracked($includerRel);
@@ -531,7 +531,7 @@ final class ContextResolver
 			$this->relativeToAbsolute = $map;
 		}
 
-		return $this->relativeToAbsolute[$projectRelativePath] ?? null;
+		return $this->relativeToAbsolute[$projectRelativePath] ?? $this->universe->outsideFile($projectRelativePath);
 	}
 
 	/**

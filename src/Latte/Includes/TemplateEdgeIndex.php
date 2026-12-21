@@ -13,6 +13,7 @@ use OriPhpstan\Nette\Latte\Version\LatteVersionAdapterAccessor;
 use function array_keys;
 use function array_map;
 use function array_merge;
+use function array_pop;
 use function array_unique;
 use function array_values;
 use function implode;
@@ -50,6 +51,12 @@ final class TemplateEdgeIndex
 
 	/** @var array<string, list<IncludeTarget>> */
 	private array $outgoing = [];
+
+	/** @var array<string, list<array{includer: string, site: IncludeTarget}>> */
+	private array $outsideIncoming = [];
+
+	/** @var array<string, list<IncludeTarget>> */
+	private array $outsideOutgoing = [];
 
 	/** @var array<string, list<array{includer: string, site: IncludeTarget}>> */
 	private array $discoveryIncoming = [];
@@ -141,8 +148,29 @@ final class TemplateEdgeIndex
 
 		return array_merge(
 			$this->incoming[$projectRelativePath] ?? [],
+			$this->outsideIncoming[$projectRelativePath] ?? [],
 			$this->discoveryIncoming[$projectRelativePath] ?? [],
 		);
+	}
+
+	/**
+	 * Whether the template is one outside the analysed paths an analysed template may read.
+	 */
+	public function isOutside(string $projectRelativePath): bool
+	{
+		return $this->universe->outsideFile($projectRelativePath) !== null;
+	}
+
+	/**
+	 * The include sites of a template outside the analysed paths that analysed templates reach.
+	 *
+	 * @return list<IncludeTarget>
+	 */
+	public function outsideSites(string $projectRelativePath): array
+	{
+		$this->build();
+
+		return $this->outsideOutgoing[$projectRelativePath] ?? [];
 	}
 
 	/**
@@ -366,8 +394,92 @@ final class TemplateEdgeIndex
 		$this->incoming = $this->hydrateIncoming($maps['incoming']);
 		$this->outgoing = $this->hydrateOutgoing($maps['outgoing']);
 
-		// Not cached with the folded maps: their key holds no store record, so a record-only change would go stale.
+		// Not cached with the folded maps: their key holds neither the outside templates nor a store record.
+		$this->ingestOutside();
 		$this->ingestDiscovery();
+	}
+
+	/**
+	 * Adds the edges into and out of the templates outside the analysed paths that analysed templates reach, through
+	 * any number of outside templates, so an analysed template only an outside one includes is reached.
+	 */
+	private function ingestOutside(): void
+	{
+		/** @var array<string, list<array{includer: string, site: IncludeTarget}>> $incoming */
+		$incoming = [];
+		$queue = [];
+		foreach ($this->outgoing as $rel => $sites) {
+			foreach ($sites as $site) {
+				$target = $this->outsideTarget($site);
+				if ($target !== null) {
+					$incoming[$target][] = ['includer' => $rel, 'site' => $site];
+					$queue[] = $target;
+				}
+			}
+		}
+
+		$visited = [];
+		while ($queue !== []) {
+			$rel = array_pop($queue);
+			if (isset($visited[$rel])) {
+				continue;
+			}
+
+			$visited[$rel] = true;
+			$absolute = $this->universe->outsideFile($rel);
+			if ($absolute === null) {
+				continue; // @codeCoverageIgnore only a readable outside template is queued
+			}
+
+			$sites = $this->factsFor($absolute)->getIncludeSites();
+			$this->outsideOutgoing[$rel] = $sites;
+			foreach ($sites as $site) {
+				$resolvedPath = $site->getResolvedPath();
+				if ($resolvedPath === null) {
+					continue;
+				}
+
+				if ($this->targetExists($site)) {
+					$incoming[$resolvedPath][] = ['includer' => $rel, 'site' => $site];
+
+					continue;
+				}
+
+				$target = $this->outsideTarget($site);
+				if ($target !== null) {
+					$incoming[$target][] = ['includer' => $rel, 'site' => $site];
+					$queue[] = $target;
+				}
+			}
+		}
+
+		foreach ($incoming as &$edges) {
+			usort($edges, static function (array $a, array $b): int {
+				$byIncluder = $a['includer'] <=> $b['includer'];
+
+				return $byIncluder !== 0 ? $byIncluder : $a['site']->getLatteLine() <=> $b['site']->getLatteLine();
+			});
+		}
+
+		unset($edges);
+		ksort($incoming);
+
+		$this->outsideIncoming = $incoming;
+	}
+
+	private function outsideTarget(IncludeTarget $site): ?string
+	{
+		$resolvedPath = $site->getResolvedPath();
+		if (
+			$site->getKind() !== IncludeTarget::KIND_STATIC_FILE
+			|| $resolvedPath === null
+			|| $this->targetExists($site)
+			|| $this->universe->outsideFile($resolvedPath) === null
+		) {
+			return null;
+		}
+
+		return $resolvedPath;
 	}
 
 	/**
@@ -633,9 +745,9 @@ final class TemplateEdgeIndex
 			}
 
 			$childRel = $edge['includer'];
-			$absolute = $this->absoluteFor($childRel);
-			if ($absolute === null || !$this->universe->contains($absolute)) {
-				continue; // @codeCoverageIgnore a layout edge comes from an analysed template
+			$absolute = $this->readableFile($childRel);
+			if ($absolute === null) {
+				continue; // @codeCoverageIgnore a layout edge comes from a readable template
 			}
 
 			$facts = $this->factsFor($absolute);

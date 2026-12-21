@@ -98,6 +98,15 @@ final class LatteDependencyRule implements Rule
 		// An includer's arguments reach every template below it, through any number of include hops.
 		$ancestors = $this->neighbourhood->ancestors($relativePath);
 		foreach ($ancestors as $includer) {
+			if ($this->universe->outsideFile($includer) !== null) {
+				$scope->trackValueDependency(
+					LatteTemplateValueExtension::class,
+					LatteTemplateValueExtension::outsideKey($includer),
+				);
+
+				continue;
+			}
+
 			$scope->trackFileDependency($this->universe->absolutePath($includer));
 		}
 

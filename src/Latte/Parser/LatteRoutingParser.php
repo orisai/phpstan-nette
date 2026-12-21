@@ -398,8 +398,11 @@ final class LatteRoutingParser implements Parser
 		$neighbors = [];
 
 		foreach ($this->edgeIndex->incomingEdges($relativePath) as $edge) {
-			// Its includer is a renderer class, referenced by emitDiscoveryRefs() instead.
-			if ($edge['site']->getKind() === IncludeTarget::KIND_DISCOVERY) {
+			// Its includer is a renderer class, referenced by emitDiscoveryRefs() instead; an outside template has no class.
+			if (
+				$edge['site']->getKind() === IncludeTarget::KIND_DISCOVERY
+				|| $this->edgeIndex->isOutside($edge['includer'])
+			) {
 				continue;
 			}
 

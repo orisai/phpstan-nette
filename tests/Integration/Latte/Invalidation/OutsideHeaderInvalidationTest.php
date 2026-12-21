@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
 use Nette\Utils\FileSystem;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
+use function basename;
 use function dirname;
 use function sort;
 
@@ -100,6 +101,50 @@ final class OutsideHeaderInvalidationTest extends LatteInvalidationMatrixCase
 				['a', 'b', 'c', 'd'],
 				[$mismatch($scenario), $blockMismatch($scenario)],
 			),
+		);
+	}
+
+	public function testAnOutsideIncluderEditReanalysesTheTemplatesItIncludes(): void
+	{
+		$onInt = 'inc/p.latte:1 :: method.nonObject :: Cannot call method foo() on int.';
+		$box = static fn (string $value): callable => static fn (InvalidationScenario $scenario) => self::writeOutside(
+			$scenario,
+			'box.latte',
+			"{include '../" . basename($scenario->getSourceDir()) . "/inc/p.latte', x: " . $value . "}\n",
+		);
+
+		$this->assertScenario(
+			'outside-includer',
+			[
+				[
+					'mutate' => $box("'a'"),
+					'expect' => ['inc/p.latte:1 :: method.nonObject :: Cannot call method foo() on string.'],
+					'reanalysed' => ['inc/p.latte', 'shared.latte'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => FileSystem::delete(
+						$scenario->getScratchDir() . '/shared/box.latte',
+					),
+					'expect' => static fn (InvalidationScenario $scenario): array => [
+						'inc/p.latte:1 :: orisai.nette.latte.orphanTemplate :: '
+							. 'No analysable render, include or layout path reaches this template file.',
+						"shared.latte:1 :: orisai.nette.latte.unknownInclude :: Include target '"
+							. self::outside($scenario, 'box.latte') . "' does not exist.",
+					],
+					'reanalysed' => ['inc/p.latte', 'shared.latte'],
+				],
+				[
+					'mutate' => $box('1'),
+					'expect' => [$onInt],
+					'reanalysed' => ['inc/p.latte', 'shared.latte'],
+				],
+			],
+			static function (InvalidationScenario $scenario) use ($box): void {
+				$box('1')($scenario);
+				$scenario->write('shared.latte', "{include '../shared/box.latte'}\n");
+				$scenario->write('inc/p.latte', "{\$x->foo()}\n");
+			},
+			[$onInt],
 		);
 	}
 
