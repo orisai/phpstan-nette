@@ -200,7 +200,7 @@ PHP);
 
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			if (strpos($message['identifier'], 'shipmonk.') === 0) {
+			if (strpos($message['identifier'] ?? '', 'shipmonk.') === 0) {
 				continue;
 			}
 
