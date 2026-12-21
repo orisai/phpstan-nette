@@ -1830,6 +1830,10 @@ Accepted on purpose; open work is in [follow-ups.md](follow-ups.md).
 - **Anonymous-class controls referenced from another file** fall back to a generic ancestor: the anonymous-class
   reference is not serialisable.
 - **`eval()` / `extract()`** in a builder: the body cannot be read and the shape opens.
+- **A method of an anonymous class** the builder creates is not followed: what it adds to the form it was handed opens
+  the shape (`unfollowed_call`). Its own `$this->form` is never the builder's (`TraceOpensWhatItDoesNotFollow`).
+- **Choice items held in a local** (`$items = ['a' => 'A']; …->setItems($items)`, or the items argument of
+  `addSelect()`) are not read: the keys stay `int|string`; a literal array is read (`TraceOpensWhatItDoesNotFollow`).
 - **An undetected registration in a package closes**, and so does a vendor trait composed into a project class (its
   method is reached through a class inside the analysed paths and is never body-read): the argument-0 convention
   stands.
