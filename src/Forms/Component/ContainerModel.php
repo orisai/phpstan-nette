@@ -2036,8 +2036,11 @@ final class ContainerModel
 
 		[, $enclosing] = $pair;
 
+		$formType = new ObjectType(NetteForm::class);
+		$containerType = new ObjectType(NetteContainer::class);
+
 		foreach (array_values($enclosing->getParams()) as $paramIdx => $param) {
-			if (!$param->var instanceof Variable || $param->var->name !== $name) {
+			if (!$param->var instanceof Variable || $param->var->name !== $node->name) {
 				continue;
 			}
 
