@@ -75,7 +75,7 @@ $values[$name];                    // mixed, also on an ArrayHash
 | Incompatible value written by `setValue()`, `setDefaults()`, `setValues()`, … | `orisai.nette.forms.writeType`, `orisai.nette.forms.possiblyWriteType` | Nette throws; also a choice key without an item |
 | Values of unknown structure written by `setDefaults()`/`setValues()` | `orisai.nette.forms.writeUnknownValues` | the tip shows the shape |
 | Written key naming no control | `orisai.nette.forms.writeUnknownKey` | Nette ignores it; fully known shapes only |
-| Written value a text control reads back wider than its read type | `orisai.nette.forms.writeWiderThanRead`, `orisai.nette.forms.possiblyWriteWiderThanRead` | an `int` default of `addText()`: write a string |
+| Written value a text control or a button reads back wider than its read type | `orisai.nette.forms.writeWiderThanRead`, `orisai.nette.forms.possiblyWriteWiderThanRead` | an `int` default of `addText()`: write a string |
 | `setValue()` on an upload control | `orisai.nette.forms.writeNoEffect` | |
 | A clone of a form, a container or a replicator | `orisai.nette.forms.cloneNotSupported`, `orisai.nette.forms.possiblyCloneNotSupported` | nette/forms throws `NotImplementedException`; certain where a form is provably attached at the clone (also a value of a final class whose constructor attaches one, in a project a class nothing extends), possible where analysed code may remove it; not inside a `try` catching it |
 | `getControlPart()`/`getLabelPart()` with a key the choice control lacks | `orisai.nette.forms.unknownChoiceItem` | nette/forms 3.3 throws |

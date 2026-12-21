@@ -224,7 +224,7 @@ final class Catalog
 		$form->addButton('a');
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  a: Nette\Forms\Controls\Button<*any*, string|null>,
+			  a: Nette\Forms\Controls\Button<mixed, string|null>,
 			}
 			OUTPUT);
 	}

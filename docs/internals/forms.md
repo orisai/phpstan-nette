@@ -970,8 +970,10 @@ reported: that is a feature request, and the control degrades meanwhile.
 - the read types of `TextInput`, `TextArea` and `HiddenField` are bounded by `mixed`, those of `ChoiceControl` and
   `MultiChoiceControl` by their key types; the other controls have no bound. `StubClassTagsRuntimeParityTest` checks
   each against the installed line: a control without a bound reads its type whatever `setValue()` takes, a choice
-  control an item key, a text control reads back what it is written. A `Button` does too (`BaseControl::setValue()`),
-  so its fixed read type holds only for what a submission gives.
+  control an item key, a text control reads back what it is written. Every button does too (`BaseControl::setValue()`,
+  by `setValue()`, `setDefaultValue()` and `setDefaults()`), so a `Button`'s fixed read type holds only for what a
+  submission gives, and a write beyond it is checked ([Writes checked](#writes-checked)); a `SubmitButton` and an
+  `ImageButton` are omitted and claim no read type a write could break.
 
 **Tags read by the trace.** A tag's class is written fully qualified (a docblock tag is not resolved against `use`).
 `@orisai-nette-form-adds` is valid only on a method declared on a `Nette\Forms\Container` subclass; an invalid
@@ -1067,6 +1069,10 @@ guards it. Findings depending only on the context (a rule callback, `onError`, `
 - a scalar or `Stringable` a text control keeps beyond its read type (`5` into `addText()`, `1` into `addFloat()`) is
   `writeWiderThanRead` (possibly, where only some values are). It is reported where written even when harmless then:
   the finding points at what widens the type, a sign the field lacks validation;
+- a value a `Button` keeps beyond its read type `string|null` is `writeWiderThanRead` too; its read type stays fixed,
+  as what a submission gives. A key of `setDefaults()` naming a button is judged like any other: values of unknown
+  structure (an entity's or a request's array) are already `writeUnknownValues`, and a known shape writing a button
+  really sets its value. The tip of `writeUnknownValues` leaves buttons out, which no one means to write;
 - a control whose class declares `@orisai-nette-form-write-type`, its own or inherited, a custom control or a subclass
   of a built-in one, is checked against that type instead of the kind's (`ControlValueResolution::getWriteSpec()`):
   the class states what `setValue()` keeps, so the read-back check does not apply; a choice control keeps the item

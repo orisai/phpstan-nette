@@ -35,9 +35,9 @@ final class LoopNames
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
 			  export: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
-			  presetAll: Nette\Forms\Controls\Button<*any*, string|null>,
-			  presetClear: Nette\Forms\Controls\Button<*any*, string|null>,
-			  presetYear: Nette\Forms\Controls\Button<*any*, string|null>,
+			  presetAll: Nette\Forms\Controls\Button<mixed, string|null>,
+			  presetClear: Nette\Forms\Controls\Button<mixed, string|null>,
+			  presetYear: Nette\Forms\Controls\Button<mixed, string|null>,
 			}
 			OUTPUT);
 	}
@@ -50,8 +50,8 @@ final class LoopNames
 		}
 		assertComponent($form, <<<'OUTPUT'
 			Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{
-			  presetAll: Nette\Forms\Controls\Button<*any*, string|null>,
-			  presetYear: Nette\Forms\Controls\Button<*any*, string|null>,
+			  presetAll: Nette\Forms\Controls\Button<mixed, string|null>,
+			  presetYear: Nette\Forms\Controls\Button<mixed, string|null>,
 			}
 			OUTPUT);
 	}

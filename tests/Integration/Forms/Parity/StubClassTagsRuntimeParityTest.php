@@ -8,12 +8,17 @@ use Nette\Forms\Controls\Button;
 use Nette\Forms\Controls\Checkbox;
 use Nette\Forms\Controls\CheckboxList;
 use Nette\Forms\Controls\HiddenField;
+use Nette\Forms\Controls\ImageButton;
 use Nette\Forms\Controls\MultiSelectBox;
 use Nette\Forms\Controls\RadioList;
 use Nette\Forms\Controls\SelectBox;
+use Nette\Forms\Controls\SubmitButton;
 use Nette\Forms\Controls\TextArea;
 use Nette\Forms\Controls\TextInput;
 use Nette\Forms\Controls\UploadControl;
+use Nette\Forms\Form;
+use OriPhpstan\Nette\Forms\Catalog\ControlValueResolution;
+use OriPhpstan\Nette\Forms\Catalog\NetteEffectiveControlValueTypeResolver;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ReadTypeTag;
 use OriPhpstan\Nette\Forms\Catalog\Stub\TypeTagValue;
@@ -22,9 +27,11 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Testing\PHPStanTestCase;
 use PHPStan\Type\Constant\ConstantArrayType;
 use PHPStan\Type\ConstantTypeHelper;
+use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;
 use Tests\OriPhpstan\Nette\Integration\Forms\Parity\Fixtures\ParityStringable;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Throwable;
 use function class_exists;
@@ -35,7 +42,7 @@ use function var_export;
 
 /**
  * The read-type tags of the stubs checked against what `getValue()` of the installed nette/forms gives after each value
- * `setValue()` takes.
+ * `setValue()` takes, and what each write gives a button.
  */
 final class StubClassTagsRuntimeParityTest extends PHPStanTestCase
 {
@@ -124,6 +131,43 @@ final class StubClassTagsRuntimeParityTest extends PHPStanTestCase
 		self::assertNotSame([], $outside);
 	}
 
+	public function testEveryButtonKeepsWhatEachWriteGivesIt(): void
+	{
+		$buttons = [
+			Button::class => static fn (): Button => new Button(),
+			SubmitButton::class => static fn (): Button => new SubmitButton(),
+			ImageButton::class => static fn (): Button => new ImageButton(),
+		];
+		foreach ($buttons as $class => $create) {
+			foreach (self::writes() as $value) {
+				foreach (['setValue', 'setDefaultValue', 'setDefaults'] as $write) {
+					self::assertSame($value, self::written($create(), $write, $value), $class . '::' . $write . '()');
+				}
+			}
+		}
+	}
+
+	public function testOnlyAPlainButtonHasAReadTypeASubmitOrImageButtonIsOmitted(): void
+	{
+		$resolver = new NetteEffectiveControlValueTypeResolver(
+			self::getContainer()->getByType(ControlAnnotationValueTypeReader::class),
+		);
+		self::assertSame(
+			ControlValueResolution::KIND_VALUE,
+			$resolver->resolveControlType(new ObjectType(Button::class))->getKind(),
+		);
+		foreach ([SubmitButton::class => new SubmitButton(), ImageButton::class => new ImageButton()] as $class => $button) {
+			self::assertTrue($button->isOmitted(), $class);
+			self::assertSame(
+				ControlValueResolution::KIND_OMITTED,
+				$resolver->resolveControlType(new ObjectType($class))->getKind(),
+				$class,
+			);
+		}
+
+		self::assertSame(InstalledVersionsGuard::satisfies('nette/forms', '>=3.2'), (new Button())->isOmitted());
+	}
+
 	private function readTypeTag(string $class): TypeTagValue
 	{
 		$reflection = self::getContainer()->getByType(ReflectionProvider::class)->getClass($class);
@@ -144,7 +188,48 @@ final class StubClassTagsRuntimeParityTest extends PHPStanTestCase
 	private function reads(callable $create): array
 	{
 		$reads = [$create()->getValue()];
-		$writes = [
+		foreach (self::writes() as $value) {
+			$control = $create();
+			try {
+				// @phpstan-ignore method.internal
+				$control->setValue($value);
+			} catch (Throwable $e) {
+				continue;
+			}
+
+			$reads[] = $control->getValue();
+		}
+
+		return $reads;
+	}
+
+	/**
+	 * @param mixed $value
+	 * @return mixed what the button reads after the write
+	 */
+	private static function written(Button $button, string $write, $value)
+	{
+		$form = new Form();
+		$form['b'] = $button;
+		if ($write === 'setDefaults') {
+			// @phpstan-ignore orisai.nette.forms.possiblyWriteWiderThanRead
+			$form->setDefaults(['b' => $value]);
+		} elseif ($write === 'setDefaultValue') {
+			$button->setDefaultValue($value);
+		} else {
+			// @phpstan-ignore method.internal
+			$button->setValue($value);
+		}
+
+		return $button->getValue();
+	}
+
+	/**
+	 * @return list<mixed>
+	 */
+	private static function writes(): array
+	{
+		return [
 			null,
 			'',
 			'x',
@@ -159,19 +244,6 @@ final class StubClassTagsRuntimeParityTest extends PHPStanTestCase
 			[1, 'b'],
 			new DateTimeImmutable('2020-01-01'),
 		];
-		foreach ($writes as $value) {
-			$control = $create();
-			try {
-				// @phpstan-ignore method.internal
-				$control->setValue($value);
-			} catch (Throwable $e) {
-				continue;
-			}
-
-			$reads[] = $control->getValue();
-		}
-
-		return $reads;
 	}
 
 	/**

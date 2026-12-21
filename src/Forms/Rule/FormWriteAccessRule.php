@@ -59,6 +59,8 @@ final class FormWriteAccessRule implements Rule
 		'float' => ['float'],
 	];
 
+	private const BUTTON = 'button';
+
 	private const CHAINED_ADD_SPECS = [
 		'addText' => 'text',
 		'addPassword' => 'text',
@@ -289,7 +291,7 @@ final class FormWriteAccessRule implements Rule
 			return [];
 		}
 
-		$read = self::TEXT_READ_TYPES[$spec] ?? null;
+		$read = self::TEXT_READ_TYPES[$spec] ?? ($spec === self::BUTTON ? [] : null);
 		if ($read === null) {
 			return [];
 		}
@@ -318,7 +320,9 @@ final class FormWriteAccessRule implements Rule
 					$fits->no() ? 'orisai.nette.forms.writeWiderThanRead' : 'orisai.nette.forms.possiblyWriteWiderThanRead',
 				)
 				->tip(
-					'Nette keeps a value written into a text control as it is until a submission replaces it, so getValue() returns it instead of a string. Write a string.',
+					$spec === self::BUTTON
+						? 'Nette keeps a value written into a button as it is until a submission replaces it, so getValue() returns it instead of a string or null.'
+						: 'Nette keeps a value written into a text control as it is until a submission replaces it, so getValue() returns it instead of a string. Write a string.',
 				)
 				->line($line)
 				->build(),
@@ -483,7 +487,7 @@ final class FormWriteAccessRule implements Rule
 		$parts = [];
 		foreach ($shape->getSlots() as $slot) {
 			$spec = $slot->getAcceptedSetSpec();
-			if ($spec === null || $this->resolver()->isNoOp($spec)) {
+			if ($spec === null || $spec === self::BUTTON || $this->resolver()->isNoOp($spec)) {
 				continue;
 			}
 

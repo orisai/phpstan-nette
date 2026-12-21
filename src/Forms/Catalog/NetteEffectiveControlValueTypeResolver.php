@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Catalog;
 
+use Nette\Forms\Controls\Button;
 use Nette\Forms\Controls\Checkbox;
 use Nette\Forms\Controls\ChoiceControl;
 use Nette\Forms\Controls\ColorPicker;
@@ -31,6 +32,7 @@ final class NetteEffectiveControlValueTypeResolver
 		[DateTimeControl::class, 'datetime'],
 		[ColorPicker::class, 'color'],
 		[TextInput::class, 'text'],
+		[Button::class, 'button'],
 	];
 
 	private ControlAnnotationValueTypeReader $annotationReader;
@@ -42,7 +44,18 @@ final class NetteEffectiveControlValueTypeResolver
 
 	public function resolveControlType(Type $controlType): ControlValueResolution
 	{
-		// Order-sensitive: more specific control bases must precede their parents (TextArea & buttons before TextInput; MultiChoiceControl before ChoiceControl).
+		if (
+			(new ObjectType(SubmitButton::class))->isSuperTypeOf($controlType)->yes()
+			|| (new ObjectType(ImageButton::class))->isSuperTypeOf($controlType)->yes()
+		) {
+			return new ControlValueResolution(
+				ControlValueResolution::KIND_OMITTED,
+				null,
+				$this->typeOnlyClass($controlType),
+			);
+		}
+
+		// Order-sensitive: more specific control bases must precede their parents (TextArea before TextInput; MultiChoiceControl before ChoiceControl).
 		foreach (self::SET_SPEC_LADDER as [$base, $setSpec]) {
 			if (!(new ObjectType($base))->isSuperTypeOf($controlType)->yes()) {
 				continue;
@@ -64,17 +77,6 @@ final class NetteEffectiveControlValueTypeResolver
 			$writeType = $this->annotationReader->writeTypeForClass($concrete);
 
 			return $writeType === null ? $resolution : $resolution->withWriteType($writeType);
-		}
-
-		if (
-			(new ObjectType(SubmitButton::class))->isSuperTypeOf($controlType)->yes()
-			|| (new ObjectType(ImageButton::class))->isSuperTypeOf($controlType)->yes()
-		) {
-			return new ControlValueResolution(
-				ControlValueResolution::KIND_OMITTED,
-				null,
-				$this->typeOnlyClass($controlType),
-			);
 		}
 
 		$unknownClass = $this->typeOnlyClass($controlType);

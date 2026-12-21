@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
+use Nette\Forms\Controls\Button;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormWriteAccessRule;
 use PHPStan\PhpDoc\TypeStringResolver;
@@ -25,6 +26,8 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 	private const LOCAL_TIP = 'The value reads a local variable, which the form\'s shape does not follow, so the control reads any scalar outside a validated context. Write a literal or a typed property, or a string.';
 
 	private const CHOICE_TIP = 'Nette checks a written choice against the items unless checkDefaultValue(false) is called.';
+
+	private const BUTTON_TIP = 'Nette keeps a value written into a button as it is until a submission replaces it, so getValue() returns it instead of a string or null.';
 
 	private const READ_BACK_TIP = 'Nette keeps a value written into a text control as it is until a submission replaces it, so getValue() returns it instead of a string. Write a string.';
 
@@ -241,6 +244,26 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 				[$select . ' accepts int|null, string given.', 27],
 				[$select . ' has no item 5, setDefaultValue() throws.', 28, self::CHOICE_TIP],
 				[$select . ' accepts int|null, string given.', 29],
+			],
+		);
+	}
+
+	public function testAButtonReadsBackWhatItIsWrittenBeyondItsReadType(): void
+	{
+		$button = static fn (string $name): string => "Form field '" . $name . "' (" . Button::class . ')';
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/WriteButtons.php'],
+			[
+				[$button('b') . ' reads int back as written, which its read type does not allow.', 20, self::BUTTON_TIP],
+				[$button('b') . ' reads true back as written, which its read type does not allow.', 21, self::BUTTON_TIP],
+				[$button('b') . ' reads int|string back as written, which its read type may not allow.', 22, self::BUTTON_TIP],
+				[$button('own') . ' reads float back as written, which its read type does not allow.', 23, self::BUTTON_TIP],
+				[$button('b') . ' reads int back as written, which its read type does not allow.', 26, self::BUTTON_TIP],
+				[
+					'setDefaults() writes values of unknown structure (array<string, mixed>) into the form.',
+					38,
+					'The form takes array{name?: bool|float|int|string|Stringable|null}, each key given explicitly. Write an array whose keys and value types the analysis knows.',
+				],
 			],
 		);
 	}
