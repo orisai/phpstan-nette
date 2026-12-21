@@ -3,9 +3,9 @@
 		"latte/latte": "~3.0.26"
 	},
 	"require-dev": {
-		"nette/application": "^3.2.10",
-		"nette/forms": "^3.2.7",
-		"kdyby/forms-replicator": "^3.0.0"
+		"nette/application": "~3.2.10",
+		"nette/forms": "~3.2.7",
+		"kdyby/forms-replicator": "~3.0.0"
 	},
 	"ignore-platform-req": []
 }

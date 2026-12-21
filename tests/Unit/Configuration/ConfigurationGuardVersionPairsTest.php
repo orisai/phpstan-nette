@@ -35,22 +35,32 @@ final class ConfigurationGuardVersionPairsTest extends BaseTestCase
 	{
 		yield 'latte branch without a number' => [
 			['latte/latte' => 'dev-master', 'nette/forms' => '3.3.0.0', 'nette/application' => '3.3.0.0'],
-			'orisai.nette.latte.enabled requires a supported latte/latte version (2.11, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed dev-master.',
+			'orisai.nette.latte.enabled requires a supported latte/latte version'
+			. ' (2.11 from 2.11.7, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed dev-master.',
+		];
+
+		yield 'latte 2.11 below the floor' => [
+			['latte/latte' => '2.11.6.0', 'nette/forms' => '3.1.15.0', 'nette/application' => '3.1.15.0'],
+			'orisai.nette.latte.enabled requires a supported latte/latte version'
+			. ' (2.11 from 2.11.7, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed v2.11.6.',
 		];
 
 		yield 'latte 3.0 before Latte\Feature' => [
 			['latte/latte' => '3.0.25.0', 'nette/forms' => '3.2.10.0', 'nette/application' => '3.2.13.0'],
-			'orisai.nette.latte.enabled requires a supported latte/latte version (2.11, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed v3.0.25.',
+			'orisai.nette.latte.enabled requires a supported latte/latte version'
+			. ' (2.11 from 2.11.7, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed v3.0.25.',
 		];
 
 		yield 'latte 3.1 before Latte\Feature' => [
 			['latte/latte' => '3.1.3.0', 'nette/forms' => '3.3.0.0', 'nette/application' => '3.3.0.0'],
-			'orisai.nette.latte.enabled requires a supported latte/latte version (2.11, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed v3.1.3.',
+			'orisai.nette.latte.enabled requires a supported latte/latte version'
+			. ' (2.11 from 2.11.7, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed v3.1.3.',
 		];
 
 		yield 'latte 3.2' => [
 			['latte/latte' => '3.2.0.0', 'nette/forms' => '3.3.0.0', 'nette/application' => '3.3.0.0'],
-			'orisai.nette.latte.enabled requires a supported latte/latte version (2.11, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed v3.2.0.',
+			'orisai.nette.latte.enabled requires a supported latte/latte version'
+			. ' (2.11 from 2.11.7, 3.0 from 3.0.26 or 3.1 from 3.1.4); installed v3.2.0.',
 		];
 
 		yield 'latte 3.0 with forms before FormsExtension' => [

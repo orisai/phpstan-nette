@@ -27,7 +27,7 @@ final class ShapeFamilyTest extends BaseTestCase
 	{
 		yield 'latte 2 with forms 3.1' => ['2.11.7', '3.1.15', '2/macros'];
 		yield 'latte 2 with forms 3.3 stays on macros' => ['2.11.7', '3.3.0', '2/macros'];
-		yield 'latte 2 without forms' => ['2.11.6', null, '2/macros'];
+		yield 'latte 2 without forms' => ['2.11.7', null, '2/macros'];
 		yield 'latte 2 composer-normalized' => ['2.11.7.0', '3.1.15.0', '2/macros'];
 		yield 'latte 3.0 with forms 3.2' => ['3.0.26', '3.2.9', '3.0/item'];
 		yield 'latte 3.0 with forms 3.1.7' => ['3.0.26', '3.1.7', '3.0/item'];
@@ -57,6 +57,8 @@ final class ShapeFamilyTest extends BaseTestCase
 	 */
 	public function provideUnsupported(): iterable
 	{
+		yield 'latte 2.11 below the floor' => ['2.11.6'];
+		yield 'latte 2.10' => ['2.10.0'];
 		yield 'latte 3.0 before Latte\Feature' => ['3.0.25'];
 		yield 'latte 3.1 before Latte\Feature' => ['3.1.3'];
 		yield 'latte 3.1.0 composer-normalized' => ['3.1.0.0'];
