@@ -279,7 +279,6 @@ final class PreAnalysisParallelBuildTest extends BaseTestCase
 				'reportUnmatchedIgnoredErrors' => false,
 				'orisai' => [
 					'nette' => [
-						'forms' => ['defaultContainerClass' => 'Gen\Forms\AppContainer'],
 						'dic' => ['containerLoader' => $app . '/container-loader.php'],
 						'latte' => [
 							'enabled' => true,

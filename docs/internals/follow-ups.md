@@ -37,12 +37,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   joins a `FieldRecord` the other branch lacks with `withRendererUnsetJoined()`; the other facets of such a record
   (disabled, nullable, written values) keep the one side's answer — check whether a facet set on one branch of a lazily
   created record reads as certain, start at `FormsTraceState::joinedWith()`.
-- **The `forms.defaultContainerClass` option may go** — its only reader is the row class of a replicator whose
-  factory has no container type on its first parameter (`TracedFormShapes`, `$rowClass`); every other container's class
-  is read from the `add*` method or the factory. Removing it from a consumer application with its own container class
-  changed no finding. Read the row class from what the code states instead (the replicator's own container class
-  property or constructor argument, the `callable(X)` type of the factory parameter), fall back to
-  `Nette\Forms\Container`, then remove the option, its part of `FormsCodeVersion` and its lines in the user guide.
 - **A button reads back what it is written** — `Button` has no `setValue()` of its own, so `BaseControl::setValue()`
   keeps any value (`setDefaults()` writes buttons too), while its read type `string|null` has no bound and its write
   is not checked (`StubClassTagsRuntimeParityTest`); decide whether a button's read type gets a bound or its writes a

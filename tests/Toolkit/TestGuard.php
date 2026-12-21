@@ -122,7 +122,6 @@ final class TestGuard
 		return [
 			'forms' => [
 				'enabled' => true,
-				'defaultContainerClass' => 'Nette\\Forms\\Container',
 				'reportUnannotatedRegistrars' => true,
 				'catalogs' => [],
 			],

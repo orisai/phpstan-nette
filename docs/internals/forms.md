@@ -1587,9 +1587,8 @@ Shapes persist under `%tmpDir%/form-shape-cache/`, content-validated rather than
 
 - `v<code>` is `FormsCodeVersion::get()`: every `.php` file of the `FormsCodeVersion::SALTED_PACKAGES` areas
   (`Component`, `Configuration`, `Forms`, `NetteTracing`, `Support`; every area Forms code can load, pinned by
-  `CodeVersionSaltReachTest`, adding one costs one full invalidation) and the tracing core's sources, the
-  `orisai.nette.forms.defaultContainerClass` parameter (the class a container or replicator falls back to when its type
-  cannot be resolved), the declared `paths` (`FormsCodeVersion::pathsDigest()`: resolved, deduplicated, sorted; the
+  `CodeVersionSaltReachTest`, adding one costs one full invalidation) and the tracing core's sources, the declared
+  `paths` (`FormsCodeVersion::pathsDigest()`: resolved, deduplicated, sorted; the
   shapes derived under one `AnalysedPaths::isAnalysed()` answer persist under content-only keys, so a directory moving
   in or out of `paths` over unchanged files would be served stale; a respelling of the same set keeps the store), and
   the installed phpstan/phpstan version (its serialized `Type` layout may change);

@@ -899,8 +899,8 @@ values and every map of names carry `1` for `'1'` and keep `'01'` a string.
   the narrowing store may prune a slice without an includer record. A test overrides the service's argument.
 - **Structural reflection over configured class lists.** Where reflection can carry a decision, it does: the Latte
   bridge needs no base-control lineage option, because overridden `$template`/`createTemplate()`/`getTemplate()` types
-  and the template factory default replace it. A consumer-specific value the library cannot derive becomes an
-  `orisai.nette.*` option with a generic default (`forms.defaultContainerClass`).
+  and the template factory default replace it, and a replicator's row class is read from the code stating it. A
+  consumer-specific value the library cannot derive becomes an `orisai.nette.*` option with a generic default.
 - **The core's options are `orisai.trace.*`** and the core validates them itself (`Tracing\TraceConfiguration`), never
   through Nette's `Configuration`.
 

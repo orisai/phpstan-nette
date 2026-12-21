@@ -32,7 +32,6 @@ final class ConfigReferenceCoverageTest extends BaseTestCase
 		'component.enabled',
 		'dic.containerLoader',
 		'forms.catalogs',
-		'forms.defaultContainerClass',
 		'forms.enabled',
 		'forms.reportUnannotatedRegistrars',
 		'latte.allowNarrowingOverride',

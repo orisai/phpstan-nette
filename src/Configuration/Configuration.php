@@ -16,7 +16,6 @@ use function sprintf;
  * @phpstan-type NetteConfig array{
  *     forms: array{
  *         enabled: bool,
- *         defaultContainerClass: string,
  *         reportUnannotatedRegistrars: bool,
  *         catalogs: list<string>,
  *     },
@@ -62,7 +61,6 @@ final class Configuration
 		return Expect::structure([
 			'forms' => Expect::structure([
 				'enabled' => Expect::bool()->required(),
-				'defaultContainerClass' => Expect::string()->required(),
 				'reportUnannotatedRegistrars' => Expect::bool()->required(),
 				'catalogs' => Expect::listOf(Expect::string()->required())->required(),
 			])->required(),

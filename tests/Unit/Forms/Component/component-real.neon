@@ -13,12 +13,6 @@ parameters:
 	netteComponentModelDynamicReturnType: false
 	netteFormContainerValuesDynamicReturnType: false
 	netteServiceLocatorDynamicReturnType: false
-	# This harness analyses the self-enclosed library fixtures, so the fallback container is the
-	# library's sample container.
-	orisai:
-		nette:
-			forms:
-				defaultContainerClass: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer
 	excludePaths!:
 		analyse: []
 		analyseAndScan: []

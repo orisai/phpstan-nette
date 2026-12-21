@@ -1103,8 +1103,6 @@ parameters:
 	netteFormContainerValuesDynamicReturnType: false
 	orisai:
 		nette:
-			forms:
-				defaultContainerClass: Gen\\Forms\\AppContainer
 			dic:
 				containerLoader: %currentWorkingDirectory%/container-loader.php
 			latte:

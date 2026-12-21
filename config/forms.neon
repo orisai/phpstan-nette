@@ -3,7 +3,6 @@ parameters:
 		nette:
 			forms:
 				enabled: true
-				defaultContainerClass: Nette\Forms\Container
 				reportUnannotatedRegistrars: true
 				catalogs: []
 	# Loaded even with orisai.nette.forms.enabled off: stubFiles cannot be conditional, and it only adds @orisai-nette-form-* tags and
@@ -57,7 +56,6 @@ services:
 		arguments:
 			baseDirectory: %tmpDir%/form-shape-cache
 			recorder: @formShapeDependencyRecorder
-			defaultContainerClass: @orisai.nette.configuration::get(forms.defaultContainerClass)
 			catalogIdentity: @formCatalogIdentity
 			# The config's declared paths, as every consumer below: they decide which files count as
 			# project code, so they are part of the store's identity (see FormsCodeVersion::pathsDigest).

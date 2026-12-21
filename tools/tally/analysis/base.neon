@@ -21,7 +21,5 @@ parameters:
 		nette:
 			latte:
 				enabled: true
-			forms:
-				defaultContainerClass: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer
 			dic:
 				containerLoader: %currentWorkingDirectory%/tests/Unit/Latte/Bridge/Fixtures/presenter-mapping-container-loader.php

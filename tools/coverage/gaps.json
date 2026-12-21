@@ -6830,7 +6830,7 @@
 		{
 			"key": "OriPhpstan\\Nette\\NetteTracing\\ComponentTree\\ComponentTreeModel::ancestors#4d3a0f08cd",
 			"class": "missing-test",
-			"reason": "a forms.defaultContainerClass naming a class PHPStan does not know, with a replicator row closure whose child calls getForm()/lookup() up to the row",
+			"reason": "a traced container allocated as a class PHPStan does not know, whose child calls getForm()/lookup() up to it",
 			"priority": 2,
 			"at": "src/NetteTracing/ComponentTree/ComponentTreeModel.php:651-651"
 		},
@@ -6869,7 +6869,7 @@
 		{
 			"key": "OriPhpstan\\Nette\\NetteTracing\\ComponentTree\\ComponentTreeModel::classOf#07135dd088",
 			"class": "missing-test",
-			"reason": "a forms.defaultContainerClass naming a class PHPStan does not know, with a replicator row closure calling $row->addText()",
+			"reason": "a traced container allocated as a class PHPStan does not know, with an add call on it",
 			"priority": 2,
 			"at": "src/NetteTracing/ComponentTree/ComponentTreeModel.php:949-949"
 		},

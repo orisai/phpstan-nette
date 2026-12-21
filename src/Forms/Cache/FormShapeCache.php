@@ -2,7 +2,6 @@
 
 namespace OriPhpstan\Nette\Forms\Cache;
 
-use Nette\Forms\Container as NetteContainer;
 use Nette\Utils\FileSystem;
 use OriPhpstan\Nette\Forms\Support\BoundedMap;
 use OriPhpstan\Trace\Support\PhpstanConfigSalt;
@@ -52,8 +51,6 @@ final class FormShapeCache
 
 	private DependencyRecorder $recorder;
 
-	private string $defaultContainerClass;
-
 	private BoundedMap $rememberCache;
 
 	/**
@@ -65,7 +62,6 @@ final class FormShapeCache
 		string $baseDirectory,
 		?DependencyRecorder $recorder = null,
 		?string $codeVersion = null,
-		?string $defaultContainerClass = null,
 		?CatalogIdentity $catalogIdentity = null,
 		array $analysedPaths = [],
 		array $tracedFirstPartyPaths = [],
@@ -77,10 +73,9 @@ final class FormShapeCache
 	)
 	{
 		$this->recorder = $recorder ?? new DependencyRecorder();
-		$this->defaultContainerClass = $defaultContainerClass ?? NetteContainer::class;
 		$this->baseDirectory = $baseDirectory;
 		// A traced shape depends on what the trace counts as first party and on which calls end a request.
-		$this->codeVersion = ($codeVersion ?? FormsCodeVersion::get($this->defaultContainerClass, $analysedPaths))
+		$this->codeVersion = ($codeVersion ?? FormsCodeVersion::get($analysedPaths))
 			. '-t' . substr(sha1(
 				FormsCodeVersion::pathsDigest($tracedFirstPartyPaths) . serialize($earlyTerminatingMethodCalls),
 			), 0, 16)
@@ -124,11 +119,6 @@ final class FormShapeCache
 	public function recorder(): DependencyRecorder
 	{
 		return $this->recorder;
-	}
-
-	public function defaultContainerClass(): string
-	{
-		return $this->defaultContainerClass;
 	}
 
 	public function codeVersion(): string

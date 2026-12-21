@@ -104,7 +104,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   in validated contexts, `Form::Enum`), validation scopes of submit buttons (per handler, after click handlers that end
   the request, narrowed by `isSubmittedBy()`), choice items, date
   formats, uploads per nette/forms version (`setNullable()` included), containers, replicators, wizards, DTO mapping
-  (`forms.enabled`, `forms.defaultContainerClass`)
+  (`forms.enabled`)
 - Forms: rules for missing and possibly missing components (possibly wherever a literal name is read on a shape the
   analysis cannot close — names from data, a dynamic method name, lost fields — in the builder, handlers and other
   methods, guarded by `isset()`, a checked `getComponent('x', false)`, an early return and `??`; a read reported as

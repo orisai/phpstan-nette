@@ -218,34 +218,12 @@ final class FormShapeCacheTest extends BaseTestCase
 		);
 	}
 
-	public function testDifferentDefaultContainerClassRotatesVersionDirectory(): void
+	public function testSameConfigurationSharesVersionDirectory(): void
 	{
-		$a = new FormShapeCache($this->dir, null, null, 'Nette\\Forms\\Container');
+		$a = new FormShapeCache($this->dir);
 		$a->remember('h', 'n', static fn (): FormShape => FormShape::empty('A'));
 
-		$b = new FormShapeCache(
-			$this->dir,
-			null,
-			null,
-			'Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer',
-		);
-		$b->remember('h', 'n', static fn (): FormShape => FormShape::empty('B'));
-
-		$dirs = glob($this->dir . '/v*', GLOB_ONLYDIR);
-		self::assertNotFalse($dirs);
-		self::assertCount(
-			2,
-			$dirs,
-			'a different orisai.nette.forms.defaultContainerClass must rotate the code-version directory',
-		);
-	}
-
-	public function testSameDefaultContainerClassSharesVersionDirectory(): void
-	{
-		$a = new FormShapeCache($this->dir, null, null, 'Nette\\Forms\\Container');
-		$a->remember('h', 'n', static fn (): FormShape => FormShape::empty('A'));
-
-		$b = new FormShapeCache($this->dir, null, null, 'Nette\\Forms\\Container');
+		$b = new FormShapeCache($this->dir);
 		$b->remember('h', 'n', static fn (): FormShape => FormShape::empty('B'));
 
 		$dirs = glob($this->dir . '/v*', GLOB_ONLYDIR);
@@ -271,8 +249,8 @@ final class FormShapeCacheTest extends BaseTestCase
 
 	public function testCodeVersionIsStableAndDeterministic(): void
 	{
-		$version = FormsCodeVersion::get('Nette\\Forms\\Container');
-		self::assertSame($version, FormsCodeVersion::get('Nette\\Forms\\Container'));
+		$version = FormsCodeVersion::get();
+		self::assertSame($version, FormsCodeVersion::get());
 		self::assertMatchesRegularExpression('/^[0-9a-f]{40}$/', $version);
 	}
 
@@ -282,39 +260,29 @@ final class FormShapeCacheTest extends BaseTestCase
 	 */
 	public function testAnalysedPathsAreVersionInputsUpToNormalisation(): void
 	{
-		$narrow = FormsCodeVersion::get('Nette\\Forms\\Container', [$this->dir . '/src']);
-		$widened = FormsCodeVersion::get('Nette\\Forms\\Container', [$this->dir . '/src', $this->dir . '/lib']);
+		$narrow = FormsCodeVersion::get([$this->dir . '/src']);
+		$widened = FormsCodeVersion::get([$this->dir . '/src', $this->dir . '/lib']);
 
-		self::assertNotSame(FormsCodeVersion::get('Nette\\Forms\\Container'), $narrow);
+		self::assertNotSame(FormsCodeVersion::get(), $narrow);
 		self::assertNotSame($narrow, $widened);
 		self::assertSame(
 			$widened,
-			FormsCodeVersion::get(
-				'Nette\\Forms\\Container',
-				[$this->dir . '/lib', $this->dir . '/src', $this->dir . '/src'],
-			),
+			FormsCodeVersion::get([$this->dir . '/lib', $this->dir . '/src', $this->dir . '/src']),
 		);
 
 		FileSystem::createDir($this->dir . '/real');
 		self::assertSame(
-			FormsCodeVersion::get('Nette\\Forms\\Container', [$this->dir . '/real']),
-			FormsCodeVersion::get('Nette\\Forms\\Container', [$this->dir . '/./real/']),
+			FormsCodeVersion::get([$this->dir . '/real']),
+			FormsCodeVersion::get([$this->dir . '/./real/']),
 		);
 	}
 
 	public function testAnalysedPathsRotateTheVersionDirectory(): void
 	{
-		$narrow = new FormShapeCache($this->dir, null, null, null, null, [$this->dir . '/src']);
+		$narrow = new FormShapeCache($this->dir, null, null, null, [$this->dir . '/src']);
 		$narrow->remember('h', 'n', static fn (): FormShape => FormShape::empty('A'));
 
-		$widened = new FormShapeCache(
-			$this->dir,
-			null,
-			null,
-			null,
-			null,
-			[$this->dir . '/src', $this->dir . '/lib'],
-		);
+		$widened = new FormShapeCache($this->dir, null, null, null, [$this->dir . '/src', $this->dir . '/lib']);
 		$widened->remember('h', 'n', static fn (): FormShape => FormShape::empty('B'));
 
 		$dirs = glob($this->dir . '/v*', GLOB_ONLYDIR);

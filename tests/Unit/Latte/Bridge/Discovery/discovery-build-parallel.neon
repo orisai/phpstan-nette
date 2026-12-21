@@ -19,5 +19,3 @@ parameters:
 		nette:
 			latte:
 				enabled: true
-			forms:
-				defaultContainerClass: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer

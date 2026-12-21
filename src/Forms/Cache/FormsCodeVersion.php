@@ -37,20 +37,18 @@ final class FormsCodeVersion
 	/**
 	 * @param list<string> $analysedPaths
 	 */
-	public static function get(string $defaultContainerClass, array $analysedPaths = []): string
+	public static function get(array $analysedPaths = []): string
 	{
 		$pathsDigest = self::pathsDigest($analysedPaths);
-		$memoKey = $defaultContainerClass . '|' . $pathsDigest;
-		if (isset(self::$versions[$memoKey])) {
-			return self::$versions[$memoKey];
+		if (isset(self::$versions[$pathsDigest])) {
+			return self::$versions[$pathsDigest];
 		}
 
 		$serialized = self::filesDigest()
-			. 'container:' . $defaultContainerClass . '|'
 			. 'paths:' . $pathsDigest . '|'
 			. 'phpstan:' . self::phpstanVersion() . '|';
 
-		return self::$versions[$memoKey] = sha1($serialized);
+		return self::$versions[$pathsDigest] = sha1($serialized);
 	}
 
 	/**
