@@ -134,20 +134,28 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Latte
 
-- **Templates a component library includes by a path handed to it** (`ublaboo/datagrid`: `DataGrid::setTemplateFile()`,
-  `setItemsDetail()`, `ItemDetail::setTemplate()`, `Filter::setTemplate()`, `Column::setTemplate()`) — each such file is
+- **Templates a component library includes by a path handed to it** (`ublaboo/datagrid`) — each such file is
   `orisai.nette.latte.orphanTemplate` unless the application registers a template locator for those calls, which
-  renders them with the variables it states, an approximation: the files are included by the grid's own template
-  (`{include $column->getTemplate(), row => $row, item => $item, (expand) $column->getTemplateVariables()}`,
-  `{include $f->getTemplate(), filter => …, input => …, outer => …}`, `{include $itemsDetail->getTemplate(), (expand)
-  $item_detail_params}`), so they inherit its variables and providers, and the file `setTemplateFile()` names
-  `{extends $originalTemplate}`, the grid's `datagrid.latte`. Proposed model, behind detection of the installed package
-  as for kdyby/forms-replicator: the calls bind their file to the include sites of `datagrid.latte` (an incoming include
-  edge from the vendor template with the site's explicit arguments, the grid template's variables typed from
-  `DataGrid::render()`), and `$originalTemplate` resolves to the installed `datagrid.latte`. Needs a decision on adding
-  ublaboo/datagrid as a dev dependency with a profile per major (6 with Latte 2, 7 with Latte 3), on where vendor
-  template models live (`models/` holds PHP body models), and the include sites of a template outside the analysed
-  paths (see "Template files outside the analysed paths") — `TemplateEdgeIndex`, `RenderFactsAssembler::withLocated()`.
+  renders them with the variables it states, an approximation: the grid's own template includes them, so they inherit
+  its variables and providers. The calls, the same on majors 6 (`Ublaboo\DataGrid\`) and 7 (`Contributte\Datagrid\`):
+  `DataGrid::setTemplateFile()` (the file is rendered by the grid and `{extends $originalTemplate}`, the installed
+  `datagrid.latte`; `datagrid_tree.latte` is set the same way), `setItemsDetail($file)` and `ItemDetail::setTemplate()`
+  (`{include $itemsDetail->getTemplate(), (expand) $item_detail_params}`: `item`, `_form`, possibly
+  `items_detail_form`, and `setTemplateParameters()`), `Column::setTemplate($file, $variables)`, also on `Action` and
+  `MultiAction` (`row`, `item` and the variables; at action sites of `datagrid.latte`, `datagrid_tree.latte` and
+  `column_multi_action.latte` too), `Filter::setTemplate()` (`filter`, `input`, `outer`). Proposed model, behind
+  detection of the installed package as for kdyby/forms-replicator: each call binds its file to those include sites as
+  an incoming edge from the vendor template (the edges an outside template's own sites give are in place) whose
+  arguments the model types, which an `IncludeTarget` cannot carry yet (`ArgTyper` reads `argsSource` against the
+  includer's context, and the sites' arguments read block locals); the vendor template's contexts are the grid's
+  renders, typed from `DataGrid::render()` and the factory's variables of the grid class (`$control` is the receiver's
+  class, a subclass included); `$originalTemplate` resolves to the installed `datagrid.latte`, whose blocks the
+  application's grid template overrides with their render sites' locals (`{define col-<key>}` sees `item`). The calls
+  are found where located calls are (`LocatorQuestions`, `RenderFactsAssembler::withLocated()`), recorded in the
+  discovery store and turned into edges in `TemplateEdgeIndex::ingestDiscovery()`; a vendor class as renderer of a
+  template and model-typed site arguments are new to both. Dependencies: `"ublaboo/datagrid": "^6.10.0 || ^7.0.0"`
+  needs no profile of its own: 7 requires nette/application 3.2 and PHP 8.1 (8.2 from 7.1), so `lowest`, `php74` and
+  `latte2` resolve 6 and the others 7; both majors' templates compile on Latte 2.11, 3.0 and 3.1.
 - **A render whose path is unknown counts for nothing beside a known render of the same template** (a wrong certain
   answer) — `KnownRenderer::show()` renders `t/shared.latte` with `['a' => 1]`, `OpenRenderer::show()` renders
   `$this->file` (a path from a property, unknown) with `['a' => 1, 'b' => 2]`; `{$b}` in `t/shared.latte` is the
