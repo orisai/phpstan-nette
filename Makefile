@@ -89,7 +89,7 @@ tests: ## Run all tests
 	$(PROFILE_ENV) $(PRE_PHP) tools/tests/run.php "$(VENDOR_DIR)/phpstan/phpstan/phpstan.phar" env $(PRE_PHP) $(PHPUNIT_COMMAND) --no-test-tokens $(ARGS)
 
 tests-releases: ## Check that no installed dependency is newer than the newest release checked in docs/internals/supported-versions.md: make tests-releases [PROFILE=<name>]
-	make tests ARGS="--testsuite=releases $(ARGS)"
+	make tests ARGS="tests/Releases $(ARGS)"
 
 tests-tooling: ## Run the tests of the tooling in tools/: make gates, the test runner and the text check
 	tools/gates/tests.sh

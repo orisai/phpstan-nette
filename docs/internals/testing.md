@@ -103,7 +103,7 @@ PHPStan behaviour outside the harnesses is in [phpstan-workarounds.md](phpstan-w
 - The vendor-drift tests (`VendorCatalogFreshnessTest`, `ComponentModelApiFreshnessTest`, the Latte parity probes under
   `tests/Integration/Latte/Parity/`) are ordinary tests: run the suite against the newest allowed dependencies to catch
   an upstream change.
-- `tests/Releases/` is left out of the suite (the `releases` test suite of `tools/phpunit.xml`): it fails on a release
+- `tests/Releases/` is left out of the suite (`tools/phpunit.xml`): it fails on a release
   newer than the newest one checked, not on a fault of the change. `make tests-releases [PROFILE=<name>]` runs it, and
   so does the `Newest releases` workflow on every push and on Mondays, which no status check requires; no gate runs
   it.
