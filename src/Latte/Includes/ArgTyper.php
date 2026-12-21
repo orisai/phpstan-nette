@@ -88,6 +88,11 @@ final class ArgTyper
 	 */
 	public function typeArgs(IncludeTarget $site, TemplateContext $context): array
 	{
+		$provided = $site->getProvided();
+		if ($provided !== null) {
+			return $provided;
+		}
+
 		$vars = [];
 		$maybe = [];
 		$opener = null;

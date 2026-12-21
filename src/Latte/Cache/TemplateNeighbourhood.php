@@ -187,6 +187,7 @@ final class TemplateNeighbourhood
 						$site->getKind(),
 						$site->getRawTarget(),
 						$site->getBlock() ?? '',
+						$site->getProvided() === null ? '' : sha1(serialize($site->getProvided())),
 					],
 				);
 			}

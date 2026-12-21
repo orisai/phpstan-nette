@@ -49,6 +49,20 @@ final class ArgTyperTest extends BaseTestCase
 		self::assertTrue(self::typer()->hasPositionalArgs($this->siteWithArgs('someFunc($x)')));
 	}
 
+	public function testWhatAModelTypedIsProvidedWhateverTheArguments(): void
+	{
+		$provided = [
+			'vars' => ['row' => '\\App\\Row', 'item' => 'mixed'],
+			'maybe' => ['extra' => ['int', 'is passed on some renders only']],
+			'open' => false,
+			'opener' => 'passes the variables of the grid',
+		];
+		$site = new IncludeTarget('include', IncludeTarget::KIND_STATIC_FILE, 'a.latte', 'a.latte', '...$x', 3, null, $provided);
+
+		self::assertSame($provided, self::typer()->typeArgs($site, TemplateContext::root(['x' => 'array'])));
+		self::assertSame([], self::typer()->callClasses($site, TemplateContext::root([])));
+	}
+
 	public function testNamedArgsAreTypedFromLiteralsAndContextVariables(): void
 	{
 		$context = TemplateContext::root(['user' => 'App\User', 'count' => 'int']);

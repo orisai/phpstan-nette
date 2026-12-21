@@ -2,6 +2,9 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
+/**
+ * @phpstan-type Provided array{vars: array<string, string>, maybe: array<string, array{string, string}>, open: bool, opener: string|null}
+ */
 final class IncludeTarget
 {
 
@@ -33,6 +36,13 @@ final class IncludeTarget
 
 	private ?string $block;
 
+	/** @var Provided|null */
+	private ?array $provided;
+
+	/**
+	 * @param Provided|null $provided what the site passes, typed by a model of the code including the target instead of
+	 *        its arguments
+	 */
 	public function __construct(
 		string $tag,
 		string $kind,
@@ -40,7 +50,8 @@ final class IncludeTarget
 		?string $resolvedPath,
 		string $argsSource,
 		int $latteLine,
-		?string $block = null
+		?string $block = null,
+		?array $provided = null
 	)
 	{
 		$this->tag = $tag;
@@ -50,6 +61,7 @@ final class IncludeTarget
 		$this->argsSource = $argsSource;
 		$this->latteLine = $latteLine;
 		$this->block = $block;
+		$this->provided = $provided;
 	}
 
 	/**
@@ -104,6 +116,14 @@ final class IncludeTarget
 	public function getBlock(): ?string
 	{
 		return $this->block;
+	}
+
+	/**
+	 * @return Provided|null
+	 */
+	public function getProvided(): ?array
+	{
+		return $this->provided;
 	}
 
 	/**
