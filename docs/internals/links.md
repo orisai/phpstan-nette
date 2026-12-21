@@ -21,9 +21,12 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
 - One link is read once per destination of a constant-string union, per class of the linking object and per container.
   A kind of finding every reading gives is certain; a kind only some give is the `possibly` variant.
 - Nothing certain comes from an unknown mapping, a non-constant destination part, unpacked arguments or an array of
-  unknown keys, a query in the destination (`?x=1`), `this`, a subcomponent signal, or a linking class that may have
-  subclasses (abstract, or open per the closed project's `Finality`); a relative destination and an own signal then
-  give no finding.
+  unknown keys, a query in the destination (`?x=1`), `this`, or a subcomponent signal.
+- A relative destination or an own signal of a linking class that may have subclasses (abstract, or open per the
+  closed project's `Finality`) is read, in a closed project, once per class an object of it may be: itself where it is
+  concrete and each concrete subclass of the class hierarchy (`LinkJudge::runtimeClasses()`), each as the class of the
+  object; a finding of every one is certain, and its tip states the classes. An open project, a subclass PHPStan does
+  not reflect (an anonymous class) and a generated or unknown test double of the class leave such a link unjudged.
 - A required parameter is missing only where nette/application throws: `isset()` of the argument fails (a `null`
   counts as missing) and no persistent parameter of that name can fill it. `isLinkCurrent()` and `canonicalize()` skip
   the check as Nette's `test` mode does; a component's own signal skips it, as the attaching presenter's state may fill

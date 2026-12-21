@@ -1,0 +1,69 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Unit\Link;
+
+use OriPhpstan\Nette\Link\ApplicationVersion;
+use OriPhpstan\Nette\Link\Destination\DestinationGrammar;
+use OriPhpstan\Nette\Link\LinkJudge;
+use OriPhpstan\Nette\Link\LinkReadings;
+use OriPhpstan\Nette\Link\Mapping\PresenterMappings;
+use OriPhpstan\Nette\Link\Rule\LinkCallRule;
+use OriPhpstan\Nette\Link\Target\ArgumentJudge;
+use OriPhpstan\Nette\Link\Target\LinkTargets;
+use OriPhpstan\Nette\Link\Target\ParameterReads;
+use OriPhpstan\Trace\Hierarchy\Finality;
+use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Rules\Rule;
+use PHPStan\Testing\RuleTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
+use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use function ucfirst;
+
+/**
+ * The links of a class an object of which may be of a subclass: abstract, or extended.
+ *
+ * @extends RuleTestCase<LinkCallRule>
+ */
+abstract class SubclassReadingsCase extends RuleTestCase
+{
+
+	use VersionGroupGate;
+
+	protected const FIXTURES = __DIR__ . '/Fixtures/SubModule';
+
+	protected const NS = 'Tests\\OriPhpstan\\Nette\\Unit\\Link\\Fixtures\\SubModule\\';
+
+	protected function getRule(): Rule
+	{
+		$reflectionProvider = self::getContainer()->getByType(ReflectionProvider::class);
+		$finality = self::getContainer()->getService('orisai.trace.finality');
+		self::assertInstanceOf(Finality::class, $finality);
+
+		return new LinkCallRule(
+			TestGuard::of(self::getContainer()),
+			new LinkReadings(new LinkJudge(
+				new DestinationGrammar(ApplicationVersion::get()),
+				new LinkTargets(),
+				new ArgumentJudge($reflectionProvider, ApplicationVersion::atLeast('3.3.0'), false, false),
+				$reflectionProvider,
+				true,
+				new ParameterReads(self::getContainer()->getService('orisai.trace.sharedRichParser')),
+				$finality,
+			), new PresenterMappings(__DIR__ . '/Fixtures/container-loader.php')),
+			ApplicationVersion::atLeast('3.2.0'),
+		);
+	}
+
+	protected static function signalNotFound(string $signal, string $class): string
+	{
+		return "Link destination '$signal!' names signal '$signal', but " . self::NS . $class
+			. ' has no public method handle' . ucfirst($signal) . '().';
+	}
+
+	protected static function signPresenterNotFound(string $destination): string
+	{
+		return "Link destination '$destination' names presenter 'Sub:Sign', but class " . self::NS
+			. 'SignPresenter does not exist.';
+	}
+
+}

@@ -78,8 +78,9 @@ part outside the analysed paths.
   `dynamicDestination`. Indirect calls (`call_user_func()`, a callable) are not checked.
 - A link of a component to a signal of its subcomponent (`'grid:sort!'`) and the persistent parameters of components
   are not checked.
-- A relative destination or an own signal of a class that may have subclasses is not checked; make the class final or
-  use a closed project ([tracing options](README.md#tracing-options)).
+- A relative destination or an own signal of a class that may have subclasses is checked only in a closed project
+  ([tracing options](README.md#tracing-options)), as each concrete class an object of it may be, and not where a
+  generated test double of the class exists; or make the class final.
 - A presenter reading the `action` parameter by name (`getParameter('action')`, `getParameters()['action']`,
   `ActionKey`), also from a variable or a parameter of its own method holding `getParameters()`, gets no
   `actionNotFound`. One passing `getParameters()` on to another object is taken to render the template for every

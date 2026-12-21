@@ -25,7 +25,10 @@ use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 use ReflectionMethod;
 use function array_key_exists;
+use function array_keys;
+use function array_values;
 use function count;
+use function implode;
 use function in_array;
 use function ksort;
 use function sprintf;
@@ -87,6 +90,7 @@ final class LinkJudge
 	 * @param PresenterMapping|null $mapping null where the presenter mapping is not known
 	 * @param bool $test whether the link is only compared with the current request (isLinkCurrent())
 	 * @param Scope&DependencyTracker $scope
+	 * @param bool $exact whether the linking class is the class of the object (runtimeClasses())
 	 * @return list<LinkFinding>|null null where this reading cannot be judged
 	 */
 	public function judge(
@@ -96,7 +100,8 @@ final class LinkJudge
 		LinkArguments $arguments,
 		?PresenterMapping $mapping,
 		bool $test,
-		Scope $scope
+		Scope $scope,
+		bool $exact = false
 	): ?array
 	{
 		$parsed = $this->grammar->parse($destination, $context);
@@ -109,7 +114,9 @@ final class LinkJudge
 		}
 
 		if ($parsed->getKind() === Destination::SIGNAL) {
-			return $linking === null ? null : $this->signal($destination, $parsed, $linking, $arguments, $test, $scope);
+			return $linking === null
+				? null
+				: $this->signal($destination, $parsed, $linking, $arguments, $test, $scope, $exact);
 		}
 
 		if ($parsed->getKind() === Destination::ALIAS) {
@@ -137,7 +144,7 @@ final class LinkJudge
 			}
 		}
 
-		return $this->action($destination, $parsed, $context, $linking, $arguments, $mapping, $test, $scope);
+		return $this->action($destination, $parsed, $context, $linking, $arguments, $mapping, $test, $scope, $exact);
 	}
 
 	private function problem(DestinationProblem $problem, ?ClassReflection $linking): LinkFinding
@@ -166,7 +173,8 @@ final class LinkJudge
 		ClassReflection $linking,
 		LinkArguments $arguments,
 		bool $test,
-		Scope $scope
+		Scope $scope,
+		bool $exact
 	): ?array
 	{
 		$signal = (string) $parsed->getSignal();
@@ -190,7 +198,7 @@ final class LinkJudge
 			return [];
 		}
 
-		$tip = $this->runtimeClassTip($linking, $scope);
+		$tip = $exact ? null : $this->runtimeClassTip($linking, $scope);
 		if ($tip === false) {
 			return null;
 		}
@@ -242,7 +250,8 @@ final class LinkJudge
 		LinkArguments $arguments,
 		?PresenterMapping $mapping,
 		bool $test,
-		Scope $scope
+		Scope $scope,
+		bool $exact
 	): ?array
 	{
 		$action = $parsed->getAction();
@@ -258,7 +267,7 @@ final class LinkJudge
 				return null;
 			}
 
-			$tip = $this->runtimeClassTip($linking, $scope);
+			$tip = $exact ? null : $this->runtimeClassTip($linking, $scope);
 			if ($tip === false) {
 				return null;
 			}
@@ -269,7 +278,7 @@ final class LinkJudge
 				return null;
 			}
 
-			$name = $this->presenterName($presenter, $context, $linking, $mapping, $scope);
+			$name = $this->presenterName($presenter, $context, $linking, $mapping, $scope, $exact);
 			if ($name === null) {
 				return null;
 			}
@@ -411,7 +420,8 @@ final class LinkJudge
 		string $context,
 		?ClassReflection $linking,
 		PresenterMapping $mapping,
-		Scope $scope
+		Scope $scope,
+		bool $exact
 	): ?string
 	{
 		if ($presenter[0] === ':') {
@@ -422,7 +432,7 @@ final class LinkJudge
 			return $presenter;
 		}
 
-		if ($linking === null || $this->runtimeClassTip($linking, $scope) === false) {
+		if ($linking === null || (!$exact && $this->runtimeClassTip($linking, $scope) === false)) {
 			return null;
 		}
 
@@ -449,6 +459,54 @@ final class LinkJudge
 		}
 
 		return $class->isAbstract() ? 'is abstract' : null;
+	}
+
+	/**
+	 * The classes an object of a linking class that may have subclasses is of, in a closed project: the class where it is
+	 * concrete and its concrete subclasses; each is judged as the class of the object.
+	 *
+	 * @param Scope&DependencyTracker $scope
+	 * @return array{non-empty-list<ClassReflection>, string}|null the classes and the tip stating the assumption; null
+	 *     where the class is the class of the object, the project is open, or its subclasses are not all known
+	 */
+	public function runtimeClasses(ClassReflection $class, Scope $scope): ?array
+	{
+		if (
+			$this->finality === null
+			|| !$this->finality->isClosedProject()
+			|| $this->runtimeClassTip($class, $scope) !== false
+		) {
+			return null;
+		}
+
+		$hierarchy = $this->finality->hierarchyOf($class, $scope->getFile(), $scope);
+		if ($hierarchy === null || $hierarchy->getDoubles() !== [] || $hierarchy->getUnknownDoubles() !== []) {
+			return null;
+		}
+
+		$classes = $class->isAbstract() || $class->isInterface() ? [] : [$class->getName() => $class];
+		foreach ($hierarchy->getConcreteSubclasses() as $subclass) {
+			if (!$this->reflectionProvider->hasClass($subclass['name'])) {
+				return null;
+			}
+
+			$classes[$subclass['name']] = $this->reflectionProvider->getClass($subclass['name']);
+		}
+
+		if ($classes === []) {
+			return null;
+		}
+
+		ksort($classes);
+
+		return [
+			array_values($classes),
+			sprintf(
+				'Closed project: an object of %s is one of %s.',
+				$class->getName(),
+				implode(', ', array_keys($classes)),
+			),
+		];
 	}
 
 	/**

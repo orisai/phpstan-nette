@@ -197,11 +197,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   (`$presenter->getParameter('x')` in a service) is not a read of the target, so the named argument is reported as
   undeclared — follow the calls of the target's methods that receive `$this`, or read literal `getParameter()` calls on
   receivers typed as the target; start at `ParameterReads`.
-- **Abstract and open linking classes** — a relative destination or an own signal in an abstract presenter (or an open
-  one, per `Finality`) gives no finding, as the class it runs as is not known; in a closed project each concrete
-  subclass is a reading, so a destination wrong for all of them is certain (a base presenter's `redirect('Sign:in')`
-  without a `SignPresenter`) — pass the concrete subclasses from the class hierarchy as readings to `LinkReadings`;
-  start at `LinkJudge::runtimeClassTip()`.
 - **Destinations passed through a variable or a parameter** — `$this->redirect($action)` of a private method is reported
   as `dynamicDestination` — read the constant strings the callers pass (the trace's argument values of the method's
   call sites) as several destinations; start at `LinkCallRule::processNode()`.

@@ -10,6 +10,8 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_key_exists;
+use function array_keys;
 use function strpos;
 use function ucfirst;
 
@@ -53,44 +55,96 @@ final class LinkReadings
 		$readings = 0;
 		$kindCounts = [];
 		$findings = [];
+		$assumptions = [];
+		$runtimeClasses = [];
 		foreach ($destinations as $destination) {
 			foreach ($readers as [$context, $class]) {
 				foreach ($mappings as $mapping) {
-					$readings++;
 					$judged = $this->judge->judge($context, $class, $destination, $arguments, $mapping, $test, $scope);
-					$kinds = [];
-					foreach ($judged ?? [] as $finding) {
-						$findings[$finding->key()] ??= $finding;
-						$kinds[$finding->getKind()] = true;
+					$readingsOf = [[$judged, null]];
+					if ($judged === null && $class !== null) {
+						$name = $class->getName();
+						if (!array_key_exists($name, $runtimeClasses)) {
+							$runtimeClasses[$name] = $this->judge->runtimeClasses($class, $scope);
+						}
+
+						if ($runtimeClasses[$name] !== null) {
+							[$classes, $assumption] = $runtimeClasses[$name];
+							$readingsOf = [];
+							foreach ($classes as $runtimeClass) {
+								$readingsOf[] = [
+									$this->judge->judge(
+										$context,
+										$runtimeClass,
+										$destination,
+										$arguments,
+										$mapping,
+										$test,
+										$scope,
+										true,
+									),
+									$assumption,
+								];
+							}
+						}
 					}
 
-					foreach ($kinds as $kind => $true) {
-						$kindCounts[$kind] = ($kindCounts[$kind] ?? 0) + 1;
+					foreach ($readingsOf as [$reading, $assumption]) {
+						$readings++;
+						$kinds = [];
+						foreach ($reading ?? [] as $finding) {
+							$findings[$finding->key()] ??= $finding;
+							$kinds[$finding->getKind()] = true;
+							if ($assumption !== null) {
+								$assumptions[$finding->key()][$assumption] = true;
+							}
+						}
+
+						foreach ($kinds as $kind => $true) {
+							$kindCounts[$kind] = ($kindCounts[$kind] ?? 0) + 1;
+						}
 					}
 				}
 			}
 		}
 
 		$errors = [];
-		foreach ($findings as $finding) {
-			$errors[] = self::error($node, $finding, ($kindCounts[$finding->getKind()] ?? 0) >= $readings);
+		foreach ($findings as $key => $finding) {
+			$errors[] = self::error(
+				$node,
+				$finding,
+				($kindCounts[$finding->getKind()] ?? 0) >= $readings,
+				array_keys($assumptions[$key] ?? []),
+			);
 		}
 
 		return $errors;
 	}
 
-	private static function error(Node $node, LinkFinding $finding, bool $certain): IdentifierRuleError
+	/**
+	 * @param list<string> $assumptions the tips of the closed project the readings giving the finding rest on
+	 */
+	private static function error(
+		Node $node,
+		LinkFinding $finding,
+		bool $certain,
+		array $assumptions
+	): IdentifierRuleError
 	{
 		$builder = RuleErrorBuilder::message($finding->getMessage())
 			->identifier(self::PREFIX . self::identifier($finding->getKind(), $certain))
 			->line($node->getStartLine());
 		$tip = $finding->getTip();
 		if (!$certain) {
-			$builder->tip('Not every destination, linking class or container the link may have reads it so.');
+			$builder->addTip('Not every destination, linking class or container the link may have reads it so.');
 		}
 
 		if ($tip !== null) {
-			$builder->tip($tip);
+			$builder->addTip($tip);
+		}
+
+		foreach ($assumptions as $assumption) {
+			$builder->addTip($assumption);
 		}
 
 		return $builder->build();

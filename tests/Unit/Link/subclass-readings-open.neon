@@ -1,0 +1,7 @@
+parameters:
+	projectType: open
+	paths:
+		- Fixtures/SubModule
+
+includes:
+	- ../../Fixtures/Link/phpstan-test.neon
