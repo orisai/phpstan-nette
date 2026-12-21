@@ -71,11 +71,11 @@ final class HandlerParamKeepsLocalType extends Control
 
 		foreach ($names as $name) {
 			$form->addError($name);
-			dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerParamKeepsLocalTypeForm
+			dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerParamKeepsLocalTypeForm{a: string}
 		}
 
 		$this->flashMessage($form->getName() ?? '');
-		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerParamKeepsLocalTypeForm
+		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerParamKeepsLocalTypeForm{a: string}
 	}
 
 }
