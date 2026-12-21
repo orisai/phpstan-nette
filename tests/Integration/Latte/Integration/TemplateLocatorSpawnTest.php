@@ -273,16 +273,46 @@ final class Chooser
 		return \$this->mails->createMessage(\$first ? 'opaque' : 'second', ['count' => 1]);
 	}
 
+	public function throwing(bool \$first): string
+	{
+		return \$this->mails->createMessage(\$first ? 'throwing' : 'second', ['count' => 1]);
+	}
+
 }
 
 PHP);
 		$this->project->write('src/other/mail/second.latte', "{\$unset}\n");
+		$this->project->write('src/partial/Partial.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Partial
+{
+
+	private Vendorlike\Mail\Postman $mails;
+
+	public function __construct(Vendorlike\Mail\Postman $mails)
+	{
+		$this->mails = $mails;
+	}
+
+	public function half(bool $first, string $name): string
+	{
+		return $this->mails->createMessage($first ? 'second' : $name, ['count' => 1]);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/partial/mail/second.latte', "{\$unset}\n");
 
 		self::assertSame(
 			[
 				'other/Chooser.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
 					. MailTemplateLocator::class . ' for Vendorlike\\Mail\\Postman::createMessage() could not locate the template of the call.',
+				'other/Chooser.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
+					. MailTemplateLocator::class . ' for Vendorlike\\Mail\\Postman::createMessage() could not locate the template of the call.',
 				'other/mail/second.latte:1 variable.undefined Variable $unset might not be defined. | Only Chooser::differing(), naming no file of its own, reaches this template, so its other renderers are not known.',
+				'partial/mail/second.latte:1 variable.undefined Variable $unset might not be defined. | Only Partial::half(), naming no file of its own, reaches this template, so its other renderers are not known.',
 			],
 			$this->analyse(),
 		);
@@ -308,6 +338,17 @@ final class GridSetup
 		if (random_int(0, 1) === 1) {
 			$detail->setTemplateParameters(['maybe' => 1]);
 		}
+
+		$grid->setItemsDetail(random_int(0, 1) === 1 ? __DIR__ . '/grid/typed.latte' : __DIR__ . '/grid/held.latte');
+		$grid->setItemsDetail(random_int(0, 1) === 1 ? __DIR__ . '/grid/bare.latte' : __DIR__ . '/grid/held.latte');
+	}
+
+	/**
+	 * @param array<string, mixed> $parameters
+	 */
+	public function opened(Vendorlike\Grid\DataGrid $grid, array $parameters): void
+	{
+		$grid->setItemsDetail(__DIR__ . '/grid/opened.latte')->setTemplateParameters($parameters);
 	}
 
 	public function escaping(Vendorlike\Grid\DataGrid $grid): Vendorlike\Grid\ItemDetail
@@ -329,9 +370,14 @@ PHP);
 		$this->project->write('src/grid/chained.latte', "{\$outer->x}{\$item}{\$unset}\n");
 		$this->project->write('src/grid/held.latte', "{\$outer->x}{\$maybe}{\$item}{\$unset}\n");
 		$this->project->write('src/grid/escaping.latte', "{\$item}{\$unset}\n");
+		$this->project->write('src/grid/opened.latte', "{\$unset}\n");
 
 		self::assertSame(
 			[
+				'GridSetup.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
+					. GridTemplateLocator::class . ' for Vendorlike\\Grid\\DataGrid::setItemsDetail() could not locate the template of the call.',
+				'GridSetup.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
+					. GridTemplateLocator::class . ' for Vendorlike\\Grid\\DataGrid::setItemsDetail() could not locate the template of the call.',
 				'GridSetup.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
 					. GridTemplateLocator::class . ' for Vendorlike\\Grid\\DataGrid::setItemsDetail() could not locate the template of the call.',
 				'grid/chained.latte:1 property.nonObject Cannot access property $x on int.',
@@ -343,6 +389,7 @@ PHP);
 				'grid/held.latte:1 variable.undefined Variable $maybe might not be defined. | GridSetup::setUp() assigns it only conditionally.',
 				'grid/main.latte:1 property.notFound Access to an undefined property Vendorlike\\Grid\\DataGrid::$x.',
 				'grid/main.latte:1 variable.undefined Undefined variable: $unset',
+				'grid/opened.latte:1 variable.undefined Variable $unset might not be defined. | Its renderer GridSetup passes template variables in an array it does not spell out in GridSetup::opened(), so the variables of this template are not known completely.',
 			],
 			$this->analyse(),
 		);

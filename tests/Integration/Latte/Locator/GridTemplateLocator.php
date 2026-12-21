@@ -7,6 +7,8 @@ use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
+use PHPStan\Type\StringType;
+use function strpos;
 
 final class GridTemplateLocator implements TemplateLocator
 {
@@ -27,7 +29,11 @@ final class GridTemplateLocator implements TemplateLocator
 			return new LocatedTemplates([$file], null, false, ['grid' => new ObjectType('Vendorlike\Grid\DataGrid')]);
 		}
 
-		return new LocatedTemplates([$file], null, false, ['item' => new MixedType()], ['setTemplateParameters' => 0]);
+		$added = strpos($file, 'typed') !== false
+			? ['item' => new StringType()]
+			: (strpos($file, 'bare') !== false ? [] : ['item' => new MixedType()]);
+
+		return new LocatedTemplates([$file], null, false, $added, ['setTemplateParameters' => 0]);
 	}
 
 }

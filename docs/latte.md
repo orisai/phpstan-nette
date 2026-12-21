@@ -271,8 +271,8 @@ final class MailTemplateLocator implements TemplateLocator
 - When the call returns an object whose methods add template parameters later
   (`$grid->setItemsDetail($file)->setTemplateParameters([...])`), name the methods in the fifth argument with the
   position of their parameters argument (`['setTemplateParameters' => 0]`). Their calls count where the returned object
-  is discarded, chained or held in a local the method only calls methods on; an object the method passes on, returns or
-  stores leaves the template's variables open.
+  is discarded, chained or held in a local the method only calls methods on, discarding their results; an object the
+  method passes on, returns or stores leaves the template's variables open.
 - A located file that does not exist is `orisai.nette.latte.templateMissing`, a call it cannot locate
   `orisai.nette.latte.fileDiscoveryOpaque`.
 - The application's classes may not load inside PHPStan: read their constants through `getReflectionProvider()`.

@@ -35,7 +35,7 @@ use function strtolower;
 
 /**
  * The calls a body makes on the object a call returns, by the methods named: the object discarded, called on in its
- * statement or held in a local only called on.
+ * statement or held in a local only called on, each call's result discarded.
  */
 final class ReturnedObjectCalls
 {
@@ -105,17 +105,14 @@ final class ReturnedObjectCalls
 			}
 
 			$outer = $parents[$node];
-			if (!$outer instanceof MethodCall || $outer->var !== $node) {
-				return null;
-			}
-
-			if (self::isCalledBy($outer, $parents, $methods)) {
+			$statement = $outer instanceof MethodCall && $outer->var === $node ? $parents[$outer] : null;
+			if (!$outer instanceof MethodCall || !$statement instanceof Expression) {
 				return null;
 			}
 
 			$argument = self::argument($outer, $methods);
 			if ($argument !== null) {
-				$arguments[] = [$argument, !self::runsAfter($outer, $stmt, $stmts, $parents)];
+				$arguments[] = [$argument, !self::runsAfter($statement, $stmt, $stmts)];
 			}
 		}
 
@@ -151,18 +148,12 @@ final class ReturnedObjectCalls
 	}
 
 	/**
-	 * Whether the call is a statement of the list holding the defining one, after it, with nothing between leaving it.
+	 * Whether the statement is one of the list holding the defining one, after it, with nothing between leaving it.
 	 *
 	 * @param list<Stmt> $stmts
-	 * @param SplObjectStorage<Node, Node> $parents
 	 */
-	private static function runsAfter(MethodCall $call, Stmt $stmt, array $stmts, SplObjectStorage $parents): bool
+	private static function runsAfter(Expression $statement, Stmt $stmt, array $stmts): bool
 	{
-		$statement = $parents[$call];
-		if (!$statement instanceof Expression) {
-			return false;
-		}
-
 		$from = array_search($stmt, $stmts, true);
 		$to = array_search($statement, $stmts, true);
 		if (!is_int($from) || !is_int($to) || $to < $from) {
@@ -203,7 +194,7 @@ final class ReturnedObjectCalls
 			}
 		}
 
-		return [];
+		return []; // @codeCoverageIgnore a statement's parent holds it in a list of its sub-nodes
 	}
 
 	/**

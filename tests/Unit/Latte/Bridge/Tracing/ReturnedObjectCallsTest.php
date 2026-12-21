@@ -44,6 +44,8 @@ final class ReturnedObjectCallsTest extends BaseTestCase
 		yield 'local before' => ["\$d->setParameters('a');\n\$d = \$grid->locate();", [['a', true]]];
 		yield 'local chained' => ["\$d = \$grid->locate();\n\$d->other()->setParameters('a');", null];
 		yield 'local chained parameters' => ["\$d = \$grid->locate();\n\$d->setParameters('a')->setParameters('b');", null];
+		yield 'local call result kept' => ["\$d = \$grid->locate();\n\$r = \$d->setParameters('a');", null];
+		yield 'local call result read' => ["\$d = \$grid->locate();\nif (\$d->other()) {\n}", null];
 		yield 'local passed' => ["\$d = \$grid->locate();\nuse_it(\$d);", null];
 		yield 'local reassigned' => ["\$d = \$grid->locate();\n\$d = null;", null];
 		yield 'local captured' => ["\$d = \$grid->locate();\n\$f = function () use (\$d) {};", null];

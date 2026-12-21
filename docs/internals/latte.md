@@ -1608,7 +1608,7 @@ non-constant string, so it is not one. The added variables replace the call's pa
 an answer names on the returned object (`ReturnedObjectCalls`) add their parameters to the same render, as the library
 renders the file after the method set it up: on the object chained to the call (one such call; a second chained one
 opens the set), and on a local the call's statement assigns, where every other occurrence of the local is the receiver
-of a method call whose result no named method is called on; anything else (the object returned, passed, stored,
+of a method call whose result the statement discards; anything else (the object returned, passed, stored,
 captured, reassigned, a `compact()` or `extract()` or a variable variable in the body) leaves the render's variables
 open. A local's call is certain when it is a statement of the list holding the assignment, after it, with no
 `return`, `throw`, `exit`, `goto`, `break` or `continue` between; otherwise its parameters are maybe.

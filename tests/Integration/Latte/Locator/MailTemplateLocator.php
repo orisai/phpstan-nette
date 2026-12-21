@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Locator;
 
+use LogicException;
 use OriPhpstan\Nette\Latte\Locator\LocatedTemplates;
 use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
@@ -28,6 +29,10 @@ final class MailTemplateLocator implements TemplateLocator
 		$name = $call->getStringArgument(0);
 		if ($name === 'opaque') {
 			return null;
+		}
+
+		if ($name === 'throwing') {
+			throw new LogicException('The locator fails.');
 		}
 
 		if ($name === null) {
