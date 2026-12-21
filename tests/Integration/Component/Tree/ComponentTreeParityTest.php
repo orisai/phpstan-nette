@@ -75,6 +75,9 @@ final class ComponentTreeParityTest extends BaseTestCase
 		// phpcs:disable SlevomatCodingStandard.Files.LineLength.LineTooLong
 		// A child possibly there already, added by a call on a parameter that may be the same object.
 		'Doubles/Component/DirectFactory/DirectFactoryControl.php:43:copy' => 'Nette\\ComponentModel\\IComponent -> Nette\\ComponentModel\\Container,Nette\\ComponentModel\\IComponent maybe',
+		// Forms of a class and its subclass the factories of a closed project's subclasses return: the Forms join answers
+		// the common class, the tree each class.
+		'Unit/Forms/Component/Fixtures/RendererClosed/RendererClosedJoins.php:69:form' => 'Nette\\Application\\UI\\Form -> Nette\\Application\\UI\\Form,~Unit\\Forms\\Component\\Fixtures\\RendererClosed\\RendererClosedOverridingForm happens',
 		// phpcs:enable SlevomatCodingStandard.Files.LineLength.LineTooLong
 	];
 
