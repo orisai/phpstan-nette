@@ -263,6 +263,8 @@ final class MailTemplateLocator implements TemplateLocator
 - `getCalls()` lists the methods (`Class::method`, the class or a subclass). `locate()` answers with the files
   (absolute, `*` in a file name), the position of the argument holding the template parameters, and whether the
   template factory sets the template up (`true`) or a bare engine renders it; `null` when it cannot tell.
+- `getStringArgument()` is the argument's constant string, `null` for any other value. An argument that may be one of
+  several (`$admin ? 'welcome-admin' : 'welcome'`) asks `locate()` once per string.
 - A located file that does not exist is `orisai.nette.latte.templateMissing`, a call it cannot locate
   `orisai.nette.latte.fileDiscoveryOpaque`.
 - The application's classes may not load inside PHPStan: read their constants through `getReflectionProvider()`.

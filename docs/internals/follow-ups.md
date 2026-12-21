@@ -138,11 +138,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Latte
 
-- **Template locator calls the trace does not match** — measured on a mail locator of a consumer application
-  (`createMessage($name, $parameters)`), each leaves the named templates `orisai.nette.latte.orphanTemplate`: a
-  receiver held in a local variable (`$mailer = clone $this->mailer; $mailer->createMessage('a')`; the same call on
-  `$this->mailer` is located) and a name of several constant strings (`createMessage($x ? 'a' : 'b')`:
-  `getStringArgument()` answers one literal only, see the item below).
 - **Templates a component library includes by a path handed to it** (`ublaboo/datagrid`: `DataGrid::setTemplateFile()`,
   `setItemsDetail()`, `Filter::setTemplate()`, `Column::setTemplate()`, `ItemDetail::setTemplate()`) — each such file
   is `orisai.nette.latte.orphanTemplate` today. A template locator of the application for those calls resolves the

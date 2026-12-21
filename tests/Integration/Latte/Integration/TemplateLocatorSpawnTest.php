@@ -153,6 +153,103 @@ PHP);
 		);
 	}
 
+	public function testACallOnAClonedReceiverAndANameOfSeveralConstantStringsAreLocated(): void
+	{
+		$this->project->write('src/Sender.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Sender
+{
+
+	private Vendorlike\Mail\Postman $mails;
+
+	public function __construct(Vendorlike\Mail\Postman $mails)
+	{
+		$this->mails = $mails;
+	}
+
+	public function cloned(): string
+	{
+		$mails = clone $this->mails;
+
+		return $mails->createMessage('cloned', ['count' => 1]);
+	}
+
+	public function either(bool $first): string
+	{
+		return $this->mails->createMessage($first ? 'first' : 'second', ['count' => 1]);
+	}
+
+}
+
+PHP);
+		foreach (['cloned', 'first', 'second'] as $name) {
+			$this->project->write("src/mail/$name.latte", "{\$count->x}{\$brand}{\$unset}\n");
+		}
+
+		self::assertSame(
+			[
+				'mail/cloned.latte:1 property.nonObject Cannot access property $x on int.',
+				'mail/cloned.latte:1 variable.undefined Undefined variable: $unset',
+				'mail/first.latte:1 property.nonObject Cannot access property $x on int.',
+				'mail/first.latte:1 variable.undefined Undefined variable: $unset',
+				'mail/second.latte:1 property.nonObject Cannot access property $x on int.',
+				'mail/second.latte:1 variable.undefined Undefined variable: $unset',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testConstantStringsWhoseAnswersDifferOrAreTooManyAreAskedAsUnknown(): void
+	{
+		$many = "'n0'";
+		for ($i = 1; $i <= 16; $i++) {
+			$many = "\$i === $i ? 'n$i' : ($many)";
+		}
+
+		$this->project->write('src/other/Chooser.php', <<<PHP
+<?php declare(strict_types = 1);
+
+final class Chooser
+{
+
+	private Vendorlike\Mail\Postman \$mails;
+
+	public function __construct(Vendorlike\Mail\Postman \$mails)
+	{
+		\$this->mails = \$mails;
+	}
+
+	public function differing(bool \$first): string
+	{
+		return \$this->mails->createMessage(\$first ? 'engine-first' : 'second', ['count' => 1]);
+	}
+
+	public function many(int \$i): string
+	{
+		return \$this->mails->createMessage($many, ['count' => 1]);
+	}
+
+	public function opaque(bool \$first): string
+	{
+		return \$this->mails->createMessage(\$first ? 'opaque' : 'second', ['count' => 1]);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/other/mail/second.latte', "{\$unset}\n");
+
+		self::assertSame(
+			[
+				'other/Chooser.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque. | template locator '
+					. MailTemplateLocator::class . ' for Vendorlike\\Mail\\Postman::createMessage() could not locate the template of the call.',
+				'other/mail/second.latte:1 variable.undefined Variable $unset might not be defined. | Only Chooser::differing(), naming no file of its own, reaches this template, so its other renderers are not known.',
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testAScriptIncludingAFileBeforeItsReceiverIsAssignedRendersWithTheCallsParameters(): void
 	{
 		$this->project->write('src/Services.php', <<<'PHP'

@@ -12,7 +12,6 @@ use OriPhpstan\Nette\Latte\Bridge\CallableFact;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\RenderContextFact;
 use OriPhpstan\Nette\Latte\Bridge\SetFileFact;
-use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocators;
 use OriPhpstan\Trace\Compose\Frame;
 use OriPhpstan\Trace\Compose\OpaqueCall;
@@ -69,7 +68,6 @@ use PHPStan\Type\TypeCombinator;
 use ReflectionMethod;
 use ReflectionParameter;
 use ReflectionProperty;
-use Throwable;
 use WeakReference;
 use function array_diff;
 use function array_filter;
@@ -163,6 +161,8 @@ final class TemplateEffects
 
 	private TemplateLocators $locators;
 
+	private LocatorQuestions $questions;
+
 	private ReflectionProvider $reflectionProvider;
 
 	/** @var array<string, array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, inputs: list<string>}> */
@@ -185,6 +185,7 @@ final class TemplateEffects
 		$this->valueTyper = $valueTyper;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->locators = $locators;
+		$this->questions = new LocatorQuestions($typer, $reflectionProvider);
 		$this->recognizer = $recognizer;
 		$this->typer = $typer;
 		$this->paths = $paths;
@@ -656,26 +657,13 @@ final class TemplateEffects
 			[$locator, $method] = $match;
 			$locatorFile = $locators->getFiles()[get_class($locator)] ?? '';
 
-			$arguments = [];
-			$strings = [];
-			foreach ($call->getArgs() as $argument) {
-				$arguments[] = $argument;
-				if ($argument->value instanceof String_) {
-					$strings[] = $argument->value->value;
-
-					continue;
-				}
-
-				$constants = $this->typer->typeOf($argument->value, $frame, $readSet)->getConstantStrings();
-				$strings[] = count($constants) === 1 ? $constants[0]->getValue() : null;
-			}
-
-			$question = new LocatorCall($method, $frame->getFile(), $arguments, $strings, $this->reflectionProvider);
-			try {
-				$answer = $locator->locate($question);
-			} catch (Throwable $e) {
-				$answer = null;
-			}
+			[$answer, $fileInputs, $listings] = $this->questions->ask(
+				$locator,
+				$method,
+				$frame,
+				array_values($call->getArgs()),
+				$readSet,
+			);
 
 			$targets = null;
 			if ($answer !== null) {
@@ -697,9 +685,9 @@ final class TemplateEffects
 				'locator' => get_class($locator),
 				'call' => $method,
 				'targets' => $targets,
-				'listings' => $question->getListingInputs(),
+				'listings' => $listings,
 				'inputs' => array_values(array_filter(
-					array_merge([$locatorFile], $question->getFileInputs()),
+					array_merge([$locatorFile], $fileInputs),
 					static fn (string $file): bool => $file !== '',
 				)),
 			];

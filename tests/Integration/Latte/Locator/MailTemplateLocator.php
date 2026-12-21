@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Latte\Locator\LocatedTemplates;
 use OriPhpstan\Nette\Latte\Locator\LocatorCall;
 use OriPhpstan\Nette\Latte\Locator\TemplateLocator;
 use function dirname;
+use function strpos;
 
 final class MailTemplateLocator implements TemplateLocator
 {
@@ -23,13 +24,22 @@ final class MailTemplateLocator implements TemplateLocator
 
 		$directory = dirname($call->getCallerFile()) . '/mail';
 		$name = $call->getStringArgument(0);
+		if ($name === 'opaque') {
+			return null;
+		}
+
 		if ($name === null) {
 			$call->dependsOnDirectoryListing($directory);
 
 			return new LocatedTemplates([$directory . '/*.latte'], 1, true, self::addedVariables($call));
 		}
 
-		return new LocatedTemplates([$directory . '/' . $name . '.latte'], 1, true, self::addedVariables($call));
+		return new LocatedTemplates(
+			[$directory . '/' . $name . '.latte'],
+			1,
+			strpos($name, 'engine-') !== 0,
+			self::addedVariables($call),
+		);
 	}
 
 	/**

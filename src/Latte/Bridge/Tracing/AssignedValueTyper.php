@@ -29,6 +29,7 @@ use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Cast;
 use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\Clone_;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Empty_;
 use PhpParser\Node\Expr\ErrorSuppress;
@@ -219,6 +220,12 @@ final class AssignedValueTyper
 
 		if ($expr instanceof Variable) {
 			return $this->variableType($expr, $frame, $readSet, $depth);
+		}
+
+		if ($expr instanceof Clone_) {
+			$cloned = $this->resolve($expr->expr, $frame, $readSet, $depth + 1);
+
+			return $cloned !== null && $cloned->isObject()->yes() ? $cloned : null;
 		}
 
 		if ($expr instanceof New_) {

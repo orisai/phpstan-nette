@@ -1598,7 +1598,11 @@ declaring class of the method the call reaches — on `$this` as the trace resol
 is a render of a template object of its own (`TemplateEffects::locatedRenders()`): `fresh:located:…` when the locator
 says the factory sets it up, `engine:located:…` otherwise. Its files are the render's file alternatives (literals and
 patterns, linked by `withRenderTargets()`), the argument it names the parameters. A class qualifies when it calls such
-a method, or a method of that name on a receiver the walk cannot type. `RenderFactsAssembler::withLocated()` records a
+a method, or a method of that name on a receiver the walk cannot type. `LocatorQuestions` asks the locator once per combination of
+the constant strings the arguments may be (a choice of literals, a constant; at most 16 combinations) and joins the
+answers' files into the render's alternatives; answers differing in anything but their files, or too many
+combinations, ask once with those arguments unknown, and one combination not located leaves the call not located.
+`RenderFactsAssembler::withLocated()` records a
 call the locator could not locate (or a locator throwing) as an opaque, a named file that does not exist as
 `DiscoveryFact::getMissing()` (`templateMissing` at the call), and the declared listings as existence probes. The
 locator's source and the files it declared are content probes (`DiscoveryFact::PROBE_CONTENT`), never read-set files:
