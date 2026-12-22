@@ -30,7 +30,7 @@ final class LinkFinding
 
 	public const POSSIBLY_ARGUMENT_TYPE = 'possiblyArgumentType';
 
-	public const UNDEFINED_PARAMETER = 'undefinedParameter';
+	public const POSSIBLY_UNDEFINED_PARAMETER = 'possiblyUndefinedParameter';
 
 	public const IF_CURRENT_NAMED_ARGUMENT = 'ifCurrentNamedArgument';
 

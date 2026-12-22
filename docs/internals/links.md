@@ -54,7 +54,7 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   counts as missing) and no persistent parameter of that name can fill it. `isLinkCurrent()` and `canonicalize()` skip
   the check as Nette's `test` mode does; a component's own signal skips it, as the attaching presenter's state may fill
   it.
-- A named argument is undefined where neither the method, a persistent property nor a `#[Parameter]` property declares
+- A named argument is possibly undefined where neither the method, a persistent property nor a `#[Parameter]` property declares
   it and the target does not read it; `action`, `presenter`, `do`, `#` and keys of a subcomponent (`grid-x`) are
   Nette's. A read is a literal name in `getParameter()` or in an offset of `getParameters()` or `$this->params`
   (nullsafe calls too) anywhere in the target class, its parents below Nette's and its traits; for a signal the target
@@ -71,6 +71,13 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   PHP's own code taking no callback reads nothing. A callee is read as the method of the declared class, not of a
   subclass overriding it. A read of an object the target never passes (a component's `getPresenter()`, a template's
   `$presenter`, an event handler Nette calls) is not seen.
+- No undefined parameter is certain (`possiblyUndefinedParameter`), as no target has all its readers known from its own
+  code. `getParameter()`, `getParameters()` and `getRequest()` are public and final, and Nette itself hands the object
+  out: `Application::getPresenter()` and the `onPresenter` handlers give any service the presenter, each of its
+  components and its template reach it, a component is held by its parent and its parameters are in the presenter's
+  request under its path. Neither `final`, a class without components or a template, nor a closed project closes these
+  ways; only the reads of the whole project, gathered in one index, would. An argument a followed read names is not
+  reported, and one of a target whose reads cannot be told stays unjudged.
 - A `mixed` argument is judged as PHPStan's `RuleLevelHelper` judges one: an explicit `mixed` only with
   `checkExplicitMixed`, an implicit one only with `checkImplicitMixed`, a union member as well as a whole argument.
   A benevolent union (an array key of no stated type) fits by its best member without `checkBenevolentUnionTypes`.

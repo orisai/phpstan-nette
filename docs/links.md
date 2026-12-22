@@ -34,7 +34,7 @@ module of the linking presenter.
 | No value for a required parameter | `orisai.nette.link.missingArgument` | not where a persistent parameter of that name may fill it |
 | An argument nette/application does not convert to the parameter type | `orisai.nette.link.argumentType` | no value of the argument converts |
 | An argument only some values of which convert (`string` to `int`) | `orisai.nette.link.possiblyArgumentType` | narrow the argument, e.g. to `numeric-string` or `int` |
-| A named argument the target neither declares nor reads | `orisai.nette.link.undefinedParameter` | Nette passes it in the URL; declare it as a method parameter, a persistent or a `#[Parameter]` property, read it with `getParameter('name')`, or turn the report off with `link.reportUndefinedParameters: false` |
+| A named argument the target does not declare and no code the analysis follows reads | `orisai.nette.link.possiblyUndefinedParameter` | never certain, as code elsewhere may read it ([limitations](#limitations)); Nette passes it in the URL; declare it as a method parameter, a persistent or a `#[Parameter]` property, read it with `getParameter('name')`, or turn the report off with `link.reportUndefinedParameters: false` |
 | A named argument of `{ifCurrent}` on Latte 3 (`{ifCurrent Product:show id => 5}`), which PHP refuses as `isLinkCurrent()` has no such parameter | `orisai.nette.link.ifCurrentNamedArgument` | pass the arguments in an array: `{ifCurrent Product:show [id => 5]}` |
 | A relative destination or an own signal of a class an object of which may be of a subclass the analysis does not know, or a `{link}` of a template no class is known to render | `orisai.nette.link.linkingClassOpaque` | the link is not checked; make the class final, set `projectType: closed` in an application, type the object as its own class or state the destination absolutely |
 | A relative destination or a signal of `{plink}`, `isLinkCurrent()` or `{ifCurrent}` in a template no presenter is known to render (a control's template) | `orisai.nette.link.presenterOpaque` | the link is not checked; state the destination absolutely |
@@ -87,8 +87,9 @@ part outside the analysed paths.
   ([tracing options](README.md#tracing-options)), as each concrete class an object of it may be, and not where a
   generated test double of the class exists (`linkingClassOpaque`).
 - A parameter read by another class counts where the target passes itself to it (`$helper->read($this)`, followed by
-  the declared types of the calls); one read through a component's `getPresenter()`, a template's `$presenter` or an
-  event handler is not seen and is reported as `undefinedParameter`. A call the analysis cannot follow (an interface,
+  the declared types of the calls); one read through a component's `getPresenter()`, a template's `$presenter`, an event
+  handler or a subclass's override of the called method is not seen, so an undeclared parameter is reported as
+  `possiblyUndefinedParameter`. A call the analysis cannot follow (an interface,
   an untyped receiver) leaves the named arguments of the target unchecked.
 - A presenter reading the `action` parameter by name (`getParameter('action')`, `getParameters()['action']`,
   `ActionKey`), also from a variable or a parameter of its own method holding `getParameters()`, gets no

@@ -733,15 +733,16 @@ final class LinkJudge
 			}
 
 			$findings[] = new LinkFinding(
-				LinkFinding::UNDEFINED_PARAMETER,
+				LinkFinding::POSSIBLY_UNDEFINED_PARAMETER,
 				sprintf(
-					'Link destination \'%s\' passes parameter \'%s\', which %s does not declare.',
+					'Link destination \'%s\' passes parameter \'%s\', which %s does not declare and no known code reads.',
 					$destination,
 					$key,
 					$target,
 				),
-				'Nette passes it in the URL; declare it as a parameter of the method, a persistent property or a #[Parameter] '
-					. 'property, or read it with getParameter(); '
+				'A read by an object the target does not pass itself to (a component\'s getPresenter(), a template\'s $presenter, '
+					. 'an event handler) or by a subclass is not seen. Nette passes the parameter in the URL: declare it as a '
+					. 'parameter of the method, a persistent property or a #[Parameter] property, or read it with getParameter(); '
 					. 'or turn the report off with orisai.nette.link.reportUndefinedParameters: false.',
 			);
 		}

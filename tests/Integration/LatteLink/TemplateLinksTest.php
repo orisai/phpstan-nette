@@ -198,8 +198,8 @@ LATTE);
 					. 'ScratchTargetPresenter::actionShow() expects int, string given, which nette/application does not convert.',
 				...(InstalledVersionsGuard::latteMajor() === 3 ? [
 					self::deprecated(4),
-					"page.latte:4 :: orisai.nette.link.undefinedParameter :: Link destination ':Target:show' passes parameter "
-						. "'other', which ScratchTargetPresenter::actionShow() does not declare.",
+					"page.latte:4 :: orisai.nette.link.possiblyUndefinedParameter :: Link destination ':Target:show' passes parameter "
+						. "'other', which ScratchTargetPresenter::actionShow() does not declare and no known code reads.",
 				] : [
 					"page.latte:4 :: orisai.nette.link.argumentType :: Link destination ':Target:show': parameter \$id of "
 						. 'ScratchTargetPresenter::actionShow() expects int, array<string, int> given, which nette/application does not convert.',
@@ -213,8 +213,8 @@ LATTE);
 				] : [
 					"page.latte:6 :: orisai.nette.link.argumentType :: Link destination ':Target:show': parameter \$id of "
 						. 'ScratchTargetPresenter::actionShow() expects int, string given, which nette/application does not convert.',
-					"page.latte:7 :: orisai.nette.link.undefinedParameter :: Link destination ':Target:show' passes parameter "
-						. "'args', which ScratchTargetPresenter::actionShow() does not declare.",
+					"page.latte:7 :: orisai.nette.link.possiblyUndefinedParameter :: Link destination ':Target:show' passes parameter "
+						. "'args', which ScratchTargetPresenter::actionShow() does not declare and no known code reads.",
 				]),
 			],
 		);

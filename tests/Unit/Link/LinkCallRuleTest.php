@@ -21,6 +21,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\AbstractPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ContainerReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\DelegatingPresenter;
+use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\OutsideReadPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ProbeControl;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\PropertyReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ReadingControl;
@@ -42,9 +43,10 @@ final class LinkCallRuleTest extends RuleTestCase
 
 	private const FIXTURES = __DIR__ . '/Fixtures';
 
-	private const UNDECLARED = 'Nette passes it in the URL; declare it as a parameter of the method, a persistent property '
-		. 'or a #[Parameter] property, or read it with getParameter(); '
-		. 'or turn the report off with orisai.nette.link.reportUndefinedParameters: false.';
+	private const UNDECLARED = 'A read by an object the target does not pass itself to (a component\'s getPresenter(), a '
+		. 'template\'s $presenter, an event handler) or by a subclass is not seen. Nette passes the parameter in the URL: '
+		. 'declare it as a parameter of the method, a persistent property or a #[Parameter] property, or read it with '
+		. 'getParameter(); or turn the report off with orisai.nette.link.reportUndefinedParameters: false.';
 
 	private const POSSIBLY = 'Not every destination, linking class or container the link may have reads it so.';
 
@@ -106,7 +108,7 @@ final class LinkCallRuleTest extends RuleTestCase
 			["Link destination 'Target:show' passes no value for \$id, which $show requires.", 17],
 			["Link destination 'Target:show': parameter \$id of $show expects int, string given, which nette/application does not convert.", 18],
 			["Link destination 'Target:show' passes 2 positional arguments, but $show takes 1.", 19],
-			["Link destination 'Target:show' passes parameter 'extra', which $show does not declare.", 20, self::UNDECLARED],
+			["Link destination 'Target:show' passes parameter 'extra', which $show does not declare and no known code reads.", 20, self::UNDECLARED],
 			["Link destination 'Missing:show' names presenter 'Missing', but class $missing does not exist.", 21],
 			[
 				sprintf(
@@ -139,7 +141,7 @@ final class LinkCallRuleTest extends RuleTestCase
 				. "but $target has neither actionNowhere() nor renderNowhere() to take them.",
 				28,
 			],
-			["Link destination 'Target:nowhere' passes parameter 'x', which $target does not declare.", 29, self::UNDECLARED],
+			["Link destination 'Target:nowhere' passes parameter 'x', which $target does not declare and no known code reads.", 29, self::UNDECLARED],
 			[
 				'The destination of link() is not a constant string: the link is not checked.',
 				31,
@@ -198,7 +200,12 @@ final class LinkCallRuleTest extends RuleTestCase
 			["Link destination 'nope' names signal 'nope', but $control has no public method handleNope().", 21],
 			[self::INNER, 22, self::INNER_TIP],
 			["Link destination 'this' passes positional arguments, which 'this!' does not take.", 23],
-			["Link destination 'toggle' passes parameter 'other', which $control::handleToggle() does not declare.", 24, self::UNDECLARED],
+			[
+				"Link destination 'toggle' passes parameter 'other', which $control::handleToggle() does not declare and no known "
+				. 'code reads.',
+				24,
+				self::UNDECLARED,
+			],
 		]);
 	}
 
@@ -325,7 +332,7 @@ final class LinkCallRuleTest extends RuleTestCase
 		$this->analyse([self::FIXTURES . '/ReadsSourcePresenter.php'], [
 			[
 				sprintf(
-					"Link destination 'Reading:show' passes parameter 'other', which %s::actionShow() does not declare.",
+					"Link destination 'Reading:show' passes parameter 'other', which %s::actionShow() does not declare and no known code reads.",
 					ReadingPresenter::class,
 				),
 				12,
@@ -347,18 +354,20 @@ final class LinkCallRuleTest extends RuleTestCase
 		$target = ContainerReadingPresenter::class . '::actionShow()';
 		$this->analyse([self::FIXTURES . '/ReceiverReadsSourcePresenter.php'], [
 			[
-				"Link destination 'ContainerReading:show' passes parameter 'debugMode', which $target does not declare.",
+				"Link destination 'ContainerReading:show' passes parameter 'debugMode', which $target does not declare and no known "
+				. 'code reads.',
 				12,
 				self::UNDECLARED,
 			],
 			[
-				"Link destination 'ContainerReading:show' passes parameter 'other', which $target does not declare.",
+				"Link destination 'ContainerReading:show' passes parameter 'other', which $target does not declare and no known code reads.",
 				12,
 				self::UNDECLARED,
 			],
 			[
 				sprintf(
-					"Link destination 'PropertyReading:show' passes parameter 'other', which %s::actionShow() does not declare.",
+					"Link destination 'PropertyReading:show' passes parameter 'other', which %s::actionShow() does not declare and no known "
+						. 'code reads.',
 					PropertyReadingPresenter::class,
 				),
 				14,
@@ -410,7 +419,7 @@ final class LinkCallRuleTest extends RuleTestCase
 		$this->analyse([self::FIXTURES . '/DelegatingSourcePresenter.php'], [
 			[
 				sprintf(
-					"Link destination 'Delegating:show' passes parameter 'other', which %s::actionShow() does not declare.",
+					"Link destination 'Delegating:show' passes parameter 'other', which %s::actionShow() does not declare and no known code reads.",
 					DelegatingPresenter::class,
 				),
 				12,
@@ -419,12 +428,33 @@ final class LinkCallRuleTest extends RuleTestCase
 		]);
 	}
 
+	public function testAParameterCodeTheAnalysisDoesNotFollowReadsIsPossiblyUndefined(): void
+	{
+		$target = OutsideReadPresenter::class . '::actionShow()';
+		$findings = [];
+		foreach ($this->gatherAnalyserErrors([self::FIXTURES . '/OutsideReadSourcePresenter.php']) as $error) {
+			$findings[] = [$error->getLine(), $error->getIdentifier(), $error->getMessage(), $error->getTip()];
+		}
+
+		$undefined = static fn (int $line, string $name): array => [
+			$line,
+			'orisai.nette.link.possiblyUndefinedParameter',
+			"Link destination 'OutsideRead:show' passes parameter '$name', which $target does not declare and no known code"
+				. ' reads.',
+			self::UNDECLARED,
+		];
+		self::assertSame(
+			[$undefined(13, 'byComponent'), $undefined(14, 'byHandler'), $undefined(15, 'byOverride')],
+			$findings,
+		);
+	}
+
 	public function testAComponentSignalReadsItsOwnParameters(): void
 	{
 		$this->analyse([self::FIXTURES . '/ReadingControl.php'], [
 			[
 				sprintf(
-					"Link destination 'go' passes parameter 'other', which %s::handleGo() does not declare.",
+					"Link destination 'go' passes parameter 'other', which %s::handleGo() does not declare and no known code reads.",
 					ReadingControl::class,
 				),
 				17,
@@ -466,7 +496,7 @@ final class LinkCallRuleTest extends RuleTestCase
 		$this->analyse([self::FIXTURES . '/ReadsSourcePresenter.php'], [
 			[
 				sprintf(
-					"Link destination 'Reading:show' passes parameter 'other', which %s::actionShow() does not declare.",
+					"Link destination 'Reading:show' passes parameter 'other', which %s::actionShow() does not declare and no known code reads.",
 					ReadingPresenter::class,
 				),
 				12,

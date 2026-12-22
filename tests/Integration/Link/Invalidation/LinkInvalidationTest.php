@@ -21,8 +21,9 @@ final class LinkInvalidationTest extends BaseTestCase
 	private const MISSING = 'Source.php:11 :: orisai.nette.link.missingArgument :: '
 		. "Link destination ':Target:show' passes no value for \$id, which LinkApp\\BasePresenter::actionShow() requires.";
 
-	private const UNDECLARED = 'Source.php:11 :: orisai.nette.link.undefinedParameter :: '
-		. "Link destination ':Reader:show' passes parameter 'token', which LinkApp\\ReaderPresenter::actionShow() does not declare.";
+	private const UNDECLARED = 'Source.php:11 :: orisai.nette.link.possiblyUndefinedParameter :: '
+		. "Link destination ':Reader:show' passes parameter 'token', which LinkApp\\ReaderPresenter::actionShow() does not declare "
+		. 'and no known code reads.';
 
 	private const NOT_FOUND = 'Source.php:11 :: orisai.nette.link.presenterNotFound :: '
 		. "Link destination ':Target:show' names presenter 'Target', but class LinkApp\\Moved\\TargetPresenter does not exist.";

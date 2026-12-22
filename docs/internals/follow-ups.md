@@ -225,13 +225,12 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 - **A written action parameter** — `NetteModel` decides a condition on `$this->params['action']` or
   `getParameter('action')` as the entry action also after the presenter wrote `$this->params`, so a render context of a
   path may be left out — forget `NetteModel::VAR_REQUEST_ACTION` at such a write; needs a hook on property writes.
-- **Parameters read by other classes** — the callees a target passes `$this` to count (`PassedReads`), but a read of an
-  object the target never passes is still not one of the target, so the named argument is reported as a certain
-  `undefinedParameter`: a component's `$this->getPresenter()->getParameter('x')`, a template's
-  `$presenter->getParameter('x')`, an event handler Nette calls with the presenter — read literal `getParameter()`
-  calls on receivers that may be the target across the scanned set (a project-wide index, as the hierarchy index is
-  built), or report such a link as possibly undeclared; a callee is also read as the declared class's method, not a
-  subclass's override; start at `ParameterReads`.
+- **An index of the parameters the project reads** — an undeclared named argument is only `possiblyUndefinedParameter`,
+  as a read of an object the target never passes and a subclass's override of a followed callee are not seen — gather
+  literal `getParameter()` and `getParameters()['x']` reads on receivers that may be the target, templates and
+  composed names (`grid-x`) included, across the scanned set, as the hierarchy index is built; a name read there is
+  declared, one read nowhere is certain in a closed project where no read of a name not known may be of the target;
+  start at `ParameterReads`.
 - **Destinations passed through a variable or a parameter** — `$this->redirect($action)` of a private method is reported
   as `dynamicDestination` — read the constant strings the callers pass (the trace's argument values of the method's
   call sites) as several destinations; start at `LinkCallRule::processNode()`.

@@ -20,7 +20,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `isLinkCurrent()`, `{ifCurrent}`, judged per class rendering the template) are checked as the installed
   nette/application reads them: the destination, the presenter the presenter factory maps it to, the alias, the signal
   method, the page of the action, the count, presence, names and types of the arguments (`orisai.nette.link.*`, options
-  `link.enabled` and `link.reportUndefinedParameters`); a link the analysis cannot judge is reported by an identifier
+  `link.enabled` and `link.reportUndefinedParameters`; a named argument the target does not declare and no followed
+  code reads is `orisai.nette.link.possiblyUndefinedParameter`, as code elsewhere may read it); a link the analysis cannot judge is reported by an identifier
   of its own (`*Opaque`, `dynamicDestination`)
 - Forms: `getRenderer()` returns the renderer `setRenderer()` set on the traced form (a union with
   `DefaultFormRenderer` where it is set on some paths only), in PHP and in templates
