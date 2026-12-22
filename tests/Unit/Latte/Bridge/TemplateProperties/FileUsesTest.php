@@ -163,6 +163,16 @@ PHP);
 		);
 	}
 
+	public function testAWriteOutsideAClassIsOnATemplateOfAnObjectOfNoKnownClass(): void
+	{
+		$uses = $this->uses("<?php\n\n\$control = make();\n\$control->template->x = 1;\n");
+
+		self::assertSame(
+			[['names' => ['x'], 'owners' => [FileUses::UNKNOWN], 'line' => 4]],
+			$uses->templateWrites(),
+		);
+	}
+
 	public function testATemplateHandedToACallAndWhatIsWrittenOnAParameterAreKeptByTheNameOfTheCallee(): void
 	{
 		$uses = $this->uses(<<<'PHP'
