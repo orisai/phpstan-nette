@@ -99,8 +99,6 @@ PHP);
 		self::assertSame(
 			implode("\n", [
 				self::unknownControl('Foo:bar'),
-				self::unknownControl('Foo:bar'),
-				self::unknownControl('edit!'),
 				self::unknownControl('edit!'),
 				'action.latte:1 :: variable.undefined :: Variable $control might not be defined.'
 					. $open,
