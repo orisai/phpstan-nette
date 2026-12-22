@@ -329,6 +329,8 @@ final class LayeringTest
 				Selector::classname(self::ROOT . '\Component\Tree\ChildExistence'),
 				Selector::classname(self::ROOT . '\Component\Tree\ChildAdds'),
 				Selector::classname(self::ROOT . '\Component\Tree\ClonedChildren'),
+				Selector::classname(self::ROOT . '\Component\Tree\ExistenceVerdict'),
+				Selector::classname(self::ROOT . '\Component\Tree\OverriddenReads'),
 				Selector::classname(self::ROOT . '\Component\Tree\PendingJudgement'),
 			)
 			->because(

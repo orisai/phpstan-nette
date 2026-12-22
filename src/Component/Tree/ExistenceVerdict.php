@@ -19,6 +19,8 @@ use function sprintf;
 final class ExistenceVerdict
 {
 
+	public const OPAQUE = 'orisai.nette.component.childReadOpaque';
+
 	private function __construct()
 	{
 	}
@@ -27,7 +29,8 @@ final class ExistenceVerdict
 	 * @param Certainty::* $presence
 	 * @param list<string> $reasons
 	 * @param list<string> $closedTips
-	 * @param string|null $override the method overriding how the component model reads a child, null for none
+	 * @param array{string, bool}|null $override the override of the component model's offsetGet() that is why the read is
+	 *   not checked, and whether it gave the container read rather than reads the child; null for none
 	 */
 	public static function read(
 		string $name,
@@ -39,7 +42,7 @@ final class ExistenceVerdict
 		int $line = 0,
 		?string $followUp = null,
 		array $closedTips = [],
-		?string $override = null
+		?array $override = null
 	): ?IdentifierRuleError
 	{
 		$never = $presence === Certainty::NEVER && $reasons === [];
@@ -86,32 +89,57 @@ final class ExistenceVerdict
 	}
 
 	/**
-	 * The finding of a read through an override of the component model's, which may give a child the tree does not hold.
+	 * The finding of a read an override of the component model's offsetGet() keeps from being checked.
+	 *
+	 * @param array{string, bool} $override
 	 */
 	public static function overridden(
 		string $name,
 		string $owner,
-		string $override,
+		array $override,
 		?string $file = null,
 		int $line = 0
 	): IdentifierRuleError
 	{
 		return self::at(
-			RuleErrorBuilder::message(sprintf(
-				"Component '%s' of %s is read through %s, which overrides the component model's: the read is not checked.",
-				$name,
-				$owner,
-				$override,
-			))
-				->identifier('orisai.nette.component.childReadOpaque')
-				->tip(sprintf(
-					'The component tree holds no such child for certain, and the override may give one. getComponent(\'%s\') '
-						. 'does not run it and is checked; ignore the identifier where the override gives the child.',
-					$name,
-				)),
+			RuleErrorBuilder::message(self::overriddenMessage($name, $owner, $override))
+				->identifier(self::OPAQUE)
+				->tip(self::overriddenTip($name, $override)),
 			$file,
 			$line,
 		);
+	}
+
+	/**
+	 * @param array{string, bool} $override
+	 */
+	public static function overriddenMessage(string $name, string $owner, array $override): string
+	{
+		return sprintf(
+			$override[1]
+				? "Component '%s' of %s is read from a component given by %s, which overrides the component model's: the read"
+					. ' is not checked.'
+				: "Component '%s' of %s is read through %s, which overrides the component model's: the read is not checked.",
+			$name,
+			$owner,
+			$override[0],
+		);
+	}
+
+	/**
+	 * @param array{string, bool} $override
+	 */
+	public static function overriddenTip(string $name, array $override): string
+	{
+		return $override[1]
+			? 'The component the tree holds there has no such child for certain, and the override may give another component.'
+				. ' Read the container by getComponent(), which does not run the override, declare the class the override'
+				. ' returns, or ignore the identifier where it gives the child.'
+			: sprintf(
+				'The component tree holds no such child for certain, and the override may give one. getComponent(\'%s\') '
+					. 'does not run it and is checked; ignore the identifier where the override gives the child.',
+				$name,
+			);
 	}
 
 	/**

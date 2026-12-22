@@ -7,18 +7,26 @@ use OriPhpstan\Nette\Component\ComponentExistenceRule;
 use OriPhpstan\Nette\Component\Tracing\AttachmentTracer;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
+use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\RuleTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\JudgedRule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\ConditionalReadControl;
+use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\DeclaringReadControl;
+use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\ExtendingControl;
+use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\HoldingControl;
 use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\InheritedReadControl;
 use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\InnerControl;
+use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\NestedReadControl;
 use Tests\OriPhpstan\Nette\Unit\Component\OverriddenReads\OwnReadControl;
+use function array_map;
 use function array_values;
 use function assert;
 use function basename;
+use function in_array;
 use function natsort;
 use function preg_replace;
 use function sprintf;
@@ -37,6 +45,10 @@ final class OverriddenReadsTest extends RuleTestCase
 
 	private const TIP = 'The component tree holds no such child for certain, and the override may give one.'
 		. " getComponent('%s') does not run it and is checked; ignore the identifier where the override gives the child.";
+
+	private const NESTED_TIP = 'The component the tree holds there has no such child for certain, and the override may give'
+		. ' another component. Read the container by getComponent(), which does not run the override, declare the class the'
+		. ' override returns, or ignore the identifier where it gives the child.';
 
 	public function testAReadThroughAnOverrideTheTreeDoesNotAnswerIsNotChecked(): void
 	{
@@ -60,7 +72,37 @@ final class OverriddenReadsTest extends RuleTestCase
 				. " $own. | No path holds it here, and no factory creates it.",
 			self::opaque('OwnReadControl.php:60', 'sometimes', $own),
 			self::opaque('OwnReadControl.php:67', 'nope', $own),
-		], $this->findings());
+		], $this->findings([
+			'OwnReadControl.php',
+			'InheritedReadControl.php',
+			'InnerControl.php',
+			'OverriddenReader.php',
+		]));
+	}
+
+	private static function missing(string $at, string $owner): string
+	{
+		return "$at orisai.nette.component.noSuchComponent Component 'nope' does not exist on $owner. | No path holds it here,"
+			. " and $owner declares no createComponentNope().";
+	}
+
+	private static function nested(
+		string $at,
+		string $owner,
+		string $name = 'nope',
+		string $overriding = NestedReadControl::class
+	): string
+	{
+		return sprintf(
+			"%s %s Component '%s' of %s is read from a component given by %s::offsetGet(), which overrides the component"
+				. " model's: the read is not checked. | %s",
+			$at,
+			self::OPAQUE,
+			$name,
+			$owner,
+			$overriding,
+			self::NESTED_TIP,
+		);
 	}
 
 	private static function opaque(
@@ -82,18 +124,69 @@ final class OverriddenReadsTest extends RuleTestCase
 		);
 	}
 
+	public function testAReadFromAComponentAnOverrideGaveIsNotCheckedUnlessHeld(): void
+	{
+		$expected = [
+			self::nested('NestedReadControl.php:27', HoldingControl::class),
+			self::nested('NestedReadControl.php:28', HoldingControl::class),
+			self::nested('NestedReadControl.php:29', InnerControl::class),
+			self::missing('NestedReadControl.php:30', HoldingControl::class),
+			self::nested('NestedReadControl.php:38', HoldingControl::class),
+			self::nested('NestedReadControl.php:41', HoldingControl::class, 'added'),
+			self::missing('NestedReadControl.php:43', HoldingControl::class),
+			"NestedReadControl.php:50 orisai.nette.component.constantExistenceCheck Component 'nope' in isset() never exists on "
+				. HoldingControl::class . '. | No path holds it here, and no factory creates it.',
+			self::nested('NestedReadControl.php:56', HoldingControl::class),
+		];
+		$notGiven = [25, 32, 74];
+		foreach ([10, 11, 18, 20, 23, 25, 32, 39, 42, 50, 58, 60, 64, 67, 70, 74] as $line) {
+			$at = 'NestedReader.php:' . $line;
+			$expected[] = in_array($line, $notGiven, true)
+				? self::missing($at, HoldingControl::class)
+				: self::nested($at, HoldingControl::class);
+		}
+
+		$expected[] = self::nested('script.php:7', HoldingControl::class);
+		self::assertSame($expected, $this->findings(['NestedReadControl.php', 'NestedReader.php', 'script.php']));
+	}
+
+	public function testAReadFromAComponentOfTheClassTheOverrideDeclaresIsJudgedOnThatClass(): void
+	{
+		self::assertSame([
+			self::missing('ConditionalReadControl.php:33', HoldingControl::class),
+			self::nested('ConditionalReadControl.php:34', InnerControl::class, 'nope', ConditionalReadControl::class),
+			self::missing('DeclaringReadControl.php:34', HoldingControl::class),
+			self::missing('DeclaringReadControl.php:36', HoldingControl::class),
+			self::missing('DeclaringReadControl.php:39', HoldingControl::class),
+			self::opaque(
+				'DeclaringReadControl.php:40',
+				'missing',
+				DeclaringReadControl::class,
+				DeclaringReadControl::class,
+			),
+		], $this->findings(['ConditionalReadControl.php', 'DeclaringReadControl.php']));
+	}
+
+	public function testAnOverrideOfASubclassMayGiveTheContainer(): void
+	{
+		$overriding = ExtendingControl::class;
+		self::assertSame([
+			self::nested('ExtendedControl.php:17', InnerControl::class, 'nope', $overriding),
+			self::nested('ExtendedControl.php:19', InnerControl::class, 'nope', $overriding),
+			self::missing('ExtendedControl.php:21', InnerControl::class),
+		], $this->findings(['ExtendedControl.php', 'ExtendingControl.php']));
+	}
+
 	/**
+	 * @param list<string> $files
 	 * @return list<string>
 	 */
-	private function findings(): array
+	private function findings(array $files): array
 	{
 		$findings = [];
-		foreach ($this->gatherAnalyserErrors([
-			__DIR__ . '/OverriddenReads/OwnReadControl.php',
-			__DIR__ . '/OverriddenReads/InheritedReadControl.php',
-			__DIR__ . '/OverriddenReads/InnerControl.php',
-			__DIR__ . '/OverriddenReads/OverriddenReader.php',
-		]) as $error) {
+		foreach ($this->gatherAnalyserErrors(
+			array_map(static fn (string $file): string => __DIR__ . '/OverriddenReads/' . $file, $files),
+		) as $error) {
 			$findings[] = sprintf(
 				'%s:%d %s %s | %s',
 				basename($error->getFile()),
@@ -117,6 +210,8 @@ final class OverriddenReadsTest extends RuleTestCase
 		assert($children instanceof ComponentChildren);
 		$existence = self::getContainer()->getService('orisai.nette.component.childExistence');
 		assert($existence instanceof ChildExistence);
+		$overridden = self::getContainer()->getService('orisai.nette.component.overriddenReads');
+		assert($overridden instanceof OverriddenReads);
 
 		return new JudgedRule(
 			new ComponentExistenceRule(
@@ -126,6 +221,7 @@ final class OverriddenReadsTest extends RuleTestCase
 				self::getContainer()->getByType(ReflectionProvider::class),
 				$existence,
 				true,
+				$overridden,
 			),
 			self::getContainer()->getByType(ComponentAddsJudgementRule::class),
 		);

@@ -11,22 +11,33 @@ use OriPhpstan\Nette\Support\MagicProperties;
 use OriPhpstan\Trace\Compose\Composer;
 use OriPhpstan\Trace\Compose\PathState;
 use OriPhpstan\Trace\Dispatch\CallResolver;
+use OriPhpstan\Trace\Facts\VariableEffects;
 use OriPhpstan\Trace\Hierarchy\Finality;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\Support\OpenQuestions;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\ArrowFunction;
+use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\AssignOp\Coalesce;
+use PhpParser\Node\Expr\AssignRef;
+use PhpParser\Node\Expr\BinaryOp\Coalesce as BinaryCoalesce;
 use PhpParser\Node\Expr\Closure;
+use PhpParser\Node\Expr\Match_;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Stmt;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Expression;
+use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Function_;
+use PhpParser\NodeFinder;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
@@ -160,10 +171,140 @@ final class AttachmentTracer
 	 */
 	public function traceAt(Scope $scope): ?AttachmentTrace
 	{
-		if ($scope->isInAnonymousFunction()) {
-			return null;
+		$body = $scope->isInAnonymousFunction() ? null : $this->bodyAt($scope);
+
+		return $body === null
+			? null
+			: $this->trace($scope->isInClass() ? $scope->getClassReflection() : null, $body[0], $body[1], $scope);
+	}
+
+	/**
+	 * The values the assignments of a local give it or an item of it before the node, of an anonymous function every assignment of a
+	 * local of that name in the body declaring it.
+	 *
+	 * @param ClassMethod|null $body the body of the scope where the tracing does not read its file
+	 * @return list<Expr>
+	 */
+	public function valuesOf(string $variable, Node $at, Scope $scope, ?ClassMethod $body = null): array
+	{
+		$body ??= $scope->getFunction() === null
+			? $this->summaries->scriptNode($scope->getFile())
+			: ($this->bodyAt($scope)[0] ?? null);
+		if ($body === null) {
+			return [];
 		}
 
+		$flow = VariableEffects::of($body)->flow();
+		$at = $flow->knows($at) ? $at : self::sameIn($body, $at);
+		$writes = [];
+		if ($flow->knows($at)) {
+			foreach ($flow->reachingWrites($at, $variable, null, true)->getEffects() as $effect) {
+				$writes[] = $effect->getPoint()->getNode();
+			}
+		} else {
+			$writes = (new NodeFinder())->find(
+				$body->getStmts() ?? [],
+				static fn (Node $node): bool => self::writes($node, $variable),
+			);
+		}
+
+		$values = [];
+		foreach ($writes as $write) {
+			if (self::isAssignment($write)) {
+				$values = [...$values, ...self::alternatives($write->expr)];
+			}
+		}
+
+		return $values;
+	}
+
+	private static function writes(Node $node, string $variable): bool
+	{
+		if (!self::isAssignment($node)) {
+			return false;
+		}
+
+		$target = $node instanceof Foreach_ ? $node->valueVar : $node->var;
+		while ($target instanceof ArrayDimFetch) {
+			$target = $target->var;
+		}
+
+		return (new NodeFinder())->findFirst(
+			$target,
+			static fn (Node $written): bool => $written instanceof Variable && $written->name === $variable,
+		) !== null;
+	}
+
+	/**
+	 * @phpstan-assert-if-true Assign|AssignRef|Coalesce|Foreach_ $node
+	 */
+	private static function isAssignment(Node $node): bool
+	{
+		return $node instanceof Assign
+			|| $node instanceof AssignRef
+			|| $node instanceof Coalesce
+			|| $node instanceof Foreach_;
+	}
+
+	/**
+	 * The node of the body at the place of a node of another parse of the file, the node itself where there is none.
+	 *
+	 * @param ClassMethod|Function_ $body
+	 */
+	private static function sameIn(FunctionLike $body, Node $at): Node
+	{
+		return (new NodeFinder())->findFirst(
+			$body->getStmts() ?? [],
+			static fn (Node $node): bool => $node->getStartFilePos() === $at->getStartFilePos()
+				&& $node->getEndFilePos() === $at->getEndFilePos()
+				&& $node->getType() === $at->getType(),
+		) ?? $at;
+	}
+
+	/**
+	 * The expressions one of which an expression's value or an item of it is.
+	 *
+	 * @return list<Expr>
+	 */
+	private static function alternatives(Expr $expr): array
+	{
+		if ($expr instanceof Ternary) {
+			return [...self::alternatives($expr->if ?? $expr->cond), ...self::alternatives($expr->else)];
+		}
+
+		if ($expr instanceof BinaryCoalesce) {
+			return [...self::alternatives($expr->left), ...self::alternatives($expr->right)];
+		}
+
+		if ($expr instanceof Assign) {
+			return self::alternatives($expr->expr);
+		}
+
+		$alternatives = [];
+		if ($expr instanceof Array_) {
+			foreach ($expr->items as $item) {
+				$alternatives = [...$alternatives, ...self::alternatives($item->value)];
+			}
+
+			return $alternatives;
+		}
+
+		if ($expr instanceof Match_) {
+			foreach ($expr->arms as $arm) {
+				$alternatives = [...$alternatives, ...self::alternatives($arm->body)];
+			}
+
+			return $alternatives;
+		}
+
+		return [$expr];
+	}
+
+	/**
+	 * @return array{ClassMethod|Function_, string}|null the method or function the scope is in, and its file
+	 */
+	private function bodyAt(Scope $scope): ?array
+	{
 		$function = $scope->getFunction();
 		if ($function instanceof MethodReflection) {
 			$class = $scope->isInClass() ? $scope->getClassReflection()->getNativeReflection() : null;
@@ -187,9 +328,7 @@ final class AttachmentTracer
 			$node = $function === null ? null : $this->summaries->functionNode($file, $function->getName());
 		}
 
-		return $node === null || $file === false
-			? null
-			: $this->trace($scope->isInClass() ? $scope->getClassReflection() : null, $node, $file, $scope);
+		return $node === null || $file === false ? null : [$node, $file];
 	}
 
 	/**

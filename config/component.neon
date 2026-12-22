@@ -306,6 +306,16 @@ services:
 			finality: @orisai.trace.finality
 		autowired: false
 
+	# The reads running an override of the component model's offsetGet(), whose result no tree or shape describes.
+	orisai.nette.component.overriddenReads:
+		class: OriPhpstan\Nette\Component\Tree\OverriddenReads
+		arguments:
+			children: @orisai.nette.component.children
+			tracer: @orisai.nette.component.attachmentTracer
+			finality: @orisai.trace.finality
+			sources: tagged(orisai.nette.component.overrideSource)
+		autowired: false
+
 	-
 		class: OriPhpstan\Nette\Component\ComponentExistenceRule
 		arguments:
@@ -314,6 +324,7 @@ services:
 			children: @orisai.nette.component.children
 			existence: @orisai.nette.component.childExistence
 			enabled: @orisai.nette.configuration::get(component.enabled)
+			overridden: @orisai.nette.component.overriddenReads
 		tags:
 			- phpstan.rules.rule
 

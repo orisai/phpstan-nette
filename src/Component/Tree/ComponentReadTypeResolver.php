@@ -47,6 +47,8 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 
 	private ReadNarrowing $narrowing;
 
+	private OverriddenReads $overridden;
+
 	private ?HandlerSenders $senders;
 
 	/** @var array<string, true> */
@@ -70,6 +72,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		$this->guard = $guard;
 		$this->enabled = $enabled;
 		$this->children = $children;
+		$this->overridden = new OverriddenReads($children);
 		$this->narrowing = new ReadNarrowing($narrowings);
 	}
 
@@ -110,6 +113,11 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		$names = ComponentPath::offsetNames($scope->getType($name));
 		if ($names === []) {
 			return $this->dynamicRead($expr, $receiverType, $name, $scope);
+		}
+
+		$replacement = $scope->hasExpressionType($expr)->yes() ? null : $this->overridden->replacement($expr, $scope);
+		if ($replacement !== null && !self::isNarrower($scope->getType($expr), $replacement)) {
+			return $replacement;
 		}
 
 		[$tree, $certain, $unknownBranch] = $this->treeType(
@@ -157,6 +165,12 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		return self::withPresence($narrowed, $nullable, $certain);
+	}
+
+	/** Whether the rest of the analysis knows a class of the declared type. */
+	private static function isNarrower(Type $would, Type $declared): bool
+	{
+		return ReadNarrowing::knows($would) && $declared->isSuperTypeOf($would)->yes();
 	}
 
 	/**
@@ -356,7 +370,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			}
 
 			$read = self::read($receiver);
-			if ($read === null || $read[2]) {
+			if ($read === null || $read[2] || $this->overridden->replacement($receiver, $scope) !== null) {
 				return null;
 			}
 

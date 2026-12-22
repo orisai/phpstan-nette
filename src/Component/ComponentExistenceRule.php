@@ -16,6 +16,7 @@ use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Component\Tree\ComponentChildren;
 use OriPhpstan\Nette\Component\Tree\ComponentTreeValueExtension;
 use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
+use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
@@ -31,6 +32,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_map;
 use function array_merge;
 use function count;
 use function implode;
@@ -58,18 +60,22 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 	private ChildExistence $existence;
 
+	private OverriddenReads $overridden;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		AttachmentTracer $tracer,
 		ComponentChildren $children,
 		ReflectionProvider $reflectionProvider,
 		ChildExistence $existence,
-		bool $enabled
+		bool $enabled,
+		?OverriddenReads $overridden = null
 	)
 	{
 		$guard->validate();
 		$this->tracer = $tracer;
 		$this->children = $children;
+		$this->overridden = $overridden ?? new OverriddenReads($children, $tracer);
 		$this->reflectionProvider = $reflectionProvider;
 		$this->existence = $existence;
 		$this->enabled = $enabled;
@@ -154,7 +160,11 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		[$classes, $override] = $containers;
+		[$classes, $own] = $containers;
+		$given = $this->overridden->given($receiver, $node, $scope);
+		$override = $own === null
+			? ($given === null || $given[1] !== null ? null : [$given[0], true])
+			: [$own, false];
 		$owner = $receiver instanceof Variable && $receiver->name === 'this' && $scope->isInClass()
 			? $scope->getClassReflection()->getName()
 			: implode('|', $classes);
@@ -176,7 +186,13 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			}
 		}
 
-		$judged = $this->judged($node, $receiver, $name, $classes, $scope);
+		$judged = $given !== null && $given[1] === OverriddenReads::REPLACED
+			? null
+			: $this->judged($node, $receiver, $name, $classes, $scope);
+		if ($given !== null && $given[1] !== null && ($judged[0] ?? null) !== Certainty::HAPPENS) {
+			$judged = $this->judgedAsDeclared($name, $classes, $scope);
+		}
+
 		if ($judged === null) {
 			return [];
 		}
@@ -223,7 +239,11 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	{
 		$names = ComponentPath::offsetNames($scope->getType($nameExpr));
 		$containers = count($names) === 1 ? $this->containers($receiver, 'offsetExists', $scope) : null;
-		if ($containers === null || $containers[1] !== null) {
+		if (
+			$containers === null
+			|| $containers[1] !== null
+			|| $this->overridden->given($receiver, $node, $scope) !== null
+		) {
 			return [];
 		}
 
@@ -269,6 +289,28 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			&& $receiver->name === 'this'
 			&& $function !== null
 			&& strtolower($function->getName()) === '__construct';
+	}
+
+	/**
+	 * The answer for a receiver known by its declared type alone.
+	 *
+	 * @param list<string> $classes
+	 * @return array{0: Certainty::*, 1: list<string>, 2?: list<string>}|array{pending: non-empty-list<Partial>}|null
+	 */
+	private function judgedAsDeclared(string $name, array $classes, Scope $scope): ?array
+	{
+		$partials = $this->partials(
+			array_map(
+				fn (string $class): array => [$class, $name, $this->existence->openness($class, $name, $scope)],
+				$classes,
+			),
+			$scope,
+		);
+		if ($partials === null || self::pending($partials)) {
+			return $partials === null ? null : ['pending' => $partials];
+		}
+
+		return [...$this->resolved($partials), ChildExistence::closedTips($partials)];
 	}
 
 	/**
@@ -354,6 +396,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 
 	/**
 	 * @param list<Partial> $partials
+	 * @param array{string, bool}|null $override
 	 */
 	private static function pend(
 		string $kind,
@@ -363,7 +406,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		array $partials,
 		Scope $scope,
 		?string $followUp = null,
-		?string $override = null
+		?array $override = null
 	): void
 	{
 		if ($scope instanceof CollectedDataEmitter) {
@@ -427,7 +470,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	 */
 	private function classLevel(Expr $receiver, string $name, array $classes, Scope $scope): ?array
 	{
-		$prefix = ChildRead::pathFromThis($receiver, $scope);
+		$prefix = $this->overridden->pathFromThis($receiver, $scope);
 		$asks = [];
 		if ($prefix !== null && $scope->isInClass()) {
 			$class = $scope->getClassReflection();
@@ -449,6 +492,15 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			}
 		}
 
+		return $this->partials($asks, $scope);
+	}
+
+	/**
+	 * @param list<array{string, string, array{list<string>, string|null}}> $asks each a class, a path and its openness
+	 * @return non-empty-list<Partial>|null
+	 */
+	private function partials(array $asks, Scope $scope): ?array
+	{
 		$partials = [];
 		foreach ($asks as [$class, $path, [$subclassReasons, $closedTip]]) {
 			$partial = $this->existence->partial($class, $path, $subclassReasons, $scope, $closedTip);
