@@ -145,16 +145,22 @@ final class ExistenceCheckHop
 	 * Whether the receiver declares Nette's factory for the name; an unreadable class is not answered TRUE, as TRUE here
 	 * claims a constant check.
 	 *
+	 * @param Scope&DependencyTracker $scope
 	 * @return Certainty::HAPPENS|Certainty::NEVER|Certainty::UNKNOWN|null null where the class cannot be resolved
 	 */
-	private function declaresComponentFactory(Type $receiverType, string $childName, DependencyTracker $scope): ?string
+	private function declaresComponentFactory(Type $receiverType, string $childName, Scope $scope): ?string
 	{
 		$classNames = $receiverType->getObjectClassNames();
 		if (count($classNames) !== 1) {
 			return null; // @codeCoverageIgnore a form shape and a replicator are each of one class
 		}
 
-		$scope->trackClassDependency($classNames[0]);
+		// PHPStan analyses the file of a class again when an ancestor changes.
+		$own = $scope->isInClass() && !$scope->isInTrait() ? $scope->getClassReflection()->getName() : null;
+		if ($classNames[0] !== $own) {
+			$scope->trackClassDependency($classNames[0]);
+		}
+
 		if (!$this->reflectionProvider->hasClass($classNames[0])) {
 			return null; // @codeCoverageIgnore a shape is built for a class PHPStan knows
 		}
