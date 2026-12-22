@@ -13,6 +13,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Parser\ParserErrorsException;
 use PHPStan\Reflection\ReflectionProvider;
 use function array_keys;
+use function array_merge;
 use function array_pop;
 use function array_values;
 use function ksort;
@@ -107,7 +108,7 @@ final class OutsideTemplateWriteIndex
 
 			$site = $this->universe->relativePath($file);
 			foreach ($uses->templateWrites() as $write) {
-				foreach ($this->known($write['owners']) as $owner) {
+				foreach ($this->useClasses->resolved($write['owners']) as $owner) {
 					foreach ($write['names'] as $name) {
 						$byOwner[$owner][$name] ??= sprintf('%s:%d', $site, $write['line']);
 					}
@@ -115,7 +116,7 @@ final class OutsideTemplateWriteIndex
 			}
 
 			foreach ($uses->templatesHandedOn() as $handed) {
-				foreach ($this->known($handed['owners']) as $owner) {
+				foreach ($this->useClasses->resolved($handed['owners']) as $owner) {
 					$handedOn[$handed['callee']][$owner] = true;
 				}
 			}
@@ -139,7 +140,8 @@ final class OutsideTemplateWriteIndex
 			}
 		}
 
-		foreach ($byOwner[FileUses::UNKNOWN] ?? [] as $variable => $site) {
+		$classes = $byOwner === [] ? [] : $this->classesOf($renderers);
+		foreach ($this->ofNoKnownClass($byOwner, $classes) as $variable => $site) {
 			$anywhere[$variable] ??= sprintf(
 				'it is assigned on a template of an object of no known class in %s, outside the render paths the analysis'
 					. ' follows',
@@ -147,31 +149,14 @@ final class OutsideTemplateWriteIndex
 			);
 		}
 
-		unset($byOwner[FileUses::UNKNOWN]);
 		ksort($anywhere, SORT_STRING);
 		$this->uses = [];
 		$this->store->replace(
 			$key,
-			$byOwner === [] ? [] : $this->byRenderer($byOwner, $renderers),
+			self::byRenderer($byOwner, $classes),
 			$anywhere,
 			$openRender,
 		);
-	}
-
-	/**
-	 * The classes of an object, `?` for each that is not found (`mixed`, a type parameter of a PHPDoc).
-	 *
-	 * @param list<string> $owners
-	 * @return list<string>
-	 */
-	private function known(array $owners): array
-	{
-		$known = [];
-		foreach ($this->useClasses->resolved($owners) as $owner) {
-			$known[] = $this->reflectionProvider->hasClass($owner) ? $owner : FileUses::UNKNOWN;
-		}
-
-		return $known;
 	}
 
 	/**
@@ -251,13 +236,37 @@ final class OutsideTemplateWriteIndex
 	}
 
 	/**
+	 * The writes on a value of no known class: one nothing types and one of a type that is no class (`mixed`, a type
+	 * parameter of a PHPDoc).
+	 *
 	 * @param array<string, array<string, string>> $byOwner
-	 * @param list<string> $renderers
-	 * @return array<string, array<string, array{string, string}>>
+	 * @param array<string, array<string, string>> $classes
+	 * @return array<string, string>
 	 */
-	private function byRenderer(array $byOwner, array $renderers): array
+	private function ofNoKnownClass(array $byOwner, array $classes): array
 	{
+		$rendered = array_merge([], ...array_values($classes));
 		$writes = [];
+		foreach ($byOwner as $owner => $sites) {
+			if (
+				$owner === FileUses::UNKNOWN
+				|| (!isset($rendered[$owner]) && !$this->reflectionProvider->hasClass($owner))
+			) {
+				$writes += $sites;
+			}
+		}
+
+		return $writes;
+	}
+
+	/**
+	 * @param list<string> $renderers
+	 * @return array<string, array<string, string>> renderer => the names of the class and its ancestors by the lowercase
+	 *   name, the class first
+	 */
+	private function classesOf(array $renderers): array
+	{
+		$classes = [];
 		foreach ($renderers as $renderer) {
 			if (!$this->reflectionProvider->hasClass($renderer)) {
 				continue; // @codeCoverageIgnore a render-side class of the build is one declared in an analysed file
@@ -265,8 +274,25 @@ final class OutsideTemplateWriteIndex
 
 			$reflection = $this->reflectionProvider->getClass($renderer);
 			foreach ([$reflection, ...array_values($reflection->getAncestors())] as $class) {
-				foreach ($byOwner[strtolower($class->getName())] ?? [] as $variable => $site) {
-					$writes[$renderer][$variable] ??= [$class->getName(), $site];
+				$classes[$renderer][strtolower($class->getName())] = $class->getName();
+			}
+		}
+
+		return $classes;
+	}
+
+	/**
+	 * @param array<string, array<string, string>> $byOwner
+	 * @param array<string, array<string, string>> $classes
+	 * @return array<string, array<string, array{string, string}>>
+	 */
+	private static function byRenderer(array $byOwner, array $classes): array
+	{
+		$writes = [];
+		foreach ($classes as $renderer => $names) {
+			foreach ($names as $lower => $name) {
+				foreach ($byOwner[$lower] ?? [] as $variable => $site) {
+					$writes[$renderer][$variable] ??= [$name, $site];
 				}
 			}
 

@@ -644,7 +644,7 @@ final class FileUses
 		}
 
 		if ($component !== null) {
-			return [strtolower($class) . '::createcomponent' . strtolower($component)];
+			return [$class . '::createcomponent' . strtolower($component)];
 		}
 
 		if (
@@ -659,7 +659,7 @@ final class FileUses
 			return [];
 		}
 
-		return [strtolower($class) . '::' . (
+		return [$class . '::' . (
 			$node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall
 				? $node->name->toLowerString()
 				: '$' . $node->name->toString()
