@@ -1,4 +1,4 @@
-tests/Integration/Latte/Integration/Fixtures/block-args/lib.latte:4:Dumped type: string
+tests/Integration/Latte/Integration/Fixtures/block-args/lib.latte:4:Dumped type: 'explicit-arg'
 tests/Integration/Latte/Integration/Fixtures/block-args/samefile.latte:8:Parameter #1 (mixed) of echo cannot be converted to string.
 tests/Integration/Latte/Integration/Fixtures/block-args/samefile.latte:8:Undefined variable: $x
 tests/Integration/Latte/Integration/Fixtures/block-contract/f2-user.latte:5:Include target 'tests/Integration/Latte/Integration/Fixtures/block-contract/f2-target.latte' requires variable $fileLevel (int) that is not provided and has no default.

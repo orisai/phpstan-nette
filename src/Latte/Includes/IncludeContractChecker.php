@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Latte\Includes;
 
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use PHPStan\PhpDoc\TypeStringResolver;
+use PHPStan\Type\VerbosityLevel;
 use Throwable;
 use function array_key_exists;
 use function array_keys;
@@ -589,7 +590,7 @@ final class IncludeContractChecker
 				sprintf(
 					"Variable \$%s provided as %s does not match declared type %s in '%s'.",
 					$name,
-					$providedType,
+					$provided->describe(VerbosityLevel::getRecommendedLevelByType($declared, $provided)),
 					$declaredType,
 					$targetPath,
 				),

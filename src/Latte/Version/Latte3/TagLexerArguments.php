@@ -183,13 +183,21 @@ final class TagLexerArguments
 			return new TagArgument($name, $source, false, ltrim($token->text, '$'));
 		}
 
-		return new TagArgument($name, $source, false, null, self::literalType($token));
+		$kind = self::literalKind($token);
+
+		return new TagArgument(
+			$name,
+			$source,
+			false,
+			null,
+			$kind !== null ? TagArgument::literalType($kind, $token->text) : null,
+		);
 	}
 
 	/**
 	 * @return TagArgument::LITERAL_*|null
 	 */
-	private static function literalType(Token $token): ?string
+	private static function literalKind(Token $token): ?string
 	{
 		if ($token->is(Token::Php_Integer)) {
 			return TagArgument::LITERAL_INT;

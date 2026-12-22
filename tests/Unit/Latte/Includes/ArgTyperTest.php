@@ -83,11 +83,11 @@ final class ArgTyperTest extends BaseTestCase
 			[
 				'vars' => [
 					'a' => 'App\User',
-					'b' => 'int',
+					'b' => '1',
 					'c' => 'float',
-					'd' => 'string',
-					'e' => 'bool',
-					'f' => 'bool',
+					'd' => "'str'",
+					'e' => 'true',
+					'f' => 'false',
 					'g' => 'null',
 					'h' => 'mixed',
 					'i' => 'mixed',
@@ -123,7 +123,7 @@ final class ArgTyperTest extends BaseTestCase
 
 		self::assertSame(
 			[
-				'vars' => ['x' => 'int', 'a' => 'float|int'],
+				'vars' => ['x' => '1', 'a' => 'float|int'],
 				'maybe' => [
 					'b' => ['string', "unpacks \$args (array{a: int, b?: string}|array{a: float, c: bool}), which might not have the key 'b'"],
 					'c' => ['bool', "unpacks \$args (array{a: int, b?: string}|array{a: float, c: bool}), which might not have the key 'c'"],
@@ -135,7 +135,7 @@ final class ArgTyperTest extends BaseTestCase
 		);
 		self::assertSame(
 			[
-				'vars' => ['a' => 'mixed', 'b' => 'int'],
+				'vars' => ['a' => 'mixed', 'b' => '2'],
 				'maybe' => [],
 				'open' => true,
 				'opener' => 'unpacks $list (list{int}), whose keys are not known',
@@ -149,13 +149,13 @@ final class ArgTyperTest extends BaseTestCase
 		$context = TemplateContext::root(['k' => "'a'", 'ks' => "'a'|'b'", 'n' => 'string']);
 
 		self::assertSame(
-			['vars' => ['a' => 'int', 'c' => 'int'], 'maybe' => [], 'open' => false, 'opener' => null],
+			['vars' => ['a' => '1', 'c' => '2'], 'maybe' => [], 'open' => false, 'opener' => null],
 			self::typer()->typeArgs($this->siteWithArgs("\$k => 1, 'c' => 2, 0 => 3"), $context),
 		);
 		self::assertSame(
 			[
-				'vars' => ['a' => 'int|string'],
-				'maybe' => ['b' => ['int', "names a key by \$ks ('a'|'b'), which might be another one"]],
+				'vars' => ['a' => "'x'|1"],
+				'maybe' => ['b' => ['1', "names a key by \$ks ('a'|'b'), which might be another one"]],
 				'open' => false,
 				'opener' => null,
 			],
@@ -174,7 +174,7 @@ final class ArgTyperTest extends BaseTestCase
 		$context = TemplateContext::root(['k' => "'a'", 'args' => 'array{b: string}', 'n' => 'int']);
 
 		self::assertSame(
-			['vars' => ['a' => 'int', 'b' => 'string', 'c' => 'int', 'd' => 'mixed', 'e' => 'bool'], 'maybe' => [], 'open' => false, 'opener' => null],
+			['vars' => ['a' => '2', 'b' => "'x'", 'c' => '2', 'd' => 'mixed', 'e' => 'true'], 'maybe' => [], 'open' => false, 'opener' => null],
 			self::typer()->typeArgs(
 				$this->siteWithArgs(
 					"...['a' => 1, 'b' => 'x', 'a' => \$n], ...(\$x = ['c' => 2]), ('d') => f(), (\$y = \$k) => 2, ...['e' => true]",
@@ -188,11 +188,11 @@ final class ArgTyperTest extends BaseTestCase
 		);
 		self::assertSame(
 			[
-				'vars' => ['b' => 'int|string'],
+				'vars' => ['b' => '2|string'],
 				'maybe' => [
-					'a' => ['int', "unpacks \$n ? ['a' => 1, 'b' => 2] : \$args (array{'a': int, 'b': int}|array{b: string}), which might not have the key 'a'"],
-					'c' => ['int', "names a key by \$n ? 'c' : 'd' ('c'|'d'), which might be another one"],
-					'd' => ['int', "names a key by \$n ? 'c' : 'd' ('c'|'d'), which might be another one"],
+					'a' => ['1', "unpacks \$n ? ['a' => 1, 'b' => 2] : \$args (array{'a': 1, 'b': 2}|array{b: string}), which might not have the key 'a'"],
+					'c' => ['3', "names a key by \$n ? 'c' : 'd' ('c'|'d'), which might be another one"],
+					'd' => ['3', "names a key by \$n ? 'c' : 'd' ('c'|'d'), which might be another one"],
 				],
 				'open' => false,
 				'opener' => null,
@@ -204,7 +204,7 @@ final class ArgTyperTest extends BaseTestCase
 		);
 
 		self::assertSame(
-			['vars' => ['a' => 'int'], 'maybe' => [], 'open' => false, 'opener' => null],
+			['vars' => ['a' => '1'], 'maybe' => [], 'open' => false, 'opener' => null],
 			self::typer()->typeArgs($this->siteWithArgs("...['a' => 1, 2, 3 => 4]"), $context),
 		);
 		self::assertTrue(self::typer()->hasPositionalArgs($this->siteWithArgs("...['a' => 1, 2]")));

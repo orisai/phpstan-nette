@@ -130,6 +130,14 @@ final class DatagridModelParityTest extends BaseTestCase
 						&& $include->getRawTarget() === $site['target']
 					) {
 						$matching[] = $include->getTag() . ' ' . $include->getArgsSource();
+						$literals = [];
+						foreach ($adapter->parseTagArguments($include->getArgsSource()) as $argument) {
+							if ($argument->getName() !== null && $argument->getLiteralType() !== null) {
+								$literals[$argument->getName()] = $argument->getLiteralType();
+							}
+						}
+
+						self::assertSame($site['literals'], $literals, $site['template'] . ' ' . $site['target']);
 					}
 				}
 
@@ -182,7 +190,7 @@ final class DatagridModelParityTest extends BaseTestCase
 				'column' => ['before' => ['row' => $row, 'item' => 'mixed'], 'after' => [], 'maybe' => []],
 				'action' => ['before' => ['item' => 'mixed'], 'after' => ['row' => $row], 'maybe' => []],
 				'filter' => [
-					'before' => ['filter' => DatagridModel::TYPE_RECEIVER, 'input' => 'mixed', 'outer' => 'bool'],
+					'before' => ['filter' => DatagridModel::TYPE_RECEIVER, 'input' => 'mixed'],
 					'after' => [],
 					'maybe' => [],
 				],

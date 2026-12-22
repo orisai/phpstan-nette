@@ -29,7 +29,7 @@ final class EdgeScopeTest extends BaseTestCase
 		);
 
 		self::assertSame([], $scope['maybe']);
-		self::assertSame(['a' => 'int|string'], $scope['namedKeys']);
+		self::assertSame(['a' => "'x'|int"], $scope['namedKeys']);
 	}
 
 	private function site(string $tag, string $argsSource): IncludeTarget

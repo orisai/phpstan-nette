@@ -20,11 +20,11 @@ final class TagLexerArgumentsTest extends BaseTestCase
 				[null, '(expand) $args', true, 'args', null],
 				[null, '...$more', true, 'more', null],
 				['a', '$user', false, 'user', null],
-				['b', '1', false, null, TagArgument::LITERAL_INT],
-				['c', '1.5', false, null, TagArgument::LITERAL_FLOAT],
-				['d', "'str'", false, null, TagArgument::LITERAL_STRING],
-				['e', 'TRUE', false, null, TagArgument::LITERAL_BOOL],
-				['f', 'null', false, null, TagArgument::LITERAL_NULL],
+				['b', '1', false, null, '1'],
+				['c', '1.5', false, null, 'float'],
+				['d', "'str'", false, null, "'str'"],
+				['e', 'TRUE', false, null, 'true'],
+				['f', 'null', false, null, 'null'],
 				['g', '$count + 1', false, null, null],
 				[null, "strtoupper('hi')", false, null, null],
 				[null, 'f($x, $y)', false, null, null],
@@ -40,7 +40,7 @@ final class TagLexerArgumentsTest extends BaseTestCase
 	public function testCommentsAndWhitespaceAreNotArguments(): void
 	{
 		self::assertSame(
-			[['a', '/* c, d */ 1', false, null, TagArgument::LITERAL_INT], [null, '$x', false, 'x', null]],
+			[['a', '/* c, d */ 1', false, null, '1'], [null, '$x', false, 'x', null]],
 			self::describe(TagLexerArguments::parse(" a: /* c, d */ 1 ,\n\t\$x , ")),
 		);
 		self::assertSame([], TagLexerArguments::parse(''));

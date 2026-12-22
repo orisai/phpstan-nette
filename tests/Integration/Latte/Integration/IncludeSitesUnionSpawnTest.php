@@ -157,6 +157,44 @@ final class IncludeSitesUnionSpawnTest extends BaseTestCase
 		);
 	}
 
+	public function testALiteralTheOnlySitePassesIsExact(): void
+	{
+		$p = $this->project;
+		$p->write('src/one.latte', "{include '_single.latte', p: true, m: 'add'}\n");
+		$p->write('src/_single.latte', "{if \$p}yes{/if}\n{if \$m === 'edit'}edit{/if}\n");
+
+		self::assertSame(
+			[
+				'_single.latte:1 if.alwaysTrue If condition is always true.',
+				"_single.latte:2 identical.alwaysFalse Strict comparison using === between 'add' and 'edit' will always"
+					. ' evaluate to false.',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testTheLiteralsOfTheSitesAreJoined(): void
+	{
+		$p = $this->project;
+		$p->write('src/one.latte', "{include '_lit.latte', p: true, m: 'add', n: 1}\n");
+		$p->write('src/two.latte', "{include '_lit.latte', p: false, m: 'edit', n: null}\n");
+		$p->write(
+			'src/_lit.latte',
+			"{if \$p}yes{/if}\n{if \$m === 'edit'}edit{/if}\n{if \$n !== null}{\$n + 1}{/if}\n",
+		);
+
+		self::assertSame([], $this->analyse());
+	}
+
+	public function testADeclarationTypesALiteralTheOnlySitePasses(): void
+	{
+		$p = $this->project;
+		$p->write('src/one.latte', "{include '_declared.latte', p: true}\n");
+		$p->write('src/_declared.latte', "{varType bool \$p}\n{if \$p}yes{/if}\n");
+
+		self::assertSame([], $this->analyse());
+	}
+
 	/**
 	 * @return list<string>
 	 */

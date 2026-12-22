@@ -13,6 +13,17 @@ use function array_map;
 final class MacroTokensArgumentsTest extends BaseTestCase
 {
 
+	public function testALiteralIsTypedByItsValue(): void
+	{
+		self::assertSame(
+			['1', "'x'", 'true', 'null', 'float', null, '-1'],
+			array_map(
+				static fn (TagArgument $arg): ?string => $arg->getLiteralType(),
+				MacroTokensArguments::parse("a: 1, b: 'x', c: TRUE, d: null, e: 1.5, f: 0x1A, g: -1"),
+			),
+		);
+	}
+
 	public function testAnEmptyValueAndANonLiteralTokenClassifyAsNothing(): void
 	{
 		self::assertSame(

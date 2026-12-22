@@ -53,6 +53,7 @@ final class DatagridBinding
 					'target' => $include['target'],
 					'provided' => self::provided(
 						$model->argumentsOf($site),
+						$include['literals'],
 						$receiver,
 						$variables,
 						$call,
@@ -104,15 +105,22 @@ final class DatagridBinding
 
 	/**
 	 * @param array{before: array<string, string>, after: array<string, string>, maybe: array<string, string>} $arguments
+	 * @param array<string, string> $literals
 	 * @param list<array{string, string, bool}>|null $variables
 	 * @return Provided
 	 */
-	private static function provided(array $arguments, string $receiver, ?array $variables, string $call): array
+	private static function provided(
+		array $arguments,
+		array $literals,
+		string $receiver,
+		?array $variables,
+		string $call
+	): array
 	{
 		$vars = [];
 		$maybe = [];
 		$opener = null;
-		foreach ($arguments['before'] as $name => $type) {
+		foreach ($arguments['before'] + $literals as $name => $type) {
 			$vars[$name] = $type === DatagridModel::TYPE_RECEIVER ? $receiver : $type;
 		}
 

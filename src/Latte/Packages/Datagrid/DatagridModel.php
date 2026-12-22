@@ -156,32 +156,37 @@ final class DatagridModel
 
 	/**
 	 * The include sites of the grid's templates, by the site kind: the template under the package's
-	 * `src/templates/` and the include target expression.
+	 * `src/templates/`, the include target expression and the literals the site passes, by name with their type.
 	 *
-	 * @return array<self::SITE_*, list<array{template: string, target: string}>>
+	 * @return array<self::SITE_*, list<array{template: string, target: string, literals: array<string, string>}>>
 	 */
 	public function sites(): array
 	{
 		return [
 			self::SITE_COLUMN => [
-				['template' => 'datagrid.latte', 'target' => '$column->getTemplate()'],
+				['template' => 'datagrid.latte', 'target' => '$column->getTemplate()', 'literals' => []],
 			],
 			self::SITE_ACTION => [
-				['template' => 'datagrid.latte', 'target' => '$action->getTemplate()'],
-				['template' => 'column_multi_action.latte', 'target' => '$action->getTemplate()'],
+				['template' => 'datagrid.latte', 'target' => '$action->getTemplate()', 'literals' => []],
+				['template' => 'column_multi_action.latte', 'target' => '$action->getTemplate()', 'literals' => []],
 			],
 			self::SITE_FILTER => [
-				['template' => 'datagrid.latte', 'target' => '$f->getTemplate()'],
-				['template' => 'datagrid.latte', 'target' => '$filters[$key]->getTemplate()'],
+				['template' => 'datagrid.latte', 'target' => '$f->getTemplate()', 'literals' => ['outer' => 'true']],
+				[
+					'template' => 'datagrid.latte',
+					'target' => '$filters[$key]->getTemplate()',
+					'literals' => ['outer' => 'false'],
+				],
 			],
 			self::SITE_ITEM_DETAIL => [
-				['template' => 'datagrid.latte', 'target' => '$itemsDetail->getTemplate()'],
+				['template' => 'datagrid.latte', 'target' => '$itemsDetail->getTemplate()', 'literals' => []],
 			],
 		];
 	}
 
 	/**
-	 * What a site of the kind passes, by name with a PHPDoc type or `TYPE_RECEIVER`, a literal typed by its kind.
+	 * What every site of the kind passes, by name with a PHPDoc type or `TYPE_RECEIVER`; the literals of one site are
+	 * in `sites()`.
 	 *
 	 * @param self::SITE_* $site
 	 * @return array{before: array<string, string>, after: array<string, string>, maybe: array<string, string>} the
@@ -201,7 +206,6 @@ final class DatagridModel
 					'before' => [
 						'filter' => self::TYPE_RECEIVER,
 						'input' => 'mixed',
-						'outer' => 'bool',
 					],
 					'after' => [],
 					'maybe' => [],

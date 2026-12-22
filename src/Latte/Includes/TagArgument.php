@@ -2,8 +2,11 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
+use function preg_match;
 use function strlen;
 use function strpbrk;
+use function strpos;
+use function strtolower;
 use function strtr;
 use function substr;
 
@@ -32,7 +35,6 @@ final class TagArgument
 
 	private ?string $variable;
 
-	/** @var self::LITERAL_*|null */
 	private ?string $literalType;
 
 	private ?string $keySource;
@@ -40,7 +42,7 @@ final class TagArgument
 	private ?string $keyVariable;
 
 	/**
-	 * @param self::LITERAL_*|null $literalType
+	 * @param string|null $literalType the type of a lone literal, as `literalType()` gives it
 	 */
 	public function __construct(
 		?string $name,
@@ -59,6 +61,35 @@ final class TagArgument
 		$this->literalType = $literalType;
 		$this->keySource = $keySource;
 		$this->keyVariable = $keyVariable;
+	}
+
+	/**
+	 * The type of a literal token: its value where a PHPDoc type spells it, else its kind.
+	 *
+	 * @param self::LITERAL_* $kind
+	 */
+	public static function literalType(string $kind, string $text): string
+	{
+		switch ($kind) {
+			case self::LITERAL_INT:
+				return preg_match('~^-?(?:0|[1-9][0-9]{0,17})$~D', $text) === 1 ? $text : self::LITERAL_INT;
+			case self::LITERAL_STRING:
+				$value = self::constantKey($text);
+
+				return $value !== null ? self::stringType($value) : self::LITERAL_STRING;
+			case self::LITERAL_BOOL:
+				return strtolower($text);
+			default:
+				return $kind;
+		}
+	}
+
+	/**
+	 * @return string the constant string type of the value, `string` for one a PHPDoc type does not spell
+	 */
+	public static function stringType(string $value): string
+	{
+		return strpbrk($value, "'\\\r\n") === false && strpos($value, '*/') === false ? "'" . $value . "'" : 'string';
 	}
 
 	/**
@@ -101,7 +132,7 @@ final class TagArgument
 	}
 
 	/**
-	 * @return self::LITERAL_*|null
+	 * @return string|null the type of a lone literal: its value where a PHPDoc type spells it, else its kind
 	 */
 	public function getLiteralType(): ?string
 	{

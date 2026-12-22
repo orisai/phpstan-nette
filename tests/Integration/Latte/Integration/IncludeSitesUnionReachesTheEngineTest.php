@@ -37,7 +37,7 @@ final class IncludeSitesUnionReachesTheEngineTest extends BaseTestCase
 			$output = $this->spawn($projectRoot, $srcDir, $scratch . '/pstmp');
 
 			self::assertStringContainsString(
-				'Call to function is_object() with int|string will always evaluate to false.',
+				"Call to function is_object() with 5|'a-literal' will always evaluate to false.",
 				$output,
 				$output,
 			);
@@ -63,7 +63,7 @@ final class IncludeSitesUnionReachesTheEngineTest extends BaseTestCase
 
 			$firstRun = $this->spawn($projectRoot, $srcDir, $tmpDir);
 			self::assertStringContainsString(
-				'Call to function is_object() with string will always evaluate to false.',
+				"Call to function is_object() with 'a-literal' will always evaluate to false.",
 				$firstRun,
 				$firstRun,
 			);
@@ -75,7 +75,7 @@ final class IncludeSitesUnionReachesTheEngineTest extends BaseTestCase
 
 			$secondRun = $this->spawn($projectRoot, $srcDir, $tmpDir);
 			self::assertStringContainsString(
-				'Call to function is_object() with int|string will always evaluate to false.',
+				"Call to function is_object() with 5|'a-literal' will always evaluate to false.",
 				$secondRun,
 				'the new site must be joined on a warm run reusing the cache of run 1, never degraded to mixed by a stale'
 				. " reflection cache: $secondRun",

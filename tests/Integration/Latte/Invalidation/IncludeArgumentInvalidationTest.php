@@ -25,7 +25,7 @@ final class IncludeArgumentInvalidationTest extends LatteInvalidationMatrixCase
 						'inc/a.latte',
 						"{include 'b.latte', x => 'str'}\n",
 					),
-					'expect' => ['inc/c.latte:1 :: binaryOp.invalid :: Binary operation "+" between string and 1 results in an error.'],
+					'expect' => ['inc/c.latte:1 :: binaryOp.invalid :: Binary operation "+" between \'str\' and 1 results in an error.'],
 				],
 				[
 					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
@@ -56,7 +56,7 @@ final class IncludeArgumentInvalidationTest extends LatteInvalidationMatrixCase
 			$scenario->write('inc/a.latte', "{include 'b.latte', x => strtoupper('a')}\n");
 			$scenario->write('inc/b.latte', "{varType int \$x}\n{\$x}\n");
 
-			$mismatch = 'inc/a.latte:1 :: orisai.nette.latte.includeTypeMismatch :: Variable $x provided as \'A\' '
+			$mismatch = 'inc/a.latte:1 :: orisai.nette.latte.includeTypeMismatch :: Variable $x provided as string '
 				. 'does not match declared type int in \'' . $scenario->projectRelative('inc/b.latte') . '\'.';
 
 			$this->assertSettled($scenario, $this->withOrphans(['a', 'b'], [$mismatch]), 'seed');

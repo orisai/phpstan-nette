@@ -76,7 +76,7 @@ final class ContextResolverTest extends BaseTestCase
 	{
 		$context = $this->resolver()->contextFor($this->rel('blocks.latte'));
 
-		self::assertSame('string', $context->getVars()['label']);
+		self::assertSame("'x'", $context->getVars()['label']);
 		self::assertArrayNotHasKey('secret', $context->getVars());
 	}
 

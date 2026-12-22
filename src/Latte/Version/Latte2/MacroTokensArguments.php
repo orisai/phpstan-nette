@@ -100,13 +100,21 @@ final class MacroTokensArguments
 			);
 		}
 
-		return new TagArgument($name, $expr, false, null, $isSingleToken ? self::literalType($tokens) : null);
+		$kind = $isSingleToken ? self::literalKind($tokens) : null;
+
+		return new TagArgument(
+			$name,
+			$expr,
+			false,
+			null,
+			$kind !== null ? TagArgument::literalType($kind, (string) $tokens->currentValue()) : null,
+		);
 	}
 
 	/**
 	 * @return TagArgument::LITERAL_*|null
 	 */
-	private static function literalType(MacroTokens $tokens): ?string
+	private static function literalKind(MacroTokens $tokens): ?string
 	{
 		if ($tokens->isCurrent(MacroTokens::T_NUMBER)) {
 			return strpos((string) $tokens->currentValue(), '.') === false

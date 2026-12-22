@@ -524,7 +524,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 			$php = $this->dumpFile($dir, 'wrap.latte');
 
 			self::assertStringContainsString('@param Foo $x', $php);
-			self::assertStringNotContainsString('@param string $x', $php);
+			self::assertStringNotContainsString("@param 'val' \$x", $php);
 		} finally {
 			FileSystem::delete($dir);
 		}
@@ -589,7 +589,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 		try {
 			$php = $this->dumpFile($dir, 'wrap.latte');
 
-			self::assertStringContainsString('@param string $x', $php);
+			self::assertStringContainsString("@param 'val' \$x", $php);
 			self::assertStringContainsString('function blockB($x)', $php);
 			self::assertStringContainsString("blockB('val')", $php);
 		} finally {
@@ -608,7 +608,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 		try {
 			$php = $this->dumpFile($dir, 'wrap.latte');
 
-			self::assertStringContainsString('@param string $x', $php);
+			self::assertStringContainsString("@param 'val' \$x", $php);
 			self::assertStringContainsString('function blockB($x)', $php);
 			self::assertStringContainsString("blockB('val')", $php);
 		} finally {
@@ -654,7 +654,7 @@ final class DeclarationInjectorTest extends BaseTestCase
 				PipelineFactory::createContextResolver($dir)->contextFor('lib.latte'),
 			);
 
-			self::assertStringContainsString('@param string $x', $php);
+			self::assertStringContainsString("@param 'explicit-arg' \$x", $php);
 			self::assertStringContainsString('function blockB($x)', $php);
 		} finally {
 			FileSystem::delete($dir);

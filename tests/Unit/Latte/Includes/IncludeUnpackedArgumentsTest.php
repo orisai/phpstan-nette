@@ -218,7 +218,7 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 		self::assertSame(
 			[
 				"2 orisai.nette.latte.includePossiblyMissingVariable Include target 'part.latte' requires variable \$a (int)"
-				. " that might not be provided. | This include unpacks \$n ? ['a' => 1] : [] (array{'a': int}|array{}), which might"
+				. " that might not be provided. | This include unpacks \$n ? ['a' => 1] : [] (array{'a': 1}|array{}), which might"
 				. " not have the key 'a', and it has no default.",
 			],
 			$this->diagnostics("{varType int \$n}\n{include 'part.latte', ...\$n ? ['a' => 1] : []}\n"),
@@ -328,7 +328,7 @@ final class IncludeUnpackedArgumentsTest extends PHPStanTestCase
 	public function testNamesSeveralUnpacksProvidePossiblyKeepTheFirstReason(): void
 	{
 		$reason = "Include target 'part.latte' requires variable \$a (int) that might not be provided. | This include"
-			. " unpacks \$n ? ['a' => 1] : [] (array{'a': int}|array{}), which might not have the key 'a', and it has no"
+			. " unpacks \$n ? ['a' => 1] : [] (array{'a': 1}|array{}), which might not have the key 'a', and it has no"
 			. ' default.';
 
 		self::assertSame(

@@ -518,18 +518,18 @@ final class ArgTyper
 	}
 
 	/**
-	 * Types a value as a written argument: a literal by its kind, a variable by the context.
+	 * Types a value as a written argument: a literal by its value, a variable by the context.
 	 *
 	 * @param array<string, string> $vars
 	 */
 	private static function valueType(Expr $expr, array $vars): string
 	{
 		if ($expr instanceof String_) {
-			return TagArgument::LITERAL_STRING;
+			return TagArgument::stringType($expr->value);
 		}
 
 		if ($expr instanceof Int_) {
-			return TagArgument::LITERAL_INT;
+			return (string) $expr->value;
 		}
 
 		if ($expr instanceof Float_) {
@@ -539,9 +539,7 @@ final class ArgTyper
 		if ($expr instanceof ConstFetch) {
 			$name = strtolower($expr->name->toString());
 
-			return $name === 'null'
-				? TagArgument::LITERAL_NULL
-				: ($name === 'true' || $name === 'false' ? TagArgument::LITERAL_BOOL : 'mixed');
+			return $name === 'null' || $name === 'true' || $name === 'false' ? $name : 'mixed';
 		}
 
 		if ($expr instanceof Variable) {

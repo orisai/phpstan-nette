@@ -21,10 +21,10 @@ final class EdgeScopeLayoutArgsTest extends BaseTestCase
 		$scope = $this->resolve('extends', "x => 'a', n => \$count", ['local' => 'string']);
 
 		self::assertSame(
-			['count' => 'int', 'local' => 'string', 'x' => 'string', 'n' => 'int'],
+			['count' => 'int', 'local' => 'string', 'x' => "'a'", 'n' => 'int'],
 			$scope['vars'],
 		);
-		self::assertSame(['x' => 'string', 'n' => 'int'], $scope['namedKeys']);
+		self::assertSame(['x' => "'a'", 'n' => 'int'], $scope['namedKeys']);
 		self::assertFalse($scope['open']);
 	}
 
@@ -32,8 +32,8 @@ final class EdgeScopeLayoutArgsTest extends BaseTestCase
 	{
 		$scope = $this->resolve('extends', "x => 'a'", ['x' => 'int']);
 
-		self::assertSame(['count' => 'int', 'x' => 'string'], $scope['vars']);
-		self::assertSame(['x' => 'string'], $scope['namedKeys']);
+		self::assertSame(['count' => 'int', 'x' => "'a'"], $scope['vars']);
+		self::assertSame(['x' => "'a'"], $scope['namedKeys']);
 	}
 
 	public function testLayoutWithoutArgsProvidesTheHeadScopeAlone(): void
