@@ -92,7 +92,7 @@ use const PHP_VERSION_ID;
  * @phpstan-type FedParameter array{0: string, 1: int, 2: list<string>|null, 3?: true, 4?: true}
  * @phpstan-type Resolved array{bool, list<string>, list<string>, string|null, bool, list<array{string, Accepts}>|null, string|false|null, list<Ref>, Passes|null, bool, bool, 11?: true, 12?: true, 13?: list<string>, 14?: true, 15?: non-empty-list<FedParameter>}
  * @phpstan-type PendingProfile array{Profile, bool, list<string>, array<string, MethodSummary>}
- * @phpstan-type SubclassProfile array{list<string>, list<string>, bool}
+ * @phpstan-type SubclassProfile array{list<string>, list<string>, list<string>}
  * @phpstan-type FluentOverrides array{list<string>, list<string>}
  * @phpstan-type FileFacts array{string, string|null, array<int, array{ComponentAdd, array{0: list<Type>, 1: list<string>, 2?: true, 3?: true, 4?: list<string>}|null, 2?: Resolved}|string>, list<list<list<string>>>|null, list<Resolved|null>|null}
  * @phpstan-import-type Profile from ClassProfiles
@@ -1037,7 +1037,7 @@ final class ComponentAdds implements ChildAdds
 	/**
 	 * What a subclass reason needs of a first-party class that may be a subclass of a container (subclassReasons()).
 	 *
-	 * @return SubclassProfile|null its ancestors, its factories, and whether it overrides createComponent()
+	 * @return SubclassProfile|null its ancestors, its factories, and which of DeclaredHierarchy::READING it overrides
 	 */
 	public function subclassProfile(string $className): ?array
 	{
@@ -1063,8 +1063,7 @@ final class ComponentAdds implements ChildAdds
 		return [
 			ClassProfiles::of($this->reflectionProvider, $className)[2],
 			$factories,
-			$native->hasMethod('createComponent')
-				&& strncmp($native->getMethod('createComponent')->getDeclaringClass()->getName(), 'Nette\\', 6) !== 0,
+			DeclaredHierarchy::overriddenReading($class),
 		];
 	}
 
@@ -1428,8 +1427,8 @@ final class ComponentAdds implements ChildAdds
 					$subclassReasons[] = sprintf('the subclass %s declares %s()', $subclassName, $factory);
 				}
 
-				if ($subclass[2]) {
-					$subclassReasons[] = sprintf('the subclass %s overrides createComponent()', $subclassName);
+				foreach ($subclass[2] as $method) {
+					$subclassReasons[] = sprintf('the subclass %s overrides %s()', $subclassName, $method);
 				}
 			}
 
@@ -2489,11 +2488,8 @@ final class ComponentAdds implements ChildAdds
 			$reasons[] = sprintf('the subclass %s declares %s()', $subclassName, $factory);
 		}
 
-		if (
-			$native->hasMethod('createComponent')
-			&& strncmp($native->getMethod('createComponent')->getDeclaringClass()->getName(), 'Nette\\', 6) !== 0
-		) {
-			$reasons[] = sprintf('the subclass %s overrides createComponent()', $subclassName);
+		foreach (DeclaredHierarchy::overriddenReading($this->reflectionProvider->getClass($subclassName)) as $method) {
+			$reasons[] = sprintf('the subclass %s overrides %s()', $subclassName, $method);
 		}
 
 		return $reasons;

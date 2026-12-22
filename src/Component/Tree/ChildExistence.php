@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Component\Tree;
 
 use OriPhpstan\Nette\Component\Adds\ComponentAdds;
+use OriPhpstan\Nette\Component\Adds\DeclaredHierarchy;
 use OriPhpstan\Nette\Component\Adds\PendingClassCollector;
 use OriPhpstan\Nette\Component\Adds\TypedAddSites;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
@@ -136,9 +137,9 @@ final class ChildExistence
 				$reasons[] = sprintf('the subclass %s declares %s()', $subclass['name'], $factory);
 			}
 
-			foreach (['createcomponent' => 'createComponent', 'getcomponent' => 'getComponent', 'offsetget' => 'offsetGet'] as $method => $spelled) {
-				if (isset($subclass['methods'][$method])) {
-					$reasons[] = sprintf('the subclass %s overrides %s()', $subclass['name'], $spelled);
+			foreach (DeclaredHierarchy::READING as $method) {
+				if (isset($subclass['methods'][strtolower($method)])) {
+					$reasons[] = sprintf('the subclass %s overrides %s()', $subclass['name'], $method);
 				}
 			}
 

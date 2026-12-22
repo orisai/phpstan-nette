@@ -246,6 +246,8 @@ final class TypedAddsCollector implements Collector
 			foreach ($declaration[4] as $method) {
 				if (
 					strncmp($method, 'createcomponent', 15) === 0
+					|| $method === 'getcomponent'
+					|| $method === 'offsetget'
 					|| in_array($method, $called[strtolower($declaration[1])] ?? [], true)
 				) {
 					$methods[] = $method;

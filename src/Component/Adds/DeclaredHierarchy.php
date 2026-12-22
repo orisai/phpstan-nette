@@ -4,6 +4,8 @@ namespace OriPhpstan\Nette\Component\Adds;
 
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
+use function array_intersect;
+use function array_map;
 use function count;
 use function in_array;
 use function strncmp;
@@ -23,6 +25,9 @@ final class DeclaredHierarchy
 	public const INTERFACE_ = 'interface';
 
 	public const TRAIT_ = 'trait';
+
+	/** The methods of a container a child is read or created by under a name they are given. */
+	public const READING = ['createComponent', 'getComponent', 'offsetGet'];
 
 	private ReflectionProvider $reflectionProvider;
 
@@ -133,7 +138,29 @@ final class DeclaredHierarchy
 		return false;
 	}
 
-	/** Whether the class may declare the factory, or a createComponent() outside nette/*. */
+	/**
+	 * The methods of nette's containers a class outside nette/* declares, any of READING, whose override may give a
+	 * child under any name.
+	 *
+	 * @return list<string>
+	 */
+	public static function overriddenReading(ClassReflection $class): array
+	{
+		$native = $class->getNativeReflection();
+		$overridden = [];
+		foreach (self::READING as $method) {
+			if (
+				$native->hasMethod($method)
+				&& strncmp($native->getMethod($method)->getDeclaringClass()->getName(), 'Nette\\', 6) !== 0
+			) {
+				$overridden[] = $method;
+			}
+		}
+
+		return $overridden;
+	}
+
+	/** Whether the class may declare the factory, or one of READING outside nette/*. */
 	public function mayHaveFactory(string $name, ?string $factory): bool
 	{
 		$name = ($this->canonical)($name);
@@ -150,7 +177,7 @@ final class DeclaredHierarchy
 
 		foreach ($this->declarations[$lower] as [, $supertypes, $traits, $methods]) {
 			if (
-				in_array('createcomponent', $methods, true)
+				array_intersect(array_map('strtolower', self::READING), $methods) !== []
 				|| ($factory !== null && in_array(strtolower($factory), $methods, true))
 			) {
 				return $this->has[$key] = true;
@@ -215,10 +242,7 @@ final class DeclaredHierarchy
 		$native = $class->getNativeReflection();
 
 		return ($factory !== null && $native->hasMethod($factory))
-			|| (
-				$native->hasMethod('createComponent')
-				&& strncmp($native->getMethod('createComponent')->getDeclaringClass()->getName(), 'Nette\\', 6) !== 0
-			);
+			|| self::overriddenReading($class) !== [];
 	}
 
 	/**

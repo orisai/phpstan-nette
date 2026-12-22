@@ -86,6 +86,27 @@ final class ClosedProjectExistenceTest extends RuleTestCase
 		);
 	}
 
+	public function testASubclassOverridingTheReadOfAChildMayGiveItToTheOwnerOfItsParent(): void
+	{
+		$overridden = self::NS . 'OffsetOverriddenControl';
+		$tip = static fn (string $path): string => 'The container may hold children the analysis does not name: the'
+			. ' subclass ' . self::NS . "OffsetOverridingControl overrides offsetGet(). Check isset(\$container['$path'])"
+			. ' before reading it.';
+		$this->analyse(
+			[
+				__DIR__ . '/ClosedProjectExistence/OffsetOverriddenControl.php',
+				__DIR__ . '/ClosedProjectExistence/OffsetOverriddenFactory.php',
+				__DIR__ . '/ClosedProjectExistence/OffsetOverriddenOwner.php',
+				__DIR__ . '/ClosedProjectExistence/OffsetOverridingControl.php',
+			],
+			[
+				["Component 'lazy' may not exist on $overridden.", 13, $tip('lazy')],
+				["Component 'lazy' may not exist on $overridden.", 20, $tip('lazy')],
+				["Component 'child-lazy' may not exist on " . self::NS . 'OffsetOverriddenOwner.', 21, $tip('child-lazy')],
+			],
+		);
+	}
+
 	/**
 	 * @group componentModel3
 	 */
