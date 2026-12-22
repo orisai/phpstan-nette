@@ -82,6 +82,17 @@ final class ComponentReadNarrowingTest extends BaseTestCase
 		'Integration/Component/Tree/Fixtures/TreeOwner.php:59:1250-1262' => 'Nette\\Application\\UI\\Component -> ~Integration\\Component\\Tree\\Fixtures\\TreeProbeChild',
 		'Unit/Component/ClosedProjectExistence/HelperControl.php:18:354-367' => 'mixed~null -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',
 		'Unit/Component/ClosedProjectExistence/HelperControl.php:25:488-501' => 'Nette\\ComponentModel\\IComponent -> ~Unit\\Component\\ClosedProjectExistence\\LoneControl',
+		// A component of the class an override of offsetGet() declares, and its child.
+		'Unit/Component/OverriddenReads/ConditionalReadControl.php:32:640-652' => '~Unit\\Component\\OverriddenReads\\InnerControl -> ~Unit\\Component\\OverriddenReads\\HoldingControl',
+		'Unit/Component/OverriddenReads/ConditionalReadControl.php:32:640-660' => 'mixed~null -> ~Unit\\Component\\OverriddenReads\\InnerControl',
+		'Unit/Component/OverriddenReads/ConditionalReadControl.php:33:676-688' => '~Unit\\Component\\OverriddenReads\\InnerControl -> ~Unit\\Component\\OverriddenReads\\HoldingControl',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:35:678-691' => '~Unit\\Component\\OverriddenReads\\InnerControl -> ~Unit\\Component\\OverriddenReads\\HoldingControl',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:35:678-699' => 'mixed~null -> ~Unit\\Component\\OverriddenReads\\InnerControl',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:36:715-728' => '~Unit\\Component\\OverriddenReads\\InnerControl -> ~Unit\\Component\\OverriddenReads\\HoldingControl',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:37:761-774' => '~Unit\\Component\\OverriddenReads\\InnerControl -> ~Unit\\Component\\OverriddenReads\\HoldingControl',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:38:779-792' => 'mixed~null -> ~Unit\\Component\\OverriddenReads\\InnerControl',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:40:837-852' => 'mixed~null -> ~Unit\\Component\\OverriddenReads\\HoldingControl',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:40:837-860' => 'mixed -> ~Unit\\Component\\OverriddenReads\\InnerControl',
 		'Unit/Forms/Component/Fixtures/DumpType/GetComponentPresence.php:53:1346-1384' => 'Nette\\ComponentModel\\IComponent|null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\PresenceLeaf|null',
 		// A handler's parameter read as the path of the object it was registered on.
 		'Unit/Forms/Component/Fixtures/DumpType/HandlerSenderChildren.php:61:1204-1218' => 'mixed~null -> ~Unit\\Forms\\Component\\Fixtures\\DumpType\\HandlerSenderOtherLeaf',

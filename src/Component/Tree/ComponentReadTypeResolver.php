@@ -105,7 +105,7 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 	{
 		$class = $scope->getClassReflection();
 		$prefix = $class !== null && $class->is(IContainer::class) ? $this->pathFromThis($receiver, $scope) : null;
-		$receiverType = $scope->getType($receiver);
+		$receiverType = $this->replacementOf($receiver, $scope) ?? $scope->getType($receiver);
 		if ($prefix === null && !(new ObjectType(IContainer::class))->isSuperTypeOf($receiverType)->yes()) {
 			return null;
 		}
@@ -115,8 +115,8 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 			return $this->dynamicRead($expr, $receiverType, $name, $scope);
 		}
 
-		$replacement = $scope->hasExpressionType($expr)->yes() ? null : $this->overridden->replacement($expr, $scope);
-		if ($replacement !== null && !self::isNarrower($scope->getType($expr), $replacement)) {
+		$replacement = $this->replacementOf($expr, $scope);
+		if ($replacement !== null) {
 			return $replacement;
 		}
 
@@ -165,6 +165,14 @@ final class ComponentReadTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		return self::withPresence($narrowed, $nullable, $certain);
+	}
+
+	/** The type an override of offsetGet() declares for the read, unless the scope or the analysis knows a narrower one. */
+	private function replacementOf(Expr $expr, Scope $scope): ?Type
+	{
+		$replacement = $scope->hasExpressionType($expr)->yes() ? null : $this->overridden->replacement($expr, $scope);
+
+		return $replacement === null || self::isNarrower($scope->getType($expr), $replacement) ? null : $replacement;
 	}
 
 	/** Whether the rest of the analysis knows a class of the declared type. */

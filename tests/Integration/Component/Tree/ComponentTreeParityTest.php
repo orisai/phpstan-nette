@@ -42,6 +42,16 @@ final class ComponentTreeParityTest extends BaseTestCase
 		'Doubles/Component/Existence/NumericNamesControl.php:23:1' => 'Nette\\Application\\UI\\Control ->  maybe',
 		// A child the reading method assigns itself: the class-level answer sees no add before the read.
 		'Doubles/Component/Tracing/NamedChildrenFixture.php:28:held' => 'Nette\\Application\\UI\\Control ->  maybe',
+		// A component of the class an override of offsetGet() declares, and its child: the tree knows the factory's.
+		'Unit/Component/OverriddenReads/ConditionalReadControl.php:32:grid' => '~Unit\\Component\\OverriddenReads\\HoldingControl -> ~Unit\\Component\\OverriddenReads\\InnerControl happens',
+		'Unit/Component/OverriddenReads/ConditionalReadControl.php:32:grid-held' => '~Unit\\Component\\OverriddenReads\\InnerControl ->  maybe',
+		'Unit/Component/OverriddenReads/ConditionalReadControl.php:33:grid' => '~Unit\\Component\\OverriddenReads\\HoldingControl -> ~Unit\\Component\\OverriddenReads\\InnerControl happens',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:35:other' => '~Unit\\Component\\OverriddenReads\\HoldingControl -> ~Unit\\Component\\OverriddenReads\\InnerControl happens',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:35:other-held' => '~Unit\\Component\\OverriddenReads\\InnerControl ->  maybe',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:36:other' => '~Unit\\Component\\OverriddenReads\\HoldingControl -> ~Unit\\Component\\OverriddenReads\\InnerControl happens',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:37:other' => '~Unit\\Component\\OverriddenReads\\HoldingControl -> ~Unit\\Component\\OverriddenReads\\InnerControl happens',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:40:missing' => '~Unit\\Component\\OverriddenReads\\HoldingControl ->  maybe',
+		'Unit/Component/OverriddenReads/DeclaringReadControl.php:40:missing-held' => '~Unit\\Component\\OverriddenReads\\InnerControl ->  unknown',
 		// A field a callback stored on an event adds: the Forms trace runs the callback and types the field, the tree knows
 		// it only as possibly there (also below).
 		'Unit/Forms/Component/Fixtures/DumpType/MCallbackDeferredStoredStaysUnknown.php:51:form-deferred' => 'TextInput ->  maybe',
