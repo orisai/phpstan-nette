@@ -86,6 +86,13 @@ final class Host
 		$any->template->any = 1;
 		$template = $given->template;
 		$template->local = 1;
+		$held = $this['child'];
+		$held->template->viaHeld = 1;
+		$sibling = $this->getSibling();
+		$sibling->template->viaHeldMethod = 1;
+		$either = $this['child'];
+		$either = make();
+		$either->template->viaEither = 1;
 		$own = $this->template;
 		$own->viaOwn = 1;
 		$created = $this->createTemplate();
@@ -100,7 +107,8 @@ final class Host
 		$given->template->add('added', 1)->setParameters(['first' => 1, 'second' => 2, 3]);
 		$given->template->setParameters($any);
 		Registry::template()->viaStatic = 1;
-		$handler = function () use ($template, $any): void {
+		$handler = function () use ($template, $any, $held): void {
+			$held->template->heldInClosure = 1;
 			$template->inClosure = 1;
 			$inner = $any->template;
 			$inner->viaAny = 1;
@@ -146,6 +154,9 @@ PHP);
 				'created' => ['app\\child'],
 				'any' => [FileUses::UNKNOWN],
 				'local' => ['app\\child'],
+				'viaHeld' => ['app\\child'],
+				'viaHeldMethod' => ['App\\Host::getsibling'],
+				'viaEither' => ['app\\child', FileUses::UNKNOWN],
 				'viaComponent' => ['app\\child'],
 				'viaGetComponent' => ['app\\child'],
 				'viaUndeclared' => ['App\\Host::createcomponentother'],
@@ -156,6 +167,7 @@ PHP);
 				'first, second' => ['app\\child'],
 				'added' => ['app\\child'],
 				'viaStatic' => [FileUses::UNKNOWN],
+				'heldInClosure' => ['app\\child'],
 				'inClosure' => ['app\\child'],
 				'viaAny' => [FileUses::UNKNOWN],
 			],

@@ -48,6 +48,9 @@ final class FileUses
 	/** The key prefix of a local's template owners among the variables of a body. */
 	private const OWNERS = '#owners:';
 
+	/** The key prefix of the classes of a local holding a member of `$this` only reflection or the component's factory types. */
+	private const HELD = '#held:';
+
 	/** The key prefix marking a parameter among the variables of a body. */
 	private const PARAMETER = '#parameter:';
 
@@ -316,7 +319,7 @@ final class FileUses
 					$variables[$use->var->name] = $outer[$use->var->name];
 				}
 
-				foreach ([self::OWNERS, self::PARAMETER] as $prefix) {
+				foreach ([self::OWNERS, self::HELD, self::PARAMETER] as $prefix) {
 					if (is_string($use->var->name) && isset($outer[$prefix . $use->var->name])) {
 						$variables[$prefix . $use->var->name] = $outer[$prefix . $use->var->name];
 					}
@@ -379,6 +382,12 @@ final class FileUses
 				$classes = $this->classesOf($node->expr, $variables);
 				if ($classes !== [self::UNKNOWN]) {
 					$variables[$node->var->name] = self::union($variables[$node->var->name] ?? [], $classes);
+				} else {
+					$held = self::HELD . $node->var->name;
+					$variables[$held] = self::union(
+						$variables[$held] ?? [],
+						$this->objectClasses($node->expr, $variables, $class),
+					);
 				}
 
 				if (in_array(self::TEMPLATE, $classes, true)) {
@@ -590,18 +599,30 @@ final class FileUses
 			return [self::UNKNOWN];
 		}
 
-		$owners = [];
-		if (in_array($name, self::TEMPLATE_GETTERS, true)) {
-			$component = self::ownComponentName($node->var);
-			$owners = $component === null
-				? $this->classesOf($node->var, $variables)
-				: $this->methodReturns['createcomponent' . strtolower($component)] ?? [];
-			if ($owners === [] || $owners === [self::UNKNOWN]) {
-				$owners = self::ownMember($node->var, $component, $class);
-			}
+		return in_array($name, self::TEMPLATE_GETTERS, true)
+			? $this->objectClasses($node->var, $variables, $class)
+			: [self::UNKNOWN];
+	}
+
+	/**
+	 * The classes of an object as far as the file tells, a member of `$this` it does not type left to reflection.
+	 *
+	 * @param array<string, list<string>> $variables
+	 * @return non-empty-list<string>
+	 */
+	private function objectClasses(Expr $node, array $variables, ?string $class): array
+	{
+		$component = self::ownComponentName($node);
+		$classes = $component === null
+			? $this->classesOf($node, $variables)
+			: $this->methodReturns['createcomponent' . strtolower($component)] ?? [];
+		if ($classes === [] || $classes === [self::UNKNOWN]) {
+			$classes = $node instanceof Expr\Variable && is_string($node->name)
+				? $variables[self::HELD . $node->name] ?? []
+				: self::ownMember($node, $component, $class);
 		}
 
-		return $owners === [] ? [self::UNKNOWN] : $owners;
+		return $classes === [] ? [self::UNKNOWN] : $classes;
 	}
 
 	/**
