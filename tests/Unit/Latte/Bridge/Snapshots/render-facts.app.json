@@ -45822,7 +45822,6 @@
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiInput.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiResourcePresenter.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecuredPresenter.php",
-            "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiSecurityUser.php",
             "%root%/tests/Unit/Latte/Bridge/Fixtures/App/Precision/Api/PrecisionApiUserRepository.php",
             "%root%/vendor/composer/../nette/security/src/Security/User.php"
         ],

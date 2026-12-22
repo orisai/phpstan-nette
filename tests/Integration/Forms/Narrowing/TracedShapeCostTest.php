@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Integration\Forms\Narrowing;
 
 use Symfony\Component\Process\Process;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\IsolatedPhpstanConfig;
 use Tests\OriPhpstan\Nette\Toolkit\VendorDirectory;
 use function array_keys;
@@ -33,12 +34,10 @@ final class TracedShapeCostTest extends BaseTestCase
 	];
 
 	/**
-	 * The reads of locals PHPStan types as a forms container and the bodies traced for them: each body once, none on a
-	 * second analysis.
+	 * The bodies traced for the reads of locals PHPStan types as a forms container: each once, none on a second
+	 * analysis.
 	 */
-	private const LOCAL = [87, 7];
-
-	private const LOCAL_AGAIN = [87, 0];
+	private const LocalBodies = 7;
 
 	public function testAStoredAnswerIsReadAndNeverComputedAgain(): void
 	{
@@ -47,12 +46,12 @@ final class TracedShapeCostTest extends BaseTestCase
 			[$asked, $computed, $out, $local] = self::analyse($isolated);
 			self::assertSame(self::ASKED, array_keys($asked), $out);
 			self::assertGreaterThan(0, $computed, $out);
-			self::assertSame(self::LOCAL, $local, $out);
+			self::assertSame([self::localReads(), self::LocalBodies], $local, $out);
 
 			[$asked, $computed, $out, $local] = self::analyse($isolated);
 			self::assertSame(self::ASKED, array_keys($asked), $out);
 			self::assertSame(0, $computed, $out);
-			self::assertSame(self::LOCAL_AGAIN, $local, $out);
+			self::assertSame([self::localReads(), 0], $local, $out);
 		} finally {
 			$isolated->cleanup();
 		}
@@ -75,6 +74,12 @@ final class TracedShapeCostTest extends BaseTestCase
 		} finally {
 			$isolated->cleanup();
 		}
+	}
+
+	/** How often the installed PHPStan asks for the type of a local that is a forms container. */
+	private static function localReads(): int
+	{
+		return InstalledVersionsGuard::satisfies('phpstan/phpstan', '>=2.4.1') ? 89 : 87;
 	}
 
 	/**

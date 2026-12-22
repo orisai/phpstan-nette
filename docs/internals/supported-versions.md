@@ -380,6 +380,9 @@ What a version does that the library follows, by package. A fact names the test 
 - 2.4.1: the service definitions the library copies, the `ftm-` key and entry shape are unchanged, and the bundled
   nikic/php-parser is still 5.10.0. `BetterReflectionSourceLocatorFactory` and `TestCaseSourceLocatorFactory` put the
   built-ins every PHP has before userland declarations; the library takes both from the container.
+- 2.4.1: `DependencyResolver` no longer makes the types of a class's `@property` and `@method` tags dependencies of
+  everything using the class; a read, write or call of such a member still records them. A read set taken from a scope
+  pass therefore names such a class only where the body reaches the member (`RenderFactsSnapshotTest`).
 
 ### phpstan/phpstan-nette
 
