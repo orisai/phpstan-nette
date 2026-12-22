@@ -475,7 +475,7 @@ final class FormShapeProjection
 			$replicatorPresence,
 			$types,
 			$typePresence,
-			$record === null ? null : $record->getMappedType(),
+			$record === null ? [null] : $record->getMappedTypes(),
 			[],
 			$this->renderer($tree->openReasons($id), $class, $record),
 		);

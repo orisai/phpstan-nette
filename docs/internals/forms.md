@@ -1243,6 +1243,12 @@ out of the validation scope of a button that may have submitted, an open shape).
 - `getUntrustedValues()` applies the mapped type from nette/forms 3.2 (its default return type null), an explicit
   `null` on every line; `getValues(true)` ignores it.
 - Only a direct `setMappedType(Dto::class)` with a class-constant literal is captured.
+- **The shape holds the classes a container may be mapped to** (`FormShape::getMappedTypes()`, `null` for the
+  unmapped values). A call on the object for certain replaces them, one that may be on another object adds its class;
+  a join takes those of both paths, a path holding the object without a record joining the unmapped ones. The values
+  are the union of what each gives (`FormValuesProjector::mapped()`: a DTO, the crate or the array). A finding of one
+  of several classes is possible: `possiblyMappedTypeWrite` for the rows of a replicator, `possiblyMissingValue` for a
+  read of a field any of the alternatives misses, unless all of them certainly do (`FormValueReadRule`).
 
 `CreateComponentReturnsUiFormRule` (`createComponentNonUiForm`) reports a `createComponent*` returning a bare
 `Nette\Forms\Form`: only `Nette\Application\UI\Form` wires presenter signals and submission.

@@ -130,7 +130,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   write type checked), values a text control or a button reads back wider than its read type, values of unknown structure written into a form (the values take a closed shape of the fields), keys naming no control, unmappable values (outside a validated context against the unconverted values,
   PHPDoc types apart), reads of form fields missing from the values (omitted, disabled, conditional, out of a
   validation scope, a name the form has no field of; `ArrayHash`, array and mapped object, guarded by `isset()`, `??`
-  and checks before the read; a guard of the control on the form removes only the cause that it may not exist), unknown choice item keys of `getControlPart()`/`getLabelPart()`, `getValues()` where the form is
+  and checks before the read; a guard of the control on the form removes only the cause that it may not exist; possible where `setMappedType()` maps on some paths only, the values being the union of the mapped class and the unmapped values), unknown choice item keys of `getControlPart()`/`getLabelPart()`, `getValues()` where the form is
   being validated or not valid (narrowed by `isValid()`/`hasErrors()` conditions) and `createComponent*()` returning a non-UI form
 - Forms: forms read in another method, a handler or a template, and a form a method or a top-level script builds in a
   local, are answered from shapes traced on the tracing core where they are more precise than the indexed ones (a

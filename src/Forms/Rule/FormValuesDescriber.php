@@ -11,8 +11,9 @@ use OriPhpstan\Nette\Forms\Type\FormValuesProjector;
 use PhpParser\Node;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
+use PHPStan\Type\ObjectType;
+use PHPStan\Type\Type;
 use PHPStan\Type\VerbosityLevel;
-use function ltrim;
 
 /**
  * Renders the read-values shape behind an expression as getValues() projects it, for dumpFormValues and
@@ -46,10 +47,6 @@ final class FormValuesDescriber
 			return $scope->getType($expr)->describe(VerbosityLevel::precise());
 		}
 
-		if ($shape->getMappedType() !== null) {
-			return ltrim($shape->getMappedType(), '\\');
-		}
-
 		$type = $scope->getType($expr);
 		$filled = $this->validatedContext->isFilledGetValues(
 			$type instanceof FormShapeType ? $type : null,
@@ -57,10 +54,14 @@ final class FormValuesDescriber
 			$scope,
 		);
 
-		return FormValuesProjector::projectObject(
-			(new SubmitterContext($this->model))->shapeAt($shape, $call, $scope),
-			ArrayHash::class,
-			$filled,
+		return FormValuesProjector::mapped(
+			$shape,
+			static fn (string $class): Type => new ObjectType($class),
+			fn (): Type => FormValuesProjector::projectObject(
+				(new SubmitterContext($this->model))->shapeAt($shape, $call, $scope),
+				ArrayHash::class,
+				$filled,
+			),
 		)
 			->describe(VerbosityLevel::precise());
 	}

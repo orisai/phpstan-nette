@@ -80,7 +80,7 @@ $values[$name];                    // mixed, also on an ArrayHash
 | A clone of a form, a container or a replicator | `orisai.nette.forms.cloneNotSupported`, `orisai.nette.forms.possiblyCloneNotSupported` | nette/forms throws `NotImplementedException`; certain where a form is provably attached at the clone (also a value of a final class whose constructor attaches one, in a project a class nothing extends), possible where analysed code may remove it; not inside a `try` catching it |
 | `getControlPart()`/`getLabelPart()` with a key the choice control lacks | `orisai.nette.forms.unknownChoiceItem` | nette/forms 3.3 throws |
 | Values not mappable to the mapped type | `orisai.nette.forms.mappedTypeWrite` | missing property, unset required member, type mismatch |
-| Mapping unconverted values outside a validated context | `orisai.nette.forms.possiblyMappedTypeWrite` | `TypeError`; take the array or `ArrayHash` values |
+| Mapping unconverted values outside a validated context | `orisai.nette.forms.possiblyMappedTypeWrite` | `TypeError`; take the array or `ArrayHash` values. Also rows mapped by `setMappedType()` on some paths only |
 | Mapped value the PHPDoc type of the property or parameter forbids | `orisai.nette.forms.mappedTypePhpDocWrite` | Nette checks only the native type |
 | A field read where it is or may be missing from the values | `orisai.nette.forms.missingValue`, `orisai.nette.forms.possiblyMissingValue` | guarded by `isset()`, `??`, `isSubmittedBy()`; a guard of the control removes only "the control may not exist" |
 | `getValues()` in a rule callback | `orisai.nette.forms.getValuesDuringValidation` | throws; use `getUntrustedValues()` |

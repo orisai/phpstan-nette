@@ -8,6 +8,7 @@ use PHPStan\Reflection\ExtendedMethodReflection;
 use PHPStan\Reflection\ExtendedPropertyReflection;
 use PHPStan\Reflection\Type\UnresolvedPropertyPrototypeReflection;
 use PHPStan\TrinaryLogic;
+use PHPStan\Type\IsSuperTypeOfResult;
 use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectShapeType;
 use PHPStan\Type\ObjectType;
@@ -78,6 +79,18 @@ final class FormValuesObjectShapeType extends ObjectShapeType
 		$separator = $this->valueProperties === [] ? '' : ', ';
 
 		return (string) substr($body, 0, -1) . $separator . '...<mixed>}';
+	}
+
+	/**
+	 * An object of a class with the same properties is no values crate (a DTO the values are mapped to on another path).
+	 */
+	public function isSuperTypeOf(Type $type): IsSuperTypeOfResult
+	{
+		$result = parent::isSuperTypeOf($type);
+
+		return $type->getObjectClassNames() === [] || $type instanceof self
+			? $result
+			: $result->and($this->crate()->isSuperTypeOf($type));
 	}
 
 	public function isOffsetAccessible(): TrinaryLogic

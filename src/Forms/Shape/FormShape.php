@@ -10,11 +10,14 @@ use PHPStan\Type\VerbosityLevel;
 use function array_diff_key;
 use function array_intersect_key;
 use function array_keys;
+use function array_map;
 use function array_unique;
 use function array_values;
 use function assert;
 use function implode;
 use function ltrim;
+use function usort;
+use const SORT_REGULAR;
 
 final class FormShape
 {
@@ -47,7 +50,8 @@ final class FormShape
 	/** @var array<int|string, string> */
 	private array $componentTypePresence;
 
-	private ?string $mappedType;
+	/** @var non-empty-list<string|null> */
+	private array $mappedTypes;
 
 	/** @var array<int|string, true> */
 	private array $outside;
@@ -63,6 +67,7 @@ final class FormShape
 	 * @param array<int|string, string> $replicatorPresence
 	 * @param array<int|string, string> $componentTypes
 	 * @param array<int|string, string> $componentTypePresence
+	 * @param non-empty-list<string|null> $mappedTypes the classes the values may be mapped to, null for unmapped values
 	 * @param array<int|string, true> $outside
 	 * @param Type|null $renderer what getRenderer() of the form returns, null where the trace does not know it
 	 */
@@ -77,7 +82,7 @@ final class FormShape
 		array $replicatorPresence = [],
 		array $componentTypes = [],
 		array $componentTypePresence = [],
-		?string $mappedType = null,
+		array $mappedTypes = [null],
 		array $outside = [],
 		?Type $renderer = null
 	)
@@ -93,7 +98,7 @@ final class FormShape
 		$this->replicatorPresence = $replicatorPresence;
 		$this->componentTypes = $componentTypes;
 		$this->componentTypePresence = $componentTypePresence;
-		$this->mappedType = $mappedType;
+		$this->mappedTypes = $mappedTypes;
 		$this->outside = $outside;
 		$this->renderer = $renderer;
 	}
@@ -216,7 +221,7 @@ final class FormShape
 			array_diff_key($this->replicatorPresence, $this->outside),
 			array_diff_key($this->componentTypes, $this->outside),
 			array_diff_key($this->componentTypePresence, $this->outside),
-			$this->mappedType,
+			$this->mappedTypes,
 			[],
 			$this->renderer,
 		);
@@ -225,12 +230,30 @@ final class FormShape
 	}
 
 	/**
-	 * The custom value class this container maps into via $container->setMappedType(), for a replicator's inner shape
-	 * the class each row is mapped to; null for the default ArrayHash/array crate.
+	 * The value classes this container may map into via $container->setMappedType(), for a replicator's inner shape
+	 * those each row may be mapped to; null for the default ArrayHash/array crate of a path that maps to none.
+	 *
+	 * @return non-empty-list<string|null>
 	 */
-	public function getMappedType(): ?string
+	public function getMappedTypes(): array
 	{
-		return $this->mappedType;
+		return $this->mappedTypes;
+	}
+
+	/**
+	 * @param non-empty-list<string|null> $left
+	 * @param non-empty-list<string|null> $right
+	 * @return non-empty-list<string|null> each once, unmapped values last
+	 */
+	public static function joinMappedTypes(array $left, array $right): array
+	{
+		$types = array_values(array_unique([...$left, ...$right], SORT_REGULAR));
+		usort(
+			$types,
+			static fn (?string $a, ?string $b): int => [$a === null, $a] <=> [$b === null, $b],
+		);
+
+		return $types;
 	}
 
 	/**
@@ -262,7 +285,7 @@ final class FormShape
 			$this->replicatorPresence,
 			$this->componentTypes,
 			$this->componentTypePresence,
-			$this->mappedType,
+			$this->mappedTypes,
 			$this->outside,
 			$this->renderer,
 		);
@@ -281,7 +304,7 @@ final class FormShape
 			$this->replicatorPresence,
 			$this->componentTypes,
 			$this->componentTypePresence,
-			$this->mappedType,
+			$this->mappedTypes,
 			$this->outside,
 			$this->renderer,
 		);
@@ -300,7 +323,7 @@ final class FormShape
 			$this->replicatorPresence,
 			$this->componentTypes,
 			$this->componentTypePresence,
-			$this->mappedType,
+			$this->mappedTypes,
 			$this->outside,
 			$this->renderer,
 		);
@@ -352,7 +375,7 @@ final class FormShape
 			$this->replicatorPresence + $added->replicatorPresence,
 			$this->componentTypes + $added->componentTypes,
 			$this->componentTypePresence + $added->componentTypePresence,
-			$this->mappedType,
+			$this->mappedTypes,
 			$marked,
 			self::joinRenderer($this->renderer, $later->renderer),
 		);
@@ -448,7 +471,7 @@ final class FormShape
 			$replicatorPresence,
 			$componentTypes,
 			$componentTypePresence,
-			$this->mappedType ?? $other->mappedType,
+			self::joinMappedTypes($this->mappedTypes, $other->mappedTypes),
 			$this->joinOutside($other),
 			self::joinRenderer($this->renderer, $other->renderer),
 		);
@@ -545,7 +568,7 @@ final class FormShape
 			array_intersect_key($this->replicatorPresence, $held),
 			array_intersect_key($this->componentTypes, $held),
 			array_intersect_key($this->componentTypePresence, $held),
-			$this->mappedType,
+			$this->mappedTypes,
 			array_intersect_key($this->outside, $held),
 			$this->renderer,
 		);
@@ -696,6 +719,13 @@ final class FormShape
 		$body = implode(', ', $parts);
 		if ($level === VerbosityLevel::cache() && $this->renderer !== null) {
 			$body .= ($body === '' ? '' : ', ') . '…+renderer(' . $this->renderer->describe($level) . ')';
+		}
+
+		if ($level === VerbosityLevel::cache() && $this->mappedTypes !== [null]) {
+			$body .= ($body === '' ? '' : ', ') . '…+mapped(' . implode('|', array_map(
+				static fn (?string $class): string => $class ?? '',
+				$this->mappedTypes,
+			)) . ')';
 		}
 
 		if ($this->unknown->hasUnknown()) {

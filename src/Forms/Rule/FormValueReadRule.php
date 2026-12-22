@@ -24,6 +24,8 @@ use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\Type\Constant\ConstantStringType;
+use PHPStan\Type\Type;
+use PHPStan\Type\UnionType;
 use function implode;
 use function in_array;
 use function sprintf;
@@ -36,6 +38,8 @@ use function sprintf;
  */
 final class FormValueReadRule implements Rule
 {
+
+	private const ON_SOME_PATHS = 'The values are mapped by setMappedType() on some paths only, or to another class.';
 
 	private const GUARD = 'Read it inside isset() or ??, or after a condition checking it.';
 
@@ -103,6 +107,11 @@ final class FormValueReadRule implements Rule
 		$name = $node->name->toString();
 		// A narrowed receiver (property_exists()) is not the values' own type any more, and is left alone.
 		$values = $scope->getType($node->var);
+		$alternatives = self::alternatives($values);
+		if ($alternatives !== null) {
+			return $this->alternativeRead($alternatives, $name, $node, $scope);
+		}
+
 		$crateShape = $values instanceof FormValuesObjectShapeType ? $values->getFormShape() : null;
 		if (
 			$crateShape === null
@@ -125,19 +134,76 @@ final class FormValueReadRule implements Rule
 
 		$absence = $this->absence($values->getFormShape(), $name, $node, $scope);
 
-		return $absence === null ? [] : [
-			$this->error(
-				sprintf(
-					"Property %s::\$%s %s uninitialized: form field '%s' %s missing from the values, and reading it throws.",
-					$values->getClassName(),
-					$name,
-					$absence[0] ? 'is' : 'may be',
-					$name,
-					$absence[0] ? 'is' : 'may be',
-				),
-				$absence,
-			),
-		];
+		return $absence === null ? [] : [$this->mappedError($values, $name, $absence)];
+	}
+
+	/**
+	 * The values of a form mapped on some paths only, or to one class of several.
+	 *
+	 * @return list<FormValuesObjectShapeType|FormMappedValuesType>|null null for any other type
+	 */
+	private static function alternatives(Type $values): ?array
+	{
+		if (!$values instanceof UnionType) {
+			return null;
+		}
+
+		$alternatives = [];
+		foreach ($values->getTypes() as $type) {
+			if (!$type instanceof FormValuesObjectShapeType && !$type instanceof FormMappedValuesType) {
+				return null;
+			}
+
+			$alternatives[] = $type;
+		}
+
+		return $alternatives;
+	}
+
+	/**
+	 * One finding for a read of a field missing in any of the alternatives, certain only where it is in all.
+	 *
+	 * @param list<FormValuesObjectShapeType|FormMappedValuesType> $alternatives
+	 * @return list<IdentifierRuleError>
+	 */
+	private function alternativeRead(array $alternatives, string $name, Expr $node, Scope $scope): array
+	{
+		$certain = true;
+		$crate = $mapped = null;
+		foreach ($alternatives as $values) {
+			$absence = $values instanceof FormMappedValuesType && !self::mayStayUninitialized($values, $name)
+				? null
+				: $this->absence($values->getFormShape(), $name, $node, $scope);
+			$certain = $certain && $absence !== null && $absence[0];
+			if ($absence !== null && $values instanceof FormMappedValuesType) {
+				$mapped ??= [$values, $absence[1]];
+			} elseif ($absence !== null) {
+				$crate ??= $absence[1];
+			}
+		}
+
+		if ($crate !== null && ($certain || $mapped === null)) {
+			return [$this->crateError(
+				$name,
+				[
+					$certain,
+					[
+						...$crate,
+						$mapped === null
+							? self::ON_SOME_PATHS
+							: sprintf('Mapped to %s, reading it throws.', $mapped[0]->getClassName()),
+					],
+				],
+			)];
+		}
+
+		return $mapped === null
+			? []
+			: [$this->mappedError(
+				$mapped[0],
+				$name,
+				[$certain, $certain ? $mapped[1] : [...$mapped[1], self::ON_SOME_PATHS]],
+			)];
 	}
 
 	/**
@@ -312,6 +378,24 @@ final class FormValueReadRule implements Rule
 		$property = $class->getNativeReflection()->getProperty($name);
 
 		return $property->isPublic() && !$property->isStatic() && $property->hasType() && !$property->hasDefaultValue();
+	}
+
+	/**
+	 * @param array{bool, list<string>} $absence
+	 */
+	private function mappedError(FormMappedValuesType $values, string $name, array $absence): IdentifierRuleError
+	{
+		return $this->error(
+			sprintf(
+				"Property %s::\$%s %s uninitialized: form field '%s' %s missing from the values, and reading it throws.",
+				$values->getClassName(),
+				$name,
+				$absence[0] ? 'is' : 'may be',
+				$name,
+				$absence[0] ? 'is' : 'may be',
+			),
+			$absence,
+		);
 	}
 
 	/**

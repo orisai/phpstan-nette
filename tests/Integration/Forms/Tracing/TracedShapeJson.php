@@ -69,7 +69,7 @@ final class TracedShapeJson
 			'class' => $shape->getClassName(),
 			'open' => $reasons,
 			'openNames' => $nameReasons,
-			'mapped' => $shape->getMappedType(),
+			'mapped' => $shape->getMappedTypes() === [null] ? null : $shape->getMappedTypes(),
 			'slots' => $slots,
 			'types' => $types,
 			'containers' => $containers,

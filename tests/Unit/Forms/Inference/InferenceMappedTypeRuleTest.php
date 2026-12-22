@@ -10,6 +10,7 @@ use Tests\OriPhpstan\Nette\Toolkit\InstalledVersionsGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedEdgesDto;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\MappedEdgesReadOnly;
+use function array_keys;
 use function array_merge;
 
 /**
@@ -35,8 +36,8 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 	 * A field with no matching property is written as a dynamic property, reported only from PHP 8.2: these
 	 * expectations hold at an analysed phpVersion of 8.2 or later.
 	 *
-	 * @param list<array{string, int}> $errors
-	 * @return list<array{string, int}>
+	 * @param list<array{0: string, 1: int, 2?: string}> $errors
+	 * @return list<array{0: string, 1: int, 2?: string}>
 	 */
 	private function whenDynamicPropertiesForbidden(array $errors): array
 	{
@@ -214,6 +215,44 @@ final class InferenceMappedTypeRuleTest extends InferenceRuleTest
 				],
 			),
 		);
+	}
+
+	public function testAMappingOnSomePathsIsPossible(): void
+	{
+		$ns = 'Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\\';
+		$rows = 'The rows are mapped to this class on some paths only, or to one class of several.';
+		$fixture = __DIR__ . '/Fixtures/Rule/MappedTypeOnSomePaths.php';
+		$this->analyse(
+			[$fixture],
+			array_merge(
+				$this->whenDynamicPropertiesForbidden([
+					["Form field label has no matching property on mapped type {$ns}RowItemBad.", 28, $rows],
+				]),
+				[
+					[
+						"Mapped type {$ns}RowItemBad has typed property \$count with no default, but the form has no matching field.",
+						28,
+						"• $rows\n• The property is left uninitialized.",
+					],
+					[
+						"Mapping form values to {$ns}MappedDtoInt may fail here: field n has value type int|string|null, which is not accepted by property n (int).",
+						42,
+						self::UNVALIDATED_TIP,
+					],
+					[
+						"Mapping form values to {$ns}MappedDtoRequiredInt may fail here: field n has value type int|string|null, which is not accepted by property n (int).",
+						42,
+						self::UNVALIDATED_TIP,
+					],
+				],
+			),
+		);
+		$identifiers = [];
+		foreach ($this->gatherAnalyserErrors([$fixture]) as $error) {
+			$identifiers[(string) $error->getIdentifier()] = true;
+		}
+
+		self::assertSame(['orisai.nette.forms.possiblyMappedTypeWrite'], array_keys($identifiers));
 	}
 
 	public function testTheMappingIsCheckedInTheContextItRunsIn(): void

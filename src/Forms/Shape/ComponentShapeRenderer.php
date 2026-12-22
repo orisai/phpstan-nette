@@ -169,10 +169,14 @@ final class ComponentShapeRenderer
 	private function renderReplicator(ReplicatorShape $replicator, ?string $replicatorClass, int $depth): string
 	{
 		$inner = $replicator->getInner();
-		$mapped = $inner->getMappedType();
-		$item = $mapped !== null
-			? $this->className($mapped)
-			: $this->renderShape($inner, $this->className($inner->getClassName()), $depth);
+		$items = [];
+		foreach ($inner->getMappedTypes() as $mapped) {
+			$items[] = $mapped !== null
+				? $this->className($mapped)
+				: $this->renderShape($inner, $this->className($inner->getClassName()), $depth);
+		}
+
+		$item = implode('|', $items);
 
 		$own = $replicator->getOwn();
 		$ownSuffix = $this->isTrivialOwn($own)

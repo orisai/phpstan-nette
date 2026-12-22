@@ -22,6 +22,7 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\Rules\TipRuleError;
 use PHPStan\Type\BooleanType;
 use PHPStan\Type\ErrorType;
 use PHPStan\Type\FloatType;
@@ -58,6 +59,8 @@ final class FormValuesMappedTypeRule implements Rule
 {
 
 	private const TRIGGER_METHODS = ['getValues', 'getUntrustedValues', 'getUnsafeValues', 'setMappedType'];
+
+	private const MAPPED_TYPE_WRITE = 'orisai.nette.forms.mappedTypeWrite';
 
 	private const VALIDATED = 'validated';
 
@@ -151,17 +154,32 @@ final class FormValuesMappedTypeRule implements Rule
 
 		$shape = $this->model->resolveFormShapeFromExpression($node->var, $scope);
 		$shape = $shape === null ? null : (new SubmitterContext($this->model))->shapeAt($shape, $node, $scope);
-		$mapped = $shape !== null ? $shape->getMappedType() : null;
-		if (
-			$shape === null
-			|| $mapped === null
-			|| !$this->reflectionProvider->hasClass($mapped)
-			|| $this->isValidated($node, $scope)
-		) {
+		$classes = $shape === null ? [] : $this->mappedClasses($shape);
+		if ($shape === null || $classes === [] || $this->isValidated($node, $scope)) {
 			return [];
 		}
 
-		return $this->validate($this->reflectionProvider->getClass($mapped), $shape, $scope, self::UNVALIDATED);
+		$errors = [];
+		foreach ($classes as $class) {
+			$errors = array_merge($errors, $this->validate($class, $shape, $scope, self::UNVALIDATED));
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * @return list<ClassReflection> the known classes the values of the shape may be mapped to
+	 */
+	private function mappedClasses(FormShape $shape): array
+	{
+		$classes = [];
+		foreach ($shape->getMappedTypes() as $class) {
+			if ($class !== null && $this->reflectionProvider->hasClass($class)) {
+				$classes[] = $this->reflectionProvider->getClass($class);
+			}
+		}
+
+		return $classes;
 	}
 
 	private function isValidated(MethodCall $node, Scope $scope): bool
@@ -515,15 +533,17 @@ final class FormValuesMappedTypeRule implements Rule
 
 			if ($isReplicator) {
 				$inner = $shape->getReplicators()[$name]->getInner();
-				$itemClass = $inner->getMappedType();
-				if ($itemClass !== null && $this->reflectionProvider->hasClass($itemClass)) {
-					return $this->validate(
-						$this->reflectionProvider->getClass($itemClass),
-						$inner,
-						$scope,
-						self::VALIDATED,
-					);
+				$errors = [];
+				foreach ($this->mappedClasses($inner) as $class) {
+					$errors = array_merge($errors, $this->validate($class, $inner, $scope, self::VALIDATED));
 				}
+
+				return count($inner->getMappedTypes()) === 1
+					? $errors
+					: array_map(
+						static fn (IdentifierRuleError $error): IdentifierRuleError => self::possible($error),
+						$errors,
+					);
 			}
 
 			return [];
@@ -683,10 +703,27 @@ final class FormValuesMappedTypeRule implements Rule
 		return false;
 	}
 
+	/**
+	 * A finding of a class the rows are mapped to on some paths only.
+	 */
+	private static function possible(IdentifierRuleError $error): IdentifierRuleError
+	{
+		$builder = RuleErrorBuilder::message($error->getMessage())
+			->identifier($error->getIdentifier() === self::MAPPED_TYPE_WRITE
+				? 'orisai.nette.forms.possiblyMappedTypeWrite'
+				: $error->getIdentifier())
+			->tip('The rows are mapped to this class on some paths only, or to one class of several.');
+		if ($error instanceof TipRuleError) {
+			$builder->addTip($error->getTip());
+		}
+
+		return $builder->build();
+	}
+
 	private function error(string $message, ?string $tip = null): IdentifierRuleError
 	{
 		$builder = RuleErrorBuilder::message($message)
-			->identifier('orisai.nette.forms.mappedTypeWrite');
+			->identifier(self::MAPPED_TYPE_WRITE);
 		if ($tip !== null) {
 			$builder->tip($tip);
 		}

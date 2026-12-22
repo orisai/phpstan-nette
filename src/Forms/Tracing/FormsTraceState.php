@@ -10,7 +10,7 @@ use function assert;
 
 /**
  * The forms domain on one path: the component tree and, by its identities, the record of each control and container
- * a modelled call changed; a join keeps the record of the paths holding its object.
+ * a modelled call changed; a path holding the object without a record joins an empty one.
  */
 final class FormsTraceState implements ConvergingState, ComponentTreeHolder
 {
@@ -73,12 +73,12 @@ final class FormsTraceState implements ConvergingState, ComponentTreeHolder
 		foreach ($other->records as $id => $record) {
 			$records[$id] = isset($records[$id])
 				? $records[$id]->joinedWith($record)
-				: ($this->tree->tracks($id) ? $record->withRendererUnsetJoined() : $record);
+				: ($this->tree->tracks($id) ? $record->joinedWith(new FieldRecord()) : $record);
 		}
 
 		foreach ($this->records as $id => $record) {
 			if (!isset($other->records[$id]) && $other->tree->tracks($id)) {
-				$records[$id] = $record->withRendererUnsetJoined();
+				$records[$id] = $record->joinedWith(new FieldRecord());
 			}
 		}
 
@@ -106,7 +106,7 @@ final class FormsTraceState implements ConvergingState, ComponentTreeHolder
 			if (
 				!isset($other->records[$id])
 				&& $other->tree->tracks($id)
-				&& !$record->covers($record->withRendererUnsetJoined())
+				&& !$record->covers($record->joinedWith(new FieldRecord()))
 			) {
 				return false;
 			}

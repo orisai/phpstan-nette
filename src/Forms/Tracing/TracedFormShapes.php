@@ -120,7 +120,7 @@ use const PHP_INT_MAX;
 final class TracedFormShapes implements FormShapes
 {
 
-	private const FORMAT_VERSION = 40;
+	private const FORMAT_VERSION = 41;
 
 	private const QUESTION = "forms\0";
 

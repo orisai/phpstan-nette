@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\Forms\Tracing;
 
 use Nette\Forms\Rendering\DefaultFormRenderer;
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Forms\Shape\FormShape;
 use PhpParser\Node\Expr;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
@@ -73,7 +74,8 @@ final class FieldRecord
 	/** @var array<string, true> */
 	private array $enums = [];
 
-	private ?string $mappedType = null;
+	/** @var non-empty-list<string|null> the classes setMappedType() may have set, null where it ran on no path */
+	private array $mappedTypes = [null];
 
 	private ?string $declaredClass = null;
 
@@ -343,17 +345,23 @@ final class FieldRecord
 		return array_keys($this->enums);
 	}
 
-	public function withMappedType(string $mappedType): self
+	/**
+	 * @param bool $exact whether the call is on this object for certain
+	 */
+	public function withMappedType(string $mappedType, bool $exact): self
 	{
 		$copy = clone $this;
-		$copy->mappedType = $mappedType;
+		$copy->mappedTypes = $exact ? [$mappedType] : FormShape::joinMappedTypes($this->mappedTypes, [$mappedType]);
 
 		return $copy;
 	}
 
-	public function getMappedType(): ?string
+	/**
+	 * @return non-empty-list<string|null>
+	 */
+	public function getMappedTypes(): array
 	{
-		return $this->mappedType;
+		return $this->mappedTypes;
 	}
 
 	/**
@@ -591,22 +599,6 @@ final class FieldRecord
 	}
 
 	/**
-	 * The record joined with a path holding the object that set no renderer.
-	 */
-	public function withRendererUnsetJoined(): self
-	{
-		if ($this->renderersUnknown || $this->renderers === null) {
-			return $this;
-		}
-
-		$copy = clone $this;
-		$copy->renderers[self::DEFAULT_RENDERER] = self::defaultRenderer();
-		$copy->boundRenderers();
-
-		return $copy;
-	}
-
-	/**
 	 * What getRenderer() returns after the calls the record holds: the default renderer where no setRenderer() ran.
 	 *
 	 * @return Type|null null where a renderer was set the trace cannot tell the class of
@@ -651,7 +643,7 @@ final class FieldRecord
 		}
 
 		$joined->enums = $this->enums + $other->enums;
-		$joined->mappedType = $this->mappedType ?? $other->mappedType;
+		$joined->mappedTypes = FormShape::joinMappedTypes($this->mappedTypes, $other->mappedTypes);
 		$joined->declaredClass = $this->declaredClass === $other->declaredClass ? $this->declaredClass : null;
 		$joined->taggedClass = $this->taggedClass === $other->taggedClass ? $this->taggedClass : null;
 		$joined->scopeUnknown = $this->scopeUnknown || $other->scopeUnknown;
@@ -758,7 +750,7 @@ final class FieldRecord
 			'unchecked' => $this->unchecked,
 			'rules' => $rules,
 			'enums' => $keys($this->enums),
-			'mappedType' => $this->mappedType,
+			'mappedTypes' => $this->mappedTypes,
 			'declaredClass' => $this->declaredClass,
 			'taggedClass' => $this->taggedClass,
 			'scope' => $scope,

@@ -1379,7 +1379,7 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			case 'setmappedtype':
 				$class = $first === null ? null : $this->literals->stringOf($first, $frame);
 
-				return $class === null ? $record : $record->withMappedType($class);
+				return $class === null ? $record : $record->withMappedType($class, $exact);
 			case 'setvalidationscope':
 				if ($first instanceof ConstFetch && strtolower($first->name->toString()) === 'null') {
 					return $record->withoutScope();

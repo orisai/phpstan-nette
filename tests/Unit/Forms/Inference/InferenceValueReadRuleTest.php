@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Forms\Rule\FormValueReadRule;
 use PHPStan\Rules\Rule;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\GuardedValueReadsDto;
+use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\NameOnlyDto;
 use Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule\ValueReadsDto;
 
 /**
@@ -50,6 +51,30 @@ final class InferenceValueReadRuleTest extends InferenceRuleTest
 				],
 			],
 		);
+	}
+
+	public function testAReadOfValuesMappedOnSomePathsIsPossible(): void
+	{
+		$somePaths = 'The control is disabled or omitted. The values are mapped by setMappedType() on some paths only, or to'
+			. ' another class. Read it inside isset() or ??, or after a condition checking it.';
+		$this->analyse([__DIR__ . '/Fixtures/Rule/MappedTypeOnSomePaths.php'], [
+			[
+				"Form field 'name' is missing from the values: reading it warns and gives null.",
+				55,
+				'The control is disabled or omitted. Mapped to ' . NameOnlyDto::class . ', reading it throws.',
+			],
+			[
+				'Property ' . NameOnlyDto::class . "::\$name may be uninitialized: form field 'name' may be missing from the values, and reading it throws.",
+				69,
+				$somePaths,
+			],
+			["Form field 'name' may be missing from the values: reading it warns and gives null.", 81, $somePaths],
+			[
+				'Property ' . NameOnlyDto::class . "::\$name is uninitialized: form field 'name' is missing from the values, and reading it throws.",
+				95,
+				'The control is disabled or omitted.',
+			],
+		]);
 	}
 
 	public function testAControlIsEstablishedOnlyOnTheFormTheValuesComeFrom(): void

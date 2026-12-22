@@ -751,10 +751,13 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				$receiver->hasMethod($method)->yes()
 				&& MappedTypeDefault::applies($receiver->getMethod($method, $scope), count($args) === 1)
 			) {
-				$mapped = $base->getFormShape()->getMappedType();
-				if ($mapped !== null) {
-					return new FormMappedValuesType($mapped, $base->getFormShape());
-				}
+				$mapped = $base->getFormShape();
+
+				return FormValuesProjector::mapped(
+					$mapped,
+					static fn (string $class): Type => new FormMappedValuesType($class, $mapped),
+					static fn (): Type => FormValuesProjector::projectObject($shape, ArrayHash::class, $filled),
+				);
 			}
 
 			return FormValuesProjector::projectObject($shape, ArrayHash::class, $filled);

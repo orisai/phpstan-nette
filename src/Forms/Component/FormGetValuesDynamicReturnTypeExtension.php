@@ -119,11 +119,14 @@ final class FormGetValuesDynamicReturnTypeExtension implements DynamicMethodRetu
 		$nullGiven = count($args) === 1 && $scope->getType($args[0]->value)->isNull()->yes();
 		if (
 			$shape !== null
-			&& $shape->getMappedType() !== null
 			&& ($args === [] || $nullGiven)
 			&& MappedTypeDefault::applies($methodReflection, $nullGiven)
 		) {
-			return new FormMappedValuesType($shape->getMappedType(), $shape);
+			return FormValuesProjector::mapped(
+				$shape,
+				static fn (string $class): Type => new FormMappedValuesType($class, $shape),
+				static fn (): Type => FormValuesProjector::projectObject($shape, $returnKind, $filled),
+			);
 		}
 
 		// phpstan-nette's getValues() extension is disabled, so a form with no shape gets its plain crate result here.

@@ -1606,11 +1606,11 @@ final class ContainerModel
 			return new MixedType();
 		}
 
-		$mapped = $shape->getMappedType();
-
-		return $mapped !== null
-			? new ObjectType($mapped)
-			: FormValuesProjector::projectObject($shape, ArrayHash::class);
+		return FormValuesProjector::mapped(
+			$shape,
+			static fn (string $class): Type => new ObjectType($class),
+			static fn (): Type => FormValuesProjector::projectObject($shape, ArrayHash::class),
+		);
 	}
 
 	/**

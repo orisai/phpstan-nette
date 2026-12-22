@@ -171,17 +171,35 @@ final class FormValuesProjector
 	}
 
 	/**
-	 * A nested container's value under a crate parent: the child's own setMappedType(), otherwise the crate or array
-	 * shape of its fields.
+	 * A nested container's or row's value under a crate parent: the class its own setMappedType() sets, otherwise the
+	 * crate or array shape of its fields.
 	 */
 	private static function containerType(FormShape $child, bool $asObject, bool $filled): Type
 	{
-		$mapped = $child->getMappedType();
-		if ($mapped !== null) {
-			return new ObjectType($mapped);
+		return self::mapped(
+			$child,
+			static fn (string $class): Type => new ObjectType($class),
+			static fn (): Type => $asObject
+				? self::projectObject($child, ArrayHash::class, $filled)
+				: self::projectArray($child, $filled),
+		);
+	}
+
+	/**
+	 * The values of a container on every path: of each class setMappedType() may have set, the unmapped ones where a path
+	 * sets none.
+	 *
+	 * @param callable(string): Type $class
+	 * @param callable(): Type $unmapped
+	 */
+	public static function mapped(FormShape $shape, callable $class, callable $unmapped): Type
+	{
+		$types = [];
+		foreach ($shape->getMappedTypes() as $mapped) {
+			$types[] = $mapped === null ? $unmapped() : $class($mapped);
 		}
 
-		return $asObject ? self::projectObject($child, ArrayHash::class, $filled) : self::projectArray($child, $filled);
+		return TypeCombinator::union(...$types);
 	}
 
 	/**
@@ -192,21 +210,9 @@ final class FormValuesProjector
 		return new GenericObjectType(ArrayHash::class, [self::replicatorItemType($replicator, true, $filled)]);
 	}
 
-	/**
-	 * A row's value: the class its container maps to (`$row->setMappedType()`), the inner crate or array shape
-	 * otherwise.
-	 */
 	private static function replicatorItemType(ReplicatorShape $replicator, bool $asObject, bool $filled): Type
 	{
-		$inner = $replicator->getInner();
-		$mapped = $inner->getMappedType();
-		if ($mapped !== null) {
-			return new ObjectType($mapped);
-		}
-
-		return $asObject
-			? self::projectObject($inner, ArrayHash::class, $filled)
-			: self::projectArray($inner, $filled);
+		return self::containerType($replicator->getInner(), $asObject, $filled);
 	}
 
 }
