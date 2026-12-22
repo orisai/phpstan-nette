@@ -512,14 +512,14 @@ final class RendererVariables
 	}
 
 	/**
-	 * Adds what any template may be given and no render of this one assigns, as possibly defined.
+	 * Adds what any template may be given and no render of this one assigns, as possibly defined; an open set has it.
 	 *
 	 * @param Resolved $resolved
 	 * @return Resolved
 	 */
 	private function withWritesAnywhere(array $resolved): array
 	{
-		foreach ($this->outsideWrites->writesAnywhere() as $name => $reason) {
+		foreach ($resolved['open'] !== null ? [] : $this->outsideWrites->writesAnywhere() as $name => $reason) {
 			if (isset($resolved['vars'][$name]) || in_array($name, self::RESERVED, true)) {
 				continue;
 			}

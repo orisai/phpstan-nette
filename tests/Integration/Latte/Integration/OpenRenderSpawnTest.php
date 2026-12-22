@@ -236,7 +236,7 @@ PHP);
 		self::assertSame(
 			[
 				'KnownRenderer.php:8' . self::ENGINE,
-				'shared.latte:1 variable.undefined Variable $a might not be defined. | It is assigned when KnownRenderer::show() renders a template whose path is not known.',
+				'shared.latte:1 variable.undefined Variable $a might not be defined. | KnownRenderer::show() renders a template whose path is not known, which may be this one, so its variables are not known completely.',
 				'shared.latte:2 variable.undefined Variable $neither might not be defined. | KnownRenderer::show() renders a template whose path is not known, which may be this one, so its variables are not known completely.',
 			],
 			$this->analyse(),

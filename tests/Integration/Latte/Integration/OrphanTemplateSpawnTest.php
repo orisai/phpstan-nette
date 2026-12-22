@@ -125,7 +125,7 @@ PHP);
 		$expected = [
 			// A directory holding a convention candidate may hold any name the convention builds: not certainly an orphan.
 			'Conv/stray.latte:1 ' . self::ORPHAN,
-			'Conv/stray.latte:1 variable.undefined Undefined variable: $a',
+			'Conv/stray.latte:1 variable.undefined Variable $a might not be defined. | Conv\BaseControl::render() renders a template whose path is not known, which may be this one, so its variables are not known completely.',
 			'includer.latte:1 ' . self::ORPHAN,
 			'live.latte:1 variable.undefined Undefined variable: $z',
 			'nobody.latte:1 ' . self::ORPHAN,
