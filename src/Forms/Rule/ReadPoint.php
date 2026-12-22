@@ -310,6 +310,78 @@ final class ReadPoint
 	}
 
 	/**
+	 * Whether a removal of the name from the read's receiver may have run before the read: one the holding function has
+	 * before it, in a loop around it or for a read in a closure anywhere, or one another function of the file makes.
+	 *
+	 * @param array<Stmt> $fileStmts
+	 * @param callable(Expr): bool $container whether an expression of the holding function may be a container
+	 */
+	public static function maybeRemovedBefore(
+		array $fileStmts,
+		Expr $read,
+		Expr $receiver,
+		string $name,
+		callable $container
+	): bool
+	{
+		$file = Bodies::ofStatements($fileStmts);
+		if ($file === null) {
+			return false; // @codeCoverageIgnore the file holding the read has statements
+		}
+
+		$point = self::point($fileStmts, $read);
+		$holding = $point === null ? null : $point[2];
+		$inside = $holding !== null && $holding !== $file ? $holding->getNode() : null;
+		$printed = self::printed($receiver);
+		foreach (Selection::removedNames($file) as [$removal, $removedFrom, $removed]) {
+			if ($inside === null || !self::spans($inside, $removal)) {
+				if (
+					$removed === $name
+					&& ($removedFrom instanceof Variable || self::printed($removedFrom) === $printed)
+				) {
+					return true;
+				}
+
+				continue;
+			}
+
+			if (
+				($removed === $name || $removed === null)
+				&& ($removal->getEndFilePos() < $read->getStartFilePos()
+					|| $point[3] !== []
+					|| self::inLoopWith($point[1], $removal))
+				&& $container($removedFrom)
+			) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * @param list<array{Structure, Node}> $levels
+	 */
+	private static function inLoopWith(array $levels, Node $removal): bool
+	{
+		foreach ($levels as [$structure, $node]) {
+			for ($loop = $structure->loopAround($node); $loop !== null; $loop = $structure->loopAround($loop)) {
+				if (self::spans($loop, $removal)) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	private static function spans(Node $outer, Node $inner): bool
+	{
+		return $outer->getStartFilePos() <= $inner->getStartFilePos()
+			&& $inner->getEndFilePos() <= $outer->getEndFilePos();
+	}
+
+	/**
 	 * Whether a statement that certainly ran before the read evaluates a throwing component read $matches accepts
 	 * unconditionally, as a chain ending in it; a try whose catches all leave the function and with no finally counts too.
 	 *

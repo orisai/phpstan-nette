@@ -71,7 +71,7 @@ $values[$name];                    // mixed, also on an ArrayHash
 | Value of an unknown type | `orisai.nette.forms.partiallyUnknown` | the tip says why |
 | Path with an empty segment (`$form['a--b']`) | `orisai.nette.component.shapeInvalidComponentName` | Nette throws |
 | Invalid name (`addText('first-name')`) | `orisai.nette.forms.invalidComponentName` | Nette throws |
-| `isset()` on a component whose presence is known, `??` on one that never exists | `orisai.nette.component.constantExistenceCheck` | |
+| `isset()`, `offsetExists()` or `??` on a component that always or never exists | `orisai.nette.component.constantExistenceCheck` | drop the check or its dead branch; silent where the component may exist or code of the file may remove it before |
 | Incompatible value written by `setValue()`, `setDefaults()`, `setValues()`, … | `orisai.nette.forms.writeType`, `orisai.nette.forms.possiblyWriteType` | Nette throws; also a choice key without an item |
 | Values of unknown structure written by `setDefaults()`/`setValues()` | `orisai.nette.forms.writeUnknownValues` | the tip shows the shape |
 | Written key naming no control | `orisai.nette.forms.writeUnknownKey` | Nette ignores it; fully known shapes only |

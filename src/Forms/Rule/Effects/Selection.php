@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Rule\Effects;
 
+use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Trace\Facts\Call;
 use OriPhpstan\Trace\Facts\Declaration;
 use OriPhpstan\Trace\Facts\Reason;
@@ -326,6 +327,53 @@ final class Selection
 			}
 
 			return [$assigns, $removals];
+		});
+	}
+
+	/**
+	 * The names of children the body may remove: `unset($c['x'])`, `$c->offsetUnset('x')`, `$c->removeComponent($c['x'])`.
+	 *
+	 * @return list<array{Node, Expr, string|null}> each the statement or call, the container and the name, null for one not read
+	 */
+	public static function removedNames(VariableEffects $facts): array
+	{
+		return self::memo($facts, 'removedNames', static function () use ($facts): array {
+			$removed = [];
+			$seen = [];
+			foreach (self::region($facts) as [$body, $effects]) {
+				foreach ($effects as $effect) {
+					$at = $effect->getPoint()->getNode();
+					if (!$at instanceof Unset_ || isset($seen[spl_object_id($at)])) {
+						continue;
+					}
+
+					$seen[spl_object_id($at)] = true;
+					foreach ($at->vars as $var) {
+						if ($var instanceof ArrayDimFetch) {
+							$removed[] = [$at, $var->var, ComponentPath::offsetName($var->dim)];
+						}
+					}
+				}
+
+				foreach ($body->calls() as $call) {
+					$node = $call->getNode();
+					$argument = $call->getArguments()[0] ?? null;
+					$name = strtolower($call->getName() ?? '');
+					if ($node instanceof MethodCall && $name === 'offsetunset' && $argument !== null) {
+						$removed[] = [$node, $node->var, ComponentPath::offsetName($argument->value)];
+					} elseif ($node instanceof MethodCall && $name === 'removecomponent' && $argument !== null) {
+						$removed[] = [
+							$node,
+							$node->var,
+							$argument->value instanceof ArrayDimFetch
+								? ComponentPath::offsetName($argument->value->dim)
+								: null,
+						];
+					}
+				}
+			}
+
+			return $removed;
 		});
 	}
 

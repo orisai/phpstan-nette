@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Forms\Rule;
 
+use Nette\ComponentModel\Container;
 use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
@@ -16,6 +17,7 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
 use function count;
 
@@ -51,16 +53,26 @@ final class ExistenceCheckHop
 	}
 
 	/**
+	 * Whether the receiver is a form, a container of one or a replicator; the children of any other container are the
+	 * component tree's.
+	 */
+	public function isOfForm(Expr $receiver, Scope $scope): bool
+	{
+		return $this->shapeOf($scope->getType($receiver)) !== null;
+	}
+
+	/**
 	 * One hop: the name it looks for and the Certainty that the receiver holds it once the check has run.
 	 *
 	 * @param Scope&DependencyTracker $scope
-	 * @return array{string, string}|null null where the hop cannot be judged at all
+	 * @return array{string, string, bool}|null the name, the Certainty, and whether a removal after the form was built may
+	 *   have made it wrong; null where the hop cannot be judged at all
 	 */
 	public function presence(Expr $receiver, Expr $offset, Scope $scope): ?array
 	{
 		$receiverType = $scope->getType($receiver);
 		$shape = $this->shapeOf($receiverType);
-		if ($shape === null) {
+		if ($shape === null && !$this->isComponentHolder($receiverType)) {
 			return null;
 		}
 
@@ -81,6 +93,13 @@ final class ExistenceCheckHop
 			return null;
 		}
 
+		if ($shape === null) {
+			// The check runs the factory, so what else holds or removes the child does not matter.
+			return $this->declaresComponentFactory($receiverType, $name, $scope) === Certainty::HAPPENS
+				? [$name, Certainty::HAPPENS, false]
+				: null;
+		}
+
 		if ($receiverType instanceof FormReplicatorType && ShapePath::isRowSegment($shape, $name)) {
 			return null;
 		}
@@ -97,7 +116,20 @@ final class ExistenceCheckHop
 				ShapePath::childPresence($shape, $name),
 				$declaresFactory,
 			),
+			$declaresFactory !== Certainty::HAPPENS
+				&& ($receiverType instanceof FormReplicatorType || $receiverType instanceof FormShapeType)
+				&& !$receiverType->isPositional(),
 		];
+	}
+
+	/**
+	 * A container that is no form, of one class: only its factories answer here.
+	 */
+	private function isComponentHolder(Type $receiverType): bool
+	{
+		return $receiverType->isObject()->yes()
+			&& count($receiverType->getObjectClassNames()) === 1
+			&& (new ObjectType(Container::class))->isSuperTypeOf($receiverType)->yes();
 	}
 
 	private function shapeOf(Type $receiverType): ?FormShape

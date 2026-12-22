@@ -49,7 +49,7 @@ final class ComponentNamesRuntimeParityTest extends TestCase
 
 		self::assertSame('1', $form['1']->getName());
 		self::assertSame($form['2'], $form[2]);
-		// @phpstan-ignore staticMethod.alreadyNarrowedType, orisai.nette.component.constantExistenceCheck, isset.offset
+		// @phpstan-ignore staticMethod.alreadyNarrowedType, orisai.nette.component.constantExistenceCheck
 		self::assertTrue(isset($form[1]));
 		unset($form[1]);
 		self::assertSame([2], self::names($form));

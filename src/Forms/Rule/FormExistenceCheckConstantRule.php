@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -20,11 +21,11 @@ use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_reverse;
-use function count;
+use function substr;
 
 /**
- * Reports an `isset($form['x'])` whose answer the shape already knows (held or buildable by a factory: always,
- * neither: never), and the left side of a `??` that never exists.
+ * Reports an `isset($form['x'])` or `$form['x'] ?? …` whose answer the shape already knows (held or buildable by
+ * a factory: always, neither: never).
  *
  * @implements MultipleNodeTypesRule<Expr>
  */
@@ -37,13 +38,17 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 
 	private ExistenceCheckHop $hop;
 
+	private ContainerModel $model;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		bool $enabled,
 		ReflectionProvider $reflectionProvider,
+		ContainerModel $model,
 		?OverriddenReads $overridden = null
 	)
 	{
+		$this->model = $model;
 		$guard->validate();
 		$this->enabled = $enabled;
 		$this->hop = new ExistenceCheckHop($reflectionProvider, $overridden);
@@ -72,7 +77,14 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 					continue;
 				}
 
-				foreach ($this->classifyChain($var->var, $var->dim, $var, 'in isset()', $scope, true) as $error) {
+				foreach ($this->classifyChain(
+					$var->var,
+					$var->dim,
+					$node,
+					'in isset()',
+					$scope,
+					$var->getStartLine(),
+				) as $error) {
 					$errors[] = $error;
 				}
 			}
@@ -86,7 +98,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 				return [];
 			}
 
-			return $this->classifyChain($left->var, $left->dim, $node, 'on the left side of ??', $scope, false);
+			return $this->classifyChain($left->var, $left->dim, $node, 'on left side of ??', $scope);
 		}
 
 		if (
@@ -103,7 +115,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		return $this->classifyChain($node->var, $args[0]->value, $node, 'in offsetExists()', $scope, true);
+		return $this->classifyChain($node->var, $args[0]->value, $node, 'in offsetExists()', $scope);
 	}
 
 	/**
@@ -111,17 +123,43 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 	 * reported, always only where every hop is provably present.
 	 *
 	 * @param Scope&DependencyTracker $scope
-	 * @param bool $always whether a chain whose every hop is present is reported
 	 * @return list<IdentifierRuleError>
 	 */
 	private function classifyChain(
 		Expr $receiver,
 		Expr $offset,
-		Expr $reported,
+		Expr $check,
 		string $spelling,
 		Scope $scope,
-		bool $always
+		?int $line = null
 	): array
+	{
+		$judged = $this->judged($receiver, $offset, $check, $scope);
+
+		return $judged === null || $judged[1] === Certainty::MAYBE
+			? []
+			: $this->report($judged[0], $spelling, $judged[1] === Certainty::HAPPENS, $line ?? $check->getStartLine());
+	}
+
+	/**
+	 * Whether the rule decides the check's whole chain, a possible answer included, so that PHPStan's is not needed.
+	 *
+	 * @param Scope&DependencyTracker $scope
+	 */
+	public function decides(ArrayDimFetch $check, Scope $scope): bool
+	{
+		return $this->enabled
+			&& $check->dim !== null
+			&& $this->judged($check->var, $check->dim, null, $scope) !== null;
+	}
+
+	/**
+	 * @param Scope&DependencyTracker $scope
+	 * @param Expr|null $check the expression checking, null where only whether every hop can be judged matters
+	 * @return array{string, Certainty::HAPPENS|Certainty::MAYBE|Certainty::NEVER}|null the name of the innermost hop
+	 *   never held, else of the outermost one; null where a hop cannot be judged
+	 */
+	private function judged(Expr $receiver, Expr $offset, ?Expr $check, Scope $scope): ?array
 	{
 		$hops = [[$receiver, $offset]];
 		$inner = $receiver;
@@ -130,42 +168,55 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 			$inner = $inner->var;
 		}
 
-		$everyHopHeld = true;
-		$outermostName = null;
-		foreach (array_reverse($hops) as $index => $hop) {
-			$judged = $this->hop->presence($hop[0], $hop[1], $scope);
-			if ($judged === null) {
-				$everyHopHeld = false;
+		$name = null;
+		$known = $this->hop->isOfForm($receiver, $scope);
+		// PHPStan answers a node of the check's left side with null already removed, a copy of it with its own type.
+		$held = $scope->getType(clone $inner)->isNull()->no();
+		foreach (array_reverse($hops) as [$from, $dim]) {
+			$hop = $this->hop->presence($from, $dim, $scope);
+			if ($hop === null) {
+				$known = false;
 
 				continue;
 			}
 
-			if ($judged[1] === Certainty::NEVER) {
-				return $this->report($judged[0], $spelling, false, $reported);
+			[$name, $presence, $removable] = $hop;
+			if ($presence === Certainty::NEVER) {
+				return [$name, Certainty::NEVER];
 			}
 
-			$everyHopHeld = $everyHopHeld && $judged[1] === Certainty::HAPPENS;
-
-			if ($index === count($hops) - 1) {
-				$outermostName = $judged[0];
-			}
+			$held = $held
+				&& $presence === Certainty::HAPPENS
+				&& !($removable && $check !== null && $this->maybeRemoved($from, $name, $check, $scope));
 		}
 
-		return $always && $everyHopHeld && $outermostName !== null
-			? $this->report($outermostName, $spelling, true, $reported)
-			: [];
+		return $known && $name !== null ? [$name, $held ? Certainty::HAPPENS : Certainty::MAYBE] : null;
+	}
+
+	/**
+	 * Whether the code around the check may have removed the child from a form the trace does not follow to the check.
+	 */
+	private function maybeRemoved(Expr $receiver, string $name, Expr $check, Scope $scope): bool
+	{
+		return substr($scope->getFile(), -4) === '.php' && ReadPoint::maybeRemovedBefore(
+			$this->model->fileStatements($scope),
+			$check,
+			$receiver,
+			$name,
+			static fn (Expr $container): bool => !$scope->getType($container)->isObject()->no(),
+		);
 	}
 
 	/**
 	 * @return list<IdentifierRuleError>
 	 */
-	private function report(string $name, string $spelling, bool $exists, Expr $reported): array
+	private function report(string $name, string $spelling, bool $exists, int $line): array
 	{
 		if ($exists) {
 			return [
 				RuleErrorBuilder::message("Form component '$name' $spelling always exists.")
 					->identifier('orisai.nette.component.constantExistenceCheck')
-					->line($reported->getStartLine())
+					->line($line)
 					->build(),
 			];
 		}
@@ -180,7 +231,7 @@ final class FormExistenceCheckConstantRule implements MultipleNodeTypesRule
 						? 'Nette resolves no factory for a name not starting with a lowercase letter, so the check cannot build one either.'
 						: "The form declares no $factory(), so the check cannot build one either.",
 				)
-				->line($reported->getStartLine())
+				->line($line)
 				->build(),
 		];
 	}

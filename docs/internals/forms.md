@@ -464,9 +464,22 @@ callback's add as a possible path), and it reads the form's annotations and cata
 - An `isset()` marks its access as an existence check, so the absence rule stays silent on it: a name gets at most one
   report from the pair, both reading presence through `ShapePath`.
 - The left side of `??` checks presence as `isset()` does (`offsetExists()`, and a component is never null), so it is
-  reported where it never exists, on any receiver the check reads (`$owner['form']['nope'] ?? null`). Its always case
-  is not: PHPStan reports a bound form's own (`nullCoalesce.offset`), and the chain off `$this` keeps a maybe (known
-  limitations).
+  reported in both cases, on any receiver the check reads (`$owner['form']['a'] ?? null`): the analysis takes the
+  place of such a condition, and a silent one hides that its other branch is dead.
+- **"Always" needs every hop of the chain held** and a root that is not null (PHPStan answers a node of the check with
+  null already removed, so the rule asks a copy of it). A hop on a container that is no form (`$this['form']`) is held
+  where its class declares the factory, which the check runs; otherwise the chain is not decided. The outermost hop on
+  such a container is the component tree's.
+- **A removal makes "always" possible.** A shape that is not the form at one position of the traced body
+  (`FormShapeType::isPositional()`) knows no removal after the form was built, so `ReadPoint::maybeRemovedBefore()`
+  looks for one: in the holding function a removal of the name, or of a name not read, before the check, in a loop around
+  it, or anywhere for a check in a closure; in another function of the file a removal of that name from the same
+  spelling of the receiver or from a variable. A removal in another file is not looked for ([closed
+  shapes](#closed-shapes-and-dynamic-access)).
+- **PHPStan's own finding of the same check is dropped** (`FormExistenceCheckIgnoreExtension`: `isset.offset`,
+  `nullCoalesce.offset` on a bound form) wherever the rule decides the chain, a possible answer included. `??=` and
+  `empty()` are left to PHPStan. In a trait PHPStan reports a check constant in every using class once more at the end of
+  the run, where no extension can tell it is the forms'.
 - Not reported: a maybe (open shape, one arm, non-constant offset, unresolvable receiver); `empty()` (stays marked as
   a check, silent); a `-`-joined path (Nette resolves it hop by hop); a `$values` property; an `isset()` whose
   result is discarded (the side effect is not called out, and the shape does not model the attachment, as for
@@ -1825,9 +1838,9 @@ Accepted on purpose; open work is in [follow-ups.md](follow-ups.md).
   expression type resolver. `isset()` is restored ([existence checks](#existence-checks-whose-answer-is-already-known)),
   `??` is not.
 - **Offset presence is not answered on a form reached in the same expression.** `$this['form']['x'] ?? null` keeps a
-  null arm and `isset($this['form']['x'])` stays `bool`: the maybe comes from `$this`'s own offset, a `Control`, which
-  phpstan-nette's `Container` stub answers maybe for, and PHPStan asks the outer question of the whole chain. A bound
-  form (`$form = $this['form']`) answers. Types are unaffected.
+  null arm and `isset($this['form']['x'])` stays `bool` as types, while the check itself is reported: the maybe comes
+  from `$this`'s own offset, a `Control`, which phpstan-nette's `Container` stub answers maybe for, and PHPStan asks the
+  outer question of the whole chain. A bound form (`$form = $this['form']`) answers. Types are unaffected.
 - **An integer index on a plain container** (never a `FormReplicatorType`): PHPStan's own offset-existence check falls
   back to the class's declared `ArrayAccess::offsetSet()` key type and may decide an int key "does not exist",
   independently of this extension (reproduces on a bare `Nette\Forms\Container` parameter). A container populated by

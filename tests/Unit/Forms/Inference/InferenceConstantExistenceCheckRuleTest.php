@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
+use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormExistenceCheckConstantRule;
 use PHPStan\Rules\Rule;
 use PHPStan\Testing\PHPStanTestCase;
@@ -20,6 +21,7 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 			TestGuard::of(self::getContainer()),
 			true,
 			PHPStanTestCase::createReflectionProvider(),
+			self::getContainer()->getByType(ContainerModel::class),
 		);
 	}
 
@@ -59,8 +61,8 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 				// CE-08 / CE-09 the spelled-out check answers identically
 				["Form component 'nope' in offsetExists() never exists.", 84, $noFactoryTip],
 				["Form component 'a' in offsetExists() always exists.", 92],
-				// CE-13 the left side of ?? is reported where it never exists
-				["Form component 'nope' on the left side of ?? never exists.", 125, $noFactoryTip],
+				// CE-13 the left side of ??
+				["Form component 'nope' on left side of ?? never exists.", 125, $noFactoryTip],
 				// CE-14 a nested container's own closed shape
 				["Form component 'nope' in isset() never exists.", 133, $noFactoryTip],
 				// CE-15 the add chained onto the container is read too
@@ -77,16 +79,42 @@ final class InferenceConstantExistenceCheckRuleTest extends InferenceRuleTest
 		);
 	}
 
-	public function testTheLeftSideOfACoalesceIsJudgedNeverOnly(): void
+	public function testTheLeftSideOfACoalesceIsJudgedAsAnIsset(): void
 	{
 		$noFactoryTip = 'The form declares no createComponentNope(), so the check cannot build one either.';
 
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/CoalesceExistenceCheck.php', __DIR__ . '/Fixtures/Rule/CoalesceExistenceCheckOwner.php'],
 			[
-				["Form component 'nope' on the left side of ?? never exists.", 26, $noFactoryTip],
-				["Form component 'nope' on the left side of ?? never exists.", 27, $noFactoryTip],
-				["Form component 'nope' on the left side of ?? never exists.", 30, $noFactoryTip],
+				["Form component 'nope' on left side of ?? never exists.", 26, $noFactoryTip],
+				["Form component 'nope' on left side of ?? never exists.", 27, $noFactoryTip],
+				["Form component 'nope' on left side of ?? never exists.", 30, $noFactoryTip],
+				["Form component 'a' on left side of ?? always exists.", 31],
+				["Form component 'a' on left side of ?? always exists.", 39],
+				["Form component 'a' on left side of ?? always exists.", 40],
+				["Form component 'a' on left side of ?? always exists.", 43],
+				["Form component 'a' in isset() always exists.", 44],
+				["Form component 'a' in isset() always exists.", 45],
+				["Form component 'a' in isset() always exists.", 45],
+			],
+		);
+	}
+
+	public function testAChildARemovalMayHaveDetachedBeforeTheCheckIsNotCertain(): void
+	{
+		$this->analyse(
+			[__DIR__ . '/Fixtures/Rule/RemovedBeforeExistenceCheck.php'],
+			[
+				["Form component 'statement' on left side of ?? always exists.", 29],
+				["Form component 'kept' on left side of ?? always exists.", 32],
+				["Form component 'unread' on left side of ?? always exists.", 39],
+				["Form component 'bound' in isset() always exists.", 86],
+				[
+					"Form component 'a' on left side of ?? never exists.",
+					97,
+					'The form declares no createComponentA(), so the check cannot build one either.',
+				],
+				["Form component 'a' on left side of ?? always exists.", 99],
 			],
 		);
 	}

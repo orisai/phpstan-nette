@@ -125,7 +125,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   it is judged by what first-party code may add to that instance, `add*()` calls included, certain where nothing can
   and possible with the adders named otherwise; a name a signal handler or another method adds by handing the form to
   a helper or by writing an element is judged so too, and the values of such a form are open), unknown value types, invalid component names, constant
-  existence checks (the left side of a `??` where it never exists too), incompatible writes (choice keys the control has no item of included, a control class's own
+  existence checks (`isset()`, `offsetExists()` and the left side of a `??` of a component that always or never exists,
+  PHPStan's own finding of the same check dropped), incompatible writes (choice keys the control has no item of included, a control class's own
   write type checked), values a text control or a button reads back wider than its read type, values of unknown structure written into a form (the values take a closed shape of the fields), keys naming no control, unmappable values (outside a validated context against the unconverted values,
   PHPDoc types apart), reads of form fields missing from the values (omitted, disabled, conditional, out of a
   validation scope, a name the form has no field of; `ArrayHash`, array and mapped object, guarded by `isset()`, `??`

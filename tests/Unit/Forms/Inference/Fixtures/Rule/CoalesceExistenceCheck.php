@@ -33,4 +33,30 @@ final class CoalesceExistenceCheck extends Control
 		$inner = $owner['nope']['a'] ?? null;
 	}
 
+	/** The check of what the closed shape holds: every hop is held, the form by its factory */
+	public function always(CoalesceExistenceCheckOwner $owner): void
+	{
+		$own = $this['form']['a'] ?? null;
+		$bare = $owner['form']['a'] ?? null;
+		$form = new AppForm();
+		$form->addText('a');
+		$local = $form['a'] ?? null;
+		isset($this['form']['a']);
+		isset($owner['form']['a'], $this['form']['maybe'], $form['a']);
+	}
+
+	public function openHolder(Control $any, ?CoalesceExistenceCheckOwner $nullable): void
+	{
+		$undeclared = $any['form']['a'] ?? null;
+		$perhaps = $nullable['form']['a'] ?? null;
+		$form = null;
+		if ($this->flag) {
+			$form = new AppForm();
+			$form->addText('a');
+		}
+
+		isset($form['a']);
+		$local = $form['a'] ?? null;
+	}
+
 }
