@@ -3,7 +3,10 @@ parameters:
 		- ../../Integration/Link/Parity/Fixtures/PagesModule
 		- Fixtures/ActionKeyPresenter.php
 		- Fixtures/AssignedActionPresenter.php
+		- Fixtures/ClosureActionPresenter.php
 		- Fixtures/DecidedActionPresenter.php
+		- Fixtures/DynamicActionPresenter.php
+		- Fixtures/ReplacedActionPresenter.php
 		- Fixtures/ActionLinks.php
 		- Fixtures/ActionReadLinks.php
 		- Fixtures/ForbiddingPresenter.php

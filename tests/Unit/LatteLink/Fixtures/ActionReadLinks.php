@@ -21,6 +21,9 @@ final class ActionReadLinks
 		$generator->link('Own:DecidedAction:export');
 		$generator->link('Own:DecidedAction:import');
 		$generator->link('Own:AssignedAction:export');
+		$generator->link('Own:ClosureAction:export');
+		$generator->link('Own:DynamicAction:export');
+		$generator->link('Own:ReplacedAction:export');
 	}
 
 }

@@ -207,12 +207,15 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Links
 
-- **The action parameter in the trace** — the trace decides a condition reading the `action` parameter of `$this`
-  directly, but a presenter reading it through a local (`$export = $this->getParameter('action') === 'export'`), a
-  method parameter holding the whole `getParameters()`, a ternary, a `match` or a `switch` still gets no
-  `actionNotFound` (`ParameterReads::readsAction()` opens the answer) — the conditions on a local need the trace to keep
-  what a local holds, which it keeps of objects and array literals only; extend `ActionParameter::decidedReads()` with
-  each form `NetteModel` decides.
+- **The action parameter in the trace** — a presenter reading the `action` parameter elsewhere than in an `if`
+  condition of `startup()`, `beforeRender()` or `checkRequirements()` still gets no `actionNotFound`
+  (`ParameterReads::readsAction()` opens the answer): through a local, a method parameter holding the whole
+  `getParameters()`, `getRequest()`, a `match`, `switch` or ternary, or in another method — let the trace say which
+  conditions it evaluated, so a read in any method it entered counts; the conditions on a local need it to keep what a
+  local holds, which it keeps of objects and array literals only; start at `ActionParameter::decidedReads()`.
+- **A written action parameter** — `NetteModel` decides a condition on `$this->params['action']` or
+  `getParameter('action')` as the entry action also after the presenter wrote `$this->params`, so a render context of a
+  path may be left out — forget `NetteModel::VAR_REQUEST_ACTION` at such a write; needs a hook on property writes.
 - **Parameters read by other classes** — the callees a target passes `$this` to count (`PassedReads`), but a read of an
   object the target never passes is still not one of the target, so the named argument is reported as a certain
   `undefinedParameter`: a component's `$this->getPresenter()->getParameter('x')`, a template's

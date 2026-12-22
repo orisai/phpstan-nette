@@ -42,8 +42,8 @@ final class NetteModelTest extends BaseTestCase
 		yield 'action parameter by its constant' => ["\$this->getParameter(self::ActionKey) !== 'list'", false];
 		yield 'offset of the parameters' => ["\$this->getParameters()['action'] === 'detail'", false];
 		yield 'offset of params' => ["'list' == \$this->params[Presenter::ACTION_KEY]", true];
-		yield 'parameter of the request' => ["\$this->getRequest()->getParameter('action') === 'list'", true];
-		yield 'parameters of the request' => ["\$this->getRequest()->getParameters()['action'] === 'list'", true];
+		yield 'parameter of the request' => ["\$this->getRequest()->getParameter('action') === 'list'", null];
+		yield 'parameters of the request' => ["\$this->getRequest()->getParameters()['action'] === 'list'", null];
 		yield 'action parameter in_array' => ["in_array(\$this->getParameter('action'), ['detail', 'list'])", true];
 		yield 'action parameter in_array miss' => ["in_array(\$this->getParameter('action'), ['detail'])", false];
 		yield 'another parameter' => ["\$this->getParameter('format') === 'list'", null];

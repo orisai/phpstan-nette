@@ -21,22 +21,27 @@ use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt;
+use PhpParser\Node\Stmt\ClassLike;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\ElseIf_;
 use PhpParser\Node\Stmt\If_;
-use PhpParser\NodeFinder;
 use SplObjectStorage;
 use function in_array;
+use function is_array;
 use function strtolower;
 
 /**
- * A presenter's read of the `action` parameter of its request, and the conditions on it the Nette tracing decides per
- * path: a comparison with a string, or `in_array()` with an array of strings, in an `if` or `elseif` condition.
+ * A presenter's reads of the `action` parameter, and those the Nette tracing decides per path.
  */
 final class ActionParameter
 {
+
+	private const ALWAYS_RUN = ['checkrequirements', 'startup', 'beforerender'];
 
 	private function __construct()
 	{
@@ -56,15 +61,15 @@ final class ActionParameter
 	}
 
 	/**
-	 * Whether an expression reads the action parameter of the presenter's own request: `getParameter()`, an offset of
-	 * `getParameters()` or of `$this->params`, of `$this` or of `$this->getRequest()`.
+	 * Whether an expression reads the action parameter of `$this`: `getParameter()`, an offset of `getParameters()` or
+	 * of `$this->params`.
 	 */
 	public static function isRead(Expr $expression): bool
 	{
 		if ($expression instanceof MethodCall && self::named($expression, 'getparameter')) {
 			$key = $expression->getArgs()[0]->value ?? null;
 
-			return self::isOwnRequest($expression->var) && self::isKey($key);
+			return self::isThis($expression->var) && self::isKey($key);
 		}
 
 		if (!$expression instanceof ArrayDimFetch || !self::isKey($expression->dim)) {
@@ -80,30 +85,50 @@ final class ActionParameter
 
 		return $parameters instanceof MethodCall
 			&& self::named($parameters, 'getparameters')
-			&& self::isOwnRequest($parameters->var);
+			&& self::isThis($parameters->var);
 	}
 
 	/**
-	 * The reads of the action parameter in the conditions the Nette tracing decides.
+	 * The reads in the `if` and `elseif` conditions of the methods every traced request runs, outside of closures: a
+	 * comparison with a string, or `in_array()` with an array of strings.
 	 *
-	 * @param array<Node> $statements
+	 * @param array<Node> $members the members of a class
 	 * @return SplObjectStorage<Expr, null>
 	 */
-	public static function decidedReads(array $statements): SplObjectStorage
+	public static function decidedReads(array $members): SplObjectStorage
 	{
 		/** @var SplObjectStorage<Expr, null> $reads */
 		$reads = new SplObjectStorage();
-		$finder = new NodeFinder();
-		foreach ($finder->find(
-			$statements,
-			static fn (Node $node): bool => $node instanceof If_ || $node instanceof ElseIf_,
-		) as $branch) {
-			if ($branch instanceof If_ || $branch instanceof ElseIf_) {
-				self::collect($branch->cond, $reads);
+		foreach ($members as $member) {
+			if ($member instanceof ClassMethod && in_array($member->name->toLowerString(), self::ALWAYS_RUN, true)) {
+				self::collectIn($member->stmts ?? [], $reads);
 			}
 		}
 
 		return $reads;
+	}
+
+	/**
+	 * @param array<mixed> $nodes
+	 * @param SplObjectStorage<Expr, null> $reads
+	 */
+	private static function collectIn(array $nodes, SplObjectStorage $reads): void
+	{
+		foreach ($nodes as $node) {
+			if (!$node instanceof Stmt || $node instanceof FunctionLike || $node instanceof ClassLike) {
+				continue;
+			}
+
+			if ($node instanceof If_ || $node instanceof ElseIf_) {
+				self::collect($node->cond, $reads);
+			}
+
+			foreach ($node->getSubNodeNames() as $name) {
+				// @phpstan-ignore property.dynamicName
+				$children = $node->$name;
+				self::collectIn(is_array($children) ? $children : [$children], $reads);
+			}
+		}
 	}
 
 	/**
@@ -172,17 +197,6 @@ final class ActionParameter
 		}
 
 		return true;
-	}
-
-	private static function isOwnRequest(Expr $receiver): bool
-	{
-		return self::isThis($receiver)
-			|| (
-				$receiver instanceof MethodCall
-				&& self::named($receiver, 'getrequest')
-				&& $receiver->getArgs() === []
-				&& self::isThis($receiver->var)
-			);
 	}
 
 	private static function isThis(Expr $expression): bool

@@ -419,8 +419,8 @@ final class NetteModel
 	}
 
 	/**
-	 * Whether an expression reads the `action` parameter of the presenter's own request: `getParameter()`, an offset of
-	 * `getParameters()` or of `$this->params`, of `$this` or of `$this->getRequest()`.
+	 * Whether an expression reads the `action` parameter of `$this`: `getParameter()`, an offset of `getParameters()`
+	 * or of `$this->params`.
 	 */
 	private static function readsActionParameter(Expr $expression): bool
 	{
@@ -431,7 +431,7 @@ final class NetteModel
 		) {
 			$key = $expression->getArgs()[0]->value ?? null;
 
-			return self::isOwnRequest($expression->var) && self::isActionKey($key);
+			return self::isThis($expression->var) && self::isActionKey($key);
 		}
 
 		if (!$expression instanceof ArrayDimFetch || !self::isActionKey($expression->dim)) {
@@ -440,8 +440,7 @@ final class NetteModel
 
 		$parameters = $expression->var;
 		if ($parameters instanceof PropertyFetch) {
-			return $parameters->var instanceof Variable
-				&& $parameters->var->name === 'this'
+			return self::isThis($parameters->var)
 				&& $parameters->name instanceof Identifier
 				&& $parameters->name->toString() === 'params';
 		}
@@ -449,21 +448,12 @@ final class NetteModel
 		return $parameters instanceof MethodCall
 			&& $parameters->name instanceof Identifier
 			&& $parameters->name->toLowerString() === 'getparameters'
-			&& self::isOwnRequest($parameters->var);
+			&& self::isThis($parameters->var);
 	}
 
-	private static function isOwnRequest(Expr $receiver): bool
+	private static function isThis(Expr $expression): bool
 	{
-		if ($receiver instanceof Variable) {
-			return $receiver->name === 'this';
-		}
-
-		return $receiver instanceof MethodCall
-			&& $receiver->name instanceof Identifier
-			&& $receiver->name->toLowerString() === 'getrequest'
-			&& $receiver->getArgs() === []
-			&& $receiver->var instanceof Variable
-			&& $receiver->var->name === 'this';
+		return $expression instanceof Variable && $expression->name === 'this';
 	}
 
 	private static function isActionKey(?Expr $key): bool

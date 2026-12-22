@@ -91,7 +91,6 @@ final class Lifecycle
 		foreach ($actions as $action) {
 			$state = $initial
 				->withVar(NetteModel::VAR_ENTRY, $action)
-				->withVar(NetteModel::VAR_REQUEST_ACTION, $action)
 				->withVar(NetteModel::VAR_ACTION, $action)
 				->withVar(NetteModel::VAR_VIEW, $action)
 				->withVar(NetteModel::VAR_SENT, null);
@@ -560,7 +559,10 @@ final class Lifecycle
 	{
 		$requested = [];
 		foreach ($states as $state) {
-			$requested[] = $state->withVar(NetteModel::VAR_ACTION, $action)->withVar(NetteModel::VAR_VIEW, $action);
+			$requested[] = $state
+				->withVar(NetteModel::VAR_REQUEST_ACTION, $action)
+				->withVar(NetteModel::VAR_ACTION, $action)
+				->withVar(NetteModel::VAR_VIEW, $action);
 		}
 
 		return $requested;
