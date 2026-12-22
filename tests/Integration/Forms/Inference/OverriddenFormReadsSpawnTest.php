@@ -1,0 +1,252 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\Forms\Inference;
+
+use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_values;
+use function basename;
+use function dirname;
+use function natsort;
+use function sprintf;
+use function strpos;
+
+/**
+ * A read of a form's child through an override of offsetGet(), the form's or of the component giving the form, is not
+ * checked unless the form holds the child; the type of a component an override gives.
+ */
+final class OverriddenFormReadsSpawnTest extends BaseTestCase
+{
+
+	private ScratchProject $project;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$this->project = ScratchProject::create('overridden-form-reads');
+	}
+
+	protected function tearDown(): void
+	{
+		$this->project->cleanup();
+		parent::tearDown();
+	}
+
+	public function testTheReadsOfAFormAreNotChecked(): void
+	{
+		$this->project->write('src/OwnForm.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class OwnForm extends Nette\Application\UI\Form
+{
+
+	/** @param mixed $name */
+	public function offsetGet($name): Nette\ComponentModel\IComponent
+	{
+		return parent::getComponent((string) $name, false) ?? new Nette\Forms\Controls\TextInput();
+	}
+
+}
+
+PHP);
+		$this->project->write('src/Holder.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Holder extends Nette\Application\UI\Control
+{
+
+	/** @param mixed $name */
+	public function offsetGet($name): Nette\ComponentModel\IComponent
+	{
+		return parent::getComponent((string) $name, false) ?? new Nette\Application\UI\Form();
+	}
+
+	protected function createComponentForm(): Nette\Application\UI\Form
+	{
+		$form = new Nette\Application\UI\Form();
+		$form->addText('a');
+
+		return $form;
+	}
+
+	public function reads(): void
+	{
+		\PHPStan\dumpType($this['form']);
+		$this['form']['a']->getName();
+		$this['form']['nope']->getName();
+		$form = $this['form'];
+		$form['nope']->getName();
+		isset($form['nope']);
+		$this->getComponent('form')['nope']->getName();
+		\PHPStan\dumpType($form->getComponent('nope', false));
+		\PHPStan\dumpType($this->getComponent('form')->getComponent('nope', false));
+		try {
+			$this['form']['nope']->getName();
+		} catch (Throwable $e) {
+			return;
+		}
+	}
+
+}
+
+PHP);
+		$this->project->write('src/Builder.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Builder
+{
+
+	public function build(bool $flag): void
+	{
+		$form = new OwnForm();
+		$form->addText('a');
+		$form->addContainer('box')->addText('in');
+		if ($flag) {
+			$form->addText('some');
+		}
+
+		$form['a']->getName();
+		$form['box']['in']->getName();
+		$form['nope']->getName();
+		$form['some']->getName();
+		$form['box']['nope']->getName();
+		$form->getComponent('nope')->getName();
+		$form->getComponent('box')['nope']->getName();
+		isset($form['box']['nope']);
+		isset($form['nope']);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/Fancy.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+class Fancy extends Nette\Application\UI\Control
+{
+
+}
+
+PHP);
+		$this->project->write('src/Declaring.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+class Declaring extends Nette\Application\UI\Control
+{
+
+	/** @param mixed $name */
+	public function offsetGet($name): Fancy
+	{
+		return new Fancy();
+	}
+
+	protected function createComponentSame(): Narrowed
+	{
+		return new Narrowed();
+	}
+
+	protected function createComponentOther(): Nette\Application\UI\Form
+	{
+		return new Nette\Application\UI\Form();
+	}
+
+	public function reads(): void
+	{
+		\PHPStan\dumpType($this['same']);
+		\PHPStan\dumpType($this['other']);
+		\PHPStan\dumpType($this['missing']);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/Narrowed.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Narrowed extends Fancy
+{
+
+}
+
+PHP);
+
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'projectType' => 'closed',
+				'bootstrapFiles' => [dirname(__DIR__, 4) . '/tests/autoload.php'],
+				'scanDirectories' => ['src'],
+			],
+			['src'],
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+
+		$given = " of Nette\\%s is read from a component given by %s::offsetGet(), which overrides the component model's: the"
+			. ' read is not checked.';
+		$own = " of OwnForm is read through OwnForm::offsetGet(), which overrides the component model's: the read is not checked.";
+		self::assertSame([
+			"Builder.php:17 orisai.nette.component.childReadOpaque Component 'nope'" . $own,
+			"Builder.php:18 orisai.nette.component.childReadOpaque Component 'some'" . $own,
+			"Builder.php:19 orisai.nette.component.childReadOpaque Component 'nope'" . sprintf(
+				$given,
+				'Forms\Container',
+				'OwnForm',
+			),
+			"Builder.php:20 orisai.nette.component.noSuchComponent Form component 'nope' does not exist.",
+			"Builder.php:21 orisai.nette.component.noSuchComponent Form component 'nope' does not exist.",
+			"Builder.php:23 orisai.nette.component.constantExistenceCheck Form component 'nope' in isset() never exists.",
+			'Declaring.php:24 phpstan.dumpType Dumped type: Narrowed',
+			'Declaring.php:25 phpstan.dumpType Dumped type: Fancy',
+			"Declaring.php:26 orisai.nette.component.childReadOpaque Component 'missing' of Declaring is read through"
+				. " Declaring::offsetGet(), which overrides the component model's: the read is not checked.",
+			'Declaring.php:26 phpstan.dumpType Dumped type: Fancy',
+			'Holder.php:22 phpstan.dumpType Dumped type: Nette\Application\UI\Form{a: string}',
+			"Holder.php:24 orisai.nette.component.childReadOpaque Component 'nope'" . sprintf(
+				$given,
+				'Application\UI\Form',
+				'Holder',
+			),
+			"Holder.php:26 orisai.nette.component.childReadOpaque Component 'nope'" . sprintf(
+				$given,
+				'Application\UI\Form',
+				'Holder',
+			),
+			"Holder.php:28 orisai.nette.component.noSuchComponent Form component 'nope' does not exist.",
+			'Holder.php:29 phpstan.dumpType Dumped type: Nette\ComponentModel\IComponent|null',
+			'Holder.php:30 phpstan.dumpType Dumped type: null',
+			"Holder.php:32 orisai.nette.component.childReadOpaque Component 'nope'" . sprintf(
+				$given,
+				'Application\UI\Form',
+				'Holder',
+			),
+		], self::findings($result['messages']));
+	}
+
+	/**
+	 * @param list<array{file: string, line: int, message: string, identifier: string|null}> $messages
+	 * @return list<string>
+	 */
+	private static function findings(array $messages): array
+	{
+		$findings = [];
+		foreach ($messages as $message) {
+			$identifier = (string) $message['identifier'];
+			if ($identifier !== 'phpstan.dumpType' && strpos($identifier, 'orisai.') !== 0) {
+				continue;
+			}
+
+			$findings[] = sprintf(
+				'%s:%d %s %s',
+				basename($message['file']),
+				$message['line'],
+				$identifier,
+				$message['message'],
+			);
+		}
+
+		natsort($findings);
+
+		return array_values($findings);
+	}
+
+}

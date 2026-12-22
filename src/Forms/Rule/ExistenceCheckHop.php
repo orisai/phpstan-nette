@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
+use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Shape\ShapePath;
 use OriPhpstan\Nette\Forms\Type\FormReplicatorType;
@@ -27,8 +28,11 @@ final class ExistenceCheckHop
 
 	private ReflectionProvider $reflectionProvider;
 
-	public function __construct(ReflectionProvider $reflectionProvider)
+	private ?OverriddenReads $overridden;
+
+	public function __construct(ReflectionProvider $reflectionProvider, ?OverriddenReads $overridden = null)
 	{
+		$this->overridden = $overridden;
 		$this->reflectionProvider = $reflectionProvider;
 	}
 
@@ -66,6 +70,11 @@ final class ExistenceCheckHop
 		}
 
 		$name = $names[0];
+
+		// The override may give another form than the one the shape describes.
+		if ($this->overridden !== null && $this->overridden->given($receiver, $receiver, $scope) !== null) {
+			return null;
+		}
 
 		// A name ComponentPath will not walk as one segment has no presence, so it is refused rather than guessed at.
 		if (!ComponentPath::isValidSegment($name)) {

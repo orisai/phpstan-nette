@@ -9,6 +9,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
+use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Component\ValuesOrigin;
 use OriPhpstan\Nette\Forms\Rule\Effects\ScopedBodies;
@@ -72,22 +73,26 @@ final class FormReadJudge
 
 	private ObjectType $container;
 
+	private ?OverriddenReads $overridden;
+
 	public function __construct(
 		ContainerModel $model,
 		ReflectionProvider $reflectionProvider,
 		ChildExistence $existence,
 		FormShapes $shapes,
 		ScopedBodies $scoped,
-		?Finality $finality = null
+		?Finality $finality = null,
+		?OverriddenReads $overridden = null
 	)
 	{
+		$this->overridden = $overridden;
 		$this->finality = $finality;
 		$this->scoped = $scoped;
 		$this->model = $model;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->existence = $existence;
 		$this->shapes = $shapes;
-		$this->hop = new ExistenceCheckHop($reflectionProvider);
+		$this->hop = new ExistenceCheckHop($reflectionProvider, $overridden);
 		$this->container = new ObjectType(NetteContainer::class);
 	}
 
@@ -102,6 +107,30 @@ final class FormReadJudge
 	}
 
 	public function judge(Expr $node, Scope $scope): FormReadVerdict
+	{
+		return $this->unlessOverridden($this->judgeAsHeld($node, $scope), $node, $scope);
+	}
+
+	/**
+	 * The verdict, or that the read is not checked where an override of offsetGet() may give a child the form lacks.
+	 */
+	private function unlessOverridden(FormReadVerdict $verdict, Expr $node, Scope $scope): FormReadVerdict
+	{
+		$read = $verdict->isOfExistence() ? ChildRead::of($node) : null;
+		if ($this->overridden === null || $read === null) {
+			return $verdict;
+		}
+
+		$override = $this->overridden->of($node, $scope);
+
+		return $override === null ? $verdict : $verdict->readThrough(
+			$override,
+			ComponentPath::offsetNames($scope->getType($read[1]))[0],
+			implode('|', $scope->getType($read[0])->getObjectClassNames()),
+		);
+	}
+
+	private function judgeAsHeld(Expr $node, Scope $scope): FormReadVerdict
 	{
 		if ($node->getAttribute(ExistenceCheckMarkingNodeVisitor::ATTRIBUTE) === true) {
 			return FormReadVerdict::none();
@@ -129,7 +158,7 @@ final class FormReadJudge
 	{
 		return $node->getAttribute(ExistenceCheckMarkingNodeVisitor::ATTRIBUTE) === true
 			? FormReadVerdict::none()
-			: $this->processMethodCall($node, $scope, true);
+			: $this->unlessOverridden($this->processMethodCall($node, $scope, true), $node, $scope);
 	}
 
 	/**

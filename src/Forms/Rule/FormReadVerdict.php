@@ -3,7 +3,9 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
+use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use PHPStan\Rules\IdentifierRuleError;
+use function strncmp;
 
 /**
  * What a read of a form child by name gets: the findings reported at it, or the instances whose adds decide it at the
@@ -17,12 +19,12 @@ final class FormReadVerdict
 
 	private bool $certain;
 
-	/** @var array{non-empty-list<array{string, string, non-empty-list<string>, bool}>, string, bool, Certainty::*}|null */
+	/** @var array{non-empty-list<array{string, string, non-empty-list<string>, bool}>, string, bool, Certainty::*, array{string, string, bool}|null}|null */
 	private ?array $pending;
 
 	/**
 	 * @param list<IdentifierRuleError> $errors
-	 * @param array{non-empty-list<array{string, string, non-empty-list<string>, bool}>, string, bool, Certainty::*}|null $pending
+	 * @param array{non-empty-list<array{string, string, non-empty-list<string>, bool}>, string, bool, Certainty::*, array{string, string, bool}|null}|null $pending
 	 */
 	private function __construct(array $errors, bool $certain, ?array $pending)
 	{
@@ -52,7 +54,24 @@ final class FormReadVerdict
 	 */
 	public static function pending(array $instances, string $name, bool $caught, string $closed): self
 	{
-		return new self([], false, [$instances, $name, $caught, $closed]);
+		return new self([], false, [$instances, $name, $caught, $closed, null]);
+	}
+
+	/**
+	 * The verdict on a read an override of offsetGet() keeps from being checked, or its question for the end of the run.
+	 *
+	 * @param array{string, bool} $override as of ExistenceVerdict::overridden()
+	 */
+	public function readThrough(array $override, string $name, string $owner): self
+	{
+		if ($this->pending === null) {
+			return self::possible(ExistenceVerdict::overridden($name, $owner, $override));
+		}
+
+		$pending = $this->pending;
+		$pending[4] = [$owner, $override[0], $override[1]];
+
+		return new self([], false, $pending);
 	}
 
 	/**
@@ -68,8 +87,20 @@ final class FormReadVerdict
 		return $this->certain;
 	}
 
+	/** Whether the verdict is that the child is or may be missing, rather than of another defect of the read. */
+	public function isOfExistence(): bool
+	{
+		foreach ($this->errors as $error) {
+			if (strncmp($error->getIdentifier(), 'orisai.nette.component.', 23) === 0) {
+				return true;
+			}
+		}
+
+		return $this->pending !== null;
+	}
+
 	/**
-	 * @return array{non-empty-list<array{string, string, non-empty-list<string>, bool}>, string, bool, Certainty::*}|null
+	 * @return array{non-empty-list<array{string, string, non-empty-list<string>, bool}>, string, bool, Certainty::*, array{string, string, bool}|null}|null
 	 */
 	public function getPending(): ?array
 	{

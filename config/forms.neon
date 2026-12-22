@@ -110,6 +110,7 @@ services:
 			shapes: @orisai.nette.forms.tracedShapes
 			scoped: @orisai.nette.forms.scopedBodies
 			finality: @orisai.trace.finality
+			overridden: @orisai.nette.component.overriddenReads
 		autowired: false
 
 	# The scope tier of the body holding a read, from the tracing core's whole-body pass (by-reference arguments).
@@ -188,6 +189,7 @@ services:
 			shapes: @orisai.nette.forms.tracedShapes
 			scoped: @orisai.nette.forms.scopedBodies
 			finality: @orisai.trace.finality
+			overridden: @orisai.nette.component.overriddenReads
 		tags:
 			- phpstan.rules.rule
 
@@ -208,6 +210,7 @@ services:
 		arguments:
 			guard: @orisai.nette.configurationGuard
 			enabled: @orisai.nette.configuration::get(forms.enabled)
+			overridden: @orisai.nette.component.overriddenReads
 		tags:
 			- phpstan.rules.rule
 

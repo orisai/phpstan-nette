@@ -8,10 +8,10 @@ use PHPStan\Analyser\Scope;
 use PHPStan\Collectors\Collector;
 
 /**
- * A read of a form child its shape lacks, emitted by FormShapeUnknownAccessRule (not registered) and judged at the end
- * of the run: the kind of read, the name, the line, the instance's partial answer and PHPStan's follow-up report.
+ * A read of a form child its shape lacks (not registered): the kind of read, name, line, partial answer, PHPStan's
+ * follow-up report, and of a read through an override the receiver's class, the override and whether it gave that.
  *
- * @phpstan-type FormPending array{string, string, int, non-empty-list<Partial>, string|null}
+ * @phpstan-type FormPending array{0: string, 1: string, 2: int, 3: non-empty-list<Partial>, 4: string|null, 5?: array{string, string, bool}}
  * @phpstan-import-type Partial from ChildExistence
  *
  * @implements Collector<Node, FormPending>

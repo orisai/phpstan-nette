@@ -6,6 +6,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor;
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
+use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
 use PHPStan\Rules\RuleErrorBuilder;
 use function implode;
@@ -55,6 +56,22 @@ final class FormExistencePendingJudgement implements PendingJudgement
 			}
 
 			[$presence, $reasons] = ChildExistence::joined($answers);
+			$override = $entry[5] ?? null;
+			if ($override !== null) {
+				$never = $presence === Certainty::NEVER && $reasons === [];
+				if ($presence !== Certainty::HAPPENS && ($never || $kind !== self::CAUGHT_READ)) {
+					$errors[] = ExistenceVerdict::overridden(
+						$name,
+						$override[0],
+						[$override[1], $override[2]],
+						$file,
+						$line,
+					);
+				}
+
+				continue;
+			}
+
 			if ($presence === Certainty::NEVER && $reasons === []) {
 				$error = RuleErrorBuilder::message("Form component '" . $name . "' does not exist.")
 					->identifier('orisai.nette.component.noSuchComponent')

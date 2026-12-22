@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Forms\Rule;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ReadFollowUpNodeVisitor;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
+use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\Effects\ScopedBodies;
@@ -40,12 +41,21 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		ChildExistence $existence,
 		FormShapes $shapes,
 		ScopedBodies $scoped,
-		?Finality $finality = null
+		?Finality $finality = null,
+		?OverriddenReads $overridden = null
 	)
 	{
 		$guard->validate();
 		$this->enabled = $enabled;
-		$this->judge = new FormReadJudge($model, $reflectionProvider, $existence, $shapes, $scoped, $finality);
+		$this->judge = new FormReadJudge(
+			$model,
+			$reflectionProvider,
+			$existence,
+			$shapes,
+			$scoped,
+			$finality,
+			$overridden,
+		);
 		$this->existence = $existence;
 	}
 
@@ -68,7 +78,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		$verdict = $this->judge->judge($node, $scope);
 		$pending = $verdict->getPending();
 		if ($pending !== null) {
-			$this->pend($pending[0], $pending[1], $node, $pending[2], $scope, $pending[3]);
+			$this->pend($pending[0], $pending[1], $node, $pending[2], $scope, $pending[3], $pending[4]);
 		}
 
 		return $verdict->getErrors();
@@ -77,6 +87,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 	/**
 	 * @param non-empty-list<array{string, string, non-empty-list<string>, bool}> $instances
 	 * @param Certainty::* $closed
+	 * @param array{string, string, bool}|null $override
 	 */
 	private function pend(
 		array $instances,
@@ -84,7 +95,8 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 		Expr $node,
 		bool $caught,
 		Scope $scope,
-		string $closed
+		string $closed,
+		?array $override
 	): void
 	{
 		if (!$scope instanceof CollectedDataEmitter) {
@@ -112,6 +124,7 @@ final class FormShapeUnknownAccessRule implements MultipleNodeTypesRule
 			$node->getStartLine(),
 			$partials,
 			ReadFollowUpNodeVisitor::followUp($node, $scope),
+			...($override === null ? [] : [$override]),
 		]);
 	}
 
