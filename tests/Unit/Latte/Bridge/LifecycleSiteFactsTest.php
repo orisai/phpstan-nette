@@ -12,10 +12,12 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScopeValueTypers;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Lifecycle\LifecycleConstructorTemplatePresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Lifecycle\LifecycleDynamicTwoPhaseViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Lifecycle\LifecycleLateSameViewPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Lifecycle\LifecycleOtherRenderFirstControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Lifecycle\LifecyclePresenterViewControl;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Lifecycle\LifecycleResponsesPresenter;
 use function array_keys;
 use function array_map;
 use function basename;
@@ -72,6 +74,58 @@ final class LifecycleSiteFactsTest extends PHPStanTestCase
 			['lifecycle.latte', Certainty::HAPPENS, MutationFact::EFFECTIVE_YES],
 			['other.latte', Certainty::HAPPENS, MutationFact::EFFECTIVE_YES],
 		], $targets);
+	}
+
+	public function testAFileSetOnAPathIsCertainWhateverResponseAnotherPathEndsWithAtTheSameCall(): void
+	{
+		$facts = $this->walk()->factsFor(LifecycleResponsesPresenter::class);
+
+		$targets = [];
+		foreach ($facts->getSetFileTargets() as $target) {
+			$targets[$target->getSite()['line']] = $target->getCertainty();
+		}
+
+		self::assertSame([
+			14 => Certainty::HAPPENS,
+			16 => Certainty::HAPPENS,
+			25 => Certainty::HAPPENS,
+			34 => Certainty::HAPPENS,
+			36 => Certainty::HAPPENS,
+			45 => Certainty::HAPPENS,
+			57 => Certainty::HAPPENS,
+		], $targets);
+
+		$unsent = [];
+		foreach ($facts->getUnsentSetups() as $setup) {
+			$unsent[$setup['line']] = $setup['certainty'];
+		}
+
+		self::assertSame([
+			14 => Certainty::HAPPENS,
+			16 => Certainty::HAPPENS,
+			25 => Certainty::HAPPENS,
+			34 => Certainty::MAYBE,
+			36 => Certainty::MAYBE,
+			45 => Certainty::MAYBE,
+		], $unsent);
+	}
+
+	/**
+	 * Such a constructor fails for want of the template factory, so its paths only make the answers less certain.
+	 */
+	public function testATemplateTouchedInAPresentersConstructorTakesNothingFromWhatTheRenderAssigns(): void
+	{
+		$facts = $this->walk()->factsFor(LifecycleConstructorTemplatePresenter::class);
+
+		$variables = [];
+		foreach ($facts->getRenderContexts() as $context) {
+			foreach ($context->getVariables() as $name => $variable) {
+				$variables[basename((string) $context->getFile())][$name] = $variable['always'];
+			}
+		}
+
+		self::assertSame(['lifecycle.latte' => ['early' => false, 'late' => true]], $variables);
+		self::assertSame([], $facts->getUnsentSetups());
 	}
 
 	/**
