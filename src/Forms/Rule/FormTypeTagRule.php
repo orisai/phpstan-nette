@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\Forms\Rule;
 
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Forms\Catalog\Stub\ChoiceOpenTag;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ReadTypeTag;
 use OriPhpstan\Nette\Forms\Catalog\Stub\WriteTypeTag;
@@ -12,11 +13,13 @@ use PHPStan\Node\InClassNode;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPStan\Type\VerbosityLevel;
+use function sprintf;
 use function strpos;
 
 /**
- * Reports an `@orisai-nette-form-read-type` or `@orisai-nette-form-write-type` of a class the reader refuses where
- * written: a bound missing, naming an unknown class, or not containing the type.
+ * Reports a type tag of a class the reader refuses where written (a bound missing, naming an unknown class, or not
+ * containing the type) and a read type its choice tags contradict.
  *
  * @implements Rule<InClassNode>
  */
@@ -57,7 +60,7 @@ final class FormTypeTagRule implements Rule
 		}
 
 		$errors = [];
-		foreach ([ReadTypeTag::Name, WriteTypeTag::Name] as $tagName) {
+		foreach ([ReadTypeTag::Name, WriteTypeTag::Name, ChoiceOpenTag::Name] as $tagName) {
 			$violation = $this->reader->typeTagViolation(
 				$tagName,
 				$docComment->getText(),
@@ -68,6 +71,23 @@ final class FormTypeTagRule implements Rule
 					->identifier('orisai.nette.forms.malformed')
 					->build();
 			}
+		}
+
+		$contradiction = $this->reader->choiceContradiction($node->getClassReflection());
+		if ($contradiction !== null) {
+			$errors[] = RuleErrorBuilder::message(sprintf(
+				'%s on %s declares %s, but its choice tags read %s.',
+				ReadTypeTag::Name,
+				$node->getClassReflection()->getName(),
+				$contradiction[0]->describe(VerbosityLevel::precise()),
+				$contradiction[1]->describe(VerbosityLevel::precise()),
+			))
+				->identifier('orisai.nette.forms.choiceTypeContradiction')
+				->tip(
+					'The control reads what @orisai-nette-form-choice declares, own or inherited. Declare the keys there and'
+					. ' drop the read type.',
+				)
+				->build();
 		}
 
 		return $errors;

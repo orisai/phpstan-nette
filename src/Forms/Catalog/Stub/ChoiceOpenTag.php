@@ -5,20 +5,17 @@ namespace OriPhpstan\Nette\Forms\Catalog\Stub;
 use OriPhpstan\Nette\Support\Tag\ClassTag;
 use OriPhpstan\Nette\Support\Tag\TagPart;
 use OriPhpstan\Nette\Support\Tag\TagValue;
-use OriPhpstan\Nette\Support\Tag\TextValue;
 use PHPStan\Reflection\ClassReflection;
-use PHPStan\Type\VerbosityLevel;
-use function assert;
 use function preg_match;
 
 /**
- * `@orisai-nette-form-choice-open <extraType>` on a choice control class: the type of the free input it reads besides
- * the keys; a subclass reads a type within it.
+ * The type of the free input an open choice control class reads besides the keys; a subclass reads a type within it, or
+ * within its bound where one is declared.
  */
 final class ChoiceOpenTag implements ClassTag
 {
 
-	public const Pattern = '/@orisai-nette-form-choice-open[^\S\n]+(\S+)/';
+	public const Name = '@orisai-nette-form-choice-open';
 
 	private ControlAnnotationValueTypeReader $reader;
 
@@ -29,7 +26,7 @@ final class ChoiceOpenTag implements ClassTag
 
 	public function getName(): string
 	{
-		return '@orisai-nette-form-choice-open';
+		return self::Name;
 	}
 
 	public function getIdentifierPrefix(): string
@@ -39,7 +36,7 @@ final class ChoiceOpenTag implements ClassTag
 
 	public function getParts(): array
 	{
-		return [new TagPart('the type of the free input', TagPart::Output)];
+		return [new TagPart('the type of the free input, or specialise it within its bound', TagPart::Output)];
 	}
 
 	public function isWrittenIn(string $docComment): bool
@@ -49,19 +46,12 @@ final class ChoiceOpenTag implements ClassTag
 
 	public function valueOf(string $docComment, ClassReflection $writtenOn): ?TagValue
 	{
-		return preg_match(self::Pattern, $docComment, $m) === 1 ? new TextValue($m[1]) : null;
+		return $this->reader->typeTagValue(self::Name, $docComment);
 	}
 
 	public function incompatibility(TagValue $override, TagValue $overridden, ClassReflection $subclass): ?string
 	{
-		assert($override instanceof TextValue && $overridden instanceof TextValue);
-		$type = $this->reader->resolveType($override->getText());
-		$parentType = $this->reader->resolveType($overridden->getText());
-
-		return $parentType->isSuperTypeOf($type)->yes()
-			? null
-			: 'it reads ' . $type->describe(VerbosityLevel::precise()) . ', where a caller holding the class reads '
-				. $parentType->describe(VerbosityLevel::precise());
+		return (new ReadTypeTag($this->reader))->incompatibility($override, $overridden, $subclass);
 	}
 
 }

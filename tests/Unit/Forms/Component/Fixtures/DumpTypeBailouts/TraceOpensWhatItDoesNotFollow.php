@@ -80,7 +80,7 @@ final class TraceOpensWhatItDoesNotFollow extends Control
 		$form['first']->setRequired(); // !! Form component 'first' may not exist.
 	}
 
-	/** Items held in a local are not read: the keys stay int|string. */
+	/** Items held in a local are read by their type. */
 	protected function createComponentItems(): Form
 	{
 		$form = new Form();
@@ -88,7 +88,7 @@ final class TraceOpensWhatItDoesNotFollow extends Control
 		$form->addSelect('local')->setItems($items);
 		$form->addSelect('literal')->setItems(['a' => 'A', 'b' => 'B']);
 		$form->addSelect('arg', null, $items);
-		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{local: int|string|null, literal: 'a'|'b'|null, arg: int|string|null}
+		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{local: 'a'|'b'|null, literal: 'a'|'b'|null, arg: 'a'|'b'|null}
 
 		return $form;
 	}

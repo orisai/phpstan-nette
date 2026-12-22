@@ -177,35 +177,49 @@ final class InferenceClassTagOverrideRuleTest extends InferenceRuleTest
 
 	public function testChoice(): void
 	{
-		$this->analyse(self::files(['Chooses', 'ChoosesInt', 'ChoosesMulti', 'ChoosesFloat']), [
-			self::error(
-				'choice multi int|string',
-				'ChoosesMulti',
-				'choice single int|string',
-				'Chooses',
-				'it must stay single',
-				8,
-				self::Tip . 'must keep single or multi; may narrow the key type.',
+		$this->analyse(
+			self::files(
+				['Chooses', 'ChoosesInt', 'ChoosesMulti', 'ChoosesFloat', 'ChoosesBounded', 'ChoosesWithinBound', 'ChoosesOutsideBound'],
 			),
-			self::error(
-				'choice single float|int',
-				'ChoosesFloat',
-				'choice single int|string',
-				'Chooses',
-				'it takes keys float|int, where a caller holding the class reads int|string',
-				9,
-				self::Tip . 'must keep single or multi; may narrow the key type.',
-			),
-			self::error(
-				'choice-open int',
-				'ChoosesFloat',
-				'choice-open string',
-				'Chooses',
-				'it reads int, where a caller holding the class reads string',
-				9,
-				self::Tip . 'may narrow the type of the free input.',
-			),
-		]);
+			[
+				self::error(
+					'choice multi int|string',
+					'ChoosesMulti',
+					'choice single int|string',
+					'Chooses',
+					'it must stay single',
+					8,
+					self::Tip . 'must keep single or multi; may narrow the key type.',
+				),
+				self::error(
+					'choice single float|int',
+					'ChoosesFloat',
+					'choice single int|string',
+					'Chooses',
+					'it takes keys float|int, where a caller holding the class reads int|string',
+					9,
+					self::Tip . 'must keep single or multi; may narrow the key type.',
+				),
+				self::error(
+					'choice-open int',
+					'ChoosesFloat',
+					'choice-open string',
+					'Chooses',
+					'it reads int, where a caller holding the class reads string',
+					9,
+					self::Tip . 'may narrow the type of the free input, or specialise it within its bound.',
+				),
+				self::error(
+					'choice-open bool',
+					'ChoosesOutsideBound',
+					'choice-open string of float|string',
+					'ChoosesBounded',
+					'it reads bool, outside the bound float|string',
+					8,
+					self::Tip . 'may narrow the type of the free input, or specialise it within its bound.',
+				),
+			],
+		);
 	}
 
 	public function testReplicatorAndWizard(): void

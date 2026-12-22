@@ -133,6 +133,7 @@ services:
 			guard: @orisai.nette.configurationGuard
 			enabled: @orisai.nette.configuration::get(forms.enabled)
 			model: @containerModel
+			catalog: @formControlValueTypeReader
 		tags:
 			- phpstan.rules.rule
 
@@ -170,6 +171,15 @@ services:
 			parser: @orisai.trace.sharedRichParser
 		tags:
 			- phpstan.collector
+
+	-
+		class: OriPhpstan\Nette\Forms\Rule\ChoiceItemsRule
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			enabled: @orisai.nette.configuration::get(forms.enabled)
+			catalog: @formControlValueTypeReader
+		tags:
+			- phpstan.rules.rule
 
 	-
 		class: OriPhpstan\Nette\Forms\Rule\ChoicePartKeyRule

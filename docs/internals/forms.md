@@ -981,6 +981,12 @@ Both are read as source text: reflection only locates the vendor file, since wit
 answers the stub's own docblock and the check could never fail. A vendor factory the catalog does not list is not
 reported: that is a feature request, and the control degrades meanwhile.
 
+**The keys of a choice control** have one source, the choice tag: `readTypeForClass()` answers a class with a choice
+model by `ChoiceModel::getReadType()`, and a read type the class writes itself is only compared with it
+(`FormTypeTagRule`, `choiceTypeContradiction`; `null` is ignored for an open single choice). The items narrow the keys:
+literal ones by `ChoiceItemKeyResolver`, others by the key type of their PHPStan type (`FieldRecord` keeps it beside the
+expression, `ChoiceKeys::ofItems()`) met with the tag's; items foreign to the tag leave the tag's keys.
+
 **Stubs** (`stubs/forms-control-value-types.stub`):
 
 - `ChoiceControl` and `MultiChoiceControl` are redeclared only to carry
@@ -1112,8 +1118,10 @@ guards it. Findings depending only on the context (a rule callback, `onError`, `
   the class states what `setValue()` keeps, so the read-back check does not apply; a choice control keeps the item
   check, which Nette makes whatever type the class accepts. The modifiers still follow the kind (`setNullable()` of a
   text control, `checkDefaultValue(false)` of a choice);
-- the choice check follows the items the analysis knows: items not all constant (`['a' => 'A'] + $dynamic`) are not
-  checked; `checkDefaultValue(false)`, on all or some paths, turns the check off as Nette does;
+- the choice check follows the items the analysis knows; whatever they are, a value that no key of the class's
+  `@orisai-nette-form-choice` (or free input of `choice-open`) can be is reported too, certain where no value of the
+  type can be one, of a list where an element certainly present cannot. A decimal string is an `int` key, as in PHP's
+  arrays. `checkDefaultValue(false)`, on all or some paths, turns the check off as Nette does;
 - `setDefaults()`/`setValues()` are checked by PHPStan's type of the argument wherever called, as if the parameter
   were a closed array shape of the form's fields, every key optional and typed by what its control accepts: an array
   shape key by key (an optional key, or one only some union members have, the "possibly" variant); an object by the
@@ -1123,6 +1131,9 @@ guards it. Findings depending only on the context (a rule callback, `onError`, `
   tip spelling the shape, because a form extended in a vendor and a project easily gains fields they would not fit. A
   known key naming no control, container, replicator or button of a closed shape is `writeUnknownKey` (a typo; Nette
   ignores it); on an open shape it is not reported.
+- `ChoiceItemsRule` reports items whose keys the choice tag does not take, where they are given to nette/forms'
+  own `setItems()` or constructor (an override's arguments are its own): certain for a key the items certainly have,
+  possible for a key type that is wider. Items of unknown keys (`array<mixed>`) are not reported;
 - `ChoicePartKeyRule` reports `getControlPart()`/`getLabelPart()` of a key the choice control has no item of
   (`unknownChoiceItem`).
 - Writing a known field of a values crate is not type-checked: the crate is a PHPStan object shape, whose properties
@@ -1866,8 +1877,6 @@ Accepted on purpose; open work is in [follow-ups.md](follow-ups.md).
 - **`eval()` / `extract()`** in a builder: the body cannot be read and the shape opens.
 - **A method of an anonymous class** the builder creates is not followed: what it adds to the form it was handed opens
   the shape (`unfollowed_call`). Its own `$this->form` is never the builder's (`TraceOpensWhatItDoesNotFollow`).
-- **Choice items held in a local** (`$items = ['a' => 'A']; …->setItems($items)`, or the items argument of
-  `addSelect()`) are not read: the keys stay `int|string`; a literal array is read (`TraceOpensWhatItDoesNotFollow`).
 - **An undetected registration in a package closes**, and so does a vendor trait composed into a project class (its
   method is reached through a class inside the analysed paths and is never body-read): the argument-0 convention
   stands.

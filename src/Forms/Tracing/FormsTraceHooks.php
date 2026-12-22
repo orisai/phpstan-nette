@@ -17,6 +17,7 @@ use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Forms\Cache\ExpressionDependencies;
 use OriPhpstan\Nette\Forms\Catalog\BuiltInModifiers;
+use OriPhpstan\Nette\Forms\Catalog\ChoiceKeys;
 use OriPhpstan\Nette\Forms\Catalog\ComponentClassName;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\NetteTracing\ComponentTree\ComponentTree;
@@ -397,6 +398,20 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 		}
 
 		return $type instanceof MixedType ? null : $type;
+	}
+
+	/**
+	 * The keys of items the trace does not read as a literal, by their type.
+	 */
+	private function itemKeys(Expr $items, bool $useKeys, Frame $frame): ?Type
+	{
+		if ($items instanceof Array_ || $items instanceof ClassConstFetch) {
+			return null;
+		}
+
+		$type = $this->written($items, $frame);
+
+		return $type === null ? null : ChoiceKeys::ofItems($type, $useKeys);
 	}
 
 	/**
@@ -1197,7 +1212,12 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 			))
 				? ($call->getArgs()[2]->value ?? null)
 				: null;
-			$record = FieldRecord::created($factory, $items, $frame->getLexicalClass()->getName());
+			$record = FieldRecord::created(
+				$factory,
+				$items,
+				$frame->getLexicalClass()->getName(),
+				$items === null ? null : $this->itemKeys($items, true, $frame),
+			);
 			$omitted = $reflection !== null && $reflection->is(Button::class)
 				? self::buttonOmitsItself()
 				: $reflection !== null && $reflection->is(CsrfProtection::class);
@@ -1346,10 +1366,13 @@ final class FormsTraceHooks implements TraceHooks, BudgetListener, TerminatingOp
 					$lexical = HierarchyOverrides::lateStatic($this->overrides, $frame, $first->name->toString());
 				}
 
+				$byKeys = !isset($args[1]) || ($useKeys !== null && !$useKeys->isFalse()->yes());
+
 				return $record->withItems(
 					$lexical === null ? null : $first,
-					!isset($args[1]) || ($useKeys !== null && !$useKeys->isFalse()->yes()),
+					$byKeys,
 					$lexical === null ? '' : $lexical->getName(),
+					$first === null || $lexical === null ? null : $this->itemKeys($first, $byKeys, $frame),
 				);
 			case 'checkdefaultvalue':
 				return $record->withUnchecked($this->switched($first, $frame, $exact, true));

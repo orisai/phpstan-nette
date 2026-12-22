@@ -119,28 +119,28 @@ final class ChoiceItems
 		$items = $this->dynamic;
 		$form = new AppForm();
 		$form->addSelect('s', 'l', $items);
-		assertType('int|string|null', $form['s']->getValue());
+		assertType('string|null', $form['s']->getValue());
 	}
 
 	public function ci_select_dynamic_property(): void
 	{
 		$form = new AppForm();
 		$form->addSelect('s', 'l', $this->dynamic);
-		assertType('int|string|null', $form['s']->getValue());
+		assertType('string|null', $form['s']->getValue());
 	}
 
 	public function ci_select_dynamic_array_combine(): void
 	{
 		$form = new AppForm();
 		$form->addSelect('s', 'l', array_combine(['a'], ['A']));
-		assertType('int|string|null', $form['s']->getValue());
+		assertType("'a'|null", $form['s']->getValue());
 	}
 
 	public function ci_select_setitems_dynamic(): void
 	{
 		$form = new AppForm();
 		$form->addSelect('s')->setItems($this->dynamic);
-		assertType('int|string|null', $form['s']->getValue());
+		assertType('string|null', $form['s']->getValue());
 	}
 
 	public function ci_select_check_default_value_false(): void
@@ -171,11 +171,11 @@ final class ChoiceItems
 		assertType("'b'|'c'|null", $form['s']->getValue());
 	}
 
-	public function ci_select_double_setitems_dynamic_last_widens(): void
+	public function ci_select_double_setitems_dynamic_last_wins(): void
 	{
 		$form = new AppForm();
 		$form->addSelect('s')->setItems(['a' => 'A'])->setItems($this->dynamic);
-		assertType('int|string|null', $form['s']->getValue());
+		assertType('string|null', $form['s']->getValue());
 	}
 
 	public function ci_select_empty_items_widens(): void

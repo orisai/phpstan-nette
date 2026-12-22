@@ -6,6 +6,7 @@ use Nette\Forms\Controls\UploadControl;
 use Nette\Http\FileUpload;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Forms\Catalog\ChoiceItemKeyResolver;
+use OriPhpstan\Nette\Forms\Catalog\ChoiceKeys;
 use OriPhpstan\Nette\Forms\Catalog\ControlAcceptedTypeResolver;
 use OriPhpstan\Nette\Forms\Catalog\ControlValueResolution;
 use OriPhpstan\Nette\Forms\Catalog\NetteEffectiveControlValueTypeResolver;
@@ -350,32 +351,25 @@ final class FieldValues
 			return $resolution;
 		}
 
-		$keys = null;
-		foreach ($record->getItems() as [$items, $useKeys, $lexical]) {
+		$keys = [];
+		foreach ($record->getItems() as [$items, $useKeys, $lexical, $typed]) {
 			$known = $this->items->resolveKeyUnion(
 				$items,
 				$useKeys,
 				$lexical !== '' && $this->reflectionProvider->hasClass($lexical)
 					? $this->reflectionProvider->getClass($lexical)
 					: null,
-			);
+			) ?? ($typed === null ? null : ChoiceKeys::within($typed, $model->getKeyDomain()));
 			if ($known === null) {
-				$keys = null;
+				$keys = [];
 
 				break;
 			}
 
-			$keys = $keys === null ? $known : TypeCombinator::union($keys, $known);
+			$keys[] = $known;
 		}
 
-		$extra = $model->getExtra();
-		$known = $keys ?? $model->getKeyDomain();
-		$element = $extra !== null ? TypeCombinator::union($known, $extra) : $known;
-		$valueType = $model->isMulti()
-			? TypeCombinator::intersect(new ArrayType(new IntegerType(), $element), new AccessoryArrayListType())
-			: ($extra !== null ? $element : TypeCombinator::union($element, new NullType()));
-
-		return $resolution->withValueType($valueType);
+		return $resolution->withValueType($model->getReadType($keys === [] ? null : TypeCombinator::union(...$keys)));
 	}
 
 	private function cast(ControlValueResolution $resolution, RuleCastType $cast): ControlValueResolution

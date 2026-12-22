@@ -29,6 +29,7 @@ use PHPStan\Type\MixedType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StaticType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 use PHPStan\Type\VerbosityLevel;
 use function array_values;
 use function count;
@@ -283,8 +284,16 @@ final class ControlAnnotationValueTypeReader
 		return $this->catalogMethodDocComment(FormValueTypeCatalog::class, $methodName);
 	}
 
+	/**
+	 * What the control class reads; of a choice class by its choice tags, which carry the keys.
+	 */
 	public function readTypeForClass(string $className): ?Type
 	{
+		$choice = $this->choiceModelForClass($className);
+		if ($choice !== null) {
+			return $choice->getReadType();
+		}
+
 		$value = $this->classTagValue($this->classTags()['read'], $className);
 
 		return $value instanceof TypeTagValue ? $value->getType() : null;
@@ -321,8 +330,34 @@ final class ControlAnnotationValueTypeReader
 		return new ChoiceModel(
 			$arity === 'multi',
 			$this->typeStringResolver->resolve($keyDomain),
-			$open instanceof TextValue ? $this->typeStringResolver->resolve($open->getText()) : null,
+			$open instanceof TypeTagValue ? $open->getType() : null,
 		);
+	}
+
+	/**
+	 * The read type a choice class writes itself where its choice tags read another one.
+	 *
+	 * @return array{Type, Type}|null the written one and the one the choice tags read
+	 */
+	public function choiceContradiction(ClassReflection $class): ?array
+	{
+		$own = $this->resolveClassTag($this->classTags()['read'], $class)->getOwn();
+		$model = $this->choiceModelForClass($class->getName());
+		$value = $own === null ? null : $own->getValue();
+		if (!$value instanceof TypeTagValue || $model === null) {
+			return null;
+		}
+
+		$written = $value->getType();
+		$read = $model->getReadType();
+		// Whether an open control reads null is its own.
+		$compared = $model->isOpen() && !$model->isMulti() ? TypeCombinator::removeNull($written) : $written;
+
+		return $compared->isSuperTypeOf($read)->yes() && $read->isSuperTypeOf(
+			$compared,
+		)->yes()
+			? null
+			: [$written, $read];
 	}
 
 	/**

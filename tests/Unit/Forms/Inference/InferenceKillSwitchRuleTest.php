@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
+use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\ComponentShapeDescriber;
 use OriPhpstan\Nette\Forms\Rule\ComponentShapeDumpRule;
@@ -45,6 +46,7 @@ final class InferenceKillSwitchRuleTest extends RuleTestCase
 			self::getContainer()->getByType(TypeStringResolver::class),
 			self::createReflectionProvider(),
 			self::getContainer()->getByType(ContainerModel::class),
+			self::getContainer()->getByType(ControlAnnotationValueTypeReader::class),
 		);
 		$this->analyse([__DIR__ . '/Fixtures/Rule/Write.php'], []);
 	}

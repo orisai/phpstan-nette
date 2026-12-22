@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
 use Nette\Forms\Controls\Button;
+use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormWriteAccessRule;
 use PHPStan\PhpDoc\TypeStringResolver;
@@ -27,6 +28,8 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 
 	private const CHOICE_TIP = 'Nette checks a written choice against the items unless checkDefaultValue(false) is called.';
 
+	private const KEYS_TIP = 'The keys are those of @orisai-nette-form-choice. ' . self::CHOICE_TIP;
+
 	private const BUTTON_TIP = 'Nette keeps a value written into a button as it is until a submission replaces it, so getValue() returns it instead of a string or null.';
 
 	private const READ_BACK_TIP = 'Nette keeps a value written into a text control as it is until a submission replaces it, so getValue() returns it instead of a string. Write a string.';
@@ -40,7 +43,52 @@ final class InferenceWriteRuleTest extends InferenceRuleTest
 			self::getContainer()->getByType(TypeStringResolver::class),
 			self::createReflectionProvider(),
 			self::getContainer()->getByType(ContainerModel::class),
+			self::getContainer()->getByType(ControlAnnotationValueTypeReader::class),
 		);
+	}
+
+	public function testAValueNoKeyOfTheChoiceTagIsReportedWhateverTheItems(): void
+	{
+		$this->analyse([__DIR__ . '/Fixtures/Rule/ChoiceKeys/ChoiceWrites.php'], [
+			[self::choice(
+				'int',
+				'IntSelect',
+				"takes keys int, 'zz' is none of them, setDefaultValue() throws.",
+			), 29, self::KEYS_TIP],
+			[self::choice(
+				'int',
+				'IntSelect',
+				'takes keys int, string may be none of them, setDefaultValue() may throw.',
+			), 30, self::KEYS_TIP],
+			[self::choice(
+				'country',
+				'CountrySelect',
+				"takes keys 'cz'|'pl'|'sk', int is none of them, setValue() throws.",
+			), 35, self::KEYS_TIP],
+			[self::choice('country', 'CountrySelect', "has no item 'de', setValue() may throw."), 36, self::CHOICE_TIP],
+			[self::choice('country', 'CountrySelect', "has no item 'de', setValue() throws."), 37, self::CHOICE_TIP],
+			[self::choice(
+				'multi',
+				'IntMultiSelect',
+				"takes keys int, 'zz' is none of them, setValue() throws.",
+			), 44, self::KEYS_TIP],
+			[self::choice(
+				'multi',
+				'IntMultiSelect',
+				'takes keys int, int|string may be none of them, setValue() may throw.',
+			), 45, self::KEYS_TIP],
+			[self::choice(
+				'int',
+				'IntSelect',
+				"takes keys int, 'zz' is none of them, setDefaults() throws.",
+			), 48, self::KEYS_TIP],
+		]);
+	}
+
+	private static function choice(string $field, string $class, string $message): string
+	{
+		return "Form field '" . $field . "' (Tests\\OriPhpstan\\Nette\\Unit\\Forms\\Inference\\Fixtures\\Rule\\ChoiceKeys\\"
+			. $class . ') ' . $message;
 	}
 
 	public function testWrite(): void

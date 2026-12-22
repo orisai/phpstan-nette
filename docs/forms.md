@@ -73,7 +73,8 @@ $values[$name];                    // mixed, also on an ArrayHash
 | Path with an empty segment (`$form['a--b']`) | `orisai.nette.component.shapeInvalidComponentName` | Nette throws |
 | Invalid name (`addText('first-name')`) | `orisai.nette.forms.invalidComponentName` | Nette throws |
 | `isset()`, `offsetExists()` or `??` on a component that always or never exists | `orisai.nette.component.constantExistenceCheck` | drop the check or its dead branch; silent where the component may exist or code of the file may remove it before |
-| Incompatible value written by `setValue()`, `setDefaults()`, `setValues()`, … | `orisai.nette.forms.writeType`, `orisai.nette.forms.possiblyWriteType` | Nette throws; also a choice key without an item |
+| Incompatible value written by `setValue()`, `setDefaults()`, `setValues()`, … | `orisai.nette.forms.writeType`, `orisai.nette.forms.possiblyWriteType` | Nette throws; also a choice key without an item, or that no key of the control's `@orisai-nette-form-choice` can be |
+| Items whose keys the control's `@orisai-nette-form-choice` does not take, given to `setItems()` or the constructor | `orisai.nette.forms.choiceItemType`, `orisai.nette.forms.possiblyChoiceItemType` | change the items, or declare their keys in the tag |
 | Values of unknown structure written by `setDefaults()`/`setValues()` | `orisai.nette.forms.writeUnknownValues` | the tip shows the shape |
 | Written key naming no control | `orisai.nette.forms.writeUnknownKey` | Nette ignores it; fully known shapes only |
 | Written value a text control or a button reads back wider than its read type | `orisai.nette.forms.writeWiderThanRead`, `orisai.nette.forms.possiblyWriteWiderThanRead` | an `int` default of `addText()`: write a string |
@@ -92,7 +93,8 @@ $values[$name];                    // mixed, also on an ArrayHash
 | `@orisai-nette-form-adds` on a static method | `orisai.nette.forms.staticMethod` | |
 | A tag of an override or a subclass incompatible with the tag of what it overrides or extends | `orisai.nette.forms.incompatibleTagOverride` | a caller holding the parent relies on the parent's tag |
 | An override or a subclass without the tag inheriting tags that disagree | `orisai.nette.forms.conflictingInheritedTags` | declare one compatible with each |
-| `@orisai-nette-form-adds` that does not parse, a bound (`of`) of a read or write type that is missing, names an unknown class or does not contain the type | `orisai.nette.forms.malformed` | |
+| `@orisai-nette-form-read-type` of a choice control that differs from what its choice tags read | `orisai.nette.forms.choiceTypeContradiction` | declare the keys in `@orisai-nette-form-choice` |
+| `@orisai-nette-form-adds` that does not parse, a bound (`of`) of a read, write or `choice-open` type that is missing, names an unknown class or does not contain the type | `orisai.nette.forms.malformed` | |
 | `@orisai-nette-form-adds` naming no parameter / a parameter twice | `orisai.nette.forms.unknownParameter`, `orisai.nette.forms.duplicateParameter` | |
 | `@orisai-nette-form-adds` class that does not exist / is no component | `orisai.nette.forms.unknownControlClass`, `orisai.nette.forms.invalidControlClass` | write it fully qualified |
 | `@orisai-nette-form-adds` without a class and a usable return type / contradicting it | `orisai.nette.forms.missingControlClass`, `orisai.nette.forms.returnTypeContradiction` | |
@@ -110,7 +112,7 @@ are fully qualified (`use` statements do not apply).
 | `@orisai-nette-form-modifier nullable\|required` | control method | makes the value nullable or required, like `setNullable()` |
 | `@orisai-nette-form-read-by-arg <key>=<type>; *=<type>` | control method | the argument selects the read type; a key may be a class constant, `*` the fallback |
 | `@orisai-nette-form-rule-cast <rule> <readType> <writeSpec>` | catalog method | the cast a validation rule applies, as `Form::Integer` makes an `int` |
-| `@orisai-nette-form-choice single\|multi <keyType>`, `@orisai-nette-form-choice-open <extraType>` | control class | a choice control; `setItems()` narrows to the keys, `-open` adds a type for free input |
+| `@orisai-nette-form-choice single\|multi <keyType>`, `@orisai-nette-form-choice-open <extraType> [of <bound>]` | control class | a choice control and its keys, which are also its read type; the items given narrow them, `-open` adds a type for free input |
 | `@orisai-nette-form-replicator <factoryArgument> [ContainerClass]` | container class, `add*` method | a replicator; the 0-based position of the row factory in the `add*` method; the method's body is not followed |
 | `@orisai-nette-form-disabler` | container method | disables every control: they are omitted from `getValues()` |
 | `@orisai-nette-form-adds $name [ControlClass]` | method of a `Nette\Forms\Container` subclass or an interface | a generic `add*` helper registering a component under the parameter; repeatable; without a class the return type |
@@ -154,7 +156,7 @@ class and the interfaces; a subclass's own tag is in effect and must keep every 
 | `read-type` | reads a type within the parent's, or within its bound |
 | `write-type` | accepts at least the parent's type, or a type within its bound; a narrower one needs a `read-type` of its own |
 | `choice` | keeps `single` or `multi`, takes keys within the parent's |
-| `choice-open` | reads free input within the parent's type |
+| `choice-open` | reads free input within the parent's type, or within its bound |
 | `replicator` | keeps the factory argument, names the class or a subclass |
 | `wizard` | keeps the step prefix |
 
@@ -169,6 +171,15 @@ final class IntInput extends TextInput // right: TextInput reads string of mixed
 
 /** @orisai-nette-form-read-type int */
 final class IntCheckbox extends Checkbox // reported: Checkbox reads bool, without a bound
+{
+}
+```
+
+The keys of a choice control are declared by `choice`; a `read-type` is not needed:
+
+```php
+/** @orisai-nette-form-choice single 'cz'|'pl'|'sk' */
+final class CountrySelect extends SelectBox // reads 'cz'|'pl'|'sk'|null
 {
 }
 ```

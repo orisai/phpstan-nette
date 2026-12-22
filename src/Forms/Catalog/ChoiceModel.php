@@ -2,7 +2,12 @@
 
 namespace OriPhpstan\Nette\Forms\Catalog;
 
+use PHPStan\Type\Accessory\AccessoryArrayListType;
+use PHPStan\Type\ArrayType;
+use PHPStan\Type\IntegerType;
+use PHPStan\Type\NullType;
 use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
 
 final class ChoiceModel
 {
@@ -28,6 +33,31 @@ final class ChoiceModel
 	public function getKeyDomain(): Type
 	{
 		return $this->keyDomain;
+	}
+
+	/**
+	 * The keys, and the free input of an open control.
+	 */
+	public function getElementType(?Type $keys = null): Type
+	{
+		$keys ??= $this->keyDomain;
+
+		return $this->extra === null ? $keys : TypeCombinator::union($keys, $this->extra);
+	}
+
+	/**
+	 * What getValue() reads.
+	 *
+	 * @param Type|null $keys the keys of the items, null where they are not known
+	 */
+	public function getReadType(?Type $keys = null): Type
+	{
+		$element = $this->getElementType($keys);
+		if ($this->multi) {
+			return TypeCombinator::intersect(new ArrayType(new IntegerType(), $element), new AccessoryArrayListType());
+		}
+
+		return $this->extra === null ? TypeCombinator::union($element, new NullType()) : $element;
 	}
 
 	public function isOpen(): bool

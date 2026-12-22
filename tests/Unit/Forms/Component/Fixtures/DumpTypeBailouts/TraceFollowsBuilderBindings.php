@@ -108,7 +108,7 @@ final class TraceFollowsBuilderBindings extends Control
 		return $form;
 	}
 
-	/** A control assigned by offset or addComponent() is of its class; items held in a local are not read. */
+	/** A control assigned by offset or addComponent() is of its class; items held in a local are read by their type. */
 	protected function createComponentInputs(): Form
 	{
 		$form = new Form();
@@ -118,8 +118,8 @@ final class TraceFollowsBuilderBindings extends Control
 		$form->addComponent($other, 'y');
 		$items = ['a' => 'A', 'b' => 'B'];
 		$form->addSelect('s')->setItems($items);
-		dumpType($form); // => Nette\Application\UI\Form{x: int|string|null, y: string+validated(string), s: int|string|null}
-		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{x: int|string|null, y: string, s: int|string|null}
+		dumpType($form); // => Nette\Application\UI\Form{x: int|string|null, y: string+validated(string), s: 'a'|'b'|null}
+		dumpType($form->getValues()); // => Nette\Utils\ArrayHash{x: int|string|null, y: string, s: 'a'|'b'|null}
 
 		return $form;
 	}

@@ -60,7 +60,7 @@ final class FieldRecord
 
 	private bool $filteredUnknown = false;
 
-	/** @var array<int, array{Expr, bool, string}> */
+	/** @var array<string, array{Expr, bool, string, Type|null}> */
 	private array $items = [];
 
 	private bool $itemsUnknown = false;
@@ -110,7 +110,10 @@ final class FieldRecord
 
 	private bool $renderersUnknown = false;
 
-	public static function created(?string $factory, ?Expr $items, string $lexicalClass): self
+	/**
+	 * @param Type|null $itemKeys the keys of the items by their type, null where it does not tell
+	 */
+	public static function created(?string $factory, ?Expr $items, string $lexicalClass, ?Type $itemKeys = null): self
 	{
 		$record = new self();
 		if ($factory !== null) {
@@ -118,7 +121,7 @@ final class FieldRecord
 		}
 
 		if ($items !== null) {
-			$record->items[spl_object_id($items)] = [$items, true, $lexicalClass];
+			$record->items[self::itemsKey($items, $itemKeys)] = [$items, true, $lexicalClass, $itemKeys];
 		}
 
 		return $record;
@@ -269,20 +272,31 @@ final class FieldRecord
 		return $this->writtenUnknown;
 	}
 
-	public function withItems(?Expr $items, bool $useKeys, string $lexicalClass): self
+	/**
+	 * @param Type|null $itemKeys the keys of the items by their type, null where it does not tell
+	 */
+	public function withItems(?Expr $items, bool $useKeys, string $lexicalClass, ?Type $itemKeys): self
 	{
 		$copy = clone $this;
 		if ($items === null) {
 			$copy->itemsUnknown = true;
 		} else {
-			$copy->items = [spl_object_id($items) => [$items, $useKeys, $lexicalClass]];
+			$copy->items = [self::itemsKey($items, $itemKeys) => [$items, $useKeys, $lexicalClass, $itemKeys]];
 		}
 
 		return $copy;
 	}
 
 	/**
-	 * @return list<array{Expr, bool, string}>
+	 * Items written once are typed differently where their code runs more than once.
+	 */
+	private static function itemsKey(Expr $items, ?Type $keys): string
+	{
+		return spl_object_id($items) . '|' . ($keys === null ? '' : $keys->describe(VerbosityLevel::cache()));
+	}
+
+	/**
+	 * @return list<array{Expr, bool, string, Type|null}>
 	 */
 	public function getItems(): array
 	{

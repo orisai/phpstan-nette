@@ -8,7 +8,9 @@ use Nette\Utils\ArrayHash;
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Analyzer\WrittenValues;
+use OriPhpstan\Nette\Forms\Catalog\ChoiceKeys;
 use OriPhpstan\Nette\Forms\Catalog\ControlAcceptedTypeResolver;
+use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Shape\FormShape;
 use OriPhpstan\Nette\Forms\Type\FormControlType;
@@ -28,6 +30,7 @@ use PHPStan\Type\Constant\ConstantArrayTypeBuilder;
 use PHPStan\Type\Constant\ConstantStringType;
 use PHPStan\Type\FloatType;
 use PHPStan\Type\IntegerType;
+use PHPStan\Type\MixedType;
 use PHPStan\Type\NeverType;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\StringType;
@@ -86,17 +89,21 @@ final class FormWriteAccessRule implements Rule
 
 	private ContainerModel $model;
 
+	private ControlAnnotationValueTypeReader $catalog;
+
 	public function __construct(
 		ConfigurationGuard $guard,
 		bool $enabled,
 		TypeStringResolver $typeStringResolver,
 		ReflectionProvider $reflectionProvider,
-		ContainerModel $model
+		ContainerModel $model,
+		ControlAnnotationValueTypeReader $catalog
 	)
 	{
 		$guard->validate();
 		$this->enabled = $enabled;
 		$this->model = $model;
+		$this->catalog = $catalog;
 		$this->typeStringResolver = $typeStringResolver;
 		$this->reflectionProvider = $reflectionProvider;
 	}
@@ -256,7 +263,8 @@ final class FormWriteAccessRule implements Rule
 		}
 
 		$kind = ControlAcceptedTypeResolver::kind($spec);
-		if (($kind === 'choice' || $kind === 'multichoice') && $readType !== null) {
+		if ($kind === 'choice' || $kind === 'multichoice') {
+			$readType ??= new MixedType();
 			$keys = $kind === 'choice' ? TypeCombinator::removeNull($readType) : $readType->getIterableValueType();
 			$values = $kind === 'multichoice' && $written->isIterable()->yes()
 				? $written->getIterableValueType()
@@ -271,15 +279,17 @@ final class FormWriteAccessRule implements Rule
 					continue;
 				}
 
+				$certain = !$maybe && $this->noKey($keys, $written, $kind === 'multichoice') !== null;
+
 				return [
 					RuleErrorBuilder::message(sprintf(
 						'%s has no item %s, %s() %s.',
 						$field,
 						$key->describe(VerbosityLevel::value()),
 						$method,
-						$maybe ? 'may throw' : 'throws',
+						$certain ? 'throws' : 'may throw',
 					))
-						->identifier($maybe ? 'orisai.nette.forms.possiblyWriteType' : 'orisai.nette.forms.writeType')
+						->identifier($certain ? 'orisai.nette.forms.writeType' : 'orisai.nette.forms.possiblyWriteType')
 						->tip(
 							'Nette checks a written choice against the items unless checkDefaultValue(false) is called.',
 						)
@@ -288,7 +298,16 @@ final class FormWriteAccessRule implements Rule
 				];
 			}
 
-			return [];
+			return $this->tagErrors(
+				$field,
+				$class,
+				$written,
+				$kind === 'multichoice',
+				TypeCombinator::removeNull($values),
+				$method,
+				$line,
+				$maybe,
+			);
 		}
 
 		$read = self::TEXT_READ_TYPES[$spec] ?? ($spec === self::BUTTON ? [] : null);
@@ -327,6 +346,82 @@ final class FormWriteAccessRule implements Rule
 				->line($line)
 				->build(),
 		];
+	}
+
+	/**
+	 * A value written into a choice control, whatever items it has, that no key of its class's choice tag can be.
+	 *
+	 * @return list<IdentifierRuleError>
+	 */
+	private function tagErrors(
+		string $field,
+		string $class,
+		Type $written,
+		bool $multi,
+		Type $values,
+		string $method,
+		int $line,
+		bool $maybe
+	): array
+	{
+		$choice = $this->catalog->choiceModelForClass($class);
+		if ($choice === null || $values instanceof NeverType || $values instanceof MixedType) {
+			return [];
+		}
+
+		$isKey = ChoiceKeys::isKey($choice->getElementType(), $values);
+		if ($isKey->yes()) {
+			return [];
+		}
+
+		$noKey = $this->noKey($choice->getElementType(), $written, $multi);
+		$certain = $noKey !== null && !$maybe;
+
+		return [
+			RuleErrorBuilder::message(sprintf(
+				'%s takes keys %s, %s %s, %s() %s.',
+				$field,
+				$choice->getElementType()->describe(VerbosityLevel::value()),
+				($noKey ?? $values)->describe(VerbosityLevel::value()),
+				$noKey !== null || $isKey->no() ? 'is none of them' : 'may be none of them',
+				$method,
+				$certain ? 'throws' : 'may throw',
+			))
+				->identifier($certain ? 'orisai.nette.forms.writeType' : 'orisai.nette.forms.possiblyWriteType')
+				->tip(
+					'The keys are those of @orisai-nette-form-choice. Nette checks a written choice against the items unless checkDefaultValue(false) is called.',
+				)
+				->line($line)
+				->build(),
+		];
+	}
+
+	/**
+	 * The written value, or the element of a written list, that is certainly none of the keys.
+	 */
+	private function noKey(Type $keys, Type $written, bool $multi): ?Type
+	{
+		if (!$multi || !$written->isIterable()->yes()) {
+			return !TypeCombinator::containsNull($written) && ChoiceKeys::isKey(
+				$keys,
+				$written,
+			)->no() ? $written : null;
+		}
+
+		$arrays = $written->getConstantArrays();
+		if (count($arrays) !== 1) {
+			$value = $written->getIterableValueType();
+
+			return $written->isIterableAtLeastOnce()->yes() && ChoiceKeys::isKey($keys, $value)->no() ? $value : null;
+		}
+
+		foreach ($arrays[0]->getValueTypes() as $i => $value) {
+			if (!$arrays[0]->isOptionalKey($i) && ChoiceKeys::isKey($keys, $value)->no()) {
+				return $value;
+			}
+		}
+
+		return null;
 	}
 
 	/**

@@ -42,7 +42,7 @@ final class MRequiredMessageCall extends Control
 	public function onSuccess(Form $form): void
 	{
 		$values = $form->values;
-		dumpType($values->display); // => int|non-empty-string
+		dumpType($values->display); // => int
 		dumpType($values->name); // => non-empty-string
 		dumpType($values->rows); // => 0|2|null
 	}

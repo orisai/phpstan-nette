@@ -463,7 +463,12 @@ final class TraceDumpRuleTest extends RuleTestCase
 		$state = new FormsTraceState(
 			ComponentTreeState::empty()->withParent('form')->withOpened('form', 'a reason')->withParent('closed'),
 			[
-				'field' => FieldRecord::created(null, null, self::class)->withWritten(null)->withItems(null, true, ''),
+				'field' => FieldRecord::created(null, null, self::class)->withWritten(null)->withItems(
+					null,
+					true,
+					'',
+					null,
+				),
 				'known' => FieldRecord::created(null, null, self::class),
 			],
 		);

@@ -2,6 +2,7 @@
 
 namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference;
 
+use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
 use OriPhpstan\Nette\Forms\Rule\FormWriteAccessRule;
 use PHPStan\PhpDoc\TypeStringResolver;
@@ -25,6 +26,7 @@ final class InferenceHandedFormWriteRuleTest extends InferenceRuleTest
 			self::getContainer()->getByType(TypeStringResolver::class),
 			self::createReflectionProvider(),
 			self::getContainer()->getByType(ContainerModel::class),
+			self::getContainer()->getByType(ControlAnnotationValueTypeReader::class),
 		);
 	}
 

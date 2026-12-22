@@ -61,6 +61,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `$this` or a child of either holding a form it created, so nothing after it is answered from the trace; the component trace ends its path at a clone of a control it proves holding a form. A control of
   a form, which nette's `Component::__clone()` clones detached, is not reported.
 
+- Forms: the keys of a choice control are those of `@orisai-nette-form-choice`: an own `@orisai-nette-form-read-type`
+  that differs is reported at the class (`orisai.nette.forms.choiceTypeContradiction`), a written value no key can be
+  whatever the items (`orisai.nette.forms.writeType`, `possiblyWriteType`), items with other keys
+  (`orisai.nette.forms.choiceItemType`, `possiblyChoiceItemType`); items that are not a literal narrow the read keys by
+  their type (`array<int, string>` reads `int|null`); `@orisai-nette-form-choice-open` takes a bound (`of`). A union
+  value only partly without an item is `possiblyWriteType`.
 - The values of a form a method builds in a local are validated under an `isValid()`, `isSuccess()` or `!hasErrors()`
   condition, as those of `$this['form']` are; an explicit `validate()` or `fireEvents()` alone validates nothing.
 - A replicator's rows are keyed `int|string`, and an offset or `getComponent()` with any non-constant name of that type
