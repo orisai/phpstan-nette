@@ -50,6 +50,7 @@ table below and in the test.
 | `Component/Model/EventSenders::sites` ×6 | expressions of the class | one call | c |
 | `Component/Tracing/AttachmentTraceHooks::leaf` | statement | trace | a (`$leaves`) |
 | `Component/Tracing/AttachmentTraceHooks::ended`, `mentions` | statement | trace | b: summaries (`$includeReaches`, `$mentions`) |
+| `Component/Tracing/AttachmentTraceHooks::listening` ×3, `detachOf`, `value` | detaching call, the expressions standing for its detach | trace | b: `$detaches` holds the call and the expressions |
 | `Component/Tracing/AttachmentTraceHooks::ended` ×3 | assignment target | one call (`$delivered`) | c |
 | `Component/Tracing/StatementMentions::assignment`, `isConditional` | assignment | trace | b: summaries |
 | `Component/Tree/ComponentReadTypeResolver::getType`, `LatteComponent/RendererReadTypeResolver::getType`, `LatteForms/FormMacroTypeResolver::offsetType`, `Forms/Component/ComponentAccessTypeResolver::getTypeUntracked`, `Forms/Component/FormControlGetValueTypeResolver::getTypeUntracked`, `Forms/Inference/FormAccessExpressionTypeResolver::*` ×7 | expression | one call (a guard set and unset in `finally`) | c |

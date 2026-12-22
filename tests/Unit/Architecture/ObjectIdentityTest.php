@@ -137,9 +137,12 @@ final class ObjectIdentityTest extends BaseTestCase
 			],
 			'Component/Model/EventSenders.php' => ['sites' => 'cccccc'],
 			'Component/Tracing/AttachmentTraceHooks.php' => [
+				'detachOf' => 'b',
 				'ended' => 'bccc',
 				'leaf' => 'a',
+				'listening' => 'bbb',
 				'mentions' => 'b',
+				'value' => 'b',
 			],
 			'Component/Tracing/StatementMentions.php' => [
 				'assignment' => 'b',

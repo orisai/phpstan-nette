@@ -80,7 +80,18 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 		return [
 			'Component/Tracing/AccessorCallVisitor.php' => ['bodies' => self::PER_TRACE],
 			'Component/Tracing/AttachmentTraceHooks.php' => array_fill_keys(
-				['includeReaches', 'mentions', 'leaves', 'verdicts', 'reads', 'clones', 'deferred', 'outcomes'],
+				[
+					'includeReaches',
+					'mentions',
+					'leaves',
+					'verdicts',
+					'reads',
+					'clones',
+					'deferred',
+					'outcomes',
+					'detaches',
+					'detaching',
+				],
 				self::PER_TRACE,
 			),
 			'Component/Tracing/AttachmentTracer.php' => array_fill_keys(
