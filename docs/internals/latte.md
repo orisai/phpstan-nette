@@ -398,8 +398,9 @@ after `...$args` wins and before it loses.
 What an item provides is what its type proves:
 
 - a lone variable: the includer context's type;
-- a lone literal: its kind (`true` is `bool`, `'a'` is `string`), as one template is often included with different
-  literals and a constant type would judge each site's branches as always taken or never;
+- a lone literal: its value (`true`, `'a'`, `1`; `TagArgument::literalType()`), its kind where a PHPDoc type does not
+  spell it (a float, a string with a quote, a backslash, a line break or `*/`, an integer in another notation); the
+  union of the sites joins them (`true` and `false` give `bool`);
 - an expression reading nothing but literals and the context's variables: the type PHP evaluates it to
   (`ArgTyper::evaluated()`) — an array literal with constant string keys a sealed shape (values typed as written
   arguments are, a repeated key taking the last value), a string literal that string, an assignment its value, a
@@ -1311,9 +1312,8 @@ include sites, not rendered by a renderer.
 - `DiscoveryStore::recordsForTemplate()` leaves binding records out — the class is no renderer of the template for
   pairing, factory variables or forms; `bindingsForTemplate()` gives them to the edge index, the neighbourhood digest
   and the reference classes.
-- A literal a site passes is typed by its kind, as a written argument is. Both filter sites give `$outer` as `bool`:
-  which of them renders a filter depends on the grid's configuration, and a template handed to a filter is written for
-  both.
+- A literal a site passes is typed by its value, as a written argument is (`sites()` lists them per site). The two
+  filter sites pass `$outer` as `true` and `false`, so a template handed to a filter gets `bool`.
 - `TemplateEdgeIndex` reads each vendor template as an outside template and adds an incoming edge per dynamic include
   whose raw target matches, carrying the provided variables (`IncludeTarget::getProvided()`, which `ArgTyper` returns
   as is). Such an edge keeps the template live for the orphan check. A vendor template outside the project root gives
@@ -2412,8 +2412,6 @@ properties*); otherwise the gap stays.
 
 ### Cross-file model
 
-- **Include-site literal arguments widen to their general kind** in the declaration-derived pathway (`x: 'abc'` types
-  as `string`); the narrowing store carries precise literals where captures exist.
 - **A same-file, param-less block's body `{varType}` gets no missing-variable checking.** Such a block is reachable
   through Latte's universal `get_defined_vars()` + `extract($ʟ_args)` prolog — ambient loop or conditional locals the
   includer never declares (a `{define item}` included inside `{foreach $items as $c}` reads `$c`), which the static

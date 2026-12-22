@@ -94,6 +94,9 @@ Latte 3.1 needs both ≥ 3.2.7 (`LatteConfigurationCheck`). The Latte 3 floors 3
 added `Latte\Feature` and `Engine::$features`, which the compile, the harvest and `Latte3EngineReader` use
 unconditionally (`ShapeFamily::supports()`).
 
+nette/component-model 4.0.0 and shipmonk/dead-code-detector 1.0 – 1.4.1 are refused: those lines are supported from
+the first release checked against the library (4.0.1, 1.4.2), and the releases below it never were.
+
 ## The checks
 
 The tests read the table above with a regular expression (`Toolkit\SupportedVersionsTable`); there is no second list.
@@ -547,6 +550,8 @@ with their package.
 - 6 names its classes under `Ublaboo\DataGrid\` (`DataGrid`), 7 under `Contributte\Datagrid\` (`Datagrid`): the model
   is the installed major's (`DatagridModel::installed()`); the calls, the include sites and what they pass are the same
   on both (`DatagridModelParityTest`).
+- 6 is checked with Latte 2 only (the `latte2`, `lowest` and `php74` profiles); with Latte 3 it is supported without a
+  check.
 - 7.3: the column and action sites pass their arguments as one expanded array
   (`(expand) ['row' => $row, 'item' => $item, ...$column->getTemplateVariables()]`) instead of named arguments around an
   expand, in the same order.

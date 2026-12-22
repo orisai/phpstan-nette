@@ -20,6 +20,12 @@ resolved is not reported.
   target declares (`{include block from 'file'}` against the file and the block). An unpacked argument (`...$args`)
   provides the keys its array shape proves, a key expression the constant string its type proves; arguments whose
   names their types do not prove make a declared variable possibly missing.
+- A template included from several places is checked once, with what all the places pass together: a variable is the
+  union of the passed types, literals included (one place passing `true` and another `false` give `bool`, a single
+  place passing `true` gives `true`). A variable one place does not pass is possibly undefined in the template and
+  reported at that place, unless the template checks it with `{ifset}`, `isset()` or `??`. To write a partial for any
+  value, declare what it expects (`{varType bool $primary}`, `{parameters}`): the template then uses the declared type
+  and only the include is checked against it.
 - Filters and functions are checked against their real signatures: [your engine](#filters-functions-and-tags),
   [render-time registrations](#render-time-filters-and-functions), [template customs](#template-customs).
 - The template factory's variables (`$control`, `$presenter`, `$user`, `$baseUrl`, `$basePath`, `$flashes`) are
@@ -237,8 +243,8 @@ reported.
 A template handed to the grid by its path is checked as the grid's templates include it, with nothing to configure:
 
 - `Column::setTemplate($file, $variables)` on a column or an action gets `$row`, `$item` and the variables;
-  `Filter::setTemplate()` gets `$filter`, `$input` and `$outer` (a `bool`, as the grid renders the filter outside or
-  inside its header); `setItemsDetail($file)` and `ItemDetail::setTemplate()`
+  `Filter::setTemplate()` gets `$filter`, `$input` and `$outer` (`true` outside the grid's header, `false` inside,
+  so `bool` together); `setItemsDetail($file)` and `ItemDetail::setTemplate()`
   get `$item`, `$_form`, possibly `$items_detail_form`, and the variables of `setTemplateParameters()` chained on the
   returned object.
 - Every other variable is possibly defined: the grid's own template passes them, which is not modelled.
@@ -421,7 +427,7 @@ Open at the call:
 | Included block in no reachable template / possibly in a template outside the analysis | `orisai.nette.latte.unknownBlock`, `orisai.nette.latte.possiblyUnknownBlock` | |
 | Include cycle | `orisai.nette.latte.includeCycle` | |
 | Include passing a type the target does not accept | `orisai.nette.latte.includeTypeMismatch` | |
-| Include missing a declared variable / on some paths | `orisai.nette.latte.includeMissingVariable`, `orisai.nette.latte.includePossiblyMissingVariable` | `includeIsolation` widens it |
+| Include missing a declared variable, or one the template reads without a check / on some paths | `orisai.nette.latte.includeMissingVariable`, `orisai.nette.latte.includePossiblyMissingVariable` | `includeIsolation` widens it |
 | `{varType}` repeating / narrowing / contradicting the native declaration | `orisai.nette.latte.duplicateDeclaration`, `orisai.nette.latte.narrowingOverride`, `orisai.nette.latte.impossibleOverride` | `allowNarrowingOverride` |
 | Mid-file `{varType}` not above an assignment / naming another variable / none of them | `orisai.nette.latte.varTypeMisplaced`, `orisai.nette.latte.varTypeDifferentVariable`, `orisai.nette.latte.varTypeVariableNotFound` | |
 | `{varType}` conflicting with the native / PHPDoc type of the assigned expression | `orisai.nette.latte.varTypeNativeType`, `orisai.nette.latte.varTypeType` | `reportAnyTypeWideningInVarType`, `reportWrongPhpDocTypeInVarType` |

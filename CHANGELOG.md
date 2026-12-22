@@ -371,7 +371,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   item overrides an earlier one), and anything else they may provide leaves a declared variable possibly missing
   (`orisai.nette.latte.includePossiblyMissingVariable`) and the target's other variables possibly undefined; a block's
   parameters take such arguments by position and name as Latte binds them, and PHPStan checks a block call on the
-  include's line
+  include's line; a template several sites include is analysed once with the union of what they pass, a literal by its
+  value, and a variable it reads which a site does not pass is possibly undefined in it and reported at that site
+  (`orisai.nette.latte.includeMissingVariable`), unless the template declares it
 - Latte: call-site narrowing of included templates with a committed store (`latte.narrowing.*`); a run rewriting
   the store reports `orisai.nette.latte.narrowingStoreChanged`, its tip bounding the runs left by the longest include
   chain below a changed template
