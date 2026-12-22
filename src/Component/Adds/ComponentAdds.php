@@ -3780,10 +3780,37 @@ final class ComponentAdds implements ChildAdds
 		if (
 			$type !== null
 			&& !self::isData($type)
-			&& (!$type instanceof MixedType || $this->componentContext($origin, $add))
+			&& (
+				!$type instanceof MixedType
+				|| $this->componentContext($origin, $add)
+				|| ($add->getPosition() === ComponentAdd::UNPACKED && $this->itemsOfComponent(
+					$origin,
+					$add->getClass(),
+				))
+			)
 		) {
 			$types[] = $type;
 		}
+	}
+
+	/**
+	 * Whether the origin is the items of an array a component gives by a method or a property.
+	 *
+	 * @param list<string> $origin
+	 */
+	private function itemsOfComponent(array $origin, ?string $owner): bool
+	{
+		$kind = $origin[1] ?? '';
+		if (($origin[0] ?? '') !== 'iter' || ($kind !== 'property' && $kind !== 'prop' && $kind !== 'call')) {
+			return false;
+		}
+
+		$receiver = $kind === 'property'
+			? ($owner === null ? null : new ObjectType($owner))
+			: $this->typeOfOrigin(array_slice($origin, 3), $owner, 0);
+
+		return $receiver !== null
+			&& (new ObjectType(IComponent::class))->isSuperTypeOf(TypeCombinator::removeNull($receiver))->yes();
 	}
 
 	/**

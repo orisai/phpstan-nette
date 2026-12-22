@@ -18,6 +18,9 @@ final class ComponentAdd
 	/** The first element of the callee of an ADD that is an `add*()` call, which adds only to a form container. */
 	public const FORMS_ADD = 'forms';
 
+	/** The position of what a handed value holds, which reaches the code by an argument of any position. */
+	public const HELD = -3;
+
 	public const UNPACKED = -2;
 
 	public const NAMED = -1;

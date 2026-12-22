@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Component\Adds;
 use Nette\ComponentModel\IComponent;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\NullsafePropertyFetch;
@@ -35,6 +36,9 @@ final class TypedAddSites
 
 	/** `mixed` nothing connects with components, which counts as no container. */
 	public const UNRELATED = 'x';
+
+	/** What a site's key ends with where the items of its expression are typed instead of it. */
+	public const ITEMS = '#';
 
 	private string $file = '';
 
@@ -143,6 +147,14 @@ final class TypedAddSites
 		return $key !== null && isset($this->wanted[$key]) ? $key : null;
 	}
 
+	/** The key of the items of the expression where they are to be typed. */
+	public function wantsItems(string $file, Expr $expr): ?string
+	{
+		$key = $file === $this->file ? self::key($expr) : null;
+
+		return $key !== null && isset($this->wanted[$key . self::ITEMS]) ? $key . self::ITEMS : null;
+	}
+
 	public static function key(Expr $expr): ?string
 	{
 		$start = $expr->getStartFilePos();
@@ -152,11 +164,19 @@ final class TypedAddSites
 	}
 
 	/**
+	 * @param bool $items whether the type is of the items of the expression
 	 * @return list<string>|self::OBJECT|self::COMPONENT_MIXED|self::UNRELATED|null the classes an object the expression
 	 *   may be is one of ([] where it is no object), an object of no known class, or `mixed` given by a component or by
-	 *   anything else; null where a variable holds `mixed`, whose origin the syntax follows
+	 *   anything else; null where a variable holds `mixed`, or it or a function gives
+	 *   items of it, whose origin the syntax follows
 	 */
-	public static function describe(Expr $expr, Type $type, Scope $scope, ?ComponentAdds $adds = null)
+	public static function describe(
+		Expr $expr,
+		Type $type,
+		Scope $scope,
+		?ComponentAdds $adds = null,
+		bool $items = false
+	)
 	{
 		if (self::givesData($expr, $scope)) {
 			return self::UNRELATED;
@@ -174,6 +194,20 @@ final class TypedAddSites
 
 		if (!$type instanceof MixedType) {
 			return self::OBJECT;
+		}
+
+		// `mixed` items of a variable or of what a function gives may be of func_get_args(), which PHP declares so,
+		// those of a receiver of no known type anything.
+		$receiver = self::receiverOf($expr);
+		if (
+			$items
+			&& (
+				$expr instanceof Variable
+				|| $expr instanceof FuncCall
+				|| ($receiver !== null && !$scope->getType($receiver)->isObject()->yes())
+			)
+		) {
+			return null;
 		}
 
 		if (ComponentAdds::isData($type)) {
@@ -198,14 +232,12 @@ final class TypedAddSites
 			$holds = $adds->propertyMayHold(
 				TypeCombinator::removeNull($scope->getType($property->var))->getObjectClassNames(),
 				$property->name->toString(),
-				$property !== $expr,
+				$items || $property !== $expr,
 			);
 			if ($holds !== null) {
 				return $holds ? self::COMPONENT_MIXED : self::UNRELATED;
 			}
 		}
-
-		$receiver = self::receiverOf($expr);
 
 		return $receiver !== null && (new ObjectType(IComponent::class))->isSuperTypeOf(
 			$scope->getType($receiver),

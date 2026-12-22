@@ -122,14 +122,16 @@ final class CollectedAddFacts implements AddFacts
 		}
 
 		foreach ($node->get(TypedAddsSiteCollector::class) as $file => $data) {
-			foreach ($data as [$key, $classes, $component, $packed]) {
+			foreach ($data as $typed) {
+				[$key, $classes, $component, $packed] = $typed;
 				/** @var array{array<string, Profile>, array<string, array<string, MethodSummary>>} $unpacked */
 				$unpacked = $packed === '' ? [[], []] : Packed::unpack($packed);
 				[$profiles, $methods] = $unpacked;
-				$known = $this->types[$file][$key] ?? null;
-				$this->types[$file][$key] = $known === null
-					? [$classes, $component]
-					: self::joined($known, $classes, $component);
+				$this->typed($file, $key, $classes, $component);
+				if (isset($typed[4])) {
+					$this->typed($file, ...$typed[4]);
+				}
+
 				foreach ($profiles as $class => $profile) {
 					$this->profiles[$class] ??= $profile;
 				}
@@ -346,6 +348,17 @@ final class CollectedAddFacts implements AddFacts
 		}
 
 		return $this->entries;
+	}
+
+	/**
+	 * @param list<string>|string|null $classes
+	 */
+	private function typed(string $file, string $key, $classes, bool $component): void
+	{
+		$known = $this->types[$file][$key] ?? null;
+		$this->types[$file][$key] = $known === null
+			? [$classes, $component]
+			: self::joined($known, $classes, $component);
 	}
 
 	/**

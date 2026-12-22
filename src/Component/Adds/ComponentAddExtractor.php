@@ -64,6 +64,7 @@ use ReflectionFunction;
 use SplObjectStorage;
 use function array_filter;
 use function array_keys;
+use function array_merge;
 use function array_pop;
 use function array_reverse;
 use function array_slice;
@@ -118,6 +119,10 @@ final class ComponentAddExtractor
 		'array_walk' => [1, [0 => 0]],
 		'array_walk_recursive' => [1, [0 => 0]],
 		'array_reduce' => [1, [1 => 0]],
+		'array_find' => [1, [0 => 0]],
+		'array_find_key' => [1, [0 => 0]],
+		'array_any' => [1, [0 => 0]],
+		'array_all' => [1, [0 => 0]],
 		'usort' => [1, [0 => 0, 1 => 0]],
 		'uasort' => [1, [0 => 0, 1 => 0]],
 	];
@@ -253,7 +258,7 @@ final class ComponentAddExtractor
 	/** @var list<Declaration> */
 	private array $declarations = [];
 
-	/** @var SplObjectStorage<AddContext, array{array<string, list<Node>>, array<string, true>|true}> */
+	/** @var SplObjectStorage<AddContext, array{array<string, list<Node>>, array<string, bool>|true}> */
 	private SplObjectStorage $memo;
 
 	/** @var SplObjectStorage<AddContext, array<string, list<Expr>>> */
@@ -1653,7 +1658,8 @@ final class ComponentAddExtractor
 				continue;
 			}
 
-			$keys[] = $kind . $position;
+			// The items of a handed array are typed apart from the array.
+			$keys[] = $kind === 'i' ? 'a' . $position . TypedAddSites::ITEMS : $kind . $position;
 			if ($kind === 'c' && TypedAddSites::receiverOf($expr) !== null) {
 				$this->widening[$at] = true;
 			}
@@ -1714,7 +1720,7 @@ final class ComponentAddExtractor
 				$names,
 				$arg->name !== null ? $arg->name->toString() : null,
 				[],
-			], $context, ['a' => $arg->unpack ? null : $arg->value, $receiverKind => $receiver]);
+			], $context, [$arg->unpack ? 'i' : 'a' => $arg->value, $receiverKind => $receiver]);
 		}
 
 		foreach ($args as $arg) {
@@ -1722,8 +1728,8 @@ final class ComponentAddExtractor
 				continue;
 			}
 
-			// What the value holds reaches the code too: each as an argument of any position.
-			foreach ($this->contents($arg->value, $context, 0) as [$contained, $site]) {
+			// What the value holds reaches the code too.
+			foreach ($this->contents($arg->value, $context, 0) as [$contained, $kind, $site]) {
 				$this->fact([
 					ComponentAdd::HAND,
 					$context->getClass(),
@@ -1731,11 +1737,11 @@ final class ComponentAddExtractor
 					$contained,
 					[],
 					$callee,
-					ComponentAdd::UNPACKED,
+					ComponentAdd::HELD,
 					[],
 					null,
 					[],
-				], $context, ['a' => $site, $receiverKind => $receiver]);
+				], $context, [$kind => $site, $receiverKind => $receiver]);
 			}
 		}
 	}
@@ -1776,6 +1782,12 @@ final class ComponentAddExtractor
 		$callable = $args[$callableAt] ?? null;
 		if ($callable === null) {
 			return;
+		}
+
+		if ($name === 'array_map') {
+			for ($arrayAt = 2; $arrayAt < count($args); $arrayAt++) {
+				$elements[$arrayAt - 1] = $arrayAt;
+			}
 		}
 
 		[$callee, $receiver] = $this->callableCallee($callable->value, $context);
@@ -1826,14 +1838,18 @@ final class ComponentAddExtractor
 	}
 
 	/**
-	 * The call a callable value makes as the facts name it, with the expression of its receiver; no call for a closure
-	 * written there, whose body is read.
+	 * The call a callable value makes as the facts name it, with the expression of its receiver; no call for `null` nor
+	 * for a closure written there, whose body is read.
 	 *
 	 * @return array{list<string>|null, Expr|null}
 	 */
 	private function callableCallee(Expr $callable, AddContext $context): array
 	{
-		if ($callable instanceof Closure || $callable instanceof ArrowFunction) {
+		if (
+			$callable instanceof Closure
+			|| $callable instanceof ArrowFunction
+			|| ($callable instanceof Expr\ConstFetch && $callable->name->toLowerString() === 'null')
+		) {
 			return [null, null];
 		}
 
@@ -1901,8 +1917,8 @@ final class ComponentAddExtractor
 	 * What a value holds that the code it is handed to may reach: the items of an array written there, what a local
 	 * holding it holds (heldBy()).
 	 *
-	 * @return list<array{list<list<string>>, Expr|null}> the origins, with the expression giving them where PHPStan's
-	 *   type of it may refine them
+	 * @return list<array{list<list<string>>, string, Expr}> the origins with the expression giving them, whose type
+	 *   PHPStan knows (`a`) or whose items' (`i`)
 	 */
 	private function contents(Expr $value, AddContext $context, int $depth): array
 	{
@@ -1914,27 +1930,24 @@ final class ComponentAddExtractor
 		if ($value instanceof Array_) {
 			foreach ($value->items as $item) {
 				$contents[] = $item->unpack
-					? [$this->unpackedOrigins($item->value, $context, $depth + 1), null]
-					: [$this->origins($item->value, $context, 0), $item->value];
+					? [$this->unpackedOrigins($item->value, $context, $depth + 1), 'i', $item->value]
+					: [$this->origins($item->value, $context, 0), 'a', $item->value];
 				foreach ($item->unpack ? [] : $this->contents($item->value, $context, $depth + 1) as $nested) {
 					$contents[] = $nested;
 				}
 			}
 		} elseif ($value instanceof Variable && is_string($value->name) && $value->name !== 'this') {
-			$held = $this->heldBy($value->name, $context, $depth);
-			if ($held !== []) {
-				$contents[] = [$held, null];
-			}
+			$contents = $this->heldBy($value->name, $context, $depth);
 		}
 
 		$kept = [];
-		foreach ($contents as [$origins, $site]) {
+		foreach ($contents as [$origins, $kind, $site]) {
 			$origins = array_values(array_filter(
 				$origins,
 				static fn (array $origin): bool => $origin !== ['none'] && $origin[0] !== self::ARGUMENTS,
 			));
 			if ($origins !== []) {
-				$kept[] = [$origins, $site];
+				$kept[] = [$origins, $kind, $site];
 			}
 		}
 
@@ -1945,7 +1958,7 @@ final class ComponentAddExtractor
 	 * What a local holds as elements or properties: the items of the arrays assigned to it, what the body writes into
 	 * it, and what a local assigned to it holds.
 	 *
-	 * @return list<list<string>>
+	 * @return list<array{list<list<string>>, string, Expr}> as contents()
 	 */
 	private function heldBy(string $name, AddContext $context, int $depth): array
 	{
@@ -1956,30 +1969,21 @@ final class ComponentAddExtractor
 		$held = [];
 		foreach ($this->memoOf($context)[0][$name] ?? [] as $node) {
 			if (
-				!($node instanceof Assign || $node instanceof AssignOp\Coalesce)
-				|| !$node->var instanceof Variable
-				|| $node->var->name !== $name
+				($node instanceof Assign || $node instanceof AssignOp\Coalesce)
+				&& $node->var instanceof Variable
+				&& $node->var->name === $name
+				&& ($node->expr instanceof Array_ || ($node->expr instanceof Variable && $node->expr->name !== $name))
 			) {
-				continue;
-			}
-
-			if ($node->expr instanceof Variable && is_string($node->expr->name) && $node->expr->name !== $name) {
-				$held = self::union($held, $this->heldBy($node->expr->name, $context, $depth + 1));
-			} elseif ($node->expr instanceof Array_) {
-				foreach ($this->contents($node->expr, $context, $depth + 1) as [$origins]) {
-					$held = self::union($held, $origins);
-				}
+				$held[] = $this->contents($node->expr, $context, $depth + 1);
 			}
 		}
 
 		foreach ($this->contentWritesOf($context)[$name] ?? [] as $written) {
-			$held = self::union($held, $this->origins($written, $context, 1));
-			foreach ($this->contents($written, $context, $depth + 1) as [$origins]) {
-				$held = self::union($held, $origins);
-			}
+			$held[] = [[$this->origins($written, $context, 1), 'a', $written]];
+			$held[] = $this->contents($written, $context, $depth + 1);
 		}
 
-		return $held;
+		return array_merge(...$held);
 	}
 
 	/**
@@ -2003,8 +2007,11 @@ final class ComponentAddExtractor
 			}
 
 			if (
-				($node instanceof Assign || $node instanceof AssignOp\Coalesce)
-				&& ($node->var instanceof ArrayDimFetch || $node->var instanceof PropertyFetch)
+				$node instanceof AssignOp\Plus
+				|| (
+					($node instanceof Assign || $node instanceof AssignRef || $node instanceof AssignOp\Coalesce)
+					&& ($node->var instanceof ArrayDimFetch || $node->var instanceof PropertyFetch)
+				)
 			) {
 				$root = $node->var;
 				while ($root instanceof ArrayDimFetch || $root instanceof PropertyFetch) {
@@ -2067,25 +2074,71 @@ final class ComponentAddExtractor
 	}
 
 	/**
-	 * The values an unpacked argument spreads: those of func_get_args() where it is all the array may be, else unknown.
+	 * The values an unpacked argument spreads: what the body puts into the array, the items of what gives it, and the
+	 * unknown where neither tells them all.
 	 *
 	 * @return list<list<string>>
 	 */
 	private function unpackedOrigins(Expr $value, AddContext $context, int $depth = 0): array
 	{
 		$origins = $this->origins($value, $context, 0);
+		$items = self::wrapped('iter', [], $origins);
 		foreach ($origins as $origin) {
 			if ($origin[0] !== self::ARGUMENTS) {
-				$held = [];
+				$held = $this->spreadsUnknown($value, $context) ? [['unknown']] : [];
 				foreach ($this->contents($value, $context, $depth) as [$contained]) {
 					$held = self::union($held, $contained);
 				}
 
-				return self::union($held, [['unknown']]);
+				return self::union($held, $items);
 			}
 		}
 
-		return self::wrapped('iter', [], $origins);
+		return $items;
+	}
+
+	/** Whether an array may hold items neither its origins nor contents() name. */
+	private function spreadsUnknown(Expr $value, AddContext $context): bool
+	{
+		if ($value instanceof Array_) {
+			return false;
+		}
+
+		if (!$value instanceof Variable || !is_string($value->name)) {
+			return in_array(['none'], $this->origins($value, $context, 0), true);
+		}
+
+		$name = $value->name;
+		[$assigning, $elsewhere] = $this->memoOf($context);
+		if ($elsewhere === true || ($elsewhere[$name] ?? false)) {
+			return true;
+		}
+
+		$known = false;
+		$function = $context->getFunction();
+		foreach ($function === null ? [] : $function->getParams() as $param) {
+			if ($param->var instanceof Variable && $param->var->name === $name) {
+				if ($function === null || !self::documentsItems($function, $name)) {
+					return true;
+				}
+
+				$known = true;
+			}
+		}
+
+		foreach ($assigning[$name] ?? [] as $node) {
+			if (
+				!$node instanceof Assign
+				|| !$node->var instanceof Variable
+				|| (!$node->expr instanceof Array_ && $this->spreadsUnknown($node->expr, $context))
+			) {
+				return true;
+			}
+
+			$known = true;
+		}
+
+		return !$known;
 	}
 
 	/**
@@ -2380,7 +2433,7 @@ final class ComponentAddExtractor
 	}
 
 	/**
-	 * @param array{array<string, list<Node>>, array<string, true>|true} $memo
+	 * @param array{array<string, list<Node>>, array<string, bool>|true} $memo
 	 * @return list<list<string>>
 	 */
 	private function computeVariableOrigins(string $name, AddContext $context, int $depth, array $memo): array
@@ -2746,19 +2799,7 @@ final class ComponentAddExtractor
 	 */
 	private static function documentsObjects(FunctionLike $function, string $name): bool
 	{
-		$doc = $function->getDocComment();
-		if ($doc === null || preg_match_all(
-			'~@(?:phpstan-|psalm-)?param\s+(.+?)\s+(?:&\s*)?(?:\.\.\.\s*)?\$' . preg_quote(
-				$name,
-				'~',
-			) . '(?![\w\x80-\xff])~',
-			$doc->getText(),
-			$matches,
-		) === 0) {
-			return false;
-		}
-
-		foreach ($matches[1] as $type) {
+		foreach (self::documentedTypes($function, $name) as $type) {
 			preg_match_all('~[a-z_\\\\\x80-\xff][\w\\\\\x80-\xff-]*~i', $type, $names);
 			foreach ($names[0] as $typeName) {
 				if (!in_array(strtolower($typeName), self::SCALAR_DOC_TYPES, true)) {
@@ -2768,6 +2809,39 @@ final class ComponentAddExtractor
 		}
 
 		return false;
+	}
+
+	/** Whether every PHPDoc tag naming the parameter says what the items of its array are. */
+	private static function documentsItems(FunctionLike $function, string $name): bool
+	{
+		$types = self::documentedTypes($function, $name);
+		foreach ($types as $type) {
+			if (preg_match('~[<\[{]~', $type) !== 1) {
+				return false;
+			}
+		}
+
+		return $types !== [];
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function documentedTypes(FunctionLike $function, string $name): array
+	{
+		$doc = $function->getDocComment();
+		if ($doc === null || preg_match_all(
+			'~@(?:phpstan-|psalm-)?param\s+(.+?)\s+(?:&\s*)?(?:\.\.\.\s*)?\$' . preg_quote(
+				$name,
+				'~',
+			) . '(?![\w\x80-\xff])~',
+			$doc->getText(),
+			$matches,
+		) === 0) {
+			return [];
+		}
+
+		return $matches[1];
 	}
 
 	/**
@@ -2801,10 +2875,10 @@ final class ComponentAddExtractor
 	}
 
 	/**
-	 * @return array{array<string, list<Node>>, array<string, true>|true} the nodes of a context's body by the variables
+	 * @return array{array<string, list<Node>>, array<string, bool>|true} the nodes of a context's body by the variables
 	 *   they may assign, and the variables something else may set there, in the body or a function-like or class in it:
 	 *   a call by reference, a closure capturing by reference, or true for a variable variable, `extract()`, `include`
-	 *   or `eval()`
+	 *   or `eval()`; false for one whose items only are given by reference, unpacked into a call
 	 */
 	private function memoOf(AddContext $context): array
 	{
@@ -2907,8 +2981,8 @@ final class ComponentAddExtractor
 	}
 
 	/**
-	 * @param array<string, true>|true $elsewhere
-	 * @return array<string, true>|true
+	 * @param array<string, bool>|true $elsewhere
+	 * @return array<string, bool>|true
 	 */
 	private static function setElsewhere(Node $node, $elsewhere)
 	{
@@ -2937,8 +3011,8 @@ final class ComponentAddExtractor
 				$elsewhere[$referenced->name] = true;
 			}
 		} elseif ($node instanceof CallLike) {
-			foreach (self::writtenArguments($node) as $name) {
-				$elsewhere[$name] = true;
+			foreach (self::writtenArguments($node) as [$name, $whole]) {
+				$elsewhere[$name] = $whole || ($elsewhere[$name] ?? false);
 			}
 		}
 
@@ -2949,7 +3023,7 @@ final class ComponentAddExtractor
 	 * The variables a call may write through a by-reference parameter: one of PHP's own functions only where that
 	 * parameter is by reference, PHP's own reflection telling, any other call wherever the variable is passed.
 	 *
-	 * @return list<string>
+	 * @return list<array{string, bool}> with whether the variable is passed itself, not unpacked
 	 */
 	private static function writtenArguments(CallLike $call): array
 	{
@@ -2973,7 +3047,7 @@ final class ComponentAddExtractor
 			}
 
 			if ($internal === null || $arg->name !== null || $arg->unpack) {
-				$written[] = $arg->value->name;
+				$written[] = [$arg->value->name, !$arg->unpack];
 
 				continue;
 			}
@@ -2983,7 +3057,7 @@ final class ComponentAddExtractor
 				? $parameters[count($parameters) - 1]
 				: null);
 			if ($parameter !== null && $parameter->isPassedByReference()) {
-				$written[] = $arg->value->name;
+				$written[] = [$arg->value->name, true];
 			}
 		}
 

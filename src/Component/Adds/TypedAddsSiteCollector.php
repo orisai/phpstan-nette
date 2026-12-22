@@ -16,10 +16,13 @@ use function is_array;
 use function strtolower;
 
 /**
+ * The types of the sites the file's facts name; the last entry of one types the items of the same expression.
+ *
+ * @phpstan-type TypedSite array{string, list<string>|string|null, bool, string, 4?: array{string, list<string>|string|null, bool}}
  * @phpstan-import-type Profile from ClassProfiles
  * @phpstan-import-type MethodSummary from ComponentAdds
  *
- * @implements Collector<Expr, array{string, list<string>|string|null, bool, string}>
+ * @implements Collector<Expr, TypedSite>
  */
 final class TypedAddsSiteCollector implements Collector
 {
@@ -62,7 +65,7 @@ final class TypedAddsSiteCollector implements Collector
 
 	/**
 	 * @param Expr $node
-	 * @return array{string, list<string>|string|null, bool, string}|null
+	 * @return TypedSite|null
 	 */
 	public function processNode(Node $node, Scope $scope): ?array
 	{
@@ -79,7 +82,8 @@ final class TypedAddsSiteCollector implements Collector
 		}
 
 		$key = $this->sites->wanted($scope->getFile(), $node);
-		if ($key === null) {
+		$itemsKey = $this->sites->wantsItems($scope->getFile(), $node);
+		if ($key === null && $itemsKey === null) {
 			return null;
 		}
 
@@ -90,7 +94,19 @@ final class TypedAddsSiteCollector implements Collector
 
 		$local = $this->local ??= $this->adds->local();
 		$type = $scope->getType($node);
-		if ($this->sites->namesClass($key) && !$type->isString()->no()) {
+		$items = null;
+		if ($itemsKey !== null) {
+			$itemType = $type->getIterableValueType();
+			$items = [
+				$itemsKey,
+				TypedAddSites::describe($node, $itemType, $scope, $local, true),
+				TypedAddSites::mayBeComponent($itemType),
+			];
+		}
+
+		if ($key === null) {
+			$classes = null;
+		} elseif ($this->sites->namesClass($key) && !$type->isString()->no()) {
 			// A class string names its class; any other string any class.
 			$classes = $type->isClassString()->yes()
 				? TypedAddSites::describe($node, $type->getClassStringObjectType(), $scope, $local)
@@ -106,7 +122,7 @@ final class TypedAddsSiteCollector implements Collector
 		$profiles = [];
 		$summaries = [];
 		foreach (is_array($classes) ? $classes : [] as $class) {
-			foreach ($this->sites->methodsAt($key) as $method) {
+			foreach ($this->sites->methodsAt((string) $key) as $method) {
 				$summary = $this->summaries[$class][strtolower($method)] ??= $this->summaryOf($class, $method);
 				$summaries[$class][strtolower($method)] = $summary;
 			}
@@ -128,16 +144,23 @@ final class TypedAddsSiteCollector implements Collector
 			}
 		}
 
-		foreach (is_array($classes) ? $classes : [] as $class) {
-			$this->profile($class, $profiles);
+		foreach ([$classes, $items[1] ?? null] as $named) {
+			foreach (is_array($named) ? $named : [] as $class) {
+				$this->profile($class, $profiles);
+			}
 		}
 
-		return [
-			$key,
-			$classes,
-			TypedAddSites::mayBeComponent($type),
-			$profiles === [] && $summaries === [] ? '' : Packed::pack([$profiles, $summaries]),
-		];
+		$packed = $profiles === [] && $summaries === [] ? '' : Packed::pack([$profiles, $summaries]);
+		if ($key === null) {
+			return [...$items, $packed];
+		}
+
+		$typed = [$key, $classes, TypedAddSites::mayBeComponent($type), $packed];
+		if ($items !== null) {
+			$typed[] = $items;
+		}
+
+		return $typed;
 	}
 
 	/**
