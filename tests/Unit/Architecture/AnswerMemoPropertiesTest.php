@@ -176,6 +176,10 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 					'creations',
 					'returnTypes',
 					'uses',
+					'templateWrites',
+					'templatesHandedOn',
+					'parameterWrites',
+					'parametersPassed',
 					'imports',
 					'properties',
 					'methodReturns',
@@ -187,6 +191,7 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 				],
 				self::INPUT_ONLY,
 			),
+			'Latte/Bridge/TemplateProperties/OutsideTemplateWriteIndex.php' => ['uses' => self::INPUT_ONLY],
 			'Latte/Bridge/TemplateProperties/TemplatePropertyJudge.php' => [
 				'files' => self::INPUT_ONLY,
 				'fileUses' => self::INPUT_ONLY,
