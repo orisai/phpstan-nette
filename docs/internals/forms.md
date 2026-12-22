@@ -1043,6 +1043,9 @@ factory answers.
   `{var $form = $control['form']}` included; a form without a shape stays flat.
 - A nullable text reads `non-empty-string|null`: Nette maps an empty submission to `null`. `setRequired()` strips
   `null` only in a validated context.
+- **An explicit `$form->fireEvents()` or `$form->validate()` makes no validated context**: the values read after it in
+  the same body stay unvalidated (a required text keeps `null`, a cast rule its string), since the call does not tell
+  whether the form is valid. Only a guard does (`isValid()`, `isSuccess()`, `ValidatedOnlyByAGuard`).
 - **A filter's result is in every read of the control** (`addFilter()`, also under a condition): validation writes
   it back through `setValue()`, and a read does not tell whether validation ran (`validate()`, `fireEvents()`, a
   handler), so a text control reads its type joined with what the filter returns (`int|string`), by the callable's

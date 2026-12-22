@@ -11,6 +11,7 @@ use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Forms\Cache\FormShapeCache;
 use OriPhpstan\Nette\Forms\Catalog\Stub\ControlAnnotationValueTypeReader;
 use OriPhpstan\Nette\Forms\Component\ContainerModel;
+use OriPhpstan\Nette\Forms\Component\FormValidatedTypeSpecifyingExtension;
 use OriPhpstan\Nette\Forms\Component\ReturnShapeSupport;
 use OriPhpstan\Nette\Forms\Component\SubmitterContext;
 use OriPhpstan\Nette\Forms\Rule\FormReadJudge;
@@ -731,7 +732,9 @@ final class FormAccessExpressionTypeResolver implements ExpressionTypeResolverEx
 				return null;
 			}
 
-			$filled = $base->isValidated() || $this->isValidatedContext($expr, $scope);
+			$filled = $base->isValidated()
+				|| $this->isValidatedContext($expr, $scope)
+				|| $scope->getType(FormValidatedTypeSpecifyingExtension::hasErrorsOf($expr->var))->isFalse()->yes();
 			$shape = $this->submitters->shapeAt($base->getFormShape(), $expr, $scope);
 
 			if ($argType !== null) {

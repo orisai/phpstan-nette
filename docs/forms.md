@@ -14,7 +14,7 @@ The shape of every form — its children, their classes and values — is inferr
   as the form and `$button->getForm()` are the form the button was added to
 - validation – `setRequired()` and rules narrow values in `onSuccess` and after `isValid()`/`isSuccess()`; an
   `:integer`/`:float` rule (and `addInteger()`/`addFloat()`) converts the value only there, elsewhere it may still be
-  the submitted `string`
+  the submitted `string`. Calling `$form->validate()` or `$form->fireEvents()` narrows nothing: check `isValid()`
 - choice controls – `setItems()` narrows the value to the item keys; `Form::Enum` (nette/forms 3.3) to the enum's
   backing values; date controls – `setFormat()` selects the value type
 - uploads – once submitted `FileUpload` and `list<FileUpload>`; before, nette/forms 3.1 gives `null`, 3.2+ an empty

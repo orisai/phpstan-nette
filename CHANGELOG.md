@@ -61,6 +61,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `$this` or a child of either holding a form it created, so nothing after it is answered from the trace; the component trace ends its path at a clone of a control it proves holding a form. A control of
   a form, which nette's `Component::__clone()` clones detached, is not reported.
 
+- The values of a form a method builds in a local are validated under an `isValid()`, `isSuccess()` or `!hasErrors()`
+  condition, as those of `$this['form']` are; an explicit `validate()` or `fireEvents()` alone validates nothing.
 - A replicator's rows are keyed `int|string`, and an offset or `getComponent()` with any non-constant name of that type
   is the row: `$form['rows'][$id]['name']` with `$id` from `getContainers()` is the row's control; iterating a replicator's
   `getComponents()` (without the deep flag) yields its rows and its own children the class filter admits. A replicator
