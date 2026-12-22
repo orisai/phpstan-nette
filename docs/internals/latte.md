@@ -1818,7 +1818,8 @@ strings of their own locals (a constant array of more than 256 entries would be 
 `PathVariableRule` reports a read of a maybe-defined variable a marker names
 as "might not be defined" (the reason as tip), a never-defined late one as "Undefined variable" naming the render,
 and a never-defined name in a method whose marker carries an opening as "might not be defined" with the opening,
-all three under PHPStan's `variable.undefined`;
+all three under PHPStan's `variable.undefined`, once per template line, message and reason however many reads the line
+has (PHPStan's own message, of a variable without a marker, stays one per read);
 `PathVariableIgnoreExtension` drops PHPStan's own `variable.undefined` for exactly those reads, and for an open set
 PHPStan's `isset.variable`, `empty.variable` and `nullCoalesce.variable` "is never defined". Template-side guards are
 unrelated to the paths: `{if $presenter->getAction() === 'add'}{$forcedUser}{/if}` still reports `$forcedUser` when

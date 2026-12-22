@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 
 use OriPhpstan\Nette\Latte\Rule\PathVariableIgnoreExtension;
+use OriPhpstan\Nette\Latte\Rule\PathVariableRule;
 use OriPhpstan\Nette\Latte\Runtime\PathVariables;
 use PhpParser\Node\Expr\Variable;
 use PHPStan\Analyser\CollectedDataEmitter;
@@ -19,6 +20,24 @@ use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
 final class PathVariableRuleTest extends BaseTestCase
 {
 
+	public function testReadsOfOneLineReportOncePerFileMessageAndReason(): void
+	{
+		$rule = new PathVariableRule();
+		$node = new Variable('title', ['startLine' => 3]);
+
+		self::assertCount(1, $rule->processNode($node, $this->maybeDefinedScope('a.latte')));
+		self::assertSame([], $rule->processNode($node, $this->maybeDefinedScope('a.latte')));
+		self::assertCount(
+			1,
+			$rule->processNode($node, $this->maybeDefinedScope('a.latte', 'assigned in actionAdd() only')),
+		);
+		self::assertCount(
+			1,
+			$rule->processNode(new Variable('title', ['startLine' => 4]), $this->maybeDefinedScope('a.latte')),
+		);
+		self::assertCount(1, $rule->processNode($node, $this->maybeDefinedScope('b.latte')));
+	}
+
 	public function testAVariableOfADynamicNameHasNoVerdict(): void
 	{
 		self::assertNull(PathVariableIgnoreExtension::verdict(
@@ -30,7 +49,7 @@ final class PathVariableRuleTest extends BaseTestCase
 	/**
 	 * @return Scope&CollectedDataEmitter&DependencyTracker&NodeCallbackInvoker
 	 */
-	private function maybeDefinedScope(string $file): Scope
+	private function maybeDefinedScope(string $file, string $reason = 'assigned in actionEdit() only'): Scope
 	{
 		/** @var TrackingScope&Stub $scope */
 		$scope = $this->createStub(TrackingScope::class);
@@ -43,7 +62,7 @@ final class PathVariableRuleTest extends BaseTestCase
 				: TrinaryLogic::createFromBoolean($name === PathVariables::MAYBE_PREFIX . 'title'),
 		);
 		$scope->method('getVariableType')->willReturnCallback(
-			static fn (string $name): Type => new ConstantStringType('assigned in actionEdit() only'),
+			static fn (string $name): Type => new ConstantStringType($reason),
 		);
 
 		return $scope;

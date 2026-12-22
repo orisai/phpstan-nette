@@ -14,7 +14,7 @@ use function ucfirst;
 
 /**
  * Reports a template variable read PHP assigns on some paths only, or only after the render, with the reason; a read
- * inside isset(), empty() or `??` is not reported.
+ * inside isset(), empty() or `??` is not reported. Reads of one variable on one template line report once.
  *
  * @implements Rule<Variable>
  */
@@ -22,6 +22,11 @@ final class PathVariableRule implements Rule
 {
 
 	public const UNDEFINED = 'variable.undefined';
+
+	private string $file = '';
+
+	/** @var array<string, true> */
+	private array $reported = [];
 
 	public function getNodeType(): string
 	{
@@ -52,6 +57,18 @@ final class PathVariableRule implements Rule
 			? sprintf('Undefined variable: $%s', $name)
 			: sprintf('Variable $%s might not be defined.', $name);
 		$tip = ucfirst($reason) . '.';
+
+		if ($scope->getFile() !== $this->file) {
+			$this->file = $scope->getFile();
+			$this->reported = [];
+		}
+
+		$key = $node->getStartLine() . "\0" . $message . "\0" . $tip;
+		if (isset($this->reported[$key])) {
+			return [];
+		}
+
+		$this->reported[$key] = true;
 
 		return [
 			RuleErrorBuilder::message($message)

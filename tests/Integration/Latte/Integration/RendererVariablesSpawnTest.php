@@ -155,6 +155,69 @@ LATTE);
 		);
 	}
 
+	public function testReadsOfOneVariableOnOneLineReportOnce(): void
+	{
+		$this->project->write('src/RowControl.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+/**
+ * @property-read Nette\Bridges\ApplicationLatte\DefaultTemplate $template
+ */
+final class RowControl extends Nette\Application\UI\Control
+{
+
+	public function render(): void
+	{
+		$this->template->row = $this->template->other = 1;
+		$this->template->render(__DIR__ . '/row.latte');
+		$this->template->late = 1;
+	}
+
+	public function renderEmpty(bool $some): void
+	{
+		if ($some) {
+			$this->template->some = 1;
+		}
+
+		$this->template->render(__DIR__ . '/row.latte');
+	}
+
+}
+
+PHP);
+		$this->project->write('src/row.latte', <<<'LATTE'
+{$row}
+{max($row, $row + 1, $row + 2, $row + 3)}
+{max($row, $other, $row, $other)}
+{$row} {$row}
+{max($late, $late)} {$late}
+{max($some, $some)} {$some}
+{define a}{$row}{/define}{define b}{$row}{/define}
+{max($nobody, $nobody)}
+
+LATTE);
+
+		$byRenderer = ' might not be defined. | It is assigned when RowControl::render() renders this template, but not'
+			. ' when RowControl::renderEmpty() does.';
+		self::assertSame(
+			[
+				'row.latte:1 variable.undefined Variable $row' . $byRenderer,
+				'row.latte:2 variable.undefined Variable $row' . $byRenderer,
+				'row.latte:3 variable.undefined Variable $other' . $byRenderer,
+				'row.latte:3 variable.undefined Variable $row' . $byRenderer,
+				'row.latte:4 variable.undefined Variable $row' . $byRenderer,
+				'row.latte:5 variable.undefined Undefined variable: $late | RowControl::render() assigns it only after'
+					. ' rendering the template.',
+				'row.latte:6 variable.undefined Variable $some might not be defined. | It is assigned when'
+					. ' RowControl::renderEmpty() renders this template, but not when RowControl::render() does.',
+				'row.latte:7 variable.undefined Variable $row' . $byRenderer,
+				'row.latte:8 variable.undefined Undefined variable: $nobody',
+				'row.latte:8 variable.undefined Undefined variable: $nobody',
+			],
+			$this->analyse(),
+		);
+	}
+
 	public function testControlsAssignmentsParametersAfterTheRenderAndOpenSets(): void
 	{
 		$this->project->write('src/BoxControl.php', <<<'PHP'
