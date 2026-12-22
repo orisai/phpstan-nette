@@ -35,7 +35,7 @@ checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6).
 | `php` | 8.4 | 8.4.0 | 8.4 | 2026-11-19 |
 | `php` | 8.5 | 8.5.0 | 8.5 | 2026-11-19 |
 | `php` | 8.6 | 8.6.0 | 8.6 | 2026-11-19 |
-| `phpstan/phpstan` | 2.4 | 2.4.0 | 2.4.0 | 2026-12-04 |
+| `phpstan/phpstan` | 2.4 | 2.4.0 | 2.4.1 | 2026-12-22 |
 | `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.16 | 2026-12-05 |
 | `nikic/php-parser` | 5.10 | 5.10.0 | 5.10.0 | 2026-11-29 |
 | `latte/latte` | 2.11 | 2.11.7 | 2.11.7 | 2026-11-17 |
@@ -377,6 +377,9 @@ What a version does that the library follows, by package. A fact names the test 
   ([phpstan-workarounds.md](phpstan-workarounds.md#type-inference)). The library's configuration enables none of 2.4's
   new bleeding-edge toggles (witnessed mixed, general-array unions, `fixMissingReturnTypes`,
   `checkAssertTagsCompatibility`).
+- 2.4.1: the service definitions the library copies, the `ftm-` key and entry shape are unchanged, and the bundled
+  nikic/php-parser is still 5.10.0. `BetterReflectionSourceLocatorFactory` and `TestCaseSourceLocatorFactory` put the
+  built-ins every PHP has before userland declarations; the library takes both from the container.
 
 ### phpstan/phpstan-nette
 

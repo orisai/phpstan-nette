@@ -564,7 +564,7 @@ forms trace has a scope typer (`ComponentTreeModel::addedNames()`), PHPStan's ty
 at most 8 constant strings, each possibly added (`array_keys(self::PRESETS)`, `'preset' . ucfirst($key)` over a
 literal, an array-shape return, a folded `array_map()`). The type is taken only where every local it reads is an
 unchanged parameter or written by plain assignments and foreach loops over such expressions, the items of each
-iterated local written nowhere (`typable()`): PHPStan 2.4.0 keeps `array{'a', 'b'}` after
+iterated local written nowhere (`typable()`): PHPStan 2.4 keeps `array{'a', 'b'}` after
 `foreach ($names as &$one) { $one .= '_x'; }`, and an array appended to on some path is not read. The files the type
 rests on join the trace's read set. The component tree's own trace (presenter and control children) has no typer and
 reads names scope-free only. Reads and removals take one literal name only (`literalOf()`).
