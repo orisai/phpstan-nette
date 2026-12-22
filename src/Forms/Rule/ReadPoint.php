@@ -770,7 +770,10 @@ final class ReadPoint
 			$add === null
 			|| $add->isFirstClassCallable()
 			|| !$add->name instanceof Identifier
-			|| strncmp(strtolower($add->name->toString()), 'add', 3) !== 0
+			|| (
+				strncmp(strtolower($add->name->toString()), 'add', 3) !== 0
+				&& strtolower($add->name->toString()) !== 'createone'
+			)
 		) {
 			return null;
 		}

@@ -123,18 +123,18 @@ final class FormReplicatorType extends ObjectType
 
 	public function hasOffsetValueType(Type $offsetType): TrinaryLogic
 	{
-		// An integer offset is an on-demand row, a constant path the walk proves definite is Yes too; anything else is
-		// the wrapped class's answer, never No: FormShapeUnknownAccessRule alone reports absence.
+		// A constant path the walk proves definite is Yes, a row Maybe, anything else the wrapped class's answer, never
+		// No: FormShapeUnknownAccessRule alone reports absence.
 		$strings = $offsetType->getConstantStrings();
 		$isChild = count($strings) === 1
 			&& ShapePath::replicatorHasDefinitePath(
-				$this->innerRowShape,
 				$this->own,
 				ComponentPath::split($strings[0]->getValue()),
 			);
 
 		// isRowKeyType() is not applied: core reads this answer of an object receiver only for a No.
 		return $offsetType->isInteger()
+			->and(TrinaryLogic::createMaybe())
 			->or(TrinaryLogic::createFromBoolean($isChild))
 			->or(parent::hasOffsetValueType($offsetType));
 	}

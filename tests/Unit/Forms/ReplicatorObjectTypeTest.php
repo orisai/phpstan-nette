@@ -18,7 +18,7 @@ final class ReplicatorObjectTypeTest extends PHPStanTestCase
 	{
 		$type = new ReplicatorObjectType(Container::class);
 
-		self::assertTrue($type->hasOffsetValueType(new IntegerType())->yes());
+		self::assertTrue($type->hasOffsetValueType(new IntegerType())->maybe());
 		self::assertTrue($type->equals(new ReplicatorObjectType(Container::class)));
 		self::assertFalse($type->equals(new ObjectType(Container::class)));
 	}

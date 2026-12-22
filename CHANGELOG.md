@@ -67,7 +67,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   whose row factory the analysis cannot resolve (a property, a parameter, a non-constant callable, a method it cannot
   read) has open rows of the class its `createContainer()` declares, never missing ones: `$form['rows'][0]` is no
   `offsetAccess.notFound`, a name read in such a row is only possibly missing and its tip names
-  `unresolved_row_factory`.
+  `unresolved_row_factory`. A row read by a literal name (`$form['rows'][0]`, `$form['rows-0-name']`) may not
+  exist (`orisai.nette.component.possiblyNoSuchComponent`) unless it is iterated, checked or created before the read.
 
 - Forms: nette/forms 3.3.2's `setFixedValue()` keeps the control among the values and its value is checked as a
   `setValue()`'s; a select box or radio list accepts any scalar or `Stringable` on 3.3.2+, as its `setValue()` does,

@@ -579,7 +579,7 @@ final class FormReadJudge
 
 	/**
 	 * A path that reached a replicator, directly or through a joined segment: a first segment that is decimal or no own
-	 * child is a row createComponent() creates on the read, never missing; an own child's is classified as any path.
+	 * child is a row, possibly missing until checked or iterated; an own child's is classified as any path.
 	 *
 	 * @param non-empty-list<string> $segments
 	 */
@@ -592,7 +592,19 @@ final class FormReadJudge
 	): FormReadVerdict
 	{
 		if (ShapePath::isRowSegment($ownShape, $segments[0])) {
-			return FormReadVerdict::none();
+			return $this->addedBefore($node, $segments[0], $displayName, $scope)
+				|| ExistenceGuard::caught($node, $scope, $this->reflectionProvider)
+				? FormReadVerdict::none()
+				: FormReadVerdict::possible(
+					RuleErrorBuilder::message("Form component '" . $displayName . "' may not exist.")
+						->identifier('orisai.nette.component.possiblyNoSuchComponent')
+						->tip(
+							'A replicator holds the rows its defaults and the request give, none to many. Iterate the'
+							. ' rows, or check it with isset() or getComponent($name, false) first.',
+						)
+						->line($node->getStartLine())
+						->build(),
+				);
 		}
 
 		return $this->classifyPath($ownShape, $segments, $node, $displayName, $scope);

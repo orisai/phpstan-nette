@@ -41,7 +41,7 @@ final class NeverNoRegressionTest extends BaseTestCase
 		$this->assertOnlyOurMessage(
 			'UnknownNameOnClosedReplicatorOwnShape.php',
 			'Dumped type: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}',
-			["Form component 'nope'"],
+			["Form component 'nope' does not exist"],
 			1,
 		);
 	}

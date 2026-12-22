@@ -108,15 +108,14 @@ final class ShapePath
 
 		$hop = $walk->getReplicatorHop();
 		if ($hop !== null) {
-			return self::replicatorHasDefinitePath($hop[0]->getInner(), $hop[0]->getOwn(), $hop[1]);
+			return self::replicatorHasDefinitePath($hop[0]->getOwn(), $hop[1]);
 		}
 
 		return $walk->isLeaf() && self::hasDefiniteChild($walk->getShape(), $walk->getSegment());
 	}
 
 	/**
-	 * Whether the segment names a row: a replicator's createComponent() creates one for every valid name it does not
-	 * hold, so a decimal name, or a name the own children lack, is never missing.
+	 * Whether the segment names a row: a decimal name, or a name the own children lack. A row may exist.
 	 */
 	public static function isRowSegment(FormShape $own, string $segment): bool
 	{
@@ -137,22 +136,13 @@ final class ShapePath
 	}
 
 	/**
+	 * Whether the path is one of an own child: a row may not exist, nor what is below it.
+	 *
 	 * @param non-empty-list<string> $remainder
 	 */
-	public static function replicatorHasDefinitePath(
-		FormShape $innerRow,
-		FormShape $own,
-		array $remainder
-	): bool
+	public static function replicatorHasDefinitePath(FormShape $own, array $remainder): bool
 	{
-		if (self::isRowSegment($own, $remainder[0])) {
-			$belowRow = array_slice($remainder, 1);
-
-			return $belowRow === []
-				|| (self::isCertainRowSegment($own, $remainder[0]) && self::hasDefinitePath($innerRow, $belowRow));
-		}
-
-		return self::hasDefinitePath($own, $remainder);
+		return !self::isRowSegment($own, $remainder[0]) && self::hasDefinitePath($own, $remainder);
 	}
 
 	/**

@@ -48,16 +48,25 @@ final class ReplicatorUnresolvedFactoryRows extends Control
 	public function go(): void
 	{
 		dumpType($this['form']['rows']); // => array<int|string, Nette\Forms\Container{…+unknown(unresolved_row_factory)}>
-		dumpType($this['form']['rows'][0]); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
-		dumpType($this['form']['rows']['anything']); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
-		$name = $this['form']['rows'][0]['name']; // !! Form component 'name' may not exist.
+		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+			$this['form']['rows'][0], // !! Form component '0' may not exist.
+		);
+		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+			$this['form']['rows']['anything'], // !! Form component 'anything' may not exist.
+		);
+		$row = $this['form']['rows'][0]; // !! Form component '0' may not exist.
+		$name = $row['name']; // !! Form component 'name' may not exist.
 		dumpType($name); // => Nette\ComponentModel\IComponent
-		dumpType($this['form']['rows'][0]->addText('name')); // => Nette\Forms\Controls\TextInput
+		dumpType( // => Nette\Forms\Controls\TextInput
+			$this['form']['rows'][0]->addText('name'), // !! Form component '0' may not exist.
+		);
 		foreach ($this['form']['rows']->getContainers() as $row) {
 			dumpType($row); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
 		}
 
-		dumpType($this['form']['built'][0]); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+			$this['form']['built'][0], // !! Form component '0' may not exist.
+		);
 		dumpType($this['form']['built']['add']); // => Nette\Forms\Controls\SubmitButton
 	}
 
@@ -66,9 +75,13 @@ final class ReplicatorUnresolvedFactoryRows extends Control
 		$rows = new Replicator($factory);
 		$form = new Form();
 		$form['rows'] = $rows;
-		dumpType($form['rows'][0]); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+			$form['rows'][0], // !! Form component '0' may not exist.
+		);
 		$form['other'] = new Replicator([$this, $method]); // !! Parameter #1 $factory of class Kdyby\Replicator\Container constructor expects callable(): mixed, array{$this(Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\ReplicatorRows\Kdyby2\ReplicatorUnresolvedFactoryRows), string} given.
-		dumpType($form['other'][0]); // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+		dumpType( // => Nette\Forms\Container{…+unknown(unresolved_row_factory)}
+			$form['other'][0], // !! Form component '0' may not exist.
+		);
 	}
 
 }

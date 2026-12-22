@@ -28,9 +28,27 @@ final class InferenceComponentPathRuleTest extends InferenceRuleTest
 		);
 	}
 
+	public function testARowReadByALiteralNameMayNotExist(): void
+	{
+		$tip = 'A replicator holds the rows its defaults and the request give, none to many. Iterate the rows, or check it'
+			. ' with isset() or getComponent($name, false) first.';
+		$this->analyse([__DIR__ . '/Fixtures/Rule/ReplicatorRowRead.php'], [
+			["Form component '0' may not exist.", 15, $tip],
+			["Form component '0' may not exist.", 16, $tip],
+			["Form component 'rows-1-name' may not exist.", 17, $tip],
+			["Form component '2' may not exist.", 18, $tip],
+			["Form component 'rows-3' may not exist.", 19, $tip],
+			["Form component 'first' may not exist.", 21, $tip],
+			["Form component '6' may not exist.", 59, $tip],
+			["Form component '0' may not exist.", 68, $tip],
+		]);
+	}
+
 	public function testComponentPathAccess(): void
 	{
 		$invalid = 'A component name must be a non-empty alphanumeric string.';
+		$row = 'A replicator holds the rows its defaults and the request give, none to many. Iterate the rows, or check it'
+			. ' with isset() or getComponent($name, false) first.';
 
 		$this->analyse(
 			[__DIR__ . '/Fixtures/Rule/ComponentPathAccess.php'],
@@ -52,6 +70,11 @@ final class InferenceComponentPathRuleTest extends InferenceRuleTest
 				["Form component path 'nope-' has an invalid segment ''.", 169, $invalid],
 				["Form component path 'nope-' has an invalid segment ''.", 180, $invalid],
 				["Form component 'a b' does not exist.", 190],
+				["Form component '0-x' may not exist.", 203, $row],
+				["Form component 'rows-0-x' may not exist.", 204, $row],
+				["Form component '0' may not exist.", 205, $row],
+				["Form component '0' may not exist.", 206, $row],
+				["Form component 'rows-nope' may not exist.", 219, $row],
 				["Form component 'nope-x' does not exist.", 244],
 				[
 					"Form component 'outer-a' may not exist.",

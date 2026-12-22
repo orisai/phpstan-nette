@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Inference\Fixtures\Rule;
 
 use Nette\Application\UI\Control;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
+use Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer;
 
 final class DecidedExistenceCheck extends Control
 {
@@ -40,6 +41,18 @@ final class DecidedExistenceCheck extends Control
 		$forms = ['f' => $form];
 		$nested = isset($forms['f']['a']);
 		$form['a'] ??= $form['gone'];
+	}
+
+	/** Reported by neither: a row may exist */
+	public function rows(): void
+	{
+		$form = new AppForm();
+		$form->addDynamic('rows', static function (FormContainer $row): void {
+			$row->addText('name');
+		});
+		$isset = isset($form['rows'][0], $form['rows'][1]['name'], $form['rows-2']);
+		$coalesce = $form['rows'][3] ?? null;
+		$lookup = $form['rows']->getComponent('4', false) ?? null;
 	}
 
 }

@@ -23,9 +23,15 @@ final class KdybyReplicatorUnknownNameTest extends BaseTestCase
 		$form = new Form();
 		$form['rows'] = $replicator;
 
-		self::assertSame(Container::class, get_class($replicator['nope']));
-		self::assertSame(Container::class, get_class($form['rows-other']));
-		self::assertTrue(isset($replicator['third'])); // @phpstan-ignore staticMethod.alreadyNarrowedType, isset.offset
+		self::assertSame(
+			Container::class,
+			get_class($replicator['nope']), // @phpstan-ignore orisai.nette.component.possiblyNoSuchComponent
+		);
+		self::assertSame(
+			Container::class,
+			get_class($form['rows-other']), // @phpstan-ignore orisai.nette.component.possiblyNoSuchComponent
+		);
+		self::assertTrue(isset($replicator['third']));
 		self::assertSame(['0', '1', 'nope', 'other', 'third'], self::rows($replicator));
 		self::assertSame(['addNode'], self::own($replicator));
 		self::assertSame('x', $replicator['nope']['x']->getName());

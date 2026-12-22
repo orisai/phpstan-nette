@@ -229,10 +229,10 @@ existence or absence.
 - **A decimal segment past a replicator is a row**, never an own child: Nette casts an int offset to a string and
   `NameRegexp` accepts digits, so `$rep[0]`, `$rep['0']` and the `0` in `$rep['0-x']` are one component. A name below
   it is resolved against the row shape and never reported absent.
-- **A row segment is a definite existence claim** (Yes to PHPStan's offset-existence question), because the replicator
-  creates an absent row rather than failing: true for Kdyby, whose `createComponent()` builds a container for any name
-  not registered, and assumed for every other class reached through `addDynamic()`, `addMultiplier()` or a
-  `@orisai-nette-form-replicator` tag.
+- **A row segment is a possible existence claim** (Maybe to PHPStan's offset-existence question, whose own
+  "always exists" would contradict the check a literal read asks for): a replicator holds the rows its defaults and the
+  request give, none to many. Kdyby's `createComponent()` builds a container for any name not registered, so the read
+  itself does not fail, but the row it gives was not submitted.
 - **An empty segment** (`'a-'`, `'-a'`, `'a--b'`, `'-'`) can never name a component, since `addComponent()` applies the
   same `NameRegexp`: `shapeInvalidComponentName`, the one path diagnostic that needs no closed shape. Without the
   shared walk the template channel resolved such a path to `Container::createComponent()`'s own type (an unmatched
@@ -1274,9 +1274,14 @@ out of the validation scope of a button that may have submitted, an open shape).
 - **A name the replicator's own children lack is a row.** Kdyby's `createComponent()` creates a row for every name
   Nette's name pattern accepts, attached or not, decimal or not, before or after `createDefault()` (the factory is a
   constructor argument), so `$form['rep']['nope']` is the row shape where the own children are closed (`IComponent`
-  where open, since it may be an unknown own child), never reported missing, and its `isset()` is not judged constant
+  where open, since it may be an unknown own child), and its `isset()` is not judged constant
   (`ShapePath::isRowSegment()`, `isCertainRowSegment()`, `KdybyReplicatorUnknownNameTest` on 2.0 and 3.0). Only a name
   the pattern rejects throws. A tagged replicator follows the same rule: the tag declares rows created on demand.
+- **A row read by a literal name is `possiblyNoSuchComponent`** (`$form['rows'][0]`, `$form['rows-0-name']`,
+  `$rows->getComponent('0')`) until it is checked (`isset()`, `??`, a checked `getComponent('0', false)`, an early
+  return, a `try` catching the exception) or created before the read (`createOne('0')`, a write of the child). A row
+  of an iteration and a computed name are not judged. A guard spelled as another path (`isset($form['rows-0'])` around
+  `$form['rows'][0]`) is not recognised.
 - **A row is read by any non-constant name**: `$replicator[$k]` and `getComponent($k)` with a key PHPStan types as
   `int`, `string` or their union is the row. The key is not joined with the own non-row children (an
   `addSubmit('add')`): that would type every `$replicator[$id]['name']` as a button or a row and report the offset on
@@ -1296,7 +1301,7 @@ out of the validation scope of a button that may have submitted, an open shape).
   which keeps `createOne()`/`getContainers()` callable and answers an integer offset with the row; a plain row-shape
   type would answer a string offset with a row field. `FormReplicatorType`: an integer offset is a row, a constant string
   matching an own child is that child's type (never the row, never `ErrorType`), anything else what the wrapped class
-  answers. `hasOffsetValueType()` is `isInteger()->or(parent::hasOffsetValueType())`.
+  answers. `hasOffsetValueType()` is Maybe for a row, Yes for a definite own child.
 - **The row class is the narrowest class the code states** (`ReplicatorRowClass`): the row factory's declared
   parameter type, the `callable(X)` type of the parameter the factory is passed to (an `add*` method's, a replicator
   constructor's), and the replicator's own: where Kdyby's `createContainer()` builds the row, the class the trace saw
@@ -1307,14 +1312,14 @@ out of the validation scope of a button that may have submitted, an open shape).
   does not open the row class: such a write is not expected in an application.
   A replicator with no `createContainer()` states no row class, and an unknown row class is no row type:
   `$form['rep']` is the replicator's class alone (`ReplicatorObjectType`, which answers an integer offset as a row
-  that exists, the row typed by the class). A type over an invented class would be worse, since PHPStan takes it
+  that may exist, the row typed by the class). A type over an invented class would be worse, since PHPStan takes it
   literally and reports `class.notFound` on every later member.
 - **A replicator typed by its class alone** (a `new` of it, a parameter or property declared as a replicator class or
   as an ancestor a replicator may be, `Nette\Forms\Container` among them) has no shape to type: PHPStan's
   `offsetAccess.notFound` on it is ignored (`ReplicatorOffsetIgnoreExtension`), since its rows are created on demand. A
   class no replicator descends from as far as the declarations tell (a form, a container subclass with no replicator
   tag) keeps the error.
-- **A row factory the trace cannot resolve leaves the rows open, never missing** (a factory held in a property or a
+- **A row factory the trace cannot resolve leaves the rows open, no field of theirs missing** (a factory held in a property or a
   parameter, a non-constant callable, an interface method). Every name is a row (`$form['rows'][0]`,
   `['anything']`, `getContainers()`, `getComponents()`, `foreach`), typed as the open shape of the class the
   replicator states (`ReplicatorRowClass::ofReplicator()`; Kdyby 2.0 and 3.0: `Nette\Forms\Container` unless

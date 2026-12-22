@@ -55,8 +55,9 @@ $values[$name];                    // mixed, also on an ArrayHash
 - Reads of a form through `$this['form']`, a factory's handler or `{input x}` are judged against what may add to that
   form, as for [components](components.md#what-may-add-a-child): a name nothing may add is certain, otherwise possible
   with the adding code named in the tip; the values then may hold any further key.
-- A replicator creates a row for every name it does not hold: `$form['rows']['anything']` is a row, never missing; its
-  rows are keyed `int|string`. A row is of the class the row factory declares for its parameter, the `callable(X)`
+- A replicator holds the rows its defaults and the request give, none to many. A row read by a literal name
+  (`$form['rows'][0]`, `$form['rows-0-name']`) may not exist: check it with `isset()` or iterate the rows
+  (`getContainers()`). A name the replicator does not hold is a row; rows are keyed `int|string`. A row is of the class the row factory declares for its parameter, the `callable(X)`
   type of the parameter the factory is passed to, the class written to the replicator's `$containerClass` or declared
   for it (`class-string<X>`), or its `createContainer()` declares; otherwise `Nette\Forms\Container`. A replicator
   whose row factory cannot be resolved has open rows of that class.
@@ -67,7 +68,7 @@ $values[$name];                    // mixed, also on an ArrayHash
 | What is reported | Identifier | Notes |
 |---|---|---|
 | Component that does not exist | `orisai.nette.component.noSuchComponent` | only on a fully known shape; where judged at the end of the run, the read is `IComponent` and PHPStan's error on the same line follows from this one |
-| Component that may not exist: open shape, or added on some paths only | `orisai.nette.component.possiblyNoSuchComponent` | the tip says why; guarded by `isset()`, a checked `getComponent('x', false)`, an early return, `??`, a `try` catching `Nette\InvalidArgumentException` or a supertype; a condition repeating the add's is no guard |
+| Component that may not exist: open shape, added on some paths only, or a replicator's row read by a literal name | `orisai.nette.component.possiblyNoSuchComponent` | the tip says why; guarded by `isset()`, a checked `getComponent('x', false)`, an early return, `??`, a `try` catching `Nette\InvalidArgumentException` or a supertype; a condition repeating the add's is no guard |
 | Value of an unknown type | `orisai.nette.forms.partiallyUnknown` | the tip says why |
 | Path with an empty segment (`$form['a--b']`) | `orisai.nette.component.shapeInvalidComponentName` | Nette throws |
 | Invalid name (`addText('first-name')`) | `orisai.nette.forms.invalidComponentName` | Nette throws |

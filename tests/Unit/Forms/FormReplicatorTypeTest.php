@@ -78,11 +78,11 @@ final class FormReplicatorTypeTest extends PHPStanTestCase
 		);
 	}
 
-	public function testIntegerOffsetHasOffsetValueTypeYes(): void
+	public function testIntegerOffsetIsARowThatMayExist(): void
 	{
 		$type = $this->type(FormShape::empty());
 
-		self::assertTrue($type->hasOffsetValueType(new ConstantIntegerType(0))->yes());
+		self::assertTrue($type->hasOffsetValueType(new ConstantIntegerType(0))->maybe());
 	}
 
 	public function testIntegerOffsetResolvesToInnerRow(): void
@@ -166,14 +166,14 @@ final class FormReplicatorTypeTest extends PHPStanTestCase
 		self::assertFalse($result->no());
 	}
 
-	/** The replicator's createComponent() creates a row for a name its own children lack. */
+	/** A name the own children lack is a row, which may exist. */
 	public function testUnknownNameIsARow(): void
 	{
 		$type = $this->type($this->ownShapeWithComponentType('addNode', CustomSendButton::class));
 
 		$row = $type->getOffsetValueType(new ConstantStringType('nope'));
 		self::assertInstanceOf(FormShapeType::class, $row);
-		self::assertTrue($type->hasOffsetValueType(new ConstantStringType('nope'))->yes());
+		self::assertTrue($type->hasOffsetValueType(new ConstantStringType('nope'))->maybe());
 	}
 
 	public function testUnknownNameOnOpenOwnChildrenDegradesToIComponentNeverError(): void

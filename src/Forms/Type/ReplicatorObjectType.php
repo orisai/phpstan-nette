@@ -14,7 +14,7 @@ final class ReplicatorObjectType extends ObjectType
 
 	public function hasOffsetValueType(Type $offsetType): TrinaryLogic
 	{
-		return $offsetType->isInteger()->or(parent::hasOffsetValueType($offsetType));
+		return $offsetType->isInteger()->and(TrinaryLogic::createMaybe())->or(parent::hasOffsetValueType($offsetType));
 	}
 
 	public function equals(Type $type): bool
