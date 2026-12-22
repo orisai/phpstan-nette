@@ -24,6 +24,7 @@ use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ReferencesContro
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeReachControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeTypingControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\ScopeTypingRow;
+use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\SharedVariablesControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\StatementOrderControl;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\Suit;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\Soundness\TemplatePathsControl;
@@ -283,6 +284,14 @@ final class SoundnessTest extends PHPStanTestCase
 	 *
 	 * @requires PHP >= 8.4
 	 */
+	public function testAClosureFillsTheTemplateAVariableItSharesHolds(): void
+	{
+		self::assertSame([
+			SharedVariablesControl::class . '::renderPaired() Soundness/t.latte: paired (maybe)',
+			SharedVariablesControl::class . '::renderTwice() Soundness/t.latte: twice (maybe)',
+		], $this->described(SharedVariablesControl::class));
+	}
+
 	public function testAPropertyHookRunsWhereThePropertyIsAccessed(): void
 	{
 		self::assertSame([

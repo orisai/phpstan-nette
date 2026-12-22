@@ -21,6 +21,7 @@ use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\AppendsGrid;
 use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\AppendsPresenter;
 use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\QuietGrid;
+use Tests\OriPhpstan\Nette\Unit\Component\Events\Fixtures\SharingGrid;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\OneLine\OneLineGrid;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\AppendedHandlerPresenter;
 use Tests\OriPhpstan\Nette\Unit\Latte\Bridge\Fixtures\App\Paths\EventfulWidget;
@@ -55,6 +56,22 @@ final class CrossClassEventHandlersTest extends PHPStanTestCase
 		);
 		self::assertContains(__DIR__ . '/Fixtures/AppendsPresenter.php', $facts->toArray()['readSet']);
 		self::assertNotContains(__DIR__ . '/Fixtures/AppendsOther.php', $facts->toArray()['readSet']);
+	}
+
+	public function testAHandlerFillsTheTemplateOfTheGridAnyOfItsVariablesHolds(): void
+	{
+		$contexts = self::assembler()->factsFor(SharingGrid::class)->getRenderContexts();
+		$variable = [
+			'always' => false,
+			'type' => '1',
+			'reason' => 'in a handler of ' . SharingGrid::class . '::render(), which the event may not run',
+		];
+
+		self::assertCount(1, $contexts);
+		self::assertSame(
+			['assigned' => $variable, 'bound' => $variable, 'iterated' => $variable],
+			$contexts[0]->getVariables(),
+		);
 	}
 
 	public function testAHandlerTheTraceSawAppendedKeepsItsCaptures(): void
