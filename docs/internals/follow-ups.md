@@ -103,7 +103,6 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ### Component attachment
 
-- **Invalidation scenarios for added and removed helpers** — the audit covers a body edit of a callee in another file (`AttachmentInvalidationTest`), not the add and remove directions of the invalidation scenario template (a new or deleted helper method, a deleted file) — start in `tests/Integration/Component/` next to `AttachmentInvalidationTest`.
 - **Judge a call inside an entered body for every caller** — a helper `check(TextInput $input) { $input->getForm(); }` is not reported for a caller passing a detached component; needs the tracing core's call index — `AttachmentTracer`, `AccessorCallVisitor`.
 - **Trace the top level of a script** — scripts are not traced; `MethodSummaries::scriptNode()` of the core would give the node — `AttachmentTracer`.
 - **`foreach` over `getComponents()` per run** — every held child is yielded in every run, so a child removed in an earlier run is possibly detached later; deep or filtered `getComponents()` (component-model 3) and `getComponentTree()` yield nothing known — `ComponentTreeModel`, `TraceHooks::iterated()` in `AttachmentTraceHooks`.

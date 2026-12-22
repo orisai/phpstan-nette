@@ -125,7 +125,8 @@ vanishing entry often leaves a stale artifact behind instead of changing a hash.
 
 The component attachment rule reads the bodies of other files through the tracing core and records each first-party
 file it read as a file dependency; nothing of it is persisted. `AttachmentInvalidationTest` edits a callee's body in
-another file and checks that the caller alone is re-analysed and reports what a cold run reports.
+another file, adds and deletes a helper method and deletes and restores a helper file, and checks that the edited file and
+the caller alone are re-analysed and report what a cold run reports.
 
 ## Edit and invalidation matrix
 
