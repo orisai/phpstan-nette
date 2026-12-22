@@ -1033,11 +1033,13 @@ as (the renderers' deepest common class ancestor, [latte.md](latte.md)). The rea
 `$presenter['x']`, `getComponent('x')` and `offsetGet('x')` on either, a path of literal names
 (`$control['grid']['filter']`), and `{control x}` / `{control x:part}`, which the compiled template reads through the
 control provider (`Helpers::component('x')`). A read is answered only where the variable is of a type each renderer is
-(not reassigned in the template) and not nullable.
+(not reassigned in the template) and not nullable. `{control x}` is judged also where the variable does not say
+(`{sandbox}`, another value under the name): by the classes whose object the provider is
+(`TemplateRenderers::controlClassesOf()`).
 
-**The renderers** are those `Latte\Includes\FactoryProvidedVars::rendererClassesFor()` answers (for `$control` every
-renderer handing itself to the template factory, for `$presenter` every such presenter), filtered by
-`TemplateRenderers::classesOf()`:
+**The renderers** are those of the template and of every template handing it the variable
+(`TemplateContext::getRenderers()`; for `$control` every renderer handing itself to the template factory, for
+`$presenter` every such presenter), filtered by `TemplateRenderers::classesOf()`:
 
 - **closed project**: an abstract renderer is left out, its concrete subclasses render the template as renderers of
   their own, joined;

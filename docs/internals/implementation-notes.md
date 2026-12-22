@@ -282,14 +282,7 @@ binds. Read the topic docs listed in [README.md](README.md) first; these notes o
 - Known limitation: two sites with the same includer, line, target and context (two identical `{include}` tags on one
   line) share a store key; the last capture overlays both edges, so one edge's argument types can reach the other's
   overlay. (`SiteScopeStore::key()`)
-- An include edge drops the inherited factory `$control`/`$presenter` (they name the includer's renderer, not the
-  target's): kept, a shared partial would get one context per includer class, multiplying its findings and baseline
-  counts; the target's own discovery records give it these variables, and a partial without records reports
-  `variable.undefined` for `$presenter`, a known false positive. A site passing `$control` explicitly keeps it. They are
-  dropped before the captured overlay so a capture cannot carry the includer's identity back (an included partial that
-  is also an auto-layout extender would hand every layout one more context per renderer).
-  (`ContextResolver::buildEdgeContext()`)
-- An edge also drops the variables the includer's renderers assign (unless passed explicitly): the target joins its
+- An edge drops the variables the includer's renderers assign (unless passed explicitly): the target joins its
   renderers' variables over every way it is rendered (`RendererVariables`), while carried per includer they would look
   certain on one includer's way and split the contexts per includer. (`ContextResolver::buildEdgeContext()`)
 - A context resolution that cut an edge (cycle or `DEPTH_CAP`) depends on the DFS entry point and is never memoised;

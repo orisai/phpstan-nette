@@ -1403,6 +1403,24 @@ guide; the rules:
 
 ## Error surface
 
+**Wording.** A finding names what the author wrote, never the compiled class, its members or the compiler's variables.
+`LatteProvenanceTipRule` wraps every rule and passes each message and tip on a template through `TemplateWording`:
+
+- `LatteTpl_*::latteMain()` is `File`, a block's or a define's method `Block <name>`, a snippet's `Snippet <name>`, a
+  declared variable's stand-in property `Variable $x`; within a sentence `the file`, `block <name>`, `variable $x`. The
+  position of a parameter is left out, as it counts the variables injected before the author's own. Any other member
+  or the class itself is `Latte\Runtime\Template` or `the template`.
+- The names come from the class's `Blocks` (Latte 3) or `BLOCKS` (Latte 2) constant. A block of a dynamic name is not
+  in it: `WrittenBlockTags` keeps its tag from Latte's comment in the method's doc comment, and it is named as written.
+- Dropped as never about the template: a finding of another rule naming a compiler variable (`$ʟ_*`, which Latte refuses
+  in a template), and `property.onlyRead`, `property.tooWideBool` and `property.unusedType` on a stand-in property, which
+  gets the declaration's value only while the variable is assigned elsewhere.
+- Messages hold no hash and no path, so they are the same on every machine and after a move of the template.
+- `ignoreErrors` entries match the reworded text; findings of rules on `CollectedDataNode` are not reworded, as they are
+  reported outside the template's scope.
+
+`TemplateWordingSpawnTest` checks each kind and that no finding of any template of the test suite has a compiled name.
+
 A message is the claim alone, naming what it is about (`Variable $x might not be defined.`, `Latte filter 'foo' might
 not exist.`); why — which way assigns or registers it, a registration only after the render, the opening of a set, the
 channel discovery could not read — is the tip. Baselines match the message, so they stay stable when the explanation
@@ -1478,11 +1496,18 @@ same pass, so a `parent::createTemplate()` chain resolves to what it ends in. Th
 `FactoryVariablesRendererShapeSpawnTest` pins it per shape, project type and container; `TemplateFactoryInjectionParityTest`
 runs the real factory per line.
 
-**Edge-local.** `control` and `presenter` name the renderer's identity, so they are dropped when a context crosses an
-include edge, and each template answers from its own store records. Latte 2 hands an include the includer's whole
-parameter set, but keeping them would make one context per includer for every shared partial, multiplying a shared
-layout's contexts, findings and baseline counts roughly tenfold. So a partial included from a control template has no
-`$control` unless passed.
+**Across includes.** Latte hands an include, a layout and an import the variables the template was rendered with, so
+`control` and `presenter` cross those edges as `$user` does; `{sandbox}` hands on its arguments only (an `{embed}` is
+read as handing on more than it does, as for every variable). A template gets one type of them over every way reaching
+it, the renderers' deepest common class (`ContextResolver::commonClass()`), its own renderers and its includers'
+alike: a union would grow with every includer of a shared partial. The exact classes are carried beside the type
+(`TemplateContext::getRenderers()`), null where a way gives the name another value: an argument other than the
+variable itself (`control: $control`), a local a layout inherits. A declaration of the target sets the type, not the
+classes.
+
+The provider is not the variable: `$this->global->uiControl`, which `{link}` and `{control}` use, is an engine-wide
+provider every tag reaching another template hands on, `{embed}` and `{sandbox}` included.
+`RendererAcrossIncludesParityTest` pins both on every Latte line.
 
 **`{templateType}` wins.** `overlayFactoryVars()` is the weakest layer: it only fills keys nothing else declared, so a
 `{templateType X}` declaring `$control` pins it to `X`'s declaration. A declaration is often wider than the factory's
@@ -1527,11 +1552,11 @@ total order along one parent chain, so the fold is associative (`testFoldIsAssoc
 union would be tighter but a layout shared by dozens of presenters would carry a dozens-member union in its `@var` and
 every message. `control` rides the same fold, so a multi-renderer template gets one `$control` type, never one context
 per renderer (`resolveContextsTracked()` drops discovery edges before context bookkeeping; `overlayFactoryVars()` maps
-1:1 over the context list and only adds absent keys).
+1:1 over the context list, adds absent keys and folds `control` and `presenter` an includer handed on with its own).
 
 - A read of the renderers' children (`$control['form']`, `$presenter['grid']`) is typed and judged per renderer class
   by the component–Latte bridge (`src/LatteComponent/`, [component.md](component.md)); Latte offers it the renderers'
-  classes (`FactoryProvidedVars::rendererClassesFor()`). `ContainerModel::classComponentShape()` resolves a
+  classes (`TemplateContext::getRenderers()`). `ContainerModel::classComponentShape()` resolves a
   `createComponent*()` off the exact class given, so a shape derived through the widened common ancestor is the
   ancestor's even where a subclass overrides the factory — sound object type, optimistic shape.
 - An uninitialized `#[TemplateVariable]` presenter property is claimed present: nette/application 3.2's
@@ -2187,13 +2212,14 @@ stale.
 condition. A template rendered only through a standalone `$factory->createTemplate()` gets none of them, and the
 macro dereferences null at runtime.
 
-- `ProviderAvailabilityChecker` reports a macro when every renderer the store links to the template proves
+- `ProviderAvailabilityChecker` reports a macro when every renderer the store links to the template or to a template it
+  is reached from (the providers cross every tag) proves
   `PhpRenderFacts::getCreateTemplateControl() === CONTROL_NONE` — the axis the factory variables read, with the same
   all-renderers discipline: one renderer owning a control makes the claim wrong. Only some renderers proving it →
   `providerPossiblyUnavailable` naming the first. A template no include, layout or renderer reaches
   (`TemplateEdgeIndex::incomingEdges()` empty, the `possiblyUnknownBlock` predicate), or whose linked renderers all fail
   qualification → `providerPossiblyUnavailable` with that reason. Renderers proving `CONTROL_SELF`, `CONTROL_OTHER` or
-  nothing, and a template only includes reach (its includers' renderers are not consulted), mean silence.
+  nothing, and a template reached only from templates without a known renderer, mean silence.
 - Macro sites come from the pipeline's eliminators, not a second parse (`ProviderMacroScanner`): `{form x}` needs
   `uiControl` unconditionally while `{form $var}` may hand in an object; `FormsMacroEliminator` rewrites them to
   `Helpers::form()`/`formObject()`, so the scanner reads the post-elimination output and counts only the first

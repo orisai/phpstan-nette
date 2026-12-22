@@ -17,12 +17,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `orisai.nette.latte.fileDiscoveryOpaque`
 - Links: `link()`, `lazyLink()`, `redirect()`, `redirectPermanent()`, `forward()`, `isLinkCurrent()`,
   `canonicalize()`, `LinkGenerator::link()` and the links of templates (`{link}`, `n:href`, `{plink}`,
-  `isLinkCurrent()`, `{ifCurrent}`, judged per class rendering the template) are checked as the installed
-  nette/application reads them: the destination, the presenter the presenter factory maps it to, the alias, the signal
-  method, the page of the action, the count, presence, names and types of the arguments (`orisai.nette.link.*`, options
-  `link.enabled` and `link.reportUndefinedParameters`; a named argument the target does not declare and no followed
-  code reads is `orisai.nette.link.possiblyUndefinedParameter`, as code elsewhere may read it); a link the analysis cannot judge is reported by an identifier
-  of its own (`*Opaque`, `dynamicDestination`)
+  `isLinkCurrent()`, `{ifCurrent}`, judged per class rendering the template or one including it) are checked as the
+  installed nette/application reads them: the destination, the presenter the presenter factory maps it to, the alias,
+  the signal method, the page of the action, the count, presence, names and types of the arguments
+  (`orisai.nette.link.*`, options `link.enabled` and `link.reportUndefinedParameters`; a named argument the target does
+  not declare and no followed code reads is `orisai.nette.link.possiblyUndefinedParameter`, as code elsewhere may read
+  it); a link the analysis cannot judge is reported by an identifier of its own (`*Opaque`, `dynamicDestination`)
 - Forms: `getRenderer()` returns the renderer `setRenderer()` set on the traced form (a union with
   `DefaultFormRenderer` where it is set on some paths only), in PHP and in templates
 - Forms: a clone of a form, a container of one or a Kdyby replicator (`clone $form`, PHP 8.5's `clone($form, [...])`) is
@@ -271,7 +271,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   adds possibly exists (the finding naming the subclass); an abstract factory's child exists, its children are what
   every concrete subclass adds (closed) or what the declared class itself defines (open)
 - Latte and components: a template's reads of its renderer's children (`$control['x']`, `$presenter['x']`,
-  `getComponent('x')`, `{control x}`) are typed and judged per class rendering the template, so a
+  `getComponent('x')`, `{control x}`) are typed and judged per class rendering the template or one including it, so a
   subclass's factory override or a factory only some renderers declare is seen (in an open project a renderer
   extending another renderer of the template is read as that class, as the class's own code reads it: the template
   of an abstract or non-final control is what the control declares, not what its scanned subclasses give), while a
@@ -361,22 +361,25 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Latte: `.latte` files compiled with the installed Latte and analysed like PHP, PHPStan's own rules included, with
   errors on the template's lines (`latte.enabled`); compile errors (compiled code the analysed PHP version does not
   parse among them, e.g. `|>` below PHP 8.5, without hiding the other templates' findings), unknown tags, deprecations
-  and `$this` access to the compiled class reported
+  and `$this` access to the compiled class reported; messages name what the template writes (`File has parameter $x …`,
+  `Block row has parameter $item …`, `Variable $x …`) instead of the compiled class and its methods, so baseline entries
+  naming `LatteTpl_*` no longer match: regenerate them
 - Latte: `{templateType}`, `{varType}`, `{parameters}` and typed `{define}` declarations type a template, with checks
   of their consistency (`latte.templateTypeRequired`, `latte.allowNarrowingOverride`,
   `latte.reportWrongPhpDocTypeInVarType`, `latte.reportAnyTypeWideningInVarType`); the main body of a template
   declaring `{parameters}`, and a layout it extends, see only the parameters, as Latte extracts nothing else, its blocks
   every variable it is given (only the parameters under its own `{layout}`, possibly under a presenter's layout)
-- Latte: `{include}`, `{extends}`, `{layout}`, `{import}` and `{embed}` pass types between templates and are checked
-  against what the target declares (`{include block from 'file'}` against the file's declarations and the block's
-  parameters, the block looked up in the file), a target outside the analysed paths (a shared layout, a vendor template) read for
-  its declarations, its blocks and the analysed templates it includes only; missing files and blocks, targets `excludePaths` exclude, cycles and dynamic
-  targets reported (`latte.includeIsolation`); an unpacked argument (`...$args`, `(expand) $args`, `...['a' => 1]`) provides the keys
-  its array shape proves and a key expression (`'a' => …`, `$k => …`, `($k = 'a') => …`) the constant string its type
-  proves (a literal array or string, an assignment or a ternary of them typed as written, a method call
-  `...$control->args()`, `...Helpers::args()` by its declared return, a PHP function call or an array union on
-  literals and variables `...array_merge($a, $b)`, `...['a' => 1] + $rest` as PHPStan types it), in Latte's order (a later
-  item overrides an earlier one), and anything else they may provide leaves a declared variable possibly missing
+- Latte: `{include}`, `{extends}`, `{layout}`, `{import}` and `{embed}` pass types between templates, `$control` and
+  `$presenter` included, and are checked against what the target declares (`{include block from 'file'}` against the
+  file's declarations and the block's parameters, the block looked up in the file), a target outside the analysed paths
+  (a shared layout, a vendor template) read for its declarations, its blocks and the analysed templates it includes
+  only; missing files and blocks, targets `excludePaths` exclude, cycles and dynamic targets reported
+  (`latte.includeIsolation`); an unpacked argument (`...$args`, `(expand) $args`, `...['a' => 1]`) provides the keys its
+  array shape proves and a key expression (`'a' => …`, `$k => …`, `($k = 'a') => …`) the constant string its type proves
+  (a literal array or string, an assignment or a ternary of them typed as written, a method call `...$control->args()`,
+  `...Helpers::args()` by its declared return, a PHP function call or an array union on literals and variables
+  `...array_merge($a, $b)`, `...['a' => 1] + $rest` as PHPStan types it), in Latte's order (a later item overrides an
+  earlier one), and anything else they may provide leaves a declared variable possibly missing
   (`orisai.nette.latte.includePossiblyMissingVariable`) and the target's other variables possibly undefined; a block's
   parameters take such arguments by position and name as Latte binds them, and PHPStan checks a block call on the
   include's line; a template several sites include is analysed once with the union of what they pass, a literal by its
@@ -747,7 +750,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   variable root), stands aside inside a form and for a renderer answering the component model's own `IComponent`,
   shares the narrowing of the component area's resolver (`Component\Type\ReadNarrowing`), is pinned against the
   types without it (`TemplateReadNarrowingSpawnTest`), reads the renderers' classes
-  from `Latte\Includes\FactoryProvidedVars::rendererClassesFor()` and judges existence through
+  from `Latte\Includes\TemplateContext::getRenderers()`, its own and its includers', and judges existence through
   `Component\Tree\ChildExistence`, the class-level judgement the existence rule now shares; the joined reasons of
   several classes leave out those of the classes holding the child
 - The newest checked release of every package the library models, per line, is recorded in
@@ -862,5 +865,5 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   process's pass over the files reads stored entries
 - Forms, components and Latte take the content hashes of files from the tracing core's shared `FileHashes`
   (`orisai.trace.fileHashes`), so a run hashes each file once
-- Latte: one decorator, `LatteProvenanceTipRule`, wraps every rule, stripping the fixes a template would receive and
-  appending the provenance tips
+- Latte: one decorator, `LatteProvenanceTipRule`, wraps every rule, stripping the fixes a template would receive,
+  wording the errors by the template (`TemplateWording`) and appending the provenance tips

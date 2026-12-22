@@ -167,6 +167,14 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   applies on the presenter's renders, not where the template is included or rendered by a control, so a variable
   other than the parameters is possibly undefined in its blocks; certain where every way is a presenter render with
   the layout — with the renderer classes of the auto-layout edges (`DeclarationInjector::layoutBlockParams()`).
+- **Forms in an included template** — `{form x}` and the form tags under it pair with the renderers the template has
+  records of, so in a partial only includes reach they are neither typed nor checked; `{form x}` reads the control
+  provider, which every tag hands on — pair with `TemplateRenderers::controlClassesOf()` in `FormPairing::compute()`.
+- **A link of a partial one renderer of which is unknown** — a finding of the known renderers keeps its certain
+  identifier beside `linkingClassOpaque`, while an unknown presenter makes it a possible one — a reading for an unknown
+  control in `Link\LinkReadings`, which counts it as `{plink}`'s unknown presenter is counted.
+- **Helper names in messages** — a form tag's finding may name `Latte\Runtime\Helpers::formField()` or `classes()`,
+  which the template does not write — word them by the tag in `TemplateWording`.
 - **Templates handed to ublaboo/datagrid, what is left** — a bound template's other variables are possibly undefined
   (the edge's opener): type the grid's renders from `DataGrid::render()` and the factory's variables of the grid class
   (`$control` is the grid, a subclass included) and drop the opener; until then `$control` stays possibly undefined, as

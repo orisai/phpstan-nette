@@ -31,11 +31,14 @@ resolved is not reported.
 - The template factory's variables (`$control`, `$presenter`, `$user`, `$baseUrl`, `$basePath`, `$flashes`) are
   provided where the factory provides them, in the template class it creates. A control's `$presenter` (set only
   while attached) and, without `templateFactoryContainerLoader`, `$user`, `$baseUrl`, `$basePath` are null with
-  nette/application 3.1 and possibly undefined from 3.2; so is a presenter's `#[TemplateVariable]` property.
+  nette/application 3.1 and possibly undefined from 3.2; so is a presenter's `#[TemplateVariable]` property. A partial
+  has them from every presenter and control rendering a template that includes it; in a `{sandbox}` pass them.
 - Tags follow the installed Latte: Latte 3-only tags (`{linkBase}`, `{templatePrint}`) work there, Latte 2 tags Latte 3
   dropped (`{includeblock}`, `{status}`, `{use}`, `{ifCurrent}` with nette/application 3.3) are compile errors.
 - An error caused by generated code carries a tip naming the filter or tag that produced it. PHPStan's unused-variable
-  rules see only what the template writes, not the variables Latte binds by itself (`$iterator`, `$form`, …).
+  rules see only what the template writes, not the variables Latte binds by itself (`$iterator`, `$form`, …). PHPStan's
+  messages name the main content `File`, a `{block}` or `{define}` `Block <name>` and a snippet `Snippet <name>`:
+  *Block row has parameter $item with no type specified*.
 
 ## Call-site narrowing
 
