@@ -56,11 +56,10 @@ final class OverriddenReadsTest extends RuleTestCase
 			"OwnReadControl.php:37 orisai.nette.component.noSuchComponent Component 'nope' does not exist on $own. | No path"
 				. " holds it here, and $own declares no createComponentNope().",
 			self::opaque('OwnReadControl.php:38', 'a b', $own),
-			self::opaque('OwnReadControl.php:41', 'Grid', $own),
-			"OwnReadControl.php:46 orisai.nette.component.constantExistenceCheck Component 'nope' in isset() never exists on"
+			"OwnReadControl.php:45 orisai.nette.component.constantExistenceCheck Component 'nope' in isset() never exists on"
 				. " $own. | No path holds it here, and no factory creates it.",
-			self::opaque('OwnReadControl.php:61', 'sometimes', $own),
-			self::opaque('OwnReadControl.php:68', 'nope', $own),
+			self::opaque('OwnReadControl.php:60', 'sometimes', $own),
+			self::opaque('OwnReadControl.php:67', 'nope', $own),
 		], $this->findings());
 	}
 

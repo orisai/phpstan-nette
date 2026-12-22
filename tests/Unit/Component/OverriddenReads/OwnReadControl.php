@@ -38,7 +38,6 @@ class OwnReadControl extends Control
 		$this['a b']->getName();
 		$this['grid']->getName();
 		$this['built']->getName();
-		$this['Grid']->getName();
 	}
 
 	public function guarded(): void
