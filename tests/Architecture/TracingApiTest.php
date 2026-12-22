@@ -61,8 +61,10 @@ use OriPhpstan\Trace\Parse\RetainingParser;
 use OriPhpstan\Trace\Parse\SharedRichParser;
 use OriPhpstan\Trace\Summary\BodyCollector;
 use OriPhpstan\Trace\Summary\BodyNodes;
+use OriPhpstan\Trace\Summary\KeptItems;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\Summary\MethodSummary;
+use OriPhpstan\Trace\Summary\ScopeReach;
 use OriPhpstan\Trace\Support\BootstrapFilesLoader;
 use OriPhpstan\Trace\Support\FileHashes;
 use OriPhpstan\Trace\Support\FirstPartyFileReader;
@@ -144,8 +146,10 @@ final class TracingApiTest
 				Selector::classname(SharedRichParser::class),
 				Selector::classname(BodyCollector::class),
 				Selector::classname(BodyNodes::class),
+				Selector::classname(KeptItems::class),
 				Selector::classname(MethodSummaries::class),
 				Selector::classname(MethodSummary::class),
+				Selector::classname(ScopeReach::class),
 				Selector::classname(BootstrapFilesLoader::class),
 				Selector::classname(FileHashes::class),
 				Selector::classname(FirstPartyFileReader::class),

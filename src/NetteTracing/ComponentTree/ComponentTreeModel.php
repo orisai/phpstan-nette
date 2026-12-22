@@ -12,7 +12,6 @@ use OriPhpstan\Nette\Component\Model\ContainerLazyRead;
 use OriPhpstan\Nette\Component\Model\FormFactories;
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\NetteTracing\HierarchyOverrides;
-use OriPhpstan\Trace\Compose\ArrayLocals;
 use OriPhpstan\Trace\Compose\ExpressionTypes;
 use OriPhpstan\Trace\Compose\Flow;
 use OriPhpstan\Trace\Compose\Frame;
@@ -21,6 +20,7 @@ use OriPhpstan\Trace\Compose\TraceHooks;
 use OriPhpstan\Trace\Compose\ValueId;
 use OriPhpstan\Trace\Compose\Values;
 use OriPhpstan\Trace\Summary\BodyNodes;
+use OriPhpstan\Trace\Summary\KeptItems;
 use OriPhpstan\Trace\Summary\MethodSummaries;
 use OriPhpstan\Trace\VendorBoundary;
 use PhpParser\Node;
@@ -208,14 +208,7 @@ final class ComponentTreeModel
 
 		$stored = [];
 		foreach ($this->stores($stmt) as $assign) {
-			if (
-				ArrayLocals::literal($assign->expr) !== null
-				&& (ArrayLocals::targets($assign->var) !== null || (
-					$assign->var instanceof Variable
-					&& is_string($assign->var->name)
-					&& ArrayLocals::isKept($frame->getNode(), $assign->var->name)
-				))
-			) {
+			if (KeptItems::ofAssignment($assign, $frame->getNode())) {
 				continue;
 			}
 

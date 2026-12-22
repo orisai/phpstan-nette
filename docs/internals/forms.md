@@ -557,7 +557,7 @@ foreach over an empty array adds none.
 - Assumed: a method or constructor taking a scalar local by reference does not change it (as `DeclaredClasses` takes a
   local assigned once); an array local handed to one is not read.
 - The core keeps the items of an array literal by key where it is destructured where written, held in a local read
-  only by a literal key, destructured or returned, or returned to a call consuming it so (`Tracing\Compose\ArrayLocals`).
+  only by a literal key, destructured or returned, or returned to a call consuming it so (`Summary\KeptItems`).
 
 **Names PHPStan types.** An add whose name the scope-free reading does not know takes, in first-party code where the
 forms trace has a scope typer (`ComponentTreeModel::addedNames()`), PHPStan's type of the argument when it is a union of

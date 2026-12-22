@@ -530,18 +530,6 @@ parameters:
 		-
 			message: '#internal (class|interface|trait) OriPhpstan\\Trace\\#'
 			path: ../tests/Unit/Tracing/*
-		# The two reaches into the core's internals left before the extraction: the array-locals helpers and the scope
-		# access of a statement are to be offered through public core calls.
-		-
-			identifier: phpat.testTheAreasUseOnlyTheTracingCoresPublicApi
-			message: '#depend on OriPhpstan\\Trace\\Compose\\ArrayLocals$#'
-			count: 3
-			path: ../src/NetteTracing/ComponentTree/ComponentTreeModel.php
-		-
-			identifier: phpat.testTheAreasUseOnlyTheTracingCoresPublicApi
-			message: '#depend on OriPhpstan\\Trace\\Summary\\ScopeAccess$#'
-			count: 4
-			path: ../src/Component/Tracing/StatementMentions.php
 
 		# Tests building PHPStan internals by hand.
 		-

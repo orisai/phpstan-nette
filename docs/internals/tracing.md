@@ -27,9 +27,8 @@ Following calls, stopping at interfaces and the open and closed project are prin
 - **The domains use only the core's public API.** `tests/Architecture/TracingApiTest.php`
   (`testTheAreasUseOnlyTheTracingCoresPublicApi`) lists the core classes an area of `src/` may depend on: those without
   `@internal`. A new core class is internal until it is listed there, so a widening is a deliberate edit of that file.
-  Two reaches are baselined in `tools/phpstan.common.neon` until the core offers public calls for them:
-  `NetteTracing\ComponentTree\ComponentTreeModel` → `Compose\ArrayLocals` (3) and `Component\Tracing\StatementMentions`
-  → `Summary\ScopeAccess` (4). Tests may read the core's internals (`tests/Unit/Tracing/*` is ignored for
+  What an area needs of an internal class the core offers through a public one (`Summary\ScopeReach`,
+  `Summary\KeptItems`). Tests may read the core's internals (`tests/Unit/Tracing/*` is ignored for
   `*.internalClass`); a dependent's test reading them uses an ignore of its own, not a public test seam.
 - **Names.** The core's services, tags, options, result-cache meta keys, the `traceDump` rule identifier and its store
   directories (`%tmpDir%/orisai-trace/…`) are `orisai.trace.*`; it validates its options itself
@@ -163,18 +162,18 @@ Findings and persisted caches are identical in every row.
 
 ### Scope access and includes
 
-A statement reaching the locals by other means than their names (`ScopeAccess`) or an include is handed to `exposed()`:
-the Latte domain opens what it reaches (by `include` for an included file or evaluated code, as stored otherwise), the
-attachment domain takes it as escaped and every local the include's answer names as possibly replaced (poisoned). The core
-leaves a local holding an object of unknown origin besides its own where the statement may write it: an include whose
-answer names no files or whose files may write it, `eval()`, `extract()`, `parse_str()`, a variable variable. The
-include contract (`IncludeResolver`, tag `orisai.trace.includeResolver`) is the core's; every domain follows its
-exposure: the forms trace (a local form, a `createComponent<Name>()` form), the component tree (`$this` exposed in a
-constructor opens the tree), the Latte domain (`$this` reaches the renderer's own template), the attachment domain.
-Pinned by `IncludeResolverSpawnTest` (a fixture resolver naming targets by a comment on the include's line, one fixture
-per domain) and `IncludeAnswerInvalidationSpawnTest` (an edit of a target changing the answer reaches the warm run as
-the cold one, for a target PHPStan analyses and one it does not). Forms salts its store with the registry's digest
-(`FormShapeCache`'s code version, `config/forms.neon`).
+A statement reaching the locals by other means than their names (`Summary\ScopeReach`) or an include is handed to
+`exposed()`: the Latte domain opens what it reaches (by `include` for an included file or evaluated code, as stored
+otherwise), the attachment domain takes it as escaped and every local the include's answer names as possibly replaced
+(poisoned). The core leaves a local holding an object of unknown origin besides its own where the statement may write
+it: an include whose answer names no files or whose files may write it, `eval()`, `extract()`, `parse_str()`, a variable
+variable. The include contract (`IncludeResolver`, tag `orisai.trace.includeResolver`) is the core's; every domain
+follows its exposure: the forms trace (a local form, a `createComponent<Name>()` form), the component tree (`$this`
+exposed in a constructor opens the tree), the Latte domain (`$this` reaches the renderer's own template), the attachment
+domain. Pinned by `IncludeResolverSpawnTest` (a fixture resolver naming targets by a comment on the include's line, one
+fixture per domain) and `IncludeAnswerInvalidationSpawnTest` (an edit of a target changing the answer reaches the warm
+run as the cold one, for a target PHPStan analyses and one it does not). Forms salts its store with the registry's
+digest (`FormShapeCache`'s code version, `config/forms.neon`).
 
 ### Opaque calls and stores in the Latte domain
 

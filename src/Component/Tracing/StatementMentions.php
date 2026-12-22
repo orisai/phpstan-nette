@@ -3,7 +3,7 @@
 namespace OriPhpstan\Nette\Component\Tracing;
 
 use OriPhpstan\Nette\Component\Attachment\ParentAccessors;
-use OriPhpstan\Trace\Summary\ScopeAccess;
+use OriPhpstan\Trace\Summary\ScopeReach;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
@@ -94,9 +94,9 @@ final class StatementMentions
 	public static function of(Stmt $stmt): self
 	{
 		$read = new self();
-		$access = ScopeAccess::of($stmt);
-		$read->allLocals = ($access & (ScopeAccess::LOCALS | ScopeAccess::THIS)) !== 0;
-		$read->includes = ($access & ScopeAccess::INCLUDE) !== 0;
+		$reach = ScopeReach::of($stmt);
+		$read->allLocals = $reach->reachesEveryLocal();
+		$read->includes = $reach->includesFile();
 		if ($stmt instanceof Expression) {
 			$read->walk($stmt->expr, false, false);
 		} elseif ($stmt instanceof Return_) {
