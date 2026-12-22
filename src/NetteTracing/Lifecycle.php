@@ -91,6 +91,7 @@ final class Lifecycle
 		foreach ($actions as $action) {
 			$state = $initial
 				->withVar(NetteModel::VAR_ENTRY, $action)
+				->withVar(NetteModel::VAR_REQUEST_ACTION, null)
 				->withVar(NetteModel::VAR_ACTION, $action)
 				->withVar(NetteModel::VAR_VIEW, $action)
 				->withVar(NetteModel::VAR_SENT, null);

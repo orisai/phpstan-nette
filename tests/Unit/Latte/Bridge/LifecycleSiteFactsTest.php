@@ -117,14 +117,15 @@ final class LifecycleSiteFactsTest extends PHPStanTestCase
 	{
 		$facts = $this->walk()->factsFor(LifecycleConstructorTemplatePresenter::class);
 
-		$variables = [];
+		$renders = [];
 		foreach ($facts->getRenderContexts() as $context) {
-			foreach ($context->getVariables() as $name => $variable) {
-				$variables[basename((string) $context->getFile())][$name] = $variable['always'];
-			}
+			$renders[] = [
+				basename((string) $context->getFile()),
+				array_map(static fn (array $variable): bool => $variable['always'], $context->getVariables()),
+			];
 		}
 
-		self::assertSame(['lifecycle.latte' => ['early' => false, 'late' => true]], $variables);
+		self::assertSame([['lifecycle.latte', ['early' => false, 'late' => true]]], $renders);
 		self::assertSame([], $facts->getUnsentSetups());
 	}
 
