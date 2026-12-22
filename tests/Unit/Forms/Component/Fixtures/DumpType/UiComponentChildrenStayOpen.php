@@ -45,8 +45,13 @@ final class UiComponentChildrenStayOpen extends Control
 
 	public function go(): void
 	{
-		dumpType($this->getComponents()); // => array<int|string, Nette\ComponentModel\IComponent>
-		dumpType($this['form']->getComponents()); // => array<int|string, Nette\Forms\Controls\TextInput>
+		foreach ($this->getComponents() as $component) {
+			dumpType($component); // => Nette\ComponentModel\IComponent
+		}
+
+		foreach ($this['form']->getComponents() as $control) {
+			dumpType($control); // => Nette\Forms\Controls\TextInput
+		}
 	}
 
 }

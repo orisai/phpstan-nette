@@ -131,6 +131,13 @@ final class ComponentModelAccessDynamicReturnTypeExtension implements DynamicMet
 				return $this->declaredIterable($methodReflection, $admitted);
 			}
 
+			if ($this->enabled && $filter !== null && $filter[0] !== null) {
+				return $this->declaredIterable(
+					$methodReflection,
+					TypeCombinator::intersect($filter[0], new ObjectType(IComponent::class)),
+				);
+			}
+
 			if ($methodCall->getArgs() !== []) {
 				return null;
 			}

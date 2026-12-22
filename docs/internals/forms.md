@@ -250,7 +250,8 @@ existence or absence.
 - A UI component's children are no shape: its `createComponent<Name>()` factories name some of them, while
   `addComponent()`, an offset write, a subclass or a caller outside the class add others. `dumpComponent()` shows the
   factories' components in an open shape, and its `getComponents()` keeps the declared type.
-- `getComponents(false, $class)` (component-model 3; on 4 any argument throws) yields the children the filter admits;
+- `getComponents(false, $class)` (component-model 3; on 4 any argument throws) yields the children the filter admits,
+  and of a receiver whose children are not known (an open shape, a UI component) the filter's class;
   `getComponents(true, …)` is left to Nette's typing.
 - Two containers of one class are two shapes in the union: `FormShapeType::isSuperTypeOf()` answers maybe for another
   shape of its class, as for a validated form. A value narrowed from it by `instanceof Container` is the union of the
