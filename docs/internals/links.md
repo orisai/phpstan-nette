@@ -93,8 +93,13 @@ Maintainer documentation for the `Link` area; the user guide is [../links.md](..
   `tryCall()`, `sendTemplate()`, `completeTemplate()`, `findTemplateFile()`, the method name formatters), a
   `formatTemplateFiles()` without a formula, and one whose classes or traits lie outside the first-party paths or
   whose first ancestor outside them is not Nette's: the trace does not see their bodies.
-- The trace knows the action from `$this->action` and `getAction()`, the view from `$this->view` and `getView()`. A
-  class, parent or trait reading the `action` parameter by name (`ParameterReads::readsAction()`: `'action'` or
+- The trace knows the action from `$this->action` and `getAction()`, the view from `$this->view` and `getView()`, and
+  the `action` parameter of the request (`getParameter()`, an offset of `getParameters()` or `$this->params`, of
+  `$this` or of `$this->getRequest()`) as the entry action, or no value where the entry action is `default`; a
+  comparison it may equal loosely (numeric names, `''` or `'0'` with no value) is not decided. `NetteModel` decides
+  these conditions and `ActionParameter::decidedReads()` names the reads of them, in `if` and `elseif` conditions:
+  the two are kept in step, the layers keep them apart. Any other read of the `action` parameter by name in a
+  class, parent or trait (`ParameterReads::readsAction()`: `'action'` or
   `ActionKey`/`ACTION_KEY` in `getParameter()` or an offset of `getParameters()` of any receiver, of `$this->params`,
   of the parameter of an own `loadState()`, of a local assigned the whole parameters, or of a parameter of a method of
   the hierarchy they are passed to, matched by the method's name and the position or the name of the argument, or of

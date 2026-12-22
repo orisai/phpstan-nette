@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Link\Target;
 
+use OriPhpstan\Nette\Support\ActionParameter;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -15,7 +16,6 @@ use PhpParser\Node\Expr\BinaryOp\NotEqual;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\BooleanNot;
 use PhpParser\Node\Expr\CallLike;
-use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\Empty_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Instanceof_;
@@ -261,7 +261,7 @@ final class PassedReads
 			return;
 		}
 
-		if (self::namesAction($key)) {
+		if (ActionParameter::isKey($key)) {
 			$this->action = true;
 		}
 
@@ -663,16 +663,6 @@ final class PassedReads
 	private static function named(Expr $call, string $name): bool
 	{
 		return $call->name instanceof Identifier && $call->name->toLowerString() === $name;
-	}
-
-	private static function namesAction(?Node $key): bool
-	{
-		return ($key instanceof String_ && $key->value === 'action')
-			|| (
-				$key instanceof ClassConstFetch
-				&& $key->name instanceof Identifier
-				&& in_array($key->name->toString(), ['ActionKey', 'ACTION_KEY'], true)
-			);
 	}
 
 }

@@ -2,6 +2,8 @@ parameters:
 	paths:
 		- ../../Integration/Link/Parity/Fixtures/PagesModule
 		- Fixtures/ActionKeyPresenter.php
+		- Fixtures/AssignedActionPresenter.php
+		- Fixtures/DecidedActionPresenter.php
 		- Fixtures/ActionLinks.php
 		- Fixtures/ActionReadLinks.php
 		- Fixtures/ForbiddingPresenter.php

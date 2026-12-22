@@ -4,13 +4,13 @@ namespace OriPhpstan\Nette\Link\Target;
 
 use Nette\Application\Request;
 use Nette\Application\UI\Component;
+use OriPhpstan\Nette\Support\ActionParameter;
 use OriPhpstan\Nette\Support\DeclaredNames;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\CallLike;
-use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
@@ -30,7 +30,6 @@ use function array_intersect;
 use function array_merge;
 use function array_unique;
 use function array_values;
-use function in_array;
 use function is_string;
 use function strncmp;
 use function strtolower;
@@ -164,12 +163,13 @@ final class ParameterReads
 		$action = false;
 		$files = [];
 		$offsetReads = 0;
+		$decided = ActionParameter::decidedReads($declaration->stmts);
 		foreach ($finder->findInstanceOf($declaration->stmts, ArrayDimFetch::class) as $fetch) {
 			if (!self::isParameters($fetch->var, null, $files)) {
 				continue;
 			}
 
-			$action = $action || self::namesAction($fetch->dim);
+			$action = $action || (ActionParameter::isKey($fetch->dim) && !$decided->contains($fetch));
 			if (!self::isParameters($fetch->var, $class, $files)) {
 				continue;
 			}
@@ -191,7 +191,7 @@ final class ParameterReads
 				&& self::named($expression, 'getparameter')
 			) {
 				$argument = $expression->getArgs()[0]->value ?? null;
-				$action = $action || self::namesAction($argument);
+				$action = $action || (ActionParameter::isKey($argument) && !$decided->contains($expression));
 				if (!self::readsRequest($expression->var, $class, $files)) {
 					continue;
 				}
@@ -268,7 +268,11 @@ final class ParameterReads
 		$action = false;
 		$reads = [];
 		foreach ($finder->findInstanceOf($statements, ArrayDimFetch::class) as $fetch) {
-			if (!$fetch->var instanceof Variable || !is_string($fetch->var->name) || !self::namesAction($fetch->dim)) {
+			if (
+				!$fetch->var instanceof Variable
+				|| !is_string($fetch->var->name)
+				|| !ActionParameter::isKey($fetch->dim)
+			) {
 				continue;
 			}
 
@@ -378,16 +382,6 @@ final class ParameterReads
 		}
 
 		return false;
-	}
-
-	private static function namesAction(?Node $key): bool
-	{
-		return ($key instanceof String_ && $key->value === 'action')
-			|| (
-				$key instanceof ClassConstFetch
-				&& $key->name instanceof Identifier
-				&& in_array($key->name->toString(), ['ActionKey', 'ACTION_KEY'], true)
-			);
 	}
 
 	/**

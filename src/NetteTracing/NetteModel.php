@@ -23,6 +23,7 @@ use OriPhpstan\Trace\Compose\PathState;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\Array_;
+use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\Equal;
@@ -32,6 +33,7 @@ use PhpParser\Node\Expr\BinaryOp\LogicalOr;
 use PhpParser\Node\Expr\BinaryOp\NotEqual;
 use PhpParser\Node\Expr\BinaryOp\NotIdentical;
 use PhpParser\Node\Expr\BooleanNot;
+use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
@@ -45,6 +47,8 @@ use PhpParser\Node\Scalar\String_;
 use PHPStan\Reflection\ClassReflection;
 use ReflectionMethod;
 use function in_array;
+use function is_numeric;
+use function is_string;
 use function strtolower;
 
 /**
@@ -58,9 +62,16 @@ final class NetteModel
 
 	public const VAR_ACTION = 'action';
 
+	/**
+	 * The action the request names, which the `action` parameter holds: the entry action.
+	 */
+	public const VAR_REQUEST_ACTION = 'requestAction';
+
 	public const VAR_VIEW = 'view';
 
 	public const VAR_SWITCH = 'switch';
+
+	private const DEFAULT_ACTION = 'default';
 
 	public const VAR_SENT = 'sent';
 
@@ -345,6 +356,10 @@ final class NetteModel
 			return null;
 		}
 
+		if (self::readsActionParameter($subject)) {
+			return self::requestActionIs($literal->value, $state);
+		}
+
 		$value = $this->lifecycleValue($subject, $state);
 
 		return $value === null ? null : $value === $literal->value;
@@ -358,8 +373,9 @@ final class NetteModel
 			return null;
 		}
 
-		$value = $this->lifecycleValue($needle->value, $state);
-		if ($value === null) {
+		$parameter = self::readsActionParameter($needle->value);
+		$value = $parameter ? null : $this->lifecycleValue($needle->value, $state);
+		if (!$parameter && $value === null) {
 			return null;
 		}
 
@@ -369,10 +385,95 @@ final class NetteModel
 				return null;
 			}
 
-			$found = $found || $item->value->value === $value;
+			$is = $parameter ? self::requestActionIs($item->value->value, $state) : $item->value->value === $value;
+			if ($is === true) {
+				return true;
+			}
+
+			$found = $is === null ? null : $found;
 		}
 
 		return $found;
+	}
+
+	/**
+	 * Whether the `action` parameter of the request is the value, compared loosely too: the entry action, or no value
+	 * where the entry action is the default one, which Nette reads from a missing key.
+	 */
+	private static function requestActionIs(string $value, PathState $state): ?bool
+	{
+		$action = $state->hasVar(self::VAR_REQUEST_ACTION) ? $state->getVar(self::VAR_REQUEST_ACTION) : null;
+		if (!is_string($action) || $action === Lifecycle::UNKNOWN_ACTION) {
+			return null;
+		}
+
+		if ($value === $action) {
+			return $action === self::DEFAULT_ACTION ? null : true;
+		}
+
+		if ($action === self::DEFAULT_ACTION && in_array($value, ['', '0'], true)) {
+			return null;
+		}
+
+		return is_numeric($value) && is_numeric($action) ? null : false;
+	}
+
+	/**
+	 * Whether an expression reads the `action` parameter of the presenter's own request: `getParameter()`, an offset of
+	 * `getParameters()` or of `$this->params`, of `$this` or of `$this->getRequest()`.
+	 */
+	private static function readsActionParameter(Expr $expression): bool
+	{
+		if (
+			$expression instanceof MethodCall
+			&& $expression->name instanceof Identifier
+			&& $expression->name->toLowerString() === 'getparameter'
+		) {
+			$key = $expression->getArgs()[0]->value ?? null;
+
+			return self::isOwnRequest($expression->var) && self::isActionKey($key);
+		}
+
+		if (!$expression instanceof ArrayDimFetch || !self::isActionKey($expression->dim)) {
+			return false;
+		}
+
+		$parameters = $expression->var;
+		if ($parameters instanceof PropertyFetch) {
+			return $parameters->var instanceof Variable
+				&& $parameters->var->name === 'this'
+				&& $parameters->name instanceof Identifier
+				&& $parameters->name->toString() === 'params';
+		}
+
+		return $parameters instanceof MethodCall
+			&& $parameters->name instanceof Identifier
+			&& $parameters->name->toLowerString() === 'getparameters'
+			&& self::isOwnRequest($parameters->var);
+	}
+
+	private static function isOwnRequest(Expr $receiver): bool
+	{
+		if ($receiver instanceof Variable) {
+			return $receiver->name === 'this';
+		}
+
+		return $receiver instanceof MethodCall
+			&& $receiver->name instanceof Identifier
+			&& $receiver->name->toLowerString() === 'getrequest'
+			&& $receiver->getArgs() === []
+			&& $receiver->var instanceof Variable
+			&& $receiver->var->name === 'this';
+	}
+
+	private static function isActionKey(?Expr $key): bool
+	{
+		return ($key instanceof String_ && $key->value === 'action')
+			|| (
+				$key instanceof ClassConstFetch
+				&& $key->name instanceof Identifier
+				&& in_array($key->name->toString(), ['ActionKey', 'ACTION_KEY'], true)
+			);
 	}
 
 	/**

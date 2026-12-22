@@ -5,6 +5,7 @@ namespace Tests\OriPhpstan\Nette\Unit\LatteLink;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\PagesModule\ExportPresenter;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\PagesModule\GuardedPresenter;
 use Tests\OriPhpstan\Nette\Integration\Link\Parity\Fixtures\PagesModule\PagePresenter;
+use Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures\DecidedActionPresenter;
 use Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures\ForbiddingPresenter;
 use Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures\LoneOpenPresenter;
 use Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures\OtherParameterPresenter;
@@ -65,6 +66,7 @@ final class ActionNotFoundRuleTest extends ActionNotFoundRuleTestCase
 				20,
 				self::TIP,
 			],
+			[self::message('Own:DecidedAction:export', 'export', DecidedActionPresenter::class), 21, self::TIP],
 		]);
 	}
 

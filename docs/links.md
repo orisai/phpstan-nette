@@ -91,8 +91,9 @@ part outside the analysed paths.
   event handler is not seen and is reported as `undefinedParameter`. A call the analysis cannot follow (an interface,
   an untyped receiver) leaves the named arguments of the target unchecked.
 - A presenter reading the `action` parameter by name (`getParameter('action')`, `getParameters()['action']`,
-  `ActionKey`), also from a variable or a parameter of its own method holding `getParameters()`, gets no
-  `actionNotFound`. One passing `getParameters()` on to another object is taken to render the template for every
+  `ActionKey`) gets no `actionNotFound`, except where the read is compared with a string in an `if` condition
+  (`if ($this->getParameter('action') === 'export')`): that condition is decided per action. A read through a
+  variable or a parameter of its own method holding `getParameters()` turns the check off. One passing `getParameters()` on to another object is taken to render the template for every
   action.
 - A custom presenter factory, a presenter overriding `formatActionMethod()`, `formatRenderMethod()` or
   `formatSignalMethod()`, and a loader that fails turn the affected checks off.

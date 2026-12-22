@@ -207,12 +207,12 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
 
 ## Links
 
-- **The action parameter in the trace** — a presenter reading the `action` parameter by name, also through a local or
-  a method parameter holding the whole `getParameters()`, gets no `actionNotFound` (`ParameterReads::readsAction()`
-  opens the answer) — give `NetteModel` the request's `action` parameter, so such a condition is decided per path and
-  the answer stays known: it is the entry action, or no value where the entry action is `default` (Nette reads the
-  missing key as `default`); the conditions on a local need the trace to keep what a local holds, which it keeps of
-  objects and array literals only; start at `NetteModel::lifecycleValue()`.
+- **The action parameter in the trace** — the trace decides a condition reading the `action` parameter of `$this`
+  directly, but a presenter reading it through a local (`$export = $this->getParameter('action') === 'export'`), a
+  method parameter holding the whole `getParameters()`, a ternary, a `match` or a `switch` still gets no
+  `actionNotFound` (`ParameterReads::readsAction()` opens the answer) — the conditions on a local need the trace to keep
+  what a local holds, which it keeps of objects and array literals only; extend `ActionParameter::decidedReads()` with
+  each form `NetteModel` decides.
 - **Parameters read by other classes** — the callees a target passes `$this` to count (`PassedReads`), but a read of an
   object the target never passes is still not one of the target, so the named argument is reported as a certain
   `undefinedParameter`: a component's `$this->getPresenter()->getParameter('x')`, a template's

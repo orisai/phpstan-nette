@@ -3,9 +3,11 @@
 namespace Tests\OriPhpstan\Nette\Unit\NetteTracing;
 
 use Nette\Application\UI\Presenter;
+use OriPhpstan\Nette\NetteTracing\Lifecycle;
 use OriPhpstan\Nette\NetteTracing\NetteModel;
 use OriPhpstan\Trace\Compose\DomainState;
 use OriPhpstan\Trace\Compose\PathState;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
@@ -36,6 +38,76 @@ final class NetteModelTest extends BaseTestCase
 		yield 'qualified action' => ["\$this->getAction(true) === 'list'", null];
 		yield 'foreign receiver' => ["\$other->action === 'list'", null];
 		yield 'unknown' => ['$x', null];
+		yield 'action parameter' => ["\$this->getParameter('action') === 'list'", true];
+		yield 'action parameter by its constant' => ["\$this->getParameter(self::ActionKey) !== 'list'", false];
+		yield 'offset of the parameters' => ["\$this->getParameters()['action'] === 'detail'", false];
+		yield 'offset of params' => ["'list' == \$this->params[Presenter::ACTION_KEY]", true];
+		yield 'parameter of the request' => ["\$this->getRequest()->getParameter('action') === 'list'", true];
+		yield 'parameters of the request' => ["\$this->getRequest()->getParameters()['action'] === 'list'", true];
+		yield 'action parameter in_array' => ["in_array(\$this->getParameter('action'), ['detail', 'list'])", true];
+		yield 'action parameter in_array miss' => ["in_array(\$this->getParameter('action'), ['detail'])", false];
+		yield 'another parameter' => ["\$this->getParameter('format') === 'list'", null];
+		yield 'parameter of another receiver' => ["\$other->getParameter('action') === 'list'", null];
+		yield 'parameter of another request' => ["\$this->getRequest(\$x)->getParameter('action') === 'list'", null];
+		yield 'offset of other parameters' => ["\$other->params['action'] === 'list'", null];
+		yield 'other offset' => ["\$this->getParameters()['format'] === 'list'", null];
+	}
+
+	/**
+	 * @return iterable<string, array{string, string, bool|null}>
+	 */
+	public static function provideRequestActionConditions(): iterable
+	{
+		yield 'default' => ['default', "\$this->getParameter('action') === 'default'", null];
+		yield 'empty' => ['default', "\$this->getParameter('action') == ''", null];
+		yield 'zero' => ['default', "\$this->getParameter('action') == '0'", null];
+		yield 'another action' => ['default', "\$this->getParameter('action') === 'list'", false];
+		yield 'in_array with default' => ['default', "in_array(\$this->getParameter('action'), ['list', 'default'])", null];
+		yield 'in_array without default' => ['default', "in_array(\$this->getParameter('action'), ['list'])", false];
+		yield 'numeric' => ['10', "\$this->getParameter('action') == '1e1'", null];
+		yield 'numeric and a name' => ['10', "\$this->getParameter('action') === 'list'", false];
+	}
+
+	/**
+	 * A request of the default action may leave the parameter out, Nette reads a missing key as `default`; numeric
+	 * names may equal loosely.
+	 *
+	 * @dataProvider provideRequestActionConditions
+	 */
+	public function testTheActionParameterIsDecidedWhereNoValueOfTheRequestMayDiffer(
+		string $action,
+		string $condition,
+		?bool $expected
+	): void
+	{
+		$state = self::state()->withVar(NetteModel::VAR_REQUEST_ACTION, $action);
+
+		self::assertSame($expected, (new NetteModel())->condition(self::expression($condition), $state));
+	}
+
+	public function testTheActionParameterIsNotKnownOutsideALifecycle(): void
+	{
+		$condition = self::expression("\$this->getParameter('action') === 'list'");
+
+		self::assertNull(
+			(new NetteModel())->condition($condition, self::state()->withoutVar(NetteModel::VAR_REQUEST_ACTION)),
+		);
+		self::assertNull(
+			(new NetteModel())->condition(
+				$condition,
+				self::state()->withVar(NetteModel::VAR_REQUEST_ACTION, Lifecycle::UNKNOWN_ACTION),
+			),
+		);
+	}
+
+	private static function expression(string $code): Expr
+	{
+		$stmts = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php ' . $code . ';');
+		self::assertNotNull($stmts);
+		$stmt = $stmts[0];
+		self::assertInstanceOf(Expression::class, $stmt);
+
+		return $stmt->expr;
 	}
 
 	/**
@@ -83,7 +155,7 @@ final class NetteModelTest extends BaseTestCase
 	private static function state(): PathState
 	{
 		return new PathState(
-			[NetteModel::VAR_ACTION => 'list', NetteModel::VAR_VIEW => 'grid'],
+			[NetteModel::VAR_ACTION => 'list', NetteModel::VAR_VIEW => 'grid', NetteModel::VAR_REQUEST_ACTION => 'list'],
 			new class implements DomainState {
 
 				public function joinedWith(DomainState $other, string $reason): DomainState

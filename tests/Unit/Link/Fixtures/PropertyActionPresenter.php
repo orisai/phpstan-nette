@@ -10,7 +10,7 @@ final class PropertyActionPresenter extends Presenter
 	protected function startup(): void
 	{
 		parent::startup();
-		if ($this->params['action'] === 'old') {
+		if (strtolower($this->params['action']) === 'old') {
 			$this->terminate();
 		}
 	}

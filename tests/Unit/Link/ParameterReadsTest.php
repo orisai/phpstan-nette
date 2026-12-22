@@ -6,6 +6,8 @@ use Nette\DI\Container;
 use OriPhpstan\Nette\Link\Target\ParameterReads;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
+use Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures\AssignedActionPresenter;
+use Tests\OriPhpstan\Nette\Unit\LatteLink\Fixtures\DecidedActionPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\ContainerReadingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\DelegatingPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\HelperActionPresenter;
@@ -46,6 +48,8 @@ final class ParameterReadsTest extends PHPStanTestCase
 		yield 'an offset of the parameter of loadState()' => [StateActionPresenter::class, true];
 		yield 'another offset of the parameter of loadState()' => [StateReadingPresenter::class, false];
 		yield 'a read of a class the presenter passes itself to' => [HelperActionPresenter::class, true];
+		yield 'a condition the trace decides' => [DecidedActionPresenter::class, false];
+		yield 'a comparison assigned to a local' => [AssignedActionPresenter::class, true];
 	}
 
 	/**
