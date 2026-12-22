@@ -5,7 +5,6 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
-use function preg_replace;
 use function sort;
 use function str_replace;
 
@@ -51,14 +50,14 @@ final class UnpackedIncludeArgumentsSpawnTest extends BaseTestCase
 
 		self::assertSame(
 			[
-				'mismatch.latte:3 argument.type Parameter #2 $a of method LatteTpl_src_mismatch_latte::blockBlk() expects'
+				'mismatch.latte:3 argument.type Parameter $a of block blk expects'
 					. ' int, string given.',
 				'mismatch.latte:3 orisai.nette.latte.includeTypeMismatch Variable $a provided as string does not match'
 					. " declared type int in 'src/mismatch.latte#blk'.",
 				"open.latte:3 orisai.nette.latte.includePossiblyMissingVariable Include target 'src/open.latte#blk'"
 					. ' requires variable $a (int) that might not be provided. | This include unpacks $args (array<string,'
 					. ' string>), whose keys are not known, and it has no default.',
-				'written.latte:2 argument.type Parameter #1 $a of method LatteTpl_src_written_latte::blockBlk() expects'
+				'written.latte:2 argument.type Parameter $a of block blk expects'
 					. ' int, string given.',
 				'written.latte:2 orisai.nette.latte.includeTypeMismatch Variable $a provided as string does not match'
 					. " declared type int in 'src/written.latte#blk'.",
@@ -84,12 +83,8 @@ final class UnpackedIncludeArgumentsSpawnTest extends BaseTestCase
 
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			$findings[] = (string) preg_replace(
-				'~LatteTpl_(\w+)_[0-9a-f]{8}::~',
-				'LatteTpl_$1::',
-				str_replace($this->project->path('src') . '/', '', $message['file']) . ':' . $message['line']
-					. ' ' . $message['identifier'] . ' ' . $message['message'],
-			);
+			$findings[] = str_replace($this->project->path('src') . '/', '', $message['file']) . ':' . $message['line']
+				. ' ' . $message['identifier'] . ' ' . $message['message'];
 		}
 
 		sort($findings);

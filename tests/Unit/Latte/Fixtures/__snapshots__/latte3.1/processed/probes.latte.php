@@ -47,6 +47,7 @@ final class LatteTpl_fixtures_probes_latte_4c7d2b2d extends \Latte\Runtime\Templ
         echo "\n";
     }
     /**
+     * {block $name}
      * @param string $name
      * @param string $mode
      */

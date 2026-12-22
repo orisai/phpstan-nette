@@ -39,6 +39,7 @@ parameters:
 			- ../tests/Unit/Latte/Fixtures
 			- ../tests/Unit/Support/Tag/Fixtures
 			- ../tests/Unit/Latte/Rule/Fixtures/GenericRender
+			- ../tests/Unit/Latte/Rule/Fixtures/Wording
 			- ../tests/Unit/Latte/Bridge/Fixtures
 			- ../tests/Unit/Latte/Bridge/Discovery/Fixtures
 			- ../tests/Unit/Latte/Bridge/Pairing/Fixtures

@@ -5,7 +5,6 @@ namespace Tests\OriPhpstan\Nette\Integration\Latte\Integration;
 use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
-use function preg_replace;
 use function sort;
 use function str_replace;
 
@@ -99,7 +98,7 @@ PHP);
 
 		self::assertSame(
 			[
-				'calls.latte:10 argument.type Parameter #2 $x of method LatteTpl_src_calls_latte::blockBlk() expects int, string given.',
+				'calls.latte:10 argument.type Parameter $x of block blk expects int, string given.',
 				"calls.latte:10 orisai.nette.latte.includeTypeMismatch Variable \$x provided as string does not match declared type int in 'src/calls.latte#blk'.",
 				"calls.latte:2 orisai.nette.latte.includeTypeMismatch Variable \$x provided as int does not match declared type string in 'src/part.latte'.",
 				"calls.latte:3 orisai.nette.latte.includePossiblyMissingVariable Include target 'src/part.latte' requires variable \$x (string) that might not be provided. | This include unpacks \$a->optional() (array{x?: string}), which might not have the key 'x', and it has no default.",
@@ -128,12 +127,8 @@ PHP);
 
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			$findings[] = (string) preg_replace(
-				'~LatteTpl_(\w+)_[0-9a-f]{8}::~',
-				'LatteTpl_$1::',
-				str_replace($this->project->path('src') . '/', '', $message['file']) . ':' . $message['line']
-					. ' ' . $message['identifier'] . ' ' . $message['message'],
-			);
+			$findings[] = str_replace($this->project->path('src') . '/', '', $message['file']) . ':' . $message['line']
+				. ' ' . $message['identifier'] . ' ' . $message['message'];
 		}
 
 		sort($findings);

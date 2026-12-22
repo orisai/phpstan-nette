@@ -160,6 +160,7 @@ final class DeclarationInjector
 			return []; // @codeCoverageIgnore a compiled template declares a class
 		}
 
+		$blockTags = WrittenBlockTags::read($class);
 		$latte2Layout = $family->latteLine === ShapeFamily::LATTE_2;
 
 		[$headerParams, $diagnostics] = $this->buildHeaderParams($declarations);
@@ -226,6 +227,8 @@ final class DeclarationInjector
 			[$blockParams, $this->blockPathVariables] = $blockScopes[$methodName] ?? $scope;
 			$this->applyBlockParams($stmt, $blockParams, $ownParams, $blockName, $relativePath);
 		}
+
+		$blockTags->restore($class);
 
 		$this->applyDeclaredScope($class, $declarations);
 		$this->renameOverridingMethods($class);
@@ -1271,7 +1274,7 @@ final class DeclarationInjector
 		if ($main !== null && $main->stmts !== null) {
 			foreach ($midFile as $entry) {
 				$propName = 'prop_' . $entry['propIndex'] . '_' . $entry['name'];
-				$newProps[] = $this->buildProp($propName, $entry['type']);
+				$newProps[] = $this->buildProp($propName, $entry['type'], $entry['line']);
 				$insertStmt = new Expression(
 					new Assign(new Variable($entry['name']), new StaticPropertyFetch(new Name('self'), $propName)),
 				);
@@ -1316,7 +1319,7 @@ final class DeclarationInjector
 				$varName = $assign->var->name;
 				$entry = $byVarLine[$line . ':' . $varName];
 				$propName = 'prop_' . $entry['propIndex'] . '_' . $varName;
-				$newProps[] = $this->buildProp($propName, $entry['type']);
+				$newProps[] = $this->buildProp($propName, $entry['type'], $entry['line']);
 
 				$replacement = [
 					new Expression(new Assign(new StaticPropertyFetch(new Name('self'), $propName), $assign->expr)),
@@ -1337,7 +1340,7 @@ final class DeclarationInjector
 					$entry = $byDefaultLine[$line][$name] ?? null;
 					if ($entry !== null) {
 						$propName = 'prop_' . $entry['propIndex'] . '_' . $name;
-						$newProps[] = $this->buildProp($propName, $entry['type']);
+						$newProps[] = $this->buildProp($propName, $entry['type'], $entry['line']);
 						$replacement[] = new Expression(
 							new Assign(new StaticPropertyFetch(new Name('self'), $propName), $exprNode),
 						);
@@ -1478,11 +1481,14 @@ final class DeclarationInjector
 		return count($stmts);
 	}
 
-	private function buildProp(string $name, string $type): Property
+	private function buildProp(string $name, string $type, int $line): Property
 	{
-		$property = new Property(Modifiers::PRIVATE | Modifiers::STATIC, [
-			new PropertyProperty($name),
-		]);
+		$lines = ['startLine' => $line, 'endLine' => $line];
+		$property = new Property(
+			Modifiers::PRIVATE | Modifiers::STATIC,
+			[new PropertyProperty($name, null, $lines)],
+			$lines,
+		);
 		$property->setDocComment(new Doc("/**\n * @var $type\n */"));
 
 		return $property;

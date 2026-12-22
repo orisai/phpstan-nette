@@ -55,8 +55,8 @@ final class BlockArgumentsSpawnTest extends BaseTestCase
 		}
 
 		self::assertSame([
-			'rows.latte:3 Parameter #1 $first of method LatteTpl_src_rows_latte_1bc3351f::blockRow() expects int, string given.',
-			'rows.latte:3 Parameter #2 $second of method LatteTpl_src_rows_latte_1bc3351f::blockRow() expects string, int given.',
+			'rows.latte:3 Parameter $first of block row expects int, string given.',
+			'rows.latte:3 Parameter $second of block row expects string, int given.',
 		], $findings);
 	}
 

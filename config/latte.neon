@@ -85,15 +85,6 @@ parameters:
 			message: '#^Cannot call method \w+\(\) on Nette\\Utils\\Html\|null\.$#'
 			path: '*.latte'
 			reportUnmatched: false
-		# Mid-file {varType} declares a typed local without a corresponding write in the generated
-		# representation - the real value is supplied by Latte's own runtime scope, which this
-		# pipeline does not model. See the header-injection path for the equivalent, param-backed
-		# case; mid-file position exists precisely to avoid a required-parameter override.
-		-
-			identifier: property.onlyRead
-			message: '#^Static property LatteTpl_[a-zA-Z0-9_]+::\$prop_\d+_\w+ is never written, only read\.$#'
-			path: '*.latte'
-			reportUnmatched: false
 	stubFiles:
 		- ../stubs/latte-runtime.stub
 	scanFiles:

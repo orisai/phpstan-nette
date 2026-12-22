@@ -26,8 +26,8 @@ use function is_string;
 use function sprintf;
 
 /**
- * Wraps every rule: drops the fixes of an error a template would receive and appends to an error on a template the tip
- * naming what generated the code.
+ * Wraps every rule: drops the fixes of an error a template would receive, words an error on a template by the template
+ * and appends the tip naming what generated the code.
  *
  * @template TNodeType of Node
  * @implements Rule<TNodeType>
@@ -76,16 +76,27 @@ final class LatteProvenanceTipRule implements Rule
 		}
 
 		$tip = self::tipOf($node, $scope, $this->templateEdgeIndex);
-		foreach ($errors as $i => $error) {
+		$kept = [];
+		$wording = null;
+		foreach ($errors as $error) {
+			if (TemplateWording::isOfCompiledCode($error->getIdentifier(), $error->getMessage())) {
+				continue;
+			}
+
+			if ($wording === null && self::namesCompiledCode($error)) {
+				$wording = TemplateWording::of($scope->getClassReflection());
+			}
+
 			// A debug dump is written by the developer, though every {do dumpLatteXxx()} is itself a `do` macro tag.
-			$errors[$i] = self::rebuild(
+			$kept[] = self::rebuild(
 				$error,
 				$error->getIdentifier() === LatteDebugDumpRule::IDENTIFIER ? null : $tip,
 				$scope,
+				$wording,
 			);
 		}
 
-		return $errors;
+		return $kept;
 	}
 
 	/** The tip naming the filter, function or macro whose generated code the node is; null for a function call. */
@@ -162,18 +173,32 @@ final class LatteProvenanceTipRule implements Rule
 		return false;
 	}
 
+	private static function namesCompiledCode(IdentifierRuleError $error): bool
+	{
+		return TemplateWording::concerns($error->getMessage())
+			|| ($error instanceof TipRuleError && TemplateWording::concerns($error->getTip()));
+	}
+
 	/**
-	 * The error without its fix, which a template cannot take,
-	 * and with the tip appended; the error itself where there is neither.
+	 * The error without its fix, which a template cannot take, in the given wording and with the tip appended; the error
+	 * itself where there is none of them.
 	 */
 	private static function rebuild(
 		IdentifierRuleError $error,
 		?string $tip,
-		DependencyTracker $scope
+		DependencyTracker $scope,
+		?TemplateWording $wording = null
 	): IdentifierRuleError
 	{
-		if ($tip === null && !$error instanceof FixableNodeRuleError) {
+		if ($tip === null && $wording === null && !$error instanceof FixableNodeRuleError) {
 			return $error;
+		}
+
+		$message = $error->getMessage();
+		$existingTip = $error instanceof TipRuleError ? $error->getTip() : null;
+		if ($wording !== null) {
+			$message = $wording->reword($message);
+			$existingTip = $existingTip === null ? null : $wording->reword($existingTip);
 		}
 
 		if ($error instanceof FileDependenciesRuleError) {
@@ -182,10 +207,9 @@ final class LatteProvenanceTipRule implements Rule
 			}
 		}
 
-		$builder = RuleErrorBuilder::message($error->getMessage())
+		$builder = RuleErrorBuilder::message($message)
 			->identifier($error->getIdentifier());
 
-		$existingTip = $error instanceof TipRuleError ? $error->getTip() : null;
 		if ($tip !== null) {
 			$builder->tip($existingTip !== null ? $existingTip . "\n" . $tip : $tip);
 		} elseif ($existingTip !== null) {
