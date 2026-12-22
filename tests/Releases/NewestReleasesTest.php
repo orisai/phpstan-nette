@@ -55,7 +55,7 @@ final class NewestReleasesTest extends BaseTestCase
 		if ($row['newest'] === SupportedVersionsTable::UNCHECKED) {
 			self::assertNotSame(end($lines), $row, sprintf(
 				'No release of the %s %s line, the highest one, was checked, and %s is installed. Review it as %s'
-				. ' describes, then write the newest checked release and the date into its row.',
+				. ' describes, then write the newest checked release into its row.',
 				$package,
 				$row['line'],
 				$pretty,
@@ -68,7 +68,7 @@ final class NewestReleasesTest extends BaseTestCase
 		self::assertTrue($php || Semver::satisfies($installed, '<=' . $row['newest']), sprintf(
 			'%s %s is newer than %s, the newest release of its %s line the library was checked against. Review the'
 			. ' releases in between as %s describes (release notes, docs, a diff of the classes listed for the'
-			. ' package), support or record what changed, then raise the newest checked release and the date in its row.',
+			. ' package), support or record what changed, then raise the newest checked release in its row.',
 			$package,
 			$pretty,
 			$row['newest'],

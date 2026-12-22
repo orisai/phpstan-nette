@@ -8,7 +8,7 @@
 		"comment-above-declaration": {"exclude": ["tests/**/Fixtures/**"]},
 		"summary-length": {"exclude": ["tests/**/Fixtures/**"]},
 		"nullable-tag": {"exclude": ["tests/**/Fixtures/**"]},
-		"date": {"exclude": ["tests/**/Fixtures/**", "CHANGELOG.md", "docs/internals/supported-versions.md"]},
+		"date": {"exclude": ["tests/**/Fixtures/**", "CHANGELOG.md"]},
 		"absolute-path": {"exclude": ["tools/text/tests/run.php"]},
 		"scratch-path": {"exclude": ["tools/text/tests/run.php", ".gitignore"]}
 	},

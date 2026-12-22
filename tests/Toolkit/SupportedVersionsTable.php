@@ -27,7 +27,7 @@ final class SupportedVersionsTable
 	public const PHP = 'php';
 
 	/**
-	 * @return array<string, non-empty-list<array{line: string, lowest: string, newest: string, date: string}>> the
+	 * @return array<string, non-empty-list<array{line: string, lowest: string, newest: string}>> the
 	 *         lines of each package, lowest first
 	 */
 	public static function rows(): array
@@ -35,7 +35,7 @@ final class SupportedVersionsTable
 		$source = FileSystem::read(self::root() . '/' . self::DOC);
 		preg_match_all(
 			'~^\| `(?<package>php|[a-z0-9_.-]+/[a-z0-9_.-]+)` +\| (?<line>\d+(?:\.\d+)*) +\| (?<lowest>\d+(?:\.\d+)*) +\|'
-			. ' (?<newest>\d+(?:\.\d+)*|–) +\| (?<date>\d{4}-\d{2}-\d{2}|–) +\|~mu',
+			. ' (?<newest>\d+(?:\.\d+)*|–) +\|~mu',
 			$source,
 			$matches,
 			PREG_SET_ORDER,
@@ -47,7 +47,6 @@ final class SupportedVersionsTable
 				'line' => $match['line'],
 				'lowest' => $match['lowest'],
 				'newest' => $match['newest'],
-				'date' => $match['date'],
 			];
 		}
 

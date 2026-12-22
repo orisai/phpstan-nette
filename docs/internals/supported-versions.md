@@ -10,12 +10,12 @@ that the library follows, and the procedure to check a new release.
 ## Versions
 
 One row per line of a package: the lowest release the library supports and the newest release whose changes were
-reviewed against the library, with the day of that review. A line is the `major.minor` series that receives releases on
+reviewed against the library. A line is the `major.minor` series that receives releases on
 its own. The support is bounded on the outside only: the lowest and the highest line of a package are checked, nothing
 below the lowest supported release or past the highest line is allowed, so a new minor is not installed until it is
 reviewed and added, while its patch releases are. A line between them is supported whether a profile installs it or not,
-as every combination of the packages cannot be checked; one nobody reviewed has `–` as the newest checked release and
-the day. A release left out between them (a row's lowest release above its `.0`, a line with no row) is refused for a
+as every combination of the packages cannot be checked; one nobody reviewed has `–` as the newest checked
+release. A release left out between them (a row's lowest release above its `.0`, a line with no row) is refused for a
 reason, such as the Latte floors below. `composer.json` allows exactly the lines of the rows, each from its lowest
 supported release (`~3.1.4` for the 3.1 line). CI installs the newest patch releases as a user does, not a lock of the
 checked ones: a patch release that breaks the library shows as a failing job or a user's report, and users are not held
@@ -25,56 +25,56 @@ exception, its runtime copy is the one the PHPStan phar bundles. PHP is checked 
 are not reviewed, so its rows name the minor as the newest checked and the check compares the minor only; CI runs every
 checked minor (7.4, 8.3 – 8.6, `php-next` for 8.5 and 8.6).
 
-| Package | Line | Lowest supported | Newest checked | Checked on |
-|---|---|---|---|---|
-| `php` | 7.4 | 7.4.0 | 7.4 | 2026-11-19 |
-| `php` | 8.0 | 8.0.0 | – | – |
-| `php` | 8.1 | 8.1.0 | – | – |
-| `php` | 8.2 | 8.2.0 | – | – |
-| `php` | 8.3 | 8.3.0 | 8.3 | 2026-11-19 |
-| `php` | 8.4 | 8.4.0 | 8.4 | 2026-11-19 |
-| `php` | 8.5 | 8.5.0 | 8.5 | 2026-11-19 |
-| `php` | 8.6 | 8.6.0 | 8.6 | 2026-11-19 |
-| `phpstan/phpstan` | 2.4 | 2.4.0 | 2.4.1 | 2026-12-22 |
-| `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.16 | 2026-12-05 |
-| `nikic/php-parser` | 5.10 | 5.10.0 | 5.10.0 | 2026-11-29 |
-| `latte/latte` | 2.11 | 2.11.7 | 2.11.7 | 2026-11-17 |
-| `latte/latte` | 3.0 | 3.0.26 | 3.0.28 | 2026-11-26 |
-| `latte/latte` | 3.1 | 3.1.4 | 3.1.11 | 2026-12-05 |
-| `nette/application` | 3.1 | 3.1.15 | 3.1.15 | 2026-11-18 |
-| `nette/application` | 3.2 | 3.2.0 | 3.2.13 | 2026-11-18 |
-| `nette/application` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |
-| `nette/component-model` | 3.0 | 3.0.3 | 3.0.3 | 2026-11-18 |
-| `nette/component-model` | 3.1 | 3.1.0 | – | – |
-| `nette/component-model` | 3.2 | 3.2.0 | 3.2.1 | 2026-11-18 |
-| `nette/component-model` | 4.0 | 4.0.1 | 4.0.2 | 2026-11-18 |
-| `nette/forms` | 3.1 | 3.1.15 | 3.1.15 | 2026-11-18 |
-| `nette/forms` | 3.2 | 3.2.0 | 3.2.10 | 2026-11-18 |
-| `nette/forms` | 3.3 | 3.3.0 | 3.3.2 | 2026-12-05 |
-| `nette/di` | 3.1 | 3.1.3 | 3.1.10 | 2026-11-18 |
-| `nette/di` | 3.2 | 3.2.0 | 3.2.9 | 2026-12-05 |
-| `nette/utils` | 3.2 | 3.2.0 | 3.2.10 | 2026-11-18 |
-| `nette/utils` | 4.0 | 4.0.0 | – | – |
-| `nette/utils` | 4.1 | 4.1.0 | 4.1.6 | 2026-11-18 |
-| `nette/schema` | 1.2 | 1.2.0 | 1.2.5 | 2026-11-18 |
-| `nette/schema` | 1.3 | 1.3.0 | – | – |
-| `nette/schema` | 1.4 | 1.4.0 | 1.4.0 | 2026-11-18 |
-| `nette/caching` | 3.1 | 3.1.4 | 3.1.4 | 2026-11-18 |
-| `nette/caching` | 3.2 | 3.2.2 | 3.2.3 | 2026-11-18 |
-| `nette/caching` | 3.3 | 3.3.0 | 3.3.1 | 2026-11-18 |
-| `nette/caching` | 3.4 | 3.4.0 | 3.4.3 | 2026-11-18 |
-| `nette/caching` | 4.0 | 4.0.0 | 4.0.0 | 2026-11-19 |
-| `kdyby/forms-replicator` | 2.0 | 2.0.0 | 2.0.0 | 2026-11-18 |
-| `kdyby/forms-replicator` | 3.0 | 3.0.0 | 3.0.1 | 2026-11-18 |
-| `shipmonk/dead-code-detector` | 0.15 | 0.15.0 | 0.15.1 | 2026-11-18 |
-| `shipmonk/dead-code-detector` | 1.4 | 1.4.2 | 1.4.2 | 2026-11-18 |
-| `shipmonk/dead-code-detector` | 1.5 | 1.5.0 | 1.5.0 | 2026-12-05 |
-| `shipmonk/dead-code-detector` | 1.6 | 1.6.0 | 1.6.1 | 2026-12-21 |
-| `ublaboo/datagrid` | 6.10 | 6.10.0 | 6.10.0 | 2026-12-21 |
-| `ublaboo/datagrid` | 7.0 | 7.0.0 | 7.0.0 | 2026-12-21 |
-| `ublaboo/datagrid` | 7.1 | 7.1.0 | 7.1.1 | 2026-12-21 |
-| `ublaboo/datagrid` | 7.2 | 7.2.0 | 7.2.0 | 2026-12-21 |
-| `ublaboo/datagrid` | 7.3 | 7.3.0 | 7.3.0 | 2026-12-21 |
+| Package | Line | Lowest supported | Newest checked |
+|---|---|---|---|
+| `php` | 7.4 | 7.4.0 | 7.4 |
+| `php` | 8.0 | 8.0.0 | – |
+| `php` | 8.1 | 8.1.0 | – |
+| `php` | 8.2 | 8.2.0 | – |
+| `php` | 8.3 | 8.3.0 | 8.3 |
+| `php` | 8.4 | 8.4.0 | 8.4 |
+| `php` | 8.5 | 8.5.0 | 8.5 |
+| `php` | 8.6 | 8.6.0 | 8.6 |
+| `phpstan/phpstan` | 2.4 | 2.4.0 | 2.4.1 |
+| `phpstan/phpstan-nette` | 2.0 | 2.0.8 | 2.0.16 |
+| `nikic/php-parser` | 5.10 | 5.10.0 | 5.10.0 |
+| `latte/latte` | 2.11 | 2.11.7 | 2.11.7 |
+| `latte/latte` | 3.0 | 3.0.26 | 3.0.28 |
+| `latte/latte` | 3.1 | 3.1.4 | 3.1.11 |
+| `nette/application` | 3.1 | 3.1.15 | 3.1.15 |
+| `nette/application` | 3.2 | 3.2.0 | 3.2.13 |
+| `nette/application` | 3.3 | 3.3.0 | 3.3.1 |
+| `nette/component-model` | 3.0 | 3.0.3 | 3.0.3 |
+| `nette/component-model` | 3.1 | 3.1.0 | – |
+| `nette/component-model` | 3.2 | 3.2.0 | 3.2.1 |
+| `nette/component-model` | 4.0 | 4.0.1 | 4.0.2 |
+| `nette/forms` | 3.1 | 3.1.15 | 3.1.15 |
+| `nette/forms` | 3.2 | 3.2.0 | 3.2.10 |
+| `nette/forms` | 3.3 | 3.3.0 | 3.3.2 |
+| `nette/di` | 3.1 | 3.1.3 | 3.1.10 |
+| `nette/di` | 3.2 | 3.2.0 | 3.2.9 |
+| `nette/utils` | 3.2 | 3.2.0 | 3.2.10 |
+| `nette/utils` | 4.0 | 4.0.0 | – |
+| `nette/utils` | 4.1 | 4.1.0 | 4.1.6 |
+| `nette/schema` | 1.2 | 1.2.0 | 1.2.5 |
+| `nette/schema` | 1.3 | 1.3.0 | – |
+| `nette/schema` | 1.4 | 1.4.0 | 1.4.0 |
+| `nette/caching` | 3.1 | 3.1.4 | 3.1.4 |
+| `nette/caching` | 3.2 | 3.2.2 | 3.2.3 |
+| `nette/caching` | 3.3 | 3.3.0 | 3.3.1 |
+| `nette/caching` | 3.4 | 3.4.0 | 3.4.3 |
+| `nette/caching` | 4.0 | 4.0.0 | 4.0.0 |
+| `kdyby/forms-replicator` | 2.0 | 2.0.0 | 2.0.0 |
+| `kdyby/forms-replicator` | 3.0 | 3.0.0 | 3.0.1 |
+| `shipmonk/dead-code-detector` | 0.15 | 0.15.0 | 0.15.1 |
+| `shipmonk/dead-code-detector` | 1.4 | 1.4.2 | 1.4.2 |
+| `shipmonk/dead-code-detector` | 1.5 | 1.5.0 | 1.5.0 |
+| `shipmonk/dead-code-detector` | 1.6 | 1.6.0 | 1.6.1 |
+| `ublaboo/datagrid` | 6.10 | 6.10.0 | 6.10.0 |
+| `ublaboo/datagrid` | 7.0 | 7.0.0 | 7.0.0 |
+| `ublaboo/datagrid` | 7.1 | 7.1.0 | 7.1.1 |
+| `ublaboo/datagrid` | 7.2 | 7.2.0 | 7.2.0 |
+| `ublaboo/datagrid` | 7.3 | 7.3.0 | 7.3.0 |
 
 Not listed: `symfony/polyfill-php80` (a polyfill, nothing modelled), `orisai/phpstan-trace` (the tracing core, a
 sibling library), `composer-runtime-api` (`InstalledVersions`, the install data), and the packages the library only
@@ -100,8 +100,8 @@ the first release checked against the library (4.0.1, 1.4.2), and the releases b
 ## The checks
 
 The tests read the table above with a regular expression (`Toolkit\SupportedVersionsTable`); there is no second list.
-Keep its row format: a backticked package, the line, the lowest supported release, the newest checked release or `–`,
-and the review day as `YYYY-MM-DD` or `–` (a checked release has a day, an unchecked line none).
+Keep its row format: a backticked package, the line, the lowest supported release, and the newest checked release or
+`–` for a line without one.
 
 `SupportedVersionsTest`, in the suite, cannot fail by a release alone. It fails when a constraint of `composer.json`
 is not the `~<lowest>` of each line of a required package, when a constraint of `require-dev` or of a profile
@@ -148,7 +148,7 @@ To review a release:
 4. Install the release in its profile (`make update`, `make profile PROFILE=<name>`), run `make phpstan` and
    `make tests` there, and the package's extra steps below.
 5. Support what was added or changed and record it under [version facts](#version-facts); then raise the newest
-   checked release and the day in the table, in the same commit as the support. For a new line, add its row and its
+   checked release in the table, in the same commit as the support. For a new line, add its row and its
    `~<line>.0` to `composer.json` (and its `conflict`, for an optional package) and to the profile installing it.
 
 ## What depends on each package

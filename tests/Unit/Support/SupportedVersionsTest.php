@@ -255,17 +255,12 @@ final class SupportedVersionsTest extends BaseTestCase
 						$row['newest'],
 					),
 				);
-				self::assertSame(
-					$row['newest'] === SupportedVersionsTable::UNCHECKED,
-					$row['date'] === SupportedVersionsTable::UNCHECKED,
-					sprintf('%s %s: a checked release has a date, an unchecked line none.', $package, $row['line']),
-				);
 			}
 		}
 	}
 
 	/**
-	 * @param non-empty-list<array{line: string, lowest: string, newest: string, date: string}> $lines
+	 * @param non-empty-list<array{line: string, lowest: string, newest: string}> $lines
 	 */
 	private static function linesConstraint(array $lines): string
 	{
@@ -275,7 +270,7 @@ final class SupportedVersionsTest extends BaseTestCase
 	/**
 	 * The releases outside the lines: below the first, between two lines, past the last.
 	 *
-	 * @param non-empty-list<array{line: string, lowest: string, newest: string, date: string}> $lines
+	 * @param non-empty-list<array{line: string, lowest: string, newest: string}> $lines
 	 */
 	private static function complementConstraint(array $lines): string
 	{
