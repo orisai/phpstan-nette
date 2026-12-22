@@ -7,6 +7,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\Testing\PHPStanTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\VersionGroupGate;
 use function array_column;
+use function implode;
 
 final class FileUsesTest extends PHPStanTestCase
 {
@@ -92,6 +93,12 @@ final class Host
 		$this['child']->template->viaComponent = 1;
 		$this->getComponent('child')->template->viaGetComponent = 1;
 		$this['other']->template->viaUndeclared = 1;
+		$this->getSibling()->template->viaMethod = 1;
+		$this->presenter->template->viaProperty = 1;
+		$this->getChild()->template->viaDeclaredMethod = 1;
+		$given->template->listed['key'][] = 1;
+		$given->template->add('added', 1)->setParameters(['first' => 1, 'second' => 2, 3]);
+		$given->template->setParameters($any);
 		Registry::template()->viaStatic = 1;
 		$handler = function () use ($template, $any): void {
 			$template->inClosure = 1;
@@ -103,6 +110,11 @@ final class Host
 	protected function createComponentChild(): Child
 	{
 		return new Child();
+	}
+
+	private function getChild(): Child
+	{
+		return $this->child;
 	}
 
 	public function createTemplate(): object
@@ -123,33 +135,92 @@ final class Host
 PHP);
 
 		$owners = [];
-		foreach ($uses->uses() as $use) {
-			if ($use['kind'] === 'write' && $use['classes'] === [FileUses::TEMPLATE]) {
-				$owners[(string) $use['member']] = $use['owners'];
-			}
+		foreach ($uses->templateWrites() as $write) {
+			$owners[implode(', ', $write['names'])] = $write['owners'];
 		}
 
 		self::assertSame(
 			[
-				'own' => [],
 				'given' => ['app\\child'],
 				'held' => ['app\\child'],
 				'created' => ['app\\child'],
-				'fresh' => [],
 				'any' => [FileUses::UNKNOWN],
 				'local' => ['app\\child'],
-				'viaOwn' => [],
-				'viaCreated' => [],
 				'viaComponent' => ['app\\child'],
 				'viaGetComponent' => ['app\\child'],
-				'viaUndeclared' => [FileUses::UNKNOWN],
+				'viaUndeclared' => ['app\\host::createcomponentother'],
+				'viaMethod' => ['app\\host::getsibling'],
+				'viaProperty' => ['app\\host::$presenter'],
+				'viaDeclaredMethod' => ['app\\child'],
+				'listed' => ['app\\child'],
+				'first, second' => ['app\\child'],
+				'added' => ['app\\child'],
 				'viaStatic' => [FileUses::UNKNOWN],
 				'inClosure' => ['app\\child'],
 				'viaAny' => [FileUses::UNKNOWN],
-				'viaParent' => [],
 			],
 			$owners,
 		);
+	}
+
+	public function testATemplateHandedToACallAndWhatIsWrittenOnAParameterAreKeptByTheNameOfTheCallee(): void
+	{
+		$uses = $this->uses(<<<'PHP'
+<?php declare(strict_types = 1);
+
+namespace App;
+
+final class Host
+{
+
+	public function setUp(Child $child, Filler $filler): void
+	{
+		$filler->Fill($child->template);
+		fill_all($child->getTemplate());
+		Filler::fillStatic($child->template);
+		new Holder($child->template);
+		$filler->own($this->template);
+		$filler->other(...);
+	}
+
+	/**
+	 * @param mixed $second
+	 */
+	public function fill(Template $template, $second): void
+	{
+		$template->a = 1;
+		$second->add('b', 1);
+		$local = $second;
+		$local->c = 1;
+		$this->inner($template);
+		(function () use ($template): void {
+			$template->d = 1;
+		})();
+	}
+
+}
+
+PHP);
+
+		self::assertSame(
+			[
+				['owners' => ['app\\child'], 'callee' => 'fill'],
+				['owners' => ['app\\child'], 'callee' => 'fill_all'],
+				['owners' => ['app\\child'], 'callee' => 'fillstatic'],
+				['owners' => ['app\\child'], 'callee' => '__construct'],
+			],
+			$uses->templatesHandedOn(),
+		);
+		self::assertSame(
+			[
+				['names' => ['a'], 'classes' => ['app\\template'], 'line' => 23],
+				['names' => ['b'], 'classes' => ['app\\mixed'], 'line' => 24],
+				['names' => ['d'], 'classes' => ['app\\template'], 'line' => 29],
+			],
+			$uses->parameterWrites('fill'),
+		);
+		self::assertSame(['inner'], $uses->parametersPassedTo('fill'));
+		self::assertSame([], $uses->parameterWrites('setup'));
 	}
 
 	private function uses(string $code): FileUses

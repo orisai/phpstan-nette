@@ -2,12 +2,19 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
+use PHPStan\Analyser\OutOfClassScope;
 use PHPStan\Reflection\ReflectionProvider;
+use PHPStan\Type\Type;
+use PHPStan\Type\TypeCombinator;
+use function array_map;
 use function strpos;
 use function strtolower;
 use function substr;
 
-/** The classes a use of FileUses names, a method's result ("class::method") resolved by its declared return type. */
+/**
+ * The classes a use of FileUses names, a method's result ("class::method") and a property ("class::$property") resolved
+ * by their declared types.
+ */
 final class UseClassResolver
 {
 
@@ -35,6 +42,14 @@ final class UseClassResolver
 
 			$owner = substr($class, 0, $separator);
 			$method = substr($class, $separator + 2);
+			if ($method[0] === '$') {
+				foreach ($this->propertyClasses($owner, substr($method, 1)) as $held) {
+					$resolved[] = $held;
+				}
+
+				continue;
+			}
+
 			if (
 				!$this->reflectionProvider->hasClass($owner)
 				|| !$this->reflectionProvider->getClass($owner)->hasNativeMethod($method)
@@ -46,8 +61,9 @@ final class UseClassResolver
 
 			$names = [];
 			foreach ($this->reflectionProvider->getClass($owner)->getNativeMethod($method)->getVariants() as $variant) {
-				foreach ($variant->getReturnType()->getObjectClassNames() as $returned) {
-					$names[] = strtolower($returned);
+				$declared = self::classesOf($variant->getReturnType());
+				foreach ($declared === [] ? self::classesOf($variant->getNativeReturnType()) : $declared as $returned) {
+					$names[] = $returned;
 				}
 			}
 
@@ -57,6 +73,38 @@ final class UseClassResolver
 		}
 
 		return $resolved;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function propertyClasses(string $class, string $property): array
+	{
+		if (
+			!$this->reflectionProvider->hasClass($class)
+			|| !$this->reflectionProvider->getClass($class)->hasInstanceProperty($property)
+		) {
+			return [FileUses::UNKNOWN];
+		}
+
+		$names = self::classesOf(
+			$this->reflectionProvider->getClass($class)
+				->getInstanceProperty($property, new OutOfClassScope())
+				->getReadableType(),
+		);
+
+		return $names === [] ? [FileUses::UNKNOWN] : $names;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private static function classesOf(Type $type): array
+	{
+		return array_map(
+			static fn (string $class): string => strtolower($class),
+			TypeCombinator::removeNull($type)->getObjectClassNames(),
+		);
 	}
 
 }

@@ -145,9 +145,8 @@ public function actionDetail(int $id): void
   the renderer calls runs the handlers its own class appends.
 - What other code writes on the template of a control or presenter (`$child->template->x = …` in a component factory,
   a service filling a control it is given) is possibly defined in the templates that class renders, naming the write.
-  The object must be of a known class (a typed parameter, property or local, an object you create, `$this['child']`
-  where `createComponentChild()` declares its return type); a write through a value of no known class (an untyped
-  parameter, a template passed in) is not counted.
+  Declare the class of the object (a typed parameter, property or local, a return type of `createComponentChild()`): a
+  write through a value of no known class makes its variable possibly defined in every template.
 - A class rendering through a Latte engine of its own (a mailer, a PDF builder) is a renderer too: its render's
   parameters are the variables, the engine's filters count. A partly literal file path (`__DIR__ . '/pdf/' . $type .
   '.latte'`) links every existing template it matches (up to 64) as possibly rendered.
@@ -303,7 +302,8 @@ final class MailTemplateLocator implements TemplateLocator
   is discarded, chained or held in a local the method only calls methods on, discarding their results; an object the
   method passes on, returns or stores leaves the template's variables open.
 - A located file that does not exist is `orisai.nette.latte.templateMissing`, a call it cannot locate
-  `orisai.nette.latte.fileDiscoveryOpaque`; a locator throwing is reported the same, with the exception's message, as
+  `orisai.nette.latte.fileDiscoveryOpaque`, and the variables it passes are possibly defined in every template whose
+  known renders do not assign them; a locator throwing is reported the same, with the exception's message, as
   are added variables not given as name => type.
 - The application's classes may not load inside PHPStan: read their constants through `getReflectionProvider()`.
 - A locator must be pure. Declare every other file it reads (`dependsOnFile()`) and directory it lists

@@ -1575,17 +1575,21 @@ control it is given) is no step of them. `OutsideTemplateWriteIndex` reads every
 mentioning `template` or `getTemplate` at the end of the discovery build, through `FileUses`: a write's `owners` are
 the classes of the object whose `template` property or `getTemplate()` gives the template (a local keeps what it was
 assigned from; `$this['name']` and `$this->getComponent('name')` the return type `createComponentName()` of the same
-class declares), none for `$this`'s own and a created template (`createTemplate()`), which the trace follows, `?` for a
-value of no known class. Each write goes to every render-side class of the build that is the owner class or a
+class or its ancestor declares, a method or a property of `$this` its declared type), none for `$this`'s own and a
+created template (`createTemplate()`), which the trace follows, `?` for a value of no known class. A write is a property
+or an element of one assigned, `add()` and `setParameters()` with literal names. A template of another object handed to
+a call (`$filler->fill($child->template)`) gives its owner what the functions and methods of that name, and those they
+pass a parameter on to, write on a parameter that may be a template. Each write goes to every render-side class of the build that is the owner class or a
 subclass of it (a first-party or a framework base class included) and is stored per renderer class
 (`OutsideTemplateWrites`, `outside-template-writes.ser` beside the discovery store, keyed by the token digests, the
 test-code exclusion of each file and the renderer classes). `RendererVariables` adds a variable such a write names and
 no render of the template assigns as possibly defined (`mixed`), with the tip `It is assigned on a template of X in
 path/File.php:N, outside the render paths the analysis follows.` A variable a render assigns keeps its answer: the
-write may run after the render or never. A write through a value of no known class (`?`) is given to no renderer, so
-it does not make every template's variable of that name possible (follow-ups). Pinned by
+write may run after the render or never. A write through a value of no known class (`?`) may be on any template, so
+the variable it names, and no other, is possibly defined in every one (`writesAnywhere()`), with the tip `It is assigned
+on a template of an object of no known class in path/File.php:N, …`. Pinned by
 `VariablesOutsideTheRenderSpawnTest` (a parent's factory, a sibling, a base class, a factory writing another variable,
-the parent's own template) and `OutsideTemplateWritesInvalidationTest`.
+the parent's own template, a member of `$this`, a template handed on) and `OutsideTemplateWritesInvalidationTest`.
 
 **A render of an unknown file.** A render whose file no path names, alone or as one of its alternatives
 (`RenderContextSelection::rendersAnyFile()`), may be of any template. Counting it as a possible render of every template
@@ -1597,8 +1601,9 @@ and takes nothing away from what the known renders give; it only gives what it n
   class's own views and so leaves its per-view checks (`templateMissing`, layout reachability) on;
 - a variable it passes, or assigned on its template object, is possibly defined in every template no known render
   assigns it in, with the tip `It is assigned when X::show() renders a template whose path is not known.`
-  (`RendererVariables::withWritesAnywhere()`, a possibly defined variable's type being `mixed`); every other variable
-  keeps its answer, also where the render passes an array it does not spell out;
+  (`RendererVariables::withWritesAnywhere()`, a possibly defined variable's type being `mixed`), unless its own renders
+  leave its set open already; every other variable keeps its answer, also where the render passes an array it does not
+  spell out;
 - a template no renderer has a record for, itself or through a template above it, has an open variable set: nothing else
   tells what it gets. An orphan loses its variable findings anyway;
 - not counted are a render whose callers are all known (the callers' contexts name the file) and an abstract class
@@ -1701,7 +1706,8 @@ open. A local's call is certain when it is a statement of the list holding the a
 `RenderFactsAssembler::withLocated()` records a
 call the locator could not locate (or a locator throwing, the exception's message in the reason for every throwing
 locator, whatever the exception, as it is what tells the user why; `LocatedTemplates`
-rejects added variables that are not `array<string, Type>`) as an opaque, a named file that does not exist as
+rejects added variables that are not `array<string, Type>`) as an opaque and as a [render of an unknown
+file](#template-variables-assigned-in-php) giving the names its array arguments pass, a named file that does not exist as
 `DiscoveryFact::getMissing()` (`templateMissing` at the call), and the declared listings as existence probes. The
 locator's source and the files it declared are content probes (`DiscoveryFact::PROBE_CONTENT`), never read-set files:
 a template's discovery references name the classes of the first-party files of its renderers' read sets
@@ -2535,10 +2541,10 @@ properties*); otherwise the gap stays.
 - **Callback renders are not entries**: callables writing the template other than the handlers of an event Nette fires
   in the lifecycle (`onStartup`, `onRender`, `onShutdown`, a control's `onAnchor`) are not followed, and what such a
   handler assigns is possibly defined.
-- **A write on a template of an object of no known class is not counted**: an untyped parameter, a template handed
-  in as a parameter, `$this['child']` whose factory declares no return type or is inherited, a component of another
-  object give the write to no renderer, so a variable only such a write assigns is reported undefined — a certain
-  finding that may be wrong (follow-ups).
+- **A template of another object handed on otherwise than as an argument is not followed**: stored in a property,
+  returned, put into an array, or written under a name the code does not spell (`$child->template->$name = 1`,
+  `setParameters($values)`), it gives its owner no variable, so a variable only such a write assigns is reported
+  undefined — a certain finding that may be wrong (follow-ups).
 
 ### The template factory's variables
 

@@ -292,7 +292,9 @@ PHP,
 				'card.latte:1 :: variable.undefined :: Variable $decorated might not be defined.'
 					. ' | It is assigned on a template of BaseCardControl in {dir}/CardDecorator.php:15, outside the render'
 					. ' paths the analysis follows.',
-				'card.latte:2 :: variable.undefined :: Undefined variable: $fromAnything',
+				'card.latte:2 :: variable.undefined :: Variable $fromAnything might not be defined.'
+					. ' | It is assigned on a template of an object of no known class in {dir}/CardDecorator.php:16, outside'
+					. ' the render paths the analysis follows.',
 				'child.latte:1 :: variable.undefined :: Variable $fromFactory might not be'
 					. ' defined. | It is assigned on a template of ChildControl in {dir}/HostPresenter.php:20, outside the'
 					. ' render paths the analysis follows.',
@@ -303,6 +305,115 @@ PHP,
 					. ' defined. | It is assigned on a template of SiblingControl in {dir}/HostPresenter.php:37, outside the'
 					. ' render paths the analysis follows.',
 				'typo.latte:1 :: variable.undefined :: Undefined variable: $tpyo',
+			],
+		);
+	}
+
+	public function testAWriteReachingATemplateThroughAMemberOfTheClassOrAParameterIsPossiblyDefined(): void
+	{
+		$control = static fn (string $name): string => 'final class ' . $name . "Control extends Control\n{\n\n"
+			. "	public function render(): void\n	{\n		\$this->template->render(__DIR__ . '/" . $name . ".latte');\n	}\n\n}";
+		$variables = '{$inherited}' . "\n" . '{$undeclared}' . "\n" . '{$method}' . "\n" . '{$filled}' . "\n" . '{$inner}'
+			. "\n" . '{$unfilled}' . "\n" . '{$element}' . "\n" . '{$nope}' . "\n";
+		$possible = static fn (string $template, int $line, string $variable, string $owner, string $site): string => $template
+			. '.latte:' . $line . ' :: variable.undefined :: Variable $' . $variable . ' might not be defined. | It is'
+			. ' assigned on a template of ' . $owner . ' in {dir}/' . $site . ', outside the render paths the analysis'
+			. ' follows.';
+		$undefined = static fn (string $template, int $line, string $variable): string => $template . '.latte:' . $line
+			. ' :: variable.undefined :: Undefined variable: $' . $variable;
+
+		$this->assertErrors(
+			[
+				'FirstControl.php' => $control('First'),
+				'SecondControl.php' => $control('Second'),
+				'BasePresenter.php' => <<<'PHP'
+abstract class BasePresenter extends Presenter
+{
+
+	protected function createComponentFirst(): FirstControl
+	{
+		return new FirstControl();
+	}
+
+	protected function getFirst(): FirstControl
+	{
+		return $this->getComponent('first');
+	}
+
+}
+PHP,
+				'Filler.php' => <<<'PHP'
+final class Filler
+{
+
+	public function fill(Template $template): void
+	{
+		$template->filled = 1;
+		$this->fillInner($template);
+	}
+
+	/**
+	 * @param mixed $any
+	 */
+	private function fillInner($any): void
+	{
+		$any->inner = 1;
+	}
+
+	public function fillAnother(Template $template): void
+	{
+		$template->unfilled = 1;
+	}
+
+}
+PHP,
+				'HostPresenter.php' => <<<'PHP'
+final class HostPresenter extends BasePresenter
+{
+
+	public function renderDefault(Filler $filler): void
+	{
+		$this['first']->template->inherited = 1;
+		$this['second']->template->undeclared = 1;
+		$this->getFirst()->template->method = 1;
+		$this['first']->template->element['key'] = 1;
+		$filler->fill($this['first']->template);
+		$filler->fillAnother($this->template);
+		$this->template->setFile(__DIR__ . '/host.latte');
+	}
+
+	protected function createComponentSecond()
+	{
+		return new SecondControl();
+	}
+
+}
+PHP,
+			],
+			[
+				'First.latte' => $variables,
+				'Second.latte' => $variables,
+				'host.latte' => "{\$unfilled}\n",
+			],
+			[
+				$possible('First', 1, 'inherited', 'FirstControl', 'HostPresenter.php:12'),
+				$possible('First', 2, 'undeclared', 'an object of no known class', 'HostPresenter.php:13'),
+				$possible('First', 3, 'method', 'FirstControl', 'HostPresenter.php:14'),
+				$possible('First', 4, 'filled', 'FirstControl', 'Filler.php:12'),
+				$possible('First', 5, 'inner', 'FirstControl', 'Filler.php:21'),
+				$undefined('First', 6, 'unfilled'),
+				$possible('First', 7, 'element', 'FirstControl', 'HostPresenter.php:15'),
+				$undefined('First', 8, 'nope'),
+				'HostPresenter.php:21 :: missingType.return :: Method HostPresenter::createComponentSecond() has no return'
+					. ' type specified.',
+				$undefined('Second', 1, 'inherited'),
+				$possible('Second', 2, 'undeclared', 'an object of no known class', 'HostPresenter.php:13'),
+				$undefined('Second', 3, 'method'),
+				$undefined('Second', 4, 'filled'),
+				$undefined('Second', 5, 'inner'),
+				$undefined('Second', 6, 'unfilled'),
+				$undefined('Second', 7, 'element'),
+				$undefined('Second', 8, 'nope'),
 			],
 		);
 	}

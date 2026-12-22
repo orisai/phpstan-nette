@@ -28,7 +28,9 @@ use const PREG_SET_ORDER;
  * What one first-party file outside the render paths does with objects of the classes it names: the classes it creates
  * and exposes, and each use of a value with its receiver classes as far as the file declares them, `?` when it does not.
  *
- * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>, flow: 'attached'|'fresh'|'open'|null, fresh: string|null, owners: list<string>}
+ * @phpstan-type Use array{kind: 'read'|'write'|'call'|'return'|'attach'|'other', member: string|null, classes: list<string>, line: int, class: string|null, method: string|null, variable: string|null, receivers: list<string>, flow: 'attached'|'fresh'|'open'|null, fresh: string|null}
+ * @phpstan-type TemplateWrite array{names: list<string>, owners: list<string>, line: int}
+ * @phpstan-type ParameterWrite array{names: list<string>, classes: list<string>, line: int}
  * @phpstan-type Creation array{kind: 'new'|'class'|'static', class: string, line: int, inClass: string|null, method: string|null}
  */
 final class FileUses
@@ -46,6 +48,9 @@ final class FileUses
 	/** The key prefix of a local's template owners among the variables of a body. */
 	private const OWNERS = '#owners:';
 
+	/** The key prefix marking a parameter among the variables of a body. */
+	private const PARAMETER = '#parameter:';
+
 	/** @var array<string, true> */
 	private array $named = [];
 
@@ -60,6 +65,18 @@ final class FileUses
 
 	/** @var list<Use> */
 	private array $uses = [];
+
+	/** @var list<TemplateWrite> */
+	private array $templateWrites = [];
+
+	/** @var list<array{owners: list<string>, callee: string}> */
+	private array $templatesHandedOn = [];
+
+	/** @var array<string, list<ParameterWrite>> */
+	private array $parameterWrites = [];
+
+	/** @var array<string, array<string, true>> */
+	private array $parametersPassed = [];
 
 	private string $namespace = '';
 
@@ -133,6 +150,48 @@ final class FileUses
 	public function uses(): array
 	{
 		return $this->uses;
+	}
+
+	/**
+	 * The variables written on the template of another object, each with the classes of the object as far as the file
+	 * declares them.
+	 *
+	 * @return list<TemplateWrite>
+	 */
+	public function templateWrites(): array
+	{
+		return $this->templateWrites;
+	}
+
+	/**
+	 * The templates of another object handed to a call.
+	 *
+	 * @return list<array{owners: list<string>, callee: string}> the classes of the object and the lowercase name of the
+	 *   function or method, `__construct` for a new object
+	 */
+	public function templatesHandedOn(): array
+	{
+		return $this->templatesHandedOn;
+	}
+
+	/**
+	 * What the functions and methods of the name write on a parameter, as on a template.
+	 *
+	 * @return list<ParameterWrite> each with the declared classes of the parameter
+	 */
+	public function parameterWrites(string $lowercaseFunction): array
+	{
+		return $this->parameterWrites[$lowercaseFunction] ?? [];
+	}
+
+	/**
+	 * The lowercase names of what the functions and methods of the name call with a parameter.
+	 *
+	 * @return list<string>
+	 */
+	public function parametersPassedTo(string $lowercaseFunction): array
+	{
+		return array_keys($this->parametersPassed[$lowercaseFunction] ?? []);
 	}
 
 	/**
@@ -257,8 +316,10 @@ final class FileUses
 					$variables[$use->var->name] = $outer[$use->var->name];
 				}
 
-				if (is_string($use->var->name) && isset($outer[self::OWNERS . $use->var->name])) {
-					$variables[self::OWNERS . $use->var->name] = $outer[self::OWNERS . $use->var->name];
+				foreach ([self::OWNERS, self::PARAMETER] as $prefix) {
+					if (is_string($use->var->name) && isset($outer[$prefix . $use->var->name])) {
+						$variables[$prefix . $use->var->name] = $outer[$prefix . $use->var->name];
+					}
 				}
 			}
 		}
@@ -266,6 +327,7 @@ final class FileUses
 		foreach ($node->getParams() as $param) {
 			if ($param->var instanceof Expr\Variable && is_string($param->var->name)) {
 				$variables[$param->var->name] = $this->typeOf($param->type, $doc, 'param', $param->var->name);
+				$variables[self::PARAMETER . $param->var->name] = $variables[$param->var->name];
 			}
 		}
 
@@ -274,7 +336,7 @@ final class FileUses
 			$this->flow($statements);
 		}
 
-		$this->collectVariables($statements, $variables);
+		$this->collectVariables($statements, $variables, $class);
 		$this->body($statements, $variables, $class, $method, $node);
 	}
 
@@ -294,7 +356,7 @@ final class FileUses
 	 * @param array<Node> $nodes
 	 * @param array<string, list<string>> $variables
 	 */
-	private function collectVariables(array $nodes, array &$variables): void
+	private function collectVariables(array $nodes, array &$variables, ?string $class): void
 	{
 		foreach ($nodes as $node) {
 			if ($node instanceof FunctionLike && !$node instanceof Expr\ArrowFunction) {
@@ -323,12 +385,12 @@ final class FileUses
 					$owners = self::OWNERS . $node->var->name;
 					$variables[$owners] = self::union(
 						$variables[$owners] ?? [],
-						$this->templateOwners($node->expr, $variables),
+						$this->templateOwners($node->expr, $variables, $class),
 					);
 				}
 			}
 
-			$this->collectVariables(self::children($node), $variables);
+			$this->collectVariables(self::children($node), $variables, $class);
 		}
 	}
 
@@ -368,6 +430,8 @@ final class FileUses
 			}
 
 			$this->record($node, $parent, $variables, $class, $method);
+			$this->recordTemplateWrite($node, $variables, $class, $method);
+			$this->recordHandedOn($node, $variables, $class, $method);
 			$this->body(self::children($node), $variables, $class, $method, $node);
 		}
 	}
@@ -484,7 +548,6 @@ final class FileUses
 			'receivers' => $receivers ?? [],
 			'flow' => $flow,
 			'fresh' => $fresh,
-			'owners' => in_array(self::TEMPLATE, $classes, true) ? $this->templateOwners($node, $variables) : [],
 		];
 	}
 
@@ -495,7 +558,7 @@ final class FileUses
 	 * @param array<string, list<string>> $variables
 	 * @return list<string>
 	 */
-	private function templateOwners(Expr $node, array $variables): array
+	private function templateOwners(Expr $node, array $variables, ?string $class): array
 	{
 		if ($node instanceof Expr\Variable) {
 			return is_string($node->name) ? $variables[self::OWNERS . $node->name] ?? [self::UNKNOWN] : [self::UNKNOWN];
@@ -533,6 +596,9 @@ final class FileUses
 			$owners = $component === null
 				? $this->classesOf($node->var, $variables)
 				: $this->methodReturns['createcomponent' . strtolower($component)] ?? [];
+			if ($owners === [] || $owners === [self::UNKNOWN]) {
+				$owners = self::ownMember($node->var, $component, $class);
+			}
 		}
 
 		return $owners === [] ? [self::UNKNOWN] : $owners;
@@ -563,6 +629,173 @@ final class FileUses
 			&& $node->var->name === 'this'
 			? $name
 			: null;
+	}
+
+	/**
+	 * The class the file leaves to reflection of a member of `$this`: "class::method" of a component's factory or of a
+	 * called method, "class::$property" of a property.
+	 *
+	 * @return list<string>
+	 */
+	private static function ownMember(Expr $node, ?string $component, ?string $class): array
+	{
+		if ($class === null) {
+			return [];
+		}
+
+		if ($component !== null) {
+			return [strtolower($class) . '::createcomponent' . strtolower($component)];
+		}
+
+		if (
+			!$node instanceof Expr\MethodCall
+			&& !$node instanceof Expr\NullsafeMethodCall
+			&& !$node instanceof Expr\PropertyFetch
+			&& !$node instanceof Expr\NullsafePropertyFetch
+			|| !$node->name instanceof Identifier
+			|| !$node->var instanceof Expr\Variable
+			|| $node->var->name !== 'this'
+		) {
+			return [];
+		}
+
+		return [strtolower($class) . '::' . (
+			$node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall
+				? $node->name->toLowerString()
+				: '$' . $node->name->toString()
+		)];
+	}
+
+	/**
+	 * @param array<string, list<string>> $variables
+	 */
+	private function recordTemplateWrite(Node $node, array $variables, ?string $class, ?string $method): void
+	{
+		[$receiver, $names] = self::writtenOn($node);
+		if ($receiver === null || $names === []) {
+			return;
+		}
+
+		if (in_array(self::TEMPLATE, $this->classesOf($receiver, $variables), true)) {
+			$owners = $this->templateOwners($receiver, $variables, $class);
+			if ($owners !== []) {
+				$this->templateWrites[] = ['names' => $names, 'owners' => $owners, 'line' => $node->getStartLine()];
+			}
+
+			return;
+		}
+
+		if (
+			$method !== null
+			&& $receiver instanceof Expr\Variable
+			&& is_string($receiver->name)
+			&& isset($variables[self::PARAMETER . $receiver->name])
+		) {
+			$this->parameterWrites[strtolower($method)][] = [
+				'names' => $names,
+				'classes' => $variables[self::PARAMETER . $receiver->name],
+				'line' => $node->getStartLine(),
+			];
+		}
+	}
+
+	/**
+	 * The object a node writes template variables on and their names: a property or an element of one assigned, `add()`
+	 * and `setParameters()` with literal names.
+	 *
+	 * @return array{Expr|null, list<string>}
+	 */
+	private static function writtenOn(Node $node): array
+	{
+		if ($node instanceof Expr\Assign || $node instanceof Expr\AssignRef || $node instanceof Expr\AssignOp) {
+			$target = $node->var;
+			while ($target instanceof Expr\ArrayDimFetch) {
+				$target = $target->var;
+			}
+
+			return ($target instanceof Expr\PropertyFetch || $target instanceof Expr\NullsafePropertyFetch)
+				&& $target->name instanceof Identifier
+				? [$target->var, [$target->name->toString()]]
+				: [null, []];
+		}
+
+		$argument = $node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall
+			? $node->args[0] ?? null
+			: null;
+		if (
+			!$node instanceof Expr\MethodCall && !$node instanceof Expr\NullsafeMethodCall
+			|| !$node->name instanceof Identifier
+			|| !$argument instanceof Node\Arg
+		) {
+			return [null, []];
+		}
+
+		$method = $node->name->toLowerString();
+		$names = [];
+		if ($method === 'add' && $argument->value instanceof Node\Scalar\String_) {
+			$names[] = $argument->value->value;
+		} elseif ($method === 'setparameters' && $argument->value instanceof Expr\Array_) {
+			foreach ($argument->value->items as $item) {
+				if ($item->key instanceof Node\Scalar\String_) {
+					$names[] = $item->key->value;
+				}
+			}
+		}
+
+		$receiver = $node->var;
+		while (
+			$receiver instanceof Expr\MethodCall
+			&& $receiver->name instanceof Identifier
+			&& in_array($receiver->name->toLowerString(), ['add', 'setparameters', 'setfile'], true)
+		) {
+			$receiver = $receiver->var;
+		}
+
+		return [$receiver, $names];
+	}
+
+	/**
+	 * @param array<string, list<string>> $variables
+	 */
+	private function recordHandedOn(Node $node, array $variables, ?string $class, ?string $method): void
+	{
+		$callee = null;
+		if ($node instanceof Expr\New_) {
+			$callee = '__construct';
+		} elseif ($node instanceof Expr\FuncCall) {
+			$callee = $node->name instanceof Name ? strtolower($node->name->getLast()) : null;
+		} elseif (
+			$node instanceof Expr\MethodCall
+			|| $node instanceof Expr\NullsafeMethodCall
+			|| $node instanceof Expr\StaticCall
+		) {
+			$callee = $node->name instanceof Identifier ? $node->name->toLowerString() : null;
+		}
+
+		if ($callee === null) {
+			return;
+		}
+
+		foreach ($node->getRawArgs() as $argument) {
+			if (!$argument instanceof Node\Arg) {
+				continue;
+			}
+
+			$value = $argument->value;
+			if (in_array(self::TEMPLATE, $this->classesOf($value, $variables), true)) {
+				$owners = $this->templateOwners($value, $variables, $class);
+				if ($owners !== []) {
+					$this->templatesHandedOn[] = ['owners' => $owners, 'callee' => $callee];
+				}
+			} elseif (
+				$method !== null
+				&& $value instanceof Expr\Variable
+				&& is_string($value->name)
+				&& isset($variables[self::PARAMETER . $value->name])
+			) {
+				$this->parametersPassed[strtolower($method)][$callee] = true;
+			}
+		}
 	}
 
 	private static function handsOn(Expr\Variable $self, Node $parent): bool
