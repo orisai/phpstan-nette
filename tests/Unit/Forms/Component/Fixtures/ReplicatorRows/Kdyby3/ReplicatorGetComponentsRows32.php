@@ -44,7 +44,7 @@ final class ReplicatorGetComponentsRows32 extends Control
 		dumpType($this['form']['rep']->getComponents()); // => iterable<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton|Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{x: string}>
 		dumpType($this['form']['rep']->getComponents(false, SubmitButton::class)); // => iterable<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton>
 		dumpType($this['form']['rep']->getComponents(true)); // => Iterator<int|string, Nette\ComponentModel\IComponent>
-		dumpType($this['form']['plain']->getComponents(false, Container::class)); // => Iterator<int|string, Nette\ComponentModel\IComponent>
+		dumpType($this['form']['plain']->getComponents(false, Container::class)); // => iterable<int|string, Nette\Forms\Container>
 	}
 
 }
