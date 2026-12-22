@@ -60,6 +60,11 @@ construction, so an automated edit would delete correct markup.
   (`FormMacroTypeResolver::isUnfitAt()`) from the rule's own per-reference verdict (`MacroVerdict::of()`; a guarded or
   nameless reference and a pending absence have none), so PHPStan adds nothing on it and an error type never stands
   without the finding (`LatteFormsRuleTest::testAnUnfitMacrosErrorTypeAgreesWithTheRulesFinding`, both Latte lines).
+- **An override of `offsetGet()`**: Nette reads the form of `{form x}` from the renderer, and a control or a
+  `{formContainer}` from the form or container above it, by an offset. Where the renderer, the form or a container on the
+  path overrides `offsetGet()`, a reference that would be a finding is one `orisai.nette.component.childReadOpaque`
+  instead (`MacroVerdict::overrideOf()`), `unknownForm` too, and no error type is given. A name the form holds and that
+  fits the macro stays typed and silent.
 - A nested reference prints its path with dots, a value in it (a replicator row) as `*`: `'address.street'`,
   `'rows.*.nmae'`. A component handed to a macro as a value (`{input $row}`) gets the type-aware findings too:
   `Component App\RowContainer given to a form macro is a container, not a control.`

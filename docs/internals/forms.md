@@ -443,6 +443,11 @@ pattern. Pinned by `FormInstanceExistenceSpawnTest` (a signal's and a helper's `
 presenter's form, a method nothing calls, a delegating `add*()`, a handler, a template; per class on a run of the
 reading file alone).
 
+**An override of `offsetGet()`**, the form's own or of the component that gave the form or container, makes a read the
+form does not answer `childReadOpaque` instead of missing or possibly missing (`FormReadJudge`, asking the component
+area's `OverriddenReads`; the rule is in [component.md](component.md#orisainettecomponentchildreadopaque)). The read is
+not typed as an error, `getComponent('x', false)` not as `null`, and an existence check of a form so given is silent.
+
 ## Existence checks whose answer is already known
 
 The existence identifiers are the component area's (`noSuchComponent`, `possiblyNoSuchComponent`,

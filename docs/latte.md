@@ -503,6 +503,7 @@ factory, and a name some renderers lack is reported:
 | What is reported | Identifier | Notes |
 |---|---|---|
 | A child no renderer holds | `orisai.nette.component.noSuchComponent` | judged as `$this['x']` in PHP, per renderer |
+| A child read by `$control['x']`, or a form, container or control named by a form macro, where the renderer or the form overrides `offsetGet()` and the child is not held for certain | `orisai.nette.component.childReadOpaque` | the read is not checked; `{control x}` and `getComponent('x')` do not run the override and are |
 | A child some renderers hold, or held on some paths | `orisai.nette.component.possiblyNoSuchComponent` | the tip names the renderers; guarded by `{ifset}`, `n:ifset`, `isset()`, `{try}` |
 
 ## Limitations

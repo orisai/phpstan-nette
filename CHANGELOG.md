@@ -290,8 +290,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   and a callable PHP's functions call, `call_user_func()` and the array functions among them, taking what they pass it,
   data in arrays opening nothing;
   in a closed project a subclass overriding `getComponent()` or `offsetGet()` may give any name; such a read of a class
-  itself overriding `offsetGet()`, or inheriting an override, is reported as not checked,
-  `orisai.nette.component.childReadOpaque`),
+  itself overriding `offsetGet()`, or inheriting an override, or from a component such an override gives, in PHP, in a
+  template and by a form macro, is reported as not checked, `orisai.nette.component.childReadOpaque`; the component has
+  the class the override declares where that is another than the factory's),
   guarded by `isset()`, `offsetExists()`, a
   checked `getComponent('x', false)` and, where it may exist, a `try` (`{try}` in a template) catching what a missing
   component throws (`Nette\InvalidArgumentException` or a supertype), and an `isset()` whose answer the tree proves (always with a factory, never on a

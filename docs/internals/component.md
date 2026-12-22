@@ -253,8 +253,8 @@ nothing. A form factory of any size costs no vendor budget and every field keeps
   variable, a parameter) is not followed into for a container it may create.
 - A joined `isset($this['a']['b'])` is answered only when the outer hop is certain; a joined name in one argument
   (`getComponent('a-b')`) is split only where every hop is held.
-- A child read through an override of `offsetGet()` is typed, and a read of its own child judged, as if the component
-  model gave it: the factory's child, whatever the override returns
+- A component an override of `offsetGet()` gave is known as such through locals, their items and closures, not through a
+  property, a parameter or a method's return, which are read by their declared type
   ([through an override](#orisainettecomponentchildreadopaque)).
 - A read in a body after a certain throw falls back to the class answer. Inside forms the Forms shape decides presence,
   not the tree.
@@ -342,8 +342,25 @@ has an identifier of its own, which can be ignored alone.
   is `isset()`: the model's `offsetExists()` does not run `offsetGet()`. An overridden `offsetExists()` leaves the check
   unreported, as every check the tree does not answer.
 - An override in a scanned subclass only is a reason of the subclass ([outside adds](#outside-adds)), and the read is
-  `possiblyNoSuchComponent`.
-- A template's read is judged by the bridge per renderer, without regard to an override.
+  `possiblyNoSuchComponent`; a read from the component such a read gives is not checked.
+
+**A read from a component an override gave** (`$this['grid']['x']`, a local holding `$this['grid']`) asks
+`Tree\OverriddenReads`, which walks the receiver's reads, the calls returning their receiver and the values the writes
+reaching the read gave a local (`AttachmentTracer::valuesOf()`). With *F* the child of the tree or factory and *D* the
+return type the override declares for the name (PHPDoc and a conditional type included; ignored where it says no more
+than `IComponent`, or where the receiver may be of several classes):
+
+| D | Type of `$this['grid']` | A child of it the tree does not hold for certain |
+|---|---|---|
+| none, or wider than F | F | `childReadOpaque`: "is read from a component given by …" |
+| F | F | judged as on any value of the class |
+| narrower than F or unrelated, or the tree holds no child | D | judged as on any value of D, nothing of F holds |
+
+- What F holds for certain stays held in the first two rows. A type the scope narrowed the read to wins over D.
+- A declared class is a promise of the code, so a finding certain on every object of it is certain here too.
+- `isset($this['grid']['x'])` is silent: the tree does not say what the given component holds.
+- A read of a form's child follows the same rule for what gave the form ([forms.md](forms.md#a-read-of-a-form-instance)),
+  a template's per renderer ([reads in templates](#reads-in-templates)).
 
 ### `orisai.nette.component.constantExistenceCheck`
 
@@ -1055,6 +1072,12 @@ control provider (`Helpers::component('x')`). A read is answered only where the 
 - Pinned by `AbstractRendererReadSpawnTest` (abstract with an abstract factory, a non-final class whose concrete
   factory a subclass overrides, a name only the subclasses declare, a final class naming the file through an inherited
   `render()`, unrelated renderers, both project types), `TemplateComponentReadsTest`, `TemplateComponentTipsSpawnTest`.
+
+**An override of `offsetGet()`** in a renderer makes its answer `childReadOpaque` where the child is not held, by the
+rules of [PHP reads](#orisainettecomponentchildreadopaque); one such renderer makes the finding of the read. `{control x}`
+calls `getComponent()`, which is final, so it stays judged. `RendererOverrides` (an `OverrideSource`) tells the component
+area which object `$control`, `$presenter` and the form macros read from, since their types name only the renderers'
+common class, and gives it the compiled body, which the tracing does not read.
 
 **Types** (`RendererReadTypeResolver`, an `ExpressionTypeResolverExtension` defined before the component area's own so
 it answers a template's read first): the type of the same read with the renderer variable narrowed to each renderer
