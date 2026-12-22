@@ -120,6 +120,32 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 		);
 	}
 
+	/**
+	 * A callee's calls may throw half-way, so a catch around its call may see what the callee did and undid.
+	 */
+	public function testACatchSeesTheStatesInsideCalledBodies(): void
+	{
+		$undone = 'it is attached on some paths reaching it; it is handed to or reachable by code the analysis does not read';
+		$this->analyse([self::Fixtures . '/CaughtCalleeAttachment.php'], [
+			// anAttachUndoneInTheCallee()
+			[self::possibly(), 24, self::possiblyTip($undone)],
+			// anAttachUndoneTwoCalleesDeep()
+			[self::possibly(), 34, self::possiblyTip($undone)],
+			// anAttachUndoneBeforeTheCodeAfterTheCatch()
+			[self::possibly(), 48, self::possiblyTip($undone)],
+			// anAttachUndoneInAFinally()
+			[self::possibly(), 57, self::possiblyTip($undone)],
+			// anAttachUndoneInAClosure()
+			[self::possibly(), 71, self::possiblyTip($undone)],
+			// anAttachUndoneInAConstructor()
+			[self::possibly(), 81, self::possiblyTip($undone)],
+			// aCalleeAttachingNothing()
+			[self::certain(), 92, self::certainTip()],
+			// anAttachUndoneWithNoTry()
+			[self::certain(), 101, self::certainTip()],
+		]);
+	}
+
 	/** addComponent() and setParent() return the component they are called on. */
 	public function testAChainOfTheComponentModelsCalls(): void
 	{

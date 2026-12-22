@@ -107,7 +107,7 @@ and its throw per line.
 The receiver is detached on some path but not provably on all; the tip says why (`AttachmentVerdict`):
 
 - **attached on some paths**: an arm, a `match` arm, a nullsafe call (`$holder?->release($c)`), a later run of a loop,
-  a `catch` after an attach in the `try`;
+  a `catch` after an attach in the `try`, an attach a body it calls undoes included (`CaughtCalleeAttachment`);
 - **handed to or reachable by unread code**: an opaque call (a dynamic name, an internal function keeping its argument,
   an unreadable body, the vendor budget), a method a subclass may override (a call on `$this`/`static` of a method a
   scanned subclass of a closed project overrides or a counted test double replaces;
@@ -149,8 +149,6 @@ position, so a warm run computes what a cold run does.
   parameters: `check(TextInput $input) { $input->getForm(); }` is not reported for a caller passing a detached one.
 - The top level of a script is not traced.
 - A recursive call already on the stack is not entered again; what it would attach makes the answer possible.
-- A `catch` starts from the states after every statement and call of the `try` in the traced body, not from those
-  inside the bodies the `try` calls.
 - A `foreach` over `getComponents()` yields every child the container may hold in each run, so a child an earlier run
   removed is possibly detached in a later one; a deep or filtered `getComponents()` (component-model 3) and
   `getComponentTree()` yield nothing the trace knows.
