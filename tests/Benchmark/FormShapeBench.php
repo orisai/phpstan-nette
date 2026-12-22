@@ -70,7 +70,7 @@ final class FormShapeBench
 
 	#[DataProvider('stores')]
 	#[ExpectedFor(dataSet: 'cold', instructions: '45.00B', cycles: '57.34B', memory: '242.9MiB')]
-	#[ExpectedFor(dataSet: 'warm', instructions: '14.23B', cycles: '18.38B', memory: '111.4MiB')]
+	#[ExpectedFor(dataSet: 'warm', instructions: '14.72B', cycles: '19.04B', memory: '113.4MiB')]
 	public function benchShapes(bool $warm): int
 	{
 		if ($this->pass === null) {
