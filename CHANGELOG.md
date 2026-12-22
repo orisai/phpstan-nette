@@ -286,7 +286,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   factory of the project indexed, counted only where its receiver or the value handed may be of the class by its
   type and a written value may be a component, a constructor's parameter being what the calls of the constructor pass, named in the tip where one may;
   a value handed counting with what it holds — the items of an array, the elements and properties written into a local —
-  and a callable PHP's functions call, `call_user_func()` and the array functions among them, taking what they pass it;
+  and a callable PHP's functions call, `call_user_func()` and the array functions among them, taking what they pass it,
+  data in arrays opening nothing;
   in a closed project a subclass overriding `getComponent()` or `offsetGet()` may give any name),
   guarded by `isset()`, `offsetExists()`, a
   checked `getComponent('x', false)` and, where it may exist, a `try` (`{try}` in a template) catching what a missing

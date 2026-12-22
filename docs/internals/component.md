@@ -438,10 +438,16 @@ anything); only a candidate is reflected. A reason is:
   `$x->onClick(…)`, `Html::title()`) and a class of the library itself (the Latte runtime models
   `OriPhpstan\Nette\Latte\Runtime\*`, whose bodies never run) add nothing; nor does code of a package that does not
   relate to the component model ([below](#packages-that-cannot-work-with-components)). "Handed" is judged at the call,
-  by the argument's type and by what the value holds, each as an argument of any position (`ComponentAddExtractor::contents()`):
+  by the argument's type and by what the value holds (`ComponentAddExtractor::contents()`, position
+  `ComponentAdd::HELD`: unread code may reach it, a parameter of a first-party constructor is never it):
   the items of an array written in the call, at any depth, and of a local the elements and properties the body writes
   into it (`$list[] = $c`, `$box->c = $c`, `array_push()`), the items of the arrays assigned to it and what a local
-  assigned to it holds; an unpacked argument spreads what its local holds, beside the unknown. Not followed: an object a
+  assigned to it holds; an unpacked argument or an array whose items a PHP function passes on spreads what the
+  body puts into it, the items of what gives it, and the unknown where neither tells them all (a parameter without a
+  PHPDoc of its items, an array another call may write, a cast: `spreadsUnknown()`). PHPStan's type of the items decides
+  where it knows them (`TypedAddSites::ITEMS`), so data passed on in arrays opens nothing in a component; `mixed` items
+  of a variable, of a function's result and of a receiver of no known type are left to the syntax, and undocumented
+  items of an array a component gives count (`ComponentAdds::itemsOfComponent()`). Not followed: an object a
   constructor or a method stores in another object (`new Box($c)` handed on), and a local written in another body. A
   value of a known type is no reason for an unrelated class (a string read from a typed array, a
   vendor event array written by `$grid->addAction('x')->setIcon('i')->onClick[] = …`); a receiver of a nette/* method
@@ -1248,8 +1254,10 @@ Of the existence judgement and the outside adds (those of attachment and the tre
   factory) is not seen; an object reaching unread code inside another object a constructor or a method stored it in,
   and a callee writing into a by-reference argument, are not followed; a path of more than one name the tree does not hold as an
   instance, and an anonymous class, keep the open answer.
-- A call of a value spreading an array the body does not build (`$callback(...$this->args)`) keeps its arguments
-  unknown, which outside component context is data.
+- The items of an array whose type names none (`function run(callable $callback, array $args) { $callback(...$args); }`)
+  are unknown, which outside component context is data.
+- An element read of a local array and an iteration over one (`$list = [$a]; foreach ($list as $c) { … }`) give nothing
+  the syntax follows: an add on `$c` and `$c` handed on are not counted.
 - By instance: a read through a variable holding the child (`$grid = $this['grid']; $grid['x']`) is judged per class,
   every instance's adds counting; a first-party interface's implementations are not enumerated, so a child handed to
   `$this->decorator->decorate($grid)` is open and the tip names no site; the tree's open reasons name no site; a handler
