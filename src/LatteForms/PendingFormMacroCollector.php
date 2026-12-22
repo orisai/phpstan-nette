@@ -10,7 +10,7 @@ use PHPStan\Collectors\Collector;
  * A template's form macro naming a control whose absence depends on what first-party code may add to its forms,
  * judged at the end of the run. Not registered: PendingFormMacroRule emits the data.
  *
- * @phpstan-type Pending array{int, string, string, list<string>, list<array{string, string, string}>}
+ * @phpstan-type Pending array{0: int, 1: string, 2: string, 3: list<string>, 4: list<array{string, string, string}>, 5?: array{string, string, string, bool}}
  *
  * @implements Collector<Node, Pending>
  *

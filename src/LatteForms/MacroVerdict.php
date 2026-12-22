@@ -6,9 +6,11 @@ use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use function array_diff;
 use function array_key_first;
 use function array_keys;
+use function array_reverse;
 use function array_values;
 use function count;
 use function in_array;
+use function ltrim;
 use function sort;
 use const SORT_STRING;
 
@@ -59,6 +61,41 @@ final class MacroVerdict
 		$mismatch = $this->mismatchAcross($forms, $reference, $name, $rowsProven);
 
 		return $mismatch === null ? null : [self::MISMATCH, $mismatch];
+	}
+
+	/**
+	 * The override of offsetGet() that keeps the reference from being checked: of the container it is read from, of one
+	 * above it or of the renderer, on a form not known to hold a component fitting the macro.
+	 *
+	 * @param list<ResolvedForm> $forms
+	 * @return array{string, string, bool}|null the class the component is read from, the override and whether it gave that object
+	 */
+	public function overrideOf(array $forms, ControlReference $reference, bool $rowsProven): ?array
+	{
+		$name = (string) $reference->getName();
+		foreach ($forms as $form) {
+			$containerPath = $reference->getContainerPath();
+			if ($form->lookup($containerPath, $name, $rowsProven) === ResolvedForm::LOOKUP_PRESENT) {
+				$identity = $form->identify($containerPath, $name, $rowsProven, true);
+				if ($identity === null || $this->suitability->mismatch($reference->getKind(), $identity) === null) {
+					continue;
+				}
+			}
+
+			$classes = $form->containerClasses($containerPath);
+			$class = ltrim((string) $classes[count($classes) - 1], '\\');
+			$given = false;
+			foreach (array_reverse([$form->getRendererClass(), ...$classes]) as $reader) {
+				$method = $this->suitability->overrideOf($reader);
+				if ($method !== null) {
+					return [$class, $method, $given];
+				}
+
+				$given = true;
+			}
+		}
+
+		return null;
 	}
 
 	/**

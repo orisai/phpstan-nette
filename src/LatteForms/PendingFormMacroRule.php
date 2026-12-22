@@ -28,6 +28,8 @@ final class PendingFormMacroRule implements Rule
 
 	private ChildExistence $existence;
 
+	private MacroVerdict $verdict;
+
 	private bool $enabled;
 
 	public function __construct(
@@ -35,9 +37,11 @@ final class PendingFormMacroRule implements Rule
 		FormMacroCollector $collector,
 		FormPairing $pairing,
 		LatteUniverse $universe,
-		ChildExistence $existence
+		ChildExistence $existence,
+		MacroSuitability $suitability
 	)
 	{
+		$this->verdict = new MacroVerdict($suitability);
 		$this->collector = $collector;
 		$this->pairing = $pairing;
 		$this->universe = $universe;
@@ -71,7 +75,7 @@ final class PendingFormMacroRule implements Rule
 	}
 
 	/**
-	 * @return list<array{int, string, string, list<string>, list<array{string, string, string}>}>
+	 * @return list<array{0: int, 1: string, 2: string, 3: list<string>, 4: list<array{string, string, string}>, 5?: array{string, string, string, bool}}>
 	 */
 	private function pending(string $relPath): array
 	{
@@ -105,7 +109,18 @@ final class PendingFormMacroRule implements Rule
 					continue;
 				}
 
-				$pending[] = [$reference->getLine(), $formName, LatteFormsRule::dottedPath([], $name), ...$absence];
+				$path = LatteFormsRule::dottedPath([], $name);
+				$override = $this->verdict->overrideOf($forms, $reference, true);
+				$pending[] = $override === null
+					? [$reference->getLine(), $formName, $path, $absence[0], $absence[1]]
+					: [
+						$reference->getLine(),
+						$formName,
+						$path,
+						$absence[0],
+						$absence[1],
+						[$name, $override[0], $override[1], $override[2]],
+					];
 			}
 		}
 

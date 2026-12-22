@@ -7,6 +7,7 @@ use OriPhpstan\Nette\Component\Shape\ComponentPath;
 use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
+use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
@@ -15,9 +16,11 @@ use OriPhpstan\Nette\Latte\TemplatePath;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrayDimFetch;
+use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Expr\MethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\FileNode;
@@ -30,6 +33,8 @@ use function count;
 use function implode;
 
 /**
+ * @phpstan-import-type Partial from ChildExistence
+ *
  * @implements MultipleNodeTypesRule<Node>
  */
 final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
@@ -45,6 +50,8 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 
 	private ReflectionProvider $reflectionProvider;
 
+	private OverriddenReads $overridden;
+
 	private bool $enabled;
 
 	/** @var array<string, true> */
@@ -55,9 +62,11 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		TemplateRenderers $renderers,
 		ChildExistence $existence,
 		TemplateEdgeIndex $edges,
-		ReflectionProvider $reflectionProvider
+		ReflectionProvider $reflectionProvider,
+		OverriddenReads $overridden
 	)
 	{
+		$this->overridden = $overridden;
 		$this->edges = $edges;
 		$this->reflectionProvider = $reflectionProvider;
 		$guard->validate();
@@ -159,6 +168,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		$answers = [];
 		$partials = [];
 		$pending = false;
+		$override = null;
 		foreach ($classes as $class) {
 			if ($prefix !== '') {
 				$outer = $this->existence->partial($class, $prefix, [], $scope);
@@ -185,6 +195,11 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			);
 			if ($partial === null) {
 				return [];
+			}
+
+			if ($node instanceof ArrayDimFetch || $node instanceof MethodCall) {
+				[$partial, $classOverride] = $this->overridden($node, $read, $name, $class, $partial, $scope);
+				$override ??= $classOverride;
 			}
 
 			$pending = $pending || ChildExistence::isPending($partial);
@@ -215,6 +230,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 				$partials,
 				LatteProvenanceTipRule::tipOf($node, $scope, $this->edges),
 				$caught,
+				...($override === null ? [] : [$override]),
 			]);
 
 			return [];
@@ -232,6 +248,7 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			null,
 			null,
 			ChildExistence::closedTips(array_values($partials)),
+			$override,
 		);
 
 		return $error === null ? [] : [$error];
@@ -257,6 +274,50 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		return $classes;
+	}
+
+	/**
+	 * The answer for a read an override of the renderer or of a component below it gives a child or its container by.
+	 *
+	 * @param ArrayDimFetch|MethodCall $node
+	 * @param Partial $partial
+	 * @return array{Partial, array{string, bool}|null} the answer, of the class the override declares where it says more
+	 *   than the tree, and the override the read is not checked for where the child is not held
+	 */
+	private function overridden(
+		Expr $node,
+		RendererRead $read,
+		string $name,
+		string $class,
+		array $partial,
+		Scope $scope
+	): array
+	{
+		$held = !ChildExistence::isPending($partial)
+			&& $this->existence->resolved($partial, null)[0] === Certainty::HAPPENS;
+		if ($held && $read->getPrefix() === []) {
+			return [$partial, null];
+		}
+
+		$asRenderer = $scope->filterByTruthyValue(
+			new Instanceof_(new Variable($read->getVariable()), new FullyQualified($class)),
+		);
+		$own = $this->overridden->by($node, $asRenderer);
+		$given = $this->overridden->given($node->var, $node, $asRenderer);
+		$declared = $given === null || $given[1] === null || ($held && $given[1] === OverriddenReads::DECLARED)
+			? []
+			: $asRenderer->getType($node->var)->getObjectClassNames();
+		if (count($declared) === 1) {
+			[$reasons, $closedTip] = $this->existence->openness($declared[0], $name, $scope);
+			$partial = $this->existence->partial($declared[0], $name, $reasons, $scope, $closedTip) ?? $partial;
+			$given = null;
+		}
+
+		if ($held && $declared === []) {
+			return [$partial, null];
+		}
+
+		return [$partial, $own !== null ? [$own, false] : ($given === null ? null : [$given[0], true])];
 	}
 
 	/** Whether `{ifset $presenter['x']}` guards the read: in a presenter's template `$control` is the presenter. */

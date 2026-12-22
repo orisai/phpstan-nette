@@ -59,6 +59,7 @@ services:
 			pairing: @latteFormsPairing
 			universe: @latteUniverse
 			existence: @orisai.nette.component.childExistence
+			suitability: @latteFormsMacroSuitability
 		tags: [phpstan.rules.rule]
 
 	-

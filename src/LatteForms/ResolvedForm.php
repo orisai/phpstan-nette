@@ -104,6 +104,31 @@ final class ResolvedForm
 	}
 
 	/**
+	 * The classes a macro under the {formContainer} chain reads its component from, the form's first, as far as the
+	 * shape knows the containers.
+	 *
+	 * @param list<string> $containerPath
+	 * @return non-empty-list<string|null>
+	 */
+	public function containerClasses(array $containerPath): array
+	{
+		$shape = $this->shape;
+		$classes = [$shape->getClassName()];
+		foreach ($containerPath as $name) {
+			foreach (ComponentPath::split($name) as $segment) {
+				$shape = $shape->getContainers()[$segment] ?? null;
+				if ($shape === null) {
+					return $classes;
+				}
+			}
+
+			$classes[] = $shape->getClassName();
+		}
+
+		return $classes;
+	}
+
+	/**
 	 * Whether a control reference names a component of this form, along the {formContainer} chain and then the '-'
 	 * segments of the name.
 	 *

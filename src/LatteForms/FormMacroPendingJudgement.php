@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Component\Tree\ChildAdds;
+use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Component\Tree\PendingJudgement;
 use function array_keys;
 use function implode;
@@ -29,13 +30,27 @@ final class FormMacroPendingJudgement implements PendingJudgement
 		usort($pending, static fn (array $a, array $b): int => [$a[0], $a[2], $a[1]] <=> [$b[0], $b[2], $b[1]]);
 		$errors = [];
 		$seen = [];
-		foreach ($pending as [$line, $formName, $path, $renderers, $questions]) {
+		foreach ($pending as $entry) {
+			[$line, $formName, $path, $renderers, $questions] = $entry;
 			$key = $line . "\0" . $formName . "\0" . $path;
 			if (isset($seen[$key])) {
 				continue;
 			}
 
 			$seen[$key] = true;
+			$override = $entry[5] ?? null;
+			if ($override !== null) {
+				$errors[] = ExistenceVerdict::overridden(
+					$override[0],
+					$override[1],
+					[$override[2], $override[3]],
+					$file,
+					$line,
+				);
+
+				continue;
+			}
+
 			$reasons = [];
 			foreach ($questions as [$renderer, $name, $class]) {
 				foreach ($adds->reasons($renderer, $name, [$class]) as $reason) {

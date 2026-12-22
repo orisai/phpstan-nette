@@ -33,7 +33,8 @@ final class TemplatePendingJudgement implements PendingJudgement
 		usort($pending, static fn (array $a, array $b): int => [$a[3], $a[2], $a[0]] <=> [$b[3], $b[2], $b[0]]);
 		$errors = [];
 		$seen = [];
-		foreach ($pending as [$name, $owner, $variable, $line, $partials, $tip, $caught]) {
+		foreach ($pending as $entry) {
+			[$name, $owner, $variable, $line, $partials, $tip, $caught] = $entry;
 			$key = $line . "\0" . $variable . "\0" . $name;
 			if (isset($seen[$key]) || $partials === []) {
 				continue;
@@ -58,6 +59,7 @@ final class TemplatePendingJudgement implements PendingJudgement
 				$tip,
 				$file,
 				ChildExistence::closedTips(array_values($partials)),
+				$entry[7] ?? null,
 			);
 			if ($error !== null) {
 				$errors[] = $error;

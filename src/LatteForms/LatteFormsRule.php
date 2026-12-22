@@ -3,6 +3,7 @@
 namespace OriPhpstan\Nette\LatteForms;
 
 use OriPhpstan\Nette\Component\Shape\ComponentPath;
+use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
@@ -83,6 +84,8 @@ final class LatteFormsRule implements Rule
 
 	private MacroVerdict $verdict;
 
+	private MacroSuitability $suitability;
+
 	private LatteUniverse $universe;
 
 	private bool $enabled;
@@ -98,6 +101,7 @@ final class LatteFormsRule implements Rule
 		$guard->validate();
 		$this->collector = $collector;
 		$this->pairing = $pairing;
+		$this->suitability = $suitability;
 		$this->verdict = new MacroVerdict($suitability);
 		$this->universe = $universe;
 		$this->enabled = $guard->isBridgeEnabled() && $guard->isLatteDiscoveryEnabled();
@@ -134,6 +138,19 @@ final class LatteFormsRule implements Rule
 
 				$notForm = $this->pairing->renderersProvingNoForm($relPath, $formName);
 				if ($notForm !== []) {
+					$override = $this->overrideOf($notForm);
+					if ($override !== null) {
+						$errors[] = ExistenceVerdict::overridden(
+							$formName,
+							$override[0],
+							[$override[1], false],
+							$file,
+							$site->getLine(),
+						);
+
+						continue;
+					}
+
 					// Never "does not exist": the claim is about a component every linked renderer resolved.
 					$errors[] = RuleErrorBuilder::message(sprintf(
 						"Component '%s' is not a form (%s).",
@@ -157,8 +174,26 @@ final class LatteFormsRule implements Rule
 					$rowsProven = self::rowsProven($rowKeys[$relPath] ?? [], $reference);
 					$verdict = $unresolved === [] ? $this->verdict->of($forms, $reference, $rowsProven) : null;
 					$name = $reference->getName();
+					$possible = $verdict === null
+						? $this->verdict->possibly($forms, $unresolved, $reference, $rowsProven)
+						: [];
+					$override = $verdict === null && $possible === []
+						? null
+						: $this->verdict->overrideOf($forms, $reference, $rowsProven);
+					if ($override !== null) {
+						$errors[] = ExistenceVerdict::overridden(
+							(string) $name,
+							$override[0],
+							[$override[1], $override[2]],
+							$file,
+							$reference->getLine(),
+						);
+
+						continue;
+					}
+
 					if ($verdict === null) {
-						foreach ($this->verdict->possibly($forms, $unresolved, $reference, $rowsProven) as $possibly) {
+						foreach ($possible as $possibly) {
 							assert($name !== null);
 							$errors[] = self::possiblyError(
 								$possibly,
@@ -201,6 +236,22 @@ final class LatteFormsRule implements Rule
 		}
 
 		return $errors;
+	}
+
+	/**
+	 * @param list<string> $renderers
+	 * @return array{string, string}|null the first renderer overriding offsetGet() and the override
+	 */
+	private function overrideOf(array $renderers): ?array
+	{
+		foreach ($renderers as $renderer) {
+			$method = $this->suitability->overrideOf($renderer);
+			if ($method !== null) {
+				return [$renderer, $method];
+			}
+		}
+
+		return null;
 	}
 
 	/**

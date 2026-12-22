@@ -1,0 +1,379 @@
+<?php declare(strict_types = 1);
+
+namespace Tests\OriPhpstan\Nette\Integration\LatteForms;
+
+use Nette\Application\UI\Control;
+use ReflectionMethod;
+use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
+use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
+use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
+use function array_values;
+use function dirname;
+use function natsort;
+use function sprintf;
+use function strpos;
+
+/**
+ * A template's read through an override of offsetGet(), of its renderer or of a form, is not checked unless the child
+ * is held; `{control x}` and getComponent() do not run the override and stay judged.
+ */
+final class OverriddenRendererSpawnTest extends BaseTestCase
+{
+
+	private const RENDERING = <<<'PHP'
+
+	public function formatTemplateClass(): string
+	{
+		return Nette\Bridges\ApplicationLatte\DefaultTemplate::class;
+	}
+
+	protected function createComponentGrid(): Grid
+	{
+		return new Grid();
+	}
+
+	protected function createComponentForm(): Nette\Application\UI\Form
+	{
+		$form = new Nette\Application\UI\Form();
+		$form->addText('a');
+		$form->addContainer('box')->addText('in');
+
+		return $form;
+	}
+
+	protected function createComponentOwn(): OwnForm
+	{
+		$form = new OwnForm();
+		$form->addText('a');
+
+		return $form;
+	}
+
+	public function render(): void
+	{
+		$template = $this->getTemplate();
+		$template->setFile(__DIR__ . '/' . self::class . '.latte');
+		$template->render();
+	}
+
+PHP;
+
+	private const TEMPLATE = <<<'LATTE'
+{$control['nope']->getName()}
+{$control->getComponent('nope')->getName()}
+{control nope}
+{$control['grid']->getName()}
+{$control['grid']['nope']->getName()}
+{$control['grid']['held']->getName()}
+{$control->getComponent('grid')['nope']->getName()}
+{form form}
+{input a}
+{input nope}
+{input box}
+{formContainer box}
+{input in}
+{input nope}
+{/formContainer}
+{$form['nope']->getName()}
+{$form['a']->getName()}
+{/form}
+{form grid}{/form}
+{form own}
+{input a}
+{input nope}
+{$form['nope']->getName()}
+{/form}
+{ifset $control['nope']}{$control['nope']->getName()}{/ifset}
+{var $local = $control['form']}
+{$local['nope']->getName()}
+{control grid}
+LATTE;
+
+	private const ADDED_ELSEWHERE = <<<'LATTE'
+{$control['wired']->getName()}
+{$control['grid']['wired']->getName()}
+{form form}
+{input wired}
+{/form}
+LATTE;
+
+	private const OVERRIDE = <<<'PHP'
+
+	/** @param mixed $name */
+	public function offsetGet($name): Nette\ComponentModel\IComponent
+	{
+		return parent::getComponent((string) $name, false) ?? new Grid();
+	}
+
+PHP;
+
+	private ScratchProject $project;
+
+	protected function setUp(): void
+	{
+		parent::setUp();
+		$this->project = ScratchProject::create('overridden-renderer');
+	}
+
+	protected function tearDown(): void
+	{
+		$this->project->cleanup();
+		parent::tearDown();
+	}
+
+	public function testGetComponentCannotBeOverridden(): void
+	{
+		self::assertTrue((new ReflectionMethod(Control::class, 'getComponent'))->isFinal());
+		self::assertFalse((new ReflectionMethod(Control::class, 'offsetGet'))->isFinal());
+	}
+
+	/**
+	 * @return iterable<string, array{string, string, list<string>}>
+	 */
+	public static function dataRenderers(): iterable
+	{
+		yield 'no override' => [
+			'PlainWidget',
+			'',
+			[
+				"1 orisai.nette.component.noSuchComponent Component 'nope' does not exist on PlainWidget.",
+				"2 orisai.nette.component.noSuchComponent Component 'nope' does not exist on PlainWidget.",
+				"3 orisai.nette.component.noSuchComponent Component 'nope' does not exist on PlainWidget.",
+				"5 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Grid.",
+				"7 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Grid.",
+				"10 orisai.nette.latteForms.unknownControl Control 'nope' does not exist on form 'form' (PlainWidget).",
+				"11 orisai.nette.latteForms.containerAsControl Component 'box' on form 'form' is a container, not a control (PlainWidget).",
+				"14 orisai.nette.latteForms.unknownControl Control 'box.nope' does not exist on form 'form' (PlainWidget).",
+				"16 orisai.nette.component.noSuchComponent Form component 'nope' does not exist.",
+				"19 orisai.nette.latteForms.unknownForm Component 'grid' is not a form (PlainWidget).",
+				self::through(22, 'nope', 'OwnForm', 'OwnForm'),
+				self::through(23, 'nope', 'OwnForm', 'OwnForm'),
+				"27 orisai.nette.component.noSuchComponent Form component 'nope' does not exist.",
+			],
+		];
+
+		yield 'an override declaring a component' => [
+			'WideWidget',
+			self::OVERRIDE,
+			[
+				self::through(1, 'nope', 'WideWidget', 'WideWidget'),
+				"2 orisai.nette.component.noSuchComponent Component 'nope' does not exist on WideWidget.",
+				"3 orisai.nette.component.noSuchComponent Component 'nope' does not exist on WideWidget.",
+				self::given(5, 'nope', 'Grid', 'WideWidget'),
+				"7 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Grid.",
+				self::given(10, 'nope', 'Nette\\Application\\UI\\Form', 'WideWidget'),
+				self::given(11, 'box', 'Nette\\Application\\UI\\Form', 'WideWidget'),
+				self::given(14, 'nope', 'Nette\\Forms\\Container', 'WideWidget'),
+				self::given(16, 'nope', 'Nette\\Application\\UI\\Form', 'WideWidget'),
+				self::through(19, 'grid', 'WideWidget', 'WideWidget'),
+				self::through(22, 'nope', 'OwnForm', 'OwnForm'),
+				self::through(23, 'nope', 'OwnForm', 'OwnForm'),
+				self::given(27, 'nope', 'Nette\\Application\\UI\\Form', 'WideWidget'),
+			],
+		];
+
+		yield 'an override declaring a class' => [
+			'DeclaringWidget',
+			<<<'PHP'
+
+	/** @param mixed $name */
+	public function offsetGet($name): Grid
+	{
+		return new Grid();
+	}
+
+PHP,
+			[
+				self::through(1, 'nope', 'DeclaringWidget', 'DeclaringWidget'),
+				"2 orisai.nette.component.noSuchComponent Component 'nope' does not exist on DeclaringWidget.",
+				"3 orisai.nette.component.noSuchComponent Component 'nope' does not exist on DeclaringWidget.",
+				"5 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Grid.",
+				"7 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Grid.",
+				self::given(10, 'nope', 'Nette\\Application\\UI\\Form', 'DeclaringWidget'),
+				self::given(11, 'box', 'Nette\\Application\\UI\\Form', 'DeclaringWidget'),
+				self::given(14, 'nope', 'Nette\\Forms\\Container', 'DeclaringWidget'),
+				self::given(16, 'nope', 'Nette\\Application\\UI\\Form', 'DeclaringWidget'),
+				self::through(19, 'grid', 'DeclaringWidget', 'DeclaringWidget'),
+				self::through(22, 'nope', 'OwnForm', 'OwnForm'),
+				self::through(23, 'nope', 'OwnForm', 'OwnForm'),
+			],
+		];
+	}
+
+	/**
+	 * @param list<string> $expected
+	 *
+	 * @dataProvider dataRenderers
+	 */
+	public function testTheReadsOfATemplate(string $class, string $override, array $expected): void
+	{
+		self::assertSame($expected, $this->findings($class, $override, self::TEMPLATE, 'closed'));
+	}
+
+	/**
+	 * @return iterable<string, array{string, list<string>}>
+	 */
+	public static function dataAddedElsewhere(): iterable
+	{
+		yield 'no override' => [
+			'',
+			[
+				"1 orisai.nette.component.possiblyNoSuchComponent Component 'wired' may not exist on WideWidget.",
+				"2 orisai.nette.component.possiblyNoSuchComponent Component 'wired' may not exist on Grid.",
+				"4 orisai.nette.latteForms.possiblyUnknownControl Control 'wired' may not exist on form 'form' (WideWidget).",
+			],
+		];
+
+		yield 'an override' => [
+			self::OVERRIDE,
+			[
+				self::through(1, 'wired', 'WideWidget', 'WideWidget'),
+				self::given(2, 'wired', 'Grid', 'WideWidget'),
+				self::given(4, 'wired', 'Nette\Application\UI\Form', 'WideWidget'),
+			],
+		];
+	}
+
+	/**
+	 * @param list<string> $expected
+	 *
+	 * @dataProvider dataAddedElsewhere
+	 */
+	public function testTheReadsTheAddsOfOtherFilesDecide(string $override, array $expected): void
+	{
+		$this->write('Wiring', <<<'PHP'
+final class Wiring
+{
+
+	public function wire(WideWidget $widget, Grid $grid): void
+	{
+		$widget->addComponent(new Grid(), 'wired');
+		$grid->addComponent(new Grid(), 'wired');
+		$widget->getComponent('form')->addText('wired');
+	}
+
+}
+PHP);
+		self::assertSame($expected, $this->findings('WideWidget', $override, self::ADDED_ELSEWHERE, 'open'));
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function findings(string $class, string $override, string $template, string $projectType): array
+	{
+		$this->write('Grid', <<<'PHP'
+final class Grid extends Nette\Application\UI\Control
+{
+
+	protected function createComponentHeld(): Nette\Application\UI\Form
+	{
+		return new Nette\Application\UI\Form();
+	}
+
+	public function render(): void
+	{
+	}
+
+}
+PHP);
+		$this->write('OwnForm', <<<'PHP'
+final class OwnForm extends Nette\Application\UI\Form
+{
+
+	/** @param mixed $name */
+	public function offsetGet($name): Nette\ComponentModel\IComponent
+	{
+		return parent::getComponent((string) $name, false) ?? new Nette\Forms\Controls\TextInput();
+	}
+
+}
+PHP);
+		$this->write(
+			$class,
+			"final class $class extends Nette\\Application\\UI\\Control\n{\n" . $override . self::RENDERING . "\n}",
+		);
+		$this->project->write('src/' . $class . '.latte', $template . "\n");
+
+		$result = $this->project->analyse(
+			ConfigurationCorpus::PHPSTAN_NETTE_SWITCHES + [
+				'projectType' => $projectType,
+				'fileExtensions' => ['php', 'latte'],
+				'bootstrapFiles' => [
+					dirname(__DIR__, 3) . '/tests/autoload.php',
+					$this->project->path('src/autoload.php'),
+				],
+				'excludePaths' => [$this->project->path('src/autoload.php')],
+				'orisai' => [
+					'nette' => [
+						'latte' => [
+							'enabled' => true,
+							'discovery' => [
+								'enabled' => true,
+								'storePath' => $this->project->path('discovery'),
+							],
+						],
+					],
+				],
+			],
+			['src'],
+		);
+		self::assertSame([], $result['errors'], $result['stderr']);
+
+		$findings = [];
+		foreach ($result['messages'] as $message) {
+			if (strpos($message['file'], '.latte') !== false) {
+				$findings[] = sprintf(
+					'%d %s %s',
+					$message['line'],
+					(string) $message['identifier'],
+					$message['message'],
+				);
+			}
+		}
+
+		natsort($findings);
+
+		return array_values($findings);
+	}
+
+	private static function through(int $line, string $name, string $owner, string $overriding): string
+	{
+		return sprintf(
+			"%d orisai.nette.component.childReadOpaque Component '%s' of %s is read through %s::offsetGet(), which overrides"
+				. " the component model's: the read is not checked.",
+			$line,
+			$name,
+			$owner,
+			$overriding,
+		);
+	}
+
+	private static function given(int $line, string $name, string $owner, string $overriding): string
+	{
+		return sprintf(
+			"%d orisai.nette.component.childReadOpaque Component '%s' of %s is read from a component given by %s::offsetGet(),"
+				. " which overrides the component model's: the read is not checked.",
+			$line,
+			$name,
+			$owner,
+			$overriding,
+		);
+	}
+
+	private function write(string $class, string $code): void
+	{
+		$this->project->write('src/' . $class . '.php', "<?php declare(strict_types = 1);\n\n" . $code . "\n");
+		$this->project->write('src/autoload.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+spl_autoload_register(static function (string $class): void {
+	if (is_file(__DIR__ . '/' . $class . '.php')) {
+		require_once __DIR__ . '/' . $class . '.php';
+	}
+});
+
+PHP);
+	}
+
+}

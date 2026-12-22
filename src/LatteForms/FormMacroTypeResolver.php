@@ -46,6 +46,10 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 
 	private const METHOD_CONTAINER = 'formContainer';
 
+	private const UNFIT = 'unfit';
+
+	private const UNFIT_OVERRIDDEN = 'unfitOverridden';
+
 	private FormMacroCollector $collector;
 
 	private FormPairing $pairing;
@@ -147,7 +151,15 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 	 */
 	public function isUnfitAt(string $templateRelPath, int $line, string $name, bool $container): bool
 	{
-		$found = false;
+		return $this->unfitAt($templateRelPath, $line, $name, $container) === self::UNFIT;
+	}
+
+	/**
+	 * @return self::UNFIT|self::UNFIT_OVERRIDDEN|null the latter where an override of offsetGet() may give a fitting component
+	 */
+	private function unfitAt(string $templateRelPath, int $line, string $name, bool $container): ?string
+	{
+		$unfit = null;
 		foreach ($this->collector->sitesFor($templateRelPath) as $site) {
 			foreach ($site->getReferences() as $reference) {
 				if ($reference->getLine() !== $line || $reference->getName() !== $name) {
@@ -156,12 +168,12 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 
 				$formName = $site->getFormName();
 				if ($formName === null || $reference->getDynamicNames() !== []) {
-					return false;
+					return null;
 				}
 
 				$forms = $this->pairing->formsFor($templateRelPath, $formName);
 				if ($forms === [] || $this->pairing->hasUnresolvedRenderer($templateRelPath, $formName)) {
-					return false;
+					return null;
 				}
 
 				$verdict = $this->verdict->of($forms, $reference, true);
@@ -172,14 +184,18 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 						? MacroSuitability::MISMATCH_CONTROL_AS_CONTAINER
 						: MacroSuitability::MISMATCH_CONTAINER_AS_CONTROL)
 				) {
-					return false;
+					return null;
 				}
 
-				$found = true;
+				if ($this->verdict->overrideOf($forms, $reference, true) !== null) {
+					$unfit = self::UNFIT_OVERRIDDEN;
+				}
+
+				$unfit ??= self::UNFIT;
 			}
 		}
 
-		return $found;
+		return $unfit;
 	}
 
 	/**
@@ -265,8 +281,9 @@ final class FormMacroTypeResolver implements ExpressionTypeResolverExtension
 		}
 
 		$line = self::lineOf($call);
-		if ($this->isUnfitAt($relPath, $line, $name, $method === self::METHOD_CONTAINER)) {
-			return new ErrorType();
+		$unfit = $this->unfitAt($relPath, $line, $name, $method === self::METHOD_CONTAINER);
+		if ($unfit !== null) {
+			return $unfit === self::UNFIT ? new ErrorType() : null;
 		}
 
 		$class = $this->controlClassAt($relPath, $line, $name, $scope);

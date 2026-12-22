@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\LatteForms;
 use Nette\ComponentModel\Container as ComponentModelContainer;
 use Nette\Forms\Controls\Button;
 use Nette\Forms\Controls\HiddenField;
+use OriPhpstan\Nette\Component\Tree\OverriddenReads;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Type\ObjectType;
@@ -52,6 +53,19 @@ final class MacroSuitability
 
 		return $referenceKind === ControlReference::KIND_LABEL && $this->everyClassRendersNoLabel($identity)
 			? self::MISMATCH_NO_LABEL
+			: null;
+	}
+
+	/**
+	 * The override of the component model's offsetGet() (`Class::offsetGet()`) an object of the class gives a component
+	 * a macro names by.
+	 */
+	public function overrideOf(?string $class): ?string
+	{
+		$class = $class === null ? '' : ltrim($class, '\\');
+
+		return $this->reflectionProvider->hasClass($class)
+			? OverriddenReads::methodOf($this->reflectionProvider->getClass($class))
 			: null;
 	}
 

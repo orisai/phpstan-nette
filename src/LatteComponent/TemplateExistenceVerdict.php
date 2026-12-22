@@ -4,6 +4,7 @@ namespace OriPhpstan\Nette\LatteComponent;
 
 use OriPhpstan\Nette\Component\Shape\Certainty;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
+use OriPhpstan\Nette\Component\Tree\ExistenceVerdict;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use function array_keys;
@@ -31,6 +32,7 @@ final class TemplateExistenceVerdict
 	 * @param list<string> $reasons
 	 * @param array<string, array{Certainty::*, list<string>}> $answers
 	 * @param list<string> $closedTips
+	 * @param array{string, bool}|null $override as of ExistenceVerdict::read()
 	 */
 	public static function error(
 		string $name,
@@ -43,13 +45,22 @@ final class TemplateExistenceVerdict
 		bool $caught,
 		?string $tip = null,
 		?string $file = null,
-		array $closedTips = []
+		array $closedTips = [],
+		?array $override = null
 	): ?IdentifierRuleError
 	{
 		$never = $presence === Certainty::NEVER && $reasons === [];
 		// A read inside {try} handles the failure, unless it can never succeed.
 		if ($presence === Certainty::HAPPENS || ($caught && !$never)) {
 			return null;
+		}
+
+		$provenance = $tip === null ? '' : "\n" . $tip;
+		if ($override !== null) {
+			return self::at(RuleErrorBuilder::message(ExistenceVerdict::overriddenMessage($name, $owner, $override))
+				->identifier(ExistenceVerdict::OPAQUE)
+				->tip(ExistenceVerdict::overriddenTip($name, $override) . $provenance)
+				->line($line), $file);
 		}
 
 		$missing = [];
@@ -63,7 +74,6 @@ final class TemplateExistenceVerdict
 		}
 
 		$several = count($answers) > 1;
-		$provenance = $tip === null ? '' : "\n" . $tip;
 		if ($never) {
 			return self::at(RuleErrorBuilder::message(sprintf("Component '%s' does not exist on %s.", $name, $owner))
 				->identifier('orisai.nette.component.noSuchComponent')

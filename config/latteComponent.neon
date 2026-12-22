@@ -27,8 +27,19 @@ services:
 			renderers: @latteComponentRenderers
 			existence: @orisai.nette.component.childExistence
 			edges: @latteTemplateEdgeIndex
+			overridden: @orisai.nette.component.overriddenReads
 		tags:
 			- phpstan.rules.rule
+
+	-
+		class: OriPhpstan\Nette\LatteComponent\RendererOverrides
+		arguments:
+			guard: @orisai.nette.configurationGuard
+			renderers: @latteComponentRenderers
+			parser: @defaultAnalysisParser
+		tags:
+			- orisai.nette.component.overrideSource
+		autowired: false
 
 	-
 		class: OriPhpstan\Nette\LatteComponent\TemplatePendingJudgement
