@@ -213,6 +213,8 @@ LATTE);
 				] : [
 					"page.latte:6 :: orisai.nette.link.argumentType :: Link destination ':Target:show': parameter \$id of "
 						. 'ScratchTargetPresenter::actionShow() expects int, string given, which nette/application does not convert.',
+					"page.latte:7 :: orisai.nette.link.undefinedParameter :: Link destination ':Target:show' passes parameter "
+						. "'args', which ScratchTargetPresenter::actionShow() does not declare.",
 				]),
 			],
 		);

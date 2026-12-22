@@ -30,6 +30,7 @@ use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\TargetPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\Unmapped\LostPresenter;
 use Tests\OriPhpstan\Nette\Unit\Link\Fixtures\WidgetPresenter;
 use function sprintf;
+use function str_replace;
 
 /**
  * @extends RuleTestCase<LinkCallRule>
@@ -393,6 +394,7 @@ final class LinkCallRuleTest extends RuleTestCase
 			[$type, 24, self::POSSIBLY],
 			[self::unparsed('Target:show#top', 'forward'), 24, '• ' . self::POSSIBLY . "\n• " . self::UNPARSED],
 		] : [
+			[str_replace("'Target:show'", "'Target:show#top'", $type), 24],
 			[$type, 24],
 		]);
 	}

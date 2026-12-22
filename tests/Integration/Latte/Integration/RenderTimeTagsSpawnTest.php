@@ -76,6 +76,8 @@ PHP);
 			"shared.latte:1 orisai.nette.latte.possiblyUnknownMacro Latte macro or attribute 'cache' might not exist. | Mails::shared() renders this template through a Latte\\Engine that does not register it.",
 			"some.latte:1 orisai.nette.latte.possiblyUnknownMacro Latte macro or attribute 'note' might not exist. | Mails::some() registers it only conditionally.",
 		];
+		$expected[] = "ui.latte:1 orisai.nette.link.linkingClassOpaque Link destination 'default' is made by the control"
+			. ' rendering the template, which is not known: the link is not checked.';
 		if (!$latte3) {
 			$expected[] = 'ui.latte:1 orisai.nette.latte.providerUnavailable {link}/n:href needs the uiControl provider, which is undefined here. | Mails::ui() renders this template through a Latte\\Engine that does not register it, so this macro fatals at runtime.';
 		}

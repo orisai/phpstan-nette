@@ -98,6 +98,10 @@ PHP);
 			. ' the variables of this template are not known completely.';
 		self::assertSame(
 			implode("\n", [
+				self::unknownControl('Foo:bar'),
+				self::unknownControl('Foo:bar'),
+				self::unknownControl('edit!'),
+				self::unknownControl('edit!'),
 				'action.latte:1 :: variable.undefined :: Variable $control might not be defined.'
 					. $open,
 				'action.latte:1 :: variable.undefined :: Variable $nope might not be defined.'
@@ -350,6 +354,12 @@ PHP));
 			"~<templates>/[a-z_]+\\.latte' on line \\d+~",
 			"<site>'",
 		);
+	}
+
+	private static function unknownControl(string $destination): string
+	{
+		return "action.latte:1 :: orisai.nette.link.linkingClassOpaque :: Link destination '$destination' is made by the"
+			. ' control rendering the template, which is not known: the link is not checked.';
 	}
 
 }
