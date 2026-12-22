@@ -8,7 +8,7 @@ final class SharingGrid extends Control
 {
 
 	/** @var list<callable(self): void> */
-	public array $onShare = [];
+	public array $onShare = []; // @phpstan-ignore shipmonk.deadProperty.neverRead (fired through SmartObject's magic call)
 
 	public function render(): void
 	{
