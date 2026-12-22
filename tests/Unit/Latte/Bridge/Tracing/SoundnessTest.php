@@ -279,11 +279,6 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(CallableValuesControl::class));
 	}
 
-	/**
-	 * A hooked property runs its hook where it is written or read; reading a property with a set hook only assigns nothing.
-	 *
-	 * @requires PHP >= 8.4
-	 */
 	public function testAClosureFillsTheTemplateAVariableItSharesHolds(): void
 	{
 		self::assertSame([
@@ -292,6 +287,11 @@ final class SoundnessTest extends PHPStanTestCase
 		], $this->described(SharedVariablesControl::class));
 	}
 
+	/**
+	 * A hooked property runs its hook where it is written or read; reading a property with a set hook only assigns nothing.
+	 *
+	 * @requires PHP >= 8.4
+	 */
 	public function testAPropertyHookRunsWhereThePropertyIsAccessed(): void
 	{
 		self::assertSame([
