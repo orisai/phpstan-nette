@@ -50,9 +50,9 @@ final class Postman
 		return $name . count($params);
 	}
 
-	public function createRaw(string $name): string
+	public function createRaw(string $name, array $params = []): string
 	{
-		return $name;
+		return $name . count($params);
 	}
 
 }
@@ -233,6 +233,81 @@ PHP);
 				'mail/first.latte:1 variable.undefined Undefined variable: $unset',
 				'mail/second.latte:1 property.nonObject Cannot access property $x on int.',
 				'mail/second.latte:1 variable.undefined Undefined variable: $unset',
+			],
+			$this->analyse(),
+		);
+	}
+
+	public function testAVariablePassedToACallNotLocatedIsPossiblyDefinedWhereNoKnownRenderAssignsIt(): void
+	{
+		$this->project->write('src/Sender.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Sender
+{
+
+	private Vendorlike\Mail\Postman $mails;
+
+	public function __construct(Vendorlike\Mail\Postman $mails)
+	{
+		$this->mails = $mails;
+	}
+
+	public function raw(): string
+	{
+		return $this->mails->createRaw('unlinked', ['count' => 1]);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/mail/unlinked.latte', "{\$count}{\$other}\n");
+
+		$opaque = 'Sender.php:3 orisai.nette.latte.fileDiscoveryOpaque Template file discovery is opaque.'
+			. ' | template locator ' . MailTemplateLocator::class . ' for Vendorlike\Mail\Postman::createRaw() could not'
+			. ' locate the template of the call.';
+		$open = ' might not be defined. | Sender calls Vendorlike\Mail\Postman::createRaw(), whose template is not known,'
+			. ' which may be this one, so its variables are not known completely.';
+		self::assertSame(
+			[
+				$opaque,
+				'mail/unlinked.latte:1 variable.undefined Variable $count' . $open,
+				'mail/unlinked.latte:1 variable.undefined Variable $other' . $open,
+			],
+			$this->analyse(),
+		);
+
+		$this->project->write('src/Known.php', <<<'PHP'
+<?php declare(strict_types = 1);
+
+final class Known
+{
+
+	private Vendorlike\Mail\Postman $mails;
+
+	public function __construct(Vendorlike\Mail\Postman $mails)
+	{
+		$this->mails = $mails;
+	}
+
+	public function send(): string
+	{
+		return $this->mails->createMessage('known', ['own' => 1]);
+	}
+
+}
+
+PHP);
+		$this->project->write('src/mail/known.latte', "{\$own}{\$count}{\$other}\n");
+
+		self::assertSame(
+			[
+				$opaque,
+				'mail/known.latte:1 variable.undefined Undefined variable: $other',
+				'mail/known.latte:1 variable.undefined Variable $count might not be defined. | It is assigned when Sender'
+					. ' calls Vendorlike\Mail\Postman::createRaw(), whose template is not known.',
+				'mail/unlinked.latte:1 orisai.nette.latte.orphanTemplate No analysable render, include or layout path'
+					. ' reaches this template file.',
 			],
 			$this->analyse(),
 		);

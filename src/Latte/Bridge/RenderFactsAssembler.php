@@ -422,7 +422,10 @@ final class RenderFactsAssembler
 			},
 		);
 
-		$discovery = $this->withBindings($this->withLocated($this->withRenderTargets($discovery, $presenter)))
+		$discovery = $this->withBindings($this->withLocated(
+			$this->withRenderTargets($discovery, $presenter),
+			$classReflection->getName(),
+		))
 			->withUncalledRenders($this->tracer->getUncalledRenders());
 		if (!$this->leavesItsRendersToSubclasses($classReflection)) {
 			$discovery = $discovery->withOpenRenders($this->openRenders($renderContexts));
@@ -510,7 +513,10 @@ final class RenderFactsAssembler
 			[],
 			[],
 			false,
-			$this->withBindings($this->withLocated($this->withRenderTargets(new DiscoveryFact([], [], [], []), false)))
+			$this->withBindings($this->withLocated(
+				$this->withRenderTargets(new DiscoveryFact([], [], [], []), false),
+				$name,
+			))
 				->withOpenRenders($this->openRenders($renderContexts)),
 			null,
 			[],
@@ -786,8 +792,9 @@ final class RenderFactsAssembler
 		return false;
 	}
 
-	private function withLocated(DiscoveryFact $discovery): DiscoveryFact
+	private function withLocated(DiscoveryFact $discovery, string $renderer): DiscoveryFact
 	{
+		$openRenders = [];
 		$opaques = [];
 		$missing = [];
 		$probes = [];
@@ -815,6 +822,13 @@ final class RenderFactsAssembler
 						. ($located['error'] === null ? '' : ': ' . rtrim($located['error'], '.')),
 					'line' => $located['line'],
 				];
+				$openRenders[] = [
+					'by' => sprintf('%s calls %s(), whose template is not known', $renderer, $located['call']),
+					'variables' => $located['variables'],
+					'reason' => null,
+					'file' => null,
+					'line' => null,
+				];
 
 				continue;
 			}
@@ -835,7 +849,7 @@ final class RenderFactsAssembler
 
 		return $opaques === [] && $missing === [] && $probes === []
 			? $discovery
-			: $discovery->withLocated($opaques, $missing, $probes);
+			: $discovery->withLocated($opaques, $missing, $probes)->withOpenRenders($openRenders);
 	}
 
 	/**

@@ -168,7 +168,7 @@ final class TemplateEffects
 
 	private ReflectionProvider $reflectionProvider;
 
-	/** @var array<string, array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, error: string|null, inputs: list<string>}> */
+	/** @var array<string, array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, error: string|null, variables: list<string>, inputs: list<string>}> */
 	private array $located = [];
 
 	/** @var array<string, Creation> */
@@ -705,6 +705,7 @@ final class TemplateEffects
 				'targets' => $targets,
 				'listings' => $listings,
 				'error' => $error,
+				'variables' => $answer === null ? $this->passedNames($call, $frame, $readSet) : [],
 				'inputs' => array_values(array_filter(
 					array_merge([$locatorFile], $fileInputs),
 					static fn (string $file): bool => $file !== '',
@@ -769,6 +770,30 @@ final class TemplateEffects
 	}
 
 	/**
+	 * The names an array argument of a call that may be a render passes as parameters.
+	 *
+	 * @param MethodCall|StaticCall $call
+	 * @param list<string> $readSet
+	 * @return list<string>
+	 */
+	private function passedNames($call, Frame $frame, array &$readSet): array
+	{
+		$names = [];
+		foreach ($call->getArgs() as $argument) {
+			$value = $argument->value;
+			if (!$value instanceof Array_ && !$value instanceof BinaryOp\Plus && !$value instanceof Variable) {
+				continue;
+			}
+
+			foreach ($this->parameters($value, $frame, $readSet) ?? [] as [$name]) {
+				$names[$name] = true;
+			}
+		}
+
+		return array_keys($names);
+	}
+
+	/**
 	 * @param list<array{string, Type, bool}>|null $params
 	 * @param list<array{string, Type, bool}>|null $later
 	 * @return list<array{string, Type, bool}>|null the parameters with the later ones replacing those of their names;
@@ -820,7 +845,7 @@ final class TemplateEffects
 	}
 
 	/**
-	 * @return list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, error: string|null, inputs: list<string>}>
+	 * @return list<array{file: string, line: int, locator: string, call: string, targets: list<array{kind: string, path: string}>|null, listings: list<string>, error: string|null, variables: list<string>, inputs: list<string>}>
 	 */
 	public function getLocated(): array
 	{
