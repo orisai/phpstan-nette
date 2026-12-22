@@ -564,7 +564,7 @@ final class Integration
 		assertType('string|null', $values->filter->age->from);
 		assertType('1|2|null', $values->filter->only_certified);
 		assertType(
-			'Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{id: string|null, operator: int|string|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, contract: Nette\Utils\ArrayHash{from: int|string|null, to: int|string|null}}>',
+			'Nette\Utils\ArrayHash<Nette\Utils\ArrayHash{id: string|null, operator: int|null, opposite: bool, type: 0|1|null, business_type: 0|1|null, indefinite: 0|1|null, manage_service: 0|1|null, contract: Nette\Utils\ArrayHash{from: int|null, to: int|null}}>',
 			$values->filter->voice_plan,
 		);
 

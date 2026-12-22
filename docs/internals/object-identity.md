@@ -60,8 +60,8 @@ table below and in the test.
 | `Forms/Graph/FunctionNodes::visit`, `Forms/Index/RegistrationRecognizer::returnedVariableNamesOf` | nodes of a body | the `FunctionNodes` | b: the body, held by the `ClosureScope` caller for its call, by `RegistrationRecognizer` next to its last `FunctionNodes` |
 | `Forms/Component/ContainerModel::nodesInMethodBody` | method | process, cleared on a file change | a: the entry keeps the method |
 | `Forms/Inference/EventContextLocator::*` ×3, `Forms/Rule/Effects/Selection::handlers` ×2 | closure | the body's attribute | b: the body |
-| `Forms/Rule/Effects/Selection::changes`, `handlers` ×2, `variables`, `writes` | nodes | one call | c (`variables` sorts by position after) |
-| `Forms/Tracing/FieldRecord::created`, `withItems`, `withClick` | expression | the value | a |
+| `Forms/Rule/Effects/Selection::changes`, `handlers` ×2, `removedNames` ×2, `variables`, `writes` | nodes | one call | c (`variables` sorts by position after) |
+| `Forms/Tracing/FieldRecord::itemsKey`, `withClick` | expression | the value | a |
 | `Latte/Bridge/TemplateProperties/AttachmentFlow::rendered` | nodes | one walk | b: the tree `FileUses` walks |
 | `Latte/Bridge/TemplateProperties/FileUses::record` ×6, `useOf` | nodes | one walk | b: the tree walked |
 | `Latte/Bridge/Tracing/AssignedValueTyper::assignmentsOf`, `declaredOf` | frame's body | summaries' lifetime | a: `WeakReference`, `===` |

@@ -558,29 +558,29 @@ final class Integration
 			    bank: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
-			        name: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        name: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer{
 			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      },
-			      product_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
+			      product_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int>>,
 			    },
 			    building_cover: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
-			        name: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        name: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer{
 			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      },
-			      product_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
+			      product_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int>>,
 			    },
 			    business_license: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 1|2|null>,
 			    car: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			        brand: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        brand: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
@@ -588,16 +588,16 @@ final class Integration
 			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      },
 			      from: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
-			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
+			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			      },
 			      to: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
-			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
+			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			      },
 			    },
 			    client: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      client: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			      client: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			      id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			      opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			      removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
@@ -605,29 +605,29 @@ final class Integration
 			      addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			    },
 			    disable_employers: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      employer: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			      employer: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			      id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			      removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			    }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer{
 			      addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			    },
 			    disable_employers_type: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      employer_type: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			      employer_type: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			      id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			      removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			    }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer{
 			      addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			    },
 			    driving_permit: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      drivingPermit: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
+			      drivingPermit: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int>>,
 			      id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			      use_drivingPermit: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
 			    },
-			    education_level: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			    education_level: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			    electric_plan: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
-			        operator: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        operator: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer{
@@ -635,11 +635,11 @@ final class Integration
 			      },
 			    },
 			    employment_type: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
-			    exclude_groups: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
+			    exclude_groups: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int>>,
 			    fixed_line: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
-			        operator: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        operator: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer{
@@ -649,7 +649,7 @@ final class Integration
 			    gas: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
-			        operator: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        operator: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer{
@@ -660,17 +660,17 @@ final class Integration
 			    inventory: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
-			        name: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        name: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer{
 			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      },
-			      product_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
+			      product_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int>>,
 			    },
 			    language: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
-			      language: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			      language: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			      removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			    }>>+ownTests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer{
 			      addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
@@ -681,12 +681,12 @@ final class Integration
 			      to: Nette\Forms\Controls\TextInput<bool|float|int|string|Stringable|null, string>,
 			    },
 			    mobile_device: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			      brand_id: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			      brand_id: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			      use_touchscreen: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
 			    },
 			    moped: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      brands: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			        brand: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        brand: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			        id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			        opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			        removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
@@ -694,12 +694,12 @@ final class Integration
 			        addNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      },
 			      from: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
-			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
+			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			      },
 			      to: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
-			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        month?: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
+			        year: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			      },
 			    },
 			    only_certified: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 1|2|null>,
@@ -712,19 +712,19 @@ final class Integration
 			    snacks: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      products_classic: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
 			      products_electronic: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
-			      products_electronic_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int|string>>,
+			      products_electronic_type: Nette\Forms\Controls\CheckboxList<bool|float|int|iterable<BackedEnum|bool|float|int|string|Stringable>|string|null, list<int>>,
 			      products_others: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
 			    },
 			    voice_plan: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomRepeaterContainer<array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
 			      business_type: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
 			      contract: Tests\OriPhpstan\Nette\Doubles\Forms\Form\FormContainer{
-			        from: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
-			        to: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			        from: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
+			        to: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			      },
 			      id: Nette\Forms\Controls\HiddenField<BackedEnum|bool|float|int|string|Stringable|null, string|null>,
 			      indefinite: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
 			      manage_service: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,
-			      operator: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|string|null>,
+			      operator: Nette\Forms\Controls\SelectBox<BackedEnum|int|string|null, int|null>,
 			      opposite: Nette\Forms\Controls\Checkbox<bool|float|int|string|null, bool>,
 			      removeNode: Tests\OriPhpstan\Nette\Doubles\Forms\Form\CustomSendButton,
 			      type: Nette\Forms\Controls\RadioList<BackedEnum|int|string|null, 0|1|null>,

@@ -187,13 +187,13 @@ final class ObjectIdentityTest extends BaseTestCase
 			'Forms/Rule/Effects/Selection.php' => [
 				'changes' => 'c',
 				'handlers' => 'ccbb',
+				'removedNames' => 'cc',
 				'variables' => 'c',
 				'writes' => 'c',
 			],
 			'Forms/Tracing/FieldRecord.php' => [
-				'created' => 'a',
+				'itemsKey' => 'a',
 				'withClick' => 'a',
-				'withItems' => 'a',
 			],
 			'Latte/Bridge/TemplateProperties/AttachmentFlow.php' => [
 				'rendered' => 'b',
