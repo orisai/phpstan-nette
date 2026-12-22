@@ -184,6 +184,27 @@ final class ArgTyper
 	}
 
 	/**
+	 * The variable the site hands on under the name (`control: $control`), null where it hands on another expression.
+	 */
+	public function variableNamed(IncludeTarget $site, string $name): ?string
+	{
+		if ($site->getProvided() !== null) {
+			return null;
+		}
+
+		$variable = null;
+		foreach ($this->parse($site) as $arg) {
+			if ($arg->isSpread() || $arg->isDynamicKey()) {
+				$variable = null;
+			} elseif ($arg->getName() === $name) {
+				$variable = $arg->getVariable();
+			}
+		}
+
+		return $variable;
+	}
+
+	/**
 	 * @param array<string, string> $vars
 	 * @param array<string, array{string, string}> $maybe
 	 */

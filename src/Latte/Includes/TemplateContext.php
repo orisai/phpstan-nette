@@ -55,6 +55,13 @@ final class TemplateContext
 	private array $omitted;
 
 	/**
+	 * The classes whose object a variable naming the renderer is; null where a way gives it another value.
+	 *
+	 * @var array<string, list<string>|null>
+	 */
+	private array $renderers;
+
+	/**
 	 * @param array<string, string> $vars
 	 * @param list<string> $chain
 	 * @param array<string, string> $provenance
@@ -62,6 +69,7 @@ final class TemplateContext
 	 * @param array<string, string> $late
 	 * @param array<string, true> $joined
 	 * @param array<string, list<array{string, int, string}>> $omitted
+	 * @param array<string, list<string>|null> $renderers
 	 */
 	public function __construct(
 		array $vars,
@@ -71,7 +79,8 @@ final class TemplateContext
 		array $late = [],
 		?string $open = null,
 		array $joined = [],
-		array $omitted = []
+		array $omitted = [],
+		array $renderers = []
 	)
 	{
 		ksort($vars);
@@ -85,6 +94,7 @@ final class TemplateContext
 		$this->open = $open;
 		$this->joined = $joined;
 		$this->omitted = $omitted;
+		$this->renderers = $renderers;
 	}
 
 	/**
@@ -159,6 +169,15 @@ final class TemplateContext
 	}
 
 	/**
+	 * @return array<string, list<string>|null> variable naming the renderer => the classes its object is of, null where
+	 *   a way reaching the template gives it another value
+	 */
+	public function getRenderers(): array
+	{
+		return $this->renderers;
+	}
+
+	/**
 	 * The context with only the given variables, a set known completely.
 	 *
 	 * @param array<string, true> $names
@@ -174,6 +193,7 @@ final class TemplateContext
 			null,
 			array_intersect_key($this->joined, $names),
 			array_intersect_key($this->omitted, $names),
+			array_intersect_key($this->renderers, $names),
 		);
 	}
 

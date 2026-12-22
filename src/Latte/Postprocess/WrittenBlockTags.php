@@ -77,7 +77,14 @@ final class WrittenBlockTags
 		$listed = [];
 		foreach ($class->getConstants() as $constants) {
 			foreach ($constants->consts as $constant) {
-				if (!in_array($constant->name->toString(), self::CONSTANTS, true) || !$constant->value instanceof Array_) {
+				if (
+					!in_array(
+						$constant->name->toString(),
+						self::CONSTANTS,
+						true,
+					)
+					|| !$constant->value instanceof Array_
+				) {
 					continue;
 				}
 

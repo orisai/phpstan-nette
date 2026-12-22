@@ -26,8 +26,11 @@ use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use function array_diff;
+use function array_merge;
 use function array_slice;
 use function array_values;
+use function count;
 use function in_array;
 use function sprintf;
 
@@ -152,17 +155,20 @@ final class TemplateLinkRule implements Rule
 			}
 		}
 
+		$roots = $this->renderers->rootsWithoutRenderer($scope);
 		if ($readers === []) {
 			if (!$ofPresenter) {
-				return self::unknownControl($node, $destinations);
+				return $this->unknownControl($node, $destinations, $scope, $roots);
 			}
 
+			$readers[''] = [LinkContext::PRESENTER, null];
+		} elseif ($ofPresenter && $roots !== []) {
 			$readers[''] = [LinkContext::PRESENTER, null];
 		}
 
 		$test = in_array($helper, self::TESTS, true);
 
-		return $this->readings->judge(
+		$errors = $this->readings->judge(
 			$node,
 			array_values($readers),
 			$destinations,
@@ -171,6 +177,10 @@ final class TemplateLinkRule implements Rule
 			$scope,
 			$test && $this->unparsedDestinations ? 'isLinkCurrent' : null,
 		);
+
+		return $ofPresenter || $roots === []
+			? $errors
+			: array_merge($errors, $this->unknownControl($node, $destinations, $scope, $roots));
 	}
 
 	/**
@@ -198,9 +208,10 @@ final class TemplateLinkRule implements Rule
 
 	/**
 	 * @param list<string> $destinations
+	 * @param list<string> $roots the templates no renderer is known of
 	 * @return list<IdentifierRuleError>
 	 */
-	private static function unknownControl(Node $node, array $destinations): array
+	private function unknownControl(Node $node, array $destinations, Scope $scope, array $roots): array
 	{
 		foreach ($destinations as $destination) {
 			if ($destination === 'this') {
@@ -211,6 +222,15 @@ final class TemplateLinkRule implements Rule
 			$builder = RuleErrorBuilder::message($reading->getMessage())
 				->identifier(LinkReadings::PREFIX . $reading->getKind())
 				->line($node->getStartLine());
+			$others = array_values(array_diff($roots, [$this->renderers->templateOf($scope)]));
+			if ($others !== []) {
+				$builder->addTip(sprintf(
+					'No renderer is known of \'%s\'%s, through which the template is reached.',
+					$others[0],
+					count($others) > 1 ? sprintf(' and %d more', count($others) - 1) : '',
+				));
+			}
+
 			foreach ($reading->getTips() as $tip) {
 				$builder->addTip($tip);
 			}

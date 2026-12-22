@@ -18,8 +18,8 @@ use OriPhpstan\Nette\Latte\Cache\LatteAnalysisCache;
 use OriPhpstan\Nette\Latte\Forms\ComponentNameSyntax;
 use OriPhpstan\Nette\Latte\Forms\ControlReference;
 use OriPhpstan\Nette\Latte\Forms\FormSite;
-use OriPhpstan\Nette\Latte\Includes\FactoryProvidedVars;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteAnalyzedFileMarkerCollector;
 use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
@@ -463,7 +463,7 @@ final class LayeringTest
 			->shouldNot()->dependOn()
 			->classes(...self::areas('Latte'))
 			->excluding(
-				Selector::classname(FactoryProvidedVars::class),
+				Selector::classname(ReachingRenderers::class),
 				Selector::classname(Helpers::class),
 				Selector::classname(LatteProvenanceTipRule::class),
 				Selector::classname(LatteUniverse::class),

@@ -4,7 +4,7 @@ services:
 	latteComponentRenderers:
 		class: OriPhpstan\Nette\LatteComponent\TemplateRenderers
 		arguments:
-			factoryProvidedVars: @latteFactoryProvidedVars
+			reaching: @latteReachingRenderers
 			universe: @latteUniverse
 			packageType: @orisai.trace.packageType
 		autowired: false

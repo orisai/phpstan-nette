@@ -42,6 +42,9 @@ final class TemplateNeighbourhood
 	/** @var array<string, string> component id => digest */
 	private array $digests = [];
 
+	/** @var array<string, array{ancestors: list<string>, records: list<array{class: string, kind: string, view: string|null, template: string}>}> */
+	private array $upward = [];
+
 	public function __construct(
 		TemplateEdgeIndex $edgeIndex,
 		LatteUniverse $universe,
@@ -125,10 +128,36 @@ final class TemplateNeighbourhood
 	}
 
 	/**
+	 * The templates nothing is known to render or include through which this one is reached, itself included.
+	 *
+	 * @return list<string>
+	 */
+	public function rootsWithoutRenderer(string $relativePath): array
+	{
+		$roots = [];
+		$reaching = $this->ancestors($relativePath);
+		$reaching[] = $relativePath;
+		foreach ($reaching as $template) {
+			if ($this->edgeIndex->incomingEdges($template) === []) {
+				$roots[$template] = true;
+			}
+		}
+
+		$roots = array_keys($roots);
+		sort($roots, SORT_STRING);
+
+		return $roots;
+	}
+
+	/**
 	 * @return array{ancestors: list<string>, records: list<array{class: string, kind: string, view: string|null, template: string}>}
 	 */
 	private function upward(string $relativePath): array
 	{
+		if (isset($this->upward[$relativePath])) {
+			return $this->upward[$relativePath];
+		}
+
 		$ancestors = [];
 		$records = [];
 		$queue = [$relativePath];
@@ -162,7 +191,7 @@ final class TemplateNeighbourhood
 		sort($ancestors, SORT_STRING);
 		ksort($records, SORT_STRING);
 
-		return ['ancestors' => $ancestors, 'records' => array_values($records)];
+		return $this->upward[$relativePath] = ['ancestors' => $ancestors, 'records' => array_values($records)];
 	}
 
 	/**

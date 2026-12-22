@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Bridge\PhpRenderFacts;
 use OriPhpstan\Nette\Latte\Bridge\Qualification;
 use OriPhpstan\Nette\Latte\Bridge\Tracing\TemplateEffects;
+use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use OriPhpstan\Nette\Latte\Compile\Diagnostic;
 use PHPStan\DependencyInjection\Container;
 use function array_keys;
@@ -37,6 +38,8 @@ final class ProviderAvailabilityChecker
 
 	private TemplateEdgeIndex $index;
 
+	private TemplateNeighbourhood $neighbourhood;
+
 	private bool $enabled;
 
 	private ?DiscoveryRecordSource $recordSource = null;
@@ -47,6 +50,7 @@ final class ProviderAvailabilityChecker
 		Container $container,
 		DiscoveryStore $store,
 		TemplateEdgeIndex $index,
+		TemplateNeighbourhood $neighbourhood,
 		bool $enabled,
 		RenderTimeCustoms $renderTimeCustoms
 	)
@@ -55,6 +59,7 @@ final class ProviderAvailabilityChecker
 		$this->container = $container;
 		$this->store = $store;
 		$this->index = $index;
+		$this->neighbourhood = $neighbourhood;
 		$this->enabled = $enabled;
 	}
 
@@ -189,14 +194,20 @@ final class ProviderAvailabilityChecker
 	}
 
 	/**
+	 * The renderers of the template and of every template it is reached from, whose providers it gets.
+	 *
 	 * @return array{list<string>, bool, list<string>, int} the linked renderers proving `CONTROL_NONE` (sorted),
 	 *   whether every linked renderer does, every linked renderer (sorted), how many of them qualify
 	 */
 	private function standaloneRenderers(string $projectRelativePath): array
 	{
 		$classNames = [];
-		foreach ($this->store->recordsForTemplate($projectRelativePath) as $record) {
-			$classNames[$record['class']] = true;
+		$templates = $this->neighbourhood->ancestors($projectRelativePath);
+		$templates[] = $projectRelativePath;
+		foreach ($templates as $template) {
+			foreach ($this->store->recordsForTemplate($template) as $record) {
+				$classNames[$record['class']] = true;
+			}
 		}
 
 		$standalone = [];

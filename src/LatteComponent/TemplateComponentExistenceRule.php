@@ -8,6 +8,7 @@ use OriPhpstan\Nette\Component\Shape\ExistenceCheckMarkingNodeVisitor;
 use OriPhpstan\Nette\Component\Shape\ExistenceGuard;
 use OriPhpstan\Nette\Component\Tree\ChildExistence;
 use OriPhpstan\Nette\Configuration\ConfigurationGuard;
+use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use OriPhpstan\Nette\Latte\Rule\LatteProvenanceTipRule;
 use OriPhpstan\Nette\Latte\TemplatePath;
@@ -133,9 +134,14 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 			}
 		}
 
-		$classes = $this->renderers->classesOf($scope, $read->getVariable());
-		$rendererType = $scope->getType(new Variable($read->getVariable()));
-		if ($classes === [] || !$rendererType->isNull()->no()) {
+		$classes = $this->typedClasses($read, $scope);
+		$owner = $scope->getType($receiver)->describe(VerbosityLevel::typeOnly());
+		if ($classes === [] && $node instanceof StaticCall) {
+			$classes = $this->renderers->controlClassesOf($scope);
+			$owner = ReachingRenderers::commonClass($classes);
+		}
+
+		if ($classes === []) {
 			return [];
 		}
 
@@ -154,10 +160,6 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		$partials = [];
 		$pending = false;
 		foreach ($classes as $class) {
-			if (!$rendererType->isSuperTypeOf(new ObjectType($class))->yes()) {
-				return [];
-			}
-
 			if ($prefix !== '') {
 				$outer = $this->existence->partial($class, $prefix, [], $scope);
 				if (
@@ -203,7 +205,6 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		$this->reported[$key] = true;
-		$owner = $scope->getType($receiver)->describe(VerbosityLevel::typeOnly());
 		$caught = ExistenceGuard::caught($node, $scope, $this->reflectionProvider);
 		if ($pending) {
 			$scope->emitCollectedData(PendingTemplateExistenceCollector::class, [
@@ -234,6 +235,28 @@ final class TemplateComponentExistenceRule implements MultipleNodeTypesRule
 		);
 
 		return $error === null ? [] : [$error];
+	}
+
+	/**
+	 * The classes of the read variable, none where its type in the scope does not take every one.
+	 *
+	 * @return list<string>
+	 */
+	private function typedClasses(RendererRead $read, Scope $scope): array
+	{
+		$rendererType = $scope->getType(new Variable($read->getVariable()));
+		if (!$rendererType->isNull()->no()) {
+			return [];
+		}
+
+		$classes = $this->renderers->classesOf($scope, $read->getVariable());
+		foreach ($classes as $class) {
+			if (!$rendererType->isSuperTypeOf(new ObjectType($class))->yes()) {
+				return [];
+			}
+		}
+
+		return $classes;
 	}
 
 	/** Whether `{ifset $presenter['x']}` guards the read: in a presenter's template `$control` is the presenter. */

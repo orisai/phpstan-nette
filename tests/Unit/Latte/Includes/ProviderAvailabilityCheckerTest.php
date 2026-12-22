@@ -68,6 +68,26 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 		);
 	}
 
+	public function testTheRenderersOfAnIncluderDecideToo(): void
+	{
+		$including = ['partial.latte' => 'text', self::TemplateRel => "{include 'partial.latte'}\n"];
+
+		$diagnostics = $this->check(
+			[FactoryVarsStandaloneControl::class],
+			[self::CONTROL_SITE],
+			true,
+			$including,
+			'partial.latte',
+		);
+		self::assertCount(1, $diagnostics);
+		self::assertSame(ProviderAvailabilityChecker::IDENTIFIER, $diagnostics[0]->getIdentifier());
+
+		self::assertSame(
+			[],
+			$this->check([FactoryVarsControlRenderer::class], [self::CONTROL_SITE], true, $including, 'partial.latte'),
+		);
+	}
+
 	public function testPossiblyUnavailableWhenNoIncludeLayoutOrRendererReachesTheTemplate(): void
 	{
 		$diagnostics = $this->check([], [self::CONTROL_SITE]);
@@ -171,7 +191,8 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 		array $rendererClasses,
 		array $sites,
 		bool $enabled = true,
-		array $otherTemplates = []
+		array $otherTemplates = [],
+		string $checked = self::TemplateRel
 	): array
 	{
 		$dir = $this->scratchDir();
@@ -184,10 +205,18 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 			}
 
 			$store = $this->store($dir, $rendererClasses);
+			$index = new TemplateEdgeIndex(
+				new LatteUniverse([$root], $root),
+				TestAdapter::accessor(),
+				null,
+				$store,
+				true,
+			);
 			$checker = new ProviderAvailabilityChecker(
 				new FixtureRecordSourceContainer($this->recordSource($dir)),
 				$store,
-				new TemplateEdgeIndex(new LatteUniverse([$root], $root), TestAdapter::accessor(), null, $store, true),
+				$index,
+				new TemplateNeighbourhood($index, new LatteUniverse([$root], $root)),
 				$enabled,
 				new RenderTimeCustoms(
 					new FixtureRecordSourceContainer($this->recordSource($dir)),
@@ -205,7 +234,7 @@ final class ProviderAvailabilityCheckerTest extends PHPStanTestCase
 				),
 			);
 
-			return $checker->check(self::TemplateRel, $sites);
+			return $checker->check($checked, $sites);
 		} finally {
 			FileSystem::delete($dir);
 		}

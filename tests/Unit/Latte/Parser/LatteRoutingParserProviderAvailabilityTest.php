@@ -88,10 +88,18 @@ final class LatteRoutingParserProviderAvailabilityTest extends PHPStanTestCase
 			FileSystem::write($root . '/' . self::TemplateRel, $latte);
 
 			$store = $this->store($dir, $rendererClasses);
+			$index = new TemplateEdgeIndex(
+				new LatteUniverse([$root], $root),
+				TestAdapter::accessor(),
+				null,
+				$store,
+				true,
+			);
 			$checker = new ProviderAvailabilityChecker(
 				new FixtureRecordSourceContainer($this->recordSource($dir)),
 				$store,
-				new TemplateEdgeIndex(new LatteUniverse([$root], $root), TestAdapter::accessor(), null, $store, true),
+				$index,
+				new TemplateNeighbourhood($index, new LatteUniverse([$root], $root)),
 				true,
 				new RenderTimeCustoms(
 					new FixtureRecordSourceContainer($this->recordSource($dir)),

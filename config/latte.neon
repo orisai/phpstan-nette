@@ -969,6 +969,7 @@ services:
 		arguments:
 			store: @latteDiscoveryStore
 			index: @latteTemplateEdgeIndex
+			neighbourhood: @latteTemplateNeighbourhood
 			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
 			renderTimeCustoms: @latteRenderTimeCustoms
 		autowired: false
@@ -985,6 +986,15 @@ services:
 			enabled: @orisai.nette.configuration::get(latte.discovery.enabled)
 			factoryProvidedVars: @latteFactoryProvidedVars
 			outsideWrites: @latteOutsideTemplateWrites
+		autowired: false
+
+	latteReachingRenderers:
+		class: OriPhpstan\Nette\Latte\Includes\ReachingRenderers
+		arguments:
+			factoryProvidedVars: @latteFactoryProvidedVars
+			contexts: @latteContextResolver
+			neighbourhood: @latteTemplateNeighbourhood
+			orphans: @latteOrphanTemplates
 		autowired: false
 
 	latteContextResolver:

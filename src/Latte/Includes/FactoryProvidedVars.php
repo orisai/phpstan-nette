@@ -78,7 +78,7 @@ final class FactoryProvidedVars
 	private const FROM_CONTROL_ARGUMENT = [self::VAR_CONTROL, self::VAR_PRESENTER];
 
 	/**
-	 * The keys naming the renderer itself, which ContextResolver drops at an include edge.
+	 * The keys naming the renderer itself, of which each way reaching a template has an object of its own class.
 	 */
 	public const RENDERER_IDENTITY_VARIABLES = [self::VAR_CONTROL, self::VAR_PRESENTER];
 
@@ -233,6 +233,16 @@ final class FactoryProvidedVars
 	public function factoryRendererClassesFor(string $projectRelativePath): array
 	{
 		return $this->resolved($projectRelativePath)['factoryRenderers'];
+	}
+
+	/**
+	 * The control the renderer creates its template for.
+	 *
+	 * @return PhpRenderFacts::CONTROL_*|null null where not known
+	 */
+	public function templateControlOf(string $rendererClass): ?string
+	{
+		return $this->recordSource()->factsFor($rendererClass)->getCreateTemplateControl();
 	}
 
 	/**

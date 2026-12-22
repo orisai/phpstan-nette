@@ -706,10 +706,10 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 	}
 
 	/**
-	 * The control-axis drop runs before the captured overlay, so a capture of the includer's $control or $presenter
-	 * never reaches the partial.
+	 * A partial of several renderers has $control and $presenter of their common class, captured by the include sites or
+	 * not, and knows each class.
 	 */
-	public function testCapturedIncluderIdentityNeverReachesTheIncludedPartial(): void
+	public function testARendererVariableOfSeveralIncludersIsOfTheirCommonClass(): void
 	{
 		$dir = $this->corpus([
 			'a.latte' => "{include 'p.latte'}\n",
@@ -746,21 +746,24 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 				false,
 				$this->source($dir, [], null, true, $store),
 			);
-			$context = $resolver->contextFor('p.latte');
-
-			self::assertArrayNotHasKey('control', $context->getVars());
-			self::assertArrayNotHasKey('presenter', $context->getVars());
+			$classes = [FactoryVarsAncestorLeftPresenter::class, FactoryVarsAncestorRightPresenter::class];
+			foreach ([$plain, $resolver] as $contexts) {
+				$context = $contexts->contextFor('p.latte');
+				self::assertSame('\\' . FactoryVarsAncestorBasePresenter::class, $context->getVars()['control']);
+				self::assertSame('\\' . FactoryVarsAncestorBasePresenter::class, $context->getVars()['presenter']);
+				self::assertSame(['control' => $classes, 'presenter' => $classes], $context->getRenderers());
+			}
 		} finally {
 			FileSystem::delete($dir);
 		}
 	}
 
 	/**
-	 * $control and $presenter are dropped when a context crosses an include edge; $user rides it.
+	 * $control and $presenter cross an include edge as $user does.
 	 *
 	 * @group latte2
 	 */
-	public function testIncludedPartialDoesNotInheritTheControlAxisVariables(): void
+	public function testIncludedPartialInheritsTheControlAxisVariables(): void
 	{
 		$dir = $this->corpus([
 			self::TemplateRel => "{include 'partial.latte'}\n",
@@ -774,8 +777,8 @@ final class FactoryProvidedVarsTest extends PHPStanTestCase
 
 			$vars = $this->context($dir, [FactoryVarsPresenterRenderer::class], 'partial.latte')->getVars();
 
-			self::assertArrayNotHasKey('presenter', $vars);
-			self::assertArrayNotHasKey('control', $vars);
+			self::assertSame($includer['presenter'], $vars['presenter']);
+			self::assertSame($includer['control'], $vars['control']);
 			self::assertSame('\stdClass[]', $vars['flashes']);
 			if (!self::typedDefaultTemplate()) {
 				self::assertSame('\Nette\Security\User|null', $vars['user']);

@@ -1156,6 +1156,7 @@ PHP);
 			'join.latte $flag: bool',
 			'join.latte $name: string|null',
 			'join.latte $m: mixed',
+			'part.latte $control: Nette\Application\UI\Control',
 			'part.latte $n: int',
 		], array_keys($findings));
 	}

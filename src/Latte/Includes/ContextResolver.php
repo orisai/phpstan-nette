@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Includes;
 
+use OriPhpstan\Nette\Latte\Declarations\CommonClassAncestor;
 use OriPhpstan\Nette\Latte\Declarations\TypeDescriptionUnion;
 use OriPhpstan\Nette\Latte\Postprocess\DeclarationInjector;
 use function array_intersect_key;
@@ -10,8 +11,10 @@ use function array_keys;
 use function array_map;
 use function array_merge;
 use function array_pop;
+use function array_unique;
 use function array_values;
 use function count;
+use function preg_replace;
 use function sort;
 use function sprintf;
 use function strcmp;
@@ -24,7 +27,7 @@ final class ContextResolver
 
 	private const DEPTH_CAP = 16;
 
-	private const FACTORY_PROVENANCE_PREFIX = 'factory:';
+	private const DECLARED_PROVENANCE_PREFIX = 'declared:';
 
 	private const RENDERER_PROVENANCE = 'renderer:php';
 
@@ -335,9 +338,22 @@ final class ContextResolver
 		$allLate = [];
 		$open = null;
 		$chain = [];
+		$renderers = [];
+		$rendererTypes = [];
 		foreach ($entries as [$context, $label]) {
+			foreach ($context->getRenderers() as $name => $classes) {
+				$renderers[$name] = self::joinedRenderers($renderers, $name, $classes);
+			}
+
 			foreach ($context->getVars() as $name => $type) {
-				$types[$name][$type] = true;
+				if (($context->getRenderers()[$name] ?? null) === null) {
+					$types[$name][$type] = true;
+				} else {
+					$rendererTypes[$name] = isset($rendererTypes[$name])
+						? self::commonClass($rendererTypes[$name], $type)
+						: $type;
+				}
+
 				$passing[$name] ??= $label;
 			}
 
@@ -352,6 +368,10 @@ final class ContextResolver
 			foreach ($context->getChain() as $includer) {
 				$chain[$includer] = true;
 			}
+		}
+
+		foreach ($rendererTypes as $name => $type) {
+			$types[$name][$type] = true;
 		}
 
 		$vars = [];
@@ -402,7 +422,45 @@ final class ContextResolver
 			$open,
 			$joined,
 			array_intersect_key($omitted, $maybe),
+			$renderers,
 		);
+	}
+
+	/**
+	 * @param array<string, list<string>|null> $renderers
+	 * @param list<string>|null $classes
+	 * @return list<string>|null
+	 */
+	private static function joinedRenderers(array $renderers, string $name, ?array $classes): ?array
+	{
+		if (!array_key_exists($name, $renderers)) {
+			return $classes;
+		}
+
+		$known = $renderers[$name];
+		if ($known === null || $classes === null) {
+			return null;
+		}
+
+		$joined = array_values(array_unique(array_merge($known, $classes)));
+		sort($joined, SORT_STRING);
+
+		return $joined;
+	}
+
+	/**
+	 * The deepest common class of two renderers' types, as a template of several renderers has it, null where either
+	 * may be.
+	 */
+	private static function commonClass(string $a, string $b): string
+	{
+		$bareA = (string) preg_replace('~\|null$~D', '', $a);
+		$bareB = (string) preg_replace('~\|null$~D', '', $b);
+		$common = CommonClassAncestor::of($bareA, $bareB);
+
+		return ($bareA !== $a || $bareB !== $b) && $common !== CommonClassAncestor::NO_COMMON_ANCESTOR
+			? $common . '|null'
+			: $common;
 	}
 
 	private static function siteLabel(string $includerRel, IncludeTarget $site): string
@@ -431,13 +489,37 @@ final class ContextResolver
 		$factoryProvenance = $this->factoryProvidedVars->provenanceFor($rel);
 		$factoryMaybe = $this->factoryProvidedVars->maybeFor($rel);
 
+		$ownRenderers = [];
+		foreach (FactoryProvidedVars::RENDERER_IDENTITY_VARIABLES as $name) {
+			$classes = $this->factoryProvidedVars->rendererClassesFor($rel, $name);
+			if ($classes !== []) {
+				$ownRenderers[$name] = $classes;
+			}
+		}
+
 		$overlaid = [];
 		foreach ($contexts as $context) {
 			$vars = $context->getVars();
 			$provenance = $context->getProvenance();
 			$maybe = $context->getMaybe();
+			$renderers = $context->getRenderers();
+			foreach ($ownRenderers as $name => $classes) {
+				$renderers[$name] = self::joinedRenderers($renderers, $name, $classes);
+			}
+
 			foreach ($factoryVars as $name => $type) {
 				if (array_key_exists($name, $vars)) {
+					// The includer's renderer and the template's own are both ways to it.
+					if (
+						($context->getRenderers()[$name] ?? null) !== null
+						&& strpos($provenance[$name] ?? '', self::DECLARED_PROVENANCE_PREFIX) !== 0
+					) {
+						$vars[$name] = self::commonClass($vars[$name], $type);
+						if (isset($factoryMaybe[$name])) {
+							$maybe[$name] ??= $factoryMaybe[$name];
+						}
+					}
+
 					continue;
 				}
 
@@ -457,6 +539,7 @@ final class ContextResolver
 				$context->getOpen(),
 				$context->getJoined(),
 				$context->getOmitted(),
+				$renderers,
 			);
 		}
 
@@ -525,6 +608,7 @@ final class ContextResolver
 				$context->getOpen() ?? $assigned['open'],
 				$context->getJoined(),
 				$context->getOmitted(),
+				$context->getRenderers(),
 			);
 		}
 
@@ -563,13 +647,6 @@ final class ContextResolver
 		$open = $scope['open'];
 
 		$provenance = $this->edgeProvenance($includerRel, $includerAbsolute, $site, $context, $scope['namedKeys']);
-
-		// The inherited factory $control/$presenter describe the includer, not the target; dropped before the capture.
-		foreach (FactoryProvidedVars::RENDERER_IDENTITY_VARIABLES as $name) {
-			if (strpos($provenance[$name] ?? '', self::FACTORY_PROVENANCE_PREFIX) === 0) {
-				unset($scope['vars'][$name], $provenance[$name]);
-			}
-		}
 
 		// The target joins its renderers' variables itself, over every way it is rendered.
 		foreach ($scope['vars'] as $name => $_) {
@@ -666,7 +743,45 @@ final class ContextResolver
 				: null,
 			$joined,
 			$omitted,
+			$this->edgeRenderers($site, $context, $includerAbsolute, $scope['namedKeys'], $vars),
 		);
+	}
+
+	/**
+	 * The classes of the variables naming the renderer the edge hands on: kept where the target gets the includer's
+	 * value, whatever type a declaration or a capture gives it.
+	 *
+	 * @param array<string, string> $namedKeys
+	 * @param array<string, string> $vars
+	 * @return array<string, list<string>|null>
+	 */
+	private function edgeRenderers(
+		IncludeTarget $site,
+		TemplateContext $context,
+		string $includerAbsolute,
+		array $namedKeys,
+		array $vars
+	): array
+	{
+		$renderers = [];
+		$inherits = EdgeScope::inheritsScope($site, $this->includeIsolation);
+		$assigned = EdgeScope::isLayoutTag($site->getTag()) ? $this->topLevelVars($includerAbsolute) : [];
+		foreach (FactoryProvidedVars::RENDERER_IDENTITY_VARIABLES as $name) {
+			if (!array_key_exists($name, $vars)) {
+				continue;
+			}
+
+			$source = $name;
+			if (array_key_exists($name, $namedKeys)) {
+				$source = $this->argTyper->variableNamed($site, $name);
+			} elseif (!$inherits || array_key_exists($name, $assigned)) {
+				$source = null;
+			}
+
+			$renderers[$name] = $source === null ? null : ($context->getRenderers()[$source] ?? null);
+		}
+
+		return $renderers;
 	}
 
 	public static function siteReason(string $includerRel, IncludeTarget $site, string $reason): string

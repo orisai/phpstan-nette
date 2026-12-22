@@ -2,21 +2,22 @@
 
 namespace OriPhpstan\Nette\LatteComponent;
 
-use OriPhpstan\Nette\Latte\Includes\FactoryProvidedVars;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Includes\ReachingRenderers;
 use OriPhpstan\Trace\Support\PackageType;
+use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Scope;
 use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 
 /**
- * The classes a template's renderer variable (`$control`, `$presenter`) is, one per renderer; an abstract class only
- * in an open project, where a renderer extending another renderer of the template is read as that one.
+ * The classes rendering a template, itself or through one including it, one per renderer; an abstract class only in an
+ * open project, where a renderer extending another renderer of the template is read as that one.
  */
 final class TemplateRenderers
 {
 
-	private FactoryProvidedVars $factoryProvidedVars;
+	private ReachingRenderers $reaching;
 
 	private LatteUniverse $universe;
 
@@ -25,39 +26,65 @@ final class TemplateRenderers
 	private bool $closed;
 
 	public function __construct(
-		FactoryProvidedVars $factoryProvidedVars,
+		ReachingRenderers $reaching,
 		LatteUniverse $universe,
 		ReflectionProvider $reflectionProvider,
 		PackageType $packageType
 	)
 	{
-		$this->factoryProvidedVars = $factoryProvidedVars;
+		$this->reaching = $reaching;
 		$this->universe = $universe;
 		$this->reflectionProvider = $reflectionProvider;
 		$this->closed = $packageType->get() === PackageType::PROJECT;
 	}
 
 	/**
-	 * @return list<string>
+	 * @return string the template's path relative to the project
 	 */
-	public function classesOf(Scope $scope, string $variable): array
+	public function templateOf(Scope $scope): string
 	{
-		$path = $this->universe->relativePath($scope->getFile());
-
-		return $this->concrete($this->factoryProvidedVars->rendererClassesFor($path, $variable));
+		return $this->universe->relativePath($scope->getFile());
 	}
 
 	/**
-	 * The classes rendering the template through Nette's template factory, whose object Latte's `{link}` links with,
-	 * whatever variables the template class declares.
+	 * The classes whose object the variable naming the renderer (`$control`, `$presenter`) is.
+	 *
+	 * @return list<string> empty where a way reaching the template gives it another value
+	 */
+	public function classesOf(Scope $scope, string $variable): array
+	{
+		return $this->concrete($this->reaching->ofVariable($this->templateOf($scope), $variable));
+	}
+
+	/**
+	 * The classes whose object `{link}` links with, whatever variables the template gets.
 	 *
 	 * @return list<string>
 	 */
 	public function linkingClassesOf(Scope $scope): array
 	{
-		$path = $this->universe->relativePath($scope->getFile());
+		return $this->concrete($this->reaching->ofProvider($this->templateOf($scope)));
+	}
 
-		return $this->concrete($this->factoryProvidedVars->factoryRendererClassesFor($path));
+	/**
+	 * The linking classes whose object certainly is the control `{control}` reads.
+	 *
+	 * @return list<string> empty where a renderer may create its template for another control
+	 */
+	public function controlClassesOf(Scope $scope): array
+	{
+		return $this->reaching->certainControls($this->linkingClassesOf($scope));
+	}
+
+	/**
+	 * The templates reaching this one of which no renderer is known, though something may render them.
+	 *
+	 * @param Scope&DependencyTracker $scope
+	 * @return list<string>
+	 */
+	public function rootsWithoutRenderer(Scope $scope): array
+	{
+		return $this->reaching->rootsWithoutRenderer($this->templateOf($scope), $scope);
 	}
 
 	/**
