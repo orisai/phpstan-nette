@@ -422,14 +422,13 @@ final class RenderFactsAssembler
 			},
 		);
 
-		$discovery = $this->withBindings($this->withLocated(
-			$this->withRenderTargets($discovery, $presenter),
-			$classReflection->getName(),
-		))
-			->withUncalledRenders($this->tracer->getUncalledRenders());
+		$discovery = $this->withRenderTargets($discovery, $presenter);
 		if (!$this->leavesItsRendersToSubclasses($classReflection)) {
-			$discovery = $discovery->withOpenRenders($this->openRenders($renderContexts));
+			$discovery = self::withOpenRenders($discovery, $renderContexts);
 		}
+
+		$discovery = $this->withBindings($this->withLocated($discovery, $classReflection->getName()))
+			->withUncalledRenders($this->tracer->getUncalledRenders());
 
 		$classWide = $this->tracer->getClassWide();
 
@@ -514,10 +513,12 @@ final class RenderFactsAssembler
 			[],
 			false,
 			$this->withBindings($this->withLocated(
-				$this->withRenderTargets(new DiscoveryFact([], [], [], []), false),
+				self::withOpenRenders(
+					$this->withRenderTargets(new DiscoveryFact([], [], [], []), false),
+					$renderContexts,
+				),
 				$name,
-			))
-				->withOpenRenders($this->openRenders($renderContexts)),
+			)),
 			null,
 			[],
 			[],
@@ -641,17 +642,20 @@ final class RenderFactsAssembler
 	}
 
 	/**
-	 * The renders of a file no path names, of a template object whose callers are not all known; the opaque of a
-	 * setFile() or of a template's render states the file, an engine's states nothing.
+	 * Adds the renders of a file no path names whose callers are not all known. A template object's is one only where
+	 * the discovery has an opaque: without one its convention or the files set on its paths name the file.
 	 *
 	 * @param list<RenderContextFact> $contexts
-	 * @return list<OpenRender>
 	 */
-	private function openRenders(array $contexts): array
+	private static function withOpenRenders(DiscoveryFact $discovery, array $contexts): DiscoveryFact
 	{
 		$renders = [];
 		foreach ($contexts as $context) {
-			if (!RenderContextSelection::rendersAnyFile($context) || $context->getCallers() !== null) {
+			if (
+				!RenderContextSelection::rendersAnyFile($context)
+				|| $context->getCallers() !== null
+				|| (!$context->isEngine() && $discovery->getOpaques() === [])
+			) {
 				continue;
 			}
 
@@ -666,7 +670,7 @@ final class RenderFactsAssembler
 			$renders[serialize($render)] = $render;
 		}
 
-		return array_values($renders);
+		return $renders === [] ? $discovery : $discovery->withOpenRenders(array_values($renders));
 	}
 
 	private function qualifies(ClassReflection $classReflection, string $ownFile): bool

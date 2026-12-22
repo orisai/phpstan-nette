@@ -3820,7 +3820,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryStaticReturnBase::render() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -3926,7 +3935,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryFallbackDerivedControl::render() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -4040,7 +4058,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryFallbackMissingControl::render() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -4154,7 +4181,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryFallbackSharedControl::render() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -5473,7 +5509,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryLegacyComputedControl::render() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -5586,7 +5631,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryLegacyConstructedControl::render() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -5699,7 +5753,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryLegacyNamedControl::render() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -5812,7 +5875,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryLegacyPathControl::render() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -5925,7 +5997,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryLegacyProtectedRenderControl::renderMe() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -6039,7 +6120,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryLegacyProtectedRenderControl::renderMe() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -7296,7 +7386,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryPropertyNameControl::render() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -7409,7 +7508,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryPropertyNameNullControl::render() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -9538,7 +9646,16 @@
             ],
             "missing": [],
             "existenceSet": [],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\DiscoveryTemplatesPathControl::render() renders a template whose path is not known",
+                    "variables": [],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],
@@ -15267,7 +15384,19 @@
                     "result": false
                 }
             ],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Menu\\MenuBaseControl::render() renders a template whose path is not known",
+                    "variables": [
+                        "activeItem",
+                        "items"
+                    ],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "none",
         "filters": [],
@@ -15461,7 +15590,19 @@
                     "result": true
                 }
             ],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Menu\\MenuBaseControl::render() renders a template whose path is not known",
+                    "variables": [
+                        "activeItem",
+                        "items"
+                    ],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "none",
         "filters": [],
@@ -46741,7 +46882,22 @@
                     "result": true
                 }
             ],
-            "uncalledRenders": []
+            "uncalledRenders": [],
+            "openRenders": [
+                {
+                    "by": "Tests\\OriPhpstan\\Nette\\Unit\\Latte\\Bridge\\Fixtures\\App\\Precision\\PrecisionContentControl::render() renders a template whose path is not known",
+                    "variables": [
+                        "files",
+                        "formId",
+                        "projectEntity",
+                        "projectId",
+                        "thumbnailUrl"
+                    ],
+                    "reason": null,
+                    "file": null,
+                    "line": null
+                }
+            ]
         },
         "createTemplateControl": "self",
         "filters": [],

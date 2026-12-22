@@ -1606,6 +1606,8 @@ and takes nothing away from what the known renders give; it only gives what it n
   spell out;
 - a template no renderer has a record for, itself or through a template above it, has an open variable set: nothing else
   tells what it gets. An orphan loses its variable findings anyway;
+- a template object's render counts only where the discovery has an opaque: without one the class's convention or the
+  files its paths set name the file, and a render with neither fails;
 - not counted are a render whose callers are all known (the callers' contexts name the file) and an abstract class
   whose subclasses qualify by what they inherit (a template property, a `createTemplate()`, a template parameter): each
   has the inherited render in its own facts, with the file its overrides name.
