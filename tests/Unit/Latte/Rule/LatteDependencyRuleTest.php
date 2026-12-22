@@ -3,6 +3,7 @@
 namespace Tests\OriPhpstan\Nette\Unit\Latte\Rule;
 
 use Nette\Utils\FileSystem;
+use OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWritesValueExtension;
 use OriPhpstan\Nette\Latte\Cache\LatteTemplateValueExtension;
 use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
@@ -15,6 +16,7 @@ use Tests\OriPhpstan\Nette\Toolkit\TempDirectory;
 use Tests\OriPhpstan\Nette\Toolkit\TestAdapter;
 use Tests\OriPhpstan\Nette\Toolkit\TestGuard;
 use Tests\OriPhpstan\Nette\Toolkit\TrackingScope;
+use function strpos;
 
 final class LatteDependencyRuleTest extends BaseTestCase
 {
@@ -48,6 +50,7 @@ final class LatteDependencyRuleTest extends BaseTestCase
 				LatteTemplateValueExtension::neighbourhoodKey('c.latte'),
 				LatteTemplateValueExtension::harvestHostKey('c.latte'),
 				LatteTemplateValueExtension::orphanKey('c.latte'),
+				OutsideTemplateWritesValueExtension::templateKey('c.latte'),
 			],
 			$values,
 		);
@@ -71,7 +74,7 @@ final class LatteDependencyRuleTest extends BaseTestCase
 	{
 		[$values, $files] = $this->track(false, $this->dir . '/c.latte');
 
-		self::assertCount(5, $values);
+		self::assertCount(6, $values);
 		self::assertSame([$this->dir . '/a.latte', $this->dir . '/b.latte'], $files);
 	}
 
@@ -99,7 +102,12 @@ final class LatteDependencyRuleTest extends BaseTestCase
 		$scope->method('getFile')->willReturn($file);
 		$scope->method('trackValueDependency')->willReturnCallback(
 			static function (string $extensionClass, string $key) use (&$values): void {
-				self::assertSame(LatteTemplateValueExtension::class, $extensionClass);
+				self::assertSame(
+					strpos($key, OutsideTemplateWritesValueExtension::templateKey('')) === 0
+						? OutsideTemplateWritesValueExtension::class
+						: LatteTemplateValueExtension::class,
+					$extensionClass,
+				);
 				$values[] = $key;
 			},
 		);

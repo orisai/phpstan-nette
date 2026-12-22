@@ -425,7 +425,8 @@ PHP,
 	{
 		return implode("\n", array_filter(
 			explode("\n", $errors),
-			static fn (string $line): bool => strpos($line, ' :: method.nonObject :: ') === false,
+			static fn (string $line): bool => strpos($line, ' :: method.nonObject :: ') === false
+				&& strpos($line, ' expects Nette\Bridges\ApplicationLatte\Template, ') === false,
 		));
 	}
 

@@ -175,6 +175,13 @@ final class CrossClassEventHandlersInvalidationTest extends LatteInvalidationMat
 	 */
 	public function testATreeReadFileEditChangesTheClassOfTheChildAppendedTo(): void
 	{
+		$written = static fn (InvalidationScenario $scenario): array => [
+			self::DEAD,
+			self::OTHER_DEAD,
+			'grid.latte:1 :: variable.undefined :: Variable $loaded might not be defined. | It is assigned on a template'
+				. ' of Nette\ComponentModel\IComponent in ' . $scenario->projectRelative('ScratchEventPresenter.php')
+				. ':18, outside the render paths the analysis follows.',
+		];
 		$this->assertScenario(
 			'cross-class-event-handler-tree',
 			[
@@ -190,7 +197,7 @@ final class CrossClassEventHandlersInvalidationTest extends LatteInvalidationMat
 						'ScratchEventGridFactory.php',
 						self::factorySource('ScratchEventOtherGrid'),
 					),
-					'expect' => [self::DEAD, self::OTHER_DEAD, self::UNDEFINED],
+					'expect' => $written,
 				],
 			],
 			static function (InvalidationScenario $scenario): void {
@@ -200,7 +207,7 @@ final class CrossClassEventHandlersInvalidationTest extends LatteInvalidationMat
 				$scenario->write('ScratchEventGridFactory.php', self::factorySource('ScratchEventOtherGrid'));
 				$scenario->write('ScratchEventPresenter.php', self::childPresenterSource());
 			},
-			[self::DEAD, self::OTHER_DEAD, self::UNDEFINED],
+			$written,
 		);
 	}
 

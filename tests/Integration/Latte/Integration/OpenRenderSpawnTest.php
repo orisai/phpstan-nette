@@ -273,6 +273,8 @@ PHP);
 				. ' ' . $message['identifier'] . ' ' . $message['message'];
 			if (
 				strpos((string) $message['identifier'], 'shipmonk.') !== 0
+				// nette/application 3.1 types the template property as Template|stdClass.
+				&& $message['identifier'] !== 'method.nonObject'
 				&& ($without === null || strpos($finding, $without . ':') !== 0)
 			) {
 				$findings[] = $finding;
