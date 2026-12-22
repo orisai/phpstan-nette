@@ -136,11 +136,13 @@ final class RendererVariables
 		$traced = false;
 		$declares = false;
 		$byPattern = [];
+		$recorded = false;
 		$visited = [$projectRelativePath => true];
 		$queue = [$projectRelativePath];
 		while ($queue !== []) {
 			$template = array_pop($queue);
 			$records = $this->store->recordsForTemplate($template);
+			$recorded = $recorded || $records !== [];
 			foreach ($this->index->incomingEdges($template) as $edge) {
 				$site = $edge['site'];
 				if ($site->getKind() === IncludeTarget::KIND_DISCOVERY) {
@@ -207,7 +209,11 @@ final class RendererVariables
 		}
 
 		if (!$traced && !$declares) {
-			return $resolved;
+			if ($selected === [] && !$recorded) {
+				$resolved['open'] = $this->openRender();
+			}
+
+			return $this->withWritesAnywhere($resolved);
 		}
 
 		ksort($selected, SORT_STRING);
@@ -221,7 +227,7 @@ final class RendererVariables
 			static fn (array $a, array $b): int => [$a[0], $a[1]->getLabel()] <=> [$b[0], $b[1]->getLabel()],
 		);
 
-		$resolved = $this->withOutsideWrites($this->aggregate($contexts), $contexts);
+		$resolved = $this->withWritesAnywhere($this->withOutsideWrites($this->aggregate($contexts), $contexts));
 		$named = array_diff_key($selected, $byPattern);
 		if ($byPattern !== [] && $named === [] && $resolved['open'] === null) {
 			ksort($byPattern, SORT_STRING);
@@ -503,6 +509,41 @@ final class RendererVariables
 		ksort($resolved['vars'], SORT_STRING);
 
 		return $resolved;
+	}
+
+	/**
+	 * Adds what any template may be given and no render of this one assigns, as possibly defined.
+	 *
+	 * @param Resolved $resolved
+	 * @return Resolved
+	 */
+	private function withWritesAnywhere(array $resolved): array
+	{
+		foreach ($this->outsideWrites->writesAnywhere() as $name => $reason) {
+			if (isset($resolved['vars'][$name]) || in_array($name, self::RESERVED, true)) {
+				continue;
+			}
+
+			$resolved['vars'][$name] = 'mixed';
+			$resolved['maybe'][$name] = $reason;
+			unset($resolved['late'][$name]);
+		}
+
+		ksort($resolved['vars'], SORT_STRING);
+
+		return $resolved;
+	}
+
+	/**
+	 * Why the variables of a template no known render renders are not known: a render that may be of any template.
+	 */
+	private function openRender(): ?string
+	{
+		$render = $this->outsideWrites->openRender();
+
+		return $render === null
+			? null
+			: $render . ', which may be this one, so its variables are not known completely';
 	}
 
 	/**

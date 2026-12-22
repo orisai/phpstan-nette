@@ -738,6 +738,7 @@ services:
 		class: OriPhpstan\Nette\Latte\Bridge\TemplateProperties\OutsideTemplateWritesValueExtension
 		arguments:
 			writes: @latteOutsideTemplateWrites
+			neighbourhood: @latteTemplateNeighbourhood
 		tags: [phpstan.resultCacheValueExtension]
 
 	# Which typed template properties every render assigns (docs/internals/latte.md#template-properties).

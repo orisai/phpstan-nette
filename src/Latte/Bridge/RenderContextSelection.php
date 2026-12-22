@@ -75,6 +75,24 @@ final class RenderContextSelection
 		return false;
 	}
 
+	/**
+	 * Whether the render may be of any file: one the trace cannot name, alone or as an alternative.
+	 */
+	public static function rendersAnyFile(RenderContextFact $context): bool
+	{
+		if ($context->getFile() !== null || $context->isConventional()) {
+			return false;
+		}
+
+		foreach ($context->getAlternatives() as $alternative) {
+			if ($alternative['kind'] === 'unknown') {
+				return true;
+			}
+		}
+
+		return $context->getAlternatives() === [];
+	}
+
 	public static function reachesOnlyByPattern(RenderContextFact $context, string $template): bool
 	{
 		if ($context->getFile() !== null || $context->isConventional() || $context->getAlternatives() === []) {

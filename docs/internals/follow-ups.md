@@ -180,14 +180,17 @@ Open work, by area: what, why, where to start. The tracing core's open work is i
   `fileDiscoveryOpaque`, while a `mail/x.latte` it may render, which nothing else renders, reports
   `Undefined variable: $count` as certain although the call passes `count`; such a template should be open or an
   orphan — start at `RenderFactsAssembler::withLocated()` and the context the template gets without a renderer.
-- **A render whose path is unknown counts for nothing beside a known render of the same template** (a wrong certain
-  answer) — `KnownRenderer::show()` renders `t/shared.latte` with `['a' => 1]`, `OpenRenderer::show()` renders
-  `$this->file` (a path from a property, unknown) with `['a' => 1, 'b' => 2]`; `{$b}` in `t/shared.latte` is the
-  certain `Undefined variable: $b` though `OpenRenderer` may render it with `$b`, and the open render reports nothing
-  (no `fileDiscoveryOpaque` for an engine's `renderToString()`); a template no known render reaches is an orphan and
-  loses its variable findings, as the orphan rules say. Counting an open render as possibly rendering every template
-  makes every template's variables possibly undefined in a project holding one — a decision for the maintainer;
-  start at `RenderFactsAssembler::withRenderTargets()` (the `UNKNOWN` alternatives) and `ContextResolver`.
+- **Filters, functions and tags of a render of an unknown file** — an engine that registers a filter and renders a file
+  no path names gives the filter to no template, so a template a known render renders without it reports the filter as
+  certainly unknown; give it as possibly known by its name, as the variables are
+  ([latte.md](latte.md#template-variables-assigned-in-php)) — `RenderTimeCustoms`, `DiscoveryFact::getOpenRenders()`.
+- **A pattern matching more than 64 templates links none and says nothing** — its render is neither reported nor open —
+  `RenderFactsAssembler::withRenderTargets()`, `openRenders()`.
+- **A class whose only engine render or `createTemplate()` call is inherited is no renderer** — the qualification reads
+  the calls of the class's own file, so a subclass naming the file for `abstract class Base { show() { $engine->
+  renderToString($this->file()) } }` links nothing and its template is an orphan; the base class reports the render —
+  `RenderFactsAssembler::callsAndInstantiations()` over the first-party ancestors, whose files must then join the read
+  set of the facts of a class found not to render.
 - **A template parameter beyond one hop** — a chain of methods passing the template stays open where a relay has no `@orisai-nette-latte-generic-render`, as does a parameter handed on by a constructor or `new` (`new Helper($template)`), a variadic template parameter (its context is an orphan: the trace runs no variadic item, `TemplateParameterSpawnTest`), and a call by the receiver's type rather than the name — record per context the whole chain of call sites and require, for each method of it, that its call sites be covered by contexts with that method as their outermost entry (`RenderContextFact::getPassedAt()`, `TemplateParameterJoin`, `RenderContextTracer::callers()`).
 - **Uncalled methods: receivers outside methods** — a receiver at a script's top level is any object and keeps every same-named method alive; templates outside the analysed paths are not read for calls; a script's functions stay ways in because functions are not indexed — index script top-level receivers and functions (`MethodCallIndex`, `MethodCallsReader`, `ReceiverTypes`, `PossibleCallers`).
 - **An orphan in a directory holding a convention candidate keeps its findings** — the per-file reachability verdict counts every template of such a directory as possibly rendered by the convention — narrow it to the names the convention may build (`rendered-roots.php` writer in `PreAnalysisIndexBuilder`, layout reachability). not probed for a wrong certain answer (it needs a warm run or a larger scenario).

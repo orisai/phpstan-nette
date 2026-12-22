@@ -48,6 +48,7 @@ use PHPStan\Type\FileTypeMapper;
 use PHPStan\Type\ObjectType;
 use Throwable;
 use function array_key_exists;
+use function array_keys;
 use function array_merge;
 use function array_pop;
 use function array_unique;
@@ -65,6 +66,7 @@ use function lcfirst;
 use function ltrim;
 use function realpath;
 use function rtrim;
+use function serialize;
 use function sha1_file;
 use function sort;
 use function sprintf;
@@ -80,6 +82,7 @@ use const SORT_STRING;
  * and setFile() targets, the template class and the discovery candidates.
  *
  * @phpstan-type ViewEntry array{certainty: Certainty::HAPPENS|Certainty::MAYBE, sites: list<array{file: string, line: int}>, sources: list<MutationFact|string>}
+ * @phpstan-import-type OpenRender from DiscoveryFact
  */
 final class RenderFactsAssembler
 {
@@ -88,6 +91,8 @@ final class RenderFactsAssembler
 
 	/** The most files one pattern links: beyond it, the pattern says too little to name the templates rendered. */
 	public const MAX_PATTERN_FILES = 64;
+
+	private const ENGINE_FILE_REASON = 'render argument of a Latte engine is not statically resolvable';
 
 	private const ACTION_METHOD_PREFIX = 'action';
 
@@ -419,6 +424,9 @@ final class RenderFactsAssembler
 
 		$discovery = $this->withBindings($this->withLocated($this->withRenderTargets($discovery, $presenter)))
 			->withUncalledRenders($this->tracer->getUncalledRenders());
+		if (!$this->leavesItsRendersToSubclasses($classReflection)) {
+			$discovery = $discovery->withOpenRenders($this->openRenders($renderContexts));
+		}
 
 		$classWide = $this->tracer->getClassWide();
 
@@ -502,7 +510,8 @@ final class RenderFactsAssembler
 			[],
 			[],
 			false,
-			$this->withBindings($this->withLocated($this->withRenderTargets(new DiscoveryFact([], [], [], []), false))),
+			$this->withBindings($this->withLocated($this->withRenderTargets(new DiscoveryFact([], [], [], []), false)))
+				->withOpenRenders($this->openRenders($renderContexts)),
 			null,
 			[],
 			[],
@@ -615,6 +624,43 @@ final class RenderFactsAssembler
 		}
 
 		return $added === [] && $probes === [] ? $discovery : $discovery->withAddedCandidates($added, $probes);
+	}
+
+	/**
+	 * Whether every object of the class is of a subclass whose own facts hold the renders it inherits.
+	 */
+	private function leavesItsRendersToSubclasses(ClassReflection $class): bool
+	{
+		return $class->isAbstract() && ($this->hasTemplateSurface($class) || $this->takesATemplate($class));
+	}
+
+	/**
+	 * The renders of a file no path names, of a template object whose callers are not all known; the opaque of a
+	 * setFile() or of a template's render states the file, an engine's states nothing.
+	 *
+	 * @param list<RenderContextFact> $contexts
+	 * @return list<OpenRender>
+	 */
+	private function openRenders(array $contexts): array
+	{
+		$renders = [];
+		foreach ($contexts as $context) {
+			if (!RenderContextSelection::rendersAnyFile($context) || $context->getCallers() !== null) {
+				continue;
+			}
+
+			$site = $context->isEngine() ? $context->getSite() : null;
+			$render = [
+				'by' => $context->getLabel() . ' renders a template whose path is not known',
+				'variables' => array_keys($context->getVariables()),
+				'reason' => $context->isEngine() ? self::ENGINE_FILE_REASON : null,
+				'file' => $site['file'] ?? null,
+				'line' => $site['line'] ?? null,
+			];
+			$renders[serialize($render)] = $render;
+		}
+
+		return array_values($renders);
 	}
 
 	private function qualifies(ClassReflection $classReflection, string $ownFile): bool

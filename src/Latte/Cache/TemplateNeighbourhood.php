@@ -5,6 +5,7 @@ namespace OriPhpstan\Nette\Latte\Cache;
 use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryStore;
 use OriPhpstan\Nette\Latte\Includes\IncludeTarget;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
+use OriPhpstan\Nette\Latte\Includes\MentionedVariables;
 use OriPhpstan\Nette\Latte\Includes\TemplateEdgeIndex;
 use function array_keys;
 use function array_pop;
@@ -30,6 +31,8 @@ final class TemplateNeighbourhood
 
 	private ?DiscoveryStore $discoveryStore;
 
+	private MentionedVariables $mentioned;
+
 	/** @var array<string, string>|null template => component id */
 	private ?array $componentOf = null;
 
@@ -46,6 +49,7 @@ final class TemplateNeighbourhood
 		bool $discoveryStoreEnabled = false
 	)
 	{
+		$this->mentioned = new MentionedVariables($edgeIndex, $universe);
 		$this->edgeIndex = $edgeIndex;
 		$this->universe = $universe;
 		$this->discoveryStore = $discoveryStoreEnabled ? $discoveryStore : null;
@@ -87,6 +91,16 @@ final class TemplateNeighbourhood
 		sort($classes, SORT_STRING);
 
 		return $classes;
+	}
+
+	/**
+	 * The variables the template and those it includes can read.
+	 *
+	 * @return array<string, true>|null null for any
+	 */
+	public function mentionedVariables(string $relativePath): ?array
+	{
+		return $this->mentioned->forTemplate($relativePath);
 	}
 
 	/**

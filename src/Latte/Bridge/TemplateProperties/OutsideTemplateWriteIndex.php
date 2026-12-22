@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
+use OriPhpstan\Nette\Latte\Bridge\Discovery\DiscoveryFact;
 use OriPhpstan\Nette\Latte\Cache\LatteCodeVersion;
 use OriPhpstan\Nette\Latte\Includes\LatteUniverse;
 use OriPhpstan\Trace\Support\OpenQuestions;
@@ -22,11 +23,13 @@ use const SORT_STRING;
 /**
  * Reads first-party files for the variables they write on another object's template, given to each renderer class the
  * object may be: the class of the value written through or a subclass, none for a value of no known class.
+ *
+ * @phpstan-import-type OpenRender from DiscoveryFact
  */
 final class OutsideTemplateWriteIndex
 {
 
-	private const FORMAT_VERSION = 1;
+	private const FORMAT_VERSION = 2;
 
 	private OutsideTemplateWrites $store;
 
@@ -67,8 +70,9 @@ final class OutsideTemplateWriteIndex
 	/**
 	 * @param list<string> $files
 	 * @param list<string> $renderers the render-side classes of the build
+	 * @param list<OpenRender> $openRenders the renders of a file the analysis does not know
 	 */
-	public function build(array $files, array $renderers): void
+	public function build(array $files, array $renderers, array $openRenders): void
 	{
 		sort($files, SORT_STRING);
 		sort($renderers, SORT_STRING);
@@ -77,7 +81,7 @@ final class OutsideTemplateWriteIndex
 			$digests[$file] = [$this->tokenFacts->digestOf($file), $this->testCode->isExcluded($file)];
 		}
 
-		$key = sha1(serialize([self::FORMAT_VERSION, LatteCodeVersion::get(), $digests, $renderers]));
+		$key = sha1(serialize([self::FORMAT_VERSION, LatteCodeVersion::get(), $digests, $renderers, $openRenders]));
 		if ($this->store->key() === $key) {
 			return;
 		}
@@ -112,7 +116,22 @@ final class OutsideTemplateWriteIndex
 			}
 		}
 
-		$this->store->replace($key, $byOwner === [] ? [] : $this->byRenderer($byOwner, $renderers));
+		$anywhere = [];
+		$openRender = null;
+		foreach ($openRenders as $render) {
+			$openRender ??= $render['by'];
+			foreach ($render['variables'] as $variable) {
+				$anywhere[$variable] ??= 'it is assigned when ' . $render['by'];
+			}
+		}
+
+		ksort($anywhere, SORT_STRING);
+		$this->store->replace(
+			$key,
+			$byOwner === [] ? [] : $this->byRenderer($byOwner, $renderers),
+			$anywhere,
+			$openRender,
+		);
 	}
 
 	/**

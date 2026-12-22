@@ -11,7 +11,8 @@ use const SORT_STRING;
 
 /**
  * @phpstan-type ProbeShape array{path: string, kind: self::PROBE_*, result: bool|string}
- * @phpstan-type DiscoveryShape array{viewCandidates: array<array-key, list<CandidateShape>>, layoutCandidates: list<CandidateShape>, opaques: list<array{reason: string, line: int|null}>, existenceSet: list<ProbeShape>, missing: list<array{path: string, file: string, line: int, reason: string}>, uncalledRenders: array<string, list<string>>, bindings?: list<array{path: string, binding: string}>}
+ * @phpstan-type OpenRender array{by: string, variables: list<string>, reason: string|null, file: string|null, line: int|null}
+ * @phpstan-type DiscoveryShape array{viewCandidates: array<array-key, list<CandidateShape>>, layoutCandidates: list<CandidateShape>, opaques: list<array{reason: string, line: int|null}>, existenceSet: list<ProbeShape>, missing: list<array{path: string, file: string, line: int, reason: string}>, uncalledRenders: array<string, list<string>>, bindings?: list<array{path: string, binding: string}>, openRenders?: list<OpenRender>}
  * @phpstan-import-type CandidateShape from CandidatePath
  */
 final class DiscoveryFact
@@ -55,6 +56,9 @@ final class DiscoveryFact
 	/** @var list<array{path: string, binding: string}> */
 	private array $bindings;
 
+	/** @var list<OpenRender> */
+	private array $openRenders;
+
 	/**
 	 * @param array<array-key, list<CandidatePath>> $viewCandidates
 	 * @param list<CandidatePath> $layoutCandidates
@@ -65,6 +69,8 @@ final class DiscoveryFact
 	 *                                                     project-relative, with those methods
 	 * @param list<array{path: string, binding: string}> $bindings the templates a component library's own templates
 	 *        include by a path handed to it, project-relative, each with the edges the include gives encoded
+	 * @param list<OpenRender> $openRenders the renders of a file the analysis does not know, each in words with the
+	 *        variables it may pass; `reason` for one no opaque states, with its site
 	 */
 	public function __construct(
 		array $viewCandidates,
@@ -73,9 +79,16 @@ final class DiscoveryFact
 		array $existenceSet,
 		array $missing = [],
 		array $uncalledRenders = [],
-		array $bindings = []
+		array $bindings = [],
+		array $openRenders = []
 	)
 	{
+		usort(
+			$openRenders,
+			static fn (array $a, array $b): int => [$a['by'], $a['file'] ?? '', $a['line'] ?? 0, $a['variables']]
+				<=> [$b['by'], $b['file'] ?? '', $b['line'] ?? 0, $b['variables']],
+		);
+		$this->openRenders = $openRenders;
 		usort(
 			$bindings,
 			static fn (array $a, array $b): int => [$a['path'], $a['binding']] <=> [$b['path'], $b['binding']],
@@ -119,6 +132,7 @@ final class DiscoveryFact
 			$data['missing'],
 			$data['uncalledRenders'],
 			$data['bindings'] ?? [],
+			$data['openRenders'] ?? [],
 		);
 	}
 
@@ -159,6 +173,7 @@ final class DiscoveryFact
 			$this->missing,
 			$this->uncalledRenders,
 			$this->bindings,
+			$this->openRenders,
 		);
 	}
 
@@ -175,6 +190,7 @@ final class DiscoveryFact
 			$this->missing,
 			$uncalledRenders,
 			$this->bindings,
+			$this->openRenders,
 		);
 	}
 
@@ -213,6 +229,7 @@ final class DiscoveryFact
 			$this->missing,
 			$this->uncalledRenders,
 			$this->bindings,
+			$this->openRenders,
 		);
 	}
 
@@ -268,6 +285,7 @@ final class DiscoveryFact
 			array_merge($this->missing, $missing),
 			$this->uncalledRenders,
 			$this->bindings,
+			$this->openRenders,
 		);
 	}
 
@@ -292,7 +310,33 @@ final class DiscoveryFact
 			array_merge($this->missing, $missing),
 			$this->uncalledRenders,
 			array_merge($this->bindings, $bindings),
+			$this->openRenders,
 		);
+	}
+
+	/**
+	 * @param list<OpenRender> $openRenders
+	 */
+	public function withOpenRenders(array $openRenders): self
+	{
+		return new self(
+			$this->viewCandidates,
+			$this->layoutCandidates,
+			$this->opaques,
+			$this->existenceSet,
+			$this->missing,
+			$this->uncalledRenders,
+			$this->bindings,
+			array_merge($this->openRenders, $openRenders),
+		);
+	}
+
+	/**
+	 * @return list<OpenRender> the renders of a file the analysis does not know
+	 */
+	public function getOpenRenders(): array
+	{
+		return $this->openRenders;
 	}
 
 	/**
@@ -346,6 +390,10 @@ final class DiscoveryFact
 		];
 		if ($this->bindings !== []) {
 			$array['bindings'] = $this->bindings;
+		}
+
+		if ($this->openRenders !== []) {
+			$array['openRenders'] = $this->openRenders;
 		}
 
 		return $array;

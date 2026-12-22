@@ -151,6 +151,9 @@ public function actionDetail(int $id): void
 - A class rendering through a Latte engine of its own (a mailer, a PDF builder) is a renderer too: its render's
   parameters are the variables, the engine's filters count. A partly literal file path (`__DIR__ . '/pdf/' . $type .
   '.latte'`) links every existing template it matches (up to 64) as possibly rendered.
+- A render of a file the analysis cannot read (`renderToString($this->file, ['x' => 1])`) is
+  `orisai.nette.latte.fileDiscoveryOpaque`. It links no template; `$x` is possibly defined in every template whose
+  known renders do not assign it.
 - A PHP file outside classes (a script) is a renderer when it calls a [template locator](#template-locators), creates
   an engine or a template: its top level and each function it does not call are ways of their own. A file it includes
   is not followed.

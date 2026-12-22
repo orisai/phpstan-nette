@@ -195,7 +195,15 @@ final class PreAnalysisIndexBuilder
 		}
 
 		if ($this->outsideWrites !== null) {
-			$this->outsideWrites->build($files, array_keys($renderers));
+			$openRenders = [];
+			ksort($discovered, SORT_STRING);
+			foreach ($discovered as $discovery) {
+				foreach ($discovery->getOpenRenders() as $render) {
+					$openRenders[] = $render;
+				}
+			}
+
+			$this->outsideWrites->build($files, array_keys($renderers), $openRenders);
 		}
 
 		// The coordinator keeps none of the walks: the facts are cached, and its workers walk on their own.

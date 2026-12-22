@@ -666,6 +666,15 @@ final class LatteDebugDumpRule implements Rule
 			}
 		}
 
+		if ($discovery->getOpenRenders() !== []) {
+			$lines[] = 'open renders:';
+			foreach ($discovery->getOpenRenders() as $render) {
+				$lines[] = $render['by'] . ($render['variables'] === []
+					? ''
+					: ' (' . implode(', ', $render['variables']) . ')');
+			}
+		}
+
 		$ineffective = [];
 		foreach ($facts->getMutations() as $mutation) {
 			if ($mutation->getEffectiveness() !== MutationFact::EFFECTIVE_NO) {

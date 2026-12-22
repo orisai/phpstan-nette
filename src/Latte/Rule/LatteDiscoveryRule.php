@@ -179,6 +179,29 @@ final class LatteDiscoveryRule implements Rule
 			}
 		}
 
+		if ($this->discoveryEnabled && $discovery !== null) {
+			$reported = [];
+			foreach ($discovery->getOpenRenders() as $render) {
+				if ($render['reason'] === null) {
+					continue;
+				}
+
+				$line = $render['line'] !== null && $render['file'] === $scope->getFile()
+					? $render['line']
+					: $node->getStartLine();
+				if (isset($reported[$line])) {
+					continue;
+				}
+
+				$reported[$line] = true;
+				$errors[] = RuleErrorBuilder::message('Template file discovery is opaque.')
+					->identifier(self::OPAQUE_IDENTIFIER)
+					->tip($render['reason'] . '.')
+					->line($line)
+					->build();
+			}
+		}
+
 		foreach ($facts->getMutations() as $mutation) {
 			if ($mutation->getEffectiveness() !== MutationFact::EFFECTIVE_NO) {
 				continue;

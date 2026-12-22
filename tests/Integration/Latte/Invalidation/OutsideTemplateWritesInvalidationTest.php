@@ -2,16 +2,19 @@
 
 namespace Tests\OriPhpstan\Nette\Integration\Latte\Invalidation;
 
+use Latte\Engine;
 use Tests\OriPhpstan\Nette\Toolkit\InvalidationScenario;
 
 /**
  * A write on a control's template outside its render paths added, renamed and removed, the template and the control
- * untouched, settles a warm run on a cold one's findings.
+ * untouched, settles a warm run on a cold one's findings; so does what a render of an unknown file passes.
  */
 final class OutsideTemplateWritesInvalidationTest extends LatteInvalidationMatrixCase
 {
 
 	private const CHILD = 'ScratchChildControl';
+
+	private const OPEN = 'ScratchOpenRenderer';
 
 	private const HOST = 'ScratchHostPresenter';
 
@@ -62,8 +65,88 @@ final class OutsideTemplateWritesInvalidationTest extends LatteInvalidationMatri
 				],
 			],
 			static function (InvalidationScenario $scenario): void {
-				$child = self::CHILD;
-				$scenario->write(self::CHILD . '.php', <<<PHP
+				$scenario->write(self::CHILD . '.php', self::childSource());
+				$scenario->write(self::HOST . '.php', self::hostSource(''));
+				$scenario->write('child.latte', "{\$fromFactory + 1}\n");
+			},
+			[$undefined],
+		);
+	}
+
+	/**
+	 * Only the template reading a variable a render of an unknown file passes is re-analysed beside the renderer.
+	 */
+	public function testARenderOfAnUnknownFilePassingAnotherVariable(): void
+	{
+		$undefined = 'child.latte:1 :: variable.undefined :: Undefined variable: $fromFactory';
+		$possibly = 'child.latte:1 :: variable.undefined :: Variable $fromFactory might not be defined.'
+			. ' | It is assigned when ' . self::OPEN . '::show() renders a template whose path is not known.';
+		$opaque = self::OPEN . '.php:9 :: orisai.nette.latte.fileDiscoveryOpaque :: Template file discovery is opaque.'
+			. ' | render argument of a Latte engine is not statically resolvable.';
+		$this->assertScenario(
+			'open-render',
+			[
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						self::OPEN . '.php',
+						self::openSource("['fromFactory' => 1]"),
+					),
+					'expect' => [$opaque, $possibly],
+					'reanalysed' => [self::OPEN . '.php', 'child.latte'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						self::OPEN . '.php',
+						self::openSource("['fromFactory' => 1, 'unread' => 1]"),
+					),
+					'expect' => [$opaque, $possibly],
+					'reanalysed' => [self::OPEN . '.php'],
+				],
+				[
+					'mutate' => static fn (InvalidationScenario $scenario) => $scenario->write(
+						self::OPEN . '.php',
+						self::openSource("['unread' => 1]"),
+					),
+					'expect' => [$opaque, $undefined],
+					'reanalysed' => [self::OPEN . '.php', 'child.latte'],
+				],
+			],
+			static function (InvalidationScenario $scenario): void {
+				$scenario->write(self::CHILD . '.php', self::childSource());
+				$scenario->write(self::OPEN . '.php', self::openSource('[]'));
+				$scenario->write('child.latte', "{\$fromFactory + 1}\n");
+			},
+			[$opaque, $undefined],
+		);
+	}
+
+	private static function openSource(string $parameters): string
+	{
+		$open = self::OPEN;
+		$engine = '\\' . Engine::class;
+
+		return <<<PHP
+<?php declare(strict_types = 1);
+
+/** @api */
+final class $open
+{
+
+	public function show(string \$file): string
+	{
+		return (new $engine())->renderToString(\$file, $parameters);
+	}
+
+}
+
+PHP;
+	}
+
+	private static function childSource(): string
+	{
+		$child = self::CHILD;
+
+		return <<<PHP
 <?php declare(strict_types = 1);
 
 final class $child extends \\Nette\\Application\\UI\\Control
@@ -78,12 +161,7 @@ final class $child extends \\Nette\\Application\\UI\\Control
 
 }
 
-PHP);
-				$scenario->write(self::HOST . '.php', self::hostSource(''));
-				$scenario->write('child.latte', "{\$fromFactory + 1}\n");
-			},
-			[$undefined],
-		);
+PHP;
 	}
 
 	private static function hostSource(string $write): string

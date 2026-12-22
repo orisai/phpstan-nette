@@ -399,7 +399,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Latte: template variables and files a presenter sets up only on paths that redirect or send another response
   reported where they are written
 - Latte: template variables, files, filters, functions and tags a renderer assigns or registers in PHP are traced
-  along its render paths — the presenter lifecycle (`#[Requires(actions)]` included), terminators, `earlyTerminatingMethodCalls`, conditions on the
+  along its render paths (a variable passed to a render of a file the analysis cannot read,
+  `orisai.nette.latte.fileDiscoveryOpaque`, is possibly defined in any template) — the presenter lifecycle (`#[Requires(actions)]` included), terminators, `earlyTerminatingMethodCalls`, conditions on the
   action, traits, called functions, procedural scripts, renders through an engine of its own, templates sent in a response or cast to a string, templates and renderers
   followed as values through locals, references, by-reference parameters, returns and the objects created with them, closures, first-class callables,
   callable arrays and invokable objects run where they are invoked (`call_user_func()` too), handed over or fired as

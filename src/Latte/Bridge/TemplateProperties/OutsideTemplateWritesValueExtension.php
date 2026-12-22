@@ -2,23 +2,45 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
+use OriPhpstan\Nette\Latte\Cache\TemplateNeighbourhood;
 use PHPStan\Analyser\ResultCache\ResultCacheValueExtension;
+use function array_intersect_key;
 use function serialize;
 use function sha1;
+use function strlen;
+use function strncmp;
+use function substr;
 
-/** What code outside a renderer's render paths writes on its template, by renderer class. */
+/**
+ * What code outside a renderer's render paths writes on its template, by renderer class, and what any template may be
+ * given, by the template reading it.
+ */
 final class OutsideTemplateWritesValueExtension implements ResultCacheValueExtension
 {
 
+	private const TEMPLATE_PREFIX = 'template:';
+
 	private OutsideTemplateWrites $writes;
 
-	public function __construct(OutsideTemplateWrites $writes)
+	private TemplateNeighbourhood $neighbourhood;
+
+	public function __construct(OutsideTemplateWrites $writes, TemplateNeighbourhood $neighbourhood)
 	{
 		$this->writes = $writes;
+		$this->neighbourhood = $neighbourhood;
+	}
+
+	public static function templateKey(string $relativePath): string
+	{
+		return self::TEMPLATE_PREFIX . $relativePath;
 	}
 
 	public function getValue(string $key): string
 	{
+		if (strncmp($key, self::TEMPLATE_PREFIX, strlen(self::TEMPLATE_PREFIX)) === 0) {
+			return $this->templateValue(substr($key, strlen(self::TEMPLATE_PREFIX)));
+		}
+
 		return sha1(serialize($this->writes->writesOnto($key)));
 	}
 
@@ -30,6 +52,24 @@ final class OutsideTemplateWritesValueExtension implements ResultCacheValueExten
 	public function keyFromResultCache(string $storedKey): string
 	{
 		return $storedKey;
+	}
+
+	private function templateValue(string $relativePath): string
+	{
+		$anywhere = $this->writes->writesAnywhere();
+		if ($anywhere !== []) {
+			$mentioned = $this->neighbourhood->mentionedVariables($relativePath);
+			$anywhere = $mentioned === null ? $anywhere : array_intersect_key($anywhere, $mentioned);
+		}
+
+		$openRender = $this->writes->openRender();
+
+		return sha1(serialize([
+			$anywhere,
+			$openRender !== null && $this->neighbourhood->renderingRecordsReaching($relativePath) === []
+				? $openRender
+				: null,
+		]));
 	}
 
 }

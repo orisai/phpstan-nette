@@ -2,6 +2,7 @@
 
 namespace OriPhpstan\Nette\Latte\Bridge\TemplateProperties;
 
+use function array_key_exists;
 use function bin2hex;
 use function file_get_contents;
 use function file_put_contents;
@@ -16,10 +17,11 @@ use function unlink;
 use function unserialize;
 
 /**
- * The variables first-party code writes on the template of another object, by each renderer class the object may be,
- * beside the discovery store: written once in the coordinator, read by every process.
+ * The variables first-party code gives a template no render of it is seen to: written on the template of another object,
+ * by each renderer class the object may be, or passed to a render that may be of any template.
  *
  * @phpstan-type Writes array<string, array<string, array{string, string}>>
+ * @phpstan-type Data array{key: string|null, writes: Writes, anywhere: array<string, string>, openRender: string|null}
  */
 final class OutsideTemplateWrites
 {
@@ -30,7 +32,7 @@ final class OutsideTemplateWrites
 
 	private bool $enabled;
 
-	/** @var array{key: string|null, writes: Writes}|null */
+	/** @var Data|null */
 	private ?array $loaded = null;
 
 	public function __construct(string $directory, bool $latteEnabled, bool $discoveryEnabled)
@@ -46,10 +48,12 @@ final class OutsideTemplateWrites
 
 	/**
 	 * @param Writes $writes renderer class => variable => [the class of the value written through, the first site]
+	 * @param array<string, string> $anywhere variable => why any template may have it
+	 * @param string|null $openRender a render that may be of any template, in words
 	 */
-	public function replace(string $key, array $writes): void
+	public function replace(string $key, array $writes, array $anywhere, ?string $openRender): void
 	{
-		$this->loaded = ['key' => $key, 'writes' => $writes];
+		$this->loaded = ['key' => $key, 'writes' => $writes, 'anywhere' => $anywhere, 'openRender' => $openRender];
 		if (!is_dir($this->directory) && !@mkdir($this->directory, 0777, true) && !is_dir($this->directory)) {
 			return;
 		}
@@ -72,7 +76,27 @@ final class OutsideTemplateWrites
 	}
 
 	/**
-	 * @return array{key: string|null, writes: Writes}
+	 * The variables any template may have.
+	 *
+	 * @return array<string, string> variable => why
+	 */
+	public function writesAnywhere(): array
+	{
+		return $this->enabled ? $this->load()['anywhere'] : [];
+	}
+
+	/**
+	 * A render that may be of any template, in words.
+	 *
+	 * @return string|null null where the file of every render is known
+	 */
+	public function openRender(): ?string
+	{
+		return $this->enabled ? $this->load()['openRender'] : null;
+	}
+
+	/**
+	 * @return Data
 	 */
 	private function load(): array
 	{
@@ -82,11 +106,17 @@ final class OutsideTemplateWrites
 
 		$contents = @file_get_contents($this->directory . '/' . self::FILE_NAME);
 		$data = $contents === false ? false : @unserialize($contents, ['allowed_classes' => false]);
-		if (!is_array($data) || !is_string($data['key'] ?? null) || !is_array($data['writes'] ?? null)) {
-			return $this->loaded = ['key' => null, 'writes' => []];
+		if (
+			!is_array($data)
+			|| !is_string($data['key'] ?? null)
+			|| !is_array($data['writes'] ?? null)
+			|| !is_array($data['anywhere'] ?? null)
+			|| !array_key_exists('openRender', $data)
+		) {
+			return $this->loaded = ['key' => null, 'writes' => [], 'anywhere' => [], 'openRender' => null];
 		}
 
-		/** @var array{key: string, writes: Writes} $data */
+		/** @var Data $data */
 		return $this->loaded = $data;
 	}
 

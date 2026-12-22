@@ -1166,8 +1166,8 @@ probes against nette/application (`tests/Integration/Latte/Parity/Lifecycle/`, `
 - **A render with a file argument links like `setFile()`**: `$template->render($file, $params)` and
   `renderToString($file, $params)` add the discovery entry a `setFile($file)` would, with the same classification
   (literal, convention, opaque), but are no `SetFileFact` and no mutation (the template's own file is unchanged). A
-  literal-keyed `$params` array is recorded as the template's variables. A render on the engine
-  (`$template->getLatte()->render($file)`) links nothing.
+  literal-keyed `$params` array is recorded as the template's variables. A render on an engine links the files it names
+  and is no channel of the class's own template.
 
 ### Lifecycle sites
 
@@ -1358,7 +1358,8 @@ reflects the store's classes straight from the store directory, wherever it is.
 All need `orisai.nette.latte.enabled`; the Latte-side ones also `discovery.enabled`. Messages and tips are in the user
 guide; the rules:
 
-- **`fileDiscoveryOpaque`** (PHP side, on the class): a channel discovery could not resolve, the channel in the tip.
+- **`fileDiscoveryOpaque`** (PHP side, on the class): a channel discovery could not resolve, the channel in the tip;
+  at the render statement, a Latte engine's render of a file the analysis does not know.
 - **`ineffectiveTemplateMutation`** (PHP side, at the call): only provably out-of-window writes; `maybe` is silent by
   construction.
 - **`unsentTemplateSetup`** / **`possiblyUnsentTemplateSetup`** (PHP side, at the write): an assignment to a variable
@@ -1585,6 +1586,28 @@ write may run after the render or never. A write through a value of no known cla
 it does not make every template's variable of that name possible (follow-ups). Pinned by
 `VariablesOutsideTheRenderSpawnTest` (a parent's factory, a sibling, a base class, a factory writing another variable,
 the parent's own template) and `OutsideTemplateWritesInvalidationTest`.
+
+**A render of an unknown file.** A render whose file no path names, alone or as one of its alternatives
+(`RenderContextSelection::rendersAnyFile()`), may be of any template. Counting it as a possible render of every template
+would make every template's variables possibly undefined in a project holding one, so it links nothing, saves no orphan
+and takes nothing away from what the known renders give; it only gives what it names:
+
+- it is reported as `fileDiscoveryOpaque`: a `setFile()` and a render of a template object as a channel of the class's
+  discovery, a render through an engine as an open render (`DiscoveryFact::getOpenRenders()`), which says nothing of the
+  class's own views and so leaves its per-view checks (`templateMissing`, layout reachability) on;
+- a variable it passes, or assigned on its template object, is possibly defined in every template no known render
+  assigns it in, with the tip `It is assigned when X::show() renders a template whose path is not known.`
+  (`RendererVariables::withWritesAnywhere()`, a possibly defined variable's type being `mixed`); every other variable
+  keeps its answer, also where the render passes an array it does not spell out;
+- a template no renderer has a record for, itself or through a template above it, has an open variable set: nothing else
+  tells what it gets. An orphan loses its variable findings anyway;
+- not counted are a render whose callers are all known (the callers' contexts name the file) and an abstract class
+  whose subclasses qualify by what they inherit (a template property, a `createTemplate()`, a template parameter): each
+  has the inherited render in its own facts, with the file its overrides name.
+
+The variables are kept beside the outside writes (`OutsideTemplateWrites::writesAnywhere()`), and a template tracks only
+those it or a template it includes mentions (`OutsideTemplateWritesValueExtension::templateKey()`). Pinned by
+`OpenRenderSpawnTest` and `OutsideTemplateWritesInvalidationTest`.
 
 **The renderer's template property.** The tracing core keeps `$this`'s fields, except a field whose read the Latte
 domain answers (the core's `Values::isNamed()`): the own template (`$this->template`, `TemplateTraceState::OWN`) and
@@ -2483,8 +2506,11 @@ properties*); otherwise the gap stays.
   a `global` is `mixed` without an inline `@var`; an include is not followed — the included file is a way of its own
   when it qualifies, and a template object a local of the includer holds is open after it (in a method the renderer's
   own template too, as the included file runs with its `$this`). A local array passed to an unresolvable call is taken
-  as unchanged. A missing template a script's located call names, and a call the locator cannot locate, are not
-  reported (`LatteDiscoveryRule` reads class nodes only).
+  as unchanged. A missing template a script's located call names, a call the locator cannot locate and an engine's
+  render of an unknown file are not reported (`LatteDiscoveryRule` reads class nodes only).
+- **A render of an unknown file passing an array it does not spell out may pass any variable to any template**; only the
+  variables such renders name are possibly defined, so an undefined one it passes this way stays certain. The render is
+  reported as `fileDiscoveryOpaque`; the fix is a file the analysis can read.
 - Scope typing: an inherited body is typed for the class declaring it, not the traced subclass (`static::label()` in a
   parent method is the parent's, `SoundnessTest::testAnInheritedBodyIsTypedForTheClassDeclaringIt`; PHPStan has no
   scope typing a parent's body for a subclass with the parent's visibility); a local handed to a method PHPStan cannot
