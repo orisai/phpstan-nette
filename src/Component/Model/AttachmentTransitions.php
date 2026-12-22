@@ -101,6 +101,26 @@ final class AttachmentTransitions
 	}
 
 	/**
+	 * The component model's own method reading a child, where the class or an ancestor overrides it.
+	 */
+	public static function overriddenRead(ClassReflection $class, string $method): ?ReflectionMethod
+	{
+		$native = $class->getNativeReflection();
+		if (!$native->hasMethod($method) || self::isComponentModelMethod($native->getMethod($method))) {
+			return null;
+		}
+
+		foreach ($class->getParents() as $parent) {
+			$inherited = $parent->getNativeReflection();
+			if ($inherited->hasMethod($method) && self::isComponentModelMethod($inherited->getMethod($method))) {
+				return $inherited->getMethod($method);
+			}
+		}
+
+		return null;
+	}
+
+	/**
 	 * Whether a container's lazy read may run a factory of its own: one named for the child, or an override of
 	 * createComponent().
 	 */

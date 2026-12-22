@@ -1114,6 +1114,7 @@ final class AttachmentTraceHooks implements
 			return $state;
 		}
 
+		$this->observeOverriddenRead($call, $frame, $state);
 		$detach = $this->detachOf($call);
 		if ($detach !== null) {
 			$objects = $this->detached($detach[2], $detach[3], $frame, $state);
@@ -1574,6 +1575,27 @@ final class AttachmentTraceHooks implements
 		}
 
 		$this->reads[$key] = [$presence, $reasons, $onThis];
+	}
+
+	/**
+	 * The same for a read through an override of the component model's: what the model's own read would find.
+	 */
+	private function observeOverriddenRead(CallLike $call, Frame $frame, PathState $state): void
+	{
+		if (
+			!($call instanceof MethodCall || $call instanceof NullsafeMethodCall)
+			|| !$call->name instanceof Identifier
+			|| $call->name->toLowerString() !== 'offsetget'
+			|| $frame->getCallSite() !== ''
+		) {
+			return;
+		}
+
+		$class = $this->classOf($call->var, $frame, $state);
+		$overridden = $class === null ? null : AttachmentTransitions::overriddenRead($class, 'offsetGet');
+		if ($overridden !== null) {
+			$this->observeRead($overridden, $call, $frame, $state);
+		}
 	}
 
 	/**

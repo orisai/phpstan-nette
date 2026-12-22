@@ -253,9 +253,11 @@ nothing. A form factory of any size costs no vendor budget and every field keeps
   variable, a parameter) is not followed into for a container it may create.
 - A joined `isset($this['a']['b'])` is answered only when the outer hop is certain; a joined name in one argument
   (`getComponent('a-b')`) is split only where every hop is held.
-- A read on a class that or whose first-party ancestor overrides `getComponent()`/`offsetGet()` is not judged (a
-  scanned subclass's override makes the read possible); a read in a body after a certain throw falls back to the class
-  answer. Inside forms the Forms shape decides presence, not the tree.
+- A child read through an override of `offsetGet()` is typed, and a read of its own child judged, as if the component
+  model gave it: the factory's child, whatever the override returns
+  ([through an override](#orisainettecomponentchildreadopaque)).
+- A read in a body after a certain throw falls back to the class answer. Inside forms the Forms shape decides presence,
+  not the tree.
 
 ## `orisai.nette.component.noSuchComponent`
 
@@ -289,8 +291,8 @@ class. Measured on the DumpType fixtures of the Forms suite (one process, runs i
 CPU without the rule, 5.8 s class first, 10.4 s body first; the cold pre-analysis build of `tests/Unit` 19.4–19.6 s and
 303–304 MB either way, while naming the body of every read with a node attribute cost 31 MB of the build's peak.
 
-Not judged: a receiver that may be anything but a container, a class reading its children its own way (an
-`offsetGet()`/`getComponent()` other than the component model's), a read in a template (the bridge judges those per
+Not judged: a receiver that may be anything but a container, one typed as an interface or a class whose `offsetGet()` or
+`getComponent()` is its own and overrides none of the component model's, a read in a template (the bridge judges those per
 renderer, [reads in templates](#reads-in-templates)). An integer offset (`$c[0]`) is the name `'0'`, as the
 `ArrayAccess` trait casts it.
 
@@ -321,6 +323,27 @@ which. It is also the Forms rule's identifier for a field an open form shape doe
 open because components are added dynamically is possibly missing in the builder, its handlers and any other method
 reading the form; a literal read on a multiplier stays possible, on the assumption that nobody reads a dynamically added
 component by an explicit name.
+
+### `orisai.nette.component.childReadOpaque`
+
+> Component 'nope' of App\Grid is read through App\BaseGrid::offsetGet(), which overrides the component model's: the
+> read is not checked.
+
+A class that overrides `offsetGet()`, or inherits an override, may give a child the tree does not hold. That is a gap of
+the analysis, not a condition of the code, so such a read is neither `noSuchComponent` nor `possiblyNoSuchComponent` but
+has an identifier of its own, which can be ignored alone.
+
+- It is reported once per read, exactly where the read would be certain or possible without the override (the same
+  guards, `try` and end-of-run judgement apply), or where the name is no valid component name. A child a factory gives,
+  or the traced body added before the read (`AttachmentTraceHooks::observeOverriddenRead()` records what the model's own
+  read would find), stays unreported.
+- Of a receiver of several classes one overriding is enough; the first one's method is named.
+- `getComponent()` is final in every supported nette/component-model, so a read by it is judged as on any class, and so
+  is `isset()`: the model's `offsetExists()` does not run `offsetGet()`. An overridden `offsetExists()` leaves the check
+  unreported, as every check the tree does not answer.
+- An override in a scanned subclass only is a reason of the subclass ([outside adds](#outside-adds)), and the read is
+  `possiblyNoSuchComponent`.
+- A template's read is judged by the bridge per renderer, without regard to an override.
 
 ### `orisai.nette.component.constantExistenceCheck`
 

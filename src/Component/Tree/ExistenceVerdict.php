@@ -27,6 +27,7 @@ final class ExistenceVerdict
 	 * @param Certainty::* $presence
 	 * @param list<string> $reasons
 	 * @param list<string> $closedTips
+	 * @param string|null $override the method overriding how the component model reads a child, null for none
 	 */
 	public static function read(
 		string $name,
@@ -37,13 +38,18 @@ final class ExistenceVerdict
 		?string $file = null,
 		int $line = 0,
 		?string $followUp = null,
-		array $closedTips = []
+		array $closedTips = [],
+		?string $override = null
 	): ?IdentifierRuleError
 	{
 		$never = $presence === Certainty::NEVER && $reasons === [];
 		// A read inside a try catching what a missing child throws handles the failure, unless it can never succeed.
 		if ($presence === Certainty::HAPPENS || ($caught && !$never)) {
 			return null;
+		}
+
+		if ($override !== null) {
+			return self::overridden($name, $owner, $override, $file, $line);
 		}
 
 		$factory = ContainerLazyRead::factoryMethodFor(ComponentPath::split($name)[0]);
@@ -74,6 +80,35 @@ final class ExistenceVerdict
 			RuleErrorBuilder::message(sprintf("Component '%s' may not exist on %s.", $name, $owner))
 				->identifier('orisai.nette.component.possiblyNoSuchComponent')
 				->tip($why . ' ' . $guard),
+			$file,
+			$line,
+		);
+	}
+
+	/**
+	 * The finding of a read through an override of the component model's, which may give a child the tree does not hold.
+	 */
+	public static function overridden(
+		string $name,
+		string $owner,
+		string $override,
+		?string $file = null,
+		int $line = 0
+	): IdentifierRuleError
+	{
+		return self::at(
+			RuleErrorBuilder::message(sprintf(
+				"Component '%s' of %s is read through %s, which overrides the component model's: the read is not checked.",
+				$name,
+				$owner,
+				$override,
+			))
+				->identifier('orisai.nette.component.childReadOpaque')
+				->tip(sprintf(
+					'The component tree holds no such child for certain, and the override may give one. getComponent(\'%s\') '
+						. 'does not run it and is checked; ignore the identifier where the override gives the child.',
+					$name,
+				)),
 			$file,
 			$line,
 		);

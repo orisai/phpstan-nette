@@ -145,18 +145,26 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		}
 
 		$name = $names[0];
-		$classes = $this->containerClasses(
+		$containers = $this->containers(
 			$receiver,
 			$node instanceof MethodCall && $node->name instanceof Identifier ? $node->name->toString() : 'offsetGet',
 			$scope,
 		);
-		if ($classes === null) {
+		if ($containers === null) {
 			return [];
 		}
 
+		[$classes, $override] = $containers;
+		$owner = $receiver instanceof Variable && $receiver->name === 'this' && $scope->isInClass()
+			? $scope->getClassReflection()->getName()
+			: implode('|', $classes);
 		$segments = ComponentPath::split($name);
 		foreach ($segments as $segment) {
 			if (!ComponentPath::isValidSegment($segment)) {
+				if ($override !== null) {
+					return [ExistenceVerdict::overridden($name, $owner, $override)];
+				}
+
 				return [
 					RuleErrorBuilder::message(
 						sprintf("Component path '%s' has an invalid segment '%s'.", $name, $segment),
@@ -168,9 +176,6 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			}
 		}
 
-		$owner = $receiver instanceof Variable && $receiver->name === 'this' && $scope->isInClass()
-			? $scope->getClassReflection()->getName()
-			: implode('|', $classes);
 		$judged = $this->judged($node, $receiver, $name, $classes, $scope);
 		if ($judged === null) {
 			return [];
@@ -186,6 +191,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 				$judged['pending'],
 				$scope,
 				ReadFollowUpNodeVisitor::followUp($node, $scope),
+				$override,
 			);
 
 			return [];
@@ -201,6 +207,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			0,
 			ReadFollowUpNodeVisitor::followUp($node, $scope),
 			$judged[2] ?? [],
+			$override,
 		);
 
 		return $error === null ? [] : [$error];
@@ -215,11 +222,12 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	private function check(Node $node, Expr $receiver, Expr $nameExpr, string $spelling, Scope $scope): array
 	{
 		$names = ComponentPath::offsetNames($scope->getType($nameExpr));
-		$classes = count($names) === 1 ? $this->containerClasses($receiver, 'offsetExists', $scope) : null;
-		if ($classes === null) {
+		$containers = count($names) === 1 ? $this->containers($receiver, 'offsetExists', $scope) : null;
+		if ($containers === null || $containers[1] !== null) {
 			return [];
 		}
 
+		$classes = $containers[0];
 		$name = $names[0];
 		$owner = $receiver instanceof Variable && $receiver->name === 'this' && $scope->isInClass()
 			? $scope->getClassReflection()->getName()
@@ -354,14 +362,17 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 		int $line,
 		array $partials,
 		Scope $scope,
-		?string $followUp = null
+		?string $followUp = null,
+		?string $override = null
 	): void
 	{
 		if ($scope instanceof CollectedDataEmitter) {
-			$scope->emitCollectedData(
-				PendingExistenceCollector::class,
-				[$kind, $name, $owner, $line, $partials, $followUp],
-			);
+			$entry = [$kind, $name, $owner, $line, $partials, $followUp];
+			if ($override !== null) {
+				$entry[] = $override;
+			}
+
+			$scope->emitCollectedData(PendingExistenceCollector::class, $entry);
 		}
 	}
 
@@ -452,12 +463,12 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 	}
 
 	/**
-	 * The classes of a container the receiver is.
+	 * The classes of a container the receiver is, and the method by which one of them reads its children its own way.
 	 *
-	 * @return list<string>|null null where it may be anything else, a form container or a class reading its children
-	 *   its own way
+	 * @return array{list<string>, string|null}|null null where it may be anything else, a form container or a class
+	 *   the component model reads no child of
 	 */
-	private function containerClasses(Expr $receiver, string $method, Scope $scope): ?array
+	private function containers(Expr $receiver, string $method, Scope $scope): ?array
 	{
 		$type = $scope->getType($receiver);
 		$classes = $type->getObjectClassNames();
@@ -465,6 +476,7 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 			return null;
 		}
 
+		$override = null;
 		foreach ($classes as $class) {
 			if (!$this->reflectionProvider->hasClass($class)) {
 				return null;
@@ -475,15 +487,24 @@ final class ComponentExistenceRule implements MultipleNodeTypesRule
 				!$reflection->is(IContainer::class)
 				|| $reflection->is(self::FORMS_CONTAINER)
 				|| !$reflection->getNativeReflection()->hasMethod($method)
-				|| !AttachmentTransitions::isComponentModelMethod(
-					$reflection->getNativeReflection()->getMethod($method),
-				)
 			) {
 				return null;
 			}
+
+			$read = $reflection->getNativeReflection()->getMethod($method);
+			if (AttachmentTransitions::isComponentModelMethod($read)) {
+				continue;
+			}
+
+			if (AttachmentTransitions::overriddenRead($reflection, $method) === null) {
+				return null;
+			}
+
+			$override ??= $reflection->getNativeMethod($method)->getDeclaringClass()->getName() . '::'
+				. $read->getName() . '()';
 		}
 
-		return $classes;
+		return [$classes, $override];
 	}
 
 }
