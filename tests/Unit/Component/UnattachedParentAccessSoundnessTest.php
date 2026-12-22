@@ -120,6 +120,26 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 		);
 	}
 
+	/** addComponent() and setParent() return the component they are called on. */
+	public function testAChainOfTheComponentModelsCalls(): void
+	{
+		$this->analyse([self::Fixtures . '/ChainedAttachment.php'], [
+			// aParentSetInAChain(): none
+			// aParentRemovedInAChain()
+			[self::certain('getPresenter'), 25, self::certainTip('getPresenterIfExists()')],
+			// aSecondAddInAChain(): none
+			// aSecondAddToAFormsContainerInAChain(): none
+			// aSecondAddToThisInAChain(): none
+			// aSecondAddToAnUnknownContainerInAChain()
+			[self::possibly('getPresenter'), 56, self::possiblyTip(
+				'it is handed to or reachable by code the analysis does not read',
+				'getPresenterIfExists()',
+			)],
+			// theComponentReturnedIsRead()
+			[self::certain('getPresenter'), 62, self::certainTip('getPresenterIfExists()')],
+		]);
+	}
+
 	/**
 	 * @requires PHP >= 8.4
 	 */
@@ -134,26 +154,26 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 		);
 	}
 
-	private static function certain(): string
+	private static function certain(string $accessor = 'getForm'): string
 	{
-		return 'getForm() always throws Nette\\InvalidStateException here.';
+		return $accessor . '() always throws Nette\\InvalidStateException here.';
 	}
 
-	private static function certainTip(): string
+	private static function certainTip(string $noThrow = 'getForm(false)'): string
 	{
 		return 'The component is not attached to a parent here. Attach the component first — '
-			. '$container[\'name\'] = $component — or use getForm(false), which answers null instead of throwing.';
+			. '$container[\'name\'] = $component — or use ' . $noThrow . ', which answers null instead of throwing.';
 	}
 
-	private static function possibly(): string
+	private static function possibly(string $accessor = 'getForm'): string
 	{
-		return 'getForm() may throw Nette\\InvalidStateException here.';
+		return $accessor . '() may throw Nette\\InvalidStateException here.';
 	}
 
-	private static function possiblyTip(string $reasons): string
+	private static function possiblyTip(string $reasons, string $noThrow = 'getForm(false)'): string
 	{
 		return 'The component is not attached to a parent on some path reaching the call: ' . $reasons
-			. '. Attach the component first — $container[\'name\'] = $component — or use getForm(false), which answers null instead of throwing.';
+			. '. Attach the component first — $container[\'name\'] = $component — or use ' . $noThrow . ', which answers null instead of throwing.';
 	}
 
 }

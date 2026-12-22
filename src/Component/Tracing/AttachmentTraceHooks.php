@@ -1435,7 +1435,12 @@ final class AttachmentTraceHooks implements
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
 		$this->observeRead($target, $call, $frame, $state);
-		$changed = $this->unsetDetached($target, $call, $frame, $this->transition($target, $call, $frame, $state));
+		$changed = $this->unsetDetached(
+			$target,
+			$call,
+			$frame,
+			$this->receiverReturned($target, $call, $frame, $this->transition($target, $call, $frame, $state)),
+		);
 		if (FormFactories::claims($target) || FormFactories::addsComponent($target)) {
 			$result = $this->tree->boundaryCall($target, $call, $frame, $changed, $this);
 			if ($result === null) {
@@ -1541,6 +1546,51 @@ final class AttachmentTraceHooks implements
 	}
 
 	/**
+	 * addComponent() and setParent() return the component they are called on.
+	 *
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function receiverReturned(ReflectionMethod $target, $call, Frame $frame, PathState $state): PathState
+	{
+		$transition = $call->isPartialFunctionApplication() ? null : AttachmentTransitions::of($target);
+		if (
+			$transition === null
+			|| !in_array(
+				$transition[0],
+				[AttachmentTransitions::ATTACHES_ARGUMENT, AttachmentTransitions::SETS_PARENT],
+				true,
+			)
+		) {
+			return $state;
+		}
+
+		$receiver = self::receiver($call);
+		$held = Values::of($receiver, $frame, $state, $this);
+		if ($held === []) {
+			return $state;
+		}
+
+		$result = ValueId::result($call);
+		$domain = self::domain($state);
+
+		return $state->withLocal($frame->activation(), $result, $held)->withDomain(
+			$domain->withExact(
+				$frame->activation(),
+				$result,
+				$this->exactOf($receiver, $frame, $state, $domain) ?? AttachmentTraceState::NOT_EXACT,
+			),
+		);
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private static function receiver($call): Expr
+	{
+		return $call instanceof StaticCall ? new Variable('this') : $call->var;
+	}
+
+	/**
 	 * offsetUnset() removes the child it reads, which removeComponent() detaches: certainly where it is the one object
 	 * the one receiver held on every path.
 	 *
@@ -1618,7 +1668,7 @@ final class AttachmentTraceHooks implements
 			return $state;
 		}
 
-		$receiver = $call instanceof StaticCall ? new Variable('this') : $call->var;
+		$receiver = self::receiver($call);
 		[$kind, $subject] = $transition;
 		$moved = $subject === null ? $receiver : self::argument($call, $subject[0], $subject[1]);
 		if ($kind !== AttachmentTransitions::CREATES_CHILD && $moved !== null) {
