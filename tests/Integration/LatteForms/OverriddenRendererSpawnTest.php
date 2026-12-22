@@ -11,6 +11,7 @@ use function array_values;
 use function dirname;
 use function natsort;
 use function sprintf;
+use function str_replace;
 use function strpos;
 
 /**
@@ -208,6 +209,35 @@ PHP,
 	public function testTheReadsOfATemplate(string $class, string $override, array $expected): void
 	{
 		self::assertSame($expected, $this->findings($class, $override, self::TEMPLATE, 'closed'));
+	}
+
+	public function testOneOfTwoRenderersOverrides(): void
+	{
+		$rendering = str_replace("self::class . '.latte'", "'WideWidget.latte'", self::RENDERING);
+		$this->write(
+			'PlainWidget',
+			"final class PlainWidget extends Nette\\Application\\UI\\Control\n{\n" . $rendering . "\n}",
+		);
+
+		self::assertSame(
+			[
+				self::through(1, 'nope', 'Nette\\Application\\UI\\Control', 'WideWidget'),
+				self::given(2, 'nope', 'Grid', 'WideWidget'),
+				self::given(5, 'nope', 'Nette\\Application\\UI\\Form', 'WideWidget'),
+				self::through(7, 'grid', 'WideWidget', 'WideWidget'),
+				"8 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Nette\\Application\\UI\\Control.",
+			],
+			$this->findings('WideWidget', self::OVERRIDE, <<<'LATTE'
+{$control['nope']->getName()}
+{$control['grid']['nope']->getName()}
+{form form}
+{input a}
+{input nope}
+{/form}
+{form grid}{/form}
+{control nope}
+LATTE, 'closed'),
+		);
 	}
 
 	/**
