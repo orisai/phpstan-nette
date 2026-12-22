@@ -104,7 +104,7 @@ final class CmIteratorChildren
 	 */
 	public function unionOfOwners($either): void
 	{
-		dumpType($either->getComponents()); // => array<int|string, Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm{a: string}>
+		dumpType($either->getComponents()); // => array<int|string, Nette\ComponentModel\IComponent>
 	}
 
 }
