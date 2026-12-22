@@ -50,6 +50,23 @@ class ComponentExistenceRuleTest extends RuleTestCase
 		);
 	}
 
+	/** A child its detached callback puts back into the container may be there after the removal. */
+	public function testAChildPutBackByItsDetachedCallback(): void
+	{
+		$possibly = 'Component \'child\' may not exist on Nette\Application\UI\Control.';
+		$somePaths = 'It is added on some paths only. Check isset($container[\'child\']) before reading it.';
+		$this->analyse([self::Fixtures . '/PutBackChildControl.php'], [
+			[$possibly, 22, $somePaths],
+			[$possibly, 35, $somePaths],
+			// aRemovedChildIsCounted(): the callback changes no component
+			[
+				'Component \'child\' does not exist on Nette\Application\UI\Control.',
+				47,
+				'No path holds it here, and Nette\Application\UI\Control declares no createComponentChild().',
+			],
+		]);
+	}
+
 	public function testReadsOfChildrenTheTreeDoesNotHold(): void
 	{
 		$namespace = 'Tests\\OriPhpstan\\Nette\\Doubles\\Component\\Existence\\';

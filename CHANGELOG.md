@@ -243,8 +243,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   default `$throw`, access to a parent that is not attached yet (`link()`, `redirect()`, `flashMessage()` and the
   other methods calling an accessor included, and the `$presenter`, `$linkCurrent` and `$form` magic properties) — traced into the methods, classes and files it calls,
   vendor code included, a statement's attachments and locals taken where PHP runs them (an input attached or assigned
-  earlier in the statement holds for a call later in it), and reported as possibly throwing where some path attaches it or code the analysis does not
-  read may — and `action*()`/`render*()`/`handle*()` returning a value and `getComponents()` with arguments on
+  earlier in the statement holds for a call later in it), and reported as possibly throwing where some path attaches it, a detached
+  callback of `monitor()` may put it back or code the analysis does not read may — and `action*()`/`render*()`/`handle*()` returning a value and `getComponents()` with arguments on
   nette/component-model 4 reported; in a `closed` project a class no scanned subclass extends, or a helper no scanned
   subclass overrides (test doubles per the tracing core's `countTestDoubles`), is final for every domain: the
   attachment, forms, component-tree and Latte traces follow the helper as final (an abstract class's too, decided by

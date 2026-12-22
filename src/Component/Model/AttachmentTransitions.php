@@ -40,6 +40,8 @@ final class AttachmentTransitions
 
 	public const CREATES_CHILD = 'createsChild';
 
+	private const MONITOR = 'monitor';
+
 	private const TRANSITIONS = [
 		self::ADD_COMPONENT => [[Container::class, IContainer::class, FormsContainer::class], self::ATTACHES_ARGUMENT, [0, 'component']],
 		self::REMOVE_COMPONENT => [[Container::class, IContainer::class], self::DETACHES_ARGUMENT, [0, 'component']],
@@ -66,6 +68,16 @@ final class AttachmentTransitions
 		}
 
 		return null;
+	}
+
+	/**
+	 * Whether a method is the component model's monitor(), whose third argument runs before the component is detached
+	 * from the monitored ancestor.
+	 */
+	public static function monitors(ReflectionMethod $method): bool
+	{
+		return strtolower($method->getName()) === self::MONITOR
+			&& $method->getDeclaringClass()->getName() === Component::class;
 	}
 
 	/**

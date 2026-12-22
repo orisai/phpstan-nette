@@ -146,6 +146,63 @@ final class UnattachedParentAccessSoundnessTest extends RuleTestCase
 		]);
 	}
 
+	/**
+	 * A detach runs the detached callbacks monitor() registered on the component and below it, which may put the
+	 * component back.
+	 */
+	public function testADetachRunsTheDetachedCallbacks(): void
+	{
+		$attached = 'it is attached on some paths reaching it';
+		$unread = 'it is handed to or reachable by code the analysis does not read';
+		$this->analyse([self::Fixtures . '/MonitoredAttachment.php'], [
+			// theDetachedCallbackMovesTheComponent()
+			[self::possibly(), 26, self::possiblyTip($attached . '; ' . $unread)],
+			// anUnsetRunsTheCallback()
+			[self::possibly(), 40, self::possiblyTip($attached . '; ' . $unread)],
+			// settingNoParentRunsTheCallback()
+			[self::possibly(), 54, self::possiblyTip($attached . '; ' . $unread)],
+			// theComponentsOwnMonitor()
+			[self::possibly(), 63, self::possiblyTip($attached . '; ' . $unread)],
+			// aChildsCallbackMovesItsContainer()
+			[self::possibly(), 78, self::possiblyTip($attached)],
+			// aCallbackCounting()
+			[self::certain(), 91, self::certainTip()],
+			// anAttachedCallbackAlone()
+			[self::certain(), 103, self::certainTip()],
+			// anUnknownCallback()
+			[self::possibly(), 114, self::possiblyTip($unread)],
+			// aMonitorNeverAttached()
+			[self::certain(), 123, self::certainTip()],
+			// noMonitor()
+			[self::certain(), 132, self::certainTip()],
+			// aCallbackReadingTheComponent()
+			[self::possibly(), 145, self::possiblyTip($unread)],
+			// aMethodAsTheCallback()
+			[self::certain(), 155, self::certainTip()],
+			// aControlsOwnMonitor()
+			[self::certain('getPresenter'), 165, self::certainTip('getPresenterIfExists()')],
+			// aRemovalFromAMonitoredContainer()
+			[self::certain(), 182, self::certainTip()],
+			// aCallbackAttachingAnother()
+			[self::possibly(), 197, self::possiblyTip($unread)],
+			[self::possibly(), 198, self::possiblyTip($attached . '; ' . $unread)],
+			// aCallbackHandingTheComponentOver()
+			[self::possibly(), 211, self::possiblyTip($unread)],
+			// aCallbackCallingAMethod()
+			[self::possibly(), 224, self::possiblyTip($unread)],
+			// aUiControlsCallbackCallingAMethod()
+			[self::certain('getPresenter'), 236, self::certainTip('getPresenterIfExists()')],
+			// anArrowFunctionPutsTheComponentBack()
+			[self::possibly('getPresenter'), 248, self::possiblyTip($attached, 'getPresenterIfExists()')],
+			// unpackedArguments()
+			[self::possibly('getPresenter'), 259, self::possiblyTip($unread, 'getPresenterIfExists()')],
+			// anAncestorIsRemoved()
+			[self::possibly('getPresenter'), 275, self::possiblyTip($attached, 'getPresenterIfExists()')],
+			// theContainerHoldsTheComponentPutBack()
+			[self::possibly('getPresenter'), 288, self::possiblyTip($attached, 'getPresenterIfExists()')],
+		]);
+	}
+
 	/** addComponent() and setParent() return the component they are called on. */
 	public function testAChainOfTheComponentModelsCalls(): void
 	{

@@ -108,6 +108,7 @@ The receiver is detached on some path but not provably on all; the tip says why 
 
 - **attached on some paths**: an arm, a `match` arm, a nullsafe call (`$holder?->release($c)`), a later run of a loop,
   a `catch` after an attach in the `try`, an attach a body it calls undoes included (`CaughtCalleeAttachment`);
+- **put back by a detached callback** ([below](#what-a-detach-runs));
 - **handed to or reachable by unread code**: an opaque call (a dynamic name, an internal function keeping its argument,
   an unreadable body, the vendor budget), a method a subclass may override (a call on `$this`/`static` of a method a
   scanned subclass of a closed project overrides or a counted test double replaces;
@@ -122,6 +123,23 @@ The receiver is detached on some path but not provably on all; the tip says why 
 
 A store alone does not weaken the answer: nothing can attach between the store and the access unless code runs, so
 `$this->stored = $input; $input->getForm();` still always throws.
+
+### What a detach runs
+
+`removeComponent()`, an `unset()` of a child and `setParent(null)` call the detached callbacks (`monitor()`'s third
+argument) of the component and of everything below it before the parent goes. On nette/component-model 4 a callback
+that moves the component wins: the component stays where the callback put it. On 3 the move throws or is undone, except
+of a component below the one removed, so the trace takes the weaker answer on every line.
+
+- `AttachmentTraceHooks::monitored()` keeps the callables on the object (`AttachmentTraceState::listeners()`); one the
+  trace cannot read makes a later detach possible only.
+- `listening()` has the composer run them before the transition, each as an arm the path may skip, as the monitored
+  ancestor may not be there. What they add to the component between the two calls standing for them (attached, reachable
+  by unread code) stays after the detach, and the container may still hold the child.
+- A callback changing no component leaves the detach certain.
+- `addComponent()` and `setParent()` return the component they are called on, so a chain moves the same one.
+
+Pinned by `MonitoredAttachment`, `ChainedAttachment` and `PutBackChildControl`.
 
 ### What it does not report
 
@@ -155,8 +173,10 @@ position, so a warm run computes what a cold run does.
 - An object created at one `new` in a loop is one object for every run: a variable holding an earlier one may be
   reported as possibly detached.
 - A component a closure captures, or a by-reference parameter writes, is not exact, so an attach through it is weak.
-- The callbacks the component model runs on attach (`monitor()`) are taken as not attaching; `removeComponent()` is
-  taken as detaching even where a monitor's detached callback puts the child back.
+- The callbacks the component model runs on attach (`monitor()`) are taken as not attaching.
+- A detached callback counts only where the trace runs the `monitor()` registering it: not one unread code registers,
+  nor one of a constructor that ran before the traced body. The component tree's and the forms' own traces run none at
+  a removal.
 
 ## The component tree
 

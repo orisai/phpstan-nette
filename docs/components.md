@@ -52,7 +52,8 @@ child after the factory created it.
 
 Attachment is traced along the paths of the method holding the call, into the methods, classes and files it calls,
 vendor code included: a component a helper of another file attaches is not reported. A call that cannot be read, an
-attach on some paths only, a loop or a `catch` make the access possible rather than certain.
+attach on some paths only, a loop, a `catch` or a `monitor()` callback putting a removed component back make the access
+possible rather than certain.
 
 ## Debugging
 

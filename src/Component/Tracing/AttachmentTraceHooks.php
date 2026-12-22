@@ -161,6 +161,12 @@ final class AttachmentTraceHooks implements
 	/** @var array<string, array{int, int, int, int}> */
 	private array $outcomes = [];
 
+	/** @var array<int, array{PropertyFetch, PropertyFetch, ReflectionMethod, MethodCall|NullsafeMethodCall|StaticCall}> */
+	private array $detaches = [];
+
+	/** @var array<int, int> the detaching call by the argument standing for its listeners */
+	private array $detaching = [];
+
 	private bool $budgetSpent = false;
 
 	private ComponentTreeModel $tree;
@@ -587,7 +593,7 @@ final class AttachmentTraceHooks implements
 		$escaping = $this->escaping($mentions, $frame, $state);
 		$escape = AttachmentTraceState::ESCAPED | ($mentions->calls() ? AttachmentTraceState::UNKNOWN : 0);
 		foreach ($escaping as $object => $_) {
-			$domain = self::weakened($domain, $object, $escape);
+			$domain = $domain->withAdded($object, $escape);
 		}
 
 		foreach ($mentions->getPoisoned() as $name => $_) {
@@ -1018,13 +1024,6 @@ final class AttachmentTraceHooks implements
 		return false;
 	}
 
-	private static function weakened(AttachmentTraceState $domain, string $object, int $with): AttachmentTraceState
-	{
-		$attachment = $domain->attachment($object);
-
-		return $attachment === null ? $domain : $domain->withAttachment($object, $attachment | $with);
-	}
-
 	private function weakenedAll(
 		AttachmentTraceState $domain,
 		Expr $subject,
@@ -1040,7 +1039,7 @@ final class AttachmentTraceHooks implements
 		}
 
 		foreach ($objects as $object => $_) {
-			$domain = self::weakened($domain, $object, $with);
+			$domain = $domain->withAdded($object, $with);
 		}
 
 		return $domain;
@@ -1060,15 +1059,16 @@ final class AttachmentTraceHooks implements
 	{
 		$exact = $this->exactOf($subject, $frame, $state, $domain);
 		if ($exact !== null) {
-			$held = $domain->attachment($exact);
-
-			return $held === null
-				? $domain
-				: $domain->withAttachment($exact, $attachment | ($held & AttachmentTraceState::ESCAPED));
+			return $domain->withMoved(
+				$exact,
+				$attachment === AttachmentTraceState::DETACHED
+					? $attachment | $this->leftByListeners($exact, $domain)
+					: $attachment,
+			);
 		}
 
 		foreach (Values::of($subject, $frame, $state, $this) as $object => $_) {
-			$domain = self::weakened($domain, $object, $attachment);
+			$domain = $domain->withAdded($object, $attachment);
 		}
 
 		return $domain;
@@ -1114,12 +1114,24 @@ final class AttachmentTraceHooks implements
 			return $state;
 		}
 
+		$detach = $this->detachOf($call);
+		if ($detach !== null) {
+			$objects = $this->detached($detach[2], $detach[3], $frame, $state);
+			$domain = self::domain($state);
+
+			return $state->withDomain(
+				$call->getArgs()[0]->value === $detach[0]
+					? $domain->withListenersRunning($objects)
+					: $domain->withListenersRun($objects),
+			);
+		}
+
 		$domain = self::domain($state);
 		$changed = $domain;
 		$escaped = [];
 		foreach ($domain->objects() as $object => $attachment) {
 			if (($attachment & AttachmentTraceState::ESCAPED) !== 0) {
-				$changed = $changed->withAttachment($object, $attachment | AttachmentTraceState::UNKNOWN);
+				$changed = $changed->withAdded($object, AttachmentTraceState::UNKNOWN);
 				$escaped[$object] = true;
 			}
 		}
@@ -1434,6 +1446,10 @@ final class AttachmentTraceHooks implements
 
 	public function boundaryCall(ReflectionMethod $target, $call, Frame $frame, PathState $state): ?array
 	{
+		if (AttachmentTransitions::monitors($target) && !$call->isPartialFunctionApplication()) {
+			return [Flow::NEXT, $this->monitored($call, $frame, $state)];
+		}
+
 		$this->observeRead($target, $call, $frame, $state);
 		$changed = $this->unsetDetached(
 			$target,
@@ -1452,7 +1468,7 @@ final class AttachmentTraceHooks implements
 
 		$operation = ComponentTree::operation($target);
 		if ($operation !== null) {
-			return $this->tree->boundaryCall(
+			$result = $this->tree->boundaryCall(
 				$target,
 				$call,
 				$frame,
@@ -1460,7 +1476,22 @@ final class AttachmentTraceHooks implements
 					? $this->readChildAttached($call, $frame, $changed)
 					: $changed,
 				$this,
-			) ?? ($changed === $state ? null : [Flow::NEXT, $changed]);
+			);
+			if ($result === null) {
+				return $changed === $state ? null : [Flow::NEXT, $changed];
+			}
+
+			if (
+				!in_array($operation[0], [ComponentTree::REMOVE, ComponentTree::UNSET], true)
+				|| !$this->mayBePutBack($target, $call, $frame, $state)
+			) {
+				return $result;
+			}
+
+			$putBack = ComponentTreeModel::tree($state)->joinedWith(ComponentTreeModel::tree($result[1]), '');
+			assert($putBack instanceof ComponentTreeState);
+
+			return [$result[0], ComponentTreeModel::withTree($result[1], $putBack)];
 		}
 
 		$result = $this->nette->boundaryCall($target, $call, $changed);
@@ -1583,14 +1614,6 @@ final class AttachmentTraceHooks implements
 	}
 
 	/**
-	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
-	 */
-	private static function receiver($call): Expr
-	{
-		return $call instanceof StaticCall ? new Variable('this') : $call->var;
-	}
-
-	/**
 	 * offsetUnset() removes the child it reads, which removeComponent() detaches: certainly where it is the one object
 	 * the one receiver held on every path.
 	 *
@@ -1610,7 +1633,7 @@ final class AttachmentTraceHooks implements
 		}
 
 		foreach ($objects as $object => $_) {
-			$domain = self::weakened($domain, $object, AttachmentTraceState::DETACHED);
+			$domain = $domain->withAdded($object, AttachmentTraceState::DETACHED);
 		}
 
 		return $state->withDomain($domain);
@@ -1618,14 +1641,180 @@ final class AttachmentTraceHooks implements
 
 	private function detachedExactly(AttachmentTraceState $domain, string $object): AttachmentTraceState
 	{
-		$held = $domain->attachment($object);
+		return $domain->withMoved(
+			$object,
+			AttachmentTraceState::DETACHED | $this->leftByListeners($object, $domain),
+		);
+	}
 
-		return $held === null
-			? $domain
-			: $domain->withAttachment(
-				$object,
-				AttachmentTraceState::DETACHED | ($held & AttachmentTraceState::ESCAPED),
-			);
+	private function leftByListeners(string $object, AttachmentTraceState $domain): int
+	{
+		$listeners = $domain->hasListeners() ? self::listenersOf([$object => true], $domain) : [];
+		if ($listeners === []) {
+			return 0;
+		}
+
+		return $domain->leftByListeners($object)
+			| (isset($listeners[ValueId::UNKNOWN]) ? AttachmentTraceState::UNKNOWN : 0);
+	}
+
+	/**
+	 * The listeners of a detach may have put a component it removes back into a container.
+	 *
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function mayBePutBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): bool
+	{
+		$domain = self::domain($state);
+		if (!$domain->hasListeners()) {
+			return false;
+		}
+
+		foreach ($this->detached($target, $call, $frame, $state) as $object => $_) {
+			if ($this->leftByListeners($object, $domain) !== 0) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * The detached listeners of the components and of everything the tree holds below them.
+	 *
+	 * @param array<string, true> $objects
+	 * @return array<string, true>
+	 */
+	private static function listenersOf(array $objects, AttachmentTraceState $domain): array
+	{
+		$tree = $domain->getComponentTree();
+		$listeners = [];
+		$seen = [];
+		while ($objects !== []) {
+			$object = array_key_first($objects);
+			unset($objects[$object]);
+			if (isset($seen[$object])) {
+				continue;
+			}
+
+			$seen[$object] = true;
+			$listeners += $domain->listeners($object);
+			foreach ($tree->children($object) as [1 => $held]) {
+				$objects += $held;
+			}
+		}
+
+		return $listeners;
+	}
+
+	/**
+	 * The components a call may detach from their parent.
+	 *
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return array<string, true>
+	 */
+	private function detached(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
+	{
+		$transition = AttachmentTransitions::of($target);
+		$moved = null;
+		if ($transition !== null && $transition[0] === AttachmentTransitions::DETACHES_ARGUMENT) {
+			$argument = self::argument($call, 0, 'component');
+			$moved = $argument === null ? null : $argument->value;
+		} elseif ($transition !== null && $transition[0] === AttachmentTransitions::SETS_PARENT) {
+			$parent = self::argument($call, 0, 'parent');
+			$moved = $parent !== null && self::isNull($parent->value) ? self::receiver($call) : null;
+		}
+
+		return $moved === null
+			? $this->tree->unsetChildren($target, $call, $frame, $state, $this)[0] ?? []
+			: Values::of($moved, $frame, $state, $this);
+	}
+
+	/**
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private static function receiver($call): Expr
+	{
+		return $call instanceof StaticCall ? new Variable('this') : $call->var;
+	}
+
+	/**
+	 * The calls standing for what the component model runs before it detaches a component: one the detach begins at, and
+	 * one handed the listeners, each of which the core runs as an arm the path may skip.
+	 *
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 * @return list<array{0: Expr, 1: string, 2: list<Expr>}>
+	 */
+	private function listening(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
+	{
+		$domain = self::domain($state);
+		if (
+			!$domain->hasListeners()
+			|| $call->isPartialFunctionApplication()
+			|| self::listenersOf($this->detached($target, $call, $frame, $state), $domain) === []
+		) {
+			return [];
+		}
+
+		$id = spl_object_id($call);
+		if (!isset($this->detaches[$id])) {
+			$begin = new PropertyFetch(new Variable("\0detaching"), 'begin', $call->getAttributes());
+			$listeners = new PropertyFetch(new Variable("\0detaching"), 'listeners', $call->getAttributes());
+			$this->detaches[$id] = [$begin, $listeners, $target, $call];
+			$this->detaching[spl_object_id($begin)] = $id;
+			$this->detaching[spl_object_id($listeners)] = $id;
+		}
+
+		[$begin, $listeners] = $this->detaches[$id];
+		$receiver = self::receiver($call);
+
+		return [[$receiver, 'getName', [$begin]], [$receiver, 'getParent', [$listeners]]];
+	}
+
+	/**
+	 * The detach a call of listening() belongs to.
+	 *
+	 * @return array{PropertyFetch, PropertyFetch, ReflectionMethod, MethodCall|NullsafeMethodCall|StaticCall}|null
+	 */
+	private function detachOf(CallLike $call): ?array
+	{
+		$first = $this->detaching === [] || $call->isPartialFunctionApplication() ? null : ($call->getArgs()[0] ?? null);
+		$detach = $first === null ? null : ($this->detaching[spl_object_id($first->value)] ?? null);
+
+		return $detach === null ? null : $this->detaches[$detach];
+	}
+
+	/**
+	 * What a component keeps to run before it is detached (monitor()'s third argument): the callables the trace can read,
+	 * an unknown one for any other.
+	 *
+	 * @param MethodCall|NullsafeMethodCall|StaticCall $call
+	 */
+	private function monitored($call, Frame $frame, PathState $state): PathState
+	{
+		$listener = self::argument($call, 2, 'detached');
+		if ($listener === null) {
+			foreach ($call->getArgs() as $arg) {
+				$listener = $arg->unpack ? $arg : $listener;
+			}
+		}
+
+		if ($listener === null || self::isNull($listener->value)) {
+			return $state;
+		}
+
+		$callables = [];
+		foreach ($listener->unpack ? [] : Values::of($listener->value, $frame, $state, $this) as $id => $_) {
+			$unread = ValueId::isCallable($id) && $state->field($id, Values::READABLE) === [];
+			$callables[$unread ? ValueId::UNKNOWN : $id] = true;
+		}
+
+		$domain = self::domain($state);
+		foreach (Values::of(self::receiver($call), $frame, $state, $this) as $object => $_) {
+			$domain = $domain->withListeners($object, $callables === [] ? [ValueId::UNKNOWN => true] : $callables);
+		}
+
+		return $state->withDomain($domain);
 	}
 
 	/**
@@ -1642,12 +1831,9 @@ final class AttachmentTraceHooks implements
 		foreach ($returned as $object => $_) {
 			$held = $changed->attachment($object);
 			if ($held !== null) {
-				$changed = $changed->withAttachment(
-					$object,
-					count($returned) === 1
-						? AttachmentTraceState::ATTACHED | ($held & AttachmentTraceState::ESCAPED)
-						: $held | AttachmentTraceState::ATTACHED,
-				);
+				$changed = count($returned) === 1
+					? $changed->withMoved($object, AttachmentTraceState::ATTACHED)
+					: $changed->withAdded($object, AttachmentTraceState::ATTACHED);
 			}
 		}
 
@@ -1732,11 +1918,7 @@ final class AttachmentTraceHooks implements
 			: AttachmentTraceState::ATTACHED | AttachmentTraceState::DETACHED;
 		$exact = $this->exactOf($receiver, $frame, $state, $domain);
 		if ($exact !== null && $domain->attachment($exact) !== null) {
-			$held = $domain->attachment($exact);
-
-			return $state->withDomain(
-				$domain->withAttachment($exact, $attachment | ($held & AttachmentTraceState::ESCAPED)),
-			);
+			return $state->withDomain($domain->withMoved($exact, $attachment));
 		}
 
 		return $state->withDomain($this->attached($domain, $receiver, $frame, $state, $attachment));
@@ -1834,6 +2016,17 @@ final class AttachmentTraceHooks implements
 
 	public function value(Expr $expr, Frame $frame, PathState $state, ?string $assignedTo): array
 	{
+		$detach = $expr instanceof PropertyFetch ? $this->detaching[spl_object_id($expr)] ?? null : null;
+		if ($detach !== null) {
+			[$begin, , $target, $call] = $this->detaches[$detach];
+			$listeners = $expr === $begin
+				? []
+				: self::listenersOf($this->detached($target, $call, $frame, $state), self::domain($state));
+			unset($listeners[ValueId::UNKNOWN]);
+
+			return $listeners;
+		}
+
 		return $this->tree->childValue($expr, $frame, $state, $this) ?? [];
 	}
 
@@ -1852,7 +2045,7 @@ final class AttachmentTraceHooks implements
 		$state = ComponentTreeModel::opened($ids, $state);
 		$domain = self::domain($state);
 		foreach (Values::reachable($ids, $state) as $object => $_) {
-			$domain = self::weakened($domain, $object, AttachmentTraceState::UNKNOWN | AttachmentTraceState::ESCAPED);
+			$domain = $domain->withAdded($object, AttachmentTraceState::UNKNOWN | AttachmentTraceState::ESCAPED);
 		}
 
 		return $state->withDomain($domain);
@@ -1865,7 +2058,10 @@ final class AttachmentTraceHooks implements
 
 	public function callsBack(ReflectionMethod $target, $call, Frame $frame, PathState $state): array
 	{
-		return $this->tree->callsBack($target, $call, $frame, $state, $this);
+		return [
+			...$this->tree->callsBack($target, $call, $frame, $state, $this),
+			...$this->listening($target, $call, $frame, $state),
+		];
 	}
 
 	public function holdsFields(string $id): bool
@@ -1889,7 +2085,7 @@ final class AttachmentTraceHooks implements
 		}
 
 		foreach (Values::reachable($ids, $state) as $object => $_) {
-			$domain = self::weakened($domain, $object, AttachmentTraceState::UNKNOWN | AttachmentTraceState::ESCAPED);
+			$domain = $domain->withAdded($object, AttachmentTraceState::UNKNOWN | AttachmentTraceState::ESCAPED);
 		}
 
 		return $state->withDomain($domain);
