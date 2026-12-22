@@ -477,7 +477,9 @@ callback's add as a possible path), and it reads the form's annotations and cata
   spelling of the receiver or from a variable. A removal in another file is not looked for ([closed
   shapes](#closed-shapes-and-dynamic-access)).
 - **PHPStan's own finding of the same check is dropped** (`FormExistenceCheckIgnoreExtension`: `isset.offset`,
-  `nullCoalesce.offset` on a bound form) wherever the rule decides the chain, a possible answer included. `??=` and
+  `nullCoalesce.offset` on a bound form) wherever the rule decides the chain, a possible answer included. It asks the
+  container for the rule only at such a finding: PHPStan creates every `IgnoreErrorExtension` on each run, a warm one
+  and the stubs' validation before `bootstrapFiles` included, where the rule would parse the catalogs. `??=` and
   `empty()` are left to PHPStan. In a trait PHPStan reports a check constant in every using class once more at the end of
   the run, where no extension can tell it is the forms'.
 - Not reported: a maybe (open shape, one arm, non-constant offset, unresolvable receiver); `empty()` (stays marked as

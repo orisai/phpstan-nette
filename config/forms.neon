@@ -215,7 +215,7 @@ services:
 
 	# The other half of the same question: where the absence rule stays silent because an isset()
 	# marked the access as an existence CHECK, the check's own answer may still be constant.
-	formExistenceCheckConstantRule:
+	-
 		class: OriPhpstan\Nette\Forms\Rule\FormExistenceCheckConstantRule
 		arguments:
 			guard: @orisai.nette.configurationGuard
@@ -227,8 +227,6 @@ services:
 
 	-
 		class: OriPhpstan\Nette\Forms\Rule\FormExistenceCheckIgnoreExtension
-		arguments:
-			rule: @formExistenceCheckConstantRule
 		tags:
 			- phpstan.ignoreErrorExtension
 

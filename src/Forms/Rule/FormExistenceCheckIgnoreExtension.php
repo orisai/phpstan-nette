@@ -9,6 +9,7 @@ use PHPStan\Analyser\DependencyTracker;
 use PHPStan\Analyser\Error;
 use PHPStan\Analyser\IgnoreErrorExtension;
 use PHPStan\Analyser\Scope;
+use PHPStan\DependencyInjection\Container;
 use PHPStan\Node\CoalesceExpressionNode;
 use PHPStan\Node\IssetExpressionNode;
 use PHPStan\Type\VerbosityLevel;
@@ -22,11 +23,11 @@ use function strpos;
 final class FormExistenceCheckIgnoreExtension implements IgnoreErrorExtension
 {
 
-	private FormExistenceCheckConstantRule $rule;
+	private Container $container;
 
-	public function __construct(FormExistenceCheckConstantRule $rule)
+	public function __construct(Container $container)
 	{
-		$this->rule = $rule;
+		$this->container = $container;
 	}
 
 	public function shouldIgnore(Error $error, Node $node, Scope $scope): bool
@@ -40,7 +41,7 @@ final class FormExistenceCheckIgnoreExtension implements IgnoreErrorExtension
 
 			return $check instanceof Coalesce
 				&& $check->left instanceof ArrayDimFetch
-				&& $this->rule->decides($check->left, $scope);
+				&& $this->rule()->decides($check->left, $scope);
 		}
 
 		if ($error->getIdentifier() !== 'isset.offset' || !$node instanceof IssetExpressionNode) {
@@ -57,13 +58,21 @@ final class FormExistenceCheckIgnoreExtension implements IgnoreErrorExtension
 					$scope->getType($check->dim)->describe(VerbosityLevel::value()),
 					$scope->getType($check->var)->describe(VerbosityLevel::value()),
 				)) === 0
-				&& $this->rule->decides($check, $scope)
+				&& $this->rule()->decides($check, $scope)
 			) {
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * The rule, created only for an error it may decide.
+	 */
+	private function rule(): FormExistenceCheckConstantRule
+	{
+		return $this->container->getByType(FormExistenceCheckConstantRule::class);
 	}
 
 }
