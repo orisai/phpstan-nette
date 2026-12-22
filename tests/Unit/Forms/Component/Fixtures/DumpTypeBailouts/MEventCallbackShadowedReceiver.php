@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts;
 
 use Nette\Application\UI\Control;
 use Tests\OriPhpstan\Nette\Doubles\Forms\Form\AppForm;
@@ -55,7 +55,7 @@ final class MEventCallbackShadowedReceiver extends Control
 		$cmp = $this->emitter;
 		$cmp->onAfterSuccess[] = function (AppForm $form, MEventCallbackShadowedReceiverOther $cmp): void {
 			dumpType($form['emitted']); // => Nette\Forms\Controls\TextInput
-			dumpType($cmp); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\MEventCallbackShadowedReceiverOther
+			dumpType($cmp); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\MEventCallbackShadowedReceiverOther
 		};
 
 		return $cmp;

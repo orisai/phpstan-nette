@@ -100,10 +100,6 @@ final class ComponentDumpTypeTest extends BatchedDumpTypeTestCase
 				?? InstalledVersionsGuard::unmetReason('nette/forms', '^3.3');
 		}
 
-		if ($fixture === 'CmUiComponentChildrenFiltered.php') {
-			return InstalledVersionsGuard::unmetReason('nette/component-model', '<4.0');
-		}
-
 		return null;
 	}
 

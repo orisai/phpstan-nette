@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts;
 
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
@@ -25,14 +25,14 @@ final class HandlerParamKeepsLocalType extends Control
 
 	public function nullable(?Form $form): void
 	{
-		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerParamKeepsLocalTypeForm|null
+		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\HandlerParamKeepsLocalTypeForm|null
 		if ($form === null) {
 			dumpType($form); // => null
 
 			return;
 		}
 
-		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerParamKeepsLocalTypeForm
+		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\HandlerParamKeepsLocalTypeForm
 	}
 
 	public function reassigned(Form $form): void
@@ -44,15 +44,15 @@ final class HandlerParamKeepsLocalType extends Control
 	public function narrowedFurther(Form $form): void
 	{
 		if ($form instanceof HandlerParamKeepsLocalTypeSubForm) {
-			dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerParamKeepsLocalTypeSubForm
+			dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\HandlerParamKeepsLocalTypeSubForm
 		}
 
-		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerParamKeepsLocalTypeForm
+		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\HandlerParamKeepsLocalTypeForm
 	}
 
 	public function reassignedInBranch(Form $form, bool $flag): void
 	{
-		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerParamKeepsLocalTypeForm
+		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\HandlerParamKeepsLocalTypeForm
 		if ($flag) {
 			$form = new Form();
 		}
@@ -71,11 +71,11 @@ final class HandlerParamKeepsLocalType extends Control
 
 		foreach ($names as $name) {
 			$form->addError($name);
-			dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerParamKeepsLocalTypeForm{a: string}
+			dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\HandlerParamKeepsLocalTypeForm{a: string}
 		}
 
 		$this->flashMessage($form->getName() ?? '');
-		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\HandlerParamKeepsLocalTypeForm{a: string}
+		dumpType($form); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\HandlerParamKeepsLocalTypeForm{a: string}
 	}
 
 }

@@ -1,6 +1,6 @@
 <?php declare(strict_types = 1);
 
-namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType;
+namespace Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts;
 
 use Nette\Application\UI\Control;
 use Nette\Application\UI\Form;
@@ -46,7 +46,7 @@ final class CmUiComponentChildrenFiltered extends Control
 	public function go(): void
 	{
 		foreach ($this->getComponents(false, CmUiComponentChildrenFilteredGrid::class) as $grid) {
-			dumpType($grid); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpType\CmUiComponentChildrenFilteredGrid
+			dumpType($grid); // => Tests\OriPhpstan\Nette\Unit\Forms\Component\Fixtures\DumpTypeBailouts\CmUiComponentChildrenFilteredGrid
 		}
 	}
 
