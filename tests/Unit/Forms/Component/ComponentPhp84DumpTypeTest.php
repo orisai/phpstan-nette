@@ -4,6 +4,7 @@ namespace Tests\OriPhpstan\Nette\Unit\Forms\Component;
 
 use function assert;
 use function glob;
+use const PHP_VERSION_ID;
 
 final class ComponentPhp84DumpTypeTest extends BatchedDumpTypeTestCase
 {
@@ -20,6 +21,13 @@ final class ComponentPhp84DumpTypeTest extends BatchedDumpTypeTestCase
 	protected static function configFile(): string
 	{
 		return __DIR__ . '/component-php84.neon';
+	}
+
+	protected static function skipReason(string $fixture): ?string
+	{
+		return $fixture === 'ChoiceItemsOfAnEnum.php' && PHP_VERSION_ID < 80100
+			? 'PHPStan reads the cases of an enum on PHP 8.1 and newer only.'
+			: null;
 	}
 
 }
