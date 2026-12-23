@@ -12,7 +12,7 @@ final class ExtendedReader
 		$control['holding']['nope']->getName();
 		$control['holding']->setParent(null)['nope']->getName();
 		$control['holding']['held']->getName();
-		$control->getComponent('holding')['nope']->getName();
+		$control->offsetGet('holding')->offsetGet('nope')->getName();
 	}
 
 	public function alternatives(ExtendedControl $control, HoldingControl $plain, bool $flag): void

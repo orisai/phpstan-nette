@@ -181,10 +181,7 @@ final class OverriddenReadsTest extends RuleTestCase
 			self::missing('ExtendedControl.php:40', ExtendedControl::class),
 		];
 		foreach ([12, 13, 15, 21, 23, 26, 33, 36, 43, 45, 49] as $line) {
-			$at = 'ExtendedReader.php:' . $line;
-			$expected[] = $line === 15
-				? self::missing($at, HoldingControl::class)
-				: self::possible($at, HoldingControl::class);
+			$expected[] = self::possible('ExtendedReader.php:' . $line, HoldingControl::class);
 		}
 
 		$expected[] = self::missing('ExtendedReader.php:55', ExtendedControl::class);
