@@ -327,8 +327,8 @@ Replicator containers in form shapes (`FormReplicatorCatalog`, `ReplicatorMethod
 model of `Replicator\Container` (`models/KdybyReplicatorContainer.php`, `KdybyReplicatorModelTest`). Diff
 `Replicator\Container`: `register()` (the `addDynamic` method and its factory argument), the constructor,
 `attached()`, `loadHttpData()`, `setFactory()`, `createOne()`, `createDefault()`, `getContainers()`, `getButtons()`,
-`createContainer()`, `remove()`, the absence of a `getValues()` override, the `SubmitButton` extension methods and the
-class docblock.
+`createContainer()`, `createComponent()` (never null), `remove()`, the absence of a `getValues()` override, the
+`SubmitButton` extension methods and the class docblock.
 
 ### shipmonk/dead-code-detector
 

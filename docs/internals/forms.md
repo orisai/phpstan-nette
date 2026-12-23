@@ -480,6 +480,8 @@ callback's add as a possible path), and it reads the form's annotations and cata
   it, or anywhere for a check in a closure; in another function of the file a removal of that name from the same
   spelling of the receiver or from a variable. A removal in another file is not looked for ([closed
   shapes](#closed-shapes-and-dynamic-access)).
+- **A row a replicator creates when read always exists**, the check creates it
+  ([containers, replicators, wizards](#containers-replicators-wizards)).
 - **An override of `offsetGet()` makes "always" possible** wherever the check runs it: `??` and `empty()` on their last offset, and
   every offset before the last. `isset($form['x'])` runs only `offsetExists()` on the last one and stays certain.
 - **PHPStan's own finding of the same check is dropped** (`FormExistenceCheckIgnoreExtension`: `isset.offset`,
@@ -1316,15 +1318,23 @@ out of the validation scope of a button that may have submitted, an open shape).
 - **A name the replicator's own children lack is a row.** Kdyby's `createComponent()` creates a row for every name
   Nette's name pattern accepts, attached or not, decimal or not, before or after `createDefault()` (the factory is a
   constructor argument), so `$form['rep']['nope']` is the row shape where the own children are closed (`IComponent`
-  where open, since it may be an unknown own child), and its `isset()` is not judged constant
-  (`ShapePath::isRowSegment()`, `isCertainRowSegment()`, `KdybyReplicatorUnknownNameTest` on 2.0 and 3.0). Only a name
-  the pattern rejects throws. A tagged replicator's unknown name is a row too; whether the read creates it is its
+  where open, since it may be an unknown own child; `ShapePath::isRowSegment()`, `isCertainRowSegment()`,
+  `KdybyReplicatorUnknownNameTest` on 2.0 and 3.0). Only a name the pattern rejects throws. A tagged replicator's unknown name is a row too; whether the read creates it is its
   class's `createComponent()`.
 - **A row read by a literal name exists where the read creates it** (`$form['rows'][0]`, `$form['rows-0-name']`,
   `$rows->getComponent('0')`): the replicator's class overrides `createComponent()`
   (`ContainerLazyRead::isCreationOverridden()`), as Kdyby's does for every valid name; the override is trusted to
   create the row. What is below the row is judged on the row shape, in a joined path too. Under a replicator held on
   some paths only the joined path is possible.
+- **An existence check of such a row creates it too** (`isset()`, `empty()`, `??`, `offsetExists()`, each through
+  Nette's `offsetExists()`, `CreatedRowRuntimeParityTest`), so it is `constantExistenceCheck`, "always", on every
+  spelling of one constant name and wherever the row was removed before; the tip says why. A certain answer needs more
+  than a read (`ExistenceCheckHop::createsRows()`): the `createComponent()` run is Kdyby's own, or an override whose
+  return type (native, PHPDoc) admits no null, and `offsetExists()` is not overridden. An override that may return null
+  is what the check asks, so it is silent, and so is a replicator only a subclass of which creates rows. The field
+  below follows the row shape: always, never or silent; `ReadPoint::maybeRemovedBefore()` is always asked for it, as
+  the row shape knows no removal. Silent too: a computed key (`-1` names no row), a joined path, a name an own child has on
+  some paths, a decimal name the own children hold.
 - **On a replicator without such an override** (one that adds its rows when attached or told to, as contributte's
   multiplier does) the row is `possiblyNoSuchComponent` until it is checked (`isset()`, `??`, a checked `getComponent('0', false)`, an early
   return, a `try` catching the exception) or created before the read (`createOne('0')`, a write of the child). A row

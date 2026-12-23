@@ -78,8 +78,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `offsetAccess.notFound`, a name read in such a row is only possibly missing and its tip names
   `unresolved_row_factory`. A row read by a literal name (`$form['rows'][0]`, `$form['rows-0-name']`) exists
   where the replicator creates it on the read (its class overrides `createComponent()`, as Kdyby's does), and the field
-  below it is checked on the row; on any other replicator it may not exist
-  (`orisai.nette.component.possiblyNoSuchComponent`) unless it is iterated, checked or created before the read.
+  below it is checked on the row; `isset()`, `empty()`, `??` and `offsetExists()` of such a row create it, so they are
+  constant (`orisai.nette.component.constantExistenceCheck`; not for a `createComponent()` that may return null); on
+  any other replicator it may not exist (`orisai.nette.component.possiblyNoSuchComponent`) unless it is iterated,
+  checked or created before the read.
 
 - Forms: nette/forms 3.3.2's `setFixedValue()` keeps the control among the values and its value is checked as a
   `setValue()`'s; a select box or radio list accepts any scalar or `Stringable` on 3.3.2+, as its `setValue()` does,

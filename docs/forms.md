@@ -57,8 +57,9 @@ $values[$name];                    // mixed, also on an ArrayHash
   form, as for [components](components.md#what-may-add-a-child): a name nothing may add is certain, otherwise possible
   with the adding code named in the tip; the values then may hold any further key.
 - A replicator that creates a row when it is read (its class overrides `createComponent()`, as Kdyby's does) holds any
-  row read by a literal name (`$form['rows'][0]`, `$form['rows-0-name']`); fields below are checked on the row. On any
-  other replicator such a row may not exist: check it with `isset()` or iterate the rows (`getContainers()`). A name the replicator does not hold is a row; rows are keyed `int|string`. A row is of the class the row factory declares for its parameter, the `callable(X)`
+  row read by a literal name (`$form['rows'][0]`, `$form['rows-0-name']`); fields below are checked on the row.
+  `isset()`, `empty()` and `??` create the row too: to know which rows exist, iterate them (`getContainers()`). On any
+  other replicator such a row may not exist: check it with `isset()` or iterate the rows. A name the replicator does not hold is a row; rows are keyed `int|string`. A row is of the class the row factory declares for its parameter, the `callable(X)`
   type of the parameter the factory is passed to, the class written to the replicator's `$containerClass` or declared
   for it (`class-string<X>`), or its `createContainer()` declares; otherwise `Nette\Forms\Container`. A replicator
   whose row factory cannot be resolved has open rows of that class.
@@ -73,7 +74,7 @@ $values[$name];                    // mixed, also on an ArrayHash
 | Value of an unknown type | `orisai.nette.forms.partiallyUnknown` | the tip says why |
 | Path with an empty segment (`$form['a--b']`) | `orisai.nette.component.shapeInvalidComponentName` | Nette throws |
 | Invalid name (`addText('first-name')`) | `orisai.nette.forms.invalidComponentName` | Nette throws |
-| `isset()`, `empty()`, `offsetExists()` or `??` on a component that always or never exists | `orisai.nette.component.constantExistenceCheck` | drop the check or its dead branch; silent where the component may exist or code of the file may remove it before |
+| `isset()`, `empty()`, `offsetExists()` or `??` on a component that always or never exists | `orisai.nette.component.constantExistenceCheck` | drop the check or its dead branch; silent where the component may exist or code of the file may remove it before; a row its replicator creates when read always exists |
 | Incompatible value written by `setValue()`, `setDefaults()`, `setValues()`, … | `orisai.nette.forms.writeType`, `orisai.nette.forms.possiblyWriteType` | Nette throws; also a choice key without an item, or that no key of the control's `@orisai-nette-form-choice` can be |
 | Items whose keys the control's `@orisai-nette-form-choice` does not take, given to `setItems()` or the constructor | `orisai.nette.forms.choiceItemType`, `orisai.nette.forms.possiblyChoiceItemType` | change the items, or declare their keys in the tag |
 | Values of unknown structure written by `setDefaults()`/`setValues()` | `orisai.nette.forms.writeUnknownValues` | the tip shows the shape |
