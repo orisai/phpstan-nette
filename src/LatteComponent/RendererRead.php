@@ -22,9 +22,8 @@ use function ltrim;
 use function strtolower;
 
 /**
- * A read of a child a template makes on its renderer through literal names: `$control['x']`, `$presenter['x']`,
- * getComponent() or offsetGet() on either, `{control x}` and `{form x}`; never `{form scope x}`, which may read an outer
- * form's container.
+ * A read of a child a template makes on its renderer through literal names, by `$control`, `$presenter`, `{control x}`
+ * or `{form x}`.
  */
 final class RendererRead
 {

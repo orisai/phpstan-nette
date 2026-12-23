@@ -344,7 +344,8 @@ Targets:
 
 - Static targets resolve relative to the referring template's directory; a missing file is `unknownInclude`. A
   target only known at runtime (`{include $x->getTemplate()}`, `{extends $originalTemplate}`) is `dynamicInclude` /
-  `dynamicExtends`: the site's argument expressions are analysed, the target is not followed.
+  `dynamicExtends`: the site's argument expressions are analysed, and the templates the target may name are reached
+  [possibly](#computed-include-targets).
 - **Targets outside the analysed paths** (a shared layout elsewhere, a vendor template) are read for their header only
   (`LatteUniverse::outsideFile()`, `TemplateEdgeIndex::headerFile()`): `{parameters}`, `{varType}`, `{templateType}`,
   the blocks and their parameters, and the target's own `{import}`/`{layout}` chain, so an include, embed, import,
@@ -445,6 +446,29 @@ What an item provides is what its type proves:
   which `BlockArgumentReturnTypeExtension` types as Latte binds it: the value's type where every array the type proves
   certainly has the position or the name, otherwise open (a missing key may leave the parameter's default; the contract
   reports what is missing). PHPStan then checks the call on the include's line (`argument.type`).
+
+### Computed include targets
+
+A file target only known at runtime keeps what its expression says of the path (`PathPattern`, per template in
+`IncludeTarget::getPatterns()`); a computed block name says nothing of files. The rule of what it may name:
+
+- **Alternatives**: literals, concatenation and interpolation give one path; both branches of `?:` and `??` and every arm
+  of `match` one each. Any other expression is a value. Too many alternatives make the expression one value.
+- **Constants**: a variable only literals give a value is replaced by each of them (`ConstantVariable`): a `{varType}`
+  union (Latte 2, Latte 3 parses no literal there) or a `{templateType}` property's, never assigned in the template; or
+  every `{var}` and `{foreach}` of it takes literals, the first of them stands before any other use, and the template has
+  no block, which another template may render without the tags above it.
+- **Matching**: the literal text before and after each value, a value being any text, directories included. The path
+  counts from the directory of the template; one starting with a value also from any directory, where the text after it
+  is more than the extension. A path with no literal text names no template: counted as any, it would open the
+  variables of every template and leave no orphan.
+- **Edges**: a target is reached by a possible edge (`TemplateEdgeIndex::possibleEdges()`), which `incomingEdges()` gives
+  only where no known edge does: a constant include decides alone. The edges are not in the cached index, as a template
+  class may give the constants.
+- **What a possible edge gives**: liveness; the includer's variables with the set open, below the target too
+  (`ContextResolver::openReason()`); its renderers as possible ones (`TemplateNeighbourhood::possibleAncestors()`). Links,
+  components and forms are judged on the certain renderers first, and what only possible ones give is a possible finding
+  with `TemplateEdgeIndex::POSSIBLE_TIP`.
 
 ### Include isolation (`orisai.nette.latte.includeIsolation`)
 
@@ -1389,7 +1413,8 @@ guide; the rules:
 - **`templateTypeRequired`** (template side, opt-in, default off): a linked template without `{templateType}` whose
   renderer pairs the default class — a migration nudge, not a defect.
 - **`orphanTemplate`** (template side, advisory, never auto-fixable): a reachability fixpoint over the template graph —
-  roots are templates a renderer renders, liveness propagates through include/import/extends/layout edges — with a
+  roots are templates a renderer renders, liveness propagates through include/import/extends/layout edges, those a
+  [computed target](#computed-include-targets) may take included — with a
   tip naming the uncalled methods rendering it (`RenderContextTracer::uncalledRenders()`, stored per renderer in
   `DiscoveryFact`) and its unreachable includers. A template certainly an orphan (`OrphanTemplates::isCertain()`)
   keeps only what holds however it is rendered: its includers give it no context (`ContextResolver`), and

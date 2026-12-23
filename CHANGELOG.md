@@ -419,7 +419,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   nette/application 3.1 and possibly undefined from 3.2, with the reason, and `#[TemplateVariable]` properties provided,
   template class pairing, missing and orphan templates (an orphan only with what holds however it is rendered: the
   orphan finding, with the uncalled method rendering it, syntax, unknown tags and includes, and what its own
-  declarations type) and unavailable providers reported, and `setView()` and `changeAction()` naming a view or an action that does not exist
+  declarations type), a template an include with a computed target
+  may name (`{include "_field.$type.latte"}`) checked against the including template's renderers with possible findings, and unavailable providers reported, and `setView()` and `changeAction()` naming a view or an action that does not exist
 - Latte: template variables and files a presenter sets up only on paths that redirect or send another response
   reported where they are written
 - Latte: template variables, files, filters, functions and tags a renderer assigns or registers in PHP are traced
@@ -523,10 +524,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   PHPStan's nested offset on an array shape: inside a container only some paths attach as inside any other, and inside
   a `{formContainer}` the form lacks not at all (`{formContainer missing}{input name}` reports `missing` once); the tags
   of an included template, a layout or a block are judged by the forms open where it is rendered; names not judged, as
-  their form or container is given by a value or not known, are `orisai.nette.latteForms.formOpaque`; a `{form x}` naming
-  a component that is no form on some of the renderers only is possibly no form
-  (`orisai.nette.latteForms.possiblyUnknownForm`); where only a subclass of a renderer overrides `offsetGet()`, the
-  findings are the possible ones, the tip naming the subclass
+  their form or container is not known, are `orisai.nette.latteForms.formOpaque`; a form given by a value
+  (`{form $form}`) is checked where the type of the value carries its controls; a `{form x}` naming a component no
+  renderer holds is `orisai.nette.component.noSuchComponent`, or possibly so; a `{form x}` naming a component that is no form on
+  some of the renderers only is possibly no form (`orisai.nette.latteForms.possiblyUnknownForm`), unless the template
+  checks it by `instanceof`; where only a subclass of a renderer overrides `offsetGet()`, the findings are the possible
+  ones, the tip naming the subclass
 
 - Tracing: models replacing the trace of method bodies (`OriPhpstan\Trace\Model\BodyModels`, services
   tagged `orisai.trace.bodyModels`, `FileBodyModels` for a map in the configuration), for vendor and custom

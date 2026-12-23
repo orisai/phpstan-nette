@@ -1121,9 +1121,11 @@ renderer (`TemplateComponentTipsSpawnTest`).
 - A template reached by several include sites (a layout extended by views with different variables) is analysed once;
   the renderers and each class's answer belong to the template, so a read is reported once
   (`TemplateComponentContextsSpawnTest`).
-- The `{form x}` family is the [Latte–Forms bridge's](latte-forms.md). A `{form x}` naming a child no renderer holds is
-  reported by neither bridge: nette/forms 3.3's `{form scope x}` nested in another form reads a container of the outer
-  form and compiles to the same `Helpers::form('x')`.
+- `{form x}` is judged as `{control x}` is, but reads by `offsetGet()`, so an override of it counts; `{form scope x}` is
+  not judged, as it may read a container of an outer form. What the component is and the names in the form are the
+  [Latte–Forms bridge's](latte-forms.md).
+- Where only a tag computing its target may render the template
+  ([latte.md](latte.md#computed-include-targets)), every finding is the possible one.
 
 **Invalidation**: each renderer's answer declares its read files (`ComponentTreeValueExtension`) to the template's
 scope; a read the outside adds decide is [judged at the end of the run](#judged-at-the-end-of-the-run); the renderer set

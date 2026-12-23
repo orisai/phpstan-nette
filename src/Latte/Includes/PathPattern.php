@@ -67,11 +67,9 @@ final class PathPattern
 	}
 
 	/**
-	 * The templates the target may name: each path written out in full as it is, any other by the text around its
-	 * values. A path starting with a value counts from the directory of the template, and from any directory where
-	 * the text after the value names more than the extension; one without such text and directory names nothing.
+	 * The templates the target may name by the text around its values.
 	 *
-	 * @param list<string> $patterns
+	 * @param list<string> $patterns those without text name nothing; one starting with a value counts from any directory where more than the extension follows
 	 * @param array<string, list<string>> $constants variable => every string it may be
 	 * @param list<string> $templates project-relative
 	 * @return list<string>

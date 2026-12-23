@@ -15,8 +15,7 @@ use const SORT_STRING;
 
 /**
  * Judges a reference against every form it may find open: certain where each of them says so, else a possible
- * finding naming the others. A form open only where a tag computing its target may render the template is asked after
- * the others, and gives no certain finding.
+ * finding naming the others.
  *
  * @phpstan-type Group array{form: OpenedForm, forms: list<ResolvedForm>, unresolved: list<string>, reference: ControlReference, rowsProven: bool}
  * @phpstan-type Other array{formName: string, renderers: list<string>, present: bool}

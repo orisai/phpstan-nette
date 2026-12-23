@@ -428,7 +428,7 @@ Open at the call:
 | Typed template property rejecting a factory variable before nette/application 3.2.7 (PHP) | `orisai.nette.latte.templatePropertyFactoryTypeError` | |
 | Template object the analysis cannot follow (PHP) | `orisai.nette.latte.templatePropertiesNotFollowed` | a note |
 | Unknown class in `{templateType}` or `{varType}` | `orisai.nette.latte.unknownType` | |
-| Include, extends or layout target not statically known | `orisai.nette.latte.dynamicInclude`, `orisai.nette.latte.dynamicExtends` | |
+| Include, extends or layout target not statically known | `orisai.nette.latte.dynamicInclude`, `orisai.nette.latte.dynamicExtends` | the templates it may name are [no orphans](#includes-with-a-computed-target) |
 | Included file does not exist or is excluded | `orisai.nette.latte.unknownInclude` | a template outside `paths` is read, never reported in |
 | Included block in no reachable template / possibly in a template outside the analysis | `orisai.nette.latte.unknownBlock`, `orisai.nette.latte.possiblyUnknownBlock` | |
 | Include cycle | `orisai.nette.latte.includeCycle` | |
@@ -454,6 +454,19 @@ Open at the call:
 | `{control}`, `{link}`, `{snippet}`, … where no control renders the template / where one renderer gives none | `orisai.nette.latte.providerUnavailable`, `orisai.nette.latte.providerPossiblyUnavailable` | discovery |
 | Debugging output | `orisai.nette.latte.debugDump` | |
 | Narrowing store rewritten | `orisai.nette.latte.narrowingStoreChanged` | non-ignorable |
+
+### Includes with a computed target
+
+`{include "_field.$type.latte"}` may include every template the text around the value matches. Those are no orphans, and
+their links, components, forms and variables are checked against the renderers of the including template, with the
+possible findings only:
+
+- `"_field.$type.latte"` matches `_field.*.latte` beside the template, `"$dir/row.latte"` every `row.latte`,
+  `"$name.latte"` every template in its directory and below.
+- Where only literals give the value, exactly those: a `{foreach ['text', 'date'] as $type}`, a `{var $type = 'text'}`, a
+  `'text'|'date'` property of the `{templateType}` class, literals of a condition in the path itself.
+- `{include $file}` has no text to match and names no template: include by a path with a literal part.
+- A template a constant include reaches too is checked by that one alone.
 
 ## Forms in templates
 
@@ -485,19 +498,28 @@ against the form of each place including it, through nested includes, layouts, i
 {input nmae}    {* Control 'nmae' does not exist on form 'edit' (App\Panel). *}
 ```
 
-A template drawing any form (`{form $form}`, `{input $control}`) has no names to check. A literal name inside it is
-reported as not checked (`formOpaque`): name the form by a constant, or ignore the identifier in that file.
+A form given by a value (`{form $form}`) is checked where the type of the value carries the form's controls, as of
+`{var $form = $control['edit']}` or `{form $control['edit']}`. A template drawing any form has no names to check: a
+literal name inside is reported as not checked (`formOpaque`). Name the form by a constant, or ignore the identifier in
+that file.
+
+Where only some renderers have a form of the name, check it:
+
+```latte
+{if $control['grid'] instanceof Nette\Forms\Form}{form grid}…{/form}{/if}
+```
 
 | What is reported | Identifier | Notes |
 |---|---|---|
 | Control absent from the form of every linked renderer | `orisai.nette.component.noSuchComponent` | also in replicator rows |
+| `{form x}` naming a component no renderer holds / only some hold | `orisai.nette.component.noSuchComponent`, `orisai.nette.component.possiblyNoSuchComponent` | guarded by `{ifset $control['x']}`; not `{form scope x}` |
 | `{form x}` naming a component that is no form | `orisai.nette.latteForms.unknownForm` | |
-| The same on some of the renderers only, or where only a subclass of a renderer overrides `offsetGet()` | `orisai.nette.latteForms.possiblyUnknownForm` | the tip names the renderers |
+| The same on some of the renderers only, or where only a subclass of a renderer overrides `offsetGet()` | `orisai.nette.latteForms.possiblyUnknownForm` | the tip names the renderers; guarded by `{if $control['x'] instanceof Form}`, `n:if` |
 | `{input}`, `{label}`, `n:name` naming a container | `orisai.nette.latteForms.containerAsControl` | also a component given as a value |
 | `{formContainer}` naming a control | `orisai.nette.latteForms.controlAsContainer` | |
 | `{label}` on a control rendering no label | `orisai.nette.latteForms.labellessControl` | |
 | A control no resolved form is known to hold (an open, unresolved or disagreeing form, or a subclass of a renderer overriding `offsetGet()`) | `orisai.nette.component.possiblyNoSuchComponent` | the tip names the forms and why each open form is open |
-| Names not checked, as the form or the container around them is not known: named by a value, no renderer known, no form open where the template or block is rendered | `orisai.nette.latteForms.formOpaque` | once per form, container or block; the tip says what is not known |
+| Names not checked, as the form or the container around them is not known: a value whose type carries no form, no renderer known, no form open where the template or block is rendered | `orisai.nette.latteForms.formOpaque` | once per form, container or block; the tip says what is not known |
 | The three checks above proven on some forms only | `orisai.nette.latteForms.possiblyContainerAsControl`, `orisai.nette.latteForms.possiblyControlAsContainer`, `orisai.nette.latteForms.possiblyLabellessControl` | |
 
 A template rendered by several forms reports a control as certainly missing only where all of them lack it. The
@@ -546,5 +568,5 @@ factory, and a name some renderers lack is reported:
   directly under a replicator, elsewhere it is not checked; on Latte 3 `rows-$id` is a subtraction (`binaryOp.invalid`): write `rows-{$id}`; on Latte 2 a `{label}`
   with a value name is not checked; `<label n:name>` is not checked for a label-less control; the
   blocks of an `{embed}` are read in the form around the `{embed}`, not in one the embedded template opens.
-- Components in templates: reads on `$control`, `$presenter` and `{control}` only; `{form x}` naming a missing
-  component and `{control x:part}` naming a missing `render<Part>()` are not reported.
+- Components in templates: reads on `$control`, `$presenter`, `{control}` and `{form}` only; `{control x:part}` naming a
+  missing `render<Part>()` is not reported.

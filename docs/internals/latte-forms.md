@@ -83,9 +83,16 @@ would delete correct markup.
   unanswered question. It needs every linked renderer to prove no form. Where some prove it and another gives a form or
   is not resolved, `{form X}` fails only when the former render the template: `possiblyUnknownForm`, the tip naming the
   renderers of each kind, and the references below are judged on the forms there are. Where none proves it nothing is
-  reported. A `{form X}` naming a child no renderer holds is reported by neither this bridge nor the component–Latte one
-  ([component.md](component.md#reads-in-templates)): nette/forms 3.3's nested `{form scope X}` compiles to the same read
-  and reads a container of the outer form.
+  reported.
+- **A `{form X}` naming a child the renderers may not hold** is the component–Latte bridge's `noSuchComponent` or
+  `possiblyNoSuchComponent` ([component.md](component.md#reads-in-templates)). The renderers it is reported on
+  (`Latte\Forms\MissingFormCollector`) count as known for `formOpaque`; a read it does not report (guarded, in a `{try}`)
+  stays `formOpaque`. nette/forms 3.3's `{form scope X}` may read a container of an outer form: the eliminator marks its
+  call (`FormsMacroEliminator::SCOPE_ATTRIBUTE`), and it stays `formOpaque`.
+- **A check that the component is a form** (`$control['x'] instanceof Form`, of `$presenter` or `getComponent()` too)
+  silences `unknownForm` and `possiblyUnknownForm` of the `{form x}` it stands around: `FormOpeningCollector` reads it
+  from the scope of the compiled call. `{ifset}` proves the component, not that it is a form, and silences neither. The
+  collected data are per line: of two `{form x}` on one line both count as unchecked unless both are checked.
 
 ## Scopes and references
 
@@ -97,7 +104,7 @@ would delete correct markup.
 - **Nesting composes as vendor does**: a reference's path is the lexical `{formContainer}` chain followed by the `-`
   segments `Container::getComponent()` explodes out of the argument, so `{formContainer address}{input address-street}`
   resolves `address` → `address` → `street`, as at runtime, with no de-duplication.
-- **Skip, never guess**, at the granularity of the uncertainty: `{form $var}` skips that scope (its siblings are
+- **Skip, never guess**, at the granularity of the uncertainty: `{form $var}` of a type without a shape skips that scope (its siblings are
   checked); a value in a name is resolved only as a replicator row, elsewhere that reference and every reference below
   such a container are skipped; so is a template no renderer resolves a form for. A skipped literal name is `formOpaque`;
   a name that is a value itself is not reported, as `$form[$name]` in PHP is not.
@@ -123,7 +130,15 @@ on every Latte line.
   makes every finding a possible one.
 - **A way with no form known** (a root no renderer is known for, a render with no form open, a form named by a value, a
   component library's template) adds `formOpaque`. A template nothing reaches at all is `orphanTemplate`'s.
-- **A form given by a value is not looked up in its type**, so its literal names are `formOpaque`.
+- **A form given by a value** is the shape its type carries at the `{form}` (`FormShapeType`, collected by
+  `FormOpeningCollector` and joined by `ReferenceJudge::withValues()`), in the templates and blocks rendered inside too.
+  Findings name the value as written and the form's class. Every form the value may be needs a shape, forms of one class
+  are one joined form, and a line opening two values is not told apart: otherwise `formOpaque`. The renderer and name of
+  the component are not known, so a name only code outside the building method may add is possibly missing at once, not
+  judged at the end of the run. The value types nothing: `Helpers::formField()` in it stays wide.
+- **A form where only a computed include renders the template** (`OpenedForm::isPossible()`) is asked after the others:
+  where the certain ones decide, they decide alone, else its findings are the possible ones. A template opening a form
+  itself pairs it with such renderers apart from the certain ones (`FormPairing`, `$possible`).
 
 ## Dynamic names and replicator rows
 
