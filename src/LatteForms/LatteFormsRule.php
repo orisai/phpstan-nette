@@ -357,15 +357,13 @@ final class LatteFormsRule implements Rule
 		$path = self::dottedPath($reference->getContainerPath(), (string) $reference->getName());
 		$override = $outcome['override'];
 		if ($override !== null) {
-			return $outcome['kind'] === ReferenceJudge::PENDING
-				? null
-				: ExistenceVerdict::overridden(
-					(string) $reference->getName(),
-					$override[0],
-					[$override[1], $override[2]],
-					$file,
-					$line,
-				);
+			return ExistenceVerdict::overridden(
+				(string) $reference->getName(),
+				$override[0],
+				[$override[1], $override[2]],
+				$file,
+				$line,
+			);
 		}
 
 		$mismatch = $outcome['mismatch'];

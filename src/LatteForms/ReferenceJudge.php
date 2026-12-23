@@ -106,29 +106,59 @@ final class ReferenceJudge
 	}
 
 	/**
+	 * The override of offsetGet() that may give the reference another component than the forms hold.
+	 *
+	 * @param array<string, array<int, array<string, bool>>>|null $rowKeyLines
+	 * @return array{string, string, bool}|null
+	 */
+	public function overrideOf(
+		string $template,
+		OpenedForms $opened,
+		ControlReference $reference,
+		?array $rowKeyLines
+	): ?array
+	{
+		return $this->overrideIn($this->groups($template, $opened, $reference, $rowKeyLines));
+	}
+
+	/**
+	 * @param array<string, Group> $groups
+	 * @return array{string, string, bool}|null
+	 */
+	private function overrideIn(array $groups): ?array
+	{
+		foreach ($groups as $group) {
+			$override = $this->verdict->overrideOf($group['forms'], $group['reference'], $group['rowsProven']);
+			if ($override !== null && !$this->leaves($group)) {
+				return $override;
+			}
+		}
+
+		return null;
+	}
+
+	/**
 	 * @param list<Outcome> $outcomes
 	 * @param array<string, Group> $groups
 	 * @return list<Outcome>
 	 */
 	private function withOverride(array $outcomes, array $groups): array
 	{
-		if ($outcomes === []) {
-			return [];
+		$judged = false;
+		foreach ($outcomes as $outcome) {
+			$judged = $judged || !self::isPending($outcome);
 		}
 
-		foreach ($groups as $group) {
-			$override = $this->verdict->overrideOf($group['forms'], $group['reference'], $group['rowsProven']);
-			if ($override === null || $this->leaves($group)) {
-				continue;
-			}
-
-			$first = $outcomes[0];
-			$first['override'] = $override;
-
-			return [$first];
+		// What is judged at the end of the run asks for the override there: the aggregate rule reflects no class for it.
+		$override = $judged ? $this->overrideIn($groups) : null;
+		if ($override === null) {
+			return $outcomes;
 		}
 
-		return $outcomes;
+		$first = $outcomes[0];
+		$first['override'] = $override;
+
+		return [$first];
 	}
 
 	/**
@@ -322,6 +352,19 @@ final class ReferenceJudge
 		}
 
 		return $others;
+	}
+
+	/**
+	 * Whether the outcome is judged at the end of the run.
+	 *
+	 * @param Outcome $outcome
+	 */
+	public static function isPending(array $outcome): bool
+	{
+		return $outcome['kind'] === self::PENDING
+			&& $outcome['override'] === null
+			&& $outcome['others'] === []
+			&& !$outcome['chosenAtRuntime'];
 	}
 
 	/**

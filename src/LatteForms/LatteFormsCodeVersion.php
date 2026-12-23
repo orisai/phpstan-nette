@@ -20,6 +20,7 @@ final class LatteFormsCodeVersion
 		'Forms',
 		'Latte',
 		'LatteForms',
+		'NetteTracing',
 		'Support',
 	];
 

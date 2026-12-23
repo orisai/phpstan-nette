@@ -87,11 +87,7 @@ final class PendingFormMacroRule implements Rule
 				}
 
 				foreach ($this->judge->judge($relPath, $opening['opened'], $reference, null) as $outcome) {
-					if (
-						$outcome['kind'] !== ReferenceJudge::PENDING
-						|| $outcome['others'] !== []
-						|| $outcome['chosenAtRuntime']
-					) {
+					if (!ReferenceJudge::isPending($outcome)) {
 						continue;
 					}
 
@@ -103,8 +99,9 @@ final class PendingFormMacroRule implements Rule
 						$outcome['renderers'],
 						$outcome['questions'],
 					];
-					if ($outcome['override'] !== null) {
-						$entry[] = [$name, ...$outcome['override']];
+					$override = $this->judge->overrideOf($relPath, $opening['opened'], $reference, null);
+					if ($override !== null) {
+						$entry[] = [$name, ...$override];
 					}
 
 					$pending[] = $entry;

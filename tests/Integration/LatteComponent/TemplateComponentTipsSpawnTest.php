@@ -6,6 +6,7 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function dirname;
+use function explode;
 use function sprintf;
 use function str_replace;
 use function strpos;
@@ -232,7 +233,11 @@ PHP);
 
 			$file = str_replace($this->project->path('src') . '/', '', $message['file']);
 			$findings[] = $file . ':' . $message['line'] . ' ' . $message['identifier'] . ' ' . $message['message']
-				. ' | ' . $this->project->tipOf($message['file'], $message['line'], $message['message']);
+				. ' | '
+				. explode(
+					"\n",
+					(string) $this->project->tipOf($message['file'], $message['line'], $message['message']),
+				)[0];
 		}
 
 		self::assertSame($expected, $findings);

@@ -255,8 +255,18 @@ final class AnswerMemoPropertiesTest extends BaseTestCase
 			),
 			'Latte/Bridge/Tracing/TemplatePathResolver.php' => ['readSet' => self::PER_TRACE],
 			'Latte/Bridge/ValueDependencyLog.php' => array_fill_keys(['frames', 'current'], self::READ_LOG),
-			'LatteForms/FormMacroCollector.php' => ['sitesByPath' => self::INPUT_ONLY],
+			'LatteForms/FormMacroCollector.php' => ['factsByPath' => self::INPUT_ONLY],
 			'LatteForms/FormMacroTypeResolver.php' => ['resolving' => self::IN_PROGRESS],
+			'LatteForms/OpenForms.php' => [
+				'memo' => 'facts and edges of the templates only, kept with no include cycle cut beneath them',
+				'reads' => self::READ_LOG,
+				'reading' => self::READ_LOG,
+				'origins' => 'input-only: the blocks of the templates',
+			],
+			'LatteForms/OpenedForms.php' => array_fill_keys(
+				['forms', 'unknown'],
+				'the value being built, no memo',
+			),
 			'NetteTracing/ComponentTree/ComponentTreeModel.php' => array_fill_keys(
 				['writes', 'definitions', 'stores', 'typedFiles'],
 				self::PER_TRACE,
