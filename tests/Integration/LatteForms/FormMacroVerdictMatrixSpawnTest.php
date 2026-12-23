@@ -12,6 +12,7 @@ use function array_values;
 use function count;
 use function dirname;
 use function implode;
+use function preg_match;
 use function sort;
 use function sprintf;
 use function str_replace;
@@ -235,7 +236,7 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 		sort($expected);
 		$found = self::findings($projectType);
 		self::assertContains(
-			"Plain.latte:3 orisai.nette.latteForms.unknownControl Control 'missing' does not exist on form 'form' (PlainControl).",
+			"Plain.latte:3 orisai.nette.component.noSuchComponent Control 'missing' does not exist on form 'form' (PlainControl).",
 			$found,
 		);
 		self::assertSame($expected, $found);
@@ -362,7 +363,7 @@ final class FormMacroVerdictMatrixSpawnTest extends BaseTestCase
 
 			$found = [];
 			foreach ($result['messages'] as $message) {
-				if (strpos((string) $message['identifier'], 'orisai.nette.latteForms.') !== 0) {
+				if (preg_match('~^orisai\.nette\.(?:latteForms|component)\.~', (string) $message['identifier']) !== 1) {
 					continue;
 				}
 

@@ -516,7 +516,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   (`return new AppForm();`, a constructor adding nothing) is checked like any other; a control no resolved form is
   known to hold, where a form is open (a subclass elsewhere, an unread call, a computed name), a linked renderer
   resolves no form, or one form holds it while another lacks it, possibly
-  (`orisai.nette.latteForms.possiblyUnknownControl`), and the three type checks proven on some of the forms only
+  (`orisai.nette.component.possiblyNoSuchComponent`), and the three type checks proven on some of the forms only
   possibly too (`possiblyContainerAsControl`, `possiblyControlAsContainer`, `possiblyLabellessControl`), the tip naming
   the forms it exists on, those it is missing on and the reasons each open form is open; a nested name is judged like
   PHPStan's nested offset on an array shape: inside a container only some paths attach as inside any other, and inside

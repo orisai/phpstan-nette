@@ -6,10 +6,10 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function dirname;
+use function preg_match;
 use function sort;
 use function sprintf;
 use function strlen;
-use function strpos;
 use function substr;
 
 /** A field named by a decimal string is found by a macro naming it by the int or the string; another number is not. */
@@ -34,7 +34,7 @@ final class FormMacroNumericNamesSpawnTest extends BaseTestCase
 		$expected = [];
 		foreach ([8 => '2.4', 10 => '9', 11 => '9'] as $line => $name) {
 			$expected[] = sprintf(
-				"NumericControl.latte:%d orisai.nette.latteForms.unknownControl Control '%s' does not exist on form 'form'"
+				"NumericControl.latte:%d orisai.nette.component.noSuchComponent Control '%s' does not exist on form 'form'"
 					. ' (NumericControl).',
 				$line,
 				$name,
@@ -95,7 +95,7 @@ final class FormMacroNumericNamesSpawnTest extends BaseTestCase
 
 			$found = [];
 			foreach ($result['messages'] as $message) {
-				if (strpos((string) $message['identifier'], 'orisai.nette.latteForms.') !== 0) {
+				if (preg_match('~^orisai\.nette\.(?:latteForms|component)\.~', (string) $message['identifier']) !== 1) {
 					continue;
 				}
 

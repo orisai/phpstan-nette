@@ -41,6 +41,7 @@ final class MinimalConfigurationTest extends BaseTestCase
 			[
 				'src/HomePresenter.php:18 orisai.nette.component.unattachedParentAccess',
 				'src/PersonaControl.php:28 orisai.nette.component.noSuchComponent',
+				'src/tpl.latte:1 orisai.nette.component.noSuchComponent',
 			],
 			[
 				...ConfigurationCorpus::findings($this->project, $result['messages'], 'orisai.nette.component.'),
@@ -126,13 +127,9 @@ final class MinimalConfigurationTest extends BaseTestCase
 		$result = $this->project->analyse($this->quickStartParameters(), ConfigurationCorpus::PATHS);
 		self::assertSame([], $result['errors'], $result['stderr']);
 
-		self::assertSame(
-			['src/tpl.latte:1 orisai.nette.latteForms.unknownControl'],
-			ConfigurationCorpus::findings($this->project, $result['messages'], 'orisai.nette.latteForms.'),
-		);
 		self::assertContains(
 			"Control 'nope' does not exist on form 'form' (Corpus\\PersonaControl).",
-			ConfigurationCorpus::messages($result['messages'], 'orisai.nette.latteForms.'),
+			ConfigurationCorpus::messages($result['messages'], 'orisai.nette.component.'),
 		);
 	}
 
@@ -146,6 +143,10 @@ final class MinimalConfigurationTest extends BaseTestCase
 		self::assertSame(
 			[],
 			ConfigurationCorpus::findings($this->project, $result['messages'], 'orisai.nette.latteForms.'),
+		);
+		self::assertNotContains(
+			"Control 'nope' does not exist on form 'form' (Corpus\\PersonaControl).",
+			ConfigurationCorpus::messages($result['messages'], 'orisai.nette.component.'),
 		);
 	}
 

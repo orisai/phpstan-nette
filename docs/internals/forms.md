@@ -431,7 +431,7 @@ the class's factories register, `FormShapes::handlerFactories()`, unwritten befo
 `FormExistencePendingJudgement`): no fact reaching the instance is a certain "does not exist", one is "may not exist"
 with the tip naming what may add it. `{input x}` of a renderer's form asks the same adds
 (`ResolvedForm::unresolvedOnlyOutside()`; `PendingFormMacroRule`, judged by `FormMacroPendingJudgement`, which reports
-`unknownControl` where nothing reaches it and stays silent otherwise). One read gives one finding: the component rule
+`noSuchComponent` where nothing reaches it and stays silent otherwise). One read gives one finding: the component rule
 skips form containers; the identifiers and messages are the forms ones.
 
 The presence stays the shape's. The component tree alone is less precise on forms (a callback stored on an event and

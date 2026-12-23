@@ -6,10 +6,10 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function dirname;
+use function preg_match;
 use function sort;
 use function sprintf;
 use function strlen;
-use function strpos;
 use function substr;
 
 /**
@@ -60,7 +60,7 @@ final class FormMacroLoopNamesSpawnTest extends BaseTestCase
 		$expected = [];
 		foreach (['Local', 'Constant', 'Skipped'] as $control) {
 			$expected[] = sprintf(
-				"%s.latte:4 orisai.nette.latteForms.unknownControl Control 'nope' does not exist on form 'form' (%sControl).",
+				"%s.latte:4 orisai.nette.component.noSuchComponent Control 'nope' does not exist on form 'form' (%sControl).",
 				$control,
 				$control,
 			);
@@ -68,7 +68,7 @@ final class FormMacroLoopNamesSpawnTest extends BaseTestCase
 
 		foreach (['presetAll' => 2, 'nope' => 4] as $name => $line) {
 			$expected[] = sprintf(
-				"Dynamic.latte:%d orisai.nette.latteForms.possiblyUnknownControl Control '%s' may not exist on form 'form'"
+				"Dynamic.latte:%d orisai.nette.component.possiblyNoSuchComponent Control '%s' may not exist on form 'form'"
 					. ' (DynamicControl). | The form of DynamicControl opened by: dynamic_name.',
 				$line,
 				$name,
@@ -134,7 +134,7 @@ final class FormMacroLoopNamesSpawnTest extends BaseTestCase
 
 			$found = [];
 			foreach ($result['messages'] as $message) {
-				if (strpos((string) $message['identifier'], 'orisai.nette.latteForms.') !== 0) {
+				if (preg_match('~^orisai\.nette\.(?:latteForms|component)\.~', (string) $message['identifier']) !== 1) {
 					continue;
 				}
 

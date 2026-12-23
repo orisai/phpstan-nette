@@ -49,7 +49,7 @@ use const SORT_STRING;
 final class LatteFormsRule implements Rule
 {
 
-	public const UNKNOWN_CONTROL_IDENTIFIER = 'orisai.nette.latteForms.unknownControl';
+	public const UNKNOWN_CONTROL_IDENTIFIER = 'orisai.nette.component.noSuchComponent';
 
 	public const UNKNOWN_FORM_IDENTIFIER = 'orisai.nette.latteForms.unknownForm';
 
@@ -61,7 +61,7 @@ final class LatteFormsRule implements Rule
 
 	public const LABELLESS_CONTROL_IDENTIFIER = 'orisai.nette.latteForms.labellessControl';
 
-	public const POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER = 'orisai.nette.latteForms.possiblyUnknownControl';
+	public const POSSIBLY_UNKNOWN_CONTROL_IDENTIFIER = 'orisai.nette.component.possiblyNoSuchComponent';
 
 	public const POSSIBLY_CONTAINER_AS_CONTROL_IDENTIFIER = 'orisai.nette.latteForms.possiblyContainerAsControl';
 

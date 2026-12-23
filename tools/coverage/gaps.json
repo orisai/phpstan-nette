@@ -4055,7 +4055,7 @@
 		{
 			"key": "OriPhpstan\\Nette\\LatteForms\\FormMacroPendingJudgement::judge#f4a9b2d970",
 			"class": "missing-test",
-			"reason": "two pending macros on one line, form and container path, as {input note}{input note} with note added only by first-party code: FormInstanceExistenceSpawnTest reports one possiblyUnknownControl",
+			"reason": "two pending macros on one line, form and container path, as {input note}{input note} with note added only by first-party code: FormInstanceExistenceSpawnTest reports one possiblyNoSuchComponent",
 			"effort": "S",
 			"priority": 2,
 			"at": "src/LatteForms/FormMacroPendingJudgement.php:35-35"

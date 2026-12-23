@@ -517,7 +517,7 @@ PHP);
 		self::assertSame([], $result['errors'], $result['stderr']);
 		$findings = [];
 		foreach ($result['messages'] as $message) {
-			if (strpos((string) $message['identifier'], 'orisai.nette.latteForms.') === 0) {
+			if (strpos($message['message'], "Control '") === 0) {
 				$findings[] = str_replace($this->project->path('src') . '/', '', $message['file']) . ':'
 					. $message['line'] . ' ' . $message['message'];
 			} elseif (strpos((string) $message['identifier'], 'orisai.nette.component.') === 0) {

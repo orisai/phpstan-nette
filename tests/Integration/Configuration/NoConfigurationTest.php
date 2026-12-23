@@ -118,6 +118,10 @@ final class NoConfigurationTest extends BaseTestCase
 			[],
 			ConfigurationCorpus::findings($this->project, $result['messages'], 'orisai.nette.latteForms.'),
 		);
+		self::assertNotContains(
+			"Control 'nope' does not exist on form 'form' (Corpus\\PersonaControl).",
+			ConfigurationCorpus::messages($result['messages'], 'orisai.nette.component.'),
+		);
 	}
 
 }

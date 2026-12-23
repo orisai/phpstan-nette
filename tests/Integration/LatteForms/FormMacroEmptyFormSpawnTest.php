@@ -6,10 +6,10 @@ use Tests\OriPhpstan\Nette\Integration\Configuration\ConfigurationCorpus;
 use Tests\OriPhpstan\Nette\Toolkit\BaseTestCase;
 use Tests\OriPhpstan\Nette\Toolkit\ScratchProject;
 use function dirname;
+use function preg_match;
 use function sort;
 use function sprintf;
 use function strlen;
-use function strpos;
 use function substr;
 
 /**
@@ -61,7 +61,7 @@ final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 	private static function absent(string $control, int $line, string $path): string
 	{
 		return sprintf(
-			"%s.latte:%d orisai.nette.latteForms.unknownControl Control '%s' does not exist on form 'form' (%sControl).",
+			"%s.latte:%d orisai.nette.component.noSuchComponent Control '%s' does not exist on form 'form' (%sControl).",
 			$control,
 			$line,
 			$path,
@@ -72,7 +72,7 @@ final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 	private static function possibly(string $control, int $line, string $path, string $reason): string
 	{
 		return sprintf(
-			"%s.latte:%d orisai.nette.latteForms.possiblyUnknownControl Control '%s' may not exist on form 'form' (%sControl)."
+			"%s.latte:%d orisai.nette.component.possiblyNoSuchComponent Control '%s' may not exist on form 'form' (%sControl)."
 				. ' | The form of %sControl opened by: %s.',
 			$control,
 			$line,
@@ -149,7 +149,7 @@ final class FormMacroEmptyFormSpawnTest extends BaseTestCase
 
 			$found = [];
 			foreach ($result['messages'] as $message) {
-				if (strpos((string) $message['identifier'], 'orisai.nette.latteForms.') !== 0) {
+				if (preg_match('~^orisai\.nette\.(?:latteForms|component)\.~', (string) $message['identifier']) !== 1) {
 					continue;
 				}
 

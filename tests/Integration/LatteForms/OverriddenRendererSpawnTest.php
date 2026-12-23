@@ -158,9 +158,9 @@ PHP;
 				"3 orisai.nette.component.noSuchComponent Component 'nope' does not exist on PlainWidget.",
 				"5 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Grid.",
 				"7 orisai.nette.component.noSuchComponent Component 'nope' does not exist on Grid.",
-				"10 orisai.nette.latteForms.unknownControl Control 'nope' does not exist on form 'form' (PlainWidget).",
+				"10 orisai.nette.component.noSuchComponent Control 'nope' does not exist on form 'form' (PlainWidget).",
 				"11 orisai.nette.latteForms.containerAsControl Component 'box' on form 'form' is a container, not a control (PlainWidget).",
-				"14 orisai.nette.latteForms.unknownControl Control 'box.nope' does not exist on form 'form' (PlainWidget).",
+				"14 orisai.nette.component.noSuchComponent Control 'box.nope' does not exist on form 'form' (PlainWidget).",
 				"16 orisai.nette.component.noSuchComponent Form component 'nope' does not exist.",
 				"19 orisai.nette.latteForms.unknownForm Component 'grid' is not a form (PlainWidget).",
 				self::through(22, 'nope', 'OwnForm', 'OwnForm'),
@@ -297,7 +297,7 @@ LATTE, 'closed'),
 		);
 		$template = "{form grid}\n{input nope}\n{/form}";
 
-		$control = "2 orisai.nette.latteForms.unknownControl Control 'nope' does not exist on form 'grid' (GridlessWidget).";
+		$control = "2 orisai.nette.component.noSuchComponent Control 'nope' does not exist on form 'grid' (GridlessWidget).";
 		self::assertSame(
 			[
 				"1 orisai.nette.latteForms.possiblyUnknownForm Component 'grid' may not be a form (GridlessWidget, WideWidget).",
@@ -656,7 +656,7 @@ PHP);
 			[
 				"1 orisai.nette.component.possiblyNoSuchComponent Component 'wired' may not exist on WideWidget.",
 				"2 orisai.nette.component.possiblyNoSuchComponent Component 'wired' may not exist on Grid.",
-				"4 orisai.nette.latteForms.possiblyUnknownControl Control 'wired' may not exist on form 'form' (WideWidget).",
+				"4 orisai.nette.component.possiblyNoSuchComponent Control 'wired' may not exist on form 'form' (WideWidget).",
 			],
 		];
 
@@ -806,7 +806,7 @@ PHP);
 	private static function possibleControl(int $line, string $path): string
 	{
 		return sprintf(
-			"%d orisai.nette.latteForms.possiblyUnknownControl Control '%s' may not exist on form 'form' (Extended, Extending).",
+			"%d orisai.nette.component.possiblyNoSuchComponent Control '%s' may not exist on form 'form' (Extended, Extending).",
 			$line,
 			$path,
 		);

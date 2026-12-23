@@ -31,10 +31,12 @@ a template or resolving a shape, so output with any of the three off is byte-ide
 
 ## The diagnostics
 
-`orisai.nette.latteForms.` `unknownControl`, `unknownForm`, `containerAsControl`, `controlAsContainer`,
-`labellessControl` and their possibly variants `possiblyUnknownControl`, `possiblyUnknownForm`,
-`possiblyContainerAsControl`, `possiblyControlAsContainer`, `possiblyLabellessControl`, and `formOpaque` for names not
-judged (messages and examples in the user guide). All are ordinary, ignorable and baselinable, reported on the `.latte`
+A name no form holds is `orisai.nette.component.noSuchComponent` or `possiblyNoSuchComponent`, as a read of the form in
+PHP is, with a text of the form macro. A component of the wrong kind is `orisai.nette.latteForms.` `unknownForm`,
+`containerAsControl`, `controlAsContainer`, `labellessControl` or their possible one, `possiblyUnknownForm`,
+`possiblyContainerAsControl`, `possiblyControlAsContainer`, `possiblyLabellessControl`; names not judged are
+`orisai.nette.latteForms.formOpaque` (messages and examples in the user guide). All are ordinary, ignorable and
+baselinable, reported on the `.latte`
 line of the reference (`unknownForm` and `possiblyUnknownForm` on the `{form}` / `{formContext}` / `<form n:name>`
 opener's), never on the PHP builder. There is no auto-fix: the check under-detects by construction, so an automated edit
 would delete correct markup.
@@ -70,7 +72,7 @@ would delete correct markup.
   instead (`MacroVerdict::overrideOf()`), `unknownForm` too, and no error type is given. A name the form holds and that
   fits the macro stays typed and silent. An override on one of several forms open at the tag makes the reference's one
   finding `childReadOpaque` (`ReferenceJudge::withOverride()`). Where only a renderer extending another concrete one of
-  the template has the override, the finding is the macro's possible one: `possiblyUnknownControl` for a missing name,
+  the template has the override, the finding is the macro's possible one: `possiblyNoSuchComponent` for a missing name,
   `possiblyUnknownForm` for a component that is no form, `possiblyContainerAsControl` and the like for one of the wrong
   kind; the tip ends with the subclass (`The form may be another one: …`, of `{form x}` `The component may be another
   one: …`).
@@ -180,7 +182,7 @@ container handed off by reference, an unproven rebind) or the component may be m
 - **An empty shape with no reason is a proof**: the trace read every statement creating the form, its constructor
   included, and saw no add and no unread call receiving it before the render, so `{input x}` on `return new AppForm();`,
   on a constructor that only configures the form, on a helper adding nothing and on a generated factory's `create()` is
-  `unknownControl`. An empty interior the trace did not see into always has a reason: `addComponent($factory->create(),
+  `noSuchComponent`. An empty interior the trace did not see into always has a reason: `addComponent($factory->create(),
   'box')` of an unread factory records `unresolved_origin`, a form handed to an unread call or built by a constructor
   calling unread code `unfollowed_call`, a bail-out `trace_budget` (`FormMacroEmptyFormSpawnTest` both ways, the
   `Empty` and `AbstractEmpty` rows of `FormMacroVerdictMatrixSpawnTest`). Reporting on an empty form also shows where
@@ -191,10 +193,10 @@ container handed off by reference, an unproven rebind) or the component may be m
   Membership works the other way: a name an incomplete shape lists is there, never reported absent.
 - **Presence and name-knowledge are independent.** A conditionally added field (`if (…) $form->addCheckbox('promote')`)
   is in the shape and its reference is silent; a conditionally built form (`foreach ($names as $n) $form->addText($n)`)
-  cannot be enumerated and a name it lacks is `possiblyUnknownControl` (`dynamic_name`).
+  cannot be enumerated and a name it lacks is `possiblyNoSuchComponent` (`dynamic_name`).
 - **A conditionally added container follows PHPStan's nested offset on an array shape** (`$a['known']['missing']` on
   `array{known?: array{name: string}}` is a certain "does not exist", probed on PHPStan 2.4.0): `{formContainer
-  address}{input nope}` on a conditionally added closed `address` is `unknownControl`, a control it holds named by
+  address}{input nope}` on a conditionally added closed `address` is `noSuchComponent`, a control it holds named by
   `{formContainer}` is `controlAsContainer`, the container's own possible absence is not reported. A name inside a
   `{formContainer}` the form lacks is the container reference's finding alone (`{formContainer missing}{input name}`
   reports `missing` once). With several renderers each form is judged where the chain stays in it: a form the chain
@@ -337,8 +339,8 @@ Forms index re-runs on every analysis while the per-template macro scan stays co
   analysis (`PendingFormMacroRule`, its pairing reads tracked as dependencies) emits the reference with the question for
   each such form (`PendingFormMacroCollector`: renderer, path, form class, and the classes' profiles), and
   `ComponentAddsJudgementRule` judges it at the end of the run (`FormMacroPendingJudgement`,
-  [component.md](component.md#judged-at-the-end-of-the-run)): `unknownControl` where nothing may add the name to any of
-  the forms, otherwise `possiblyUnknownControl` naming the adds (`Code outside the method building the form may add it:
+  [component.md](component.md#judged-at-the-end-of-the-run)): `noSuchComponent` where nothing may add the name to any of
+  the forms, otherwise `possiblyNoSuchComponent` naming the adds (`Code outside the method building the form may add it:
   …`). PHPStan replays that rule's errors while its collected data and recorded values are unchanged, so a warm run
   judges nothing and an add appearing in another file changes the judgement without analysing the template again
   (scenario 32). A value in the name is never absent and asks nothing.
